@@ -167,11 +167,13 @@ Unless a row says otherwise: uppercase constants are defined in `engines/transmi
 
 Counting each table row as one inventory item (tightly coupled tuples/tables counted as their single declared object), this audit contains **91 inventory items**: **34 emission**, **22 transport/removal**, **20 recipient exposure/opportunity**, and **15 conversion**. Assigning each row to one primary state gives:
 
-- **Alive direct or indirect on the modern coordinate:** 69 rows.
-- **Conditional-only arms or dead at their current default but live when deliberately armed:** 17 rows.
-- **Boolean/gating or dead on the modern coordinate:** 5 rows — `adj` as a modern-coordinate boolean with legacy/alternative magnitude consumers, continuous-droplet/legacy emission scalars, and the one-copy pickup gate.
+Primary-state precedence is: first count a row as alive if it has any direct or indirect dose effect on the modern coordinate; otherwise count it as boolean/gating/dead when that is its modern-coordinate state; otherwise count it as conditional when only a selectable off-default arm makes it live. The reproducible assignments are:
 
-The table's per-row trace is authoritative where a mechanism is live in one mode and dead in another.
+- **Alive direct or indirect on the modern coordinate (69):** E1–E2, E9–E26, E28–E34; T1–T2, T4–T16, T19; R1–R2, R4–R17, R20; C1–C2, C6–C10, C13, C15.
+- **Conditional-only arms or dead at their current default but live when deliberately armed (17):** E3, E7, E27; T3, T17–T18, T20, T22; R3, R18–R19; C3–C5, C11–C12, C14.
+- **Boolean/gating or dead on the modern coordinate (5):** E4 (`adj` as a modern-coordinate boolean with legacy/alternative magnitude consumers), E5–E6 (continuous droplet emission off for norovirus), E8 (legacy surface-deposition scalar), T21 (one-copy pickup gate).
+
+The table's per-row trace remains authoritative where a mechanism is live in one mode and dead in another.
 
 ## Single next decision
 
