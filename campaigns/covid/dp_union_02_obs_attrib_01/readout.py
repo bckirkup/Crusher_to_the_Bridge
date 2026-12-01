@@ -124,11 +124,16 @@ def waterfall(payload: dict[str, Any]) -> dict[str, Any]:
     """Assign every non-seeded infection to one frozen day-31 outcome category."""
     schema, rows = _provenance_rows(payload)
     index = {name: position for position, name in enumerate(schema)}
+    seeded_ids = {
+        int(host["agent_id"])
+        for host in (payload.get("seed_ring") or {}).get("seeded_hosts") or []
+    }
     eligible: dict[int, list[list[Any]]] = defaultdict(list)
     for row in rows:
         acquired = row[index["infection_acquisition_day_or_uninfected"]]
-        if isinstance(acquired, int) and acquired >= 0:
-            eligible[int(row[index["host_id"]])].append(row)
+        host_id = int(row[index["host_id"]])
+        if host_id not in seeded_ids and isinstance(acquired, int) and acquired >= 0:
+            eligible[host_id].append(row)
 
     campaign_positive: set[int] = set()
     passive_preempted: set[int] = set()

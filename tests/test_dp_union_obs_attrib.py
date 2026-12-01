@@ -340,3 +340,29 @@ def test_reduction_rejects_substituted_frozen_seed(tmp_path) -> None:
     assert theta["complete_seed_count"] == 5
     assert theta["measurement_complete"] is False
     assert theta["dominant_loss_mode"] == "measurement incomplete"
+
+
+def test_waterfall_excludes_declared_seeded_hosts() -> None:
+    from campaigns.covid.dp_union_02_obs_attrib_01.readout import waterfall
+
+    payload = _waterfall_payload("cpu-a", 0)
+    payload["acquisition_curve"] = {"total_by_day": {"3": 1}}
+    payload["seed_ring"] = {"seeded_hosts": [{"agent_id": 7}]}
+    row = [0] * len(SPECIMEN_TUPLE_SCHEMA)
+    values = dict(zip(SPECIMEN_TUPLE_SCHEMA, row, strict=True))
+    values.update({
+        "simulated_day": 3,
+        "channel": "campaign",
+        "host_id": 7,
+        "infection_acquisition_day_or_uninfected": 3,
+        "days_since_infection_at_draw": 0,
+        "assay_positive": True,
+        "infection_status": "infected",
+    })
+    payload["observation_provenance"]["specimens"] = [
+        [values[name] for name in SPECIMEN_TUPLE_SCHEMA],
+    ]
+
+    reduced = waterfall(payload)
+    assert reduced["counts"]["campaign_positive"] == 0
+    assert reduced["counts"]["capacity_or_eligibility_starved"] == 1
