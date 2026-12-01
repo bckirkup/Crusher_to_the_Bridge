@@ -275,4 +275,4 @@ def test_reduction_excludes_invalid_and_incomplete_replica_sets(tmp_path) -> Non
     assert seed["complete_replica_set"] is False
     assert seed["within_sample_numerically_robust"] is False
     assert theta["measurement_complete"] is False
-    assert theta["dominant_loss_mode"] == "no robust dominant loss mode"
+    assert theta["dominant_loss_mode"] == "measurement incomplete"

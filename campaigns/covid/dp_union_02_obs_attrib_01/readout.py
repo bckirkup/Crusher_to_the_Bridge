@@ -344,7 +344,11 @@ def reduce_cells(paths: list[Path]) -> dict[str, Any]:
             "measurement_complete": measurement_complete,
             "categories": theta_summary,
             "dominant_loss_modes": dominant,
-            "dominant_loss_mode": dominant[0] if len(dominant) == 1 else "no robust dominant loss mode",
+            "dominant_loss_mode": (
+                dominant[0] if len(dominant) == 1
+                else "measurement incomplete" if not measurement_complete
+                else "no robust dominant loss mode"
+            ),
             "historical_equivalence_scalars": scalar_summary,
             "canonical_pilot": CANONICAL_PILOT.get(str(theta)) or {},
         }
