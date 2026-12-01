@@ -68,7 +68,7 @@ def assay_sensitivity_at_age(
     """Declared assay sensitivity at infection age, without an assay draw."""
     curve = [float(value) for value in model.get("sensitivity_by_day") or []]
     if not curve:
-        return float(model.get("sensitivity") or 1.0)
+        return float(model.get("sensitivity", 1.0))
     if age_days is None:
         age_days = days_since_infection(infection, clock) or 0
     return float(curve[min(max(int(age_days), 0), len(curve) - 1)])
