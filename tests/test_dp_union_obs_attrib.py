@@ -320,3 +320,23 @@ def test_reconciliation_rejects_infected_tuple_without_acquisition_day() -> None
         counted_in_capacity=False,
     )]
     assert "infected_tuple_missing_acquisition_day" in _reconciliation(payload)["failures"]
+
+
+def test_reduction_rejects_substituted_frozen_seed(tmp_path) -> None:
+    from campaigns.covid.dp_union_02_obs_attrib_01.readout import reduce_cells
+
+    seeds = [20200208, 20200213, 20200302, 20200320, 20200322]
+    for seed in seeds:
+        for replica in range(3):
+            payload = _waterfall_payload(f"cpu-{replica}", replica)
+            payload["dp_union"]["seed"] = seed
+            (tmp_path / f"cell_{seed}_r{replica}.json").write_text(
+                json.dumps(payload), encoding="utf-8",
+            )
+
+    reduced = reduce_cells(sorted(tmp_path.glob("cell_*_r*.json")))
+    theta = reduced["theta"]["10000000.0"]
+    assert reduced["valid_cell_count"] == 15
+    assert theta["complete_seed_count"] == 5
+    assert theta["measurement_complete"] is False
+    assert theta["dominant_loss_mode"] == "measurement incomplete"
