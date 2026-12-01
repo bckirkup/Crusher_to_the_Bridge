@@ -31,7 +31,10 @@ witnesses after each voyage.
   answers the outcome question as a null, so the design does not re-sweep it.
 - Exposure-cap off/on/include-fixed-rings collapse completely on both seeds
   (resolved fraction 0.333) despite nonzero direct-contact and fomite dose.
-  That axis is a measured dose-inert design input, not a campaign axis.
+  Droplet, HVAC-airborne and emesis-aerosol dose were all zero, so the
+  cap-gated pathway itself never fired. The measured finding is therefore
+  narrower than a dead-pathway claim: the axis is not demonstrated
+  dose-reaching in this probe and is not a campaign axis.
 
 No fitting, AWS submission, parameter, mechanism, or engine change occurred.
 The frozen successor design is
