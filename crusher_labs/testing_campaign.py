@@ -408,6 +408,8 @@ class TestingCampaign:
         sweep_reopened_by_tier: dict[str, list[int]] = {}
         selected_tiers: dict[int, str] = {}
         for tier_id in day.tiers:
+            if remaining <= 0 and trace is None:
+                break
             tier = self.tiers[tier_id]
             reopened = set()
             if tier.rule in INDICATION_RULES:
