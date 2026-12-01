@@ -7,6 +7,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from tools.noro_diag import exposure_axis_probe_readout as readout
 
 
@@ -62,9 +64,9 @@ def test_row_extracts_route_dose_and_campaign_coordinates(tmp_path: Path) -> Non
     assert row["parameters.axis"] == "food_hand_contacts"
     assert row["parameters.axis_rung"] == "high"
     assert row["parameters.seed"] == 8105
-    assert row["outputs.food_dose_gec"] == 2.5
+    assert row["outputs.food_dose_gec"] == pytest.approx(2.5)
     assert row["outputs.food_calls"] == 3
-    assert row["outputs.common_source_food_dose_gec"] == 0.0
+    assert row["outputs.common_source_food_dose_gec"] == pytest.approx(0.0)
     assert row["outputs.hosts_credited_any_dose"] == 1
 
 
@@ -107,7 +109,7 @@ def test_build_readout_writes_axis_reports_and_summary(
     )
     assert written_summary["rung_values"]["food_hand_contacts/high"][
         "food_dose_gec"
-    ] == [10.0, 20.0]
+    ] == pytest.approx([10.0, 20.0])
 
 
 def test_main_prints_machine_readable_counts(
