@@ -1,6 +1,8 @@
 """Focused tests for DP-UNION-02-OBS-ATTRIB-01 read-only provenance."""
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pytest
 
@@ -244,3 +246,33 @@ def test_trace_includes_later_tiers_after_capacity_is_filled() -> None:
     )
     assert counters["unreached_capacity_exhausted_total"] == 1
     assert counters["never_rostered_total"] == 0
+
+
+def test_reduction_excludes_invalid_and_incomplete_replica_sets(tmp_path) -> None:
+    from campaigns.covid.dp_union_02_obs_attrib_01.readout import reduce_cells
+
+    valid_zero = _waterfall_payload("cpu-a", 0)
+    valid_one = _waterfall_payload("cpu-b", 1)
+    duplicate_zero = _waterfall_payload("cpu-a", 0)
+    invalid = _waterfall_payload("cpu-b", 2)
+    invalid["dp_union"]["t3"]["by_day"] = {"5": {"specimens": 1, "positives": 0}}
+    for name, payload in [
+        ("cell_20200208_r0.json", valid_zero),
+        ("cell_20200208_r1.json", valid_one),
+        ("cell_20200208_r0_duplicate.json", duplicate_zero),
+        ("cell_20200208_r2.json", invalid),
+    ]:
+        (tmp_path / name).write_text(json.dumps(payload), encoding="utf-8")
+
+    reduced = reduce_cells(sorted(tmp_path.glob("cell_*_r*.json")))
+    theta = reduced["theta"]["10000000.0"]
+    seed = theta["seeds"]["20200208"]
+    assert reduced["valid_cell_count"] == 3
+    assert len(reduced["invalid_cells"]) == 1
+    assert reduced["invalid_cells"][0]["failures"] == ["specimen_count_mismatch_day_5"]
+    assert seed["duplicate_replica_indices"] == [0]
+    assert seed["replica_indices"] == [0, 1]
+    assert seed["complete_replica_set"] is False
+    assert seed["within_sample_numerically_robust"] is False
+    assert theta["measurement_complete"] is False
+    assert theta["dominant_loss_mode"] == "no robust dominant loss mode"

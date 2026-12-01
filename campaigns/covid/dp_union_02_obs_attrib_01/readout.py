@@ -17,6 +17,20 @@ CATEGORIES = [
 ]
 LOSS_CATEGORIES = CATEGORIES[1:]
 PROVENANCE_KEYS = ("observation_provenance", "execution_provenance")
+CANONICAL_PILOT = {
+    "10000000.0": {
+        "p31_positive_specimens": 215,
+        "total_infections": 2992,
+        "acquisition_share_by_day4": 0.1477882037533512,
+        "conditioned_capture": 0.8867671691792295,
+    },
+    "1000000000.0": {
+        "p31_positive_specimens": 165,
+        "total_infections": 3412,
+        "acquisition_share_by_day4": 0.9929660023446659,
+        "conditioned_capture": 0.3589217697040727,
+    },
+}
 
 
 def _median(values: list[float]) -> float | None:
@@ -70,7 +84,9 @@ def _reconciliation(payload: dict[str, Any]) -> dict[str, Any]:
         by_day[day][0] += 1
         by_day[day][1] += 1 if row[index["assay_positive"]] else 0
     expected = t3.get("by_day") or {}
-    for day, row in by_day.items():
+    expected_days = {int(day) for day in expected}
+    for day in sorted(set(by_day) | expected_days):
+        row = by_day.get(day) or [0, 0]
         published = expected.get(str(day)) or {}
         if row[0] != int(published.get("specimens") or 0):
             failures.append(f"specimen_count_mismatch_day_{day}")
@@ -194,37 +210,67 @@ def waterfall(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _reduce_seed(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    votes = [row["plurality_vote"] for row in rows]
+    unique: dict[str, dict[str, Any]] = {}
+    duplicate_replicas: list[Any] = []
+    for row in rows:
+        replica = row.get("replica_index")
+        key = str(replica) if replica is not None else f"missing:{row.get('artifact')}"
+        if key in unique:
+            duplicate_replicas.append(replica)
+        else:
+            unique[key] = row
+    deduped = sorted(
+        unique.values(),
+        key=lambda row: (
+            row.get("replica_index") is None,
+            row.get("replica_index") if isinstance(row.get("replica_index"), int) else 999,
+            str(row.get("artifact") or ""),
+        ),
+    )
+    indices = sorted(
+        row["replica_index"] for row in deduped
+        if isinstance(row.get("replica_index"), int)
+    )
+    complete = len(deduped) == 3 and indices == [0, 1, 2] and not duplicate_replicas
+    votes = [row["plurality_vote"] for row in deduped]
     count = Counter(vote for vote in votes if vote != "abstain")
     winner, winner_votes = (count.most_common(1)[0] if count else (None, 0))
     majority = winner if winner_votes >= 2 else None
     supporting = [
-        row for row in rows if row["plurality_vote"] == majority
+        row for row in deduped if row["plurality_vote"] == majority
     ] if majority else []
     models = {row.get("cpu_model") for row in supporting}
     robustness = "unstable"
-    if majority:
+    if majority and complete:
         robustness = "cross_silicon_robust" if len(models) >= 2 else "single_cpu_model_robust"
     seed_medians: dict[str, Any] = {}
     for category in CATEGORIES:
         seed_medians[category] = {
+            "share_all_median": _median([
+                row["share_of_all_infections"][category]
+                for row in deduped
+                if row["share_of_all_infections"][category] is not None
+            ]),
             "share_nonpositive_median": _median([
                 row["share_of_non_campaign_positive"][category]
-                for row in rows
+                for row in deduped
                 if row["share_of_non_campaign_positive"][category] is not None
             ]),
-            "count_median": _median([row["counts"][category] for row in rows]),
+            "count_median": _median([row["counts"][category] for row in deduped]),
         }
     scalars: dict[str, Any] = {}
-    for name in rows[0]["aggregate_scalars"]:
-        values = [row["aggregate_scalars"][name] for row in rows]
+    for name in deduped[0]["aggregate_scalars"] if deduped else {}:
+        values = [row["aggregate_scalars"][name] for row in deduped]
         values = [float(value) for value in values if value is not None]
         scalars[name] = {"median": _median(values), "range": _range(values)}
     return {
-        "replicates": rows,
+        "replicates": deduped,
+        "replica_indices": indices,
+        "duplicate_replica_indices": duplicate_replicas,
+        "complete_replica_set": complete,
         "plurality_votes": votes,
         "majority_vote": majority,
-        "within_sample_numerically_robust": majority is not None,
+        "within_sample_numerically_robust": majority is not None and complete,
         "cpu_support_models": sorted(model for model in models if model),
         "robustness_label": robustness,
         "category_medians": seed_medians,
@@ -239,40 +285,53 @@ def reduce_cells(paths: list[Path]) -> dict[str, Any]:
         row = waterfall(payload)
         row["artifact"] = str(path)
         rows.append(row)
+    valid_rows = [row for row in rows if row["reconciliation"]["passed"]]
     grouped: dict[tuple[float, int], list[dict[str, Any]]] = defaultdict(list)
-    for row in rows:
+    for row in valid_rows:
         grouped[(row["theta"], row["seed"])].append(row)
     by_theta: dict[str, Any] = {}
     for theta in sorted({key[0] for key in grouped}):
+        theta_seeds = sorted(key[1] for key in grouped if key[0] == theta)
         seeds = {
-            str(seed): _reduce_seed(sorted(grouped[(theta, seed)], key=lambda row: row["replica_index"]))
-            for key_seed, seed in [(None, key[1]) for key in grouped if key[0] == theta]
+            str(seed): _reduce_seed(grouped[(theta, seed)])
+            for seed in theta_seeds
         }
-        per_seed = list(seeds.values())
+        complete_seeds = [
+            seed for seed in seeds.values() if seed["complete_replica_set"]
+        ]
         theta_summary: dict[str, Any] = {}
         for category in CATEGORIES:
-            medians = [
+            medians_nonpositive = [
                 seed["category_medians"][category]["share_nonpositive_median"]
-                for seed in per_seed
+                for seed in complete_seeds
                 if seed["category_medians"][category]["share_nonpositive_median"] is not None
             ]
-            votes = [seed["majority_vote"] for seed in per_seed]
+            medians_all = [
+                seed["category_medians"][category]["share_all_median"]
+                for seed in complete_seeds
+                if seed["category_medians"][category]["share_all_median"] is not None
+            ]
+            votes = [seed["majority_vote"] for seed in complete_seeds]
             theta_summary[category] = {
-                "median_share_nonpositive_across_seeds": _median(medians),
-                "range_across_seeds": _range(medians),
+                "median_share_all_across_seeds": _median(medians_all),
+                "range_share_all_across_seeds": _range(medians_all),
+                "median_share_nonpositive_across_seeds": _median(medians_nonpositive),
+                "range_across_seeds": _range(medians_nonpositive),
                 "majority_vote_seed_count": votes.count(category),
             }
+        measurement_complete = len(complete_seeds) == 5
         dominant = [
             category for category in LOSS_CATEGORIES
-            if (theta_summary[category]["median_share_nonpositive_across_seeds"] or 0.0) >= 0.5
+            if measurement_complete
+            and (theta_summary[category]["median_share_nonpositive_across_seeds"] or 0.0) >= 0.5
             and theta_summary[category]["majority_vote_seed_count"] >= 4
         ]
         scalar_summary: dict[str, Any] = {}
-        names = next(iter(per_seed), {}).get("aggregate_scalars", {}) if per_seed else {}
+        names = next(iter(complete_seeds), {}).get("aggregate_scalars", {}) if complete_seeds else {}
         for name in names:
             medians = [
                 seed["aggregate_scalars"][name]["median"]
-                for seed in per_seed
+                for seed in complete_seeds
                 if seed["aggregate_scalars"][name]["median"] is not None
             ]
             scalar_summary[name] = {
@@ -281,17 +340,28 @@ def reduce_cells(paths: list[Path]) -> dict[str, Any]:
             }
         by_theta[str(theta)] = {
             "seeds": seeds,
+            "complete_seed_count": len(complete_seeds),
+            "measurement_complete": measurement_complete,
             "categories": theta_summary,
             "dominant_loss_modes": dominant,
             "dominant_loss_mode": dominant[0] if len(dominant) == 1 else "no robust dominant loss mode",
             "historical_equivalence_scalars": scalar_summary,
+            "canonical_pilot": CANONICAL_PILOT.get(str(theta)) or {},
         }
     return {
         "readout_id": "DP-UNION-02-OBS-ATTRIB-01",
         "categories": CATEGORIES,
         "cell_count": len(rows),
+        "valid_cell_count": len(valid_rows),
         "invalid_cells": [
-            row["artifact"] for row in rows if not row["reconciliation"]["passed"]
+            {
+                "artifact": row["artifact"],
+                "theta": row["theta"],
+                "seed": row["seed"],
+                "replica_index": row["replica_index"],
+                "failures": row["reconciliation"]["failures"],
+            }
+            for row in rows if not row["reconciliation"]["passed"]
         ],
         "theta": by_theta,
     }
