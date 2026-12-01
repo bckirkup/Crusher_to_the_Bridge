@@ -347,3 +347,17 @@ canary is interpreted, the scored-row gates frozen in
 full-row dead implementation to match the aboard-window-acquisition rule,
 report the frozen specimen-count side rule, and have Benjamin explicitly
 choose the representativeness correction.
+
+
+## Post-pilot structural design review
+
+`docs/ledger/DP-UNION-02-DESIGN-REVIEW-02.md` is the bounded post-pilot
+structural review. It reproduces the committed pilot JSON byte-for-byte from
+the synced artifacts, reproduces the pilot artifact hash, and records the
+cross-theta timing/observation diagnostics in
+`docs/covid/dp_union_02_design_review_02_evidence.json`. Its verdict is that
+the pilot strengthens the early-burnout/timing interpretation over simple
+theta mis-scale, while not proving structural impossibility under any theta.
+The single recommended next step is the frozen but unauthorized
+`DP-UNION-02-OBS-ATTRIB-01` readout-only specimen-provenance remeasurement
+design in that ledger entry. No campaign cell is authorized or running.
