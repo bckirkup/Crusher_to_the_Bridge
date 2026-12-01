@@ -1,0 +1,264 @@
+{
+  "campaign": "noro_contact_opportunity_v1",
+  "description": "Narrowed expedition-first NORO-CONTACT-OPP-01 stage: six frozen contact/opportunity factorial combinations on expedition_cruise_450, 12 matched seeds per cell, 168 hourly epochs, fixed reportable boarding and syndromic_comp65 response. No fitting or parameter adoption.",
+  "platform": "expedition_cruise_450",
+  "default_num_agents": 450,
+  "default_epochs": 168,
+  "embarkation_date": "2026-01-10",
+  "natural_history_clock": "hours",
+  "pathogen_configs": {
+    "norovirus": {
+      "bundle": "active_profiles",
+      "pathogen_id": "norwalk_gi",
+      "overrides": {
+        "remove": [
+          "sars_cov2_resp"
+        ]
+      }
+    }
+  },
+  "surveillance_configs": {
+    "syndromic_comp65": {
+      "diagnostic_cascade": {
+        "enabled": false
+      },
+      "fred_behavior": {
+        "quarantine_compliance": 0.65,
+        "compliance_by_class": {
+          "crew": 0.65,
+          "passenger_elderly": 0.54,
+          "passenger_young": 0.34
+        }
+      }
+    }
+  },
+  "tiers": {
+    "fl_satoff_cabinpart": {
+      "description": "Frozen backbone: no activity saturation declaration; shipped time-partitioned cabin co-occupancy.",
+      "factorial_arm": "sat_off/cabin_partitioned",
+      "activity_saturation_arm": "sat_off",
+      "cabin_cooccupancy_arm": "cabin_partitioned",
+      "platform": "expedition_cruise_450",
+      "pathogen": "norovirus",
+      "surveillance_strategies": ["syndromic_comp65"],
+      "epoch_durations": [168],
+      "boarding_mechanism_rungs": ["reportable"],
+      "num_agents": 450,
+      "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210],
+      "config_overrides": {
+        "transmission": {
+          "sanitary_visit_mode": "dwell_weighted",
+          "flush_aerosol_fraction": 0.0,
+          "flush_cabin_emission": true,
+          "cabin_air_mode": "cabin_compartment"
+        },
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
+      }
+    },
+    "fl_social1_cabinpart": {
+      "description": "One-hour dining/social activity saturation; shipped time-partitioned cabin co-occupancy.",
+      "factorial_arm": "sat_social1/cabin_partitioned",
+      "activity_saturation_arm": "sat_social1",
+      "cabin_cooccupancy_arm": "cabin_partitioned",
+      "platform": "expedition_cruise_450",
+      "pathogen": "norovirus",
+      "surveillance_strategies": ["syndromic_comp65"],
+      "epoch_durations": [168],
+      "boarding_mechanism_rungs": ["reportable"],
+      "num_agents": 450,
+      "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210],
+      "config_overrides": {
+        "transmission": {
+          "sanitary_visit_mode": "dwell_weighted",
+          "flush_aerosol_fraction": 0.0,
+          "flush_cabin_emission": true,
+          "cabin_air_mode": "cabin_compartment",
+          "activity_contacts": {
+            "saturation_hours": {
+              "dining_table": 1.0,
+              "dining_venue": 1.0,
+              "leisure": 1.0
+            },
+            "enabled": true,
+            "rates_per_hour": {
+              "cabin": 0.25,
+              "corridor": 0.25,
+              "work_service": 2.9,
+              "work_other": 0.5,
+              "dining_table": 2.0,
+              "dining_venue": 2.0,
+              "leisure": 1.0,
+              "other": 0.0
+            }
+          }
+        },
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
+      }
+    },
+    "fl_service4_cabinpart": {
+      "description": "One-hour dining/social saturation plus four-hour service turnover; shipped time-partitioned cabin co-occupancy.",
+      "factorial_arm": "sat_social1_service4/cabin_partitioned",
+      "activity_saturation_arm": "sat_social1_service4",
+      "cabin_cooccupancy_arm": "cabin_partitioned",
+      "platform": "expedition_cruise_450",
+      "pathogen": "norovirus",
+      "surveillance_strategies": ["syndromic_comp65"],
+      "epoch_durations": [168],
+      "boarding_mechanism_rungs": ["reportable"],
+      "num_agents": 450,
+      "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210],
+      "config_overrides": {
+        "transmission": {
+          "sanitary_visit_mode": "dwell_weighted",
+          "flush_aerosol_fraction": 0.0,
+          "flush_cabin_emission": true,
+          "cabin_air_mode": "cabin_compartment",
+          "activity_contacts": {
+            "saturation_hours": {
+              "dining_table": 1.0,
+              "dining_venue": 1.0,
+              "leisure": 1.0,
+              "work_service": 4.0
+            },
+            "enabled": true,
+            "rates_per_hour": {
+              "cabin": 0.25,
+              "corridor": 0.25,
+              "work_service": 2.9,
+              "work_other": 0.5,
+              "dining_table": 2.0,
+              "dining_venue": 2.0,
+              "leisure": 1.0,
+              "other": 0.0
+            }
+          }
+        },
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
+      }
+    },
+    "fl_satoff_cabinoff": {
+      "description": "Frozen backbone contact rates with cabin co-occupancy partition off.",
+      "factorial_arm": "sat_off/cabin_off",
+      "activity_saturation_arm": "sat_off",
+      "cabin_cooccupancy_arm": "cabin_off",
+      "platform": "expedition_cruise_450",
+      "pathogen": "norovirus",
+      "surveillance_strategies": ["syndromic_comp65"],
+      "epoch_durations": [168],
+      "boarding_mechanism_rungs": ["reportable"],
+      "num_agents": 450,
+      "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210],
+      "config_overrides": {
+        "transmission": {
+          "sanitary_visit_mode": "dwell_weighted",
+          "flush_aerosol_fraction": 0.0,
+          "flush_cabin_emission": true,
+          "cabin_air_mode": "cabin_compartment",
+          "cabin_cooccupancy": {
+            "mode": "off"
+          }
+        },
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
+      }
+    },
+    "fl_social1_cabinoff": {
+      "description": "One-hour dining/social activity saturation with cabin co-occupancy partition off.",
+      "factorial_arm": "sat_social1/cabin_off",
+      "activity_saturation_arm": "sat_social1",
+      "cabin_cooccupancy_arm": "cabin_off",
+      "platform": "expedition_cruise_450",
+      "pathogen": "norovirus",
+      "surveillance_strategies": ["syndromic_comp65"],
+      "epoch_durations": [168],
+      "boarding_mechanism_rungs": ["reportable"],
+      "num_agents": 450,
+      "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210],
+      "config_overrides": {
+        "transmission": {
+          "sanitary_visit_mode": "dwell_weighted",
+          "flush_aerosol_fraction": 0.0,
+          "flush_cabin_emission": true,
+          "cabin_air_mode": "cabin_compartment",
+          "activity_contacts": {
+            "saturation_hours": {
+              "dining_table": 1.0,
+              "dining_venue": 1.0,
+              "leisure": 1.0
+            },
+            "enabled": true,
+            "rates_per_hour": {
+              "cabin": 0.25,
+              "corridor": 0.25,
+              "work_service": 2.9,
+              "work_other": 0.5,
+              "dining_table": 2.0,
+              "dining_venue": 2.0,
+              "leisure": 1.0,
+              "other": 0.0
+            }
+          },
+          "cabin_cooccupancy": {
+            "mode": "off"
+          }
+        },
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
+      }
+    },
+    "fl_service4_cabinoff": {
+      "description": "One-hour dining/social saturation plus four-hour service turnover with cabin co-occupancy partition off.",
+      "factorial_arm": "sat_social1_service4/cabin_off",
+      "activity_saturation_arm": "sat_social1_service4",
+      "cabin_cooccupancy_arm": "cabin_off",
+      "platform": "expedition_cruise_450",
+      "pathogen": "norovirus",
+      "surveillance_strategies": ["syndromic_comp65"],
+      "epoch_durations": [168],
+      "boarding_mechanism_rungs": ["reportable"],
+      "num_agents": 450,
+      "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210],
+      "config_overrides": {
+        "transmission": {
+          "sanitary_visit_mode": "dwell_weighted",
+          "flush_aerosol_fraction": 0.0,
+          "flush_cabin_emission": true,
+          "cabin_air_mode": "cabin_compartment",
+          "activity_contacts": {
+            "saturation_hours": {
+              "dining_table": 1.0,
+              "dining_venue": 1.0,
+              "leisure": 1.0,
+              "work_service": 4.0
+            },
+            "enabled": true,
+            "rates_per_hour": {
+              "cabin": 0.25,
+              "corridor": 0.25,
+              "work_service": 2.9,
+              "work_other": 0.5,
+              "dining_table": 2.0,
+              "dining_venue": 2.0,
+              "leisure": 1.0,
+              "other": 0.0
+            }
+          },
+          "cabin_cooccupancy": {
+            "mode": "off"
+          }
+        },
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
+      }
+    }
+  }
+}
