@@ -193,6 +193,7 @@ def _run_one(
     *,
     axis: str,
     rung: str,
+    measured_at: str,
 ) -> dict[str, Any]:
     recorder = PathwayDoseRecorder()
     original = recorder.install()
@@ -208,7 +209,7 @@ def _run_one(
         "run_id": run_id,
         "parameters.probe_axis": axis,
         "parameters.probe_rung": rung,
-        "parameters.measured_at": _git_revision(),
+        "parameters.measured_at": measured_at,
     }
     for key, value in cr.parameters_from_spec(spec).items():
         if key in {"seed", "platform_id", "surveillance", "num_epochs", "num_agents"}:
@@ -243,6 +244,7 @@ def run_probe(
     only_axis: str | None = None,
 ) -> dict[str, Path]:
     manifest = cr.load_manifest(manifest_path)
+    measured_at = _git_revision()
     written: dict[str, Path] = {}
     executed = 0
     for axis, tiers in _axis_tiers(manifest).items():
@@ -258,6 +260,7 @@ def run_probe(
                     spec,
                     axis=axis,
                     rung=str(tier["probe_rung"]),
+                    measured_at=measured_at,
                 ))
                 executed += 1
                 print(f"{axis}/{tier['probe_rung']} {run_id} complete", flush=True)
