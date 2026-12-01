@@ -1,6 +1,6 @@
 # noro_contact_opportunity_v1 ledger
 
-Status: expedition stage measured; classic stage frozen and registered locally, with no classic cell run yet.
+Status: expedition stage measured; classic stage frozen, registered locally, and local-smoke-passed, with no AWS classic cell submitted yet.
 
 Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, including the expedition-stage and classic-stage execution amendments. The measured expedition stage was exactly six factorial combinations on `expedition_cruise_450` x 12 matched seeds x 168 epochs = 72 voyages. The newly authorized classic stage is exactly the same six factorial combinations on `classic_cruise_1900` x 12 matched seeds x 168 epochs = 72 new voyages.
 
@@ -10,6 +10,7 @@ Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, inclu
 |---|---|---|
 | classic amendment frozen before first classic cell | complete | commit `ee216dd5` |
 | classic campaign registered under `campaigns/norovirus/contact_opportunity_v1/` | complete | `campaign.json` now points at `classic_manifest.json`: six `fl_*_classic_*` blocks x 12 frozen seeds = 72 voyages; no expedition block is resubmitted |
+| local smoke: override realization + unchanged standard output contract | complete | `classic_preflight_smoke.json`: PASS, 12/12 seed-arm cells, zero errors; realized saturation/cabin overrides matched all six arms; standard four-member zips unchanged; probe-only witnesses stayed out of `summary.json` |
 
 ## Expedition-stage execution state
 
