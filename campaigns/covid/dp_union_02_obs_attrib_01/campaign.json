@@ -10,7 +10,7 @@
     "memory": "4096"
   },
   "image_tag": "dp-union-02-obs-attrib-01",
-  "image_digest": null,
+  "image_digest": "sha256:e52cf66ee4f8e188c9ddf8d5449e72aa1ac29e353c5f07bc348edc63e2e6b67e",
   "readout": "campaigns/covid/dp_union_02_obs_attrib_01/readout.py",
   "blocks": {
     "validation_t1e6": {
