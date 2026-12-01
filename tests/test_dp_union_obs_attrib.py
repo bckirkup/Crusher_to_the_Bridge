@@ -121,3 +121,52 @@ def test_roster_day_counters_reconcile_disjoint_host_dispositions() -> None:
     assert counters["candidate_reconciled"] is True
     assert counters["capacity_reconciled"] is True
     assert counters["unspent_capacity"] == 0
+
+
+def _waterfall_payload(cpu: str, replica: int) -> dict:
+    return {
+        "acquisition_curve": {"total_by_day": {"0": 3, "32": 1}},
+        "infections_total": 4,
+        "dp_union": {
+            "theta": 10000000.0,
+            "seed": 20200208,
+            "t3": {"by_day": {}, "positives_through_day": 0},
+            "timing": {"acquisition_share_by_day4": 0.5},
+            "capture": {"conditioned_capture": 0.25},
+        },
+        "observation_provenance": {
+            "tuple_schema": SPECIMEN_TUPLE_SCHEMA,
+            "specimens": [],
+            "roster_days": [],
+        },
+        "execution_provenance": {
+            "replica_index": replica,
+            "cpu_model": cpu,
+            "cpu_flags_normalized_sorted_sha256": cpu,
+            "batch": {},
+        },
+    }
+
+
+def test_seed_reduction_requires_two_of_three_and_distinct_cpu_support() -> None:
+    from campaigns.covid.dp_union_02_obs_attrib_01.readout import _reduce_seed, waterfall
+
+    rows = [
+        waterfall(_waterfall_payload("cpu-a", 0)),
+        waterfall(_waterfall_payload("cpu-b", 1)),
+        waterfall(_waterfall_payload("cpu-a", 2)),
+    ]
+    reduced = _reduce_seed(rows)
+    assert [row["plurality_vote"] for row in rows] == [
+        "capacity_or_eligibility_starved",
+    ] * 3
+    assert rows[0]["counts"] == {
+        "campaign_positive": 0,
+        "passive_preempted": 0,
+        "assay_false_negative": 0,
+        "capacity_or_eligibility_starved": 3,
+        "post_window_only": 1,
+    }
+    assert reduced["within_sample_numerically_robust"] is True
+    assert reduced["robustness_label"] == "cross_silicon_robust"
+    assert reduced["category_medians"]["capacity_or_eligibility_starved"]["share_nonpositive_median"] == 0.75
