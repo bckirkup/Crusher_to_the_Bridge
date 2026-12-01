@@ -311,7 +311,7 @@ def test_reconciliation_rejects_infected_tuple_without_acquisition_day() -> None
         indication="sick_call",
         host_id=1,
         host_role="passenger",
-        infection={"status": "INFECTED"},
+        infection={"status": "INFECTED", "time_infected": 24},
         clock=_Clock(),
         sensitivity=0.5,
         positive=False,
