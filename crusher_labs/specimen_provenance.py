@@ -61,6 +61,19 @@ def days_since_infection(infection: Mapping[str, Any], clock: Any) -> int | None
     return int(math.floor(clock.days_elapsed(int(infection["time_infected"]))))
 
 
+def assay_sensitivity_at_age(
+    model: Mapping[str, Any], infection: Mapping[str, Any], clock: Any,
+    age_days: int | None = None,
+) -> float:
+    """Declared assay sensitivity at infection age, without an assay draw."""
+    curve = [float(value) for value in model.get("sensitivity_by_day") or []]
+    if not curve:
+        return float(model.get("sensitivity") or 1.0)
+    if age_days is None:
+        age_days = days_since_infection(infection, clock) or 0
+    return float(curve[min(max(int(age_days), 0), len(curve) - 1)])
+
+
 def specimen_tuple(
     *,
     day: int,
@@ -78,9 +91,22 @@ def specimen_tuple(
     prior_negative: bool,
     counted_in_capacity: bool,
     draw_epoch: int | None = None,
+    acquisition_epoch: int | None = None,
 ) -> list[Any]:
     """One compact specimen tuple in ``SPECIMEN_TUPLE_SCHEMA`` order."""
     status = str(infection.get("status") or "uninfected").lower()
+    if acquisition_epoch is not None:
+        acquired_day: int | str = int(
+            math.floor(clock.days_elapsed(int(acquisition_epoch))),
+        )
+    else:
+        acquired_day = infection_day(infection, clock, draw_epoch)
+    if acquisition_epoch is not None and draw_epoch is not None:
+        age_days: int | None = int(
+            math.floor(clock.days_elapsed(int(draw_epoch) - int(acquisition_epoch))),
+        )
+    else:
+        age_days = days_since_infection(infection, clock)
     return [
         int(day),
         str(channel),
@@ -89,8 +115,8 @@ def specimen_tuple(
         str(indication or ""),
         int(host_id),
         str(host_role),
-        infection_day(infection, clock, draw_epoch),
-        days_since_infection(infection, clock),
+        acquired_day,
+        age_days,
         sensitivity,
         bool(positive),
         bool(already_confirmed),

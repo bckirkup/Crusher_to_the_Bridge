@@ -33,6 +33,7 @@ import numpy as np
 
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
+    assay_sensitivity_at_age,
     roster_day_counters,
     specimen_tuple,
 )
@@ -268,6 +269,7 @@ class SyndromicSurveillance:
         self._specimen_provenance_enabled = False
         self._specimen_provenance_log: list[list[Any]] = []
         self._roster_denial_counters: dict[str, dict[str, Any]] = {}
+        self._infection_acquisition_epochs: dict[tuple[str, int], int] = {}
         # Symptom-onset channel: the first epoch each host presented symptoms,
         # whether or not it was free to report them (an isolated host still
         # has an onset day), and the subset whose onset entered the record.
@@ -708,6 +710,10 @@ class SyndromicSurveillance:
         scheduled = forced or set()
         for agent in agents:
             aid = int(agent["agent_id"])
+            infection = (agent.get("pathogen_infections") or {}).get(
+                pathogen_id, {},
+            ) or {}
+            self._track_infection_acquisition(pathogen_id, aid, epoch, infection)
             if self._specimen_barred(
                 pathogen_id, aid, epoch,
                 indicated=(
@@ -716,9 +722,6 @@ class SyndromicSurveillance:
                 ),
             ):
                 continue
-            infection = (agent.get("pathogen_infections") or {}).get(
-                pathogen_id, {},
-            ) or {}
             probability = self._specimen_probability(
                 model, infection, presented=aid in presenting,
                 scheduled=aid in scheduled,
@@ -746,6 +749,22 @@ class SyndromicSurveillance:
             )
         return drawn, positive
 
+    def _track_infection_acquisition(
+        self,
+        pathogen_id: str,
+        aid: int,
+        epoch: int,
+        infection: dict[str, Any],
+    ) -> int | None:
+        """Memoize active infections' absolute acquisition epoch for later echoes."""
+        if not self._specimen_provenance_enabled:
+            return None
+        key = (str(pathogen_id), int(aid))
+        elapsed = infection.get("time_infected")
+        if str(infection.get("status") or "").upper() == "INFECTED" and elapsed is not None:
+            self._infection_acquisition_epochs[key] = int(epoch) - int(elapsed)
+        return self._infection_acquisition_epochs.get(key)
+
     def _record_specimen_provenance(
         self,
         agent: dict[str, Any],
@@ -765,8 +784,17 @@ class SyndromicSurveillance:
         """Append one observation-only specimen tuple when instrumentation is on."""
         if not self._specimen_provenance_enabled:
             return
+        acquisition_epoch = self._infection_acquisition_epochs.get(
+            (str(pathogen_id), int(aid)),
+        )
+        age_days = None
+        if infection and acquisition_epoch is not None:
+            age_days = int(self.clock.days_elapsed(
+                int(epoch) - int(acquisition_epoch),
+            ))
         sensitivity = (
-            self._assay_sensitivity(model, infection) if infection else None
+            assay_sensitivity_at_age(model, infection, self.clock, age_days)
+            if infection else None
         )
         channel = "campaign" if scheduled else "passive"
         indication = (
@@ -790,6 +818,7 @@ class SyndromicSurveillance:
             prior_negative=prior_negative,
             counted_in_capacity=scheduled,
             draw_epoch=int(epoch),
+            acquisition_epoch=acquisition_epoch,
         ))
 
     def enable_specimen_provenance(self) -> None:

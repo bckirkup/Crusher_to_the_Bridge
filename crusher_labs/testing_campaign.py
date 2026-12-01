@@ -408,8 +408,6 @@ class TestingCampaign:
         sweep_reopened_by_tier: dict[str, list[int]] = {}
         selected_tiers: dict[int, str] = {}
         for tier_id in day.tiers:
-            if remaining <= 0:
-                break
             tier = self.tiers[tier_id]
             reopened = set()
             if tier.rule in INDICATION_RULES:
@@ -428,20 +426,20 @@ class TestingCampaign:
                 sweep_reopened_by_tier[tier_id] = sorted(
                     eligible_set & sweep_retests,
                 )
-            members = [
-                aid
-                for aid in eligible
-                if aid not in taken or aid in reopened
-            ]
-            if not members:
-                continue
-            order = rng.permutation(len(members))
-            for position in order[:remaining]:
-                aid = members[int(position)]
-                roster.append(aid)
-                selected_tiers[aid] = tier_id
-                taken.add(aid)
-            remaining = day.capacity - len(roster)
+            if remaining > 0:
+                members = [
+                    aid
+                    for aid in eligible
+                    if aid not in taken or aid in reopened
+                ]
+                if members:
+                    order = rng.permutation(len(members))
+                    for position in order[:remaining]:
+                        aid = members[int(position)]
+                        roster.append(aid)
+                        selected_tiers[aid] = tier_id
+                        taken.add(aid)
+                    remaining = day.capacity - len(roster)
         if trace is not None:
             trace.update({
                 "capacity": day.capacity,

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
@@ -62,7 +63,7 @@ def test_specimen_tuple_schema_is_complete_and_infection_age_signed() -> None:
     values = dict(zip(SPECIMEN_TUPLE_SCHEMA, row, strict=True))
     assert values["infection_acquisition_day_or_uninfected"] == -2
     assert values["days_since_infection_at_draw"] == 19
-    assert values["declared_assay_sensitivity_at_age"] == 0.62
+    assert values["declared_assay_sensitivity_at_age"] == pytest.approx(0.62)
     assert values["assay_positive"] is True
     assert values["already_laboratory_confirmed"] is False
     assert values["prior_negative_specimen"] is True
@@ -169,7 +170,7 @@ def test_seed_reduction_requires_two_of_three_and_distinct_cpu_support() -> None
     }
     assert reduced["within_sample_numerically_robust"] is True
     assert reduced["robustness_label"] == "cross_silicon_robust"
-    assert reduced["category_medians"]["capacity_or_eligibility_starved"]["share_nonpositive_median"] == 0.75
+    assert reduced["category_medians"]["capacity_or_eligibility_starved"]["share_nonpositive_median"] == pytest.approx(0.75)
 
 
 def test_infection_day_derives_missing_absolute_epoch_from_draw_epoch() -> None:
@@ -177,3 +178,69 @@ def test_infection_day_derives_missing_absolute_epoch_from_draw_epoch() -> None:
 
     infection = {"status": "INFECTED", "time_infected": 456}
     assert infection_day(infection, _Clock(), draw_epoch=408) == -2
+
+
+def test_recovered_host_uses_memoized_acquisition_epoch_for_age() -> None:
+    infection = {"status": "RECOVERED", "time_infected": 100}
+    row = specimen_tuple(
+        day=17,
+        channel="campaign",
+        wave="",
+        tier="all",
+        indication="all",
+        host_id=1,
+        host_role="passenger",
+        infection=infection,
+        clock=_Clock(),
+        sensitivity=0.34,
+        positive=False,
+        already_confirmed=False,
+        prior_negative=True,
+        counted_in_capacity=True,
+        draw_epoch=408,
+        acquisition_epoch=-48,
+    )
+    values = dict(zip(SPECIMEN_TUPLE_SCHEMA, row, strict=True))
+    assert values["infection_acquisition_day_or_uninfected"] == -2
+    assert values["days_since_infection_at_draw"] == 19
+
+
+def test_trace_includes_later_tiers_after_capacity_is_filled() -> None:
+    from crusher_labs.testing_campaign import RULE_CREW
+
+    campaign = TestingCampaign(
+        "campaign", "covid", "test", "measured",
+        {
+            "crew": EligibilityTier("crew", RULE_CREW),
+            "all": EligibilityTier("all", RULE_EVERYONE),
+        },
+        [CampaignDay(day_offset=0, tests=1, tiers=("crew", "all"))],
+        start_day=0,
+    )
+    agents = [
+        {"agent_id": 1, "role": "crew", "pathogen_infections": {}},
+        {"agent_id": 2, "role": "passenger", "pathogen_infections": {}},
+    ]
+    trace: dict = {}
+    roster = campaign.specimen_roster(
+        agents, 0, confirmed_ids=(), already_sampled=(), rng=np.random.default_rng(7), trace=trace,
+    )
+    assert roster == [1]
+    assert sorted(trace["tier_members"]) == ["all", "crew"]
+    assert sorted(trace["tier_members"]["all"]) == [1, 2]
+    counters = roster_day_counters(
+        agents=agents,
+        pathogen_id="covid",
+        day=0,
+        wave="",
+        capacity=1,
+        tier_members=trace["tier_members"],
+        reopened_by_tier=trace["reopened_by_tier"],
+        indication_reopened_by_tier=trace["indication_reopened_by_tier"],
+        sweep_reopened_by_tier=trace["sweep_reopened_by_tier"],
+        roster=roster,
+        confirmed_ids=set(),
+        already_sampled=set(),
+    )
+    assert counters["unreached_capacity_exhausted_total"] == 1
+    assert counters["never_rostered_total"] == 0
