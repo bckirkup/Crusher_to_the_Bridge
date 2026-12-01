@@ -132,7 +132,7 @@ The readout decision is mechanistic, not a fit:
 - The probe evidence already establishes whether each swept axis can reach dose on the expedition probe coordinate. The campaign itself does not emit cumulative pathway dose, so no campaign decision may be conditioned on absent dose fields.
 - If selective social saturation changes scored outcomes seed-consistently and adding service saturation moves the contrast again, with serialized route shares consistent with contact transmission, the open item is answered as an activity-allocation effect.
 - If selective saturation is probe-dose-reaching but moves no scored outcome beyond paired-seed noise, record a dose-reaching but outcome-null architecture.
-- If cabin partition changes only a small confined subset in the serialized route witnesses or outcomes, report the conditional stratum and do not marginalize it into a whole-ship claim.
+- The standard output has no confined/unconfined acquisition breakdown. If cabin partition moves scored outcomes, report the whole-ship contrast without claiming a confined-only mechanism; if it is outcome-null, record a whole-ship outcome-null with the explicit limitation that a confined-subset effect too small to move the ship-scale readout is not separately identified.
 - If both axes are outcome-null, that is the campaign result; no further contact-architecture bracket is justified without a new mechanism.
 
 ## 10. Single next decision
