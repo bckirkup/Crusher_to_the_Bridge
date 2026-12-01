@@ -382,6 +382,9 @@ def test_reconciliation_rejects_reordered_frozen_schema() -> None:
     reduced = waterfall(payload)
     assert reduced["reconciliation"]["passed"] is False
     assert "tuple_schema_not_frozen" in reduced["reconciliation"]["failures"]
+    assert reduced["counts"]["campaign_positive"] == 0
+    assert reduced["counts"]["passive_preempted"] == 0
+    assert reduced["counts"]["assay_false_negative"] == 0
 
 
 def test_reduction_schema_constant_matches_frozen_instrumentation_schema() -> None:
