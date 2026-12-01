@@ -355,19 +355,49 @@ readout-only specimen-provenance remeasurement named
 waterfall on the already measured rising and falling limbs before Benjamin
 chooses a comparator correction or any mechanism work.
 
+### Mixed-silicon replay constraint
+
+The original matched-replay gate is not valid as a cross-host AWS Batch gate.
+`NORO-MINT-RATE-01` measured that the same digest-pinned image and seed can
+produce different float trajectories on different Batch hosts even when
+discrete RNG gates remain stable; cross-campaign bit-identity was therefore
+unmeasurable, while same-host reruns were stable. DP-UNION-02 has no evidence
+exempting it from that fleet behaviour. Consequently this design does **not**
+require a new Batch cell to reproduce the historical pilot artifact exactly or
+near-exactly. Matched replay is valid only as a same-host implementation gate;
+the campaign measurement itself is explicitly distributional.
+
 ### Frozen scope if later authorized
 
 - Same DP-UNION-02 union arm, scenario, NIID seed patch, conditioned cohort,
   observation protocols, and post-shape physics.
-- Exactly the five frozen pilot seeds at theta `1e6`, `1e7`, and `1e9`: 15
-  instrumented remeasurement cells. These are not new lattice positions, not a
-  scored row, and not a theta fit. Theta `1e8` is not rerun.
-- Readout-only instrumentation adds a compact specimen/provenance ledger and
-  denial counters. It must not draw random numbers, alter engine state, alter
-  contact geometry, alter test eligibility, or change any physical constant.
+- Exactly the five frozen pilot seeds at theta `1e7` and `1e9`, with three
+  independently Batch-placed numerical replicates per seed/theta: 30
+  instrumented measurement cells. These are not new lattice positions, not a
+  scored row, and not a theta fit. Theta `1e8` is not rerun. The three
+  replicates measure mixed-host numerical robustness; they are not independent
+  biological Monte Carlo seeds.
+- Readout-only instrumentation adds the compact specimen/provenance ledger and
+  denial counters specified below. It must not draw random numbers, alter
+  engine state, alter contact geometry, alter test eligibility, or change any
+  physical constant.
 - No mechanism implementation, household/service attribution implementation,
-  GM/H5 validation, theta lattice extension, `_rest` cells, half-decade cells,
+  GM/H5 validation, theta lattice extension, `_rest` seeds, half-decade cells,
   or full arrays.
+
+### Frozen read-only validity gate
+
+Before the 30 measurement cells are interpreted, run three same-host paired
+control/instrumented validation pairs, one at each of theta `1e6`, `1e7`, and
+`1e9` on seed `20200208`, with control and instrumented executions sequential
+inside the same Batch child/container or the same local host. Because both
+executions share the host float path, every pre-existing field must be exactly
+equal: acquisition curves, onset curves, infection totals and phase splits,
+T3/onboard day tables, laboratory-confirmed totals, capture inputs, audit
+invariants, and seed-ring fields. Any difference means the instrumentation is
+not read-only; execution stops before the measurement array. This same-host
+gate deliberately does not compare against historical AWS artifacts across
+hosts.
 
 ### Required added measurements
 
@@ -399,7 +429,7 @@ category in this fixed order:
 5. `post_window_only`: none of categories 1-4 applies; the first infection,
    confirmation, or positive specimen relevant to the host occurs after day 31.
 
-Report the waterfall per seed/theta plus three frozen diagnostic bounds:
+Report the waterfall per seed/replica/theta plus three frozen diagnostic bounds:
 current campaign positives; all distinct infected hosts positive through day 31
 on either passive or campaign channels; and all infected hosts rostered while
 infected through day 31 under perfect assay sensitivity. The third is only a
@@ -407,14 +437,28 @@ bound conditional on the realized roster, not a true counterfactual upper bound:
 earlier positives would bar later reswabs and free capacity for a different
 roster. These bounds are diagnostics, not replacement scoring criteria.
 
+### Frozen distributional robustness criteria
+
+- A seed/theta waterfall pattern is **numerically robust** only when the same
+  plurality nonpositive category occurs in at least two of its three
+  independently Batch-placed replicates. If no category meets that majority,
+  the seed/theta is labelled numerically unstable and remains in the readout;
+  it is not silently excluded.
+- A loss mode is **dominant** at a theta only when its median share of
+  non-campaign-positive infections is at least one half across the five frozen
+  seeds and it is the plurality mode in at least four of the five seeds, using
+  each seed's robust replicate majority. If no mode is dominant, the result is
+  “no robust dominant loss mode,” which is itself the measurement.
+- Equivalence to the historical pilot is assessed only distributionally:
+  median P31, median total infections, median acquisition share by day 4, and
+  median conditioned capture are reported with the five-seed ranges beside the
+  canonical pilot values. No exact or near-exact trajectory equality is
+  required, because cross-host equality is not guaranteed by the platform.
+- These criteria measure robustness; they do not select theta, score a contract
+  leg, or authorize expansion.
+
 ### Frozen admissibility and stop criteria
 
-- **Replay integrity gate:** every pre-existing field used in the pilot must be
-  semantically identical per matched seed/theta to the canonical artifact:
-  acquisition curves, onset curves, infection totals and phase splits,
-  T3/onboard day tables, laboratory-confirmed totals, capture inputs, audit
-  invariants, and seed-ring fields. Any difference means the instrumentation is
-  not read-only; all affected cells are invalid and execution stops.
 - **Ledger reconciliation gate:** specimen tuples reconcile exactly to existing
   specimen totals and day tables; no specimen lacks channel, host, infection-
   age, or prior-state provenance; denial counters reconcile to roster capacity.
@@ -428,8 +472,9 @@ roster. These bounds are diagnostics, not replacement scoring criteria.
   is roster/retest architecture correction; if even the perfect-assay and
   channel-inclusive bounds cannot reconcile the joint timing/shape, only then
   is an event-class or source-law mechanism review the next weakest step.
-- **Stop rule:** stop after the 15-cell readout. No follow-on cell is
-  authorized by the measurement itself.
+- **Stop rule:** stop after the same-host validation gate, the 30-cell
+  distributional readout, and the numerical-robustness report. No follow-on
+  cell is authorized by the measurement itself.
 
 ## Explicit decisions left to Benjamin
 
