@@ -15,7 +15,7 @@ Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, inclu
 | immutable image digest | complete | `sha256:827c2dac1bbbe3ab537dbc26b3d1a88f61cf51169f1078da97ddf025df3a0457`; literal image layout and one full in-container local voyage passed; image source SHA `c1d30d4b` |
 | job-definition revision | initial registration complete | `picard-noro-contact-opportunity-v1:1`, image pinned to the digest above; later submit revisions to record here |
 | S3 manifest/prefix verified | complete | prefix initially empty; `manifest.json` ETag/md5 `b7720d3108b59c83f9aa5a729c96336a`, 9199 bytes, uploaded 2026-12-01T02:40:22Z |
-| one canary child inspected | pending | to record here before array |
+| one canary child inspected | submitted; inspection pending | canary job `907f7e9c-5d5e-4833-9e8f-464ab7e102ab`, block `fl_satoff_cabinpart`, index 1/seed 8106, jobdef `:2`, submitted 2026-12-01T02:45:25Z |
 | narrowed array ETA at submission | pending | to record here |
 | canonical expedition readout and ledger entry | pending | final PR |
 
