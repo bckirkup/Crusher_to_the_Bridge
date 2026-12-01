@@ -115,8 +115,9 @@ measurement cells under the pinned v4 image and rerun02 prefix.
 
 All 30 children succeeded in one attempt each; failure classification is 30
 `ok`, zero Spot reclaim/OOM/timeout/other. The exact measurement prefix
-contains the 30 authorized artifacts, whose ordered concatenated sha256 is
-`98615f83cb455c1349e952626b1846aa0d63f5708c04c3e4a2faa526470c8ad5`. Child
+contains the 30 authorized artifacts, whose ordered concatenated checksum is
+`f73f586446370b61847eca4a3379ee760528f7ad88ef63176777a246dee81c9a`
+(sha256 of the ASCII concatenation of lowercase hexadecimal per-artifact sha256 digests in lexicographic S3 object-key order). Child
 job IDs are recorded in the canonical machine readout.
 
 Execution provenance is homogeneous: all 30 replicas ran on

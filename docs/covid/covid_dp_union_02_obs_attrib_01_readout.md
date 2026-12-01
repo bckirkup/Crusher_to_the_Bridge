@@ -19,8 +19,9 @@ The v4 execution image is
 with in-image `ENGINE_GIT_SHA` `06813ab67825109cf42c30ddd8df051e9c46e28f`.
 The exact measurement prefix is
 `s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02_obs_attrib_01_rerun02/`.
-The ordered concatenated sha256 of the exact 30 measurement artifacts is
-`98615f83cb455c1349e952626b1846aa0d63f5708c04c3e4a2faa526470c8ad5`.
+The ordered concatenated artifact checksum is
+`f73f586446370b61847eca4a3379ee760528f7ad88ef63176777a246dee81c9a`,
+defined as the sha256 of the ASCII concatenation of lowercase hexadecimal per-artifact sha256 digests in lexicographic S3 object-key order.
 
 The same-host read-only validation gate passed at theta `1e6`, `1e7`, and
 `1e9`, seed `20200208`: every pair was sequential in one Batch container,

@@ -550,14 +550,53 @@
       "timeout": 0,
       "other": 0
     },
-    "ordered_concatenated_artifact_sha256": "98615f83cb455c1349e952626b1846aa0d63f5708c04c3e4a2faa526470c8ad5",
+    "ordered_concatenated_artifact_sha256": "f73f586446370b61847eca4a3379ee760528f7ad88ef63176777a246dee81c9a",
     "cpu_model_counts": {
       "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz": 30
     },
     "cpu_flag_sha256_counts": {
       "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230": 30
     },
-    "instance_type_available": false
+    "instance_type_available": false,
+    "artifact_integrity": {
+      "object_count": 30,
+      "input_order": "lexicographic S3 object keys within the exact measurement prefix",
+      "algorithm": "sha256(ascii concatenation of lowercase hexadecimal sha256 digests of artifact bytes, in lexicographic S3 object-key order)",
+      "artifact_sha256_by_key": {
+        "obs_t1e7_r0/cell_20200208_r0.json": "6c6e1076f132748b04002d1aff6c272eff8312d21b8bc954f47d77642384321d",
+        "obs_t1e7_r0/cell_20200213_r0.json": "092bc49a3f670e2de133487bd844d876864f27ede3f8676fe9a63c4af1cd62a9",
+        "obs_t1e7_r0/cell_20200302_r0.json": "9e4d9d307b6eeb8ace83d0094a92584ead89ea2e6cf6ec74f78cb8b8aaef96d9",
+        "obs_t1e7_r0/cell_20200320_r0.json": "7c74d771fb28bc22748aaf9efe843718e74cdeae57eebbffb2b0555a4f64259d",
+        "obs_t1e7_r0/cell_20200321_r0.json": "ba906cac4077eab1a038b772724c8bfa1ed000b273f4ba7df73cb2f6d1f02d27",
+        "obs_t1e7_r1/cell_20200208_r1.json": "c3edd5182a6b19f449179daa85a8c3bfd923675f03d5461eaa4cc6783cd40322",
+        "obs_t1e7_r1/cell_20200213_r1.json": "861e0f95ec156a25d758b7679ef7d46cd02f6abcbab51cefd86165a1ec5bcb19",
+        "obs_t1e7_r1/cell_20200302_r1.json": "718e889b9aba4870b61523815c72f492c8544b8bbec4823fa09583d6d96d4fbd",
+        "obs_t1e7_r1/cell_20200320_r1.json": "1ccc548fbf8ec7c834937c83d37655affac05c2815d9a09b008900061fa85e00",
+        "obs_t1e7_r1/cell_20200321_r1.json": "975cb7a25ca39398c99733dcee907b5e0dea8b330e9c8abb2ab2a161d15db733",
+        "obs_t1e7_r2/cell_20200208_r2.json": "99f7de919d78d5e6741e6f78943b94d4659437e8a7efd889bca12e54aeb57109",
+        "obs_t1e7_r2/cell_20200213_r2.json": "5bfb88dfc9dd8dca82e444558c23c57afc96743b410fd0d4873e8cdfc7e44273",
+        "obs_t1e7_r2/cell_20200302_r2.json": "b9cecc44915c51631cf540a3f47cb2febf14f0f5a97aac61cdb073f7e6c7b328",
+        "obs_t1e7_r2/cell_20200320_r2.json": "09523e4160334dc7d6fe0250f9971c46cff4d1e07dfa5727893396db9b3be89d",
+        "obs_t1e7_r2/cell_20200321_r2.json": "a33dda20a01342430bb74ebfe2d758b9ae888487402ff8206956c227c71aaafd",
+        "obs_t1e9_r0/cell_20200208_r0.json": "45e7f36d78a2204a0b6db85120fdc1c6a766d4331f120250207db8ef63b1236a",
+        "obs_t1e9_r0/cell_20200213_r0.json": "d2483d458a2a3a73315de8897fe773ebb2f22e6990a19be12904850a76b311fd",
+        "obs_t1e9_r0/cell_20200302_r0.json": "deace441a75374ddd16b6f44cb4d137a39889453caf6c5622e14a39427fa1168",
+        "obs_t1e9_r0/cell_20200320_r0.json": "a0b14706b793710c9399598b780b68b1537a3b360a6b1c11a602f888c0270158",
+        "obs_t1e9_r0/cell_20200321_r0.json": "5d625f8e43424892d030ae09b6e1fe81e2c51b533e6300d84147d1d7a732b1e3",
+        "obs_t1e9_r1/cell_20200208_r1.json": "89f2128160a11c64269da1f66e0146ccaacc9b00f1fea2b9cfe7a89f7a0dc3c2",
+        "obs_t1e9_r1/cell_20200213_r1.json": "e61cf7a75cdee95ae9dff2567273c06282ab243a568cb6d8fc22678e9702b1ca",
+        "obs_t1e9_r1/cell_20200302_r1.json": "fae47a0aca84895bc9fa9fc032d6defba13a992ef501eb3171c21c45542b32ae",
+        "obs_t1e9_r1/cell_20200320_r1.json": "c479fcd9288fad696b525783bbffdc801981a404f9d850ee41c01004243187e1",
+        "obs_t1e9_r1/cell_20200321_r1.json": "b351b198cab5140bfb9e83d50f0710436990b2bf362567f6045af3f220cee21a",
+        "obs_t1e9_r2/cell_20200208_r2.json": "3338d4370ca1f61ab1f9b6d45911e474933ec62a9719767d95fb06dfcef5ff7a",
+        "obs_t1e9_r2/cell_20200213_r2.json": "b6781a34b69cfafba2e637c2b2aa0bc3178831660d93265953a0eb8604bdaeab",
+        "obs_t1e9_r2/cell_20200302_r2.json": "adf2fd07a418f855969dbad632eb3bdcf0ffc8f83ffe367a4386127327e75b26",
+        "obs_t1e9_r2/cell_20200320_r2.json": "9dd130939ecd1237de22faa55dbbf12d9c6152162330b37119b94a58c28ceda7",
+        "obs_t1e9_r2/cell_20200321_r2.json": "70b9d1521645eefceea27627c24d7ab778b5ed9cad3aa4506cc20ee52eaa61ce"
+      }
+    },
+    "ordered_concatenated_artifact_sha256_algorithm": "sha256(ascii concatenation of lowercase hexadecimal sha256 digests of artifact bytes, in lexicographic S3 object-key order)",
+    "ordered_concatenated_artifact_sha256_input_order": "lexicographic S3 object keys within the exact measurement prefix"
   },
   "reduction": {
     "readout_id": "DP-UNION-02-OBS-ATTRIB-01",
@@ -572,7 +611,7 @@
     "valid_cell_count": 27,
     "invalid_cells": [
       {
-        "artifact": "/tmp/obs_measure_v4/obs_t1e7_r0/cell_20200320_r0.json",
+        "artifact": "obs_t1e7_r0/cell_20200320_r0.json",
         "theta": 10000000.0,
         "seed": 20200320,
         "replica_index": 0,
@@ -581,7 +620,7 @@
         ]
       },
       {
-        "artifact": "/tmp/obs_measure_v4/obs_t1e7_r1/cell_20200320_r1.json",
+        "artifact": "obs_t1e7_r1/cell_20200320_r1.json",
         "theta": 10000000.0,
         "seed": 20200320,
         "replica_index": 1,
@@ -590,7 +629,7 @@
         ]
       },
       {
-        "artifact": "/tmp/obs_measure_v4/obs_t1e7_r2/cell_20200320_r2.json",
+        "artifact": "obs_t1e7_r2/cell_20200320_r2.json",
         "theta": 10000000.0,
         "seed": 20200320,
         "replica_index": 2,
@@ -676,7 +715,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r0/cell_20200208_r0.json"
+                "artifact": "obs_t1e7_r0/cell_20200208_r0.json"
               },
               {
                 "theta": 10000000.0,
@@ -750,7 +789,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r1/cell_20200208_r1.json"
+                "artifact": "obs_t1e7_r1/cell_20200208_r1.json"
               },
               {
                 "theta": 10000000.0,
@@ -824,7 +863,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r2/cell_20200208_r2.json"
+                "artifact": "obs_t1e7_r2/cell_20200208_r2.json"
               }
             ],
             "replica_indices": [
@@ -978,7 +1017,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r0/cell_20200213_r0.json"
+                "artifact": "obs_t1e7_r0/cell_20200213_r0.json"
               },
               {
                 "theta": 10000000.0,
@@ -1053,7 +1092,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r1/cell_20200213_r1.json"
+                "artifact": "obs_t1e7_r1/cell_20200213_r1.json"
               },
               {
                 "theta": 10000000.0,
@@ -1128,7 +1167,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r2/cell_20200213_r2.json"
+                "artifact": "obs_t1e7_r2/cell_20200213_r2.json"
               }
             ],
             "replica_indices": [
@@ -1283,7 +1322,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r0/cell_20200302_r0.json"
+                "artifact": "obs_t1e7_r0/cell_20200302_r0.json"
               },
               {
                 "theta": 10000000.0,
@@ -1359,7 +1398,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r1/cell_20200302_r1.json"
+                "artifact": "obs_t1e7_r1/cell_20200302_r1.json"
               },
               {
                 "theta": 10000000.0,
@@ -1435,7 +1474,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r2/cell_20200302_r2.json"
+                "artifact": "obs_t1e7_r2/cell_20200302_r2.json"
               }
             ],
             "replica_indices": [
@@ -1593,7 +1632,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r0/cell_20200321_r0.json"
+                "artifact": "obs_t1e7_r0/cell_20200321_r0.json"
               },
               {
                 "theta": 10000000.0,
@@ -1672,7 +1711,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r1/cell_20200321_r1.json"
+                "artifact": "obs_t1e7_r1/cell_20200321_r1.json"
               },
               {
                 "theta": 10000000.0,
@@ -1751,7 +1790,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e7_r2/cell_20200321_r2.json"
+                "artifact": "obs_t1e7_r2/cell_20200321_r2.json"
               }
             ],
             "replica_indices": [
@@ -2012,7 +2051,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r0/cell_20200208_r0.json"
+                "artifact": "obs_t1e9_r0/cell_20200208_r0.json"
               },
               {
                 "theta": 1000000000.0,
@@ -2083,7 +2122,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r1/cell_20200208_r1.json"
+                "artifact": "obs_t1e9_r1/cell_20200208_r1.json"
               },
               {
                 "theta": 1000000000.0,
@@ -2154,7 +2193,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r2/cell_20200208_r2.json"
+                "artifact": "obs_t1e9_r2/cell_20200208_r2.json"
               }
             ],
             "replica_indices": [
@@ -2302,7 +2341,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r0/cell_20200213_r0.json"
+                "artifact": "obs_t1e9_r0/cell_20200213_r0.json"
               },
               {
                 "theta": 1000000000.0,
@@ -2371,7 +2410,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r1/cell_20200213_r1.json"
+                "artifact": "obs_t1e9_r1/cell_20200213_r1.json"
               },
               {
                 "theta": 1000000000.0,
@@ -2440,7 +2479,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r2/cell_20200213_r2.json"
+                "artifact": "obs_t1e9_r2/cell_20200213_r2.json"
               }
             ],
             "replica_indices": [
@@ -2591,7 +2630,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r0/cell_20200302_r0.json"
+                "artifact": "obs_t1e9_r0/cell_20200302_r0.json"
               },
               {
                 "theta": 1000000000.0,
@@ -2663,7 +2702,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r1/cell_20200302_r1.json"
+                "artifact": "obs_t1e9_r1/cell_20200302_r1.json"
               },
               {
                 "theta": 1000000000.0,
@@ -2735,7 +2774,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r2/cell_20200302_r2.json"
+                "artifact": "obs_t1e9_r2/cell_20200302_r2.json"
               }
             ],
             "replica_indices": [
@@ -2886,7 +2925,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r0/cell_20200320_r0.json"
+                "artifact": "obs_t1e9_r0/cell_20200320_r0.json"
               },
               {
                 "theta": 1000000000.0,
@@ -2958,7 +2997,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r1/cell_20200320_r1.json"
+                "artifact": "obs_t1e9_r1/cell_20200320_r1.json"
               },
               {
                 "theta": 1000000000.0,
@@ -3030,7 +3069,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r2/cell_20200320_r2.json"
+                "artifact": "obs_t1e9_r2/cell_20200320_r2.json"
               }
             ],
             "replica_indices": [
@@ -3182,7 +3221,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r0/cell_20200321_r0.json"
+                "artifact": "obs_t1e9_r0/cell_20200321_r0.json"
               },
               {
                 "theta": 1000000000.0,
@@ -3255,7 +3294,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r1/cell_20200321_r1.json"
+                "artifact": "obs_t1e9_r1/cell_20200321_r1.json"
               },
               {
                 "theta": 1000000000.0,
@@ -3328,7 +3367,7 @@
                   "passed": true,
                   "failures": []
                 },
-                "artifact": "/tmp/obs_measure_v4/obs_t1e9_r2/cell_20200321_r2.json"
+                "artifact": "obs_t1e9_r2/cell_20200321_r2.json"
               }
             ],
             "replica_indices": [
