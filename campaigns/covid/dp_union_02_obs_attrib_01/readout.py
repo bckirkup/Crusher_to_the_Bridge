@@ -185,7 +185,7 @@ def waterfall(payload: dict[str, Any]) -> dict[str, Any]:
             "p31_positive_specimens": ((payload.get("dp_union") or {}).get("t3") or {}).get("positives_through_day"),
             "total_infections": payload.get("infections_total"),
             "acquisition_share_by_day4": (
-                ((payload.get("dp_union") or {}).get("timing") or {}).get("acquisition_share_by_day4")
+                _day_values(acquisition, 4) / total if total else None
             ),
             "conditioned_capture": ((payload.get("dp_union") or {}).get("capture") or {}).get("conditioned_capture"),
         },
