@@ -76,6 +76,17 @@ def _reconciliation(payload: dict[str, Any]) -> dict[str, Any]:
         if row[index["infection_acquisition_day_or_uninfected"]] != "uninfected" and row[index["days_since_infection_at_draw"]] is None:
             failures.append("infected_tuple_missing_infection_age")
             break
+    execution = payload.get("execution_provenance") or {}
+    if not isinstance(execution.get("replica_index"), int):
+        failures.append("execution_missing_replica_index")
+    if not execution.get("cpu_model"):
+        failures.append("execution_missing_cpu_model")
+    if not execution.get("cpu_flags_normalized_sorted_sha256"):
+        failures.append("execution_missing_cpu_flags_sha256")
+    batch = execution.get("batch") or {}
+    for key in ("compute_environment", "job_id", "job_queue"):
+        if not batch.get(key):
+            failures.append(f"execution_missing_batch_{key}")
     t3 = ((payload.get("dp_union") or {}).get("t3") or {})
     campaign_rows = [row for row in rows if row[index["channel"]] == "campaign"]
     by_day: dict[int, list[int]] = defaultdict(lambda: [0, 0])

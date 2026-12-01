@@ -146,7 +146,11 @@ def _waterfall_payload(cpu: str, replica: int) -> dict:
             "replica_index": replica,
             "cpu_model": cpu,
             "cpu_flags_normalized_sorted_sha256": cpu,
-            "batch": {},
+            "batch": {
+                "compute_environment": "test-ce",
+                "job_id": "test-job",
+                "job_queue": "test-queue",
+            },
         },
     }
 
