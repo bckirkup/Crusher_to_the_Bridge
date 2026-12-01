@@ -276,3 +276,20 @@ def test_reduction_excludes_invalid_and_incomplete_replica_sets(tmp_path) -> Non
     assert seed["within_sample_numerically_robust"] is False
     assert theta["measurement_complete"] is False
     assert theta["dominant_loss_mode"] == "measurement incomplete"
+
+
+def test_provenance_scalar_helpers_cover_uninfected_and_age_curve() -> None:
+    from crusher_labs.specimen_provenance import (
+        assay_sensitivity_at_age,
+        days_since_infection,
+        infection_day,
+    )
+
+    assert infection_day({}, _Clock()) == "uninfected"
+    assert infection_day({"status": "INFECTED"}, _Clock()) == "uninfected"
+    assert days_since_infection({}, _Clock()) is None
+    assert days_since_infection({"time_infected": None}, _Clock()) is None
+    assert assay_sensitivity_at_age({"sensitivity": 0.0}, {}, _Clock()) == pytest.approx(0.0)
+    model = {"sensitivity_by_day": [0.1, 0.2, 0.3]}
+    assert assay_sensitivity_at_age(model, {"time_infected": 24}, _Clock()) == pytest.approx(0.2)
+    assert assay_sensitivity_at_age(model, {}, _Clock(), age_days=99) == pytest.approx(0.3)

@@ -84,10 +84,14 @@ that the nonmonotone P31 curve is compatible with the inherited late,
 finite-capacity, retest-heavy, passive-confirmation-skimming observation
 architecture, while the compact artifacts cannot yet split that loss among
 PCR age decay, passive preemption, roster starvation, and retest
-displacement. No structural impossibility is proven. The next recommended
-measurement is the frozen but unauthorized `DP-UNION-02-OBS-ATTRIB-01`
-readout-only specimen-provenance design; no theta or mechanism conclusion is
-available.
+displacement. No structural impossibility is proven. Benjamin has authorized
+exactly the frozen `DP-UNION-02-OBS-ATTRIB-01` readout-only
+specimen-provenance remeasurement. It is in execution, not yet a measurement
+of record: the first 30 v2 cells were invalidated by missing infection-age
+provenance, and corrected v4 same-host validation is running under image
+digest `sha256:2d274ee39945d5db2f08bea01080483ed02ff3e5427e7a99d7c7a4a2d395d332`
+with execution details in `campaigns/covid/dp_union_02_obs_attrib_01/LEDGER.md`.
+No theta or mechanism conclusion is available.
 
 **`COVID-THETA-REFIT-01` (ledger entry): every DP/GM replay figure measured
 at the Θ=7.9e6 (or older 1e6) operating point is historical on the Θ
