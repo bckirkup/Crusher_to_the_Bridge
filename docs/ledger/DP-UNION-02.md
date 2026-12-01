@@ -160,7 +160,19 @@ artifact hash matches the execution ledger. Its measured synthesis is that
 high-theta incidence saturates while acquisitions move earlier and campaign
 positives fall; this strengthens the early-burnout/timing interpretation over
 simple theta mis-scale but does not prove structural impossibility under any
-theta. The review's single recommendation is the frozen but unauthorized
+theta. The review's single recommendation was the frozen, then-unauthorized
 `DP-UNION-02-OBS-ATTRIB-01` readout-only specimen-provenance remeasurement
 design. Its machine-derived evidence appendix is
 `docs/covid/dp_union_02_design_review_02_evidence.json`.
+
+That remeasurement has now been authorized and measured; see
+`docs/ledger/DP-UNION-02-OBS-ATTRIB-01.md` and
+`docs/covid/covid_dp_union_02_obs_attrib_01_readout.md`. Read-only validation
+passed. Theta `1e7` is formally incomplete because all three seed-`20200320`
+replicas fail frozen specimen reconciliation through the pre-existing
+duplicate-roster semantics, though the four valid seeds vote passive
+preemption 3/3. Theta `1e9` is complete and has capacity/eligibility
+starvation as the frozen dominant loss mode, with all robustness limited to
+single-CPU-model evidence. These results do not select theta, score a
+contract leg, repair the scored-row dead/representativeness defects, or
+authorize comparator redesign.

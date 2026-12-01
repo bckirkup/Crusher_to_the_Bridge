@@ -25,7 +25,17 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 _FIT_CELL = _REPO_ROOT / "campaigns/covid/dp_theta_fit_01/cell.py"
+_PROVENANCE = _REPO_ROOT / "campaigns/covid/dp_union_01/execution_provenance.py"
 _DROPPED_ECHOES = ("campaign_specimen_log", "funnel_hosts")
+
+
+def _load_module(path: Path, name: str) -> Any:
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _load_fit_cell() -> Any:
@@ -128,6 +138,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="directory the cell artifact is written to")
     parser.add_argument("--num-epochs", type=int, default=None,
                         help="smoke cap only; declared blocks run the full voyage")
+    parser.add_argument("--obs-attrib", action="store_true",
+                        help="arm read-only specimen/provenance instrumentation")
+    parser.add_argument("--replica-index", type=int, default=None,
+                        help="numerical robustness replica identity")
+    parser.add_argument("--artifact-name", default=None,
+                        help="artifact filename inside --out")
     args = parser.parse_args(argv)
 
     fit = _load_fit_cell()
@@ -139,6 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         raw_design=raw_design,
         design_path=design_path,
         num_epochs=args.num_epochs,
+        specimen_provenance=args.obs_attrib,
     )
     block = {
         "smoke_num_epochs": args.num_epochs,
@@ -156,10 +173,15 @@ def main(argv: list[str] | None = None) -> int:
         **run,
         "dp_union": block,
     }
+    if args.obs_attrib:
+        provenance = _load_module(_PROVENANCE, "dp_union_execution_provenance")
+        payload["execution_provenance"] = provenance.execution_provenance(
+            args.replica_index,
+        )
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    artifact = out_dir / f"cell_{args.seed}.json"
+    artifact = out_dir / (args.artifact_name or f"cell_{args.seed}.json")
     artifact.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"WROTE {artifact}")
     return 0

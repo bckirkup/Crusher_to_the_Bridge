@@ -1,0 +1,3562 @@
+{
+  "readout_id": "DP-UNION-02-OBS-ATTRIB-01",
+  "status": "measured_with_classified_invalid_cells_and_single_cpu_model_robustness",
+  "design": "docs/ledger/DP-UNION-02-DESIGN-REVIEW-02.md",
+  "execution_image": {
+    "tag": "dp-union-02-obs-attrib-01-v4",
+    "digest": "sha256:2d274ee39945d5db2f08bea01080483ed02ff3e5427e7a99d7c7a4a2d395d332",
+    "engine_git_sha": "06813ab67825109cf42c30ddd8df051e9c46e28f"
+  },
+  "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02_obs_attrib_01_rerun02/",
+  "validation": [
+    {
+      "theta": 1000000.0,
+      "block": "validation_t1e6",
+      "job_definition_revision": 16,
+      "job_id": "e567dd4e-47a8-4691-b9b3-1b356683b9b5",
+      "status": "succeeded",
+      "artifacts_equal": true,
+      "differing_top_level_keys": [],
+      "same_host_sequential": true,
+      "validation_report_sha256": "bb8f1b070867b19d3cd8d883fe9d79408fde797b167308e0718697b51de00b73",
+      "control_sha256": "5f1b76b0af83310580098adc24385e1dcb4159ae89eb0ce0ce3bc401c6f440bf",
+      "instrumented_sha256": "9dbbc5609a3c32802b1addd62dee0e139e50b7497f99723e5fd73f23b1e1bb31"
+    },
+    {
+      "theta": 10000000.0,
+      "block": "validation_t1e7",
+      "job_definition_revision": 17,
+      "job_id": "b1cd20f7-95be-45f6-baa0-307a80604446",
+      "status": "succeeded",
+      "artifacts_equal": true,
+      "differing_top_level_keys": [],
+      "same_host_sequential": true,
+      "validation_report_sha256": "593dc07f800c3a371922c17ef7d94ec94284f720929862737568c3cde250ed10",
+      "control_sha256": "546aa743871b444eb5635ccb46d8ee361e4b03e738a2816fe8c8c70cb8f83839",
+      "instrumented_sha256": "6ed1b51127d8808f89813e3713172942b3ca0bf010bb64e64bc26e6b4d0538bb"
+    },
+    {
+      "theta": 1000000000.0,
+      "block": "validation_t1e9",
+      "job_definition_revision": 18,
+      "job_id": "8ee5adfe-10c5-4f80-a205-692e4ad796f3",
+      "status": "succeeded",
+      "artifacts_equal": true,
+      "differing_top_level_keys": [],
+      "same_host_sequential": true,
+      "validation_report_sha256": "123ac574672599a2f0a9f4c3832c0f781cb91cd7611c9ec180fade8c6bcf70b4",
+      "control_sha256": "5f677b12989a4abd755e11176b68ae67429cab11e23340785b1b48e2f5c30d32",
+      "instrumented_sha256": "06216cc0e4e29285a6b6bffb1d7bfd8c7268cc2c0f3b87082d6f3f0ee4e32396"
+    }
+  ],
+  "measurement": {
+    "submitted_utc": "2026-12-01T06:19:38Z/2026-12-01T06:19:47Z",
+    "parents": {
+      "obs_t1e7_r0": {
+        "theta": 10000000.0,
+        "replica_index": 0,
+        "job_definition_revision": 19,
+        "parent_job_id": "416e3370-e862-4675-bbb0-0c040797b691"
+      },
+      "obs_t1e7_r1": {
+        "theta": 10000000.0,
+        "replica_index": 1,
+        "job_definition_revision": 20,
+        "parent_job_id": "68499077-1f1a-41a8-90f1-22f369846d7a"
+      },
+      "obs_t1e7_r2": {
+        "theta": 10000000.0,
+        "replica_index": 2,
+        "job_definition_revision": 21,
+        "parent_job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7"
+      },
+      "obs_t1e9_r0": {
+        "theta": 1000000000.0,
+        "replica_index": 0,
+        "job_definition_revision": 22,
+        "parent_job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6"
+      },
+      "obs_t1e9_r1": {
+        "theta": 1000000000.0,
+        "replica_index": 1,
+        "job_definition_revision": 23,
+        "parent_job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0"
+      },
+      "obs_t1e9_r2": {
+        "theta": 1000000000.0,
+        "replica_index": 2,
+        "job_definition_revision": 24,
+        "parent_job_id": "d50af69f-4522-487b-aa14-081a586545e3"
+      }
+    },
+    "cells": [
+      {
+        "block": "obs_t1e7_r0",
+        "theta": 10000000.0,
+        "seed": 20200208,
+        "replica_index": 0,
+        "artifact": "obs_t1e7_r0/cell_20200208_r0.json",
+        "child_job_id": "416e3370-e862-4675-bbb0-0c040797b691:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r0",
+        "theta": 10000000.0,
+        "seed": 20200213,
+        "replica_index": 0,
+        "artifact": "obs_t1e7_r0/cell_20200213_r0.json",
+        "child_job_id": "416e3370-e862-4675-bbb0-0c040797b691:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r0",
+        "theta": 10000000.0,
+        "seed": 20200302,
+        "replica_index": 0,
+        "artifact": "obs_t1e7_r0/cell_20200302_r0.json",
+        "child_job_id": "416e3370-e862-4675-bbb0-0c040797b691:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r0",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 0,
+        "artifact": "obs_t1e7_r0/cell_20200320_r0.json",
+        "child_job_id": "416e3370-e862-4675-bbb0-0c040797b691:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r0",
+        "theta": 10000000.0,
+        "seed": 20200321,
+        "replica_index": 0,
+        "artifact": "obs_t1e7_r0/cell_20200321_r0.json",
+        "child_job_id": "416e3370-e862-4675-bbb0-0c040797b691:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1",
+        "theta": 10000000.0,
+        "seed": 20200208,
+        "replica_index": 1,
+        "artifact": "obs_t1e7_r1/cell_20200208_r1.json",
+        "child_job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1",
+        "theta": 10000000.0,
+        "seed": 20200213,
+        "replica_index": 1,
+        "artifact": "obs_t1e7_r1/cell_20200213_r1.json",
+        "child_job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1",
+        "theta": 10000000.0,
+        "seed": 20200302,
+        "replica_index": 1,
+        "artifact": "obs_t1e7_r1/cell_20200302_r1.json",
+        "child_job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 1,
+        "artifact": "obs_t1e7_r1/cell_20200320_r1.json",
+        "child_job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1",
+        "theta": 10000000.0,
+        "seed": 20200321,
+        "replica_index": 1,
+        "artifact": "obs_t1e7_r1/cell_20200321_r1.json",
+        "child_job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2",
+        "theta": 10000000.0,
+        "seed": 20200208,
+        "replica_index": 2,
+        "artifact": "obs_t1e7_r2/cell_20200208_r2.json",
+        "child_job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2",
+        "theta": 10000000.0,
+        "seed": 20200213,
+        "replica_index": 2,
+        "artifact": "obs_t1e7_r2/cell_20200213_r2.json",
+        "child_job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2",
+        "theta": 10000000.0,
+        "seed": 20200302,
+        "replica_index": 2,
+        "artifact": "obs_t1e7_r2/cell_20200302_r2.json",
+        "child_job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 2,
+        "artifact": "obs_t1e7_r2/cell_20200320_r2.json",
+        "child_job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2",
+        "theta": 10000000.0,
+        "seed": 20200321,
+        "replica_index": 2,
+        "artifact": "obs_t1e7_r2/cell_20200321_r2.json",
+        "child_job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0",
+        "theta": 1000000000.0,
+        "seed": 20200208,
+        "replica_index": 0,
+        "artifact": "obs_t1e9_r0/cell_20200208_r0.json",
+        "child_job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0",
+        "theta": 1000000000.0,
+        "seed": 20200213,
+        "replica_index": 0,
+        "artifact": "obs_t1e9_r0/cell_20200213_r0.json",
+        "child_job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0",
+        "theta": 1000000000.0,
+        "seed": 20200302,
+        "replica_index": 0,
+        "artifact": "obs_t1e9_r0/cell_20200302_r0.json",
+        "child_job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0",
+        "theta": 1000000000.0,
+        "seed": 20200320,
+        "replica_index": 0,
+        "artifact": "obs_t1e9_r0/cell_20200320_r0.json",
+        "child_job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0",
+        "theta": 1000000000.0,
+        "seed": 20200321,
+        "replica_index": 0,
+        "artifact": "obs_t1e9_r0/cell_20200321_r0.json",
+        "child_job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1",
+        "theta": 1000000000.0,
+        "seed": 20200208,
+        "replica_index": 1,
+        "artifact": "obs_t1e9_r1/cell_20200208_r1.json",
+        "child_job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1",
+        "theta": 1000000000.0,
+        "seed": 20200213,
+        "replica_index": 1,
+        "artifact": "obs_t1e9_r1/cell_20200213_r1.json",
+        "child_job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1",
+        "theta": 1000000000.0,
+        "seed": 20200302,
+        "replica_index": 1,
+        "artifact": "obs_t1e9_r1/cell_20200302_r1.json",
+        "child_job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1",
+        "theta": 1000000000.0,
+        "seed": 20200320,
+        "replica_index": 1,
+        "artifact": "obs_t1e9_r1/cell_20200320_r1.json",
+        "child_job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1",
+        "theta": 1000000000.0,
+        "seed": 20200321,
+        "replica_index": 1,
+        "artifact": "obs_t1e9_r1/cell_20200321_r1.json",
+        "child_job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2",
+        "theta": 1000000000.0,
+        "seed": 20200208,
+        "replica_index": 2,
+        "artifact": "obs_t1e9_r2/cell_20200208_r2.json",
+        "child_job_id": "d50af69f-4522-487b-aa14-081a586545e3:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2",
+        "theta": 1000000000.0,
+        "seed": 20200213,
+        "replica_index": 2,
+        "artifact": "obs_t1e9_r2/cell_20200213_r2.json",
+        "child_job_id": "d50af69f-4522-487b-aa14-081a586545e3:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2",
+        "theta": 1000000000.0,
+        "seed": 20200302,
+        "replica_index": 2,
+        "artifact": "obs_t1e9_r2/cell_20200302_r2.json",
+        "child_job_id": "d50af69f-4522-487b-aa14-081a586545e3:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2",
+        "theta": 1000000000.0,
+        "seed": 20200320,
+        "replica_index": 2,
+        "artifact": "obs_t1e9_r2/cell_20200320_r2.json",
+        "child_job_id": "d50af69f-4522-487b-aa14-081a586545e3:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2",
+        "theta": 1000000000.0,
+        "seed": 20200321,
+        "replica_index": 2,
+        "artifact": "obs_t1e9_r2/cell_20200321_r2.json",
+        "child_job_id": "d50af69f-4522-487b-aa14-081a586545e3:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      }
+    ],
+    "cell_count": 30,
+    "success_count": 30,
+    "failure_classification": {
+      "ok": 30,
+      "spot_reclaim": 0,
+      "oom": 0,
+      "timeout": 0,
+      "other": 0
+    },
+    "ordered_concatenated_artifact_sha256": "f73f586446370b61847eca4a3379ee760528f7ad88ef63176777a246dee81c9a",
+    "cpu_model_counts": {
+      "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz": 30
+    },
+    "cpu_flag_sha256_counts": {
+      "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230": 30
+    },
+    "instance_type_available": false,
+    "artifact_integrity": {
+      "object_count": 30,
+      "input_order": "lexicographic S3 object keys within the exact measurement prefix",
+      "algorithm": "sha256(ascii concatenation of lowercase hexadecimal sha256 digests of artifact bytes, in lexicographic S3 object-key order)",
+      "artifact_sha256_by_key": {
+        "obs_t1e7_r0/cell_20200208_r0.json": "6c6e1076f132748b04002d1aff6c272eff8312d21b8bc954f47d77642384321d",
+        "obs_t1e7_r0/cell_20200213_r0.json": "092bc49a3f670e2de133487bd844d876864f27ede3f8676fe9a63c4af1cd62a9",
+        "obs_t1e7_r0/cell_20200302_r0.json": "9e4d9d307b6eeb8ace83d0094a92584ead89ea2e6cf6ec74f78cb8b8aaef96d9",
+        "obs_t1e7_r0/cell_20200320_r0.json": "7c74d771fb28bc22748aaf9efe843718e74cdeae57eebbffb2b0555a4f64259d",
+        "obs_t1e7_r0/cell_20200321_r0.json": "ba906cac4077eab1a038b772724c8bfa1ed000b273f4ba7df73cb2f6d1f02d27",
+        "obs_t1e7_r1/cell_20200208_r1.json": "c3edd5182a6b19f449179daa85a8c3bfd923675f03d5461eaa4cc6783cd40322",
+        "obs_t1e7_r1/cell_20200213_r1.json": "861e0f95ec156a25d758b7679ef7d46cd02f6abcbab51cefd86165a1ec5bcb19",
+        "obs_t1e7_r1/cell_20200302_r1.json": "718e889b9aba4870b61523815c72f492c8544b8bbec4823fa09583d6d96d4fbd",
+        "obs_t1e7_r1/cell_20200320_r1.json": "1ccc548fbf8ec7c834937c83d37655affac05c2815d9a09b008900061fa85e00",
+        "obs_t1e7_r1/cell_20200321_r1.json": "975cb7a25ca39398c99733dcee907b5e0dea8b330e9c8abb2ab2a161d15db733",
+        "obs_t1e7_r2/cell_20200208_r2.json": "99f7de919d78d5e6741e6f78943b94d4659437e8a7efd889bca12e54aeb57109",
+        "obs_t1e7_r2/cell_20200213_r2.json": "5bfb88dfc9dd8dca82e444558c23c57afc96743b410fd0d4873e8cdfc7e44273",
+        "obs_t1e7_r2/cell_20200302_r2.json": "b9cecc44915c51631cf540a3f47cb2febf14f0f5a97aac61cdb073f7e6c7b328",
+        "obs_t1e7_r2/cell_20200320_r2.json": "09523e4160334dc7d6fe0250f9971c46cff4d1e07dfa5727893396db9b3be89d",
+        "obs_t1e7_r2/cell_20200321_r2.json": "a33dda20a01342430bb74ebfe2d758b9ae888487402ff8206956c227c71aaafd",
+        "obs_t1e9_r0/cell_20200208_r0.json": "45e7f36d78a2204a0b6db85120fdc1c6a766d4331f120250207db8ef63b1236a",
+        "obs_t1e9_r0/cell_20200213_r0.json": "d2483d458a2a3a73315de8897fe773ebb2f22e6990a19be12904850a76b311fd",
+        "obs_t1e9_r0/cell_20200302_r0.json": "deace441a75374ddd16b6f44cb4d137a39889453caf6c5622e14a39427fa1168",
+        "obs_t1e9_r0/cell_20200320_r0.json": "a0b14706b793710c9399598b780b68b1537a3b360a6b1c11a602f888c0270158",
+        "obs_t1e9_r0/cell_20200321_r0.json": "5d625f8e43424892d030ae09b6e1fe81e2c51b533e6300d84147d1d7a732b1e3",
+        "obs_t1e9_r1/cell_20200208_r1.json": "89f2128160a11c64269da1f66e0146ccaacc9b00f1fea2b9cfe7a89f7a0dc3c2",
+        "obs_t1e9_r1/cell_20200213_r1.json": "e61cf7a75cdee95ae9dff2567273c06282ab243a568cb6d8fc22678e9702b1ca",
+        "obs_t1e9_r1/cell_20200302_r1.json": "fae47a0aca84895bc9fa9fc032d6defba13a992ef501eb3171c21c45542b32ae",
+        "obs_t1e9_r1/cell_20200320_r1.json": "c479fcd9288fad696b525783bbffdc801981a404f9d850ee41c01004243187e1",
+        "obs_t1e9_r1/cell_20200321_r1.json": "b351b198cab5140bfb9e83d50f0710436990b2bf362567f6045af3f220cee21a",
+        "obs_t1e9_r2/cell_20200208_r2.json": "3338d4370ca1f61ab1f9b6d45911e474933ec62a9719767d95fb06dfcef5ff7a",
+        "obs_t1e9_r2/cell_20200213_r2.json": "b6781a34b69cfafba2e637c2b2aa0bc3178831660d93265953a0eb8604bdaeab",
+        "obs_t1e9_r2/cell_20200302_r2.json": "adf2fd07a418f855969dbad632eb3bdcf0ffc8f83ffe367a4386127327e75b26",
+        "obs_t1e9_r2/cell_20200320_r2.json": "9dd130939ecd1237de22faa55dbbf12d9c6152162330b37119b94a58c28ceda7",
+        "obs_t1e9_r2/cell_20200321_r2.json": "70b9d1521645eefceea27627c24d7ab778b5ed9cad3aa4506cc20ee52eaa61ce"
+      }
+    },
+    "ordered_concatenated_artifact_sha256_algorithm": "sha256(ascii concatenation of lowercase hexadecimal sha256 digests of artifact bytes, in lexicographic S3 object-key order)",
+    "ordered_concatenated_artifact_sha256_input_order": "lexicographic S3 object keys within the exact measurement prefix"
+  },
+  "reduction": {
+    "readout_id": "DP-UNION-02-OBS-ATTRIB-01",
+    "categories": [
+      "campaign_positive",
+      "passive_preempted",
+      "assay_false_negative",
+      "capacity_or_eligibility_starved",
+      "post_window_only"
+    ],
+    "cell_count": 30,
+    "valid_cell_count": 27,
+    "invalid_cells": [
+      {
+        "artifact": "obs_t1e7_r0/cell_20200320_r0.json",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 0,
+        "failures": [
+          "specimen_count_mismatch_day_29"
+        ]
+      },
+      {
+        "artifact": "obs_t1e7_r1/cell_20200320_r1.json",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 1,
+        "failures": [
+          "specimen_count_mismatch_day_29"
+        ]
+      },
+      {
+        "artifact": "obs_t1e7_r2/cell_20200320_r2.json",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 2,
+        "failures": [
+          "specimen_count_mismatch_day_29"
+        ]
+      }
+    ],
+    "theta": {
+      "10000000.0": {
+        "seeds": {
+          "20200208": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200208,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2317,
+                  "assay_false_negative": 91,
+                  "capacity_or_eligibility_starved": 397,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3020,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07119205298013245,
+                  "passive_preempted": 0.7672185430463576,
+                  "assay_false_negative": 0.030132450331125826,
+                  "capacity_or_eligibility_starved": 0.1314569536423841,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8260249554367202,
+                  "assay_false_negative": 0.03244206773618538,
+                  "capacity_or_eligibility_starved": 0.14153297682709448,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "416e3370-e862-4675-bbb0-0c040797b691:0",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 2,
+                  "12": 12,
+                  "13": 15,
+                  "14": 12,
+                  "15": 9,
+                  "16": 7,
+                  "17": 9,
+                  "18": 5,
+                  "19": 14,
+                  "20": 3,
+                  "21": 7,
+                  "22": 4,
+                  "23": 2,
+                  "24": 3,
+                  "25": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2532,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 313
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 3020,
+                  "acquisition_share_by_day4": 0.495364238410596,
+                  "conditioned_capture": 0.8381330685203575
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0/cell_20200208_r0.json"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200208,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2317,
+                  "assay_false_negative": 91,
+                  "capacity_or_eligibility_starved": 397,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3020,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07119205298013245,
+                  "passive_preempted": 0.7672185430463576,
+                  "assay_false_negative": 0.030132450331125826,
+                  "capacity_or_eligibility_starved": 0.1314569536423841,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8260249554367202,
+                  "assay_false_negative": 0.03244206773618538,
+                  "capacity_or_eligibility_starved": 0.14153297682709448,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:0",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 2,
+                  "12": 12,
+                  "13": 15,
+                  "14": 12,
+                  "15": 9,
+                  "16": 7,
+                  "17": 9,
+                  "18": 5,
+                  "19": 14,
+                  "20": 3,
+                  "21": 7,
+                  "22": 4,
+                  "23": 2,
+                  "24": 3,
+                  "25": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2532,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 313
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 3020,
+                  "acquisition_share_by_day4": 0.495364238410596,
+                  "conditioned_capture": 0.8381330685203575
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1/cell_20200208_r1.json"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200208,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2317,
+                  "assay_false_negative": 91,
+                  "capacity_or_eligibility_starved": 397,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3020,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07119205298013245,
+                  "passive_preempted": 0.7672185430463576,
+                  "assay_false_negative": 0.030132450331125826,
+                  "capacity_or_eligibility_starved": 0.1314569536423841,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8260249554367202,
+                  "assay_false_negative": 0.03244206773618538,
+                  "capacity_or_eligibility_starved": 0.14153297682709448,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:0",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 2,
+                  "12": 12,
+                  "13": 15,
+                  "14": 12,
+                  "15": 9,
+                  "16": 7,
+                  "17": 9,
+                  "18": 5,
+                  "19": 14,
+                  "20": 3,
+                  "21": 7,
+                  "22": 4,
+                  "23": 2,
+                  "24": 3,
+                  "25": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2532,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 313
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 3020,
+                  "acquisition_share_by_day4": 0.495364238410596,
+                  "conditioned_capture": 0.8381330685203575
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2/cell_20200208_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.07119205298013245,
+                "share_nonpositive_median": null,
+                "count_median": 215.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.7672185430463576,
+                "share_nonpositive_median": 0.8260249554367202,
+                "count_median": 2317.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.030132450331125826,
+                "share_nonpositive_median": 0.03244206773618538,
+                "count_median": 91.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.1314569536423841,
+                "share_nonpositive_median": 0.14153297682709448,
+                "count_median": 397.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 215.0,
+                "range": [
+                  215.0,
+                  215.0
+                ]
+              },
+              "total_infections": {
+                "median": 3020.0,
+                "range": [
+                  3020.0,
+                  3020.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.495364238410596,
+                "range": [
+                  0.495364238410596,
+                  0.495364238410596
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.8381330685203575,
+                "range": [
+                  0.8381330685203575,
+                  0.8381330685203575
+                ]
+              }
+            }
+          },
+          "20200213": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200213,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2430,
+                  "assay_false_negative": 67,
+                  "capacity_or_eligibility_starved": 272,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2984,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07205093833780161,
+                  "passive_preempted": 0.814343163538874,
+                  "assay_false_negative": 0.022453083109919572,
+                  "capacity_or_eligibility_starved": 0.09115281501340483,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8775731310942578,
+                  "assay_false_negative": 0.024196460816179127,
+                  "capacity_or_eligibility_starved": 0.09823040808956301,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "416e3370-e862-4675-bbb0-0c040797b691:1",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 4,
+                  "12": 2,
+                  "13": 5,
+                  "14": 4,
+                  "15": 5,
+                  "16": 9,
+                  "17": 10,
+                  "18": 6,
+                  "19": 9,
+                  "20": 13,
+                  "21": 12,
+                  "22": 9,
+                  "23": 7,
+                  "24": 5,
+                  "25": 2,
+                  "27": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2645,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 292
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 2984,
+                  "acquisition_share_by_day4": 0.1477882037533512,
+                  "conditioned_capture": 0.8867671691792295
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0/cell_20200213_r0.json"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200213,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2430,
+                  "assay_false_negative": 67,
+                  "capacity_or_eligibility_starved": 272,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2984,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07205093833780161,
+                  "passive_preempted": 0.814343163538874,
+                  "assay_false_negative": 0.022453083109919572,
+                  "capacity_or_eligibility_starved": 0.09115281501340483,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8775731310942578,
+                  "assay_false_negative": 0.024196460816179127,
+                  "capacity_or_eligibility_starved": 0.09823040808956301,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:1",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 4,
+                  "12": 2,
+                  "13": 5,
+                  "14": 4,
+                  "15": 5,
+                  "16": 9,
+                  "17": 10,
+                  "18": 6,
+                  "19": 9,
+                  "20": 13,
+                  "21": 12,
+                  "22": 9,
+                  "23": 7,
+                  "24": 5,
+                  "25": 2,
+                  "27": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2645,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 292
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 2984,
+                  "acquisition_share_by_day4": 0.1477882037533512,
+                  "conditioned_capture": 0.8867671691792295
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1/cell_20200213_r1.json"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200213,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2430,
+                  "assay_false_negative": 67,
+                  "capacity_or_eligibility_starved": 272,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2984,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07205093833780161,
+                  "passive_preempted": 0.814343163538874,
+                  "assay_false_negative": 0.022453083109919572,
+                  "capacity_or_eligibility_starved": 0.09115281501340483,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8775731310942578,
+                  "assay_false_negative": 0.024196460816179127,
+                  "capacity_or_eligibility_starved": 0.09823040808956301,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:1",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 4,
+                  "12": 2,
+                  "13": 5,
+                  "14": 4,
+                  "15": 5,
+                  "16": 9,
+                  "17": 10,
+                  "18": 6,
+                  "19": 9,
+                  "20": 13,
+                  "21": 12,
+                  "22": 9,
+                  "23": 7,
+                  "24": 5,
+                  "25": 2,
+                  "27": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2645,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 292
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 2984,
+                  "acquisition_share_by_day4": 0.1477882037533512,
+                  "conditioned_capture": 0.8867671691792295
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2/cell_20200213_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.07205093833780161,
+                "share_nonpositive_median": null,
+                "count_median": 215.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.814343163538874,
+                "share_nonpositive_median": 0.8775731310942578,
+                "count_median": 2430.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.022453083109919572,
+                "share_nonpositive_median": 0.024196460816179127,
+                "count_median": 67.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.09115281501340483,
+                "share_nonpositive_median": 0.09823040808956301,
+                "count_median": 272.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 215.0,
+                "range": [
+                  215.0,
+                  215.0
+                ]
+              },
+              "total_infections": {
+                "median": 2984.0,
+                "range": [
+                  2984.0,
+                  2984.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.1477882037533512,
+                "range": [
+                  0.1477882037533512,
+                  0.1477882037533512
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.8867671691792295,
+                "range": [
+                  0.8867671691792295,
+                  0.8867671691792295
+                ]
+              }
+            }
+          },
+          "20200302": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200302,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 192,
+                  "passive_preempted": 2025,
+                  "assay_false_negative": 95,
+                  "capacity_or_eligibility_starved": 697,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3009,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.06380857427716849,
+                  "passive_preempted": 0.6729810568295115,
+                  "assay_false_negative": 0.031571950814223995,
+                  "capacity_or_eligibility_starved": 0.23163841807909605,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.7188498402555911,
+                  "assay_false_negative": 0.03372381966631168,
+                  "capacity_or_eligibility_starved": 0.24742634007809727,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "416e3370-e862-4675-bbb0-0c040797b691:2",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "9": 1,
+                  "10": 1,
+                  "11": 1,
+                  "12": 7,
+                  "13": 14,
+                  "14": 12,
+                  "15": 8,
+                  "16": 13,
+                  "17": 12,
+                  "18": 7,
+                  "19": 8,
+                  "20": 7,
+                  "21": 4,
+                  "22": 5,
+                  "23": 3,
+                  "24": 3,
+                  "25": 4,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 192,
+                  "distinct_positive_hosts_any_channel_through_day31": 2217,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 192,
+                  "total_infections": 3009,
+                  "acquisition_share_by_day4": 0.8331671651711532,
+                  "conditioned_capture": 0.7365448504983388
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0/cell_20200302_r0.json"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200302,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 192,
+                  "passive_preempted": 2025,
+                  "assay_false_negative": 95,
+                  "capacity_or_eligibility_starved": 697,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3009,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.06380857427716849,
+                  "passive_preempted": 0.6729810568295115,
+                  "assay_false_negative": 0.031571950814223995,
+                  "capacity_or_eligibility_starved": 0.23163841807909605,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.7188498402555911,
+                  "assay_false_negative": 0.03372381966631168,
+                  "capacity_or_eligibility_starved": 0.24742634007809727,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:2",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "9": 1,
+                  "10": 1,
+                  "11": 1,
+                  "12": 7,
+                  "13": 14,
+                  "14": 12,
+                  "15": 8,
+                  "16": 13,
+                  "17": 12,
+                  "18": 7,
+                  "19": 8,
+                  "20": 7,
+                  "21": 4,
+                  "22": 5,
+                  "23": 3,
+                  "24": 3,
+                  "25": 4,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 192,
+                  "distinct_positive_hosts_any_channel_through_day31": 2217,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 192,
+                  "total_infections": 3009,
+                  "acquisition_share_by_day4": 0.8331671651711532,
+                  "conditioned_capture": 0.7365448504983388
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1/cell_20200302_r1.json"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200302,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 192,
+                  "passive_preempted": 2025,
+                  "assay_false_negative": 95,
+                  "capacity_or_eligibility_starved": 697,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3009,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.06380857427716849,
+                  "passive_preempted": 0.6729810568295115,
+                  "assay_false_negative": 0.031571950814223995,
+                  "capacity_or_eligibility_starved": 0.23163841807909605,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.7188498402555911,
+                  "assay_false_negative": 0.03372381966631168,
+                  "capacity_or_eligibility_starved": 0.24742634007809727,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:2",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "9": 1,
+                  "10": 1,
+                  "11": 1,
+                  "12": 7,
+                  "13": 14,
+                  "14": 12,
+                  "15": 8,
+                  "16": 13,
+                  "17": 12,
+                  "18": 7,
+                  "19": 8,
+                  "20": 7,
+                  "21": 4,
+                  "22": 5,
+                  "23": 3,
+                  "24": 3,
+                  "25": 4,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 192,
+                  "distinct_positive_hosts_any_channel_through_day31": 2217,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 192,
+                  "total_infections": 3009,
+                  "acquisition_share_by_day4": 0.8331671651711532,
+                  "conditioned_capture": 0.7365448504983388
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2/cell_20200302_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.06380857427716849,
+                "share_nonpositive_median": null,
+                "count_median": 192.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.6729810568295115,
+                "share_nonpositive_median": 0.7188498402555911,
+                "count_median": 2025.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.031571950814223995,
+                "share_nonpositive_median": 0.03372381966631168,
+                "count_median": 95.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.23163841807909605,
+                "share_nonpositive_median": 0.24742634007809727,
+                "count_median": 697.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 192.0,
+                "range": [
+                  192.0,
+                  192.0
+                ]
+              },
+              "total_infections": {
+                "median": 3009.0,
+                "range": [
+                  3009.0,
+                  3009.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.8331671651711532,
+                "range": [
+                  0.8331671651711532,
+                  0.8331671651711532
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.7365448504983388,
+                "range": [
+                  0.7365448504983388,
+                  0.7365448504983388
+                ]
+              }
+            }
+          },
+          "20200321": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200321,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 278,
+                  "passive_preempted": 2435,
+                  "assay_false_negative": 80,
+                  "capacity_or_eligibility_starved": 199,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.0929144385026738,
+                  "passive_preempted": 0.8138368983957219,
+                  "assay_false_negative": 0.026737967914438502,
+                  "capacity_or_eligibility_starved": 0.06651069518716578,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8971997052321297,
+                  "assay_false_negative": 0.029476787030213707,
+                  "capacity_or_eligibility_starved": 0.0733235077376566,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "416e3370-e862-4675-bbb0-0c040797b691:4",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1,
+                  "5": 1,
+                  "8": 1,
+                  "9": 3,
+                  "10": 4,
+                  "11": 4,
+                  "12": 1,
+                  "13": 4,
+                  "14": 6,
+                  "15": 12,
+                  "16": 8,
+                  "17": 20,
+                  "18": 10,
+                  "19": 12,
+                  "20": 10,
+                  "21": 14,
+                  "22": 7,
+                  "23": 6,
+                  "24": 5
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 278,
+                  "distinct_positive_hosts_any_channel_through_day31": 2713,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 384
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 278,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.0030080213903743314,
+                  "conditioned_capture": 0.9074507183427999
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0/cell_20200321_r0.json"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200321,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 278,
+                  "passive_preempted": 2435,
+                  "assay_false_negative": 80,
+                  "capacity_or_eligibility_starved": 199,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.0929144385026738,
+                  "passive_preempted": 0.8138368983957219,
+                  "assay_false_negative": 0.026737967914438502,
+                  "capacity_or_eligibility_starved": 0.06651069518716578,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8971997052321297,
+                  "assay_false_negative": 0.029476787030213707,
+                  "capacity_or_eligibility_starved": 0.0733235077376566,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "68499077-1f1a-41a8-90f1-22f369846d7a:4",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1,
+                  "5": 1,
+                  "8": 1,
+                  "9": 3,
+                  "10": 4,
+                  "11": 4,
+                  "12": 1,
+                  "13": 4,
+                  "14": 6,
+                  "15": 12,
+                  "16": 8,
+                  "17": 20,
+                  "18": 10,
+                  "19": 12,
+                  "20": 10,
+                  "21": 14,
+                  "22": 7,
+                  "23": 6,
+                  "24": 5
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 278,
+                  "distinct_positive_hosts_any_channel_through_day31": 2713,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 384
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 278,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.0030080213903743314,
+                  "conditioned_capture": 0.9074507183427999
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1/cell_20200321_r1.json"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200321,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 278,
+                  "passive_preempted": 2435,
+                  "assay_false_negative": 80,
+                  "capacity_or_eligibility_starved": 199,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.0929144385026738,
+                  "passive_preempted": 0.8138368983957219,
+                  "assay_false_negative": 0.026737967914438502,
+                  "capacity_or_eligibility_starved": 0.06651069518716578,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8971997052321297,
+                  "assay_false_negative": 0.029476787030213707,
+                  "capacity_or_eligibility_starved": 0.0733235077376566,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "1bb8f1b4-a774-47e2-b978-2465591ebfd7:4",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1,
+                  "5": 1,
+                  "8": 1,
+                  "9": 3,
+                  "10": 4,
+                  "11": 4,
+                  "12": 1,
+                  "13": 4,
+                  "14": 6,
+                  "15": 12,
+                  "16": 8,
+                  "17": 20,
+                  "18": 10,
+                  "19": 12,
+                  "20": 10,
+                  "21": 14,
+                  "22": 7,
+                  "23": 6,
+                  "24": 5
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 278,
+                  "distinct_positive_hosts_any_channel_through_day31": 2713,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 384
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 278,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.0030080213903743314,
+                  "conditioned_capture": 0.9074507183427999
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2/cell_20200321_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.0929144385026738,
+                "share_nonpositive_median": null,
+                "count_median": 278.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.8138368983957219,
+                "share_nonpositive_median": 0.8971997052321297,
+                "count_median": 2435.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.026737967914438502,
+                "share_nonpositive_median": 0.029476787030213707,
+                "count_median": 80.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.06651069518716578,
+                "share_nonpositive_median": 0.0733235077376566,
+                "count_median": 199.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 278.0,
+                "range": [
+                  278.0,
+                  278.0
+                ]
+              },
+              "total_infections": {
+                "median": 2992.0,
+                "range": [
+                  2992.0,
+                  2992.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.0030080213903743314,
+                "range": [
+                  0.0030080213903743314,
+                  0.0030080213903743314
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.9074507183427999,
+                "range": [
+                  0.9074507183427999,
+                  0.9074507183427999
+                ]
+              }
+            }
+          }
+        },
+        "complete_seed_count": 4,
+        "measurement_complete": false,
+        "categories": {
+          "campaign_positive": {
+            "median_share_all_across_seeds": 0.07162149565896703,
+            "range_share_all_across_seeds": [
+              0.06380857427716849,
+              0.0929144385026738
+            ],
+            "median_share_nonpositive_across_seeds": null,
+            "range_across_seeds": [
+              null,
+              null
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "passive_preempted": {
+            "median_share_all_across_seeds": 0.7905277207210397,
+            "range_share_all_across_seeds": [
+              0.6729810568295115,
+              0.814343163538874
+            ],
+            "median_share_nonpositive_across_seeds": 0.8517990432654889,
+            "range_across_seeds": [
+              0.7188498402555911,
+              0.8971997052321297
+            ],
+            "majority_vote_seed_count": 4
+          },
+          "assay_false_negative": {
+            "median_share_all_across_seeds": 0.028435209122782162,
+            "range_share_all_across_seeds": [
+              0.022453083109919572,
+              0.031571950814223995
+            ],
+            "median_share_nonpositive_across_seeds": 0.030959427383199546,
+            "range_across_seeds": [
+              0.024196460816179127,
+              0.03372381966631168
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "capacity_or_eligibility_starved": {
+            "median_share_all_across_seeds": 0.11130488432789447,
+            "range_share_all_across_seeds": [
+              0.06651069518716578,
+              0.23163841807909605
+            ],
+            "median_share_nonpositive_across_seeds": 0.11988169245832875,
+            "range_across_seeds": [
+              0.0733235077376566,
+              0.24742634007809727
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "post_window_only": {
+            "median_share_all_across_seeds": 0.0,
+            "range_share_all_across_seeds": [
+              0.0,
+              0.0
+            ],
+            "median_share_nonpositive_across_seeds": 0.0,
+            "range_across_seeds": [
+              0.0,
+              0.0
+            ],
+            "majority_vote_seed_count": 0
+          }
+        },
+        "dominant_loss_modes": [],
+        "dominant_loss_mode": "measurement incomplete",
+        "historical_equivalence_scalars": {
+          "p31_positive_specimens": {
+            "median_of_seed_medians": 215.0,
+            "range_of_seed_medians": [
+              192.0,
+              278.0
+            ]
+          },
+          "total_infections": {
+            "median_of_seed_medians": 3000.5,
+            "range_of_seed_medians": [
+              2984.0,
+              3020.0
+            ]
+          },
+          "acquisition_share_by_day4": {
+            "median_of_seed_medians": 0.3215762210819736,
+            "range_of_seed_medians": [
+              0.0030080213903743314,
+              0.8331671651711532
+            ]
+          },
+          "conditioned_capture": {
+            "median_of_seed_medians": 0.8624501188497935,
+            "range_of_seed_medians": [
+              0.7365448504983388,
+              0.9074507183427999
+            ]
+          }
+        },
+        "canonical_pilot": {
+          "p31_positive_specimens": 215,
+          "total_infections": 2992,
+          "acquisition_share_by_day4": 0.1477882037533512,
+          "conditioned_capture": 0.8867671691792295
+        }
+      },
+      "1000000000.0": {
+        "seeds": {
+          "20200208": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200208,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 165,
+                  "passive_preempted": 1060,
+                  "assay_false_negative": 125,
+                  "capacity_or_eligibility_starved": 2062,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3412,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04835873388042204,
+                  "passive_preempted": 0.3106682297772567,
+                  "assay_false_negative": 0.036635404454865184,
+                  "capacity_or_eligibility_starved": 0.604337631887456,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3264551894056052,
+                  "assay_false_negative": 0.0384970742223591,
+                  "capacity_or_eligibility_starved": 0.6350477363720357,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:0",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 6,
+                  "14": 10,
+                  "15": 29,
+                  "16": 30,
+                  "17": 23,
+                  "18": 9,
+                  "19": 12,
+                  "20": 6,
+                  "22": 3,
+                  "23": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 165,
+                  "distinct_positive_hosts_any_channel_through_day31": 1225,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 165,
+                  "total_infections": 3412,
+                  "acquisition_share_by_day4": 0.9929660023446659,
+                  "conditioned_capture": 0.3589217697040727
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0/cell_20200208_r0.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200208,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 165,
+                  "passive_preempted": 1060,
+                  "assay_false_negative": 125,
+                  "capacity_or_eligibility_starved": 2062,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3412,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04835873388042204,
+                  "passive_preempted": 0.3106682297772567,
+                  "assay_false_negative": 0.036635404454865184,
+                  "capacity_or_eligibility_starved": 0.604337631887456,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3264551894056052,
+                  "assay_false_negative": 0.0384970742223591,
+                  "capacity_or_eligibility_starved": 0.6350477363720357,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:0",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 6,
+                  "14": 10,
+                  "15": 29,
+                  "16": 30,
+                  "17": 23,
+                  "18": 9,
+                  "19": 12,
+                  "20": 6,
+                  "22": 3,
+                  "23": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 165,
+                  "distinct_positive_hosts_any_channel_through_day31": 1225,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 165,
+                  "total_infections": 3412,
+                  "acquisition_share_by_day4": 0.9929660023446659,
+                  "conditioned_capture": 0.3589217697040727
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1/cell_20200208_r1.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200208,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 165,
+                  "passive_preempted": 1060,
+                  "assay_false_negative": 125,
+                  "capacity_or_eligibility_starved": 2062,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3412,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04835873388042204,
+                  "passive_preempted": 0.3106682297772567,
+                  "assay_false_negative": 0.036635404454865184,
+                  "capacity_or_eligibility_starved": 0.604337631887456,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3264551894056052,
+                  "assay_false_negative": 0.0384970742223591,
+                  "capacity_or_eligibility_starved": 0.6350477363720357,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "d50af69f-4522-487b-aa14-081a586545e3:0",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 6,
+                  "14": 10,
+                  "15": 29,
+                  "16": 30,
+                  "17": 23,
+                  "18": 9,
+                  "19": 12,
+                  "20": 6,
+                  "22": 3,
+                  "23": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 165,
+                  "distinct_positive_hosts_any_channel_through_day31": 1225,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 165,
+                  "total_infections": 3412,
+                  "acquisition_share_by_day4": 0.9929660023446659,
+                  "conditioned_capture": 0.3589217697040727
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2/cell_20200208_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.04835873388042204,
+                "share_nonpositive_median": null,
+                "count_median": 165.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.3106682297772567,
+                "share_nonpositive_median": 0.3264551894056052,
+                "count_median": 1060.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.036635404454865184,
+                "share_nonpositive_median": 0.0384970742223591,
+                "count_median": 125.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.604337631887456,
+                "share_nonpositive_median": 0.6350477363720357,
+                "count_median": 2062.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 165.0,
+                "range": [
+                  165.0,
+                  165.0
+                ]
+              },
+              "total_infections": {
+                "median": 3412.0,
+                "range": [
+                  3412.0,
+                  3412.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9929660023446659,
+                "range": [
+                  0.9929660023446659,
+                  0.9929660023446659
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.3589217697040727,
+                "range": [
+                  0.3589217697040727,
+                  0.3589217697040727
+                ]
+              }
+            }
+          },
+          "20200213": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200213,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 174,
+                  "passive_preempted": 1111,
+                  "assay_false_negative": 120,
+                  "capacity_or_eligibility_starved": 2014,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3419,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05089207370576192,
+                  "passive_preempted": 0.324948815443112,
+                  "assay_false_negative": 0.0350979818660427,
+                  "capacity_or_eligibility_starved": 0.5890611289850833,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3423728813559322,
+                  "assay_false_negative": 0.03697996918335902,
+                  "capacity_or_eligibility_starved": 0.6206471494607088,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:1",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "12": 1,
+                  "13": 5,
+                  "14": 10,
+                  "15": 35,
+                  "16": 39,
+                  "17": 9,
+                  "18": 11,
+                  "19": 13,
+                  "20": 2,
+                  "21": 1,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 174,
+                  "distinct_positive_hosts_any_channel_through_day31": 1285,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 298
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 174,
+                  "total_infections": 3419,
+                  "acquisition_share_by_day4": 0.9935653699912255,
+                  "conditioned_capture": 0.3757309941520468
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0/cell_20200213_r0.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200213,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 174,
+                  "passive_preempted": 1111,
+                  "assay_false_negative": 120,
+                  "capacity_or_eligibility_starved": 2014,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3419,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05089207370576192,
+                  "passive_preempted": 0.324948815443112,
+                  "assay_false_negative": 0.0350979818660427,
+                  "capacity_or_eligibility_starved": 0.5890611289850833,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3423728813559322,
+                  "assay_false_negative": 0.03697996918335902,
+                  "capacity_or_eligibility_starved": 0.6206471494607088,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:1",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "12": 1,
+                  "13": 5,
+                  "14": 10,
+                  "15": 35,
+                  "16": 39,
+                  "17": 9,
+                  "18": 11,
+                  "19": 13,
+                  "20": 2,
+                  "21": 1,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 174,
+                  "distinct_positive_hosts_any_channel_through_day31": 1285,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 298
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 174,
+                  "total_infections": 3419,
+                  "acquisition_share_by_day4": 0.9935653699912255,
+                  "conditioned_capture": 0.3757309941520468
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1/cell_20200213_r1.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200213,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 174,
+                  "passive_preempted": 1111,
+                  "assay_false_negative": 120,
+                  "capacity_or_eligibility_starved": 2014,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3419,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05089207370576192,
+                  "passive_preempted": 0.324948815443112,
+                  "assay_false_negative": 0.0350979818660427,
+                  "capacity_or_eligibility_starved": 0.5890611289850833,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3423728813559322,
+                  "assay_false_negative": 0.03697996918335902,
+                  "capacity_or_eligibility_starved": 0.6206471494607088,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "d50af69f-4522-487b-aa14-081a586545e3:1",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "12": 1,
+                  "13": 5,
+                  "14": 10,
+                  "15": 35,
+                  "16": 39,
+                  "17": 9,
+                  "18": 11,
+                  "19": 13,
+                  "20": 2,
+                  "21": 1,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 174,
+                  "distinct_positive_hosts_any_channel_through_day31": 1285,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 298
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 174,
+                  "total_infections": 3419,
+                  "acquisition_share_by_day4": 0.9935653699912255,
+                  "conditioned_capture": 0.3757309941520468
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2/cell_20200213_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.05089207370576192,
+                "share_nonpositive_median": null,
+                "count_median": 174.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.324948815443112,
+                "share_nonpositive_median": 0.3423728813559322,
+                "count_median": 1111.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.0350979818660427,
+                "share_nonpositive_median": 0.03697996918335902,
+                "count_median": 120.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.5890611289850833,
+                "share_nonpositive_median": 0.6206471494607088,
+                "count_median": 2014.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 174.0,
+                "range": [
+                  174.0,
+                  174.0
+                ]
+              },
+              "total_infections": {
+                "median": 3419.0,
+                "range": [
+                  3419.0,
+                  3419.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9935653699912255,
+                "range": [
+                  0.9935653699912255,
+                  0.9935653699912255
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.3757309941520468,
+                "range": [
+                  0.3757309941520468,
+                  0.3757309941520468
+                ]
+              }
+            }
+          },
+          "20200302": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200302,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 941,
+                  "assay_false_negative": 112,
+                  "capacity_or_eligibility_starved": 2194,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3398,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.044437904649794,
+                  "passive_preempted": 0.27692760447321957,
+                  "assay_false_negative": 0.0329605650382578,
+                  "capacity_or_eligibility_starved": 0.6456739258387286,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.2898059747459193,
+                  "assay_false_negative": 0.03449337850323375,
+                  "capacity_or_eligibility_starved": 0.675700646750847,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:2",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "13": 1,
+                  "14": 7,
+                  "15": 22,
+                  "16": 38,
+                  "17": 33,
+                  "18": 3,
+                  "19": 11,
+                  "20": 4,
+                  "22": 3,
+                  "23": 1,
+                  "25": 1,
+                  "27": 1,
+                  "28": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1092,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 265
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3398,
+                  "acquisition_share_by_day4": 0.9932313125367863,
+                  "conditioned_capture": 0.3212709620476611
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0/cell_20200302_r0.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200302,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 941,
+                  "assay_false_negative": 112,
+                  "capacity_or_eligibility_starved": 2194,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3398,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.044437904649794,
+                  "passive_preempted": 0.27692760447321957,
+                  "assay_false_negative": 0.0329605650382578,
+                  "capacity_or_eligibility_starved": 0.6456739258387286,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.2898059747459193,
+                  "assay_false_negative": 0.03449337850323375,
+                  "capacity_or_eligibility_starved": 0.675700646750847,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:2",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "13": 1,
+                  "14": 7,
+                  "15": 22,
+                  "16": 38,
+                  "17": 33,
+                  "18": 3,
+                  "19": 11,
+                  "20": 4,
+                  "22": 3,
+                  "23": 1,
+                  "25": 1,
+                  "27": 1,
+                  "28": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1092,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 265
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3398,
+                  "acquisition_share_by_day4": 0.9932313125367863,
+                  "conditioned_capture": 0.3212709620476611
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1/cell_20200302_r1.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200302,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 941,
+                  "assay_false_negative": 112,
+                  "capacity_or_eligibility_starved": 2194,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3398,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.044437904649794,
+                  "passive_preempted": 0.27692760447321957,
+                  "assay_false_negative": 0.0329605650382578,
+                  "capacity_or_eligibility_starved": 0.6456739258387286,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.2898059747459193,
+                  "assay_false_negative": 0.03449337850323375,
+                  "capacity_or_eligibility_starved": 0.675700646750847,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "d50af69f-4522-487b-aa14-081a586545e3:2",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "13": 1,
+                  "14": 7,
+                  "15": 22,
+                  "16": 38,
+                  "17": 33,
+                  "18": 3,
+                  "19": 11,
+                  "20": 4,
+                  "22": 3,
+                  "23": 1,
+                  "25": 1,
+                  "27": 1,
+                  "28": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1092,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 265
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3398,
+                  "acquisition_share_by_day4": 0.9932313125367863,
+                  "conditioned_capture": 0.3212709620476611
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2/cell_20200302_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.044437904649794,
+                "share_nonpositive_median": null,
+                "count_median": 151.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.27692760447321957,
+                "share_nonpositive_median": 0.2898059747459193,
+                "count_median": 941.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.0329605650382578,
+                "share_nonpositive_median": 0.03449337850323375,
+                "count_median": 112.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.6456739258387286,
+                "share_nonpositive_median": 0.675700646750847,
+                "count_median": 2194.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 151.0,
+                "range": [
+                  151.0,
+                  151.0
+                ]
+              },
+              "total_infections": {
+                "median": 3398.0,
+                "range": [
+                  3398.0,
+                  3398.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9932313125367863,
+                "range": [
+                  0.9932313125367863,
+                  0.9932313125367863
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.3212709620476611,
+                "range": [
+                  0.3212709620476611,
+                  0.3212709620476611
+                ]
+              }
+            }
+          },
+          "20200320": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200320,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 1027,
+                  "assay_false_negative": 133,
+                  "capacity_or_eligibility_starved": 2102,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3413,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04424260181658365,
+                  "passive_preempted": 0.3009082918253736,
+                  "assay_false_negative": 0.03896864928215646,
+                  "capacity_or_eligibility_starved": 0.6158804570758863,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.31483752299202944,
+                  "assay_false_negative": 0.0407725321888412,
+                  "capacity_or_eligibility_starved": 0.6443899448191294,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:3",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 1,
+                  "14": 12,
+                  "15": 28,
+                  "16": 49,
+                  "17": 19,
+                  "18": 12,
+                  "19": 15,
+                  "20": 6,
+                  "21": 1,
+                  "23": 3,
+                  "25": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1178,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 285
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3413,
+                  "acquisition_share_by_day4": 0.9917960738353355,
+                  "conditioned_capture": 0.3450497949619215
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0/cell_20200320_r0.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200320,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 1027,
+                  "assay_false_negative": 133,
+                  "capacity_or_eligibility_starved": 2102,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3413,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04424260181658365,
+                  "passive_preempted": 0.3009082918253736,
+                  "assay_false_negative": 0.03896864928215646,
+                  "capacity_or_eligibility_starved": 0.6158804570758863,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.31483752299202944,
+                  "assay_false_negative": 0.0407725321888412,
+                  "capacity_or_eligibility_starved": 0.6443899448191294,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:3",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 1,
+                  "14": 12,
+                  "15": 28,
+                  "16": 49,
+                  "17": 19,
+                  "18": 12,
+                  "19": 15,
+                  "20": 6,
+                  "21": 1,
+                  "23": 3,
+                  "25": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1178,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 285
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3413,
+                  "acquisition_share_by_day4": 0.9917960738353355,
+                  "conditioned_capture": 0.3450497949619215
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1/cell_20200320_r1.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200320,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 1027,
+                  "assay_false_negative": 133,
+                  "capacity_or_eligibility_starved": 2102,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3413,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04424260181658365,
+                  "passive_preempted": 0.3009082918253736,
+                  "assay_false_negative": 0.03896864928215646,
+                  "capacity_or_eligibility_starved": 0.6158804570758863,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.31483752299202944,
+                  "assay_false_negative": 0.0407725321888412,
+                  "capacity_or_eligibility_starved": 0.6443899448191294,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "d50af69f-4522-487b-aa14-081a586545e3:3",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 1,
+                  "14": 12,
+                  "15": 28,
+                  "16": 49,
+                  "17": 19,
+                  "18": 12,
+                  "19": 15,
+                  "20": 6,
+                  "21": 1,
+                  "23": 3,
+                  "25": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1178,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 285
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3413,
+                  "acquisition_share_by_day4": 0.9917960738353355,
+                  "conditioned_capture": 0.3450497949619215
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2/cell_20200320_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.04424260181658365,
+                "share_nonpositive_median": null,
+                "count_median": 151.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.3009082918253736,
+                "share_nonpositive_median": 0.31483752299202944,
+                "count_median": 1027.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.03896864928215646,
+                "share_nonpositive_median": 0.0407725321888412,
+                "count_median": 133.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.6158804570758863,
+                "share_nonpositive_median": 0.6443899448191294,
+                "count_median": 2102.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 151.0,
+                "range": [
+                  151.0,
+                  151.0
+                ]
+              },
+              "total_infections": {
+                "median": 3413.0,
+                "range": [
+                  3413.0,
+                  3413.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9917960738353355,
+                "range": [
+                  0.9917960738353355,
+                  0.9917960738353355
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.3450497949619215,
+                "range": [
+                  0.3450497949619215,
+                  0.3450497949619215
+                ]
+              }
+            }
+          },
+          "20200321": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200321,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 185,
+                  "passive_preempted": 1252,
+                  "assay_false_negative": 139,
+                  "capacity_or_eligibility_starved": 1804,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3380,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05473372781065089,
+                  "passive_preempted": 0.37041420118343193,
+                  "assay_false_negative": 0.041124260355029585,
+                  "capacity_or_eligibility_starved": 0.5337278106508876,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3918622848200313,
+                  "assay_false_negative": 0.04350547730829421,
+                  "capacity_or_eligibility_starved": 0.5646322378716745,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "b75dae2b-6bab-4891-8cb7-700be4ef8ee6:4",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "13": 12,
+                  "14": 22,
+                  "15": 32,
+                  "16": 27,
+                  "17": 15,
+                  "18": 12,
+                  "19": 13,
+                  "20": 2,
+                  "21": 2,
+                  "22": 3,
+                  "23": 2,
+                  "24": 1,
+                  "25": 2,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 185,
+                  "distinct_positive_hosts_any_channel_through_day31": 1437,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 332
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 185,
+                  "total_infections": 3380,
+                  "acquisition_share_by_day4": 0.9866863905325444,
+                  "conditioned_capture": 0.4253179532682638
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0/cell_20200321_r0.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200321,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 185,
+                  "passive_preempted": 1252,
+                  "assay_false_negative": 139,
+                  "capacity_or_eligibility_starved": 1804,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3380,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05473372781065089,
+                  "passive_preempted": 0.37041420118343193,
+                  "assay_false_negative": 0.041124260355029585,
+                  "capacity_or_eligibility_starved": 0.5337278106508876,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3918622848200313,
+                  "assay_false_negative": 0.04350547730829421,
+                  "capacity_or_eligibility_starved": 0.5646322378716745,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "7371fc3b-0bbe-4996-934c-b2bc57c5cdf0:4",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "13": 12,
+                  "14": 22,
+                  "15": 32,
+                  "16": 27,
+                  "17": 15,
+                  "18": 12,
+                  "19": 13,
+                  "20": 2,
+                  "21": 2,
+                  "22": 3,
+                  "23": 2,
+                  "24": 1,
+                  "25": 2,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 185,
+                  "distinct_positive_hosts_any_channel_through_day31": 1437,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 332
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 185,
+                  "total_infections": 3380,
+                  "acquisition_share_by_day4": 0.9866863905325444,
+                  "conditioned_capture": 0.4253179532682638
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1/cell_20200321_r1.json"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200321,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 185,
+                  "passive_preempted": 1252,
+                  "assay_false_negative": 139,
+                  "capacity_or_eligibility_starved": 1804,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3380,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05473372781065089,
+                  "passive_preempted": 0.37041420118343193,
+                  "assay_false_negative": 0.041124260355029585,
+                  "capacity_or_eligibility_starved": 0.5337278106508876,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3918622848200313,
+                  "assay_false_negative": 0.04350547730829421,
+                  "capacity_or_eligibility_starved": 0.5646322378716745,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-analysis-compute-ondemand",
+                  "job_id": "d50af69f-4522-487b-aa14-081a586545e3:4",
+                  "job_name": null,
+                  "job_queue": "picard-analysis-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "13": 12,
+                  "14": 22,
+                  "15": 32,
+                  "16": 27,
+                  "17": 15,
+                  "18": 12,
+                  "19": 13,
+                  "20": 2,
+                  "21": 2,
+                  "22": 3,
+                  "23": 2,
+                  "24": 1,
+                  "25": 2,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 185,
+                  "distinct_positive_hosts_any_channel_through_day31": 1437,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 332
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 185,
+                  "total_infections": 3380,
+                  "acquisition_share_by_day4": 0.9866863905325444,
+                  "conditioned_capture": 0.4253179532682638
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2/cell_20200321_r2.json"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+            ],
+            "robustness_label": "single_cpu_model_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.05473372781065089,
+                "share_nonpositive_median": null,
+                "count_median": 185.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.37041420118343193,
+                "share_nonpositive_median": 0.3918622848200313,
+                "count_median": 1252.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.041124260355029585,
+                "share_nonpositive_median": 0.04350547730829421,
+                "count_median": 139.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.5337278106508876,
+                "share_nonpositive_median": 0.5646322378716745,
+                "count_median": 1804.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 185.0,
+                "range": [
+                  185.0,
+                  185.0
+                ]
+              },
+              "total_infections": {
+                "median": 3380.0,
+                "range": [
+                  3380.0,
+                  3380.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9866863905325444,
+                "range": [
+                  0.9866863905325444,
+                  0.9866863905325444
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.4253179532682638,
+                "range": [
+                  0.4253179532682638,
+                  0.4253179532682638
+                ]
+              }
+            }
+          }
+        },
+        "complete_seed_count": 5,
+        "measurement_complete": true,
+        "categories": {
+          "campaign_positive": {
+            "median_share_all_across_seeds": 0.04835873388042204,
+            "range_share_all_across_seeds": [
+              0.04424260181658365,
+              0.05473372781065089
+            ],
+            "median_share_nonpositive_across_seeds": null,
+            "range_across_seeds": [
+              null,
+              null
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "passive_preempted": {
+            "median_share_all_across_seeds": 0.3106682297772567,
+            "range_share_all_across_seeds": [
+              0.27692760447321957,
+              0.37041420118343193
+            ],
+            "median_share_nonpositive_across_seeds": 0.3264551894056052,
+            "range_across_seeds": [
+              0.2898059747459193,
+              0.3918622848200313
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "assay_false_negative": {
+            "median_share_all_across_seeds": 0.036635404454865184,
+            "range_share_all_across_seeds": [
+              0.0329605650382578,
+              0.041124260355029585
+            ],
+            "median_share_nonpositive_across_seeds": 0.0384970742223591,
+            "range_across_seeds": [
+              0.03449337850323375,
+              0.04350547730829421
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "capacity_or_eligibility_starved": {
+            "median_share_all_across_seeds": 0.604337631887456,
+            "range_share_all_across_seeds": [
+              0.5337278106508876,
+              0.6456739258387286
+            ],
+            "median_share_nonpositive_across_seeds": 0.6350477363720357,
+            "range_across_seeds": [
+              0.5646322378716745,
+              0.675700646750847
+            ],
+            "majority_vote_seed_count": 5
+          },
+          "post_window_only": {
+            "median_share_all_across_seeds": 0.0,
+            "range_share_all_across_seeds": [
+              0.0,
+              0.0
+            ],
+            "median_share_nonpositive_across_seeds": 0.0,
+            "range_across_seeds": [
+              0.0,
+              0.0
+            ],
+            "majority_vote_seed_count": 0
+          }
+        },
+        "dominant_loss_modes": [
+          "capacity_or_eligibility_starved"
+        ],
+        "dominant_loss_mode": "capacity_or_eligibility_starved",
+        "historical_equivalence_scalars": {
+          "p31_positive_specimens": {
+            "median_of_seed_medians": 165.0,
+            "range_of_seed_medians": [
+              151.0,
+              185.0
+            ]
+          },
+          "total_infections": {
+            "median_of_seed_medians": 3412.0,
+            "range_of_seed_medians": [
+              3380.0,
+              3419.0
+            ]
+          },
+          "acquisition_share_by_day4": {
+            "median_of_seed_medians": 0.9929660023446659,
+            "range_of_seed_medians": [
+              0.9866863905325444,
+              0.9935653699912255
+            ]
+          },
+          "conditioned_capture": {
+            "median_of_seed_medians": 0.3589217697040727,
+            "range_of_seed_medians": [
+              0.3212709620476611,
+              0.4253179532682638
+            ]
+          }
+        },
+        "canonical_pilot": {
+          "p31_positive_specimens": 165,
+          "total_infections": 3412,
+          "acquisition_share_by_day4": 0.9929660023446659,
+          "conditioned_capture": 0.3589217697040727
+        }
+      }
+    }
+  }
+}

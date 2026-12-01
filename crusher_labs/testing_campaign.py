@@ -371,6 +371,7 @@ class TestingCampaign:
         retest_on_indication: Iterable[int] = (),
         retest_on_sweep: Iterable[int] = (),
         rng: np.random.Generator,
+        trace: dict[str, Any] | None = None,
     ) -> list[int]:
         """Hosts this campaign takes a specimen from on *day_index*.
 
@@ -396,12 +397,18 @@ class TestingCampaign:
             return []
         confirmed = {int(aid) for aid in confirmed_ids}
         taken = {int(aid) for aid in already_sampled}
+        initially_taken = set(taken)
         retestable = {int(aid) for aid in retest_on_indication}
         sweep_retests = {int(aid) for aid in retest_on_sweep}
         roster: list[int] = []
         remaining = day.capacity
+        tier_members: dict[str, list[int]] = {}
+        reopened_by_tier: dict[str, list[int]] = {}
+        indication_reopened_by_tier: dict[str, list[int]] = {}
+        sweep_reopened_by_tier: dict[str, list[int]] = {}
+        selected_tiers: dict[int, str] = {}
         for tier_id in day.tiers:
-            if remaining <= 0:
+            if remaining <= 0 and trace is None:
                 break
             tier = self.tiers[tier_id]
             reopened = set()
@@ -409,19 +416,43 @@ class TestingCampaign:
                 reopened |= retestable
             if tier_id in day.retest_tiers:
                 reopened |= sweep_retests
-            members = [
-                aid
-                for aid in self._tier_members(tier, agents, confirmed)
-                if aid not in taken or aid in reopened
-            ]
-            if not members:
-                continue
-            order = rng.permutation(len(members))
-            for position in order[:remaining]:
-                aid = members[int(position)]
-                roster.append(aid)
-                taken.add(aid)
-            remaining = day.capacity - len(roster)
+            eligible = self._tier_members(tier, agents, confirmed)
+            tier_members[tier_id] = list(eligible)
+            eligible_set = set(eligible)
+            reopened_by_tier[tier_id] = sorted(eligible_set & reopened)
+            if tier.rule in INDICATION_RULES:
+                indication_reopened_by_tier[tier_id] = sorted(
+                    eligible_set & retestable,
+                )
+            if tier_id in day.retest_tiers:
+                sweep_reopened_by_tier[tier_id] = sorted(
+                    eligible_set & sweep_retests,
+                )
+            if remaining > 0:
+                members = [
+                    aid
+                    for aid in eligible
+                    if aid not in taken or aid in reopened
+                ]
+                if members:
+                    order = rng.permutation(len(members))
+                    for position in order[:remaining]:
+                        aid = members[int(position)]
+                        roster.append(aid)
+                        selected_tiers[aid] = tier_id
+                        taken.add(aid)
+                    remaining = day.capacity - len(roster)
+        if trace is not None:
+            trace.update({
+                "capacity": day.capacity,
+                "confirmed_ids": sorted(confirmed),
+                "already_sampled": sorted(initially_taken),
+                "tier_members": tier_members,
+                "reopened_by_tier": reopened_by_tier,
+                "indication_reopened_by_tier": indication_reopened_by_tier,
+                "sweep_reopened_by_tier": sweep_reopened_by_tier,
+                "selected_tiers": selected_tiers,
+            })
         return roster
 
 

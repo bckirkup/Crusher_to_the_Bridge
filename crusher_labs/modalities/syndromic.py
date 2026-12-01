@@ -31,6 +31,12 @@ from typing import Any
 
 import numpy as np
 
+from crusher_labs.specimen_provenance import (
+    SPECIMEN_TUPLE_SCHEMA,
+    assay_sensitivity_at_age,
+    roster_day_counters,
+    specimen_tuple,
+)
 from crusher_labs.testing_campaign import TestingCampaign
 from engines.sim_clock import SimClock
 from engines.voyage_itinerary import agent_is_departed
@@ -260,6 +266,10 @@ class SyndromicSurveillance:
         # One entry per specimen the campaign took, in the order taken: what
         # the ship's own testing log held at the end of the voyage.
         self._campaign_specimen_log: list[dict[str, Any]] = []
+        self._specimen_provenance_enabled = False
+        self._specimen_provenance_log: list[list[Any]] = []
+        self._roster_denial_counters: dict[str, dict[str, Any]] = {}
+        self._infection_acquisition_epochs: dict[tuple[str, int], int] = {}
         # Symptom-onset channel: the first epoch each host presented symptoms,
         # whether or not it was free to report them (an isolated host still
         # has an onset day), and the subset whose onset entered the record.
@@ -641,10 +651,12 @@ class SyndromicSurveillance:
             else {}
         )
         for pathogen_id, model in models.items():
-            roster = self._campaign_roster(agents, epoch, pathogen_id)
+            roster, roster_context = self._campaign_roster(
+                agents, epoch, pathogen_id,
+            )
             drawn, positive = self._sample_pathogen(
                 agents, epoch, presenting, pathogen_id, model,
-                forced=set(roster),
+                forced=set(roster), provenance_context=roster_context,
             )
             if drawn:
                 sampled[pathogen_id] = drawn
@@ -691,12 +703,17 @@ class SyndromicSurveillance:
         model: dict[str, Any],
         *,
         forced: set[int] | None = None,
+        provenance_context: dict[int, dict[str, Any]] | None = None,
     ) -> tuple[list[int], list[int]]:
         drawn: list[int] = []
         positive: list[int] = []
         scheduled = forced or set()
         for agent in agents:
             aid = int(agent["agent_id"])
+            infection = (agent.get("pathogen_infections") or {}).get(
+                pathogen_id, {},
+            ) or {}
+            self._track_infection_acquisition(pathogen_id, aid, epoch, infection)
             if self._specimen_barred(
                 pathogen_id, aid, epoch,
                 indicated=(
@@ -705,21 +722,122 @@ class SyndromicSurveillance:
                 ),
             ):
                 continue
-            infection = (agent.get("pathogen_infections") or {}).get(
-                pathogen_id, {},
-            ) or {}
             probability = self._specimen_probability(
                 model, infection, presented=aid in presenting,
                 scheduled=aid in scheduled,
             )
             if probability <= 0.0 or self._molecular_rng.random() >= probability:
                 continue
-            self._lab_sampled[(pathogen_id, aid)] = int(epoch)
+            key = (pathogen_id, aid)
+            already_confirmed = key in self._lab_confirmed
+            prior_negative = key in self._lab_sampled and not already_confirmed
+            assay_positive = self._assay_positive(model, infection)
+            self._lab_sampled[key] = int(epoch)
             drawn.append(aid)
-            if self._assay_positive(model, infection):
-                self._lab_confirmed[(pathogen_id, aid)] = int(epoch)
+            if assay_positive:
+                self._lab_confirmed[key] = int(epoch)
                 positive.append(aid)
+            self._record_specimen_provenance(
+                agent, aid, epoch, pathogen_id, infection,
+                scheduled=aid in scheduled,
+                presented=aid in presenting,
+                context=(provenance_context or {}).get(aid) or {},
+                model=model,
+                positive=assay_positive,
+                already_confirmed=already_confirmed,
+                prior_negative=prior_negative,
+            )
         return drawn, positive
+
+    def _track_infection_acquisition(
+        self,
+        pathogen_id: str,
+        aid: int,
+        epoch: int,
+        infection: dict[str, Any],
+    ) -> int | None:
+        """Memoize active infections' absolute acquisition epoch for later echoes."""
+        if not self._specimen_provenance_enabled:
+            return None
+        key = (str(pathogen_id), int(aid))
+        elapsed = infection.get("time_infected")
+        if str(infection.get("status") or "").upper() == "INFECTED" and elapsed is not None:
+            self._infection_acquisition_epochs[key] = int(epoch) - int(elapsed)
+        return self._infection_acquisition_epochs.get(key)
+
+    def _record_specimen_provenance(
+        self,
+        agent: dict[str, Any],
+        aid: int,
+        epoch: int,
+        pathogen_id: str,
+        infection: dict[str, Any],
+        *,
+        scheduled: bool,
+        presented: bool,
+        context: dict[str, Any],
+        model: dict[str, Any],
+        positive: bool,
+        already_confirmed: bool,
+        prior_negative: bool,
+    ) -> None:
+        """Append one observation-only specimen tuple when instrumentation is on."""
+        if not self._specimen_provenance_enabled:
+            return
+        acquisition_epoch = self._infection_acquisition_epochs.get(
+            (str(pathogen_id), int(aid)),
+        )
+        age_days = None
+        if infection and acquisition_epoch is not None:
+            age_days = int(self.clock.days_elapsed(
+                int(epoch) - int(acquisition_epoch),
+            ))
+        sensitivity = (
+            assay_sensitivity_at_age(model, infection, self.clock, age_days)
+            if infection else None
+        )
+        channel = "campaign" if scheduled else "passive"
+        indication = (
+            str(context.get("tier") or "")
+            if scheduled
+            else "sick_call" if presented else "active_screening"
+        )
+        self._specimen_provenance_log.append(specimen_tuple(
+            day=self.clock.day_index(int(epoch)),
+            channel=channel,
+            wave=str(context.get("wave") or ""),
+            tier=str(context.get("tier") or ""),
+            indication=indication,
+            host_id=aid,
+            host_role="crew" if _agent_is_crew(agent) else "passenger",
+            infection=infection,
+            clock=self.clock,
+            sensitivity=sensitivity,
+            positive=positive,
+            already_confirmed=already_confirmed,
+            prior_negative=prior_negative,
+            counted_in_capacity=scheduled,
+            draw_epoch=int(epoch),
+            acquisition_epoch=acquisition_epoch,
+        ))
+
+    def enable_specimen_provenance(self) -> None:
+        """Arm read-only specimen/roster recording before the voyage steps."""
+        self._specimen_provenance_enabled = True
+
+    def specimen_provenance(self, pathogen_id: str) -> dict[str, Any] | None:
+        """The compact observation ledger, or None on the uninstrumented arm."""
+        if not self._specimen_provenance_enabled:
+            return None
+        return {
+            "pathogen_id": str(pathogen_id),
+            "tuple_schema": SPECIMEN_TUPLE_SCHEMA,
+            "specimens": [list(entry) for entry in self._specimen_provenance_log],
+            "roster_days": [
+                self._roster_denial_counters[day]
+                for day in sorted(self._roster_denial_counters, key=int)
+            ],
+        }
 
     def _specimen_barred(
         self,
@@ -918,20 +1036,15 @@ class SyndromicSurveillance:
         agents: list[dict[str, Any]],
         epoch: int,
         pathogen_id: str,
-    ) -> list[int]:
-        """Hosts the pathogen's campaign swabs this epoch.
-
-        A campaign day is spent on the first epoch of that simulated day and
-        never again: the record gives a count per day, and a test event is a
-        concentrated one, not a rate spread over the hours.
-        """
+    ) -> tuple[list[int], dict[int, dict[str, Any]]]:
+        """Hosts the pathogen's campaign swabs this epoch, plus echo context."""
         campaign = self._campaigns.get(pathogen_id)
         if campaign is None:
-            return []
+            return [], {}
         day_index = self.clock.day_index(int(epoch))
         key = (pathogen_id, day_index)
         if key in self._campaign_days_run:
-            return []
+            return [], {}
         self._campaign_days_run.add(key)
         confirmed = {
             aid for (pid, aid) in self._lab_confirmed if pid == pathogen_id
@@ -940,6 +1053,9 @@ class SyndromicSurveillance:
             aid for (pid, aid) in self._lab_sampled if pid == pathogen_id
         }
         negatives = self._negative_retestable(pathogen_id, epoch)
+        trace: dict[str, Any] | None = (
+            {} if self._specimen_provenance_enabled else None
+        )
         roster = campaign.specimen_roster(
             agents, day_index,
             confirmed_ids=confirmed,
@@ -951,9 +1067,48 @@ class SyndromicSurveillance:
                 negatives if self.retest_negatives_on_sweep else ()
             ),
             rng=self._campaign_rng,
+            trace=trace,
         )
         self._campaign_retests[key] = set(roster) & negatives
-        return roster
+        context = self._roster_provenance_context(
+            agents, campaign, day_index, roster, trace,
+        )
+        return roster, context
+
+    def _roster_provenance_context(
+        self,
+        agents: list[dict[str, Any]],
+        campaign: TestingCampaign,
+        day_index: int,
+        roster: list[int],
+        trace: dict[str, Any] | None,
+    ) -> dict[int, dict[str, Any]]:
+        """Selected tier/wave per rostered host, and same-day denial counters."""
+        if trace is None or "capacity" not in trace:
+            return {}
+        campaign_day = campaign.day_for(day_index)
+        wave = campaign_day.wave if campaign_day is not None else ""
+        selected = trace.get("selected_tiers") or {}
+        self._roster_denial_counters[str(day_index)] = roster_day_counters(
+            agents=agents,
+            pathogen_id=campaign.pathogen_id,
+            day=day_index,
+            wave=wave,
+            capacity=int(trace["capacity"]),
+            tier_members=trace.get("tier_members") or {},
+            reopened_by_tier=trace.get("reopened_by_tier") or {},
+            indication_reopened_by_tier=(
+                trace.get("indication_reopened_by_tier") or {}
+            ),
+            sweep_reopened_by_tier=trace.get("sweep_reopened_by_tier") or {},
+            roster=roster,
+            confirmed_ids=set(trace.get("confirmed_ids") or ()),
+            already_sampled=set(trace.get("already_sampled") or ()),
+        )
+        return {
+            int(aid): {"tier": str(selected.get(aid) or ""), "wave": wave}
+            for aid in roster
+        }
 
     def campaign_for(self, pathogen_id: str) -> TestingCampaign | None:
         return self._campaigns.get(str(pathogen_id))

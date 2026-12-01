@@ -84,10 +84,20 @@ that the nonmonotone P31 curve is compatible with the inherited late,
 finite-capacity, retest-heavy, passive-confirmation-skimming observation
 architecture, while the compact artifacts cannot yet split that loss among
 PCR age decay, passive preemption, roster starvation, and retest
-displacement. No structural impossibility is proven. The next recommended
-measurement is the frozen but unauthorized `DP-UNION-02-OBS-ATTRIB-01`
-readout-only specimen-provenance design; no theta or mechanism conclusion is
-available.
+displacement. No structural impossibility is proven. The authorized
+`DP-UNION-02-OBS-ATTRIB-01` readout-only specimen-provenance remeasurement
+is now measured in `docs/covid/covid_dp_union_02_obs_attrib_01_readout.md`
+and `docs/ledger/DP-UNION-02-OBS-ATTRIB-01.md`: read-only validation passed;
+theta `1e7` is formally incomplete because the pre-existing duplicate-roster
+semantics invalidate all three seed-`20200320` replicas, though the four
+valid seeds vote passive preemption 3/3; theta `1e9` is complete and has
+capacity/eligibility starvation as the frozen dominant loss mode (median
+nonpositive share 0.635, 5/5 seed majorities), with passive preemption still
+substantial. All stable votes are single-CPU-model robust, not cross-silicon
+robust. No theta selection, comparator redesign, mechanism conclusion, or
+scored-row repair follows automatically; the open decisions are the duplicate
+roster semantics and whether single-CPU-model evidence is sufficient for the
+next roster/retest architecture correction.
 
 **`COVID-THETA-REFIT-01` (ledger entry): every DP/GM replay figure measured
 at the Θ=7.9e6 (or older 1e6) operating point is historical on the Θ
