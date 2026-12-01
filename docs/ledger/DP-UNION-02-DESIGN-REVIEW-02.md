@@ -375,8 +375,10 @@ the campaign measurement itself is explicitly distributional.
   independently Batch-placed numerical replicates per seed/theta: 30
   instrumented measurement cells. These are not new lattice positions, not a
   scored row, and not a theta fit. Theta `1e8` is not rerun. The three
-  replicates measure mixed-host numerical robustness; they are not independent
-  biological Monte Carlo seeds.
+  replicates measure numerical robustness; they are not independent biological
+  Monte Carlo seeds. Each artifact must record the host CPU model, a sha256 of
+  its CPU flag list, the Batch compute environment/job identifiers, and the
+  instance type when available. Hardware diversity is reported, not assumed.
 - Readout-only instrumentation adds the compact specimen/provenance ledger and
   denial counters specified below. It must not draw random numbers, alter
   engine state, alter contact geometry, alter test eligibility, or change any
@@ -439,19 +441,26 @@ roster. These bounds are diagnostics, not replacement scoring criteria.
 
 ### Frozen distributional robustness criteria
 
-- A seed/theta waterfall pattern is **numerically robust** only when the same
-  plurality nonpositive category occurs in at least two of its three
-  independently Batch-placed replicates. If no category meets that majority,
-  the seed/theta is labelled numerically unstable and remains in the readout;
-  it is not silently excluded.
-- A loss mode is **dominant** at a theta only when its median share of
-  non-campaign-positive infections is at least one half across the five frozen
-  seeds and it is the plurality mode in at least four of the five seeds, using
-  each seed's robust replicate majority. If no mode is dominant, the result is
-  “no robust dominant loss mode,” which is itself the measurement.
+- Per-seed replicate reduction is fixed before execution: first compute every
+  waterfall share and aggregate scalar separately in each replicate; for
+  distributional medians use the median across that seed's three replicates,
+  then the median/range across the five seeds. For plurality labels, take each
+  replicate's plurality nonpositive category and then majority-vote the three
+  replicate labels; ties or no two-of-three majority are unstable.
+- A seed/theta waterfall pattern is **within-sample numerically robust** only
+  when that two-of-three majority exists. It is **cross-silicon robust** only
+  when the majority is also supported by at least two distinct recorded CPU
+  models or incompatible CPU-flag hashes. If all replicates land on one CPU
+  environment, the result is labelled single-silicon robust rather than treated
+  as cross-hardware agreement.
+- A loss mode is **dominant** at a theta only when its replicate-reduced median
+  share of non-campaign-positive infections is at least one half across the
+  five frozen seeds and it is the majority-vote plurality mode in at least four
+  of the five seeds. If no mode is dominant, the result is “no robust dominant
+  loss mode,” which is itself the measurement.
 - Equivalence to the historical pilot is assessed only distributionally:
-  median P31, median total infections, median acquisition share by day 4, and
-  median conditioned capture are reported with the five-seed ranges beside the
+  replicate-reduced median P31, total infections, acquisition share by day 4,
+  and conditioned capture are reported with the five-seed ranges beside the
   canonical pilot values. No exact or near-exact trajectory equality is
   required, because cross-host equality is not guaranteed by the platform.
 - These criteria measure robustness; they do not select theta, score a contract
