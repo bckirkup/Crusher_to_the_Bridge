@@ -3,12 +3,13 @@
 **Commit:** #1444
 **Pathogens:** norwalk_gi
 **Status:** measured
-**Measured at:** 430869a0e459e847c4124bd52e4f5e4082306bbf
+**Measured at:** 7dbbdd752b7b28f329cc4d6edf81aa99adeacf4f
 
 Short local degeneracy probe for the frozen contact/opportunity architecture
-design. Engine source was unchanged from `430869a0e459e847c4124bd52e4f5e4082306bbf`;
-the `-dirty` suffix in probe rows reflects uncommitted probe documentation and
-manifest files, not an engine or configuration deviation. The committed probe
+design. Probe rows carry `parameters.measured_at =
+7dbbdd752b7b28f329cc4d6edf81aa99adeacf4f`; engine source and epidemiological
+configuration were unchanged from `430869a0e459e847c4124bd52e4f5e4082306bbf`.
+The committed probe
 manifest is `picard_framework/runs/mega_cruise_campaign/noro_contact_opportunity_probe_v1_manifest.json`;
 evidence is `docs/norovirus/noro_contact_opportunity_probe_v1_<axis>_summary.csv`
 and `docs/norovirus/noro_contact_opportunity_probe_v1_<axis>_degeneracy.txt`.

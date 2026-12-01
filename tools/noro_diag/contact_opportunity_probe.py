@@ -4,9 +4,11 @@
 The probe runs the tiers declared in
 ``noro_contact_opportunity_probe_v1_manifest.json`` in-process and writes one
 CSV per declared probe axis.  It changes no engine or epidemiological constant:
-its only instrumentation is post-run reads of cumulative witnesses already
-maintained by ``TransmissionCore`` (the hand mass partition and room-air dose
-witness) plus the standard derived campaign outcomes.
+its only instrumentation is a read-only wrapper that sums the epoch-local
+``agent_pathway_doses`` map after the engine call returns, plus post-run reads
+of cumulative witnesses already maintained by ``TransmissionCore`` (the hand
+mass partition and room-air dose witness) and the standard derived campaign
+outcomes.
 """
 
 from __future__ import annotations
@@ -231,7 +233,7 @@ def _axis_tiers(manifest: dict[str, Any]) -> dict[str, list[tuple[str, dict[str,
 def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     fieldnames = sorted({key for row in rows for key in row})
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
