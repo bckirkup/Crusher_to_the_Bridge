@@ -30,7 +30,7 @@ Settled constraints inherited without re-derivation:
 
 Probe harness: `tools/noro_diag/contact_opportunity_probe.py`; manifest: `picard_framework/runs/mega_cruise_campaign/noro_contact_opportunity_probe_v1_manifest.json`. The probe is local only, expedition hull, 450 agents, 168 hourly epochs, reportable boarding, `syndromic_comp65`, paired seeds 8105/8106, in the single shipped `adj = 7.57` regime. It makes no engine, mechanism, or epidemiological-constant change. Its additional instrumentation is a read-only wrapper that sums the epoch-local `agent_pathway_doses` map after the engine call returns.
 
-Summary CSVs and exact `sweep_degeneracy.py` reports are committed beside this file as `noro_contact_opportunity_probe_v1_<axis>_summary.csv` and `noro_contact_opportunity_probe_v1_<axis>_degeneracy.txt`. Outputs compared were direct-contact, fomite and food dose witnesses plus passenger/crew infection attack rates and peak prevalence, grouped by platform and surveillance with `parameters.seed` as replicate.
+Summary CSVs and exact `sweep_degeneracy.py` reports are committed beside this file as `noro_contact_opportunity_probe_v1_<axis>_summary.csv` and `noro_contact_opportunity_probe_v1_<axis>_degeneracy.txt`. Outputs compared were `witness.pathway.direct_contact`, `witness.pathway.fomite` and `witness.pathway.food` plus passenger/crew infection attack rates and peak prevalence, grouped by platform and surveillance with `parameters.seed` as replicate.
 
 | candidate axis | probe result | frozen design consequence |
 |---|---:|---|
@@ -104,7 +104,7 @@ Written before any campaign cell runs:
 2. All arms use identical seeds, hull, epoch count, boarding mechanism, surveillance response, natural-history clock, pathogen bundle, and non-swept configuration.
 3. The override reaches the engine in a local smoke on each hull: realized `activity_saturation_hours` and `cabin_cooccupancy.mode` match the intended arm.
 4. The output contract is unchanged from the campaign runner's standard summary schema; the campaign adds no witness fields and does not replace standard outputs.
-5. The preflight smoke for each hull, run through the read-only probe harness rather than the AWS output path, records nonzero direct-contact dose in that hull's backbone arm; otherwise the contact mechanism did not fire there and the campaign is inadmissible as a contact measurement on that hull.
+5. The preflight smoke for each hull, run through the read-only probe harness rather than the AWS output path, records nonzero `witness.pathway.direct_contact` in that hull's backbone arm; otherwise the contact mechanism did not fire there and the campaign is inadmissible as a contact measurement on that hull.
 6. A1, A2, A4 and A5 are reported only within the declared `adj = 7.57` stratum. A8/A9 are absent from the verdict.
 7. A rung is admissible only if it satisfies criteria 1-5 on both hulls. A cell passing on one hull and failing on the other is reported as hull-specific evidence, not interpolated.
 8. Collapsed rungs are not independent evidence. If a campaign arm is bit-identical across all shared seeds on the standard scored outputs and serialized route witnesses, it is recorded as collapsed and no outcome contrast is claimed. Probe-only dose witnesses remain design evidence, not campaign output requirements.
@@ -116,7 +116,7 @@ Before submission, the successor must execute the campaign-preflight sequence in
 
 1. Register the campaign under `campaigns/norovirus/contact_opportunity_v1/` and submit only through `scripts/campaign`.
 2. Freeze the manifest from this file, including the exact 144-run count, seed list, hulls, factorial arms, and admissibility criteria.
-3. Run a local smoke for each of the six factorial combinations on each hull with seeds 8105/8106. Each smoke must prove override realization and unchanged output contract, and each hull's paired smoke set must record nonzero backbone-arm direct-contact dose through the read-only probe harness; exit status 0 alone is insufficient.
+3. Run a local smoke for each of the six factorial combinations on each hull with seeds 8105/8106. Each smoke must prove override realization and unchanged output contract, and each hull's paired smoke set must record nonzero backbone-arm `witness.pathway.direct_contact` through the read-only probe harness; exit status 0 alone is insufficient.
 4. Run `--dry-run`; the count must equal 144 before any submission.
 5. Record the immutable image digest and job-definition revision; bare tags are not accepted.
 6. Verify the manifest object in S3 before array submission.

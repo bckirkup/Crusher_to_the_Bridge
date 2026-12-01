@@ -182,10 +182,11 @@ def _witness_row(sim: Any, pathway_totals: dict[str, float]) -> dict[str, Any]:
             },
         ),
     }
+    normalized: dict[str, float] = defaultdict(float)
+    for pathway, dose in pathway_totals.items():
+        normalized[str(pathway).split(":", 1)[0]] += float(dose)
     for pathway in PATHWAY_KEYS:
-        row[f"witness.pathway.{pathway}"] = float(pathway_totals.get(pathway, 0.0))
-    for pathway, dose in sorted(pathway_totals.items()):
-        row.setdefault(f"witness.pathway.{pathway}", float(dose))
+        row[f"witness.pathway.{pathway}"] = float(normalized.get(pathway, 0.0))
     return row
 
 
