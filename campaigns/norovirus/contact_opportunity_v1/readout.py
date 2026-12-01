@@ -121,8 +121,12 @@ def extract_record(tier: str, zip_path: Path) -> tuple[dict[str, Any], list[str]
     missing_members = sorted(REQUIRED_MEMBERS - members)
     if missing_members:
         errors.append(f"{zip_path}: missing members {missing_members}")
+    run_spec = load_json_member(zip_path, "run_spec.json")
     summary_doc = load_json_member(zip_path, "summary.json")
     timeseries = load_json_member(zip_path, "timeseries.json")
+    recorded_tier = (run_spec.get("campaign_parameters") or {}).get("tier_id")
+    if recorded_tier != tier:
+        errors.append(f"{zip_path}: archived tier {recorded_tier!r} != directory tier {tier!r}")
     missing_keys = sorted(REQUIRED_SUMMARY_KEYS - set(summary_doc))
     if missing_keys:
         errors.append(f"{zip_path}: summary missing keys {missing_keys}")
@@ -333,19 +337,23 @@ def fmt(value: Any, digits: int = 4) -> str:
     return str(value)
 
 
+def md_cell(value: Any) -> str:
+    return str(value).replace("|", "\\|")
+
+
 def write_tables(report: dict[str, Any], path: Path) -> None:
     lines = [
         "# Contact/opportunity expedition-stage readout tables",
         "",
         "## Arm summaries",
         "",
-        "| arm | n | posted | outbreak | A1 pax | A1 crew | A2 reported pax | A2 reported crew | A5 ratio mean | peak prevalence mean |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| arm | n | posted | outbreak | A1 pax | A1 crew | A2 reported pax | A2 reported crew | A5 n | A5 ratio mean | peak prevalence mean |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for tier in TIERS:
         arm = report["arms"][tier]
         lines.append(
-            "| {tier} | {n} | {posted} | {outbreak} | {a1p} | {a1c} | {a2rp} | {a2rc} | {a5} | {peak} |".format(
+            "| {tier} | {n} | {posted} | {outbreak} | {a1p} | {a1c} | {a2rp} | {a2rc} | {a5n} | {a5} | {peak} |".format(
                 tier=tier,
                 n=arm["n"],
                 posted=arm["posted_n"],
@@ -354,6 +362,7 @@ def write_tables(report: dict[str, Any], path: Path) -> None:
                 a1c=fmt(arm["a1_infection_crew"].get("mean")),
                 a2rp=fmt(arm["a2_reported_passenger"].get("mean")),
                 a2rc=fmt(arm["a2_reported_crew"].get("mean")),
+                a5n=arm["a5_passenger_crew_infection_ratio"].get("n", 0),
                 a5=fmt(arm["a5_passenger_crew_infection_ratio"].get("mean")),
                 peak=fmt(arm["peak_prevalence"].get("mean")),
             ),
@@ -369,14 +378,16 @@ def write_tables(report: dict[str, Any], path: Path) -> None:
         for metric in ("a1_infection_passenger", "a1_infection_crew", "a2_reported_passenger", "a2_reported_crew"):
             row = metrics[metric]
             signs = row["sign_counts"]
+            ci = row.get("mean_ci95_normal") or [None, None]
             lines.append(
-                f"| {contrast} | {metric} | {row['n']} | {fmt(row.get('mean'))} | "
-                f"[{fmt(row['mean_ci95_normal'][0])}, {fmt(row['mean_ci95_normal'][1])}] | "
+                f"| {md_cell(contrast)} | {metric} | {row['n']} | {fmt(row.get('mean'))} | "
+                f"[{fmt(ci[0])}, {fmt(ci[1])}] | "
                 f"{fmt(row.get('median'))} | {signs['positive']}/{signs['zero']}/{signs['negative']} |",
             )
     lines.extend(["", "## Collapse checks", "", "| arm pair | shared seeds | bit-identical on all shared seeds |", "|---|---:|---|"])
     for pair, row in report["collapse_checks"].items():
         lines.append(f"| {pair} | {len(row['shared_seeds'])} | {row['bit_identical_all_shared']} |")
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -395,6 +406,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.allow_partial:
         errors = [error for error in errors if "missing seeds" not in error]
     errors.extend(consistency_errors(records))
+    if not any(records[tier] for tier in TIERS):
+        print(f"readout FAIL: no artifacts under {args.root}; not overwriting reports", flush=True)
+        return 1
     arms = {tier: summarize_arm(records[tier]) for tier in TIERS}
     report = {
         "schema": "noro_contact_opportunity_expedition_readout/1.0.0",
