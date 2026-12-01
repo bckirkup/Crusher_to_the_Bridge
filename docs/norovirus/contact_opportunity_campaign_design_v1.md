@@ -17,7 +17,7 @@ Settled constraints inherited without re-derivation:
 - SYMP-EFF-01 remains a hard coupling; measured source magnitudes are not fit knobs.
 - Route efficiency multipliers are last-resort candidates and are not used.
 - Surveillance response is fixed while dose-bearing quantities move.
-- Every outcome is read within `adj` regimes; no marginal read across the dose-scale switch.
+- Every outcome is conditional on the design's single `adj` regime: the shipped active-profile value `dose_adjustment = 7.57`. That key is dead as a transmission-dose control on the modern hand/emesis/flush/food coordinate; it is recorded only so no readout is marginalised across the historical dose-scale switch.
 - A8/A9 are fleet-scale mixture anchors and are invalid for these iid single-configuration cells. A3 is diagnostic/construction-only. The scored anchors are A1, A2, A4 and A5 only.
 
 ## 2. What prior measurements already settle
@@ -28,7 +28,7 @@ Settled constraints inherited without re-derivation:
 
 ## 3. Probe evidence
 
-Probe harness: `tools/noro_diag/contact_opportunity_probe.py`; manifest: `picard_framework/runs/mega_cruise_campaign/noro_contact_opportunity_probe_v1_manifest.json`. The probe is local only, expedition hull, 450 agents, 168 hourly epochs, reportable boarding, `syndromic_comp65`, paired seeds 8105/8106. It makes no engine, mechanism, or epidemiological-constant change. Its additional instrumentation is a read-only wrapper that sums the epoch-local `agent_pathway_doses` map after the engine call returns.
+Probe harness: `tools/noro_diag/contact_opportunity_probe.py`; manifest: `picard_framework/runs/mega_cruise_campaign/noro_contact_opportunity_probe_v1_manifest.json`. The probe is local only, expedition hull, 450 agents, 168 hourly epochs, reportable boarding, `syndromic_comp65`, paired seeds 8105/8106, in the single shipped `adj = 7.57` regime. It makes no engine, mechanism, or epidemiological-constant change. Its additional instrumentation is a read-only wrapper that sums the epoch-local `agent_pathway_doses` map after the engine call returns.
 
 Summary CSVs and exact `sweep_degeneracy.py` reports are committed beside this file as `noro_contact_opportunity_probe_v1_<axis>_summary.csv` and `noro_contact_opportunity_probe_v1_<axis>_degeneracy.txt`. Outputs compared were direct-contact, fomite and food dose witnesses plus passenger/crew infection attack rates and peak prevalence, grouped by platform and surveillance with `parameters.seed` as replicate.
 
@@ -44,7 +44,7 @@ The exposure-cap collapse is a measured probe finding, not an execution failure:
 
 ## 4. Frozen swept factors
 
-Fixed backbone: current shipped coordinate, including `contact_mode: per_partner_contact`, CONTACT-ARCH-01 interval-low activity rates, `dining_party_contact_share: 1.0`, exposure cap as shipped, SEAT-02 seating declarations, fixed reportable boarding, and fixed `syndromic_comp65` response. No boarding, surveillance, pathogen-biology, food/common-source, high-touch geometry, sanitary, flush, HVAC, or dose-scale quantity is swept.
+Fixed backbone: current shipped coordinate, including `contact_mode: per_partner_contact`, CONTACT-ARCH-01 interval-low activity rates, `dining_party_contact_share: 1.0`, exposure cap as shipped, SEAT-02 seating declarations, fixed reportable boarding, and fixed `syndromic_comp65` response. No boarding, surveillance, pathogen-biology, food/common-source, high-touch geometry, sanitary, flush, HVAC, or dose-scale quantity is swept. The sole `adj` regime remains the shipped active-profile 7.57; because the modern coordinate consumes absolute measured hand/emesis/flush/food loads, this is a coordinate label rather than a dose ladder.
 
 Factor A — activity-specific dwell saturation:
 
@@ -102,7 +102,7 @@ Written before any campaign cell runs:
 3. The override reaches the engine in a local smoke: realized `activity_saturation_hours` and `cabin_cooccupancy.mode` match the intended arm.
 4. The output contract is unchanged from the campaign runner's standard summary schema; witness fields are readout additions only and do not replace standard outputs.
 5. At least 20% of voyages in the expedition backbone arm have nonzero direct-contact dose; otherwise the contact mechanism did not fire and the campaign is inadmissible as a contact measurement.
-6. A1, A2, A4 and A5 are reported only within `adj` strata. A8/A9 are absent from the verdict.
+6. A1, A2, A4 and A5 are reported only within the declared `adj = 7.57` stratum. A8/A9 are absent from the verdict.
 7. A rung is admissible only if it satisfies criteria 1-5 on both hulls. A cell passing on one hull and failing on the other is reported as hull-specific evidence, not interpolated.
 8. Collapsed rungs are not independent evidence. If a campaign arm is bit-identical across all shared seeds on the registered dose witnesses, it is recorded as collapsed and no outcome contrast is claimed.
 9. No rescue arm, widened interval, retuned constant, route-efficiency multiplier, or extra seed substitution is permitted after readout starts.
