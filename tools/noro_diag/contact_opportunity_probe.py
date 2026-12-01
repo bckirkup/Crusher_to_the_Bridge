@@ -239,7 +239,8 @@ def run_probe(
                 executed += 1
                 print(f"{axis}/{tier['probe_rung']} {run_id} complete", flush=True)
         if rows:
-            path = out_dir / f"noro_contact_opportunity_probe_v1_{axis}_summary.csv"
+            suffix = "_partial" if limit is not None else ""
+            path = out_dir / f"noro_contact_opportunity_probe_v1_{axis}{suffix}_summary.csv"
             _write_csv(path, rows)
             written[axis] = path
     return written
