@@ -52,3 +52,22 @@ Corrected validation submission, all submitted 2026-12-01 02:34 UTC:
 
 Validation artifacts are `validation_<seed>.json` under each validation block.
 Measurement submission is gated on all three reporting `artifacts_equal: true`.
+
+## Validation result and measurement submission
+
+Measured validation result: all three same-host control/instrumented pairs
+reported `artifacts_equal: true` with no differing top-level keys after removing
+only `observation_provenance` and `execution_provenance`. Validation artifacts:
+`validation_t1e6/validation_20200208.json`, `validation_t1e7/validation_20200208.json`,
+and `validation_t1e9/validation_20200208.json` in the S3 prefix above.
+
+Measurement arrays submitted 2026-12-01 03:45 UTC, five children each:
+
+| block | jobdef revision | parent array job ID |
+|---|---:|---|
+| `obs_t1e7_r0` | 7 | `ad93fe16-bfa0-46f8-b444-8ecac6156ed8` |
+| `obs_t1e7_r1` | 8 | `08cfd3ef-c397-4499-834a-9f1bd115ac30` |
+| `obs_t1e7_r2` | 9 | `eef8974f-3318-4d6a-bcc3-384b825f155e` |
+| `obs_t1e9_r0` | 10 | `f3d14137-261a-405e-8ddb-3e65dda74e45` |
+| `obs_t1e9_r1` | 11 | `75ccea4a-bad8-4660-a176-27e9526d4d4e` |
+| `obs_t1e9_r2` | 12 | `83d442d4-244a-4559-962b-a5dd613a9fa9` |
