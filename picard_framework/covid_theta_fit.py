@@ -477,9 +477,12 @@ def run_fit_spec(
     *,
     repo_root: str = REPO_ROOT,
     epoch_observer: Any = None,
+    before_run: Any = None,
 ) -> Any:
     """Run a fit run-spec mapping to the end and return the finished simulation."""
     sim = build_fit_sim(raw, repo_root=repo_root, epoch_observer=epoch_observer)
+    if before_run is not None:
+        before_run(sim)
     with contextlib.redirect_stdout(io.StringIO()):
         for _ in range(sim.num_epochs):
             sim.step()

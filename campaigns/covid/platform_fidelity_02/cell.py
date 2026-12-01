@@ -206,6 +206,7 @@ def run_pf_cell(
     raw_design: dict[str, Any],
     design_path: Path,
     num_epochs: int | None = None,
+    specimen_provenance: bool = False,
 ) -> dict[str, Any]:
     """Run one cell: arm overrides (platform swap) + declared base + frozen SOPs."""
     raw = prepare_cell_run_spec(
@@ -228,8 +229,12 @@ def run_pf_cell(
         ledger.observe(sim, work)
         fired.observe(sim, work)
 
+    def _enable_provenance(sim: Any) -> None:
+        sim.modalities["syndromic"].enable_specimen_provenance()
+
     sim = run_fit_spec(
         raw, repo_root=str(_REPO_ROOT), epoch_observer=_observe,
+        before_run=_enable_provenance if specimen_provenance else None,
     )
     payload = cell_payload(design, cell, sim, ledger, raw)
     payload["platform_fidelity"] = _platform_fidelity_block(

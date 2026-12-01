@@ -1,0 +1,158 @@
+{
+  "name": "covid_dp_union_02_obs_attrib_01",
+  "pathogen": "covid",
+  "manifest": null,
+  "pathogen_id": null,
+  "s3_prefix": "campaign/covid_dp_union_02_obs_attrib_01/",
+  "queue": "picard-analysis-queue",
+  "resources": {
+    "vcpu": "1",
+    "memory": "4096"
+  },
+  "image_tag": "dp-union-02-obs-attrib-01",
+  "image_digest": null,
+  "readout": "campaigns/covid/dp_union_02_obs_attrib_01/readout.py",
+  "blocks": {
+    "validation_t1e6": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000.0,
+        "validation": true
+      },
+      "artifact": "validation_{seed}.json",
+      "seeds": [
+        20200208
+      ]
+    },
+    "validation_t1e7": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 10000000.0,
+        "validation": true
+      },
+      "artifact": "validation_{seed}.json",
+      "seeds": [
+        20200208
+      ]
+    },
+    "validation_t1e9": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "validation": true
+      },
+      "artifact": "validation_{seed}.json",
+      "seeds": [
+        20200208
+      ]
+    },
+    "obs_t1e7_r0": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 10000000.0,
+        "replica_index": 0
+      },
+      "artifact": "cell_{seed}_r{replica}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    },
+    "obs_t1e7_r1": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 10000000.0,
+        "replica_index": 1
+      },
+      "artifact": "cell_{seed}_r{replica}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    },
+    "obs_t1e7_r2": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 10000000.0,
+        "replica_index": 2
+      },
+      "artifact": "cell_{seed}_r{replica}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    },
+    "obs_t1e9_r0": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "replica_index": 0
+      },
+      "artifact": "cell_{seed}_r{replica}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    },
+    "obs_t1e9_r1": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "replica_index": 1
+      },
+      "artifact": "cell_{seed}_r{replica}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    },
+    "obs_t1e9_r2": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "replica_index": 2
+      },
+      "artifact": "cell_{seed}_r{replica}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    }
+  }
+}

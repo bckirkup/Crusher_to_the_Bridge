@@ -2288,6 +2288,9 @@ def cell_payload(
             PATHOGEN_ID,
         )
         payload["funnel_hosts"] = _funnel_hosts(sim, syndromic, agents_by_id)
+    provenance = syndromic.specimen_provenance(PATHOGEN_ID)
+    if provenance is not None:
+        payload["observation_provenance"] = provenance
     if design.arms:
         payload.update({
             "arm_id": cell.arm_id,
