@@ -28,7 +28,7 @@ Settled constraints inherited without re-derivation:
 
 ## 3. Probe evidence
 
-Probe harness: `tools/noro_diag/contact_opportunity_probe.py`; manifest: `picard_framework/runs/mega_cruise_campaign/noro_contact_opportunity_probe_v1_manifest.json`. The probe is local only, expedition hull, 450 agents, 168 hourly epochs, reportable boarding, `syndromic_comp65`, paired seeds 8105/8106, in the single shipped `adj = 7.57` regime. It makes no engine, mechanism, or epidemiological-constant change. Its additional instrumentation is a read-only wrapper that sums the epoch-local `agent_pathway_doses` map after the engine call returns.
+Probe harness: `tools/noro_diag/contact_opportunity_probe.py`; manifest: `picard_framework/runs/mega_cruise_campaign/noro_contact_opportunity_probe_v1_manifest.json`. The probe is local only, expedition hull, 450 agents, 168 hourly epochs, reportable boarding, `syndromic_comp65`, paired seeds 8105/8106, in the single shipped `adj = 7.57` regime and the fixed `dwell_weighted` modern probe coordinate. It makes no engine, mechanism, or epidemiological-constant change. Its additional instrumentation is a read-only wrapper that sums the epoch-local `agent_pathway_doses` map after the engine call returns.
 
 Summary CSVs and exact `sweep_degeneracy.py` reports are committed beside this file as `noro_contact_opportunity_probe_v1_<axis>_summary.csv` and `noro_contact_opportunity_probe_v1_<axis>_degeneracy.txt`. Outputs compared were `witness.pathway.direct_contact`, `witness.pathway.fomite` and `witness.pathway.food` plus passenger/crew infection attack rates and peak prevalence, grouped by platform and surveillance with `parameters.seed` as replicate.
 
@@ -44,7 +44,7 @@ The exposure-cap collapse is a measured probe finding, but it is weaker than pro
 
 ## 4. Frozen swept factors
 
-Fixed backbone: current shipped coordinate, including `contact_mode: per_partner_contact`, CONTACT-ARCH-01 interval-low activity rates, `dining_party_contact_share: 1.0`, exposure cap as shipped, SEAT-02 seating declarations, fixed reportable boarding, and fixed `syndromic_comp65` response. No boarding, surveillance, pathogen-biology, food/common-source, high-touch geometry, sanitary, flush, HVAC, or dose-scale quantity is swept. The sole `adj` regime remains the shipped active-profile 7.57; because the modern coordinate consumes absolute measured hand/emesis/flush/food loads, this is a coordinate label rather than a dose ladder.
+Fixed backbone: the modern refit probe coordinate, including `contact_mode: per_partner_contact`, CONTACT-ARCH-01 interval-low activity rates, `dining_party_contact_share: 1.0`, exposure cap as shipped, SEAT-02 seating declarations, fixed reportable boarding, and fixed `syndromic_comp65` response. The non-swept environmental coordinate is exactly `transmission.sanitary_visit_mode: dwell_weighted`, `transmission.flush_aerosol_fraction: 0.0`, `transmission.flush_cabin_emission: true`, `transmission.cabin_air_mode: cabin_compartment`, and `hvac.pathogen_pool_transport: airflow`; `dwell_weighted` is the fixed modern probe override, not a claim that the legacy shipped default changed. No boarding, surveillance, pathogen-biology, food/common-source, high-touch geometry, sanitary, flush, HVAC, or dose-scale quantity is swept. The sole `adj` regime remains the shipped active-profile 7.57; because the modern coordinate consumes absolute measured hand/emesis/flush/food loads, this is a coordinate label rather than a dose ladder.
 
 Factor A — activity-specific dwell saturation:
 

@@ -15,7 +15,7 @@ evidence is `docs/norovirus/noro_contact_opportunity_probe_v1_<axis>_summary.csv
 and `docs/norovirus/noro_contact_opportunity_probe_v1_<axis>_degeneracy.txt`.
 
 Measured result: `expedition_cruise_450`, 168 epochs, seeds 8105/8106, fixed
-`reportable` boarding, `syndromic_comp65`, and the shipped active-profile `adj`/`dose_adjustment` value 7.57. On the modern coordinate that value is a regime label, not a transmission-dose axis. The probe harness makes no engine
+`reportable` boarding, `syndromic_comp65`, fixed `sanitary_visit_mode: dwell_weighted`, and the shipped active-profile `adj`/`dose_adjustment` value 7.57. On the modern coordinate that value is a regime label, not a transmission-dose axis. The probe harness makes no engine
 or epidemiological-constant change; it reads cumulative hand and pathway-dose
 witnesses after each voyage.
 
