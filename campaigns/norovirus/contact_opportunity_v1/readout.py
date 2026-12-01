@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aggregate the narrowed contact/opportunity expedition-stage artifacts.
+"""Aggregate the contact/opportunity classic-stage artifacts.
 
 The readout consumes the standard campaign zips only. It validates completion,
 output-contract consistency, frozen seed pairing, collapsed-arm identity, and
@@ -19,17 +19,19 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CAMPAIGN_DIR = REPO_ROOT / "campaigns/norovirus/contact_opportunity_v1"
-DEFAULT_ROOT = REPO_ROOT / "out" / "noro_contact_opportunity_v1_aws"
-DEFAULT_JSON = CAMPAIGN_DIR / "expedition_readout.json"
-DEFAULT_TABLES = CAMPAIGN_DIR / "expedition_readout_tables.md"
+DEFAULT_ROOT = REPO_ROOT / "out" / "noro_contact_opportunity_v1_classic_aws"
+DEFAULT_JSON = CAMPAIGN_DIR / "classic_readout.json"
+DEFAULT_TABLES = CAMPAIGN_DIR / "classic_readout_tables.md"
 EXPECTED_SEEDS = [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210]
+EXPECTED_PLATFORM = "classic_cruise_1900"
+EXPECTED_TOTAL_AGENTS = 1910
 TIERS = (
-    "fl_satoff_cabinpart",
-    "fl_social1_cabinpart",
-    "fl_service4_cabinpart",
-    "fl_satoff_cabinoff",
-    "fl_social1_cabinoff",
-    "fl_service4_cabinoff",
+    "fl_satoff_classic_cabinpart",
+    "fl_social1_classic_cabinpart",
+    "fl_service4_classic_cabinpart",
+    "fl_satoff_classic_cabinoff",
+    "fl_social1_classic_cabinoff",
+    "fl_service4_classic_cabinoff",
 )
 REQUIRED_MEMBERS = {
     "run_spec.json",
@@ -61,15 +63,15 @@ METRICS = {
     "total_quarantine_person_epochs": "Quarantine person-epochs",
 }
 COMPARISONS = (
-    ("social1_minus_off|cabin_partitioned", "fl_social1_cabinpart", "fl_satoff_cabinpart"),
-    ("service4_minus_social1|cabin_partitioned", "fl_service4_cabinpart", "fl_social1_cabinpart"),
-    ("service4_minus_off|cabin_partitioned", "fl_service4_cabinpart", "fl_satoff_cabinpart"),
-    ("social1_minus_off|cabin_off", "fl_social1_cabinoff", "fl_satoff_cabinoff"),
-    ("service4_minus_social1|cabin_off", "fl_service4_cabinoff", "fl_social1_cabinoff"),
-    ("service4_minus_off|cabin_off", "fl_service4_cabinoff", "fl_satoff_cabinoff"),
-    ("cabinoff_minus_partitioned|sat_off", "fl_satoff_cabinoff", "fl_satoff_cabinpart"),
-    ("cabinoff_minus_partitioned|sat_social1", "fl_social1_cabinoff", "fl_social1_cabinpart"),
-    ("cabinoff_minus_partitioned|sat_service4", "fl_service4_cabinoff", "fl_service4_cabinpart"),
+    ("social1_minus_off|cabin_partitioned", "fl_social1_classic_cabinpart", "fl_satoff_classic_cabinpart"),
+    ("service4_minus_social1|cabin_partitioned", "fl_service4_classic_cabinpart", "fl_social1_classic_cabinpart"),
+    ("service4_minus_off|cabin_partitioned", "fl_service4_classic_cabinpart", "fl_satoff_classic_cabinpart"),
+    ("social1_minus_off|cabin_off", "fl_social1_classic_cabinoff", "fl_satoff_classic_cabinoff"),
+    ("service4_minus_social1|cabin_off", "fl_service4_classic_cabinoff", "fl_social1_classic_cabinoff"),
+    ("service4_minus_off|cabin_off", "fl_service4_classic_cabinoff", "fl_satoff_classic_cabinoff"),
+    ("cabinoff_minus_partitioned|sat_off", "fl_satoff_classic_cabinoff", "fl_satoff_classic_cabinpart"),
+    ("cabinoff_minus_partitioned|sat_social1", "fl_social1_classic_cabinoff", "fl_social1_classic_cabinpart"),
+    ("cabinoff_minus_partitioned|sat_service4", "fl_service4_classic_cabinoff", "fl_service4_classic_cabinpart"),
 )
 
 
@@ -131,6 +133,9 @@ def extract_record(tier: str, zip_path: Path) -> tuple[dict[str, Any], list[str]
     recorded_tier = (run_spec.get("campaign_parameters") or {}).get("tier_id")
     if recorded_tier != tier:
         errors.append(f"{zip_path}: archived tier {recorded_tier!r} != directory tier {tier!r}")
+    platform = (run_spec.get("catalog") or {}).get("platform_id")
+    if platform != EXPECTED_PLATFORM:
+        errors.append(f"{zip_path}: platform {platform!r} != {EXPECTED_PLATFORM!r}")
     missing_keys = sorted(REQUIRED_SUMMARY_KEYS - set(summary_doc))
     if missing_keys:
         errors.append(f"{zip_path}: summary missing keys {missing_keys}")
@@ -141,6 +146,15 @@ def extract_record(tier: str, zip_path: Path) -> tuple[dict[str, Any], list[str]
     params = summary_doc.get("parameters") or {}
     passenger_n = final.get("passenger_complement")
     crew_n = final.get("crew_complement")
+    if (
+        not isinstance(passenger_n, (int, float))
+        or not isinstance(crew_n, (int, float))
+        or int(passenger_n) + int(crew_n) != EXPECTED_TOTAL_AGENTS
+    ):
+        errors.append(
+            f"{zip_path}: role complements {passenger_n}/{crew_n} "
+            f"do not sum to {EXPECTED_TOTAL_AGENTS}",
+        )
     infection_pax = rate(final.get("cumulative_ever_infected_passenger"), passenger_n)
     infection_crew = rate(final.get("cumulative_ever_infected_crew"), crew_n)
     record = {
@@ -313,12 +327,12 @@ def paired_contrasts(records: dict[str, dict[int, dict[str, Any]]]) -> dict[str,
 
 def collapse_report(records: dict[str, dict[int, dict[str, Any]]]) -> dict[str, Any]:
     labels = {
-        "sat_off/cabin_partitioned": "fl_satoff_cabinpart",
-        "sat_social1/cabin_partitioned": "fl_social1_cabinpart",
-        "sat_social1_service4/cabin_partitioned": "fl_service4_cabinpart",
-        "sat_off/cabin_off": "fl_satoff_cabinoff",
-        "sat_social1/cabin_off": "fl_social1_cabinoff",
-        "sat_social1_service4/cabin_off": "fl_service4_cabinoff",
+        "sat_off/cabin_partitioned": "fl_satoff_classic_cabinpart",
+        "sat_social1/cabin_partitioned": "fl_social1_classic_cabinpart",
+        "sat_social1_service4/cabin_partitioned": "fl_service4_classic_cabinpart",
+        "sat_off/cabin_off": "fl_satoff_classic_cabinoff",
+        "sat_social1/cabin_off": "fl_social1_classic_cabinoff",
+        "sat_social1_service4/cabin_off": "fl_service4_classic_cabinoff",
     }
     arms = list(labels)
     out: dict[str, Any] = {}
@@ -351,7 +365,7 @@ def md_cell(value: Any) -> str:
 
 def write_tables(report: dict[str, Any], path: Path) -> None:
     lines = [
-        "# Contact/opportunity expedition-stage readout tables",
+        "# Contact/opportunity classic-stage readout tables",
         "",
         "## Arm summaries",
         "",
@@ -426,7 +440,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     arms = {tier: summarize_arm(records[tier]) for tier in TIERS}
     report = {
-        "schema": "noro_contact_opportunity_expedition_readout/1.0.0",
+        "schema": "noro_contact_opportunity_classic_readout/1.0.0",
         "root": str(args.root),
         "ok": not errors,
         "errors": errors,

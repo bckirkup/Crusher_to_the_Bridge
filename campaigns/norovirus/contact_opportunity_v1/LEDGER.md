@@ -1,10 +1,17 @@
 # noro_contact_opportunity_v1 ledger
 
-Status: measured; canonical expedition-stage readout complete.
+Status: expedition stage measured; classic stage frozen and registered locally, with no classic cell run yet.
 
-Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, including the expedition-stage execution amendment. The authorized stage is exactly six factorial combinations on `expedition_cruise_450` x 12 matched seeds x 168 epochs = 72 voyages. `classic_cruise_1900` is deferred by Benjamin's "narrow first" decision.
+Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, including the expedition-stage and classic-stage execution amendments. The measured expedition stage was exactly six factorial combinations on `expedition_cruise_450` x 12 matched seeds x 168 epochs = 72 voyages. The newly authorized classic stage is exactly the same six factorial combinations on `classic_cruise_1900` x 12 matched seeds x 168 epochs = 72 new voyages.
 
-## Execution state
+## Classic-stage execution state
+
+| gate | state | evidence |
+|---|---|---|
+| classic amendment frozen before first classic cell | complete | commit `ee216dd5` |
+| classic campaign registered under `campaigns/norovirus/contact_opportunity_v1/` | complete | `campaign.json` now points at `classic_manifest.json`: six `fl_*_classic_*` blocks x 12 frozen seeds = 72 voyages; no expedition block is resubmitted |
+
+## Expedition-stage execution state
 
 | gate | state | evidence |
 |---|---|---|

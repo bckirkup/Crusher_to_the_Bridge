@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Frozen local smoke for the narrowed contact/opportunity expedition stage.
+"""Frozen local smoke for the contact/opportunity classic stage.
 
-Runs each factorial arm on seeds 8105/8106 twice: once through the standard
-``scripts/campaign run`` output path and once through the read-only probe
-harness. The AWS artifact contract stays standard; probe-only dose witnesses
-are written only to this local preflight report.
+Runs each classic factorial arm on seeds 8105/8106 twice: once through the
+standard ``scripts/campaign run`` output path and once through the read-only
+probe harness. The AWS artifact contract stays standard; probe-only dose
+witnesses are written only to this local preflight report.
 """
 from __future__ import annotations
 
@@ -28,16 +28,18 @@ from tools.noro_diag.contact_opportunity_probe import _git_revision, _run_one  #
 
 CAMPAIGN = "norovirus/contact_opportunity_v1"
 CAMPAIGN_DIR = Path("campaigns/norovirus/contact_opportunity_v1")
-MANIFEST_PATH = REPO_ROOT / CAMPAIGN_DIR / "manifest.json"
-REPORT_PATH = REPO_ROOT / CAMPAIGN_DIR / "preflight_smoke.json"
-OUT_ROOT = REPO_ROOT / "out" / "contact_opportunity_v1_preflight"
+MANIFEST_PATH = REPO_ROOT / CAMPAIGN_DIR / "classic_manifest.json"
+REPORT_PATH = REPO_ROOT / CAMPAIGN_DIR / "classic_preflight_smoke.json"
+OUT_ROOT = REPO_ROOT / "out" / "contact_opportunity_v1_classic_preflight"
+EXPECTED_PLATFORM = "classic_cruise_1900"
+EXPECTED_TOTAL_AGENTS = 1910
 TIERS = (
-    "fl_satoff_cabinpart",
-    "fl_social1_cabinpart",
-    "fl_service4_cabinpart",
-    "fl_satoff_cabinoff",
-    "fl_social1_cabinoff",
-    "fl_service4_cabinoff",
+    "fl_satoff_classic_cabinpart",
+    "fl_social1_classic_cabinpart",
+    "fl_service4_classic_cabinpart",
+    "fl_satoff_classic_cabinoff",
+    "fl_social1_classic_cabinoff",
+    "fl_service4_classic_cabinoff",
 )
 SMOKE_INDICES = (0, 1)  # seeds 8105/8106 in every tier's frozen seed list
 SOCIAL_SATURATION = {
@@ -172,6 +174,9 @@ def _validate_members(zip_path: Path) -> list[str]:
 
 def _validate_spec_overrides(tier: str, run_spec: dict[str, Any]) -> list[str]:
     errors: list[str] = []
+    platform = (run_spec.get("catalog") or {}).get("platform_id")
+    if platform != EXPECTED_PLATFORM:
+        errors.append(f"{tier}: platform {platform!r} != {EXPECTED_PLATFORM!r}")
     tx = (run_spec.get("config_overrides") or {}).get("transmission") or {}
     activity = tx.get("activity_contacts") or {}
     saturation = activity.get("saturation_hours") or {}
@@ -208,9 +213,9 @@ def _validate_final_summary(tier: str, summary_doc: dict[str, Any]) -> list[str]
     final = summary_doc.get("summary") or {}
     passenger = final.get("passenger_complement")
     crew = final.get("crew_complement")
-    if passenger is None or crew is None or int(passenger) + int(crew) != 450:
+    if passenger is None or crew is None or int(passenger) + int(crew) != EXPECTED_TOTAL_AGENTS:
         errors.append(
-            f"{tier}: role complements {passenger}/{crew} do not sum to 450",
+            f"{tier}: role complements {passenger}/{crew} do not sum to {EXPECTED_TOTAL_AGENTS}",
         )
     for key in ("infections_by_dominant_route", "infection_dose_share_by_route", "sanitary_activity"):
         for path, value in _numeric_leaves(final.get(key) or {}):
@@ -261,7 +266,7 @@ def validate_probe_cell(result: dict[str, Any]) -> list[str]:
     direct = float(row.get("witness.pathway.direct_contact", 0.0))
     if not math.isfinite(direct) or direct < 0.0:
         errors.append(f"{tier}: invalid direct-contact witness {direct}")
-    if tier == "fl_satoff_cabinpart" and direct <= 0.0:
+    if tier == "fl_satoff_classic_cabinpart" and direct <= 0.0:
         errors.append(f"{tier}: backbone direct-contact witness is zero")
     return errors
 

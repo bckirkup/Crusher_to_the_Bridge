@@ -1,47 +1,46 @@
 {
   "name": "noro_contact_opportunity_v1",
   "pathogen": "norovirus",
-  "manifest": "campaigns/norovirus/contact_opportunity_v1/manifest.json",
+  "manifest": "campaigns/norovirus/contact_opportunity_v1/classic_manifest.json",
   "pathogen_id": "norwalk_gi",
   "epochs": 168,
-  "s3_prefix": "campaign/noro_contact_opportunity_v1/",
+  "s3_prefix": "campaign/noro_contact_opportunity_v1_classic/",
   "queue": "picard-campaign-queue",
-  "image_tag": "noro-contact-opp01",
-  "image_digest": "sha256:827c2dac1bbbe3ab537dbc26b3d1a88f61cf51169f1078da97ddf025df3a0457",
+  "image_tag": "noro-contact-opp01-classic",
   "resources": {
     "vcpu": "1",
     "memory": "4096",
     "shm": 512
   },
   "blocks": {
-    "fl_satoff_cabinpart": {
+    "fl_satoff_classic_cabinpart": {
       "worker": "campaigns/norovirus/contact_opportunity_v1/cell.py",
-      "tier": "fl_satoff_cabinpart",
+      "tier": "fl_satoff_classic_cabinpart",
       "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210]
     },
-    "fl_social1_cabinpart": {
+    "fl_social1_classic_cabinpart": {
       "worker": "campaigns/norovirus/contact_opportunity_v1/cell.py",
-      "tier": "fl_social1_cabinpart",
+      "tier": "fl_social1_classic_cabinpart",
       "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210]
     },
-    "fl_service4_cabinpart": {
+    "fl_service4_classic_cabinpart": {
       "worker": "campaigns/norovirus/contact_opportunity_v1/cell.py",
-      "tier": "fl_service4_cabinpart",
+      "tier": "fl_service4_classic_cabinpart",
       "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210]
     },
-    "fl_satoff_cabinoff": {
+    "fl_satoff_classic_cabinoff": {
       "worker": "campaigns/norovirus/contact_opportunity_v1/cell.py",
-      "tier": "fl_satoff_cabinoff",
+      "tier": "fl_satoff_classic_cabinoff",
       "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210]
     },
-    "fl_social1_cabinoff": {
+    "fl_social1_classic_cabinoff": {
       "worker": "campaigns/norovirus/contact_opportunity_v1/cell.py",
-      "tier": "fl_social1_cabinoff",
+      "tier": "fl_social1_classic_cabinoff",
       "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210]
     },
-    "fl_service4_cabinoff": {
+    "fl_service4_classic_cabinoff": {
       "worker": "campaigns/norovirus/contact_opportunity_v1/cell.py",
-      "tier": "fl_service4_cabinoff",
+      "tier": "fl_service4_classic_cabinoff",
       "seeds": [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210]
     }
   },
