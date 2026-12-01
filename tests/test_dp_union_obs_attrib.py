@@ -297,3 +297,26 @@ def test_provenance_scalar_helpers_cover_uninfected_and_age_curve() -> None:
     model = {"sensitivity_by_day": [0.1, 0.2, 0.3]}
     assert assay_sensitivity_at_age(model, {"time_infected": 24}, _Clock()) == pytest.approx(0.2)
     assert assay_sensitivity_at_age(model, {}, _Clock(), age_days=99) == pytest.approx(0.3)
+
+
+def test_reconciliation_rejects_infected_tuple_without_acquisition_day() -> None:
+    from campaigns.covid.dp_union_02_obs_attrib_01.readout import _reconciliation
+
+    payload = _waterfall_payload("cpu-a", 0)
+    payload["observation_provenance"]["specimens"] = [specimen_tuple(
+        day=1,
+        channel="passive",
+        wave="",
+        tier="",
+        indication="sick_call",
+        host_id=1,
+        host_role="passenger",
+        infection={"status": "INFECTED"},
+        clock=_Clock(),
+        sensitivity=0.5,
+        positive=False,
+        already_confirmed=False,
+        prior_negative=False,
+        counted_in_capacity=False,
+    )]
+    assert "infected_tuple_missing_acquisition_day" in _reconciliation(payload)["failures"]

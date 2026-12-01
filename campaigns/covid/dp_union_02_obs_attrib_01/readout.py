@@ -73,7 +73,15 @@ def _reconciliation(payload: dict[str, Any]) -> dict[str, Any]:
         if any(row[index[name]] is None for name in required if name != "days_since_infection_at_draw"):
             failures.append("tuple_missing_required_provenance")
             break
-        if row[index["infection_acquisition_day_or_uninfected"]] != "uninfected" and row[index["days_since_infection_at_draw"]] is None:
+        acquired = row[index["infection_acquisition_day_or_uninfected"]]
+        status = str(row[index["infection_status"]] or "").lower()
+        if status in {"infected", "recovered"} and not isinstance(acquired, int):
+            failures.append("infected_tuple_missing_acquisition_day")
+            break
+        if status == "uninfected" and acquired != "uninfected":
+            failures.append("uninfected_tuple_has_acquisition_day")
+            break
+        if acquired != "uninfected" and row[index["days_since_infection_at_draw"]] is None:
             failures.append("infected_tuple_missing_infection_age")
             break
     execution = payload.get("execution_provenance") or {}
