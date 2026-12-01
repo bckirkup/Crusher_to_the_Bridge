@@ -3,14 +3,14 @@
   "pathogen": "covid",
   "manifest": null,
   "pathogen_id": null,
-  "s3_prefix": "campaign/covid_dp_union_02_obs_attrib_01_rerun01/",
+  "s3_prefix": "campaign/covid_dp_union_02_obs_attrib_01_rerun02/",
   "queue": "picard-analysis-queue",
   "resources": {
     "vcpu": "1",
     "memory": "4096"
   },
-  "image_tag": "dp-union-02-obs-attrib-01-v3",
-  "image_digest": "sha256:55626a9a31302117621355f441c4afef7cf4a64fa973e9461b8e958e993aacf7",
+  "image_tag": "dp-union-02-obs-attrib-01-v4",
+  "image_digest": "sha256:2d274ee39945d5db2f08bea01080483ed02ff3e5427e7a99d7c7a4a2d395d332",
   "readout": "campaigns/covid/dp_union_02_obs_attrib_01/readout.py",
   "blocks": {
     "validation_t1e6": {
