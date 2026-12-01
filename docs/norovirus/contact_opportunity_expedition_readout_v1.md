@@ -10,14 +10,14 @@ Status: **measured expedition-stage readout**. This is the narrowed stage author
 - Image: `picard-campaign@sha256:827c2dac1bbbe3ab537dbc26b3d1a88f61cf51169f1078da97ddf025df3a0457`; image source SHA `c1d30d4b`.
 - Job definitions: initial registration `:1`; canary `:2`; array blocks `:3`-`:8` as recorded in the campaign ledger.
 - Canary: seed 8106, backbone arm, job `907f7e9c-5d5e-4833-9e8f-464ab7e102ab`, SUCCEEDED; standard four-member zip contract, unchanged summary keys, 168 epochs, correct backbone serialization, infection witness 3.
-- Arrays: all six parent jobs SUCCEEDED with 12/12 children each. Failure classification: 72/72 attempts `ok`, zero Spot reclaims, zero OOM, zero timeouts, zero other failures.
+- Arrays: all six parent jobs SUCCEEDED with 12/12 children each. The array child matching the inspected canary reused the already-uploaded canary archive by design; the other 71 children ran their simulations in the arrays. Failure classification: 72/72 recorded attempts `ok`, zero Spot reclaims, zero OOM, zero timeouts, zero other failures.
 - Readout validation: PASS, 72/72 expected seed cells exactly once, no duplicate/unexpected seeds, consistent zip members and summary top-level contract across all cells.
 
 ## Measured result
 
 No voyage reached `outbreak_occurred`; no voyage posted to the VSP trigger. A4 therefore has no posted-voyage conditional rows in this stage.
 
-Mean infection attack rates across the 12 seeds were low in every arm. Passenger A1 was 0.0031646 in every arm. Crew A1 was 0.0006219 in the `sat_off` and `sat_social1` arms and 0 in the two `sat_social1_service4` arms. Mean passenger reported A2 was 0.0002637 in every arm; crew reported A2 was 0 except for the same single crew event in the non-service4 arms.
+Mean infection attack rates across the 12 seeds were low in every arm. Passenger A1 was 0.0031646 in every arm. Crew A1 was 0.0006219 in the `sat_off` and `sat_social1` arms and 0 in the two `sat_social1_service4` arms. Mean passenger reported A2 was 0.0002637 in every arm; crew reported A2 was 0 except for the same single crew event in the non-service4 arms. A5 is defined in only one voyage in each non-service4 arm (ratio 1.6962 on that single sample) and in no service4 voyage, so this stage provides no distributional passenger:crew-ratio contrast.
 
 Paired seed-by-seed contrasts:
 
