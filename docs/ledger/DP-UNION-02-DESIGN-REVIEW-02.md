@@ -453,10 +453,11 @@ roster. These bounds are diagnostics, not replacement scoring criteria.
   seed is unstable.
 - A seed/theta waterfall pattern is **within-sample numerically robust** only
   when that two-of-three majority exists. It is **cross-silicon robust** only
-  when the majority is also supported by replicates on at least two distinct
-  recorded CPU model strings. If all replicates land on one CPU model, the
-  result is labelled single-CPU-model robust rather than treated as
-  cross-hardware agreement.
+  when at least two votes supporting the majority come from distinct recorded
+  CPU model strings. If the majority exists but its supporting votes come from
+  only one CPU model, it is labelled single-CPU-model robust, regardless of
+  whether a dissenting or abstaining replicate ran on another model; that label
+  describes support for the majority, not fleet composition.
 - A loss mode is **dominant** at a theta only when its replicate-reduced median
   share of non-campaign-positive infections is at least one half across the
   five frozen seeds and it is the majority-vote plurality mode in at least four
