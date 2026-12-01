@@ -8,6 +8,26 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
+# The reduction contract is frozen; repeat it here rather than importing the
+# engine package, whose optional runtime dependencies are not reduction inputs.
+SPECIMEN_TUPLE_SCHEMA = [
+    "simulated_day",
+    "channel",
+    "wave",
+    "tier",
+    "indication",
+    "host_id",
+    "host_role",
+    "infection_acquisition_day_or_uninfected",
+    "days_since_infection_at_draw",
+    "declared_assay_sensitivity_at_age",
+    "assay_positive",
+    "already_laboratory_confirmed",
+    "prior_negative_specimen",
+    "counted_in_published_capacity",
+    "infection_status",
+]
+
 CATEGORIES = [
     "campaign_positive",
     "passive_preempted",
@@ -60,8 +80,8 @@ def _reconciliation(payload: dict[str, Any]) -> dict[str, Any]:
     schema, rows = _provenance_rows(payload)
     index = {name: position for position, name in enumerate(schema)}
     failures: list[str] = []
-    if len(schema) != 15:
-        failures.append("tuple_schema_not_frozen_width")
+    if schema != SPECIMEN_TUPLE_SCHEMA:
+        failures.append("tuple_schema_not_frozen")
     required = (
         "channel", "host_id", "infection_acquisition_day_or_uninfected",
         "days_since_infection_at_draw", "already_laboratory_confirmed",

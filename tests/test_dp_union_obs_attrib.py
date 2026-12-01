@@ -366,3 +366,22 @@ def test_waterfall_excludes_declared_seeded_hosts() -> None:
     reduced = waterfall(payload)
     assert reduced["counts"]["campaign_positive"] == 0
     assert reduced["counts"]["capacity_or_eligibility_starved"] == 1
+
+
+def test_reconciliation_rejects_reordered_frozen_schema() -> None:
+    from campaigns.covid.dp_union_02_obs_attrib_01.readout import waterfall
+
+    payload = _waterfall_payload("cpu-a", 0)
+    schema = list(SPECIMEN_TUPLE_SCHEMA)
+    schema[0], schema[1] = schema[1], schema[0]
+    payload["observation_provenance"]["tuple_schema"] = schema
+
+    reduced = waterfall(payload)
+    assert reduced["reconciliation"]["passed"] is False
+    assert "tuple_schema_not_frozen" in reduced["reconciliation"]["failures"]
+
+
+def test_reduction_schema_constant_matches_frozen_instrumentation_schema() -> None:
+    from campaigns.covid.dp_union_02_obs_attrib_01 import readout
+
+    assert readout.SPECIMEN_TUPLE_SCHEMA == SPECIMEN_TUPLE_SCHEMA
