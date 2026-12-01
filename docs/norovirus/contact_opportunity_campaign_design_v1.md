@@ -1,0 +1,134 @@
+# NORO-CONTACT-OPP-01: contact/opportunity architecture campaign design
+
+Status: **frozen design; not submitted**. This file is the submission gate for a later execution session. No AWS Batch job, canary, fit, or parameter adoption is authorized by this design.
+
+## 1. Question and settled boundary
+
+The contact/opportunity question is whether the current norovirus coordinate is sensitive to the remaining social-exposure architecture after the measured CONTACT-ARCH, SEAT and DINE-PARTY campaigns. This design measures only two still-open axes as a factorial mechanism screen:
+
+1. selective dwell saturation of social contact activities; and
+2. time-partitioned cabin-mate co-occupancy.
+
+It does **not** re-run the already-measured CONTACT-ARCH-01 constant-rate brackets, the one-global-`tau` saturation brackets, SEAT-01/02 seating-count repairs, or DINE-PARTY-01 table-vs-room allocation. It does not fit VSP, Park, attack-rate, posting-frequency, or passenger/crew anchors.
+
+Settled constraints inherited without re-derivation:
+
+- `dose_adjustment` is dead on the modern coordinate and appears nowhere here.
+- SYMP-EFF-01 remains a hard coupling; measured source magnitudes are not fit knobs.
+- Route efficiency multipliers are last-resort candidates and are not used.
+- Surveillance response is fixed while dose-bearing quantities move.
+- Every outcome is read within `adj` regimes; no marginal read across the dose-scale switch.
+- A8/A9 are fleet-scale mixture anchors and are invalid for these iid single-configuration cells. A3 is diagnostic/construction-only. The scored anchors are A1, A2, A4 and A5 only.
+
+## 2. What prior measurements already settle
+
+- CONTACT-ARCH-01 items 17, 20, 21 and 30 already measured the shipped low rates, low/mid/high constant-rate brackets, and one-global-`tau` dwell saturation. Those arms are not re-treaded. The unresolved part is narrower: item 20 records that one `tau` across all activities incorrectly saturates long `work_service` dwells like a one-hour meal, leaving **per-activity saturation allocation** open.
+- SEAT-01/02 measured sitting counts and are fixed structure here.
+- DINE-PARTY-01 measured table-vs-room allocation in 1,536 matched expedition voyages and was a null on every scored channel. The local probe below shows the knob can move dose in a seed-sensitive witness, but the prior fleet measurement already answers the allocation question this design would pose. `dining_party_contact_share` is therefore fixed at the shipped 1.0 and is **not** a campaign axis.
+
+## 3. Probe evidence
+
+Probe harness: `tools/noro_diag/contact_opportunity_probe.py`; manifest: `picard_framework/runs/mega_cruise_campaign/noro_contact_opportunity_probe_v1_manifest.json`. The probe is local only, expedition hull, 450 agents, 168 hourly epochs, reportable boarding, `syndromic_comp65`, paired seeds 8105/8106. It makes no engine, mechanism, or epidemiological-constant change. Its additional instrumentation is a read-only wrapper that sums the epoch-local `agent_pathway_doses` map after the engine call returns.
+
+Summary CSVs and exact `sweep_degeneracy.py` reports are committed beside this file as `noro_contact_opportunity_probe_v1_<axis>_summary.csv` and `noro_contact_opportunity_probe_v1_<axis>_degeneracy.txt`. Outputs compared were direct-contact, fomite and food dose witnesses plus passenger/crew infection attack rates and peak prevalence, grouped by platform and surveillance with `parameters.seed` as replicate.
+
+| candidate axis | probe result | frozen design consequence |
+|---|---:|---|
+| social-only dwell saturation (`tau_off`, `tau_social1`) | resolved; resolution fraction 0.667 over the three probe rungs | campaign axis, restricted to the probed off/social-on contrast |
+| adding `work_service tau=4` to social saturation | collapsed exactly with social-only saturation on both seeds | not swept; service saturation remains undeclared |
+| cabin co-occupancy `off` vs shipped partition | resolved on the probe | campaign axis as the binary architecture arm |
+| `sleep_plume_share` 0.5 vs 1.0 | collapsed exactly with shipped partition | numeric sleep/awake co-occupancy shares not swept |
+| dining party share 0/0.5/1 | probe-resolved, but prior 1,536-voyage DINE-PARTY-01 outcome null already answers the question | fixed at 1.0; not swept |
+| exposure cap off/on/include-fixed-rings | all three rungs collapse completely; resolution fraction 0.333 | dose-inert design input; not swept and not engineered around |
+
+The exposure-cap collapse is a measured probe finding, not an execution failure: both seeds carried nonzero direct-contact and fomite dose, while the cap-only arms were bit-identical on every compared output.
+
+## 4. Frozen swept factors
+
+Fixed backbone: current shipped coordinate, including `contact_mode: per_partner_contact`, CONTACT-ARCH-01 interval-low activity rates, `dining_party_contact_share: 1.0`, exposure cap as shipped, SEAT-02 seating declarations, fixed reportable boarding, and fixed `syndromic_comp65` response. No boarding, surveillance, pathogen-biology, food/common-source, high-touch geometry, sanitary, flush, HVAC, or dose-scale quantity is swept.
+
+Factor A — selective social dwell saturation:
+
+- `sat_off`: no `activity_contacts.saturation_hours` declaration.
+- `sat_social1`: `saturation_hours = {dining_table: 1.0, dining_venue: 1.0, leisure: 1.0}`.
+
+Factor B — cabin co-occupancy architecture:
+
+- `cabin_partitioned`: shipped `cabin_cooccupancy.mode = time_partitioned` with shipped shares.
+- `cabin_off`: `cabin_cooccupancy.mode = off`.
+
+The campaign is the full 2 x 2 factorial:
+
+1. `sat_off/cabin_partitioned` — current shipped backbone;
+2. `sat_social1/cabin_partitioned`;
+3. `sat_off/cabin_off`;
+4. `sat_social1/cabin_off`.
+
+A two-level arm is intentional. The probed `work_service tau=4` and numeric `sleep_plume_share` extensions are excluded because they collapsed; the unprobed middle of a numeric ladder may not be invented after the probe.
+
+## 5. Cells, seeds, hulls and cost
+
+Hull classes: `expedition_cruise_450` and `classic_cruise_1900`. Expedition is the probe hull and the small controlled social-exposure hull; classic is the larger hull where prior seating/contact topology measurements moved both roles. Mega/spirit are not in this leg.
+
+Cell definition: one hull x one factorial combination. Eight cells total. Each cell runs 12 seeds arranged as six fixed pairs: 8105/8106, 8201/8202, 8203/8204, 8205/8206, 8207/8208, 8209/8210. Seeds are identical in every arm and comparisons are seed-by-seed.
+
+Run count: 4 combinations x 2 hulls x 12 seeds x 168 epochs = **96 voyages**.
+
+Observed local probe cost: one expedition 168-epoch voyage used about 37 wall seconds and 140 MB RSS on this VM. Estimated cell cost is therefore about 7.5 CPU-minutes on expedition. Classic is not probed here; budget it at 4-8x expedition per voyage, or 30-60 CPU-minutes per cell. Total estimated cost is about 30 CPU-minutes for the four expedition cells plus 120-240 CPU-minutes for the four classic cells. These are planning bounds, not measured classic costs.
+
+## 6. Swept/scored/validated separation
+
+Swept quantities: only the two factorial architecture arms in §4.
+
+Scored outcomes, all within `adj` regimes:
+
+- A1 infection attack rate by role;
+- A2 reported/ever-ill attack rates by role;
+- A4 conditional posted-outbreak attack-rate readout where enough posted voyages exist;
+- A5 passenger:crew infection attack-rate ratio, reported as a measured outcome rather than a fit target.
+
+Mechanism witnesses, not anchors: summed direct-contact dose, fomite dose, food dose, route-dose shares, hand internal host transfer, and peak prevalence. These witnesses explain mechanism firing and must not be used to select a value by proximity to an anchor.
+
+Validated but not scored: completion, output-contract equality, trigger-status accounting, susceptible fraction, detection/confirmation epochs, quarantine person-epochs, and route-witness nonnegativity/finiteness.
+
+## 7. Frozen admissibility criteria
+
+Written before any campaign cell runs:
+
+1. Every one of the 12 seeds in a cell completes exactly once; no partial-cell substitution.
+2. All arms use identical seeds, hull, epoch count, boarding mechanism, surveillance response, natural-history clock, pathogen bundle, and non-swept configuration.
+3. The override reaches the engine in a local smoke: realized `activity_saturation_hours` and `cabin_cooccupancy.mode` match the intended arm.
+4. The output contract is unchanged from the campaign runner's standard summary schema; witness fields are readout additions only and do not replace standard outputs.
+5. At least 20% of voyages in the expedition backbone arm have nonzero direct-contact dose; otherwise the contact mechanism did not fire and the campaign is inadmissible as a contact measurement.
+6. A1, A2, A4 and A5 are reported only within `adj` strata. A8/A9 are absent from the verdict.
+7. A rung is admissible only if it satisfies criteria 1-5 on both hulls. A cell passing on one hull and failing on the other is reported as hull-specific evidence, not interpolated.
+8. Collapsed rungs are not independent evidence. If a campaign arm is bit-identical across all shared seeds on the registered dose witnesses, it is recorded as collapsed and no outcome contrast is claimed.
+9. No rescue arm, widened interval, retuned constant, route-efficiency multiplier, or extra seed substitution is permitted after readout starts.
+
+## 8. Preflight gate for the successor execution session
+
+Before submission, the successor must execute the campaign-preflight sequence in order:
+
+1. Register the campaign under `campaigns/norovirus/contact_opportunity_v1/` and submit only through `scripts/campaign`.
+2. Freeze the manifest from this file, including the exact 96-run count, seed list, hulls, factorial arms, and admissibility criteria.
+3. Run `--dry-run`; the count must equal 96 before any submission.
+4. Run a local smoke for each of the four factorial combinations on expedition with seeds 8105/8106. Each smoke must prove both override realization and unchanged output contract; exit status 0 alone is insufficient.
+5. Record the immutable image digest and job-definition revision; bare tags are not accepted.
+6. Verify the manifest object in S3 before array submission.
+7. Submit and inspect one canary child before the array. The canary must prove the arm override, standard summary contract, nonzero mechanism witness where epidemiologically possible, and no output-contract drift.
+8. Only after the canary readout, submit the array and record the ETA at submission time.
+9. Stop after the canary if any gate fails. Do not repair by fitting constants or widening ladders.
+10. The campaign is incomplete until the final adj-stratified readout and decision are committed and reported.
+
+## 9. Decision rule
+
+The readout decision is mechanistic, not a fit:
+
+- If selective social saturation changes direct-contact dose and downstream outcomes seed-consistently while service saturation remains excluded, the open item is answered as an activity-allocation effect.
+- If selective saturation moves dose but no scored outcome beyond paired-seed noise, record a dose-reaching but outcome-null architecture.
+- If cabin partition changes only a small confined subset, report the conditional stratum and do not marginalize it into a whole-ship claim.
+- If both axes are outcome-null, that is the campaign result; no further contact-architecture bracket is justified without a new mechanism.
+
+## 10. Single next decision
+
+After the successor's canary passes preflight, the single decision is whether to authorize the 96-voyage two-hull array as frozen here or narrow it to the four expedition cells first. Nothing else is open in this design.
