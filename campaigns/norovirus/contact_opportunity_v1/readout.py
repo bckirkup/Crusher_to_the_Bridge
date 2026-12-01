@@ -114,13 +114,17 @@ def payload_sha(summary_doc: dict[str, Any]) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
+class ArchiveValidationError(ValueError):
+    """A voyage archive cannot be read far enough to validate as a cell."""
+
+
 def extract_record(tier: str, zip_path: Path) -> tuple[dict[str, Any], list[str]]:
     errors: list[str] = []
     with zipfile.ZipFile(zip_path) as archive:
         members = set(archive.namelist())
     missing_members = sorted(REQUIRED_MEMBERS - members)
     if missing_members:
-        errors.append(f"{zip_path}: missing members {missing_members}")
+        raise ArchiveValidationError(f"{zip_path}: missing members {missing_members}")
     run_spec = load_json_member(zip_path, "run_spec.json")
     summary_doc = load_json_member(zip_path, "summary.json")
     timeseries = load_json_member(zip_path, "timeseries.json")
@@ -177,7 +181,11 @@ def scan(root: Path) -> tuple[dict[str, dict[int, dict[str, Any]]], list[str]]:
     errors: list[str] = []
     for tier in TIERS:
         for zip_path in sorted((root / tier).glob("*.zip")) if (root / tier).is_dir() else []:
-            record, cell_errors = extract_record(tier, zip_path)
+            try:
+                record, cell_errors = extract_record(tier, zip_path)
+            except ArchiveValidationError as exc:
+                errors.append(str(exc))
+                continue
             errors.extend(cell_errors)
             seed = int(record["seed"])
             if seed in records[tier]:
@@ -407,7 +415,9 @@ def main(argv: list[str] | None = None) -> int:
         errors = [error for error in errors if "missing seeds" not in error]
     errors.extend(consistency_errors(records))
     if not any(records[tier] for tier in TIERS):
-        print(f"readout FAIL: no artifacts under {args.root}; not overwriting reports", flush=True)
+        print(f"readout FAIL: no valid artifacts under {args.root}; not overwriting reports", flush=True)
+        for error in errors:
+            print(error, flush=True)
         return 1
     arms = {tier: summarize_arm(records[tier]) for tier in TIERS}
     report = {
