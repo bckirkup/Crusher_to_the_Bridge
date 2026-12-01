@@ -7,6 +7,7 @@
   "s3_prefix": "campaign/noro_contact_opportunity_v1_classic/",
   "queue": "picard-campaign-queue",
   "image_tag": "noro-contact-opp01-classic",
+  "image_digest": "sha256:733211fd74c4236d8c8e4802adcaac5634c188eb524f4a374e455d855af34205",
   "resources": {
     "vcpu": "1",
     "memory": "4096",

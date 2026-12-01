@@ -12,6 +12,8 @@ Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, inclu
 | classic campaign registered under `campaigns/norovirus/contact_opportunity_v1/` | complete | `campaign.json` now points at `classic_manifest.json`: six `fl_*_classic_*` blocks x 12 frozen seeds = 72 voyages; no expedition block is resubmitted |
 | local smoke: override realization + unchanged standard output contract | complete | `classic_preflight_smoke.json`: PASS, 12/12 seed-arm cells, zero errors; realized saturation/cabin overrides matched all six arms; standard four-member zips unchanged; probe-only witnesses stayed out of `summary.json` |
 | dry-run count exactly 72 | complete | `campaign_runner.py --manifest campaigns/norovirus/contact_opportunity_v1/classic_manifest.json --tier all --dry-run --natural-history-clock hours`: 72 runs across 6 tiers, 12 runs per tier |
+| immutable image digest | complete | `sha256:733211fd74c4236d8c8e4802adcaac5634c188eb524f4a374e455d855af34205`; ECR tag `noro-contact-opp01-classic` verified at that digest; correct `python3` argv[0] entrypoint/layout verified and one full in-container local classic voyage passed; image source SHA `56e03597` |
+| job-definition revision | initial registration complete | `picard-noro-contact-opportunity-v1:9`, ACTIVE, image pinned to the digest above; later submit revisions to record here |
 
 ## Expedition-stage execution state
 
