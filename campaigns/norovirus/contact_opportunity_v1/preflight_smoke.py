@@ -97,9 +97,9 @@ def _generated_run(tier: str, index: int) -> tuple[str, dict[str, Any]]:
     return index_run(runs, index, tier)[0]
 
 
-def run_pair(task: tuple[str, int]) -> dict[str, Any]:
+def run_pair(task: tuple[str, int, Path]) -> dict[str, Any]:
     """Run one tier/seed through the output path and the probe harness."""
-    tier, index = task
+    tier, index, out_root = task
     command = [
         sys.executable,
         "scripts/campaign",
@@ -110,7 +110,7 @@ def run_pair(task: tuple[str, int]) -> dict[str, Any]:
         "--index",
         str(index),
         "--out",
-        str(OUT_ROOT),
+        str(out_root),
     ]
     proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
         command,
@@ -266,8 +266,8 @@ def validate_probe_cell(result: dict[str, Any]) -> list[str]:
     return errors
 
 
-def execute_smoke(workers: int) -> list[dict[str, Any]]:
-    tasks = [(tier, index) for tier in TIERS for index in SMOKE_INDICES]
+def execute_smoke(workers: int, out_root: Path) -> list[dict[str, Any]]:
+    tasks = [(tier, index, out_root) for tier in TIERS for index in SMOKE_INDICES]
     results: list[dict[str, Any]] = []
     with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(run_pair, task): task for task in tasks}
@@ -299,15 +299,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    global OUT_ROOT
-    OUT_ROOT = args.out_root.resolve()
-    results = execute_smoke(max(1, int(args.workers)))
+    out_root = args.out_root.resolve()
+    results = execute_smoke(max(1, int(args.workers)), out_root)
     errors: list[str] = []
     for result in results:
         if "task_exception" in result:
             errors.append(f"{result['tier']}: {result['task_exception']}")
             continue
-        errors.extend(validate_output_cell(result, args.out_root))
+        errors.extend(validate_output_cell(result, out_root))
         errors.extend(validate_probe_cell(result))
     report = {
         "schema": "noro_contact_opportunity_preflight_smoke/1.0.0",
