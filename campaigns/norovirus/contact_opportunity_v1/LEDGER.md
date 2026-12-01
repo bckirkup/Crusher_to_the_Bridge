@@ -11,6 +11,7 @@ Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, inclu
 | classic amendment frozen before first classic cell | complete | commit `ee216dd5` |
 | classic campaign registered under `campaigns/norovirus/contact_opportunity_v1/` | complete | `campaign.json` now points at `classic_manifest.json`: six `fl_*_classic_*` blocks x 12 frozen seeds = 72 voyages; no expedition block is resubmitted |
 | local smoke: override realization + unchanged standard output contract | complete | `classic_preflight_smoke.json`: PASS, 12/12 seed-arm cells, zero errors; realized saturation/cabin overrides matched all six arms; standard four-member zips unchanged; probe-only witnesses stayed out of `summary.json` |
+| dry-run count exactly 72 | complete | `campaign_runner.py --manifest campaigns/norovirus/contact_opportunity_v1/classic_manifest.json --tier all --dry-run --natural-history-clock hours`: 72 runs across 6 tiers, 12 runs per tier |
 
 ## Expedition-stage execution state
 
