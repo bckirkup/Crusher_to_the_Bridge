@@ -789,6 +789,7 @@ class SyndromicSurveillance:
             already_confirmed=already_confirmed,
             prior_negative=prior_negative,
             counted_in_capacity=scheduled,
+            draw_epoch=int(epoch),
         ))
 
     def enable_specimen_provenance(self) -> None:

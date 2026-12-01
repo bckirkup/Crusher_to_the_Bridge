@@ -40,11 +40,15 @@ _DISPOSITIONS = (
 )
 
 
-def infection_day(infection: Mapping[str, Any], clock: Any) -> int | str:
+def infection_day(
+    infection: Mapping[str, Any], clock: Any, draw_epoch: int | None = None,
+) -> int | str:
     """The infection acquisition day, or the explicit uninfected state."""
     if not infection:
         return "uninfected"
     epoch = infection.get("infection_epoch")
+    if epoch is None and draw_epoch is not None and infection.get("time_infected") is not None:
+        epoch = int(draw_epoch) - int(infection["time_infected"])
     if epoch is None:
         return "uninfected"
     return int(math.floor(clock.days_elapsed(int(epoch))))
@@ -73,6 +77,7 @@ def specimen_tuple(
     already_confirmed: bool,
     prior_negative: bool,
     counted_in_capacity: bool,
+    draw_epoch: int | None = None,
 ) -> list[Any]:
     """One compact specimen tuple in ``SPECIMEN_TUPLE_SCHEMA`` order."""
     status = str(infection.get("status") or "uninfected").lower()
@@ -84,7 +89,7 @@ def specimen_tuple(
         str(indication or ""),
         int(host_id),
         str(host_role),
-        infection_day(infection, clock),
+        infection_day(infection, clock, draw_epoch),
         days_since_infection(infection, clock),
         sensitivity,
         bool(positive),

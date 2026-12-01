@@ -170,3 +170,10 @@ def test_seed_reduction_requires_two_of_three_and_distinct_cpu_support() -> None
     assert reduced["within_sample_numerically_robust"] is True
     assert reduced["robustness_label"] == "cross_silicon_robust"
     assert reduced["category_medians"]["capacity_or_eligibility_starved"]["share_nonpositive_median"] == 0.75
+
+
+def test_infection_day_derives_missing_absolute_epoch_from_draw_epoch() -> None:
+    from crusher_labs.specimen_provenance import infection_day
+
+    infection = {"status": "INFECTED", "time_infected": 456}
+    assert infection_day(infection, _Clock(), draw_epoch=408) == -2
