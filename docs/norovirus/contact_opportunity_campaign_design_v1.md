@@ -1,6 +1,12 @@
 # NORO-CONTACT-OPP-01: contact/opportunity architecture campaign design
 
-Status: **frozen design; not submitted**. This file is the submission gate for a later execution session. No AWS Batch job, canary, fit, or parameter adoption is authorized by this design.
+Status: **frozen design; narrowed expedition stage authorized**. This file is the submission gate for the execution session. No fit or parameter adoption is authorized by this design.
+
+## 0. Expedition-stage execution amendment
+
+Benjamin's decision is **"narrow first"**. The authorized first execution stage is exactly the six frozen factorial combinations on `expedition_cruise_450`, 12 matched seeds per cell, 168 epochs per voyage: **72 voyages**. The six factorial arms, seed list, fixed backbone, `adj = 7.57` stratum, and admissibility criteria in §7 are unchanged. `classic_cruise_1900` and the remaining 72 voyages are deferred by Benjamin's decision, not withdrawn, rescued, or re-scored here.
+
+Within this narrowed stage the frozen criteria apply to the expedition cells that run; the two-hull wording in §7 remains unchanged and becomes binding only if the deferred classic stage is separately authorized. This amendment does not rewrite the science, widen a ladder, rescue an arm, loosen a gate, or permit any post-readout change.
 
 ## 1. Question and settled boundary
 
