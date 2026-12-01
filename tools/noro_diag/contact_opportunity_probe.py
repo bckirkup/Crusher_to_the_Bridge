@@ -239,6 +239,32 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         writer.writerows(rows)
 
 
+def _axis_rows(
+    manifest: dict[str, Any],
+    axis: str,
+    tiers: list[tuple[str, dict[str, Any]]],
+    *,
+    measured_at: str,
+    limit: int | None,
+    executed: int,
+) -> tuple[list[dict[str, Any]], int]:
+    rows: list[dict[str, Any]] = []
+    for tier_id, tier in tiers:
+        for run_id, spec in cr.generate_tier_runs(manifest, tier_id):
+            if limit is not None and executed >= limit:
+                break
+            rows.append(_run_one(
+                run_id,
+                spec,
+                axis=axis,
+                rung=str(tier["probe_rung"]),
+                measured_at=measured_at,
+            ))
+            executed += 1
+            print(f"{axis}/{tier['probe_rung']} {run_id} complete", flush=True)
+    return rows, executed
+
+
 def run_probe(
     *,
     manifest_path: Path,
@@ -253,20 +279,14 @@ def run_probe(
     for axis, tiers in _axis_tiers(manifest).items():
         if only_axis is not None and axis != only_axis:
             continue
-        rows: list[dict[str, Any]] = []
-        for tier_id, tier in tiers:
-            for run_id, spec in cr.generate_tier_runs(manifest, tier_id):
-                if limit is not None and executed >= limit:
-                    break
-                rows.append(_run_one(
-                    run_id,
-                    spec,
-                    axis=axis,
-                    rung=str(tier["probe_rung"]),
-                    measured_at=measured_at,
-                ))
-                executed += 1
-                print(f"{axis}/{tier['probe_rung']} {run_id} complete", flush=True)
+        rows, executed = _axis_rows(
+            manifest,
+            axis,
+            tiers,
+            measured_at=measured_at,
+            limit=limit,
+            executed=executed,
+        )
         if rows:
             suffix = "_partial" if limit is not None else ""
             path = out_dir / f"noro_contact_opportunity_probe_v1_{axis}{suffix}_summary.csv"
