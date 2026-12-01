@@ -13,7 +13,7 @@ Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, inclu
 | local smoke: override realization + unchanged standard output contract | complete | `preflight_smoke.json`: PASS, 12/12 seed-arm cells, zero errors |
 | dry-run count exactly 72 | complete | `campaign_runner.py --tier all --dry-run`: 72 runs across 6 tiers |
 | immutable image digest | complete | `sha256:827c2dac1bbbe3ab537dbc26b3d1a88f61cf51169f1078da97ddf025df3a0457`; literal image layout and one full in-container local voyage passed; image source SHA `c1d30d4b` |
-| job-definition revision | pending | to record here per submit |
+| job-definition revision | initial registration complete | `picard-noro-contact-opportunity-v1:1`, image pinned to the digest above; later submit revisions to record here |
 | S3 manifest/prefix verified | complete | prefix initially empty; `manifest.json` ETag/md5 `b7720d3108b59c83f9aa5a729c96336a`, 9199 bytes, uploaded 2026-12-01T02:40:22Z |
 | one canary child inspected | pending | to record here before array |
 | narrowed array ETA at submission | pending | to record here |
