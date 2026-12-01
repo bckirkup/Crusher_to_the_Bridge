@@ -1,7 +1,11 @@
 # DP-UNION-02-OBS-ATTRIB-01 execution ledger
 
-Status: corrected same-host validation passed on the v4 image; the authorized
-30 measurement cells are running. No valid measurement reduction exists yet.
+Status: measurement execution and frozen reduction complete on the v4 image.
+Twenty-seven of 30 cells are valid; the three theta-`1e7` seed-`20200320`
+replicas are invalid under the frozen reconciliation gate. Every stable
+plurality is single-CPU-model robust, not cross-silicon robust. Canonical
+readout: `docs/covid/covid_dp_union_02_obs_attrib_01_readout.md` and
+`docs/covid/dp_union_02_obs_attrib_01_readout.json`.
 
 Frozen scope: theta `1e6`, `1e7`, `1e9` same-host validation pairs on seed
 `20200208`; then exactly theta `1e7`/`1e9` x frozen pilot seeds `20200208`,
@@ -18,7 +22,7 @@ Instrumentation/reduction commits on this branch include initial instrumentation
 capacity-trace repair `3a0cf6de`, reduction admissibility repair `8333ce9d`,
 and incomplete-measurement labelling `06813ab6`.
 
-Focused tests: `tests/test_dp_union_obs_attrib.py`, 11 passed locally after the
+Focused tests: `tests/test_dp_union_obs_attrib.py`, 14 passed locally after the
 v4 instrumentation/reduction repairs and reduction coverage additions.
 
 v4 preflight:
@@ -96,13 +100,53 @@ attempt, not additional biology.
 
 | theta | replica | jobdef revision | parent array job ID | status |
 |---|---:|---:|---|---|
-| `1e7` | 0 | 19 | `416e3370-e862-4675-bbb0-0c040797b691` | submitted |
-| `1e7` | 1 | 20 | `68499077-1f1a-41a8-90f1-22f369846d7a` | submitted |
-| `1e7` | 2 | 21 | `1bb8f1b4-a774-47e2-b978-2465591ebfd7` | submitted |
-| `1e9` | 0 | 22 | `b75dae2b-6bab-4891-8cb7-700be4ef8ee6` | submitted |
-| `1e9` | 1 | 23 | `7371fc3b-0bbe-4996-934c-b2bc57c5cdf0` | submitted |
-| `1e9` | 2 | 24 | `d50af69f-4522-487b-aa14-081a586545e3` | submitted |
+| `1e7` | 0 | 19 | `416e3370-e862-4675-bbb0-0c040797b691` | succeeded |
+| `1e7` | 1 | 20 | `68499077-1f1a-41a8-90f1-22f369846d7a` | succeeded |
+| `1e7` | 2 | 21 | `1bb8f1b4-a774-47e2-b978-2465591ebfd7` | succeeded |
+| `1e9` | 0 | 22 | `b75dae2b-6bab-4891-8cb7-700be4ef8ee6` | succeeded |
+| `1e9` | 1 | 23 | `7371fc3b-0bbe-4996-934c-b2bc57c5cdf0` | succeeded |
+| `1e9` | 2 | 24 | `d50af69f-4522-487b-aa14-081a586545e3` | succeeded |
 
 Each array contains exactly seeds `20200208`, `20200213`, `20200302`,
 `20200320`, and `20200321`; the six arrays total exactly 30 instrumented
 measurement cells under the pinned v4 image and rerun02 prefix.
+
+## v4 measurement completion and reduction
+
+All 30 children succeeded in one attempt each; failure classification is 30
+`ok`, zero Spot reclaim/OOM/timeout/other. The exact measurement prefix
+contains the 30 authorized artifacts, whose ordered concatenated sha256 is
+`98615f83cb455c1349e952626b1846aa0d63f5708c04c3e4a2faa526470c8ad5`. Child
+job IDs are recorded in the canonical machine readout.
+
+Execution provenance is homogeneous: all 30 replicas ran on
+`Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz` with normalized sorted
+CPU-flag sha256
+`cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230`; IMDS did
+not expose instance type. After stripping `execution_provenance`, the three
+artifacts for every theta/seed pair are bit-identical in canonical JSON
+serialization. Consequently the two-of-three replica votes are stable in
+this sample but every seed majority is only `single_cpu_model_robust`.
+
+Frozen reduction outcome:
+
+- theta `1e7`: formally `measurement incomplete`; all three seed-`20200320`
+  replicas are invalid with `specimen_count_mismatch_day_29` from the
+  pre-existing duplicate roster/specimen semantic mismatch. The four valid
+  seeds each vote passive preemption 3/3. Across those four seeds the median
+  non-campaign-positive shares are passive preemption 0.8517990432654889,
+  assay false negative 0.030959427383199546, capacity/eligibility starvation
+  0.11988169245832875, and post-window 0.
+- theta `1e9`: complete five-seed measurement. Capacity/eligibility
+  starvation is the frozen dominant loss mode by the dominance arithmetic:
+  median non-campaign-positive share 0.6350477363720357 (range
+  0.5646322378716745-0.675700646750847) and 5/5 seed majorities. Passive
+  preemption remains substantial at median share 0.3264551894056052; assay
+  false negatives are 0.0384970742223591; post-window is 0. The dominance
+  label is qualified as single-CPU-model robust, not cross-silicon robust.
+
+The canonical interpretation and next-decision handoff are in
+`docs/covid/covid_dp_union_02_obs_attrib_01_readout.md`. No additional
+simulation cell, comparator redesign, mechanism implementation, contract
+scoring, theta selection, `_rest` cell, canary, half-decade cell, full array,
+or GM/H5 work ran in this execution.
