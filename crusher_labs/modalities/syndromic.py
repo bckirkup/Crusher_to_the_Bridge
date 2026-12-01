@@ -1054,7 +1054,7 @@ class SyndromicSurveillance:
         trace: dict[str, Any] | None,
     ) -> dict[int, dict[str, Any]]:
         """Selected tier/wave per rostered host, and same-day denial counters."""
-        if trace is None:
+        if trace is None or "capacity" not in trace:
             return {}
         campaign_day = campaign.day_for(day_index)
         wave = campaign_day.wave if campaign_day is not None else ""
