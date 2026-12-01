@@ -224,7 +224,7 @@ def roster_day_counters(
         and not (set(rostered) - candidates)
     )
     payload["capacity_reconciled"] = (
-        0 <= len(roster) <= int(capacity)
+        len(roster) <= int(capacity)
         and (not unreached or len(roster) == int(capacity))
         and payload["unspent_capacity"] >= 0
     )
