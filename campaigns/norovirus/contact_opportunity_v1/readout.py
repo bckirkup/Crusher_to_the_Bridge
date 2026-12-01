@@ -211,9 +211,9 @@ def consistency_errors(records: dict[str, dict[int, dict[str, Any]]]) -> list[st
             owner = f"{tier}/{seed}"
             seen_members.setdefault(member_key, owner)
             seen_keys.setdefault(key_set, owner)
-    if len(seen_members) != 1:
+    if len(seen_members) > 1:
         errors.append("zip member sets differ across cells")
-    if len(seen_keys) != 1:
+    if len(seen_keys) > 1:
         errors.append("summary.json top-level key sets differ across cells")
     return errors
 
@@ -416,6 +416,11 @@ def main(argv: list[str] | None = None) -> int:
     errors.extend(consistency_errors(records))
     if not any(records[tier] for tier in TIERS):
         print(f"readout FAIL: no valid artifacts under {args.root}; not overwriting reports", flush=True)
+        for error in errors:
+            print(error, flush=True)
+        return 1
+    if errors:
+        print("readout FAIL: validation errors; not overwriting reports", flush=True)
         for error in errors:
             print(error, flush=True)
         return 1
