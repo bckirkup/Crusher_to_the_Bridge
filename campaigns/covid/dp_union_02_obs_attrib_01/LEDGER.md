@@ -1,7 +1,7 @@
 # DP-UNION-02-OBS-ATTRIB-01 execution ledger
 
-Status: corrected same-host validation running on the v4 image; no valid
-measurement reduction exists yet.
+Status: corrected same-host validation passed on the v4 image; the authorized
+30 measurement cells are running. No valid measurement reduction exists yet.
 
 Frozen scope: theta `1e6`, `1e7`, `1e9` same-host validation pairs on seed
 `20200208`; then exactly theta `1e7`/`1e9` x frozen pilot seeds `20200208`,
@@ -18,8 +18,8 @@ Instrumentation/reduction commits on this branch include initial instrumentation
 capacity-trace repair `3a0cf6de`, reduction admissibility repair `8333ce9d`,
 and incomplete-measurement labelling `06813ab6`.
 
-Focused tests: `tests/test_dp_union_obs_attrib.py`, 8 passed locally after the
-v4 instrumentation/reduction repairs.
+Focused tests: `tests/test_dp_union_obs_attrib.py`, 11 passed locally after the
+v4 instrumentation/reduction repairs and reduction coverage additions.
 
 v4 preflight:
 
@@ -79,17 +79,30 @@ Submitted 2026-12-01 05:09 UTC:
 
 | theta | jobdef revision | job ID | status |
 |---|---:|---|---|
-| `1e6` | 16 | `e567dd4e-47a8-4691-b9b3-1b356683b9b5` | submitted |
-| `1e7` | 17 | `b1cd20f7-95be-45f6-baa0-307a80604446` | submitted |
-| `1e9` | 18 | `8ee5adfe-10c5-4f80-a205-692e4ad796f3` | submitted |
+| `1e6` | 16 | `e567dd4e-47a8-4691-b9b3-1b356683b9b5` | succeeded; `artifacts_equal: true` |
+| `1e7` | 17 | `b1cd20f7-95be-45f6-baa0-307a80604446` | succeeded; `artifacts_equal: true` |
+| `1e9` | 18 | `8ee5adfe-10c5-4f80-a205-692e4ad796f3` | succeeded; `artifacts_equal: true` |
 
 Validation artifacts are `validation_<seed>.json` under each validation block
-in the rerun02 prefix. Measurement submission remains gated on all three
-reporting `artifacts_equal: true`; any inequality stops execution as
-instrumentation non-read-only.
+in the rerun02 prefix. All three reported `same_host_sequential: true`,
+`artifacts_equal: true`, and no differing top-level keys. The read-only gate
+therefore passed for the v4 image.
 
 ## v4 measurement execution
 
-Not yet submitted. The authorized replacement cells are the same frozen theta,
-seed, and replica identities as the invalid first attempt, not additional
-biology.
+Submitted 2026-12-01 06:19-06:20 UTC as six full five-child arrays. These are
+the same frozen theta, seed, and replica identities as the invalid first
+attempt, not additional biology.
+
+| theta | replica | jobdef revision | parent array job ID | status |
+|---|---:|---:|---|---|
+| `1e7` | 0 | 19 | `416e3370-e862-4675-bbb0-0c040797b691` | submitted |
+| `1e7` | 1 | 20 | `68499077-1f1a-41a8-90f1-22f369846d7a` | submitted |
+| `1e7` | 2 | 21 | `1bb8f1b4-a774-47e2-b978-2465591ebfd7` | submitted |
+| `1e9` | 0 | 22 | `b75dae2b-6bab-4891-8cb7-700be4ef8ee6` | submitted |
+| `1e9` | 1 | 23 | `7371fc3b-0bbe-4996-934c-b2bc57c5cdf0` | submitted |
+| `1e9` | 2 | 24 | `d50af69f-4522-487b-aa14-081a586545e3` | submitted |
+
+Each array contains exactly seeds `20200208`, `20200213`, `20200302`,
+`20200320`, and `20200321`; the six arrays total exactly 30 instrumented
+measurement cells under the pinned v4 image and rerun02 prefix.
