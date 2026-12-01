@@ -77,6 +77,18 @@ pilot have now run and are recorded in `docs/ledger/DP-UNION-02.md`; the four
 `_rest` seeds, all half-decade blocks, and every full 24-seed row remain
 unrun.
 
+`DP-UNION-02-DESIGN-REVIEW-02` is the post-pilot structural review of the
+timing/observation window. It does not withdraw the pilot arithmetic: the
+synced artifacts reproduce the committed pilot readout exactly. It records
+that the nonmonotone P31 curve is compatible with the inherited late,
+finite-capacity, retest-heavy, passive-confirmation-skimming observation
+architecture, while the compact artifacts cannot yet split that loss among
+PCR age decay, passive preemption, roster starvation, and retest
+displacement. No structural impossibility is proven. The next recommended
+measurement is the frozen but unauthorized `DP-UNION-02-OBS-ATTRIB-01`
+readout-only specimen-provenance design; no theta or mechanism conclusion is
+available.
+
 **`COVID-THETA-REFIT-01` (ledger entry): every DP/GM replay figure measured
 at the Θ=7.9e6 (or older 1e6) operating point is historical on the Θ
 channel.** The canonical replay operating point is

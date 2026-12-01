@@ -150,3 +150,17 @@ interpreted, the full-row dead implementation must match the frozen
 aboard-window-acquisition rule, the specimen-count side-rule counts and
 result must be reported as frozen, and Benjamin must explicitly choose the
 representativeness correction.
+
+## Post-pilot structural design review
+
+`DP-UNION-02-DESIGN-REVIEW-02` reviews the completed pilot's timing and
+observation window without new execution. It verifies that the synced pilot
+artifacts regenerate the committed pilot readout exactly and that the ordered
+artifact hash matches the execution ledger. Its measured synthesis is that
+high-theta incidence saturates while acquisitions move earlier and campaign
+positives fall; this strengthens the early-burnout/timing interpretation over
+simple theta mis-scale but does not prove structural impossibility under any
+theta. The review's single recommendation is the frozen but unauthorized
+`DP-UNION-02-OBS-ATTRIB-01` readout-only specimen-provenance remeasurement
+design. Its machine-derived evidence appendix is
+`docs/covid/dp_union_02_design_review_02_evidence.json`.
