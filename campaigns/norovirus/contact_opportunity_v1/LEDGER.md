@@ -1,6 +1,6 @@
 # noro_contact_opportunity_v1 ledger
 
-Status: registered; preflight not yet run.
+Status: local preflight passed; AWS canary pending.
 
 Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, including the expedition-stage execution amendment. The authorized stage is exactly six factorial combinations on `expedition_cruise_450` x 12 matched seeds x 168 epochs = 72 voyages. `classic_cruise_1900` is deferred by Benjamin's "narrow first" decision.
 
@@ -10,11 +10,11 @@ Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, inclu
 |---|---|---|
 | expedition amendment frozen before first cell | complete | commit `1d565bb7` |
 | campaign registered under `campaigns/norovirus/contact_opportunity_v1/` | complete | this directory |
-| local smoke: override realization + unchanged standard output contract | pending | `preflight_smoke.py` / `preflight_smoke.json` |
-| dry-run count exactly 72 | pending | command output to record here |
-| immutable image digest | pending | to record here before submission |
+| local smoke: override realization + unchanged standard output contract | complete | `preflight_smoke.json`: PASS, 12/12 seed-arm cells, zero errors |
+| dry-run count exactly 72 | complete | `campaign_runner.py --tier all --dry-run`: 72 runs across 6 tiers |
+| immutable image digest | complete | `sha256:827c2dac1bbbe3ab537dbc26b3d1a88f61cf51169f1078da97ddf025df3a0457`; literal image layout and one full in-container local voyage passed; image source SHA `c1d30d4b` |
 | job-definition revision | pending | to record here per submit |
-| S3 manifest/prefix verified | pending | to record here before submission |
+| S3 manifest/prefix verified | complete | prefix initially empty; `manifest.json` ETag/md5 `b7720d3108b59c83f9aa5a729c96336a`, 9199 bytes, uploaded 2026-12-01T02:40:22Z |
 | one canary child inspected | pending | to record here before array |
 | narrowed array ETA at submission | pending | to record here |
 | canonical expedition readout and ledger entry | pending | final PR |
