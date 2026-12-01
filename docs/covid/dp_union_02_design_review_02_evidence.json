@@ -166,7 +166,8 @@
       "crew_wave_positives_range": [
         0,
         0
-      ]
+      ],
+      "retest_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000.0,
@@ -253,15 +254,15 @@
         0,
         2376
       ],
-      "outside_campaign_confirmations_median": 13,
+      "outside_campaign_confirmations_median": 7,
       "outside_campaign_confirmations_range": [
         0,
-        2127
+        2125
       ],
-      "outside_campaign_share_of_lab_confirmed_median": 0.8573232323232324,
+      "outside_campaign_share_of_lab_confirmed_median": 0.8560606060606061,
       "outside_campaign_share_of_lab_confirmed_range": [
-        0.7222222222222222,
-        0.9051063829787234
+        0.3888888888888889,
+        0.9042553191489362
       ],
       "conditioned_capture_median": 0.5769230769230769,
       "conditioned_capture_range": [
@@ -307,7 +308,8 @@
       "crew_wave_positives_range": [
         0,
         6
-      ]
+      ],
+      "retest_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000.0,
@@ -448,7 +450,8 @@
       "crew_wave_positives_range": [
         0,
         0
-      ]
+      ],
+      "retest_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000000.0,
@@ -589,7 +592,8 @@
       "crew_wave_positives_range": [
         0,
         0
-      ]
+      ],
+      "retest_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000000.0,
@@ -679,7 +683,7 @@
       "outside_campaign_confirmations_median": 1060,
       "outside_campaign_confirmations_range": [
         941,
-        1253
+        1252
       ],
       "outside_campaign_share_of_lab_confirmed_median": 0.8653061224489796,
       "outside_campaign_share_of_lab_confirmed_range": [
@@ -730,7 +734,8 @@
       "crew_wave_positives_range": [
         0,
         1
-      ]
+      ],
+      "retest_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000000.0,
@@ -871,7 +876,8 @@
       "crew_wave_positives_range": [
         0,
         0
-      ]
+      ],
+      "retest_scope": "full campaign through day 34, not day 31"
     }
   ],
   "per_seed": [
@@ -905,7 +911,9 @@
       "campaign_confirmed_retests": 0,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000.0,
@@ -937,7 +945,9 @@
       "campaign_confirmed_retests": 2,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000.0,
@@ -969,7 +979,9 @@
       "campaign_confirmed_retests": 0,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000.0,
@@ -1001,7 +1013,9 @@
       "campaign_confirmed_retests": 0,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000.0,
@@ -1033,7 +1047,9 @@
       "campaign_confirmed_retests": 0,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000.0,
@@ -1065,7 +1081,9 @@
       "campaign_confirmed_retests": 0,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000.0,
@@ -1086,8 +1104,8 @@
       "recorded_onsets": 2139,
       "before_share": 0.5315568022440392,
       "lab_confirmed_total": 2376,
-      "outside_campaign_confirmations": 2037,
-      "outside_campaign_share_of_lab_confirmed": 0.8573232323232324,
+      "outside_campaign_confirmations": 2034,
+      "outside_campaign_share_of_lab_confirmed": 0.8560606060606061,
       "conditioned_capture": 0.928125,
       "specimens_through_day31": 3063,
       "specimens_through_day34": 3427,
@@ -1097,7 +1115,9 @@
       "campaign_confirmed_retests": 144,
       "crew_wave_specimens": 364,
       "crew_wave_positives": 3,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000.0,
@@ -1118,8 +1138,8 @@
       "recorded_onsets": 2167,
       "before_share": 0.8721735117674204,
       "lab_confirmed_total": 2350,
-      "outside_campaign_confirmations": 2127,
-      "outside_campaign_share_of_lab_confirmed": 0.9051063829787234,
+      "outside_campaign_confirmations": 2125,
+      "outside_campaign_share_of_lab_confirmed": 0.9042553191489362,
       "conditioned_capture": 0.8942161339421614,
       "specimens_through_day31": 3063,
       "specimens_through_day34": 3455,
@@ -1129,7 +1149,9 @@
       "campaign_confirmed_retests": 74,
       "crew_wave_specimens": 392,
       "crew_wave_positives": 2,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000.0,
@@ -1150,8 +1172,8 @@
       "recorded_onsets": 11,
       "before_share": 0.18181818181818182,
       "lab_confirmed_total": 18,
-      "outside_campaign_confirmations": 13,
-      "outside_campaign_share_of_lab_confirmed": 0.7222222222222222,
+      "outside_campaign_confirmations": 7,
+      "outside_campaign_share_of_lab_confirmed": 0.3888888888888889,
       "conditioned_capture": 0.5769230769230769,
       "specimens_through_day31": 3063,
       "specimens_through_day34": 3894,
@@ -1161,7 +1183,9 @@
       "campaign_confirmed_retests": 3,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 6,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000.0,
@@ -1193,7 +1217,9 @@
       "campaign_confirmed_retests": 0,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000.0,
@@ -1225,7 +1251,9 @@
       "campaign_confirmed_retests": 49,
       "crew_wave_specimens": 359,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000.0,
@@ -1257,7 +1285,9 @@
       "campaign_confirmed_retests": 56,
       "crew_wave_specimens": 323,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000.0,
@@ -1289,7 +1319,9 @@
       "campaign_confirmed_retests": 55,
       "crew_wave_specimens": 460,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000.0,
@@ -1321,7 +1353,9 @@
       "campaign_confirmed_retests": 120,
       "crew_wave_specimens": 258,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000.0,
@@ -1353,7 +1387,9 @@
       "campaign_confirmed_retests": 88,
       "crew_wave_specimens": 275,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000000.0,
@@ -1385,7 +1421,9 @@
       "campaign_confirmed_retests": 38,
       "crew_wave_specimens": 519,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000000.0,
@@ -1417,7 +1455,9 @@
       "campaign_confirmed_retests": 49,
       "crew_wave_specimens": 455,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000000.0,
@@ -1449,7 +1489,9 @@
       "campaign_confirmed_retests": 30,
       "crew_wave_specimens": 674,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000000.0,
@@ -1481,7 +1523,9 @@
       "campaign_confirmed_retests": 43,
       "crew_wave_specimens": 520,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 100000000.0,
@@ -1513,7 +1557,9 @@
       "campaign_confirmed_retests": 43,
       "crew_wave_specimens": 549,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000000.0,
@@ -1545,7 +1591,9 @@
       "campaign_confirmed_retests": 23,
       "crew_wave_specimens": 722,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000000.0,
@@ -1577,7 +1625,9 @@
       "campaign_confirmed_retests": 33,
       "crew_wave_specimens": 720,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000000.0,
@@ -1609,7 +1659,9 @@
       "campaign_confirmed_retests": 22,
       "crew_wave_specimens": 769,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000000.0,
@@ -1641,7 +1693,9 @@
       "campaign_confirmed_retests": 32,
       "crew_wave_specimens": 791,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 1000000000.0,
@@ -1662,8 +1716,8 @@
       "recorded_onsets": 1235,
       "before_share": 0.9854251012145749,
       "lab_confirmed_total": 1438,
-      "outside_campaign_confirmations": 1253,
-      "outside_campaign_share_of_lab_confirmed": 0.8713490959666204,
+      "outside_campaign_confirmations": 1252,
+      "outside_campaign_share_of_lab_confirmed": 0.8706536856745479,
       "conditioned_capture": 0.4253179532682638,
       "specimens_through_day31": 3063,
       "specimens_through_day34": 3762,
@@ -1673,7 +1727,9 @@
       "campaign_confirmed_retests": 31,
       "crew_wave_specimens": 699,
       "crew_wave_positives": 1,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000000.0,
@@ -1705,7 +1761,9 @@
       "campaign_confirmed_retests": 23,
       "crew_wave_specimens": 816,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000000.0,
@@ -1737,7 +1795,9 @@
       "campaign_confirmed_retests": 21,
       "crew_wave_specimens": 796,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000000.0,
@@ -1769,7 +1829,9 @@
       "campaign_confirmed_retests": 20,
       "crew_wave_specimens": 831,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000000.0,
@@ -1801,7 +1863,9 @@
       "campaign_confirmed_retests": 13,
       "crew_wave_specimens": 817,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     },
     {
       "theta": 10000000000.0,
@@ -1833,7 +1897,9 @@
       "campaign_confirmed_retests": 23,
       "crew_wave_specimens": 803,
       "crew_wave_positives": 0,
-      "audit_clean": true
+      "audit_clean": true,
+      "campaign_specimen_retests_scope": "full campaign through day 34, not day 31",
+      "campaign_confirmed_retests_scope": "full campaign through day 34, not day 31"
     }
   ],
   "event_class_arithmetic": {
@@ -1873,5 +1939,9 @@
     ],
     "confirmed_hosts_never_reswabbed": true,
     "campaign_roster_skips_previously_sampled_hosts_except_declared_negative_retests": true
-  }
+  },
+  "measurement_notes": [
+    "outside_campaign_confirmations subtract all campaign positives through day 34 from lab_confirmed_total, so day-34 crew-wave positives are not misclassified as outside-campaign confirmations",
+    "campaign_specimen_retests and campaign_confirmed_retests are full-campaign aggregates through day 34; the compact artifacts do not provide a day-31-only retest split"
+  ]
 }

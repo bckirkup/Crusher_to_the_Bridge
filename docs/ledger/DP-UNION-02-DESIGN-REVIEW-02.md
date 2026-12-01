@@ -77,18 +77,21 @@ per-seed values committed in
   not sum to the median P31.
 
   “Outside-campaign share” is computed per cell as
-  `(lab_confirmed_total - campaign positives through day 31) /
-  lab_confirmed_total`; it is a channel-share diagnostic, not a distinct-person
-  attack-rate target. At theta `1e6`, the median is dominated by the two large
-  late-burning realizations and is not a stable incidence-level statement.
+  `(lab_confirmed_total - campaign positives through day 34) /
+  lab_confirmed_total`; subtracting the full campaign prevents day-34 crew-wave
+  positives from being misclassified as outside-campaign confirmations. It is a
+  channel-share diagnostic, not a distinct-person attack-rate target. At theta
+  `1e6`, the median is dominated by the two large late-burning realizations and
+  is not a stable incidence-level statement.
 - The positive specimens are concentrated before the high-volume late campaign:
   at theta `1e8` the median is 172 positives through day 21 versus 17 on days
   23-31; at `1e10` it is 133 versus 4. The late published capacity runs, but it
   is nearly sterile.
-- Retesting consumes much of that capacity. Median campaign retest specimens
-  through day 31 are 2,439 at theta `1e7`, 2,475 at `1e8`, 2,521 at `1e9`, and
-  2,588 at `1e10`; corresponding median confirmed retest specimens are 56, 43,
-  31, and 21.
+- Retesting consumes much of that capacity. The compact artifacts expose only
+  full-campaign retest aggregates through day 34, not a day-31-only split. Those
+  median campaign retest specimens are 2,439 at theta `1e7`, 2,475 at `1e8`,
+  2,521 at `1e9`, and 2,588 at `1e10`; corresponding median confirmed retest
+  specimens are 56, 43, 31, and 21.
 - Crew-wave volume is eligibility-starved at high theta. The declared wave cap
   is 831; median realized crew-wave specimens are 323 at theta `1e7`, 520 at
   `1e8`, 722 at `1e9`, and 816 at `1e10`, with median positives zero at each of
@@ -380,26 +383,29 @@ because capacity was exhausted.
 
 ### Frozen waterfall categories
 
-For each non-seeded infection, classify the first reason it does not become a
-day-31 campaign positive in this fixed order:
+For each non-seeded infection, assign exactly one day-31 campaign-outcome
+category in this fixed order:
 
-1. `passive_preempted`: first laboratory confirmation is outside the campaign
-   before any campaign positive specimen; because confirmed hosts are barred,
+1. `campaign_positive`: counted as a campaign positive through day 31;
+2. `passive_preempted`: not category 1, and first laboratory confirmation on or
+   before day 31 is outside the campaign; because confirmed hosts are barred,
    such a host cannot later become a campaign positive;
-2. `campaign_positive`: counted as a campaign positive through day 31;
-3. `assay_false_negative`: had at least one campaign specimen while infected
-   through day 31 but no positive, stratified by days since infection at each
-   draw;
-4. `capacity_or_eligibility_starved`: never received a campaign specimen while
+3. `assay_false_negative`: not categories 1-2, and the host had at least one
+   campaign specimen while infected through day 31 but no positive, stratified
+   by days since infection at each draw;
+4. `capacity_or_eligibility_starved`: not categories 1-3, and the host was
+   infected on or before day 31 but never received a campaign specimen while
    infected through day 31;
-5. `post_window_only`: first campaign positive or first infection occurs after
-   day 31.
+5. `post_window_only`: none of categories 1-4 applies; the first infection,
+   confirmation, or positive specimen relevant to the host occurs after day 31.
 
-Report the waterfall per seed/theta plus three frozen counterfactual bounds:
+Report the waterfall per seed/theta plus three frozen diagnostic bounds:
 current campaign positives; all distinct infected hosts positive through day 31
 on either passive or campaign channels; and all infected hosts rostered while
-infected through day 31 under a perfect-assay upper bound. These bounds are
-diagnostics, not replacement scoring criteria.
+infected through day 31 under perfect assay sensitivity. The third is only a
+bound conditional on the realized roster, not a true counterfactual upper bound:
+earlier positives would bar later reswabs and free capacity for a different
+roster. These bounds are diagnostics, not replacement scoring criteria.
 
 ### Frozen admissibility and stop criteria
 
