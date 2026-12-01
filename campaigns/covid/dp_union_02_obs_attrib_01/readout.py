@@ -144,6 +144,10 @@ def waterfall(payload: dict[str, Any]) -> dict[str, Any]:
     """Assign every non-seeded infection to one frozen day-31 outcome category."""
     schema, rows = _provenance_rows(payload)
     index = {name: position for position, name in enumerate(schema)}
+    if schema != SPECIMEN_TUPLE_SCHEMA:
+        rows = []
+    else:
+        rows = [row for row in rows if len(row) == len(schema)]
     seeded_ids = {
         int(host["agent_id"])
         for host in (payload.get("seed_ring") or {}).get("seeded_hosts") or []

@@ -375,6 +375,9 @@ def test_reconciliation_rejects_reordered_frozen_schema() -> None:
     schema = list(SPECIMEN_TUPLE_SCHEMA)
     schema[0], schema[1] = schema[1], schema[0]
     payload["observation_provenance"]["tuple_schema"] = schema
+    payload["observation_provenance"]["specimens"] = [
+        list(range(len(schema))),
+    ]
 
     reduced = waterfall(payload)
     assert reduced["reconciliation"]["passed"] is False
