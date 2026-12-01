@@ -14,6 +14,7 @@ Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, inclu
 | dry-run count exactly 72 | complete | `campaign_runner.py --manifest campaigns/norovirus/contact_opportunity_v1/classic_manifest.json --tier all --dry-run --natural-history-clock hours`: 72 runs across 6 tiers, 12 runs per tier |
 | immutable image digest | complete | `sha256:733211fd74c4236d8c8e4802adcaac5634c188eb524f4a374e455d855af34205`; ECR tag `noro-contact-opp01-classic` verified at that digest; correct `python3` argv[0] entrypoint/layout verified and one full in-container local classic voyage passed; image source SHA `56e03597` |
 | job-definition revision | initial registration complete | `picard-noro-contact-opportunity-v1:9`, ACTIVE, image pinned to the digest above; later submit revisions to record here |
+| S3 manifest/prefix verified | complete | prefix initially empty; `classic_manifest.json` uploaded as `manifest.json`; ETag/md5 `338907827ee277b177e657982fcdfdaf`, 9230 bytes, uploaded 2026-12-01T23:55:48Z |
 
 ## Expedition-stage execution state
 
