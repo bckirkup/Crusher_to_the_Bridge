@@ -378,7 +378,9 @@ the campaign measurement itself is explicitly distributional.
   replicates measure numerical robustness; they are not independent biological
   Monte Carlo seeds. Each artifact must record the host CPU model, a sha256 of
   its CPU flag list, the Batch compute environment/job identifiers, and the
-  instance type when available. Hardware diversity is reported, not assumed.
+  instance type when available. CPU flags are normalized and sorted before
+  hashing, but the hash is diagnostic provenance only; it is not evidence of
+  hardware incompatibility. Hardware diversity is reported, not assumed.
 - Readout-only instrumentation adds the compact specimen/provenance ledger and
   denial counters specified below. It must not draw random numbers, alter
   engine state, alter contact geometry, alter test eligibility, or change any
@@ -445,14 +447,16 @@ roster. These bounds are diagnostics, not replacement scoring criteria.
   waterfall share and aggregate scalar separately in each replicate; for
   distributional medians use the median across that seed's three replicates,
   then the median/range across the five seeds. For plurality labels, take each
-  replicate's plurality nonpositive category and then majority-vote the three
-  replicate labels; ties or no two-of-three majority are unstable.
+  replicate's unique plurality nonpositive category as its vote; a replicate
+  with tied top categories abstains. A category wins the seed-level vote when
+  at least two replicates cast the same unique-plurality vote; otherwise the
+  seed is unstable.
 - A seed/theta waterfall pattern is **within-sample numerically robust** only
   when that two-of-three majority exists. It is **cross-silicon robust** only
-  when the majority is also supported by at least two distinct recorded CPU
-  models or incompatible CPU-flag hashes. If all replicates land on one CPU
-  environment, the result is labelled single-silicon robust rather than treated
-  as cross-hardware agreement.
+  when the majority is also supported by replicates on at least two distinct
+  recorded CPU model strings. If all replicates land on one CPU model, the
+  result is labelled single-CPU-model robust rather than treated as
+  cross-hardware agreement.
 - A loss mode is **dominant** at a theta only when its replicate-reduced median
   share of non-campaign-positive infections is at least one half across the
   five frozen seeds and it is the majority-vote plurality mode in at least four
