@@ -43,6 +43,10 @@ ALLOWED_EPOCH_KEYS = (
     ("campaign_summary.json", "n_epochs"),  # output bookkeeping
     ("campaign_summary.json", "parameters.num_epochs"),  # output bookkeeping
     ("campaign_summary.json", "derived.total_quarantine_person_epochs"),  # output bookkeeping
+    ("campaigns/norovirus/contact_opportunity_v1/expedition_readout.json", "num_epochs"),  # standard campaign output bookkeeping echoed in measured readout
+    ("campaigns/norovirus/contact_opportunity_v1/expedition_readout.json", "total_quarantine_person_epochs"),  # standard campaign output bookkeeping echoed in measured readout
+    ("campaigns/norovirus/contact_opportunity_v1/preflight_smoke.json", "parameters.num_epochs"),  # preflight evidence echoes standard run-length bookkeeping
+    ("campaigns/norovirus/contact_opportunity_v1/preflight_smoke.json", "derived.total_quarantine_person_epochs"),  # preflight evidence echoes standard quarantine bookkeeping
     ("campaign_summary.json", "timeseries.n_epochs"),  # output bookkeeping
     ("crusher_labs/config.yaml", "num_epochs"),  # run-length bookkeeping
     ("crusher_labs/config.yaml", "sampling_interval_epochs"),  # Sentinel wastewater consumer; defer to separate unit pass required by AGENTS.md
