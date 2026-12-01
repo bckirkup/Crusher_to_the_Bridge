@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -115,6 +116,27 @@ def _json_value(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"))
 
 
+def _git_revision() -> str:
+    try:
+        head = subprocess.run(  # noqa: S603, S607
+            ["git", "rev-parse", "HEAD"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        dirty = bool(subprocess.run(  # noqa: S603, S607
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return f"{head}{'-dirty' if dirty else ''}"
+
+
 def _witness_row(sim: Any, pathway_totals: dict[str, float]) -> dict[str, Any]:
     tx = getattr(sim, "tx_core", None)
     hand = (getattr(tx, "hand_partition", {}) or {}).get(PATHOGEN_ID, {})
@@ -186,6 +208,7 @@ def _run_one(
         "run_id": run_id,
         "parameters.probe_axis": axis,
         "parameters.probe_rung": rung,
+        "parameters.measured_at": _git_revision(),
     }
     for key, value in cr.parameters_from_spec(spec).items():
         if key in {"seed", "platform_id", "surveillance", "num_epochs", "num_agents"}:

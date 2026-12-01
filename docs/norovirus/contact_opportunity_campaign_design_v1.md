@@ -102,9 +102,9 @@ Written before any campaign cell runs:
 
 1. Every one of the 12 seeds in a cell completes exactly once; no partial-cell substitution.
 2. All arms use identical seeds, hull, epoch count, boarding mechanism, surveillance response, natural-history clock, pathogen bundle, and non-swept configuration.
-3. The override reaches the engine in a local smoke: realized `activity_saturation_hours` and `cabin_cooccupancy.mode` match the intended arm.
+3. The override reaches the engine in a local smoke on each hull: realized `activity_saturation_hours` and `cabin_cooccupancy.mode` match the intended arm.
 4. The output contract is unchanged from the campaign runner's standard summary schema; the campaign adds no witness fields and does not replace standard outputs.
-5. The expedition preflight smoke, run through the read-only probe harness rather than the AWS output path, records nonzero direct-contact dose in the backbone arm; otherwise the contact mechanism did not fire and the campaign is inadmissible as a contact measurement.
+5. The preflight smoke for each hull, run through the read-only probe harness rather than the AWS output path, records nonzero direct-contact dose in that hull's backbone arm; otherwise the contact mechanism did not fire there and the campaign is inadmissible as a contact measurement on that hull.
 6. A1, A2, A4 and A5 are reported only within the declared `adj = 7.57` stratum. A8/A9 are absent from the verdict.
 7. A rung is admissible only if it satisfies criteria 1-5 on both hulls. A cell passing on one hull and failing on the other is reported as hull-specific evidence, not interpolated.
 8. Collapsed rungs are not independent evidence. If a campaign arm is bit-identical across all shared seeds on the standard scored outputs and serialized route witnesses, it is recorded as collapsed and no outcome contrast is claimed. Probe-only dose witnesses remain design evidence, not campaign output requirements.
@@ -116,7 +116,7 @@ Before submission, the successor must execute the campaign-preflight sequence in
 
 1. Register the campaign under `campaigns/norovirus/contact_opportunity_v1/` and submit only through `scripts/campaign`.
 2. Freeze the manifest from this file, including the exact 144-run count, seed list, hulls, factorial arms, and admissibility criteria.
-3. Run a local smoke for each of the six factorial combinations on expedition with seeds 8105/8106. Each smoke must prove both override realization and unchanged output contract; exit status 0 alone is insufficient.
+3. Run a local smoke for each of the six factorial combinations on each hull with seeds 8105/8106. Each smoke must prove override realization and unchanged output contract, and each hull's paired smoke set must record nonzero backbone-arm direct-contact dose through the read-only probe harness; exit status 0 alone is insufficient.
 4. Run `--dry-run`; the count must equal 144 before any submission.
 5. Record the immutable image digest and job-definition revision; bare tags are not accepted.
 6. Verify the manifest object in S3 before array submission.
@@ -129,9 +129,10 @@ Before submission, the successor must execute the campaign-preflight sequence in
 
 The readout decision is mechanistic, not a fit:
 
-- If selective social saturation changes direct-contact dose and downstream outcomes seed-consistently and adding service saturation moves the contrast again, the open item is answered as an activity-allocation effect.
-- If selective saturation moves dose but no scored outcome beyond paired-seed noise, record a dose-reaching but outcome-null architecture.
-- If cabin partition changes only a small confined subset, report the conditional stratum and do not marginalize it into a whole-ship claim.
+- The probe evidence already establishes whether each swept axis can reach dose on the expedition probe coordinate. The campaign itself does not emit cumulative pathway dose, so no campaign decision may be conditioned on absent dose fields.
+- If selective social saturation changes scored outcomes seed-consistently and adding service saturation moves the contrast again, with serialized route shares consistent with contact transmission, the open item is answered as an activity-allocation effect.
+- If selective saturation is probe-dose-reaching but moves no scored outcome beyond paired-seed noise, record a dose-reaching but outcome-null architecture.
+- If cabin partition changes only a small confined subset in the serialized route witnesses or outcomes, report the conditional stratum and do not marginalize it into a whole-ship claim.
 - If both axes are outcome-null, that is the campaign result; no further contact-architecture bracket is justified without a new mechanism.
 
 ## 10. Single next decision
