@@ -5,10 +5,6 @@
 - outputs compared: witness.pathway.direct_contact:norwalk_gi, witness.pathway.fomite:norwalk_gi, witness.pathway.food:norwalk_gi, derived.infection_attack_rate_passenger, derived.infection_attack_rate_crew, derived.peak_prevalence
 - grouped by: parameters.platform_id, parameters.surveillance
 - replicate column: `parameters.seed`
-- resolved fraction: 0.667
+- resolved fraction: 1.000
 
-## Collapsed rungs
-
-Each group below produced identical outputs at every shared replicate, so the axis carries no information across it.
-
-- tau_social1, tau_social1_service4
+Every rung is distinguishable from every other rung.

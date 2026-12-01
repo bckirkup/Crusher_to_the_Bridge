@@ -10,12 +10,18 @@
     "norovirus": {
       "bundle": "active_profiles",
       "pathogen_id": "norwalk_gi",
-      "overrides": {"remove": ["sars_cov2_resp"]}
+      "overrides": {
+        "remove": [
+          "sars_cov2_resp"
+        ]
+      }
     }
   },
   "surveillance_configs": {
     "syndromic_comp65": {
-      "diagnostic_cascade": {"enabled": false},
+      "diagnostic_cascade": {
+        "enabled": false
+      },
       "fred_behavior": {
         "quarantine_compliance": 0.65,
         "compliance_by_class": {
@@ -33,11 +39,20 @@
       "probe_rung": "tau_off",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
@@ -45,7 +60,9 @@
           "flush_cabin_emission": true,
           "cabin_air_mode": "cabin_compartment"
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_activity_tau_social1": {
@@ -54,11 +71,20 @@
       "probe_rung": "tau_social1",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
@@ -70,10 +96,23 @@
               "dining_table": 1.0,
               "dining_venue": 1.0,
               "leisure": 1.0
+            },
+            "enabled": true,
+            "rates_per_hour": {
+              "cabin": 0.25,
+              "corridor": 0.25,
+              "work_service": 2.9,
+              "work_other": 0.5,
+              "dining_table": 2.0,
+              "dining_venue": 2.0,
+              "leisure": 1.0,
+              "other": 0.0
             }
           }
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_activity_tau_service4": {
@@ -82,11 +121,20 @@
       "probe_rung": "tau_social1_service4",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
@@ -99,10 +147,23 @@
               "dining_venue": 1.0,
               "leisure": 1.0,
               "work_service": 4.0
+            },
+            "enabled": true,
+            "rates_per_hour": {
+              "cabin": 0.25,
+              "corridor": 0.25,
+              "work_service": 2.9,
+              "work_other": 0.5,
+              "dining_table": 2.0,
+              "dining_venue": 2.0,
+              "leisure": 1.0,
+              "other": 0.0
             }
           }
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_dining_share0": {
@@ -111,11 +172,20 @@
       "probe_rung": "share0",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
@@ -124,7 +194,9 @@
           "cabin_air_mode": "cabin_compartment",
           "dining_party_contact_share": 0.0
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_dining_share050": {
@@ -133,11 +205,20 @@
       "probe_rung": "share050",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
@@ -146,7 +227,9 @@
           "cabin_air_mode": "cabin_compartment",
           "dining_party_contact_share": 0.5
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_dining_share100": {
@@ -155,11 +238,20 @@
       "probe_rung": "share100",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
@@ -168,7 +260,9 @@
           "cabin_air_mode": "cabin_compartment",
           "dining_party_contact_share": 1.0
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_exposure_off": {
@@ -177,20 +271,33 @@
       "probe_rung": "cap_off",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
           "flush_aerosol_fraction": 0.0,
           "flush_cabin_emission": true,
           "cabin_air_mode": "cabin_compartment",
-          "exposure_cap": {"enabled": false}
+          "exposure_cap": {
+            "enabled": false
+          }
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_exposure_on": {
@@ -199,20 +306,33 @@
       "probe_rung": "cap_on",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
           "flush_aerosol_fraction": 0.0,
           "flush_cabin_emission": true,
           "cabin_air_mode": "cabin_compartment",
-          "exposure_cap": {"enabled": true}
+          "exposure_cap": {
+            "enabled": true
+          }
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_exposure_rings": {
@@ -221,20 +341,34 @@
       "probe_rung": "cap_on_rings",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
           "flush_aerosol_fraction": 0.0,
           "flush_cabin_emission": true,
           "cabin_air_mode": "cabin_compartment",
-          "exposure_cap": {"enabled": true, "include_fixed_rings": true}
+          "exposure_cap": {
+            "enabled": true,
+            "include_fixed_rings": true
+          }
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_cabin_off": {
@@ -243,20 +377,33 @@
       "probe_rung": "partition_off",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
           "flush_aerosol_fraction": 0.0,
           "flush_cabin_emission": true,
           "cabin_air_mode": "cabin_compartment",
-          "cabin_cooccupancy": {"mode": "off"}
+          "cabin_cooccupancy": {
+            "mode": "off"
+          }
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_cabin_shipped": {
@@ -265,11 +412,20 @@
       "probe_rung": "partition_shipped",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
@@ -277,7 +433,9 @@
           "flush_cabin_emission": true,
           "cabin_air_mode": "cabin_compartment"
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     },
     "fl_cabin_sleep1": {
@@ -286,20 +444,34 @@
       "probe_rung": "sleep1",
       "platform": "expedition_cruise_450",
       "pathogen": "norovirus",
-      "surveillance_strategies": ["syndromic_comp65"],
-      "epoch_durations": [168],
-      "boarding_mechanism_rungs": ["reportable"],
+      "surveillance_strategies": [
+        "syndromic_comp65"
+      ],
+      "epoch_durations": [
+        168
+      ],
+      "boarding_mechanism_rungs": [
+        "reportable"
+      ],
       "num_agents": 450,
-      "seeds": [8105, 8106],
+      "seeds": [
+        8105,
+        8106
+      ],
       "config_overrides": {
         "transmission": {
           "sanitary_visit_mode": "dwell_weighted",
           "flush_aerosol_fraction": 0.0,
           "flush_cabin_emission": true,
           "cabin_air_mode": "cabin_compartment",
-          "cabin_cooccupancy": {"mode": "time_partitioned", "sleep_plume_share": 1.0}
+          "cabin_cooccupancy": {
+            "mode": "time_partitioned",
+            "sleep_plume_share": 1.0
+          }
         },
-        "hvac": {"pathogen_pool_transport": "airflow"}
+        "hvac": {
+          "pathogen_pool_transport": "airflow"
+        }
       }
     }
   }
