@@ -1,0 +1,1877 @@
+{
+  "evidence_id": "DP-UNION-02-DESIGN-REVIEW-02-EVIDENCE",
+  "generated_by": "deterministic pure readout of synced compact cell artifacts; no simulation executed",
+  "source_scope": {
+    "engine_git_sha": "f585f710299040c374a02e94fe1afa563cb90f74",
+    "image_digest": "sha256:40b95eb4b84c681ce0fb4020cbb0b11fc751c9b7a677d3109b40c80f7405b3e9",
+    "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02/",
+    "local_sync": "out/dp_union02_review_sync/",
+    "canonical_readout": "docs/covid/dp_union_02_pilot_readout.json",
+    "pilot_seeds": [
+      20200208,
+      20200213,
+      20200302,
+      20200320,
+      20200321
+    ],
+    "pilot_thetas": [
+      100000.0,
+      1000000.0,
+      10000000.0,
+      100000000.0,
+      1000000000.0,
+      10000000000.0
+    ],
+    "artifact_count_in_prefix": 45,
+    "pilot_artifact_count": 30
+  },
+  "integrity_checks": {
+    "readout_reproduction": "python3 campaigns/covid/dp_union_02/readout.py --cells-dir out/dp_union02_review_sync --out out/dp_union02_review_readout.json exactly matches docs/covid/dp_union_02_pilot_readout.json byte-for-byte",
+    "pilot_artifact_hash": "sha256 of concatenated hex sha256 values in ascending theta/frozen seed order is 1aafb66e4593dd24c3628ebc2661c5e6e1efcbb1dfdd17feaee8319495c03cb8"
+  },
+  "theta_summary": [
+    {
+      "theta": 100000.0,
+      "n": 5,
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "p31_median": 0,
+      "p31_range": [
+        0,
+        2
+      ],
+      "infections_total_median": 0,
+      "infections_total_range": [
+        0,
+        2
+      ],
+      "before_quarantine_median": 0,
+      "before_quarantine_range": [
+        0,
+        1
+      ],
+      "during_quarantine_median": 0,
+      "during_quarantine_range": [
+        0,
+        1
+      ],
+      "after_quarantine_median": 0,
+      "after_quarantine_range": [
+        0,
+        0
+      ],
+      "ignition_day_median": null,
+      "ignition_day_range": null,
+      "aboard_window_acquisitions_median": 0,
+      "aboard_window_acquisitions_range": [
+        0,
+        1
+      ],
+      "aboard_window_clean_bound_median": 0,
+      "aboard_window_clean_bound_range": [
+        0,
+        1
+      ],
+      "first_secondary_shed_epoch_median": 184,
+      "first_secondary_shed_epoch_range": [
+        184,
+        184
+      ],
+      "acquisition_share_by_day4_median": 0.0,
+      "acquisition_share_by_day4_range": [
+        0.0,
+        0.5
+      ],
+      "acquisition_share_by_day9_median": 0.0,
+      "acquisition_share_by_day9_range": [
+        0.0,
+        0.5
+      ],
+      "acquisition_share_by_day15_median": 0.0,
+      "acquisition_share_by_day15_range": [
+        0.0,
+        0.5
+      ],
+      "recorded_onsets_median": 0,
+      "recorded_onsets_range": [
+        0,
+        2
+      ],
+      "before_share_median": 0.5,
+      "before_share_range": [
+        0.5,
+        0.5
+      ],
+      "lab_confirmed_total_median": 0,
+      "lab_confirmed_total_range": [
+        0,
+        2
+      ],
+      "outside_campaign_confirmations_median": 0,
+      "outside_campaign_confirmations_range": [
+        0,
+        0
+      ],
+      "outside_campaign_share_of_lab_confirmed_median": 0.0,
+      "outside_campaign_share_of_lab_confirmed_range": [
+        0.0,
+        0.0
+      ],
+      "conditioned_capture_median": 0.0,
+      "conditioned_capture_range": [
+        0.0,
+        0.6666666666666666
+      ],
+      "specimens_through_day31_median": 3063,
+      "specimens_through_day31_range": [
+        3063,
+        3063
+      ],
+      "specimens_through_day34_median": 3894,
+      "specimens_through_day34_range": [
+        3894,
+        3894
+      ],
+      "positive_specimens_days16_21_median": 0,
+      "positive_specimens_days16_21_range": [
+        0,
+        2
+      ],
+      "positive_specimens_days23_31_median": 0,
+      "positive_specimens_days23_31_range": [
+        0,
+        0
+      ],
+      "campaign_specimen_retests_median": 2118,
+      "campaign_specimen_retests_range": [
+        2054,
+        2138
+      ],
+      "campaign_confirmed_retests_median": 0,
+      "campaign_confirmed_retests_range": [
+        0,
+        2
+      ],
+      "crew_wave_specimens_median": 831,
+      "crew_wave_specimens_range": [
+        831,
+        831
+      ],
+      "crew_wave_positives_median": 0,
+      "crew_wave_positives_range": [
+        0,
+        0
+      ]
+    },
+    {
+      "theta": 1000000.0,
+      "n": 5,
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "p31_median": 5,
+      "p31_range": [
+        0,
+        339
+      ],
+      "infections_total_median": 164,
+      "infections_total_range": [
+        0,
+        2627
+      ],
+      "before_quarantine_median": 4,
+      "before_quarantine_range": [
+        0,
+        2611
+      ],
+      "during_quarantine_median": 16,
+      "during_quarantine_range": [
+        0,
+        42
+      ],
+      "after_quarantine_median": 0,
+      "after_quarantine_range": [
+        0,
+        121
+      ],
+      "ignition_day_median": 7,
+      "ignition_day_range": [
+        3,
+        31
+      ],
+      "aboard_window_acquisitions_median": 1,
+      "aboard_window_acquisitions_range": [
+        0,
+        123
+      ],
+      "aboard_window_clean_bound_median": 1,
+      "aboard_window_clean_bound_range": [
+        0,
+        9
+      ],
+      "first_secondary_shed_epoch_median": 75.0,
+      "first_secondary_shed_epoch_range": [
+        25,
+        167
+      ],
+      "acquisition_share_by_day4_median": 0.006097560975609756,
+      "acquisition_share_by_day4_range": [
+        0.0,
+        1.0
+      ],
+      "acquisition_share_by_day9_median": 0.153125,
+      "acquisition_share_by_day9_range": [
+        0.0,
+        1.0
+      ],
+      "acquisition_share_by_day15_median": 0.983203125,
+      "acquisition_share_by_day15_range": [
+        0.0,
+        1.0
+      ],
+      "recorded_onsets_median": 11,
+      "recorded_onsets_range": [
+        0,
+        2167
+      ],
+      "before_share_median": 0.5315568022440392,
+      "before_share_range": [
+        0.18181818181818182,
+        0.8721735117674204
+      ],
+      "lab_confirmed_total_median": 18,
+      "lab_confirmed_total_range": [
+        0,
+        2376
+      ],
+      "outside_campaign_confirmations_median": 13,
+      "outside_campaign_confirmations_range": [
+        0,
+        2127
+      ],
+      "outside_campaign_share_of_lab_confirmed_median": 0.8573232323232324,
+      "outside_campaign_share_of_lab_confirmed_range": [
+        0.7222222222222222,
+        0.9051063829787234
+      ],
+      "conditioned_capture_median": 0.5769230769230769,
+      "conditioned_capture_range": [
+        0.0,
+        0.928125
+      ],
+      "specimens_through_day31_median": 3063,
+      "specimens_through_day31_range": [
+        3063,
+        3063
+      ],
+      "specimens_through_day34_median": 3894,
+      "specimens_through_day34_range": [
+        3427,
+        3894
+      ],
+      "positive_specimens_days16_21_median": 3,
+      "positive_specimens_days16_21_range": [
+        0,
+        130
+      ],
+      "positive_specimens_days23_31_median": 2,
+      "positive_specimens_days23_31_range": [
+        0,
+        209
+      ],
+      "campaign_specimen_retests_median": 2118,
+      "campaign_specimen_retests_range": [
+        2066,
+        2363
+      ],
+      "campaign_confirmed_retests_median": 3,
+      "campaign_confirmed_retests_range": [
+        0,
+        144
+      ],
+      "crew_wave_specimens_median": 831,
+      "crew_wave_specimens_range": [
+        364,
+        831
+      ],
+      "crew_wave_positives_median": 2,
+      "crew_wave_positives_range": [
+        0,
+        6
+      ]
+    },
+    {
+      "theta": 10000000.0,
+      "n": 5,
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "p31_median": 215,
+      "p31_range": [
+        192,
+        380
+      ],
+      "infections_total_median": 2992,
+      "infections_total_range": [
+        2984,
+        3020
+      ],
+      "before_quarantine_median": 2982,
+      "before_quarantine_range": [
+        2975,
+        3020
+      ],
+      "during_quarantine_median": 9,
+      "during_quarantine_range": [
+        0,
+        10
+      ],
+      "after_quarantine_median": 0,
+      "after_quarantine_range": [
+        0,
+        0
+      ],
+      "ignition_day_median": 3,
+      "ignition_day_range": [
+        0,
+        7
+      ],
+      "aboard_window_acquisitions_median": 441,
+      "aboard_window_acquisitions_range": [
+        9,
+        2507
+      ],
+      "aboard_window_clean_bound_median": 2,
+      "aboard_window_clean_bound_range": [
+        1,
+        3
+      ],
+      "first_secondary_shed_epoch_median": 16,
+      "first_secondary_shed_epoch_range": [
+        11,
+        19
+      ],
+      "acquisition_share_by_day4_median": 0.1477882037533512,
+      "acquisition_share_by_day4_range": [
+        0.0030080213903743314,
+        0.8331671651711532
+      ],
+      "acquisition_share_by_day9_median": 0.971514745308311,
+      "acquisition_share_by_day9_range": [
+        0.6821524064171123,
+        0.9906945829179129
+      ],
+      "acquisition_share_by_day15_median": 0.9969839142091153,
+      "acquisition_share_by_day15_range": [
+        0.9966577540106952,
+        1.0
+      ],
+      "recorded_onsets_median": 2453,
+      "recorded_onsets_range": [
+        2025,
+        2472
+      ],
+      "before_share_median": 0.9580105992662047,
+      "before_share_range": [
+        0.8179611650485437,
+        0.9797530864197531
+      ],
+      "lab_confirmed_total_median": 2647,
+      "lab_confirmed_total_range": [
+        2217,
+        2789
+      ],
+      "outside_campaign_confirmations_median": 2409,
+      "outside_campaign_confirmations_range": [
+        2025,
+        2438
+      ],
+      "outside_campaign_share_of_lab_confirmed_median": 0.9133964817320703,
+      "outside_campaign_share_of_lab_confirmed_range": [
+        0.8637504481893151,
+        0.9187759727993955
+      ],
+      "conditioned_capture_median": 0.8867671691792295,
+      "conditioned_capture_range": [
+        0.7365448504983388,
+        0.9318409622452389
+      ],
+      "specimens_through_day31_median": 3063,
+      "specimens_through_day31_range": [
+        3063,
+        3063
+      ],
+      "specimens_through_day34_median": 3386,
+      "specimens_through_day34_range": [
+        3321,
+        3523
+      ],
+      "positive_specimens_days16_21_median": 152,
+      "positive_specimens_days16_21_range": [
+        137,
+        178
+      ],
+      "positive_specimens_days23_31_median": 78,
+      "positive_specimens_days23_31_range": [
+        35,
+        202
+      ],
+      "campaign_specimen_retests_median": 2439,
+      "campaign_specimen_retests_range": [
+        2311,
+        2459
+      ],
+      "campaign_confirmed_retests_median": 56,
+      "campaign_confirmed_retests_range": [
+        49,
+        120
+      ],
+      "crew_wave_specimens_median": 323,
+      "crew_wave_specimens_range": [
+        258,
+        460
+      ],
+      "crew_wave_positives_median": 0,
+      "crew_wave_positives_range": [
+        0,
+        0
+      ]
+    },
+    {
+      "theta": 100000000.0,
+      "n": 5,
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "p31_median": 186,
+      "p31_range": [
+        172,
+        191
+      ],
+      "infections_total_median": 3269,
+      "infections_total_range": [
+        3218,
+        3302
+      ],
+      "before_quarantine_median": 3267,
+      "before_quarantine_range": [
+        3214,
+        3301
+      ],
+      "during_quarantine_median": 2,
+      "during_quarantine_range": [
+        1,
+        4
+      ],
+      "after_quarantine_median": 0,
+      "after_quarantine_range": [
+        0,
+        0
+      ],
+      "ignition_day_median": 1,
+      "ignition_day_range": [
+        0,
+        2
+      ],
+      "aboard_window_acquisitions_median": 3067,
+      "aboard_window_acquisitions_range": [
+        2993,
+        3248
+      ],
+      "aboard_window_clean_bound_median": 0,
+      "aboard_window_clean_bound_range": [
+        0,
+        3
+      ],
+      "first_secondary_shed_epoch_median": 9,
+      "first_secondary_shed_epoch_range": [
+        0,
+        10
+      ],
+      "acquisition_share_by_day4_median": 0.9437136739063934,
+      "acquisition_share_by_day4_range": [
+        0.9155705108595901,
+        0.9836462749848577
+      ],
+      "acquisition_share_by_day9_median": 0.9963291526460691,
+      "acquisition_share_by_day9_range": [
+        0.9951055368614256,
+        0.9975772259236826
+      ],
+      "acquisition_share_by_day15_median": 0.9993881921076782,
+      "acquisition_share_by_day15_range": [
+        0.9987569919204475,
+        0.9996971532404604
+      ],
+      "recorded_onsets_median": 1715,
+      "recorded_onsets_range": [
+        1226,
+        1978
+      ],
+      "before_share_median": 0.9858442871587462,
+      "before_share_range": [
+        0.9829712272460364,
+        0.9877650897226754
+      ],
+      "lab_confirmed_total_median": 1920,
+      "lab_confirmed_total_range": [
+        1417,
+        2177
+      ],
+      "outside_campaign_confirmations_median": 1737,
+      "outside_campaign_confirmations_range": [
+        1245,
+        1991
+      ],
+      "outside_campaign_share_of_lab_confirmed_median": 0.9029774127310062,
+      "outside_campaign_share_of_lab_confirmed_range": [
+        0.8786167960479887,
+        0.9145613229214515
+      ],
+      "conditioned_capture_median": 0.588724584103512,
+      "conditioned_capture_range": [
+        0.42900393581592494,
+        0.6657492354740061
+      ],
+      "specimens_through_day31_median": 3063,
+      "specimens_through_day31_range": [
+        3063,
+        3063
+      ],
+      "specimens_through_day34_median": 3583,
+      "specimens_through_day34_range": [
+        3518,
+        3737
+      ],
+      "positive_specimens_days16_21_median": 172,
+      "positive_specimens_days16_21_range": [
+        160,
+        176
+      ],
+      "positive_specimens_days23_31_median": 17,
+      "positive_specimens_days23_31_range": [
+        10,
+        18
+      ],
+      "campaign_specimen_retests_median": 2475,
+      "campaign_specimen_retests_range": [
+        2461,
+        2511
+      ],
+      "campaign_confirmed_retests_median": 43,
+      "campaign_confirmed_retests_range": [
+        30,
+        49
+      ],
+      "crew_wave_specimens_median": 520,
+      "crew_wave_specimens_range": [
+        455,
+        674
+      ],
+      "crew_wave_positives_median": 0,
+      "crew_wave_positives_range": [
+        0,
+        0
+      ]
+    },
+    {
+      "theta": 1000000000.0,
+      "n": 5,
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "p31_median": 165,
+      "p31_range": [
+        151,
+        185
+      ],
+      "infections_total_median": 3412,
+      "infections_total_range": [
+        3380,
+        3419
+      ],
+      "before_quarantine_median": 3412,
+      "before_quarantine_range": [
+        3380,
+        3419
+      ],
+      "during_quarantine_median": 0,
+      "during_quarantine_range": [
+        0,
+        0
+      ],
+      "after_quarantine_median": 0,
+      "after_quarantine_range": [
+        0,
+        0
+      ],
+      "ignition_day_median": 0,
+      "ignition_day_range": [
+        0,
+        0
+      ],
+      "aboard_window_acquisitions_median": 3385,
+      "aboard_window_acquisitions_range": [
+        3335,
+        3397
+      ],
+      "aboard_window_clean_bound_median": 0,
+      "aboard_window_clean_bound_range": [
+        0,
+        0
+      ],
+      "first_secondary_shed_epoch_median": 0,
+      "first_secondary_shed_epoch_range": [
+        0,
+        8
+      ],
+      "acquisition_share_by_day4_median": 0.9929660023446659,
+      "acquisition_share_by_day4_range": [
+        0.9866863905325444,
+        0.9935653699912255
+      ],
+      "acquisition_share_by_day9_median": 0.9985350131848814,
+      "acquisition_share_by_day9_range": [
+        0.9979289940828402,
+        0.9991171277221895
+      ],
+      "acquisition_share_by_day15_median": 1.0,
+      "acquisition_share_by_day15_range": [
+        1.0,
+        1.0
+      ],
+      "recorded_onsets_median": 1026,
+      "recorded_onsets_range": [
+        921,
+        1235
+      ],
+      "before_share_median": 0.9873294346978557,
+      "before_share_range": [
+        0.9854251012145749,
+        0.9908256880733946
+      ],
+      "lab_confirmed_total_median": 1225,
+      "lab_confirmed_total_range": [
+        1092,
+        1438
+      ],
+      "outside_campaign_confirmations_median": 1060,
+      "outside_campaign_confirmations_range": [
+        941,
+        1253
+      ],
+      "outside_campaign_share_of_lab_confirmed_median": 0.8653061224489796,
+      "outside_campaign_share_of_lab_confirmed_range": [
+        0.8617216117216118,
+        0.8718166383701188
+      ],
+      "conditioned_capture_median": 0.3589217697040727,
+      "conditioned_capture_range": [
+        0.3212709620476611,
+        0.4253179532682638
+      ],
+      "specimens_through_day31_median": 3063,
+      "specimens_through_day31_range": [
+        3063,
+        3063
+      ],
+      "specimens_through_day34_median": 3785,
+      "specimens_through_day34_range": [
+        3762,
+        3854
+      ],
+      "positive_specimens_days16_21_median": 157,
+      "positive_specimens_days16_21_range": [
+        145,
+        174
+      ],
+      "positive_specimens_days23_31_median": 7,
+      "positive_specimens_days23_31_range": [
+        5,
+        11
+      ],
+      "campaign_specimen_retests_median": 2521,
+      "campaign_specimen_retests_range": [
+        2505,
+        2583
+      ],
+      "campaign_confirmed_retests_median": 31,
+      "campaign_confirmed_retests_range": [
+        22,
+        33
+      ],
+      "crew_wave_specimens_median": 722,
+      "crew_wave_specimens_range": [
+        699,
+        791
+      ],
+      "crew_wave_positives_median": 0,
+      "crew_wave_positives_range": [
+        0,
+        1
+      ]
+    },
+    {
+      "theta": 10000000000.0,
+      "n": 5,
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "p31_median": 134,
+      "p31_range": [
+        125,
+        148
+      ],
+      "infections_total_median": 3505,
+      "infections_total_range": [
+        3496,
+        3523
+      ],
+      "before_quarantine_median": 3505,
+      "before_quarantine_range": [
+        3495,
+        3523
+      ],
+      "during_quarantine_median": 0,
+      "during_quarantine_range": [
+        0,
+        1
+      ],
+      "after_quarantine_median": 0,
+      "after_quarantine_range": [
+        0,
+        0
+      ],
+      "ignition_day_median": 0,
+      "ignition_day_range": [
+        0,
+        0
+      ],
+      "aboard_window_acquisitions_median": 3497,
+      "aboard_window_acquisitions_range": [
+        3483,
+        3513
+      ],
+      "aboard_window_clean_bound_median": 0,
+      "aboard_window_clean_bound_range": [
+        0,
+        0
+      ],
+      "first_secondary_shed_epoch_median": 0,
+      "first_secondary_shed_epoch_range": [
+        0,
+        8
+      ],
+      "acquisition_share_by_day4_median": 0.9971615100766392,
+      "acquisition_share_by_day4_range": [
+        0.9962814645308925,
+        0.9977175463623396
+      ],
+      "acquisition_share_by_day9_median": 0.9994300370475919,
+      "acquisition_share_by_day9_range": [
+        0.9994279176201373,
+        0.9997146932952924
+      ],
+      "acquisition_share_by_day15_median": 1.0,
+      "acquisition_share_by_day15_range": [
+        0.9997139588100686,
+        1.0
+      ],
+      "recorded_onsets_median": 684,
+      "recorded_onsets_range": [
+        654,
+        752
+      ],
+      "before_share_median": 0.9941520467836257,
+      "before_share_range": [
+        0.990578734858681,
+        0.9954337899543378
+      ],
+      "lab_confirmed_total_median": 859,
+      "lab_confirmed_total_range": [
+        809,
+        905
+      ],
+      "outside_campaign_confirmations_median": 711,
+      "outside_campaign_confirmations_range": [
+        674,
+        775
+      ],
+      "outside_campaign_share_of_lab_confirmed_median": 0.8343634116192831,
+      "outside_campaign_share_of_lab_confirmed_range": [
+        0.8277066356228172,
+        0.8603351955307262
+      ],
+      "conditioned_capture_median": 0.24500855675984026,
+      "conditioned_capture_range": [
+        0.2304199772985244,
+        0.2587932513583071
+      ],
+      "specimens_through_day31_median": 3063,
+      "specimens_through_day31_range": [
+        3063,
+        3063
+      ],
+      "specimens_through_day34_median": 3879,
+      "specimens_through_day34_range": [
+        3859,
+        3894
+      ],
+      "positive_specimens_days16_21_median": 133,
+      "positive_specimens_days16_21_range": [
+        120,
+        145
+      ],
+      "positive_specimens_days23_31_median": 4,
+      "positive_specimens_days23_31_range": [
+        1,
+        5
+      ],
+      "campaign_specimen_retests_median": 2588,
+      "campaign_specimen_retests_range": [
+        2535,
+        2628
+      ],
+      "campaign_confirmed_retests_median": 21,
+      "campaign_confirmed_retests_range": [
+        13,
+        23
+      ],
+      "crew_wave_specimens_median": 816,
+      "crew_wave_specimens_range": [
+        796,
+        831
+      ],
+      "crew_wave_positives_median": 0,
+      "crew_wave_positives_range": [
+        0,
+        0
+      ]
+    }
+  ],
+  "per_seed": [
+    {
+      "theta": 100000.0,
+      "seed": 20200208,
+      "p31": 0,
+      "p34": 0,
+      "infections_total": 0,
+      "before_quarantine": 0,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": null,
+      "aboard_window_acquisitions": 0,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": null,
+      "acquisition_share_by_day4": 0.0,
+      "acquisition_share_by_day9": 0.0,
+      "acquisition_share_by_day15": 0.0,
+      "recorded_onsets": 0,
+      "before_share": null,
+      "lab_confirmed_total": 0,
+      "outside_campaign_confirmations": 0,
+      "outside_campaign_share_of_lab_confirmed": null,
+      "conditioned_capture": 0.0,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 0,
+      "positive_specimens_days23_31": 0,
+      "campaign_specimen_retests": 2118,
+      "campaign_confirmed_retests": 0,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000.0,
+      "seed": 20200213,
+      "p31": 2,
+      "p34": 2,
+      "infections_total": 2,
+      "before_quarantine": 1,
+      "during_quarantine": 1,
+      "after_quarantine": 0,
+      "ignition_day": null,
+      "aboard_window_acquisitions": 1,
+      "aboard_window_clean_bound": 1,
+      "first_secondary_shed_epoch": 184,
+      "acquisition_share_by_day4": 0.5,
+      "acquisition_share_by_day9": 0.5,
+      "acquisition_share_by_day15": 0.5,
+      "recorded_onsets": 2,
+      "before_share": 0.5,
+      "lab_confirmed_total": 2,
+      "outside_campaign_confirmations": 0,
+      "outside_campaign_share_of_lab_confirmed": 0.0,
+      "conditioned_capture": 0.6666666666666666,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 2,
+      "positive_specimens_days23_31": 0,
+      "campaign_specimen_retests": 2138,
+      "campaign_confirmed_retests": 2,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000.0,
+      "seed": 20200302,
+      "p31": 0,
+      "p34": 0,
+      "infections_total": 0,
+      "before_quarantine": 0,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": null,
+      "aboard_window_acquisitions": 0,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": null,
+      "acquisition_share_by_day4": 0.0,
+      "acquisition_share_by_day9": 0.0,
+      "acquisition_share_by_day15": 0.0,
+      "recorded_onsets": 0,
+      "before_share": null,
+      "lab_confirmed_total": 0,
+      "outside_campaign_confirmations": 0,
+      "outside_campaign_share_of_lab_confirmed": null,
+      "conditioned_capture": 0.0,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 0,
+      "positive_specimens_days23_31": 0,
+      "campaign_specimen_retests": 2114,
+      "campaign_confirmed_retests": 0,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000.0,
+      "seed": 20200320,
+      "p31": 0,
+      "p34": 0,
+      "infections_total": 0,
+      "before_quarantine": 0,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": null,
+      "aboard_window_acquisitions": 0,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": null,
+      "acquisition_share_by_day4": 0.0,
+      "acquisition_share_by_day9": 0.0,
+      "acquisition_share_by_day15": 0.0,
+      "recorded_onsets": 0,
+      "before_share": null,
+      "lab_confirmed_total": 0,
+      "outside_campaign_confirmations": 0,
+      "outside_campaign_share_of_lab_confirmed": null,
+      "conditioned_capture": 0.0,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 0,
+      "positive_specimens_days23_31": 0,
+      "campaign_specimen_retests": 2054,
+      "campaign_confirmed_retests": 0,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000.0,
+      "seed": 20200321,
+      "p31": 0,
+      "p34": 0,
+      "infections_total": 0,
+      "before_quarantine": 0,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": null,
+      "aboard_window_acquisitions": 0,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": null,
+      "acquisition_share_by_day4": 0.0,
+      "acquisition_share_by_day9": 0.0,
+      "acquisition_share_by_day15": 0.0,
+      "recorded_onsets": 0,
+      "before_share": null,
+      "lab_confirmed_total": 0,
+      "outside_campaign_confirmations": 0,
+      "outside_campaign_share_of_lab_confirmed": null,
+      "conditioned_capture": 0.0,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 0,
+      "positive_specimens_days23_31": 0,
+      "campaign_specimen_retests": 2123,
+      "campaign_confirmed_retests": 0,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000.0,
+      "seed": 20200208,
+      "p31": 0,
+      "p34": 0,
+      "infections_total": 0,
+      "before_quarantine": 0,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": null,
+      "aboard_window_acquisitions": 0,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": null,
+      "acquisition_share_by_day4": 0.0,
+      "acquisition_share_by_day9": 0.0,
+      "acquisition_share_by_day15": 0.0,
+      "recorded_onsets": 0,
+      "before_share": null,
+      "lab_confirmed_total": 0,
+      "outside_campaign_confirmations": 0,
+      "outside_campaign_share_of_lab_confirmed": null,
+      "conditioned_capture": 0.0,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 0,
+      "positive_specimens_days23_31": 0,
+      "campaign_specimen_retests": 2118,
+      "campaign_confirmed_retests": 0,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000.0,
+      "seed": 20200213,
+      "p31": 339,
+      "p34": 342,
+      "infections_total": 2560,
+      "before_quarantine": 2517,
+      "during_quarantine": 42,
+      "after_quarantine": 1,
+      "ignition_day": 7,
+      "aboard_window_acquisitions": 4,
+      "aboard_window_clean_bound": 3,
+      "first_secondary_shed_epoch": 76,
+      "acquisition_share_by_day4": 0.0015625,
+      "acquisition_share_by_day9": 0.153125,
+      "acquisition_share_by_day15": 0.983203125,
+      "recorded_onsets": 2139,
+      "before_share": 0.5315568022440392,
+      "lab_confirmed_total": 2376,
+      "outside_campaign_confirmations": 2037,
+      "outside_campaign_share_of_lab_confirmed": 0.8573232323232324,
+      "conditioned_capture": 0.928125,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3427,
+      "positive_specimens_days16_21": 130,
+      "positive_specimens_days23_31": 209,
+      "campaign_specimen_retests": 2305,
+      "campaign_confirmed_retests": 144,
+      "crew_wave_specimens": 364,
+      "crew_wave_positives": 3,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000.0,
+      "seed": 20200302,
+      "p31": 223,
+      "p34": 225,
+      "infections_total": 2627,
+      "before_quarantine": 2611,
+      "during_quarantine": 16,
+      "after_quarantine": 0,
+      "ignition_day": 3,
+      "aboard_window_acquisitions": 123,
+      "aboard_window_clean_bound": 9,
+      "first_secondary_shed_epoch": 25,
+      "acquisition_share_by_day4": 0.04682146935668063,
+      "acquisition_share_by_day9": 0.875142748382185,
+      "acquisition_share_by_day15": 0.9939094023601066,
+      "recorded_onsets": 2167,
+      "before_share": 0.8721735117674204,
+      "lab_confirmed_total": 2350,
+      "outside_campaign_confirmations": 2127,
+      "outside_campaign_share_of_lab_confirmed": 0.9051063829787234,
+      "conditioned_capture": 0.8942161339421614,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3455,
+      "positive_specimens_days16_21": 107,
+      "positive_specimens_days23_31": 116,
+      "campaign_specimen_retests": 2363,
+      "campaign_confirmed_retests": 74,
+      "crew_wave_specimens": 392,
+      "crew_wave_positives": 2,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000.0,
+      "seed": 20200320,
+      "p31": 5,
+      "p34": 11,
+      "infections_total": 164,
+      "before_quarantine": 4,
+      "during_quarantine": 39,
+      "after_quarantine": 121,
+      "ignition_day": 31,
+      "aboard_window_acquisitions": 1,
+      "aboard_window_clean_bound": 1,
+      "first_secondary_shed_epoch": 167,
+      "acquisition_share_by_day4": 0.006097560975609756,
+      "acquisition_share_by_day9": 0.012195121951219513,
+      "acquisition_share_by_day15": 0.024390243902439025,
+      "recorded_onsets": 11,
+      "before_share": 0.18181818181818182,
+      "lab_confirmed_total": 18,
+      "outside_campaign_confirmations": 13,
+      "outside_campaign_share_of_lab_confirmed": 0.7222222222222222,
+      "conditioned_capture": 0.5769230769230769,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 3,
+      "positive_specimens_days23_31": 2,
+      "campaign_specimen_retests": 2066,
+      "campaign_confirmed_retests": 3,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 6,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000.0,
+      "seed": 20200321,
+      "p31": 0,
+      "p34": 0,
+      "infections_total": 1,
+      "before_quarantine": 1,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": null,
+      "aboard_window_acquisitions": 1,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 74,
+      "acquisition_share_by_day4": 1.0,
+      "acquisition_share_by_day9": 1.0,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 0,
+      "before_share": null,
+      "lab_confirmed_total": 0,
+      "outside_campaign_confirmations": 0,
+      "outside_campaign_share_of_lab_confirmed": null,
+      "conditioned_capture": 0.0,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 0,
+      "positive_specimens_days23_31": 0,
+      "campaign_specimen_retests": 2114,
+      "campaign_confirmed_retests": 0,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000.0,
+      "seed": 20200208,
+      "p31": 215,
+      "p34": 215,
+      "infections_total": 3020,
+      "before_quarantine": 3020,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 3,
+      "aboard_window_acquisitions": 1496,
+      "aboard_window_clean_bound": 2,
+      "first_secondary_shed_epoch": 15,
+      "acquisition_share_by_day4": 0.495364238410596,
+      "acquisition_share_by_day9": 0.9887417218543046,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 2324,
+      "before_share": 0.9784853700516352,
+      "lab_confirmed_total": 2532,
+      "outside_campaign_confirmations": 2317,
+      "outside_campaign_share_of_lab_confirmed": 0.915086887835703,
+      "conditioned_capture": 0.8381330685203575,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3422,
+      "positive_specimens_days16_21": 152,
+      "positive_specimens_days23_31": 63,
+      "campaign_specimen_retests": 2459,
+      "campaign_confirmed_retests": 49,
+      "crew_wave_specimens": 359,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000.0,
+      "seed": 20200213,
+      "p31": 215,
+      "p34": 215,
+      "infections_total": 2984,
+      "before_quarantine": 2975,
+      "during_quarantine": 9,
+      "after_quarantine": 0,
+      "ignition_day": 3,
+      "aboard_window_acquisitions": 441,
+      "aboard_window_clean_bound": 3,
+      "first_secondary_shed_epoch": 19,
+      "acquisition_share_by_day4": 0.1477882037533512,
+      "acquisition_share_by_day9": 0.971514745308311,
+      "acquisition_share_by_day15": 0.9969839142091153,
+      "recorded_onsets": 2453,
+      "before_share": 0.9580105992662047,
+      "lab_confirmed_total": 2647,
+      "outside_campaign_confirmations": 2432,
+      "outside_campaign_share_of_lab_confirmed": 0.9187759727993955,
+      "conditioned_capture": 0.8867671691792295,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3386,
+      "positive_specimens_days16_21": 137,
+      "positive_specimens_days23_31": 78,
+      "campaign_specimen_retests": 2439,
+      "campaign_confirmed_retests": 56,
+      "crew_wave_specimens": 323,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000.0,
+      "seed": 20200302,
+      "p31": 192,
+      "p34": 192,
+      "infections_total": 3009,
+      "before_quarantine": 3005,
+      "during_quarantine": 4,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 2507,
+      "aboard_window_clean_bound": 3,
+      "first_secondary_shed_epoch": 11,
+      "acquisition_share_by_day4": 0.8331671651711532,
+      "acquisition_share_by_day9": 0.9906945829179129,
+      "acquisition_share_by_day15": 0.998670654702559,
+      "recorded_onsets": 2025,
+      "before_share": 0.9797530864197531,
+      "lab_confirmed_total": 2217,
+      "outside_campaign_confirmations": 2025,
+      "outside_campaign_share_of_lab_confirmed": 0.9133964817320703,
+      "conditioned_capture": 0.7365448504983388,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3523,
+      "positive_specimens_days16_21": 157,
+      "positive_specimens_days23_31": 35,
+      "campaign_specimen_retests": 2449,
+      "campaign_confirmed_retests": 55,
+      "crew_wave_specimens": 460,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000.0,
+      "seed": 20200320,
+      "p31": 380,
+      "p34": 380,
+      "infections_total": 2992,
+      "before_quarantine": 2982,
+      "during_quarantine": 10,
+      "after_quarantine": 0,
+      "ignition_day": 7,
+      "aboard_window_acquisitions": 12,
+      "aboard_window_clean_bound": 2,
+      "first_secondary_shed_epoch": 19,
+      "acquisition_share_by_day4": 0.004010695187165776,
+      "acquisition_share_by_day9": 0.6821524064171123,
+      "acquisition_share_by_day15": 0.9966577540106952,
+      "recorded_onsets": 2472,
+      "before_share": 0.8179611650485437,
+      "lab_confirmed_total": 2789,
+      "outside_campaign_confirmations": 2409,
+      "outside_campaign_share_of_lab_confirmed": 0.8637504481893151,
+      "conditioned_capture": 0.9318409622452389,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3321,
+      "positive_specimens_days16_21": 178,
+      "positive_specimens_days23_31": 202,
+      "campaign_specimen_retests": 2311,
+      "campaign_confirmed_retests": 120,
+      "crew_wave_specimens": 258,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000.0,
+      "seed": 20200321,
+      "p31": 278,
+      "p34": 278,
+      "infections_total": 2992,
+      "before_quarantine": 2982,
+      "during_quarantine": 10,
+      "after_quarantine": 0,
+      "ignition_day": 5,
+      "aboard_window_acquisitions": 9,
+      "aboard_window_clean_bound": 1,
+      "first_secondary_shed_epoch": 16,
+      "acquisition_share_by_day4": 0.0030080213903743314,
+      "acquisition_share_by_day9": 0.929144385026738,
+      "acquisition_share_by_day15": 0.9966577540106952,
+      "recorded_onsets": 2467,
+      "before_share": 0.930685042561816,
+      "lab_confirmed_total": 2716,
+      "outside_campaign_confirmations": 2438,
+      "outside_campaign_share_of_lab_confirmed": 0.8976435935198822,
+      "conditioned_capture": 0.9074507183427999,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3338,
+      "positive_specimens_days16_21": 137,
+      "positive_specimens_days23_31": 141,
+      "campaign_specimen_retests": 2344,
+      "campaign_confirmed_retests": 88,
+      "crew_wave_specimens": 275,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000000.0,
+      "seed": 20200208,
+      "p31": 183,
+      "p34": 183,
+      "infections_total": 3269,
+      "before_quarantine": 3268,
+      "during_quarantine": 1,
+      "after_quarantine": 0,
+      "ignition_day": 1,
+      "aboard_window_acquisitions": 3085,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 9,
+      "acquisition_share_by_day4": 0.9437136739063934,
+      "acquisition_share_by_day9": 0.9951055368614256,
+      "acquisition_share_by_day15": 0.9996940960538391,
+      "recorded_onsets": 1715,
+      "before_share": 0.9871720116618076,
+      "lab_confirmed_total": 1920,
+      "outside_campaign_confirmations": 1737,
+      "outside_campaign_share_of_lab_confirmed": 0.9046875,
+      "conditioned_capture": 0.5871559633027523,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3582,
+      "positive_specimens_days16_21": 165,
+      "positive_specimens_days23_31": 18,
+      "campaign_specimen_retests": 2474,
+      "campaign_confirmed_retests": 38,
+      "crew_wave_specimens": 519,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000000.0,
+      "seed": 20200213,
+      "p31": 186,
+      "p34": 186,
+      "infections_total": 3269,
+      "before_quarantine": 3267,
+      "during_quarantine": 2,
+      "after_quarantine": 0,
+      "ignition_day": 2,
+      "aboard_window_acquisitions": 2993,
+      "aboard_window_clean_bound": 3,
+      "first_secondary_shed_epoch": 10,
+      "acquisition_share_by_day4": 0.9155705108595901,
+      "acquisition_share_by_day9": 0.9963291526460691,
+      "acquisition_share_by_day15": 0.9993881921076782,
+      "recorded_onsets": 1978,
+      "before_share": 0.9858442871587462,
+      "lab_confirmed_total": 2177,
+      "outside_campaign_confirmations": 1991,
+      "outside_campaign_share_of_lab_confirmed": 0.9145613229214515,
+      "conditioned_capture": 0.6657492354740061,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3518,
+      "positive_specimens_days16_21": 176,
+      "positive_specimens_days23_31": 10,
+      "campaign_specimen_retests": 2475,
+      "campaign_confirmed_retests": 49,
+      "crew_wave_specimens": 455,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000000.0,
+      "seed": 20200302,
+      "p31": 172,
+      "p34": 172,
+      "infections_total": 3302,
+      "before_quarantine": 3301,
+      "during_quarantine": 1,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3248,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9836462749848577,
+      "acquisition_share_by_day9": 0.9975772259236826,
+      "acquisition_share_by_day15": 0.9996971532404604,
+      "recorded_onsets": 1226,
+      "before_share": 0.9877650897226754,
+      "lab_confirmed_total": 1417,
+      "outside_campaign_confirmations": 1245,
+      "outside_campaign_share_of_lab_confirmed": 0.8786167960479887,
+      "conditioned_capture": 0.42900393581592494,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3737,
+      "positive_specimens_days16_21": 160,
+      "positive_specimens_days23_31": 12,
+      "campaign_specimen_retests": 2511,
+      "campaign_confirmed_retests": 30,
+      "crew_wave_specimens": 674,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000000.0,
+      "seed": 20200320,
+      "p31": 189,
+      "p34": 189,
+      "infections_total": 3218,
+      "before_quarantine": 3214,
+      "during_quarantine": 4,
+      "after_quarantine": 0,
+      "ignition_day": 1,
+      "aboard_window_acquisitions": 3032,
+      "aboard_window_clean_bound": 2,
+      "first_secondary_shed_epoch": 10,
+      "acquisition_share_by_day4": 0.9422001243008079,
+      "acquisition_share_by_day9": 0.9962709757613425,
+      "acquisition_share_by_day15": 0.9987569919204475,
+      "recorded_onsets": 1742,
+      "before_share": 0.9833524684270953,
+      "lab_confirmed_total": 1948,
+      "outside_campaign_confirmations": 1759,
+      "outside_campaign_share_of_lab_confirmed": 0.9029774127310062,
+      "conditioned_capture": 0.6051568810189499,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3583,
+      "positive_specimens_days16_21": 172,
+      "positive_specimens_days23_31": 17,
+      "campaign_specimen_retests": 2494,
+      "campaign_confirmed_retests": 43,
+      "crew_wave_specimens": 520,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 100000000.0,
+      "seed": 20200321,
+      "p31": 191,
+      "p34": 191,
+      "infections_total": 3245,
+      "before_quarantine": 3243,
+      "during_quarantine": 2,
+      "after_quarantine": 0,
+      "ignition_day": 1,
+      "aboard_window_acquisitions": 3067,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9451463790446841,
+      "acquisition_share_by_day9": 0.9972265023112481,
+      "acquisition_share_by_day15": 0.9993836671802774,
+      "recorded_onsets": 1703,
+      "before_share": 0.9829712272460364,
+      "lab_confirmed_total": 1911,
+      "outside_campaign_confirmations": 1720,
+      "outside_campaign_share_of_lab_confirmed": 0.9000523286237572,
+      "conditioned_capture": 0.588724584103512,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3612,
+      "positive_specimens_days16_21": 173,
+      "positive_specimens_days23_31": 18,
+      "campaign_specimen_retests": 2461,
+      "campaign_confirmed_retests": 43,
+      "crew_wave_specimens": 549,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000000.0,
+      "seed": 20200208,
+      "p31": 165,
+      "p34": 165,
+      "infections_total": 3412,
+      "before_quarantine": 3412,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3388,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 8,
+      "acquisition_share_by_day4": 0.9929660023446659,
+      "acquisition_share_by_day9": 0.9979484173505275,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 1026,
+      "before_share": 0.9873294346978557,
+      "lab_confirmed_total": 1225,
+      "outside_campaign_confirmations": 1060,
+      "outside_campaign_share_of_lab_confirmed": 0.8653061224489796,
+      "conditioned_capture": 0.3589217697040727,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3785,
+      "positive_specimens_days16_21": 157,
+      "positive_specimens_days23_31": 8,
+      "campaign_specimen_retests": 2517,
+      "campaign_confirmed_retests": 23,
+      "crew_wave_specimens": 722,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000000.0,
+      "seed": 20200213,
+      "p31": 174,
+      "p34": 174,
+      "infections_total": 3419,
+      "before_quarantine": 3419,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3397,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9935653699912255,
+      "acquisition_share_by_day9": 0.9988300672711319,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 1090,
+      "before_share": 0.9908256880733946,
+      "lab_confirmed_total": 1285,
+      "outside_campaign_confirmations": 1111,
+      "outside_campaign_share_of_lab_confirmed": 0.864591439688716,
+      "conditioned_capture": 0.3757309941520468,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3783,
+      "positive_specimens_days16_21": 167,
+      "positive_specimens_days23_31": 7,
+      "campaign_specimen_retests": 2521,
+      "campaign_confirmed_retests": 33,
+      "crew_wave_specimens": 720,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000000.0,
+      "seed": 20200302,
+      "p31": 151,
+      "p34": 151,
+      "infections_total": 3398,
+      "before_quarantine": 3398,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3375,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9932313125367863,
+      "acquisition_share_by_day9": 0.9991171277221895,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 921,
+      "before_share": 0.990228013029316,
+      "lab_confirmed_total": 1092,
+      "outside_campaign_confirmations": 941,
+      "outside_campaign_share_of_lab_confirmed": 0.8617216117216118,
+      "conditioned_capture": 0.3212709620476611,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3832,
+      "positive_specimens_days16_21": 145,
+      "positive_specimens_days23_31": 6,
+      "campaign_specimen_retests": 2581,
+      "campaign_confirmed_retests": 22,
+      "crew_wave_specimens": 769,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000000.0,
+      "seed": 20200320,
+      "p31": 151,
+      "p34": 151,
+      "infections_total": 3413,
+      "before_quarantine": 3413,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3385,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9917960738353355,
+      "acquisition_share_by_day9": 0.9985350131848814,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 1003,
+      "before_share": 0.9870388833499502,
+      "lab_confirmed_total": 1178,
+      "outside_campaign_confirmations": 1027,
+      "outside_campaign_share_of_lab_confirmed": 0.8718166383701188,
+      "conditioned_capture": 0.3450497949619215,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3854,
+      "positive_specimens_days16_21": 146,
+      "positive_specimens_days23_31": 5,
+      "campaign_specimen_retests": 2583,
+      "campaign_confirmed_retests": 32,
+      "crew_wave_specimens": 791,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 1000000000.0,
+      "seed": 20200321,
+      "p31": 185,
+      "p34": 186,
+      "infections_total": 3380,
+      "before_quarantine": 3380,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3335,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9866863905325444,
+      "acquisition_share_by_day9": 0.9979289940828402,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 1235,
+      "before_share": 0.9854251012145749,
+      "lab_confirmed_total": 1438,
+      "outside_campaign_confirmations": 1253,
+      "outside_campaign_share_of_lab_confirmed": 0.8713490959666204,
+      "conditioned_capture": 0.4253179532682638,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3762,
+      "positive_specimens_days16_21": 174,
+      "positive_specimens_days23_31": 11,
+      "campaign_specimen_retests": 2505,
+      "campaign_confirmed_retests": 31,
+      "crew_wave_specimens": 699,
+      "crew_wave_positives": 1,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000000.0,
+      "seed": 20200208,
+      "p31": 125,
+      "p34": 125,
+      "infections_total": 3496,
+      "before_quarantine": 3496,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3487,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 8,
+      "acquisition_share_by_day4": 0.9974256292906178,
+      "acquisition_share_by_day9": 0.9994279176201373,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 743,
+      "before_share": 0.990578734858681,
+      "lab_confirmed_total": 895,
+      "outside_campaign_confirmations": 770,
+      "outside_campaign_share_of_lab_confirmed": 0.8603351955307262,
+      "conditioned_capture": 0.2559336574206463,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3879,
+      "positive_specimens_days16_21": 120,
+      "positive_specimens_days23_31": 5,
+      "campaign_specimen_retests": 2613,
+      "campaign_confirmed_retests": 23,
+      "crew_wave_specimens": 816,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000000.0,
+      "seed": 20200213,
+      "p31": 148,
+      "p34": 148,
+      "infections_total": 3505,
+      "before_quarantine": 3505,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3497,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9977175463623396,
+      "acquisition_share_by_day9": 0.9997146932952924,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 684,
+      "before_share": 0.9941520467836257,
+      "lab_confirmed_total": 859,
+      "outside_campaign_confirmations": 711,
+      "outside_campaign_share_of_lab_confirmed": 0.8277066356228172,
+      "conditioned_capture": 0.24500855675984026,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3859,
+      "positive_specimens_days16_21": 145,
+      "positive_specimens_days23_31": 3,
+      "campaign_specimen_retests": 2588,
+      "campaign_confirmed_retests": 21,
+      "crew_wave_specimens": 796,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000000.0,
+      "seed": 20200302,
+      "p31": 134,
+      "p34": 134,
+      "infections_total": 3509,
+      "before_quarantine": 3509,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3498,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9968652037617555,
+      "acquisition_share_by_day9": 0.9994300370475919,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 654,
+      "before_share": 0.9954128440366973,
+      "lab_confirmed_total": 809,
+      "outside_campaign_confirmations": 675,
+      "outside_campaign_share_of_lab_confirmed": 0.8343634116192831,
+      "conditioned_capture": 0.23048433048433048,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3894,
+      "positive_specimens_days16_21": 133,
+      "positive_specimens_days23_31": 1,
+      "campaign_specimen_retests": 2535,
+      "campaign_confirmed_retests": 20,
+      "crew_wave_specimens": 831,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000000.0,
+      "seed": 20200320,
+      "p31": 130,
+      "p34": 130,
+      "infections_total": 3496,
+      "before_quarantine": 3495,
+      "during_quarantine": 1,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3483,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9962814645308925,
+      "acquisition_share_by_day9": 0.9994279176201373,
+      "acquisition_share_by_day15": 0.9997139588100686,
+      "recorded_onsets": 752,
+      "before_share": 0.9933510638297872,
+      "lab_confirmed_total": 905,
+      "outside_campaign_confirmations": 775,
+      "outside_campaign_share_of_lab_confirmed": 0.856353591160221,
+      "conditioned_capture": 0.2587932513583071,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3880,
+      "positive_specimens_days16_21": 126,
+      "positive_specimens_days23_31": 4,
+      "campaign_specimen_retests": 2628,
+      "campaign_confirmed_retests": 13,
+      "crew_wave_specimens": 817,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    },
+    {
+      "theta": 10000000000.0,
+      "seed": 20200321,
+      "p31": 138,
+      "p34": 138,
+      "infections_total": 3523,
+      "before_quarantine": 3523,
+      "during_quarantine": 0,
+      "after_quarantine": 0,
+      "ignition_day": 0,
+      "aboard_window_acquisitions": 3513,
+      "aboard_window_clean_bound": 0,
+      "first_secondary_shed_epoch": 0,
+      "acquisition_share_by_day4": 0.9971615100766392,
+      "acquisition_share_by_day9": 0.9994323020153278,
+      "acquisition_share_by_day15": 1.0,
+      "recorded_onsets": 657,
+      "before_share": 0.9954337899543378,
+      "lab_confirmed_total": 812,
+      "outside_campaign_confirmations": 674,
+      "outside_campaign_share_of_lab_confirmed": 0.8300492610837439,
+      "conditioned_capture": 0.2304199772985244,
+      "specimens_through_day31": 3063,
+      "specimens_through_day34": 3866,
+      "positive_specimens_days16_21": 133,
+      "positive_specimens_days23_31": 5,
+      "campaign_specimen_retests": 2576,
+      "campaign_confirmed_retests": 23,
+      "crew_wave_specimens": 803,
+      "crew_wave_positives": 0,
+      "audit_clean": true
+    }
+  ],
+  "event_class_arithmetic": {
+    "day_minus3_occurrence_probability": 0.1,
+    "independent_row_probability_of_any_index_emission_on_voyage_days0_4": 0.7948619890191999,
+    "day0_positive_fraction_within_that_broader_any_emission_class": 0.12580800363015535,
+    "note": "arithmetic from committed shape rows assuming independent daily occurrence uniforms; not a simulation result and not the probability of historical outbreak ascertainment"
+  },
+  "declared_observation_constants": {
+    "published_campaign_start_day": 16,
+    "molecular_ascertainment_start_day": 14,
+    "day31_specimen_capacity": 3063,
+    "day34_total_specimen_capacity": 3894,
+    "pcr_sensitivity_by_day_since_infection": [
+      0.0,
+      0.0,
+      0.11,
+      0.22,
+      0.33,
+      0.62,
+      0.68,
+      0.74,
+      0.8,
+      0.765,
+      0.729,
+      0.694,
+      0.658,
+      0.623,
+      0.588,
+      0.552,
+      0.517,
+      0.482,
+      0.446,
+      0.411,
+      0.375,
+      0.34
+    ],
+    "confirmed_hosts_never_reswabbed": true,
+    "campaign_roster_skips_previously_sampled_hosts_except_declared_negative_retests": true
+  }
+}
