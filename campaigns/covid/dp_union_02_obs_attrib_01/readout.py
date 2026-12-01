@@ -16,6 +16,7 @@ CATEGORIES = [
     "post_window_only",
 ]
 LOSS_CATEGORIES = CATEGORIES[1:]
+FROZEN_SEEDS = [20200208, 20200213, 20200302, 20200320, 20200321]
 PROVENANCE_KEYS = ("observation_provenance", "execution_provenance")
 CANONICAL_PILOT = {
     "10000000.0": {
@@ -338,7 +339,7 @@ def reduce_cells(paths: list[Path]) -> dict[str, Any]:
                 "range_across_seeds": _range(medians_nonpositive),
                 "majority_vote_seed_count": votes.count(category),
             }
-        measurement_complete = len(complete_seeds) == 5
+        measurement_complete = sorted(int(seed) for seed in theta_seeds) == FROZEN_SEEDS and len(complete_seeds) == 5
         dominant = [
             category for category in LOSS_CATEGORIES
             if measurement_complete
