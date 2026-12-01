@@ -1,0 +1,14 @@
+# Sweep resolution: `parameters.probe_rung`
+
+- rows: 6
+- rungs: 3
+- outputs compared: witness.pathway.direct_contact, witness.pathway.fomite, witness.pathway.food, derived.infection_attack_rate_passenger, derived.infection_attack_rate_crew, derived.peak_prevalence
+- grouped by: parameters.platform_id, parameters.surveillance
+- replicate column: `parameters.seed`
+- resolved fraction: 0.667
+
+## Collapsed rungs
+
+Each group below produced identical outputs at every shared replicate, so the axis carries no information across it.
+
+- partition_shipped, sleep1
