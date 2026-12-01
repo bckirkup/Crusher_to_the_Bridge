@@ -34,8 +34,7 @@ Summary CSVs and exact `sweep_degeneracy.py` reports are committed beside this f
 
 | candidate axis | probe result | frozen design consequence |
 |---|---:|---|
-| social-only dwell saturation (`tau_off`, `tau_social1`) | resolved; resolution fraction 0.667 over the three probe rungs | campaign axis, restricted to the probed off/social-on contrast |
-| adding `work_service tau=4` to social saturation | collapsed exactly with social-only saturation on both seeds | not swept; service saturation remains undeclared |
+| activity-specific dwell saturation (`tau_off`, `tau_social1`, `tau_social1_service4`) | all three rungs resolved; resolution fraction 1.000 | campaign axis as the exact probed three-level allocation ladder |
 | cabin co-occupancy `off` vs shipped partition | resolved on the probe | campaign axis as the binary architecture arm |
 | `sleep_plume_share` 0.5 vs 1.0 | collapsed exactly with shipped partition | numeric sleep/awake co-occupancy shares not swept |
 | dining party share 0/0.5/1 | probe-resolved, but prior 1,536-voyage DINE-PARTY-01 outcome null already answers the question | fixed at 1.0; not swept |
@@ -47,34 +46,37 @@ The exposure-cap collapse is a measured probe finding, not an execution failure:
 
 Fixed backbone: current shipped coordinate, including `contact_mode: per_partner_contact`, CONTACT-ARCH-01 interval-low activity rates, `dining_party_contact_share: 1.0`, exposure cap as shipped, SEAT-02 seating declarations, fixed reportable boarding, and fixed `syndromic_comp65` response. No boarding, surveillance, pathogen-biology, food/common-source, high-touch geometry, sanitary, flush, HVAC, or dose-scale quantity is swept.
 
-Factor A — selective social dwell saturation:
+Factor A — activity-specific dwell saturation:
 
 - `sat_off`: no `activity_contacts.saturation_hours` declaration.
 - `sat_social1`: `saturation_hours = {dining_table: 1.0, dining_venue: 1.0, leisure: 1.0}`.
+- `sat_social1_service4`: the same social map plus `work_service: 4.0`.
 
 Factor B — cabin co-occupancy architecture:
 
 - `cabin_partitioned`: shipped `cabin_cooccupancy.mode = time_partitioned` with shipped shares.
 - `cabin_off`: `cabin_cooccupancy.mode = off`.
 
-The campaign is the full 2 x 2 factorial:
+The campaign is the full 3 x 2 factorial:
 
 1. `sat_off/cabin_partitioned` — current shipped backbone;
 2. `sat_social1/cabin_partitioned`;
-3. `sat_off/cabin_off`;
-4. `sat_social1/cabin_off`.
+3. `sat_social1_service4/cabin_partitioned`;
+4. `sat_off/cabin_off`;
+5. `sat_social1/cabin_off`;
+6. `sat_social1_service4/cabin_off`.
 
-A two-level arm is intentional. The probed `work_service tau=4` and numeric `sleep_plume_share` extensions are excluded because they collapsed; the unprobed middle of a numeric ladder may not be invented after the probe.
+This three-level saturation arm is exactly the probed nested allocation ladder. The numeric `sleep_plume_share` extension is excluded because it collapsed; the unprobed middle of a numeric co-occupancy ladder may not be invented after the probe.
 
 ## 5. Cells, seeds, hulls and cost
 
 Hull classes: `expedition_cruise_450` and `classic_cruise_1900`. Expedition is the probe hull and the small controlled social-exposure hull; classic is the larger hull where prior seating/contact topology measurements moved both roles. Mega/spirit are not in this leg.
 
-Cell definition: one hull x one factorial combination. Eight cells total. Each cell runs 12 seeds arranged as six fixed pairs: 8105/8106, 8201/8202, 8203/8204, 8205/8206, 8207/8208, 8209/8210. Seeds are identical in every arm and comparisons are seed-by-seed.
+Cell definition: one hull x one factorial combination. Twelve cells total. Each cell runs 12 seeds arranged as six fixed pairs: 8105/8106, 8201/8202, 8203/8204, 8205/8206, 8207/8208, 8209/8210. Seeds are identical in every arm and comparisons are seed-by-seed.
 
-Run count: 4 combinations x 2 hulls x 12 seeds x 168 epochs = **96 voyages**.
+Run count: 6 combinations x 2 hulls x 12 seeds x 168 epochs = **144 voyages**.
 
-Observed local probe cost: one expedition 168-epoch voyage used about 37 wall seconds and 140 MB RSS on this VM. Estimated cell cost is therefore about 7.5 CPU-minutes on expedition. Classic is not probed here; budget it at 4-8x expedition per voyage, or 30-60 CPU-minutes per cell. Total estimated cost is about 30 CPU-minutes for the four expedition cells plus 120-240 CPU-minutes for the four classic cells. These are planning bounds, not measured classic costs.
+Observed local probe cost: one expedition 168-epoch voyage used about 37 wall seconds and 140 MB RSS on this VM. Estimated cell cost is therefore about 7.5 CPU-minutes on expedition. Classic is not probed here; budget it at 4-8x expedition per voyage, or 30-60 CPU-minutes per cell. Total estimated cost is about 45 CPU-minutes for the six expedition cells plus 180-360 CPU-minutes for the six classic cells. These are planning bounds, not measured classic costs.
 
 ## 6. Swept/scored/validated separation
 
@@ -110,9 +112,9 @@ Written before any campaign cell runs:
 Before submission, the successor must execute the campaign-preflight sequence in order:
 
 1. Register the campaign under `campaigns/norovirus/contact_opportunity_v1/` and submit only through `scripts/campaign`.
-2. Freeze the manifest from this file, including the exact 96-run count, seed list, hulls, factorial arms, and admissibility criteria.
-3. Run `--dry-run`; the count must equal 96 before any submission.
-4. Run a local smoke for each of the four factorial combinations on expedition with seeds 8105/8106. Each smoke must prove both override realization and unchanged output contract; exit status 0 alone is insufficient.
+2. Freeze the manifest from this file, including the exact 144-run count, seed list, hulls, factorial arms, and admissibility criteria.
+3. Run a local smoke for each of the six factorial combinations on expedition with seeds 8105/8106. Each smoke must prove both override realization and unchanged output contract; exit status 0 alone is insufficient.
+4. Run `--dry-run`; the count must equal 144 before any submission.
 5. Record the immutable image digest and job-definition revision; bare tags are not accepted.
 6. Verify the manifest object in S3 before array submission.
 7. Submit and inspect one canary child before the array. The canary must prove the arm override, standard summary contract, nonzero mechanism witness where epidemiologically possible, and no output-contract drift.
@@ -124,11 +126,11 @@ Before submission, the successor must execute the campaign-preflight sequence in
 
 The readout decision is mechanistic, not a fit:
 
-- If selective social saturation changes direct-contact dose and downstream outcomes seed-consistently while service saturation remains excluded, the open item is answered as an activity-allocation effect.
+- If selective social saturation changes direct-contact dose and downstream outcomes seed-consistently and adding service saturation moves the contrast again, the open item is answered as an activity-allocation effect.
 - If selective saturation moves dose but no scored outcome beyond paired-seed noise, record a dose-reaching but outcome-null architecture.
 - If cabin partition changes only a small confined subset, report the conditional stratum and do not marginalize it into a whole-ship claim.
 - If both axes are outcome-null, that is the campaign result; no further contact-architecture bracket is justified without a new mechanism.
 
 ## 10. Single next decision
 
-After the successor's canary passes preflight, the single decision is whether to authorize the 96-voyage two-hull array as frozen here or narrow it to the four expedition cells first. Nothing else is open in this design.
+After the successor's canary passes preflight, the single decision is whether to authorize the 144-voyage two-hull array as frozen here or narrow it to the six expedition cells first. Nothing else is open in this design.
