@@ -16,7 +16,7 @@ Frozen design: `docs/norovirus/contact_opportunity_campaign_design_v1.md`, inclu
 | job-definition revision | initial registration complete | `picard-noro-contact-opportunity-v1:1`, image pinned to the digest above; later submit revisions to record here |
 | S3 manifest/prefix verified | complete | prefix initially empty; `manifest.json` ETag/md5 `b7720d3108b59c83f9aa5a729c96336a`, 9199 bytes, uploaded 2026-12-01T02:40:22Z |
 | one canary child inspected | complete: PASS | canary job `907f7e9c-5d5e-4833-9e8f-464ab7e102ab`, block `fl_satoff_cabinpart`, index 1/seed 8106, jobdef `:2`; SUCCEEDED; standard 4-member zip, unchanged summary keys, 168 epochs, sat/cabin backbone serialization correct, infection witness 3, finite nonnegative route/sanitary witnesses |
-| narrowed array ETA at submission | pending | to record here |
+| narrowed array ETA at submission | submitted | 72-cell scope submitted as six 12-child blocks at 2026-12-01T02:50:57-02:51:11Z; ETA recorded at submission: 2026-12-01T03:05:00Z. Jobs/revisions: `fl_satoff_cabinpart` `:3` `c8daec22-f5c0-4b06-8132-60283b4f1369`; `fl_social1_cabinpart` `:4` `179e9bbe-8c40-44a5-b4c2-208ee171e77a`; `fl_service4_cabinpart` `:5` `c454d845-573c-4138-9b7b-dfe780f95a73`; `fl_satoff_cabinoff` `:6` `f8a4aaac-15e9-4eb1-9453-c01829424c0a`; `fl_social1_cabinoff` `:7` `1fedc6c7-9c31-4992-82f3-6d4b789df6c8`; `fl_service4_cabinoff` `:8` `af1169a9-56d4-43fe-86fc-2d6b6ddb5996` |
 | canonical expedition readout and ledger entry | pending | final PR |
 
 No engine, mechanism, epidemiological-constant, route-efficiency, ladder, or admissibility-criterion change is authorized in this campaign.
