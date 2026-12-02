@@ -321,15 +321,6 @@ def main() -> None:
     payload = run_one(manifest, args.tier, args.index)
     with open(args.out, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, sort_keys=True)
-    print(json.dumps({
-        "out": args.out,
-        "tier": args.tier,
-        "index": args.index,
-        "seed": payload["seed"],
-        "hazard_sum": payload["trace"]["hazard_sum"],
-        "objects": payload["trace"]["objects_minted"],
-        "events": payload["trace"]["events_fired"],
-    }, sort_keys=True))
 
 
 if __name__ == "__main__":
