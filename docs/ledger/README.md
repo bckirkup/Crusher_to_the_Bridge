@@ -65,6 +65,7 @@ New ledger entries should be registered here as they land; the filename remains 
 - [COVID-INDEX-CLOCK-01](COVID-INDEX-CLOCK-01.md) — measured, no defect: the union-arm seeded index fires the presymptomatic window on time. `seed_patch.onset_day` is a voyage day, so the stamped incubation is 5.8 d and the window opens at voyage day 1.0 (first emission epoch 24 in a one-seed local trace); day-0 silence is the declared geometry. Presymptomatic emission is flat at `shedding_curve_log10[0]` (1e-6 of peak) and day index 4 carries 97% of the index's aboard emission.
 
 - [NORO-CONTACT-OPP-PROBE-01](NORO-CONTACT-OPP-PROBE-01.md) — measured short local degeneracy probe for the contact/opportunity refit design: selective activity saturation and binary cabin partition are dose-reaching; numeric sleep-share and exposure-cap arms are not demonstrated dose-reaching; dining-party allocation is excluded because DINE-PARTY-01 already answered it.
+- [NORO-CS-ABOARD-ELIGIBILITY-01](NORO-CS-ABOARD-ELIGIBILITY-01.md) — measured instrumented diagnosis of the refit probe's collapsed aboard-sourced common-source arms: span eligibility never combines shedding with a food-service/self-serve station on seeds 8105/8106, so the forced rate draw and downstream object/pan/credit machinery are never reached; no wiring repair.
 
 - [NORO-CASCADE-ARMS-01](NORO-CASCADE-ARMS-01.md) — open. D1′ stopped before simulation. All direct hand donors must shed, and the carrier-redeposition witness misses the frozen solver's surface and food flows.
 
