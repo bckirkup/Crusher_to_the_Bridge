@@ -1,6 +1,6 @@
 # NORO-CONTACT-OPP-01
 **Date:** 2026-12-01
-**Commit:** 1cd06049
+**Commit:** #1448
 **Pathogens:** norwalk_gi
 **Status:** measured
 **Measured at:** c1d30d4b6c70b5bcfc8edda2a65d8575e3ad23f4 (expedition stage); 56e03597a23306dad059f356ab79e1e35a4f6670 (classic stage)
