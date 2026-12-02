@@ -1,12 +1,18 @@
 # NORO-CONTACT-OPP-01: contact/opportunity architecture campaign design
 
-Status: **frozen design; narrowed expedition stage authorized**. This file is the submission gate for the execution session. No fit or parameter adoption is authorized by this design.
+Status: **frozen design; classic stage authorized**. This file is the submission gate for the execution session. No fit or parameter adoption is authorized by this design.
 
 ## 0. Expedition-stage execution amendment
 
 Benjamin's decision is **"narrow first"**. The authorized first execution stage is exactly the six frozen factorial combinations on `expedition_cruise_450`, 12 matched seeds per cell, 168 epochs per voyage: **72 voyages**. The six factorial arms, seed list, fixed backbone, `adj = 7.57` stratum, and admissibility criteria in §7 are unchanged. `classic_cruise_1900` and the remaining 72 voyages are deferred by Benjamin's decision, not withdrawn, rescued, or re-scored here.
 
 Within this narrowed stage the frozen criteria apply to the expedition cells that run; the two-hull wording in §7 remains unchanged and becomes binding only if the deferred classic stage is separately authorized. This amendment does not rewrite the science, widen a ladder, rescue an arm, loosen a gate, or permit any post-readout change.
+
+## 0.1. Classic-stage execution amendment
+
+Benjamin's decision is **"Authorize the classic stage"**. The newly authorized execution scope is exactly the six frozen factorial combinations on `classic_cruise_1900`, 12 matched seeds per cell, 168 epochs per voyage: **72 new voyages**. No expedition rerun, extra hull, extra seed, rescue arm, widened ladder, or mechanism/parameter/engine change is authorized.
+
+The six factorial arms, seed list, fixed backbone, `adj = 7.57` stratum, output contract, and admissibility criteria in §7 are unchanged. The expedition-stage result is the measured outcome-null readout in `docs/norovirus/contact_opportunity_expedition_readout_v1.md`: 72/72 expedition cells completed with zero Batch failures. This classic stage executes the deferred half of that frozen design; it is not a rescue, replication, or re-scoring of the expedition result. For this stage, the §8 dry-run gate is exactly **72** classic-stage voyages, not the deferred full-design total. This amendment does not rewrite the science, widen a ladder, rescue an arm, loosen a gate, or permit any post-readout change.
 
 ## 1. Question and settled boundary
 
