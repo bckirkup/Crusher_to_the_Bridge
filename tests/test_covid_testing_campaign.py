@@ -323,6 +323,46 @@ class TestEligibilityLadder:
             taken |= set(roster)
         assert len(taken) == 75
 
+    def test_overlapping_retest_channels_nominate_once_and_spend_capacity_forward(
+        self,
+    ) -> None:
+        """Duplicate eligibility is one nomination; capacity buys another host."""
+        campaign = TestingCampaign(
+            campaign_id="unit",
+            pathogen_id=PATHOGEN,
+            source="unit fixture",
+            evidence_grade="n/a",
+            tiers=_ladder(),
+            days=[
+                CampaignDay(
+                    day_offset=0,
+                    tests=2,
+                    tiers=("symptomatic", "oldest", "rest"),
+                    retest_tiers=("oldest",),
+                ),
+            ],
+            start_day=0,
+        )
+        ship = [
+            _agent(0, age_band="75+", symptomatic=True),
+            _agent(1),
+        ]
+        trace: dict[str, Any] = {}
+
+        roster = campaign.specimen_roster(
+            ship,
+            0,
+            already_sampled={0},
+            retest_on_indication={0},
+            retest_on_sweep={0},
+            rng=np.random.default_rng(1),
+            trace=trace,
+        )
+
+        assert roster == [0, 1]
+        assert len(roster) == len(set(roster)) == 2
+        assert trace["selected_tiers"] == {0: "symptomatic", 1: "rest"}
+
 
 class TestCampaignRefusals:
     def test_an_unknown_rule_is_refused(self) -> None:

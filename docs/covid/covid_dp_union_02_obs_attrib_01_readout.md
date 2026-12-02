@@ -223,3 +223,14 @@ ledger reinterpreted accordingly. A second, independent decision is whether
 single-CPU-model robustness is acceptable evidence for the next design step
 or whether the same frozen cell identities should be rerun on a deliberately
 mixed-CPU compute environment. Neither action is authorized here.
+
+## Postscript: roster semantics resolved
+
+On 2026-12-02 Benjamin selected the second roster-semantics branch.
+`COVID-ROSTER-UNIQUE-01` implements at-most-one nomination per host per
+campaign day and reinterprets published capacity as distinct specimens. This
+readout is not revised: the artifacts above remain measurements of the legacy
+semantics, the three seed-`20200320` theta-`1e7` replicas remain invalid, and
+theta `1e7` remains formally incomplete until a separately authorized
+corrected remeasurement exists. The independent mixed-CPU robustness decision
+is still open for that future step.

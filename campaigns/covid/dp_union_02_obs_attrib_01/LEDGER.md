@@ -151,3 +151,12 @@ The canonical interpretation and next-decision handoff are in
 simulation cell, comparator redesign, mechanism implementation, contract
 scoring, theta selection, `_rest` cell, canary, half-decade cell, full array,
 or GM/H5 work ran in this execution.
+
+## Post-execution roster-semantics decision
+
+On 2026-12-02 Benjamin selected the at-most-one same-day nomination branch.
+`COVID-ROSTER-UNIQUE-01` implements that semantics and reinterprets published
+capacity as distinct specimens. This execution ledger is historical: the 30
+artifacts above were produced under the legacy semantics, the invalid
+seed-`20200320` theta-`1e7` replicas remain invalid, and no corrected
+remeasurement is authorized or implied here.

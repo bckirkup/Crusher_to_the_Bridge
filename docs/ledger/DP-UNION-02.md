@@ -176,3 +176,11 @@ starvation as the frozen dominant loss mode, with all robustness limited to
 single-CPU-model evidence. These results do not select theta, score a
 contract leg, repair the scored-row dead/representativeness defects, or
 authorize comparator redesign.
+
+Postscript 2026-12-02: `COVID-ROSTER-UNIQUE-01` closes the duplicate-roster
+semantics decision in favor of at most one nomination per host per campaign
+day, with published capacity reinterpreted as distinct specimens. The pilot
+and observation-attribution artifacts summarized above remain legacy-semantics
+measurements; theta `1e7` is not retroactively complete. A corrected
+theta-`1e7` attribution requires a separately authorized remeasurement, and
+the mixed-CPU robustness decision remains open for that future step.

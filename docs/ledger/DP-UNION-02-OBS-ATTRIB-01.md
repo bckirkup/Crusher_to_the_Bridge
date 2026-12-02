@@ -43,7 +43,15 @@ and no cross-silicon robustness claim is supported.
 
 No comparator redesign, mechanism implementation, contract scoring, theta
 selection, `_rest` cell, canary, half-decade cell, full array, GM/H5 work, or
-additional simulation cell ran. The open decisions are the duplicate roster
-semantics needed for a complete theta-`1e7` attribution and whether
-single-CPU-model robustness is sufficient before the next roster/retest
-architecture correction.
+additional simulation cell ran. The open decisions at measurement time were
+the duplicate roster semantics needed for a complete theta-`1e7` attribution
+and whether single-CPU-model robustness is sufficient before the next
+roster/retest architecture correction.
+
+Postscript 2026-12-02: `COVID-ROSTER-UNIQUE-01` closes the roster-semantics
+decision in favor of at most one nomination per host per campaign day, with
+published capacity reinterpreted as distinct specimens. That correction does
+not retroactively reconcile the invalid seed-`20200320` replicas or complete
+theta `1e7`; every artifact summarized here remains a measurement of the
+legacy semantics. The mixed-CPU robustness decision remains open for any
+future corrected remeasurement.

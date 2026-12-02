@@ -95,9 +95,16 @@ capacity/eligibility starvation as the frozen dominant loss mode (median
 nonpositive share 0.635, 5/5 seed majorities), with passive preemption still
 substantial. All stable votes are single-CPU-model robust, not cross-silicon
 robust. No theta selection, comparator redesign, mechanism conclusion, or
-scored-row repair follows automatically; the open decisions are the duplicate
-roster semantics and whether single-CPU-model evidence is sufficient for the
-next roster/retest architecture correction.
+scored-row repair follows automatically. `COVID-ROSTER-UNIQUE-01` now closes
+the duplicate-roster semantics decision: each host is nominated at most once
+on a campaign day, and published capacity counts distinct specimens rather
+than overlapping nominations. The existing pilot and observation-attribution
+artifacts remain legacy-semantics measurements; the three theta-`1e7`
+seed-`20200320` replicas remain invalid and theta `1e7` is not retroactively
+complete. A corrected theta-`1e7` attribution requires a separately authorized
+remeasurement. The independent open decision is whether single-CPU-model
+evidence is sufficient for that next step or whether frozen cells must be
+rerun on deliberately mixed-CPU hardware.
 
 **`COVID-THETA-REFIT-01` (ledger entry): every DP/GM replay figure measured
 at the Θ=7.9e6 (or older 1e6) operating point is historical on the Θ
