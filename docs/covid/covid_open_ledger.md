@@ -99,6 +99,19 @@ scored-row repair follows automatically; the open decisions are the duplicate
 roster semantics and whether single-CPU-model evidence is sufficient for the
 next roster/retest architecture correction.
 
+`COVID-AGANOVIC-RECONCILE-01` reconciles Aganović 2026 with the existing
+Zhou/Sender/Puhach evidence chain. It does **not** withdraw or reinterpret any
+DP-UNION-02 or observation-attribution number: the paper's short-event,
+pure-long-distance compatibility frequencies are not transferable to a mixed-
+route multi-day cruise reconstruction. It does make explicit that theta remains
+a composite implemented-source-law scale, not a physically separated emission
+scale or per-copy risk, and that the active high/low emitted-RNA multiplier is
+perfectly coupled to infectious hazard under the fixed per-copy risk. The open
+representational decision is whether `emission_shape` is strictly emitted RNA —
+leaving host-correlated RNA-to-infectious conversion as an unresolved seam — or
+a viable-virus-weighted proxy whose documentation must carry that stronger
+assumption. No constant or mechanism change follows automatically.
+
 **`COVID-THETA-REFIT-01` (ledger entry): every DP/GM replay figure measured
 at the Θ=7.9e6 (or older 1e6) operating point is historical on the Θ
 channel.** The canonical replay operating point is
