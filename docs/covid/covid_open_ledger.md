@@ -718,6 +718,19 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 
 ## 3. Outstanding
 
+- **`COVID-AGANOVIC-RECONCILE-01` — Aganović 2026 is reconciled with the
+  Zhou/Sender/Puhach evidence chain (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`).**
+  It does not withdraw or reinterpret any DP-UNION-02 or observation-attribution
+  number: the paper's short-event, pure-long-distance compatibility frequencies
+  are not transferable to a mixed-route multi-day cruise reconstruction. It does
+  make explicit that theta remains a composite implemented-source-law scale, not
+  a physically separated emission scale or per-copy risk, and that the active
+  high/low emitted-RNA multiplier is perfectly coupled to infectious hazard
+  under the fixed per-copy risk. Open representational decision: whether
+  `emission_shape` is strictly emitted RNA — leaving host-correlated
+  RNA-to-infectious conversion as an unresolved seam — or a viable-virus-weighted
+  proxy whose documentation must carry that stronger assumption. No constant or
+  mechanism change follows automatically.
 - **`COVID-INDEX-CLOCK-01` — the union-arm index clock is honest
   (`docs/ledger/COVID-INDEX-CLOCK-01.md`).** `seed_patch.onset_day` 3.0
   is a voyage day: the stamped incubation is 2.8 + 3.0 = 5.8 d, so the
