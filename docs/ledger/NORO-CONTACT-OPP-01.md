@@ -3,13 +3,13 @@
 **Commit:** #1448
 **Pathogens:** norwalk_gi
 **Status:** measured
-**Measured at:** c1d30d4b6c70b5bcfc8edda2a65d8575e3ad23f4 (expedition stage); 56e03597a23306dad059f356ab79e1e35a4f6670 (classic stage)
+**Measured at:** 56e03597a23306dad059f356ab79e1e35a4f6670
 
 Measured the frozen two-hull contact/opportunity architecture campaign in `campaigns/norovirus/contact_opportunity_v1/`: six frozen factorial arms, 12 matched seeds per arm, 168 hourly epochs, first on `expedition_cruise_450` under Benjamin's "narrow first" decision and then on `classic_cruise_1900` under Benjamin's "Authorize the classic stage" decision. Each hull stage was exactly 72 voyages. No expedition cell was rerun in the classic stage.
 
 ## Expedition stage
 
-Canonical readout: `docs/norovirus/contact_opportunity_expedition_readout_v1.md`; machine evidence: `campaigns/norovirus/contact_opportunity_v1/expedition_readout.json`. Execution gates passed in order: local smoke on all six arms x seeds 8105/8106 proved realized saturation/cabin overrides and the unchanged standard output contract; dry-run count was 72; image digest `sha256:827c2dac1bbbe3ab537dbc26b3d1a88f61cf51169f1078da97ddf025df3a0457` and jobdef revisions were recorded; the S3 manifest was verified; the seed-8106 backbone canary passed inspection; all six arrays completed. The matching array child reused the inspected canary archive by design, while the other 71 children ran in the arrays. Batch failure classification was 72/72 recorded attempts `ok`, with zero Spot reclaims, zero OOM, zero timeouts, and zero other failures.
+Canonical readout: `docs/norovirus/contact_opportunity_expedition_readout_v1.md`; machine evidence: `campaigns/norovirus/contact_opportunity_v1/expedition_readout.json`. That stage was measured at `c1d30d4b6c70b5bcfc8edda2a65d8575e3ad23f4`. Execution gates passed in order: local smoke on all six arms x seeds 8105/8106 proved realized saturation/cabin overrides and the unchanged standard output contract; dry-run count was 72; image digest `sha256:827c2dac1bbbe3ab537dbc26b3d1a88f61cf51169f1078da97ddf025df3a0457` and jobdef revisions were recorded; the S3 manifest was verified; the seed-8106 backbone canary passed inspection; all six arrays completed. The matching array child reused the inspected canary archive by design, while the other 71 children ran in the arrays. Batch failure classification was 72/72 recorded attempts `ok`, with zero Spot reclaims, zero OOM, zero timeouts, and zero other failures.
 
 The expedition readout passed completeness and output-contract validation. No voyage reached `outbreak_occurred` or posted to the VSP trigger, so A4 has no conditional rows. Selective social dwell saturation was probe-dose-reaching but outcome-null on scored ship-scale outcomes; time-partitioned cabin co-occupancy was outcome-null at whole-ship scale; adding `work_service` saturation had no seed-consistent effect.
 
