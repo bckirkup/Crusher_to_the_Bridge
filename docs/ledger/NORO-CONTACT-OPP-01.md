@@ -2,7 +2,7 @@
 **Date:** 2026-12-01
 **Commit:** #1448
 **Pathogens:** norwalk_gi
-**Status:** measured
+**Status:** closed
 **Measured at:** 56e03597a23306dad059f356ab79e1e35a4f6670
 
 Measured the frozen two-hull contact/opportunity architecture campaign in `campaigns/norovirus/contact_opportunity_v1/`: six frozen factorial arms, 12 matched seeds per arm, 168 hourly epochs, first on `expedition_cruise_450` under Benjamin's "narrow first" decision and then on `classic_cruise_1900` under Benjamin's "Authorize the classic stage" decision. Each hull stage was exactly 72 voyages. No expedition cell was rerun in the classic stage.
@@ -23,4 +23,6 @@ Measured interpretation within the declared `adj = 7.57` stratum: selective soci
 
 No fitting, rescue arm, widened ladder, route-efficiency multiplier, extra seed substitution, parameter/mechanism/engine change, or post-readout criterion change occurred in either stage. Probe-only cumulative dose witnesses remained design evidence only and were not added to the AWS output contract.
 
-Single next decision: whether to close `NORO-CONTACT-OPP-01` as measured outcome-null on both hulls, with no further contact-architecture bracket absent a new mechanism.
+## Closure
+
+Benjamin's decision, verbatim: "Close it as outcome-null". `NORO-CONTACT-OPP-01` is therefore closed as measured outcome-null on both hulls. No further contact-architecture bracket is justified absent a new mechanism.

@@ -51,6 +51,6 @@ Time-partitioned cabin co-occupancy is exactly **outcome-null at whole-ship scal
 
 Both swept axes are therefore outcome-null on `classic_cruise_1900`, as they were on `expedition_cruise_450`. The two-hull campaign result is that no further contact-architecture bracket is justified without a new mechanism.
 
-## Single next decision
+## Closure
 
-Whether to close `NORO-CONTACT-OPP-01` as measured outcome-null on both hulls, with no further contact-architecture bracket absent a new mechanism.
+Benjamin's decision, verbatim: "Close it as outcome-null". The closure is recorded in `docs/ledger/NORO-CONTACT-OPP-01.md`: `NORO-CONTACT-OPP-01` is closed as measured outcome-null on both hulls, and no further contact-architecture bracket is justified absent a new mechanism.

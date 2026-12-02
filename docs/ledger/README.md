@@ -192,7 +192,7 @@ New ledger entries should be registered here as they land; the filename remains 
 
 - `NORO-DOSE-REFIT-PROBE-01.md` — short common-dose siting probe: all five rungs in `[7.14, 8.86]` collapse on the active mechanism coordinate, design-blocking the `dose_adjustment` refit ladder.
 
-- [NORO-CONTACT-OPP-01](NORO-CONTACT-OPP-01.md) — measured narrowed expedition-stage contact/opportunity factorial: selective social saturation is probe-dose-reaching but outcome-null at ship scale, cabin time-partitioning is outcome-null at whole-ship scale, and service4 saturation has no seed-consistent effect; classic remains the single deferred-stage decision.
+- [NORO-CONTACT-OPP-01](NORO-CONTACT-OPP-01.md) — closed as measured outcome-null on both expedition and classic hulls: selective social saturation was probe-dose-reaching but outcome-null at ship scale, cabin time-partitioning was outcome-null at whole-ship scale, and no further contact-architecture bracket is justified absent a new mechanism.
 
 ## For drafting and analysis
 
