@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aggregate the contact/opportunity classic-stage artifacts.
+"""Aggregate contact/opportunity expedition-stage or classic-stage artifacts.
 
 The readout consumes the standard campaign zips only. It validates completion,
 output-contract consistency, frozen seed pairing, collapsed-arm identity, and
@@ -19,20 +19,59 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CAMPAIGN_DIR = REPO_ROOT / "campaigns/norovirus/contact_opportunity_v1"
-DEFAULT_ROOT = REPO_ROOT / "out" / "noro_contact_opportunity_v1_classic_aws"
-DEFAULT_JSON = CAMPAIGN_DIR / "classic_readout.json"
-DEFAULT_TABLES = CAMPAIGN_DIR / "classic_readout_tables.md"
 EXPECTED_SEEDS = [8105, 8106, 8201, 8202, 8203, 8204, 8205, 8206, 8207, 8208, 8209, 8210]
-EXPECTED_PLATFORM = "classic_cruise_1900"
-EXPECTED_TOTAL_AGENTS = 1910
-TIERS = (
-    "fl_satoff_classic_cabinpart",
-    "fl_social1_classic_cabinpart",
-    "fl_service4_classic_cabinpart",
-    "fl_satoff_classic_cabinoff",
-    "fl_social1_classic_cabinoff",
-    "fl_service4_classic_cabinoff",
-)
+
+
+def stage_tiers(infix: str) -> tuple[str, ...]:
+    return tuple(
+        f"fl_{arm}{infix}_{cabin}"
+        for cabin in ("cabinpart", "cabinoff")
+        for arm in ("satoff", "social1", "service4")
+    )
+
+
+def stage_comparisons(infix: str) -> tuple[tuple[str, str, str], ...]:
+    def tier(arm: str, cabin: str) -> str:
+        return f"fl_{arm}{infix}_{cabin}"
+
+    return (
+        ("social1_minus_off|cabin_partitioned", tier("social1", "cabinpart"), tier("satoff", "cabinpart")),
+        ("service4_minus_social1|cabin_partitioned", tier("service4", "cabinpart"), tier("social1", "cabinpart")),
+        ("service4_minus_off|cabin_partitioned", tier("service4", "cabinpart"), tier("satoff", "cabinpart")),
+        ("social1_minus_off|cabin_off", tier("social1", "cabinoff"), tier("satoff", "cabinoff")),
+        ("service4_minus_social1|cabin_off", tier("service4", "cabinoff"), tier("social1", "cabinoff")),
+        ("service4_minus_off|cabin_off", tier("service4", "cabinoff"), tier("satoff", "cabinoff")),
+        ("cabinoff_minus_partitioned|sat_off", tier("satoff", "cabinoff"), tier("satoff", "cabinpart")),
+        ("cabinoff_minus_partitioned|sat_social1", tier("social1", "cabinoff"), tier("social1", "cabinpart")),
+        ("cabinoff_minus_partitioned|sat_service4", tier("service4", "cabinoff"), tier("service4", "cabinpart")),
+    )
+
+
+def stage_config(stage: str) -> dict[str, Any]:
+    infix = "" if stage == "expedition" else "_classic"
+    stem = "noro_contact_opportunity_v1" if stage == "expedition" else "noro_contact_opportunity_v1_classic"
+    return {
+        "root": REPO_ROOT / "out" / f"{stem}_aws",
+        "json_report": CAMPAIGN_DIR / f"{stage}_readout.json",
+        "tables": CAMPAIGN_DIR / f"{stage}_readout_tables.md",
+        "platform": "expedition_cruise_450" if stage == "expedition" else "classic_cruise_1900",
+        "total_agents": 450 if stage == "expedition" else 1910,
+        "tiers": stage_tiers(infix),
+        "comparisons": stage_comparisons(infix),
+        "schema": f"noro_contact_opportunity_{stage}_readout/1.0.0",
+        "title": f"{stage}-stage",
+    }
+
+
+STAGES = {stage: stage_config(stage) for stage in ("expedition", "classic")}
+DEFAULT_STAGE = "classic"
+
+
+def infer_stage(root: Path) -> str:
+    for stage in ("classic", "expedition"):
+        if any((root / tier).is_dir() for tier in STAGES[stage]["tiers"]):
+            return stage
+    return DEFAULT_STAGE
 REQUIRED_MEMBERS = {
     "run_spec.json",
     "resolved_pathogen_profiles.json",
@@ -62,18 +101,6 @@ METRICS = {
     "final_susceptible_fraction": "Final susceptible fraction",
     "total_quarantine_person_epochs": "Quarantine person-epochs",
 }
-COMPARISONS = (
-    ("social1_minus_off|cabin_partitioned", "fl_social1_classic_cabinpart", "fl_satoff_classic_cabinpart"),
-    ("service4_minus_social1|cabin_partitioned", "fl_service4_classic_cabinpart", "fl_social1_classic_cabinpart"),
-    ("service4_minus_off|cabin_partitioned", "fl_service4_classic_cabinpart", "fl_satoff_classic_cabinpart"),
-    ("social1_minus_off|cabin_off", "fl_social1_classic_cabinoff", "fl_satoff_classic_cabinoff"),
-    ("service4_minus_social1|cabin_off", "fl_service4_classic_cabinoff", "fl_social1_classic_cabinoff"),
-    ("service4_minus_off|cabin_off", "fl_service4_classic_cabinoff", "fl_satoff_classic_cabinoff"),
-    ("cabinoff_minus_partitioned|sat_off", "fl_satoff_classic_cabinoff", "fl_satoff_classic_cabinpart"),
-    ("cabinoff_minus_partitioned|sat_social1", "fl_social1_classic_cabinoff", "fl_social1_classic_cabinpart"),
-    ("cabinoff_minus_partitioned|sat_service4", "fl_service4_classic_cabinoff", "fl_service4_classic_cabinpart"),
-)
-
 
 def load_json_member(zip_path: Path, member: str) -> Any:
     with zipfile.ZipFile(zip_path) as archive:
@@ -120,7 +147,12 @@ class ArchiveValidationError(ValueError):
     """A voyage archive cannot be read far enough to validate as a cell."""
 
 
-def extract_record(tier: str, zip_path: Path) -> tuple[dict[str, Any], list[str]]:
+def extract_record(
+    tier: str,
+    zip_path: Path,
+    expected_platform: str,
+    expected_total_agents: int,
+) -> tuple[dict[str, Any], list[str]]:
     errors: list[str] = []
     with zipfile.ZipFile(zip_path) as archive:
         members = set(archive.namelist())
@@ -134,8 +166,8 @@ def extract_record(tier: str, zip_path: Path) -> tuple[dict[str, Any], list[str]
     if recorded_tier != tier:
         errors.append(f"{zip_path}: archived tier {recorded_tier!r} != directory tier {tier!r}")
     platform = (run_spec.get("catalog") or {}).get("platform_id")
-    if platform != EXPECTED_PLATFORM:
-        errors.append(f"{zip_path}: platform {platform!r} != {EXPECTED_PLATFORM!r}")
+    if platform != expected_platform:
+        errors.append(f"{zip_path}: platform {platform!r} != {expected_platform!r}")
     missing_keys = sorted(REQUIRED_SUMMARY_KEYS - set(summary_doc))
     if missing_keys:
         errors.append(f"{zip_path}: summary missing keys {missing_keys}")
@@ -149,11 +181,11 @@ def extract_record(tier: str, zip_path: Path) -> tuple[dict[str, Any], list[str]
     if (
         not isinstance(passenger_n, (int, float))
         or not isinstance(crew_n, (int, float))
-        or int(passenger_n) + int(crew_n) != EXPECTED_TOTAL_AGENTS
+        or int(passenger_n) + int(crew_n) != expected_total_agents
     ):
         errors.append(
             f"{zip_path}: role complements {passenger_n}/{crew_n} "
-            f"do not sum to {EXPECTED_TOTAL_AGENTS}",
+            f"do not sum to {expected_total_agents}",
         )
     infection_pax = rate(final.get("cumulative_ever_infected_passenger"), passenger_n)
     infection_crew = rate(final.get("cumulative_ever_infected_crew"), crew_n)
@@ -190,13 +222,19 @@ def extract_record(tier: str, zip_path: Path) -> tuple[dict[str, Any], list[str]
     return record, errors
 
 
-def scan(root: Path) -> tuple[dict[str, dict[int, dict[str, Any]]], list[str]]:
-    records: dict[str, dict[int, dict[str, Any]]] = {tier: {} for tier in TIERS}
+def scan(root: Path, config: dict[str, Any]) -> tuple[dict[str, dict[int, dict[str, Any]]], list[str]]:
+    tiers = config["tiers"]
+    records: dict[str, dict[int, dict[str, Any]]] = {tier: {} for tier in tiers}
     errors: list[str] = []
-    for tier in TIERS:
+    for tier in tiers:
         for zip_path in sorted((root / tier).glob("*.zip")) if (root / tier).is_dir() else []:
             try:
-                record, cell_errors = extract_record(tier, zip_path)
+                record, cell_errors = extract_record(
+                    tier,
+                    zip_path,
+                    config["platform"],
+                    config["total_agents"],
+                )
             except ArchiveValidationError as exc:
                 errors.append(str(exc))
                 continue
@@ -214,11 +252,14 @@ def scan(root: Path) -> tuple[dict[str, dict[int, dict[str, Any]]], list[str]]:
     return records, errors
 
 
-def consistency_errors(records: dict[str, dict[int, dict[str, Any]]]) -> list[str]:
+def consistency_errors(
+    records: dict[str, dict[int, dict[str, Any]]],
+    tiers: tuple[str, ...],
+) -> list[str]:
     errors: list[str] = []
     seen_members: dict[str, str] = {}
     seen_keys: dict[str, str] = {}
-    for tier in TIERS:
+    for tier in tiers:
         for seed, record in sorted(records[tier].items()):
             member_key = json.dumps(record["member_set"], sort_keys=True)
             key_set = json.dumps(record["contract_key_set"], sort_keys=True)
@@ -297,9 +338,12 @@ def summarize_arm(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def paired_contrasts(records: dict[str, dict[int, dict[str, Any]]]) -> dict[str, Any]:
+def paired_contrasts(
+    records: dict[str, dict[int, dict[str, Any]]],
+    comparisons: tuple[tuple[str, str, str], ...],
+) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    for label, arm, baseline in COMPARISONS:
+    for label, arm, baseline in comparisons:
         shared = sorted(set(records[arm]) & set(records[baseline]))
         metric_rows: dict[str, Any] = {}
         for metric in METRICS:
@@ -325,14 +369,14 @@ def paired_contrasts(records: dict[str, dict[int, dict[str, Any]]]) -> dict[str,
     return out
 
 
-def collapse_report(records: dict[str, dict[int, dict[str, Any]]]) -> dict[str, Any]:
+def collapse_report(records: dict[str, dict[int, dict[str, Any]]], infix: str) -> dict[str, Any]:
     labels = {
-        "sat_off/cabin_partitioned": "fl_satoff_classic_cabinpart",
-        "sat_social1/cabin_partitioned": "fl_social1_classic_cabinpart",
-        "sat_social1_service4/cabin_partitioned": "fl_service4_classic_cabinpart",
-        "sat_off/cabin_off": "fl_satoff_classic_cabinoff",
-        "sat_social1/cabin_off": "fl_social1_classic_cabinoff",
-        "sat_social1_service4/cabin_off": "fl_service4_classic_cabinoff",
+        "sat_off/cabin_partitioned": f"fl_satoff{infix}_cabinpart",
+        "sat_social1/cabin_partitioned": f"fl_social1{infix}_cabinpart",
+        "sat_social1_service4/cabin_partitioned": f"fl_service4{infix}_cabinpart",
+        "sat_off/cabin_off": f"fl_satoff{infix}_cabinoff",
+        "sat_social1/cabin_off": f"fl_social1{infix}_cabinoff",
+        "sat_social1_service4/cabin_off": f"fl_service4{infix}_cabinoff",
     }
     arms = list(labels)
     out: dict[str, Any] = {}
@@ -363,16 +407,16 @@ def md_cell(value: Any) -> str:
     return str(value).replace("|", "\\|")
 
 
-def write_tables(report: dict[str, Any], path: Path) -> None:
+def write_tables(report: dict[str, Any], path: Path, config: dict[str, Any]) -> None:
     lines = [
-        "# Contact/opportunity classic-stage readout tables",
+        f"# Contact/opportunity {config['title']} readout tables",
         "",
         "## Arm summaries",
         "",
         "| arm | n | posted | outbreak | A1 pax | A1 crew | A2 reported pax | A2 reported crew | A5 n | A5 ratio mean | peak prevalence mean |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    for tier in TIERS:
+    for tier in config["tiers"]:
         arm = report["arms"][tier]
         lines.append(
             "| {tier} | {n} | {posted} | {outbreak} | {a1p} | {a1c} | {a2rp} | {a2rc} | {a5n} | {a5} | {peak} |".format(
@@ -415,21 +459,31 @@ def write_tables(report: dict[str, Any], path: Path) -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
-    parser.add_argument("--json-report", type=Path, default=DEFAULT_JSON)
-    parser.add_argument("--tables", type=Path, default=DEFAULT_TABLES)
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--json-report", type=Path)
+    parser.add_argument("--tables", type=Path)
+    parser.add_argument("--stage", choices=("auto", "expedition", "classic"), default="auto")
     parser.add_argument("--allow-partial", action="store_true")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    records, errors = scan(args.root)
+    if args.root is None:
+        stage = DEFAULT_STAGE if args.stage == "auto" else args.stage
+        root = STAGES[stage]["root"]
+    else:
+        root = args.root
+        stage = infer_stage(root) if args.stage == "auto" else args.stage
+    config = STAGES[stage]
+    infix = "" if stage == "expedition" else "_classic"
+    tiers = config["tiers"]
+    records, errors = scan(root, config)
     if args.allow_partial:
         errors = [error for error in errors if "missing seeds" not in error]
-    errors.extend(consistency_errors(records))
-    if not any(records[tier] for tier in TIERS):
-        print(f"readout FAIL: no valid artifacts under {args.root}; not overwriting reports", flush=True)
+    errors.extend(consistency_errors(records, tiers))
+    if not any(records[tier] for tier in tiers):
+        print(f"readout FAIL: no valid artifacts under {root}; not overwriting reports", flush=True)
         for error in errors:
             print(error, flush=True)
         return 1
@@ -438,25 +492,27 @@ def main(argv: list[str] | None = None) -> int:
         for error in errors:
             print(error, flush=True)
         return 1
-    arms = {tier: summarize_arm(records[tier]) for tier in TIERS}
+    arms = {tier: summarize_arm(records[tier]) for tier in tiers}
     report = {
-        "schema": "noro_contact_opportunity_classic_readout/1.0.0",
-        "root": str(args.root),
+        "schema": config["schema"],
+        "root": str(root),
         "ok": not errors,
         "errors": errors,
         "expected_seeds": EXPECTED_SEEDS,
         "arms": arms,
-        "paired_contrasts": paired_contrasts(records),
-        "collapse_checks": collapse_report(records),
+        "paired_contrasts": paired_contrasts(records, config["comparisons"]),
+        "collapse_checks": collapse_report(records, infix),
         "cells": {
             tier: {str(seed): records[tier][seed] for seed in sorted(records[tier])}
-            for tier in TIERS
+            for tier in tiers
         },
     }
-    args.json_report.parent.mkdir(parents=True, exist_ok=True)
-    args.json_report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    write_tables(report, args.tables)
-    print(f"readout {'PASS' if not errors else 'FAIL'}: {args.json_report}", flush=True)
+    json_report = args.json_report or config["json_report"]
+    tables = args.tables or config["tables"]
+    json_report.parent.mkdir(parents=True, exist_ok=True)
+    json_report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    write_tables(report, tables, config)
+    print(f"readout {'PASS' if not errors else 'FAIL'}: {json_report}", flush=True)
     for error in errors:
         print(f"ERROR {error}", flush=True)
     return 0 if not errors else 1
