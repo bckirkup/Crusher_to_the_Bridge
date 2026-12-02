@@ -201,6 +201,15 @@ Until that decision is made, every DP-UNION-02 theta statement should be read
 as a statement about the composite implemented source law, not about a
 physically separated emission scale or per-copy infection probability.
 
+## Postscript: decision resolved
+
+On 2026-12-02 Benjamin selected the viable-virus-weighted source-proxy branch.
+[COVID-SOURCE-PROXY-01](COVID-SOURCE-PROXY-01.md) records that decision and the
+code-inspection result that no relabelling rerun is a distinct experiment: the
+post-shape theta-normalized DP-UNION-02 cells had already tried the proxy. The
+reconciliation above remains unchanged; the proxy closes the semantic fork by
+declaration, not by new biological evidence.
+
 ## Sources
 
 - Aganović, A. 2026. "Mechanistic reconstruction as complementary evidence for

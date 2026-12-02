@@ -719,18 +719,22 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 ## 3. Outstanding
 
 - **`COVID-AGANOVIC-RECONCILE-01` — Aganović 2026 is reconciled with the
-  Zhou/Sender/Puhach evidence chain (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`).**
-  It does not withdraw or reinterpret any DP-UNION-02 or observation-attribution
-  number: the paper's short-event, pure-long-distance compatibility frequencies
-  are not transferable to a mixed-route multi-day cruise reconstruction. It does
-  make explicit that theta remains a composite implemented-source-law scale, not
-  a physically separated emission scale or per-copy risk, and that the active
-  high/low emitted-RNA multiplier is perfectly coupled to infectious hazard
-  under the fixed per-copy risk. Open representational decision: whether
-  `emission_shape` is strictly emitted RNA — leaving host-correlated
-  RNA-to-infectious conversion as an unresolved seam — or a viable-virus-weighted
-  proxy whose documentation must carry that stronger assumption. No constant or
-  mechanism change follows automatically.
+  Zhou/Sender/Puhach evidence chain
+  (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`), and the representational
+  decision is closed by `COVID-SOURCE-PROXY-01`.** It does not withdraw or
+  reinterpret any DP-UNION-02
+  or observation-attribution number: the paper's short-event, pure-long-distance
+  compatibility frequencies are not transferable to a mixed-route multi-day
+  cruise reconstruction. The owner-selected interpretation is now the
+  viable-virus-weighted source proxy. That decision is semantic/provenance only:
+  theta-normalized DP-UNION-02 already normalized the emission amplitude away
+  and folded all uniform source-unit conversion into the composite theta axis,
+  so the proxy had already been tried by the existing cells and no relabelling
+  rerun can validate it. The residual liability is explicit, not hidden: viable
+  emission is declared to follow the Zhou RNA-derived shape and persistent
+  high/low heterogeneity without a measured host-correlated RNA-to-infectious
+  conversion law. The next weakest-assumption blocker is the duplicate roster
+  semantics decision recorded in `DP-UNION-02-OBS-ATTRIB-01`.
 - **`COVID-INDEX-CLOCK-01` — the union-arm index clock is honest
   (`docs/ledger/COVID-INDEX-CLOCK-01.md`).** `seed_patch.onset_day` 3.0
   is a voyage day: the stamped incubation is 2.8 + 3.0 = 5.8 d, so the
