@@ -68,9 +68,19 @@ DEFAULT_STAGE = "classic"
 
 
 def infer_stage(root: Path) -> str:
-    for stage in ("classic", "expedition"):
-        if any((root / tier).is_dir() for tier in STAGES[stage]["tiers"]):
-            return stage
+    populated = {
+        stage: any(
+            any((root / tier).glob("*.zip"))
+            for tier in STAGES[stage]["tiers"]
+        )
+        for stage in ("classic", "expedition")
+    }
+    if populated["classic"] and populated["expedition"]:
+        raise ValueError(f"{root}: both expedition and classic artifacts are present; pass --stage explicitly")
+    if populated["classic"]:
+        return "classic"
+    if populated["expedition"]:
+        return "expedition"
     return DEFAULT_STAGE
 REQUIRED_MEMBERS = {
     "run_spec.json",
@@ -474,7 +484,11 @@ def main(argv: list[str] | None = None) -> int:
         root = STAGES[stage]["root"]
     else:
         root = args.root
-        stage = infer_stage(root) if args.stage == "auto" else args.stage
+        try:
+            stage = infer_stage(root) if args.stage == "auto" else args.stage
+        except ValueError as exc:
+            print(f"readout FAIL: {exc}", flush=True)
+            return 2
     config = STAGES[stage]
     infix = "" if stage == "expedition" else "_classic"
     tiers = config["tiers"]
