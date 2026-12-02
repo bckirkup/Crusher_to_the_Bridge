@@ -31,7 +31,7 @@ Based on published QMRA and epidemiological data:
 | Pathogen | shedding_variance_log10 | Source / Rationale |
 |---|---|---|
 | norovirus_gii4 | 1.5 | Teunis et al 2015: fecal shedding ranges 10^4 to 10^11 copies/g across individuals. Atmar et al 2008 volunteer study: ~3 log10 IQR. Asymptomatic shedders at lower end. |
-| sars_cov2_resp | — (`shedding_multiplier_mixture`) | Zhou et al. 2023 direct emitted-RNA overdispersion; see COVID-SHED-SHAPE-01. |
+| sars_cov2_resp | — (`shedding_multiplier_mixture`) | Zhou et al. 2023 direct emitted-RNA overdispersion; see COVID-SHED-SHAPE-01. In post-shape theta-normalized campaigns this is an owner-declared viable-source heterogeneity proxy under COVID-SOURCE-PROXY-01, not a measured viable-virus persistence law. |
 | influenza_a | 1.0 | Ip et al 2017 (JID): heterogeneity in shedding, ~2 log10 range in peak viral load. Leung et al 2020: aerosol shedding varies ~2 log10 between individuals. |
 | measles_virus | 0.8 | Less documented. Moderate variation expected. |
 | legionella_pneumophila | 0.5 | Environmental source, not person-to-person shedding. Low individual variation — the exposure is from the water system, not the patient. |

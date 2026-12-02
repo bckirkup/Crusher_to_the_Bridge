@@ -7,7 +7,13 @@ non-identifiable from outbreak data, they are one axis, because the hazard reads
 susceptibility times dose and nothing else. So the emission side stays a
 bracket, the per-copy factor stays null, and what is fitted is their product::
 
-    Theta = respiratory emission scale x per-copy risk
+    Theta = respiratory source scale x per-source-unit risk
+
+For post-shape theta-normalized campaigns, COVID-SOURCE-PROXY-01 closes the
+unit semantics: the source term is an owner-declared viable-virus-weighted
+proxy, so the source unit is an arbitrary proxy unit rather than a physical
+RNA copy. That decision is semantic only; theta remains one composite axis and
+no uniform conversion factor is identifiable.
 
 Theta enters the simulation as the scale on the per-host susceptibility draw.
 The shedding curves are reduced to their measured *shape* (peak normalised to
@@ -90,7 +96,10 @@ DECLARED_ASSUMPTIONS: tuple[DeclaredAssumption, ...] = (
             "peak_positive_log10_copies_per_day is normalized to 0; legacy "
             "shedding curves remain normalized for non-emission consumers"
         ),
-        evidence_grade="B for emitted-RNA shape, Grade C for viable-emission transfer",
+        evidence_grade=(
+            "B for emitted-RNA shape; Grade C owner-declared viable-source "
+            "proxy transfer under COVID-SOURCE-PROXY-01"
+        ),
         source=(
             "data/pathogens/active_profiles.json sars_cov2_resp "
             "emission_shape, sourced from COVID-SHED-SHAPELIB-01"
