@@ -164,7 +164,9 @@ def roster_day_counters(
     a host matches no tier, is barred by confirmation, is skipped with a
     prior negative, is rostered, or remains uncaptured only because capacity
     was exhausted. Reopened-negative counts are overlapping diagnostics and
-    therefore sit outside that disjoint identity.
+    therefore sit outside that disjoint identity. Capacity is interpreted as
+    distinct specimens: duplicate roster entries collapse under
+    COVID-ROSTER-UNIQUE-01 rather than spending additional capacity.
     """
     aboard: dict[int, Mapping[str, Any]] = {
         int(agent["agent_id"]): agent
@@ -183,6 +185,7 @@ def roster_day_counters(
     } & candidates - confirmed
     reopened = _union_nested(reopened_by_tier) & candidates
     rostered = {int(aid) for aid in roster} & candidates
+    distinct_specimens = len({int(aid) for aid in roster})
     disjoint = {
         "never_rostered": set(aboard) - candidates,
         "barred_after_confirmation": confirmed,
@@ -200,7 +203,7 @@ def roster_day_counters(
         "host_total": len(aboard),
         "candidate_total": len(candidates),
         "rostered_total": len(rostered),
-        "unspent_capacity": int(capacity) - len(roster),
+        "unspent_capacity": int(capacity) - distinct_specimens,
     }
     for name in _DISPOSITIONS:
         for state, count in _split_infected(
@@ -224,8 +227,8 @@ def roster_day_counters(
         and not (set(rostered) - candidates)
     )
     payload["capacity_reconciled"] = (
-        len(roster) <= int(capacity)
-        and (not unreached or len(roster) == int(capacity))
+        distinct_specimens <= int(capacity)
+        and (not unreached or distinct_specimens == int(capacity))
         and payload["unspent_capacity"] >= 0
     )
     return payload

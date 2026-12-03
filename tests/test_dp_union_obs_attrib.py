@@ -126,6 +126,27 @@ def test_roster_day_counters_reconcile_disjoint_host_dispositions() -> None:
     assert counters["unspent_capacity"] == 0
 
 
+def test_roster_capacity_counts_distinct_specimens_not_duplicate_nominations() -> None:
+    counters = roster_day_counters(
+        agents=_agents(),
+        pathogen_id="covid",
+        day=17,
+        wave="passenger",
+        capacity=3,
+        tier_members={"all": [1, 2]},
+        reopened_by_tier={"all": []},
+        indication_reopened_by_tier={},
+        sweep_reopened_by_tier={},
+        roster=[1, 1, 2],
+        confirmed_ids=set(),
+        already_sampled=set(),
+    )
+
+    assert counters["rostered_total"] == 2
+    assert counters["unspent_capacity"] == 1
+    assert counters["capacity_reconciled"] is True
+
+
 def _waterfall_payload(cpu: str, replica: int) -> dict:
     return {
         "acquisition_curve": {"total_by_day": {"0": 3, "32": 1}},

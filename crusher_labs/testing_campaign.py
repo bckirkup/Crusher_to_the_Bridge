@@ -391,6 +391,12 @@ class TestingCampaign:
         ``retest_on_sweep``, reachable again by any tier the day declares
         in ``retest_tiers``: the record's serial-testing days re-sweep
         hosts whose earlier specimen was negative.
+
+        A host is nominated at most once on a campaign day even when several
+        tiers or retest channels reach it. The published volume is therefore
+        read as a count of distinct specimens, not eligibility nominations: a
+        duplicate nomination collapses and the remaining capacity continues
+        down the ladder to another eligible host.
         """
         day = self.day_for(day_index)
         if day is None or day.capacity <= 0:
@@ -401,6 +407,7 @@ class TestingCampaign:
         retestable = {int(aid) for aid in retest_on_indication}
         sweep_retests = {int(aid) for aid in retest_on_sweep}
         roster: list[int] = []
+        nominated_today: set[int] = set()
         remaining = day.capacity
         tier_members: dict[str, list[int]] = {}
         reopened_by_tier: dict[str, list[int]] = {}
@@ -432,7 +439,8 @@ class TestingCampaign:
                 members = [
                     aid
                     for aid in eligible
-                    if aid not in taken or aid in reopened
+                    if aid not in nominated_today
+                    and (aid not in taken or aid in reopened)
                 ]
                 if members:
                     order = rng.permutation(len(members))
@@ -440,6 +448,7 @@ class TestingCampaign:
                         aid = members[int(position)]
                         roster.append(aid)
                         selected_tiers[aid] = tier_id
+                        nominated_today.add(aid)
                         taken.add(aid)
                     remaining = day.capacity - len(roster)
         if trace is not None:
