@@ -197,3 +197,9 @@ No AWS submission or canary is part of this design session.
 ## 10. Single open decision
 
 Decide whether the next session may execute Stage 1 under the campaign-preflight gate as frozen, or whether Benjamin first wants a separate diagnostic of why the aboard-sourced handler/diner arms had no eligible exercised events. Those are separate workstreams; the execution session must not silently re-admit the collapsed axes.
+
+## 11. Post-design diagnostic status
+
+The separate diagnostic requested in §10 has now run. `NORO-CS-ABOARD-ELIGIBILITY-01` measured the collapse as legitimate realization emptiness: on probe seeds 8105/8106, shedding never coincides with food-service duty or self-serve dining, so the aboard-sourced span/course gates are never reached. `NORO-CS-OBJECT-VALIDATION-01` then measured the complementary machinery validation under an explicit 20-crew CrewMess overlap scaffold: once eligibility exists, both object arms mint objects, emit pans, and credit positive dose on both seeds.
+
+Neither entry re-admits `food_handler_contact_multiplier`, `handler_span_contamination_probability`, or `diner_course_contamination_probability` to this frozen Stage-1 design. The decision that remains is whether Stage 1 executes as frozen with those exclusions, or whether Benjamin commissions a new explicitly scoped crew-overlap measurement design rather than measuring those axes under the original import-driven probe distribution.

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import json
 import os
 import sys
@@ -32,6 +33,41 @@ from picard_framework.simulation.ship_simulation import ShipSimulation  # noqa: 
 from tools.diag.instrument_common import materialized_picard_spec  # noqa: E402
 
 PID = "norwalk_gi"
+
+_EXPLICIT_OVERLAP_INFECTION_AGE_DAYS = 2.0
+_EXPLICIT_OVERLAP_ONSET_DAY = 0.5
+
+
+def _with_explicit_crew_overlap(
+    spec: dict[str, Any],
+    crew_seed_count: int,
+) -> dict[str, Any]:
+    """Return a copy whose initiation explicitly seeds shedding CrewMess crew.
+
+    This is a diagnostic realization scaffold, not a parameter change: it
+    creates the upstream crew-infection overlap that NORO-CS-ABOARD-ELIGIBILITY-01
+    measured as absent at probe seeds 8105/8106.
+    """
+    cloned = copy.deepcopy(spec)
+    if crew_seed_count <= 0:
+        return cloned
+    seed = {
+        "pathogen": PID,
+        "count": crew_seed_count,
+        "role": "crew",
+        "epoch": 0,
+        "infection_age_days": _EXPLICIT_OVERLAP_INFECTION_AGE_DAYS,
+        "onset_day": _EXPLICIT_OVERLAP_ONSET_DAY,
+        "placement": {"dining_service_type": "crew_mess"},
+    }
+    initiation = cloned.setdefault("config_overrides", {}).setdefault(
+        "initiation", {},
+    )
+    initiation["explicit_seeds"] = [
+        *(initiation.get("explicit_seeds") or []),
+        seed,
+    ]
+    return cloned
 
 
 def _new_recorder() -> dict[str, Any]:
@@ -241,10 +277,17 @@ def install_wrappers(rec: dict[str, Any]) -> None:
     KorkinAgent.infect_with_pathogen = infect
 
 
-def run_one(manifest: dict[str, Any], tier: str, index: int) -> dict[str, Any]:
+def run_one(
+    manifest: dict[str, Any],
+    tier: str,
+    index: int,
+    *,
+    explicit_crew_seed_count: int = 0,
+) -> dict[str, Any]:
     rec = _new_recorder()
     install_wrappers(rec)
     run_id, spec = list(generate_tier_runs(manifest, tier))[index]
+    spec = _with_explicit_crew_overlap(spec, explicit_crew_seed_count)
     with materialized_picard_spec(spec, REPO_ROOT) as picard_spec:
         with open(os.devnull, "w", encoding="utf-8") as devnull, contextlib.redirect_stdout(devnull):
             sim = ShipSimulation(picard_spec, display=False)
@@ -277,6 +320,9 @@ def run_one(manifest: dict[str, Any], tier: str, index: int) -> dict[str, Any]:
             result = sim.run()
         final = result.history[-1].get("summary", {}) if result.history else {}
         core = sim.tx_core
+        explicit_seed_ids = sorted(getattr(
+            sim.engine, "explicit_seed_agent_ids", [],
+        ))
         return _jsonable({
             "tier": tier,
             "index": index,
@@ -284,6 +330,20 @@ def run_one(manifest: dict[str, Any], tier: str, index: int) -> dict[str, Any]:
             "seed": sim.seed,
             "pathogen_id": PID,
             "initial_infected": initial,
+            "explicit_seed_agent_ids": explicit_seed_ids,
+            "explicit_seed_hosts": [
+                row for row in initial if row["agent_id"] in explicit_seed_ids
+            ],
+            "validation_scaffold": (
+                {
+                    "explicit_crew_seed_count": explicit_crew_seed_count,
+                    "infection_age_days": _EXPLICIT_OVERLAP_INFECTION_AGE_DAYS,
+                    "onset_day": _EXPLICIT_OVERLAP_ONSET_DAY,
+                    "placement_dining_service_type": "crew_mess",
+                }
+                if explicit_crew_seed_count > 0
+                else None
+            ),
             "food_worker_roster_count": len(food_workers),
             "food_worker_work_zone_counts": Counter(x["work_zone"] for x in food_workers),
             "service_type_by_zone": service_type_by_zone,
@@ -315,10 +375,24 @@ def main() -> None:
     parser.add_argument("--tier", required=True)
     parser.add_argument("--index", type=int, required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument(
+        "--explicit-crew-seed-count",
+        type=int,
+        default=0,
+        help=(
+            "diagnostic scaffold count: explicitly seed this many shedding "
+            "crew placed by crew_mess dining service at epoch 0"
+        ),
+    )
     args = parser.parse_args()
     with open(args.manifest, encoding="utf-8") as handle:
         manifest = json.load(handle)
-    payload = run_one(manifest, args.tier, args.index)
+    payload = run_one(
+        manifest,
+        args.tier,
+        args.index,
+        explicit_crew_seed_count=args.explicit_crew_seed_count,
+    )
     with open(args.out, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, sort_keys=True)
 
