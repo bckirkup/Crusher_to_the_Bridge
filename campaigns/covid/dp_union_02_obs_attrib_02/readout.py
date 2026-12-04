@@ -129,6 +129,9 @@ def _placement_failures(
         failures.append("cpu_compute_environment_mismatch")
     if batch.get("job_queue") != CPU_JOB_QUEUE[expected]:
         failures.append("cpu_job_queue_mismatch")
+    cpu_model_text = str(row.get("cpu_model") or "").strip().lower()
+    if not cpu_model_text or cpu_model_text == "unknown":
+        failures.append("cpu_model_unverified")
     observed, conflict = _observed_cpu_family(row)
     if conflict:
         failures.append("cpu_family_evidence_conflict")
@@ -282,14 +285,51 @@ def _cpu_family_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return summary
 
 
+def _empty_theta_reduction(theta: float) -> dict[str, Any]:
+    categories = {
+        category: {
+            "median_share_all_across_seeds": None,
+            "range_share_all_across_seeds": [None, None],
+            "median_share_nonpositive_across_seeds": None,
+            "range_across_seeds": [None, None],
+            "majority_vote_seed_count": 0,
+        }
+        for category in base.CATEGORIES
+    }
+    return {
+        "seeds": {},
+        "complete_seed_count": 0,
+        "measurement_complete": False,
+        "categories": categories,
+        "dominant_loss_modes": [],
+        "dominant_loss_mode": "measurement incomplete",
+        "historical_equivalence_scalars": {},
+        "canonical_pilot": base.CANONICAL_PILOT.get(str(theta)) or {},
+    }
+
+
+def _ensure_frozen_theta_entries(reduction: dict[str, Any]) -> None:
+    theta_reductions = reduction.setdefault("theta", {})
+    for theta in FROZEN_THETAS:
+        theta_reductions.setdefault(str(theta), _empty_theta_reduction(theta))
+
+
 def reduce_cells(paths: list[Path]) -> dict[str, Any]:
     """Reduce exactly the frozen artifacts after CPU-placement reconciliation."""
     rows = [_augmented_row(path) for path in paths]
     rows_by_artifact = {str(row["artifact"]): row for row in rows}
+    identities = [_cell_identity(row) for row in rows]
+    identity_counts = Counter(identity for identity in identities if identity)
+    expected = set(_expected_identities())
     valid_paths = [
-        Path(str(row["artifact"])) for row in rows if row["reconciliation"]["passed"]
+        Path(str(row["artifact"]))
+        for row, identity in zip(rows, identities, strict=True)
+        if row["reconciliation"]["passed"]
+        and identity in expected
+        and identity_counts[identity] == 1
     ]
     reduction = base.reduce_cells(valid_paths)
+    _ensure_frozen_theta_entries(reduction)
     _annotate_reduction(reduction, rows_by_artifact)
     reduction["readout_id"] = READOUT_ID
     reduction["cell_count"] = len(rows)

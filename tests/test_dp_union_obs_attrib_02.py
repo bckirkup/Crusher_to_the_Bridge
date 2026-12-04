@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from campaigns.covid.dp_union_01.execution_provenance import execution_provenance
-from campaigns.covid.dp_union_02_obs_attrib_02 import entry, readout
+from campaigns.covid.dp_union_02_obs_attrib_02 import entry, readout, validate
 from crusher_labs.specimen_provenance import SPECIMEN_TUPLE_SCHEMA
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -151,6 +151,76 @@ def test_missing_frozen_cells_are_reported_without_substitution(tmp_path) -> Non
     assert audit["identity_reconciled"] is False
     assert len(audit["missing_cell_identities"]) == 27
     assert audit["unexpected_cell_identities"] == []
+
+
+def test_validation_report_embeds_instrumented_execution_provenance(tmp_path, monkeypatch) -> None:
+    def fake_run(args, instrumented: bool) -> Path:
+        payload = {"fixed": 1}
+        if instrumented:
+            payload["observation_provenance"] = {"specimens": []}
+            payload["execution_provenance"] = {
+                "cpu_model": CPU_MODELS["c7i"],
+                "batch": {"job_queue": readout.CPU_JOB_QUEUE["c7i"]},
+            }
+        path = tmp_path / ("instrumented.json" if instrumented else "control.json")
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    monkeypatch.setattr(validate, "_run_worker", fake_run)
+    assert validate.main([
+        "--design", "design.json", "--theta", "10000000", "--arm", "union_niid",
+        "--seed", "20200208", "--out", str(tmp_path),
+        "--artifact-name", "validation.json", "--cpu-family", "c7i",
+    ]) == 0
+    report = json.loads((tmp_path / "validation.json").read_text(encoding="utf-8"))
+    assert report["artifacts_equal"] is True
+    assert report["instrumented_execution_provenance"]["cpu_model"] == CPU_MODELS["c7i"]
+    assert report["instrumented_execution_provenance"]["batch"]["job_queue"] == readout.CPU_JOB_QUEUE["c7i"]
+
+
+def test_duplicate_identity_excludes_all_duplicate_rows_from_completion(tmp_path) -> None:
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    paths = [
+        _write_cell(first, 0, _payload(0)),
+        _write_cell(second, 0, _payload(0)),
+        _write_cell(tmp_path, 1, _payload(1)),
+        _write_cell(tmp_path, 2, _payload(2)),
+    ]
+    reduced = readout.reduce_cells(paths)
+    seed = reduced["theta"]["10000000.0"]["seeds"]["20200208"]
+
+    assert reduced["valid_cell_count"] == 2
+    assert seed["complete_replica_set"] is False
+    assert reduced["artifact_identity"]["duplicate_cell_identities"] == ["t1e7/s20200208/r0/c6i"]
+
+
+def test_theta_with_no_valid_cells_still_gets_incomplete_verdict() -> None:
+    reduced = readout.reduce_cells([])
+
+    assert set(reduced["theta"]) == {"10000000.0", "1000000000.0"}
+    for theta in reduced["theta"].values():
+        assert theta["measurement_complete"] is False
+        assert theta["dominant_loss_mode"] == "measurement incomplete"
+
+
+def test_unknown_cpu_model_cannot_supply_cross_silicon_evidence(tmp_path) -> None:
+    unknown = _payload(1)
+    unknown["execution_provenance"]["cpu_model"] = "unknown"
+    unknown["execution_provenance"]["instance_type"] = "c7i.4xlarge"
+    paths = [
+        _write_cell(tmp_path, 0, _payload(0)),
+        _write_cell(tmp_path, 1, unknown),
+        _write_cell(tmp_path, 2, _payload(2)),
+    ]
+    reduced = readout.reduce_cells(paths)
+
+    assert reduced["valid_cell_count"] == 2
+    assert "cpu_model_unverified" in reduced["invalid_cells"][0]["failures"]
+    seed = reduced["theta"]["10000000.0"]["seeds"]["20200208"]
+    assert seed["robustness_label"] == "unstable"
 
 
 @pytest.mark.parametrize("replica,family", [(0, "c6i"), (1, "c7i"), (2, "c7a")])
