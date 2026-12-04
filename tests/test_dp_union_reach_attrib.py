@@ -257,3 +257,99 @@ def test_validation_strips_only_reach_and_execution_provenance(tmp_path) -> None
     path = tmp_path / "artifact.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
     assert _stripped(path) == {"a": 1}
+
+
+def test_campaign_freezes_exact_validation_and_measurement_matrix() -> None:
+    from pathlib import Path
+
+    spec = json.loads(
+        (Path(__file__).resolve().parents[1] /
+         "campaigns/covid/dp_union_02_reach_01/campaign.json").read_text(encoding="utf-8"),
+    )
+    measurement = {
+        name: block for name, block in spec["blocks"].items()
+        if name.startswith("measure_")
+    }
+    validation = {
+        name: block for name, block in spec["blocks"].items()
+        if name.startswith("validation_")
+    }
+    assert sorted(measurement) == [
+        "measure_t1e9_r0_c6i", "measure_t1e9_r1_c7i", "measure_t1e9_r2_c7a",
+    ]
+    assert sorted(validation) == [
+        "validation_t1e9_s20200208_c6i",
+        "validation_t1e9_s20200208_c7a",
+        "validation_t1e9_s20200208_c7i",
+    ]
+    assert sum(len(block["seeds"]) for block in measurement.values()) == 15
+    assert {tuple(block["seeds"]) for block in measurement.values()} == {
+        tuple(readout.FROZEN_SEEDS),
+    }
+    assert {block["args"]["theta"] for block in measurement.values()} == {1e9}
+    for block in measurement.values():
+        replica = block["args"]["replica_index"]
+        assert block["args"]["cpu_family"] == readout.REPLICA_CPU_FAMILY[replica]
+    assert all(block["seeds"] == [20200208] for block in validation.values())
+    assert spec["s3_prefix"] == "campaign/covid_dp_union_02_reach_01/"
+    assert spec["image_digest"].startswith("sha256:")
+
+
+def test_measurement_entrypoint_uses_both_frozen_worker_levers(tmp_path) -> None:
+    from argparse import Namespace
+    from pathlib import Path
+
+    from campaigns.covid.dp_union_02_reach_01 import entry
+
+    spec = json.loads(
+        (Path(__file__).resolve().parents[1] /
+         "campaigns/covid/dp_union_02_reach_01/campaign.json").read_text(encoding="utf-8"),
+    )
+    block = spec["blocks"]["measure_t1e9_r1_c7i"]
+    command, artifact = entry.build_argv(
+        Namespace(block="measure_t1e9_r1_c7i", platform="diamond_princess"),
+        block, 20200320, tmp_path,
+    )
+    assert artifact.name == "cell_t1e9_s20200320_r1_c7i.json"
+    assert "--obs-attrib" in command
+    assert "--reach-attrib" in command
+    assert command[command.index("--replica-index") + 1] == "1"
+    assert command[command.index("--cpu-family") + 1] == "c7i"
+
+
+def test_reduce_seed_accepts_complete_cpu_pinned_replica_set(tmp_path) -> None:
+    import copy
+
+    cpu_models = {
+        "c6i": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "c7i": "Intel(R) Xeon(R) Platinum 8488C",
+        "c7a": "AMD EPYC 9R14",
+    }
+    paths = []
+    for replica, family in sorted(readout.REPLICA_CPU_FAMILY.items()):
+        payload = copy.deepcopy(_payload())
+        execution = payload["execution_provenance"]
+        execution.update({
+            "replica_index": replica,
+            "expected_cpu_family": family,
+            "cpu_model": cpu_models[family],
+            "instance_type": f"{family}.4xlarge",
+        })
+        execution["batch"].update({
+            "compute_environment": readout.CPU_COMPUTE_ENVIRONMENT[family],
+            "job_queue": readout.CPU_JOB_QUEUE[family],
+        })
+        path = tmp_path / f"cell_t1e9_s20200208_r{replica}_{family}.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        paths.append(path)
+
+    reduced = readout.reduce_cells(paths)
+
+    assert reduced["valid_cell_count"] == 3
+    assert reduced["invalid_cells"] == []
+    seed = reduced["seeds"]["20200208"]
+    assert seed["complete_replica_set"] is True
+    assert seed["direction"] == "eligibility"
+    assert seed["replicate_median_delta"] == pytest.approx(-1.0)
+    assert reduced["classification"] == "measurement incomplete"
+    assert reduced["artifact_identity"]["missing_cell_identities"]
