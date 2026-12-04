@@ -9,8 +9,8 @@
     "vcpu": "1",
     "memory": "4096"
   },
-  "image_tag": "dp-union-02-obs-attrib-02-v1",
-  "image_digest": "sha256:832e59b1ebab75d1fa45f3a0e3d718a25a34db514292ea1c7079141e4c702bf1",
+  "image_tag": "dp-union-02-obs-attrib-02-v2",
+  "image_digest": "sha256:99824b050f922836503ecf79639405d51d3c76d17cc5f1bd74c1a996f0c0d263",
   "readout": "campaigns/covid/dp_union_02_obs_attrib_02/readout.py",
   "blocks": {
     "validation_t1e6_c6i": {

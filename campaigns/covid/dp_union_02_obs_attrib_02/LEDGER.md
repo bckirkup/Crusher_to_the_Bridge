@@ -75,3 +75,25 @@ pinned to exactly its one frozen instance type. Validation ETA estimate at
 submission was roughly 45-70 minutes from the prior same-shape v4 validation
 sequence (submitted 05:09 UTC and superseded by measurement submission at
 06:19 UTC), but no prior artifact is evidence for this corrected gate.
+
+At `2026-12-04T02:46Z`, before any validation artifact or measurement cell was
+produced, review of the PR found that the validation report omitted the
+instrumented worker's observed CPU/Batch provenance. The three running v1
+validation attempts were terminated as superseded (`FAILED` with that explicit
+reason): `8a11f8af-2d00-4d09-905f-04700f377432`,
+`f7427e04-b814-4a95-ad26-8dc25c9bfd38`, and
+`84089b65-5603-4204-9d77-c6e2566431dd`. They are superseded implementation
+attempts, not validation evidence and not additional authorized validation
+identities. The same three frozen validation identities will be rerun under a
+replacement pinned image whose report embeds observed execution provenance;
+the authorized validation/measurement cell count is unchanged.
+
+Replacement validation image:
+`994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:dp-union-02-obs-attrib-02-v2`
+at digest
+`sha256:99824b050f922836503ecf79639405d51d3c76d17cc5f1bd74c1a996f0c0d263`,
+pushed `2026-12-04T02:46:54Z`. It was built with in-image
+`ENGINE_GIT_SHA=d6b55af120dcbb8db02bcf8547c2b7ca46e5fabf`; in-container
+verification confirmed that `validate.py` contains
+`instrumented_execution_provenance`. The v1 image and three superseded attempts
+are not measurement or validation evidence.
