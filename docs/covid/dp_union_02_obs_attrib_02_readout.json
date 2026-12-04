@@ -1,0 +1,4387 @@
+{
+  "readout_id": "DP-UNION-02-OBS-ATTRIB-02",
+  "status": "measured_complete_cross_silicon_robust",
+  "design": "docs/ledger/DP-UNION-02-OBS-ATTRIB-02.md",
+  "execution_image": {
+    "tag": "dp-union-02-obs-attrib-02-v2",
+    "digest": "sha256:99824b050f922836503ecf79639405d51d3c76d17cc5f1bd74c1a996f0c0d263",
+    "engine_git_sha": "d6b55af120dcbb8db02bcf8547c2b7ca46e5fabf"
+  },
+  "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02_obs_attrib_02/",
+  "validation": [
+    {
+      "theta": 1000000.0,
+      "block": "validation_t1e6_c6i",
+      "cpu_family": "c6i",
+      "job_definition_revision": 4,
+      "job_id": "2812f706-5900-468f-bfaf-653de76de033",
+      "status": "succeeded",
+      "artifacts_equal": true,
+      "differing_top_level_keys": [],
+      "same_host_sequential": true,
+      "validation_report_sha256": "24ff64e08dca9b177fd954c377db29a127009cb856ccc7cebbd3867bd0a35930",
+      "control_sha256": "08c410c12e02dae5288f065ea12e574a65c32a14d023631cd6312e80a482b3af",
+      "instrumented_sha256": "911f5ea5a52cbd321b2dbffbd95ad0e40f574c48f532c30aad0e15935bedd287",
+      "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+      "compute_environment": "picard-obsattrib-c6i-od",
+      "job_queue": "picard-obsattrib-c6i-queue"
+    },
+    {
+      "theta": 10000000.0,
+      "block": "validation_t1e7_c7i",
+      "cpu_family": "c7i",
+      "job_definition_revision": 5,
+      "job_id": "fa0ca47a-98dd-4402-ab52-30670d54fd53",
+      "status": "succeeded",
+      "artifacts_equal": true,
+      "differing_top_level_keys": [],
+      "same_host_sequential": true,
+      "validation_report_sha256": "c8a4906ff5fd556a06643bcb739ef4f68f94c2f5acb4788153e4d80bc879707d",
+      "control_sha256": "feb7134fdfce10859b75216a659aeacf32641cdbb807bbb28c3d0a3cb64525bc",
+      "instrumented_sha256": "df254a0ee656a385e7a84538f8f8a90e746636013f40e1c6e98a53fd5122cdec",
+      "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+      "compute_environment": "picard-obsattrib-c7i-od",
+      "job_queue": "picard-obsattrib-c7i-queue"
+    },
+    {
+      "theta": 1000000000.0,
+      "block": "validation_t1e9_c7a",
+      "cpu_family": "c7a",
+      "job_definition_revision": 6,
+      "job_id": "bbc43d64-a425-450e-8433-fe14e2b6e99d",
+      "status": "succeeded",
+      "artifacts_equal": true,
+      "differing_top_level_keys": [],
+      "same_host_sequential": true,
+      "validation_report_sha256": "349829387b1f31b831588257b56c7d005a6f111cb2078893c87ef27dc4df0ee6",
+      "control_sha256": "b668104e6fb09ecb9d602b2e2aae58a63068ca93981a4fb2393ccd1a6baca4b6",
+      "instrumented_sha256": "95b0a5c09f006c4a16c583bf0fbb47a8e39a7d656649d1c0769dbc92d1605c5e",
+      "cpu_model": "AMD EPYC 9R14",
+      "compute_environment": "picard-obsattrib-c7a-od",
+      "job_queue": "picard-obsattrib-c7a-queue"
+    }
+  ],
+  "superseded_validation_attempts": [
+    {
+      "job_definition_revision": 1,
+      "job_id": "8a11f8af-2d00-4d09-905f-04700f377432",
+      "reason": "superseded before completion: validation report omitted observed CPU/Batch placement provenance"
+    },
+    {
+      "job_definition_revision": 2,
+      "job_id": "f7427e04-b814-4a95-ad26-8dc25c9bfd38",
+      "reason": "superseded before completion: validation report omitted observed CPU/Batch placement provenance"
+    },
+    {
+      "job_definition_revision": 3,
+      "job_id": "84089b65-5603-4204-9d77-c6e2566431dd",
+      "reason": "superseded before completion: validation report omitted observed CPU/Batch placement provenance"
+    }
+  ],
+  "measurement": {
+    "submitted_utc": "2026-12-04T03:46:48Z/2026-12-04T03:46:58Z",
+    "parents": {
+      "obs_t1e7_r0_c6i": {
+        "theta": 10000000.0,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "job_definition_revision": 7,
+        "parent_job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a"
+      },
+      "obs_t1e7_r1_c7i": {
+        "theta": 10000000.0,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "job_definition_revision": 8,
+        "parent_job_id": "eca0af8a-b479-4e32-8974-1373378e76e9"
+      },
+      "obs_t1e7_r2_c7a": {
+        "theta": 10000000.0,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "job_definition_revision": 9,
+        "parent_job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d"
+      },
+      "obs_t1e9_r0_c6i": {
+        "theta": 1000000000.0,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "job_definition_revision": 10,
+        "parent_job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b"
+      },
+      "obs_t1e9_r1_c7i": {
+        "theta": 1000000000.0,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "job_definition_revision": 11,
+        "parent_job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570"
+      },
+      "obs_t1e9_r2_c7a": {
+        "theta": 1000000000.0,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "job_definition_revision": 12,
+        "parent_job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450"
+      }
+    },
+    "cells": [
+      {
+        "block": "obs_t1e7_r0_c6i",
+        "theta": 10000000.0,
+        "seed": 20200208,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200208_r0_c6i.json",
+        "artifact_sha256": "8460b3219b7bb263b10aa0be023dcc7efb77c1d3ee59f8fa128684b12aa453d5",
+        "child_job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r0_c6i",
+        "theta": 10000000.0,
+        "seed": 20200213,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200213_r0_c6i.json",
+        "artifact_sha256": "b0cb1acd05551be9c998b629215a191d18e94b5d20825a9d70affb83c3c3325d",
+        "child_job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r0_c6i",
+        "theta": 10000000.0,
+        "seed": 20200302,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200302_r0_c6i.json",
+        "artifact_sha256": "f8b17a0177c29d9f370f73d99295ec6add170bc9d7a803d89eaf4ee0330d793b",
+        "child_job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r0_c6i",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200320_r0_c6i.json",
+        "artifact_sha256": "cf47dad408582f2b791f3f2f1e76412b603301dea7bcc930304043fdf5d9b81a",
+        "child_job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r0_c6i",
+        "theta": 10000000.0,
+        "seed": 20200321,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200321_r0_c6i.json",
+        "artifact_sha256": "ef44a7738dd7324d11ceebfd5c385ac8919650596dfb21f1a94d553e56e0dead",
+        "child_job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1_c7i",
+        "theta": 10000000.0,
+        "seed": 20200208,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200208_r1_c7i.json",
+        "artifact_sha256": "3baf445c0d355ced9e22bdd82fa9408d2dd606510f859ae84fffc04c5a94ba51",
+        "child_job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1_c7i",
+        "theta": 10000000.0,
+        "seed": 20200213,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200213_r1_c7i.json",
+        "artifact_sha256": "b7f5b3d00339d20d65a091d368c644cc3da3b50ce78c27662945fc220b3a454e",
+        "child_job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1_c7i",
+        "theta": 10000000.0,
+        "seed": 20200302,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200302_r1_c7i.json",
+        "artifact_sha256": "b85552e35b0e324ac283dd879d18631c7a8eba11e70b4732e41a994f645a64bb",
+        "child_job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1_c7i",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200320_r1_c7i.json",
+        "artifact_sha256": "ba8cd231d04c89621540f039bc9cf6ca205e45469a62c5824a113f69dc5f6183",
+        "child_job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r1_c7i",
+        "theta": 10000000.0,
+        "seed": 20200321,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200321_r1_c7i.json",
+        "artifact_sha256": "15012377321970a3aa6341c7f1a0d6b1766948b44ca04bb2a3373a3da730449b",
+        "child_job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2_c7a",
+        "theta": 10000000.0,
+        "seed": 20200208,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200208_r2_c7a.json",
+        "artifact_sha256": "6a901fe8ac7a96cb860dbf4726a6fdf9cf5d910d7811c0fec3cb4cc6d90a927a",
+        "child_job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2_c7a",
+        "theta": 10000000.0,
+        "seed": 20200213,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200213_r2_c7a.json",
+        "artifact_sha256": "82b584b3508bf378b45645ea13975f715289092a09bd36479e192d9743c515d3",
+        "child_job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2_c7a",
+        "theta": 10000000.0,
+        "seed": 20200302,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200302_r2_c7a.json",
+        "artifact_sha256": "73594fb802054fc0759e19fad4ca37ae0c2a2e2a4f37cf31bbb6778be502e7da",
+        "child_job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2_c7a",
+        "theta": 10000000.0,
+        "seed": 20200320,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200320_r2_c7a.json",
+        "artifact_sha256": "90ee7f14b3ce6beef6830d9509e6e9d6c24a2ff05f5c6e93b34aba78c3f014fc",
+        "child_job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e7_r2_c7a",
+        "theta": 10000000.0,
+        "seed": 20200321,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200321_r2_c7a.json",
+        "artifact_sha256": "44ed5a43b3d53fbc46c0ae9d9e1d0f2eff3fbea5606eb7845eaae34f5c73aa4f",
+        "child_job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0_c6i",
+        "theta": 1000000000.0,
+        "seed": 20200208,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200208_r0_c6i.json",
+        "artifact_sha256": "10d6f9ba20a99ed9da846df67ab2a82b1874ae3e8fff064acd24f2b297d4448d",
+        "child_job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0_c6i",
+        "theta": 1000000000.0,
+        "seed": 20200213,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200213_r0_c6i.json",
+        "artifact_sha256": "6f4d36ce6635b826adf9e4b426779ad4e0cddb7a8e8d87f68d1bd95e2e8e1639",
+        "child_job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0_c6i",
+        "theta": 1000000000.0,
+        "seed": 20200302,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200302_r0_c6i.json",
+        "artifact_sha256": "cb617526b389129c64e7862da4704d55027ae88d81b593df03bbb501393964dc",
+        "child_job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0_c6i",
+        "theta": 1000000000.0,
+        "seed": 20200320,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200320_r0_c6i.json",
+        "artifact_sha256": "e677424e8f6b7ce17fcad630c4dbc878dd03a7be8f17e2b629d755e05d249471",
+        "child_job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r0_c6i",
+        "theta": 1000000000.0,
+        "seed": 20200321,
+        "replica_index": 0,
+        "cpu_family": "c6i",
+        "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200321_r0_c6i.json",
+        "artifact_sha256": "6f16b3cf6ac86b4a8f72836f7f6dd2ef587b518088374bbb9742d79aa2ad83d5",
+        "child_job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1_c7i",
+        "theta": 1000000000.0,
+        "seed": 20200208,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200208_r1_c7i.json",
+        "artifact_sha256": "59fba55c99ccffb2e57dfd8880795536c274cd628ebead6a7853fcb66f951226",
+        "child_job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1_c7i",
+        "theta": 1000000000.0,
+        "seed": 20200213,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200213_r1_c7i.json",
+        "artifact_sha256": "fb9408616d4be9a57f01b89ea85304e2b5c0485581f9245e03071986ac10f20c",
+        "child_job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1_c7i",
+        "theta": 1000000000.0,
+        "seed": 20200302,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200302_r1_c7i.json",
+        "artifact_sha256": "e7b62479faaf06d63c5910ec585a4c664d8805ed49ebc72c20f6324e627c8222",
+        "child_job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1_c7i",
+        "theta": 1000000000.0,
+        "seed": 20200320,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200320_r1_c7i.json",
+        "artifact_sha256": "d988cfcd43db5673f19fb442095b0c6bc2aeb7db85df653a6054a36fb7478c1f",
+        "child_job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r1_c7i",
+        "theta": 1000000000.0,
+        "seed": 20200321,
+        "replica_index": 1,
+        "cpu_family": "c7i",
+        "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200321_r1_c7i.json",
+        "artifact_sha256": "b9bb82f992a61d54483f234a753051b78b83ba20592c42f5b66bca21775a3212",
+        "child_job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2_c7a",
+        "theta": 1000000000.0,
+        "seed": 20200208,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200208_r2_c7a.json",
+        "artifact_sha256": "627e0999ea18801b1a508150e32509e7896b1f8e471921d6bb45646b6774bdcb",
+        "child_job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:0",
+        "job_attempt": "1",
+        "array_index": "0",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2_c7a",
+        "theta": 1000000000.0,
+        "seed": 20200213,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200213_r2_c7a.json",
+        "artifact_sha256": "50047d63cc6986f26413466ce820236175cd945b12b4f29e959170baf776876a",
+        "child_job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:1",
+        "job_attempt": "1",
+        "array_index": "1",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2_c7a",
+        "theta": 1000000000.0,
+        "seed": 20200302,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200302_r2_c7a.json",
+        "artifact_sha256": "ffd55b62e0220b565852d5ec48d20f97508905667d19d3cf0756a1951cb756df",
+        "child_job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:2",
+        "job_attempt": "1",
+        "array_index": "2",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2_c7a",
+        "theta": 1000000000.0,
+        "seed": 20200320,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200320_r2_c7a.json",
+        "artifact_sha256": "9d57844131a56b3bdbf47b05d97142fb5ed08c5f5259e586c39c7f3a255089e2",
+        "child_job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:3",
+        "job_attempt": "1",
+        "array_index": "3",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      },
+      {
+        "block": "obs_t1e9_r2_c7a",
+        "theta": 1000000000.0,
+        "seed": 20200321,
+        "replica_index": 2,
+        "cpu_family": "c7a",
+        "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200321_r2_c7a.json",
+        "artifact_sha256": "55c7b70f35ca34befb4fef8cc1827ebaa9ed3d3e9401ba17e20b98f80ee7861c",
+        "child_job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:4",
+        "job_attempt": "1",
+        "array_index": "4",
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "instance_type": null,
+        "status": "succeeded",
+        "failure_class": "ok"
+      }
+    ],
+    "cell_count": 30,
+    "success_count": 30,
+    "failure_classification": {
+      "ok": 30,
+      "infrastructure_retry_then_ok": 0,
+      "oom": 0,
+      "timeout": 0,
+      "worker_error": 0,
+      "artifact_missing": 0,
+      "artifact_identity_failure": 0,
+      "wrong_or_unverified_stratum": 0,
+      "reconciliation_invalid": 0,
+      "other_infrastructure_failure": 0
+    },
+    "ordered_concatenated_artifact_sha256": "5460fbc01e0e69f3533b2f667aeec786244aef663c162eefced04b53d72b30b9",
+    "ordered_concatenated_artifact_sha256_algorithm": "sha256 of ASCII concatenation of lowercase hexadecimal per-artifact sha256 digests in lexicographic block/artifact order",
+    "ordered_concatenated_artifact_sha256_input_order": [
+      "obs_t1e7_r0_c6i/cell_t1e7_s20200208_r0_c6i.json",
+      "obs_t1e7_r0_c6i/cell_t1e7_s20200213_r0_c6i.json",
+      "obs_t1e7_r0_c6i/cell_t1e7_s20200302_r0_c6i.json",
+      "obs_t1e7_r0_c6i/cell_t1e7_s20200320_r0_c6i.json",
+      "obs_t1e7_r0_c6i/cell_t1e7_s20200321_r0_c6i.json",
+      "obs_t1e7_r1_c7i/cell_t1e7_s20200208_r1_c7i.json",
+      "obs_t1e7_r1_c7i/cell_t1e7_s20200213_r1_c7i.json",
+      "obs_t1e7_r1_c7i/cell_t1e7_s20200302_r1_c7i.json",
+      "obs_t1e7_r1_c7i/cell_t1e7_s20200320_r1_c7i.json",
+      "obs_t1e7_r1_c7i/cell_t1e7_s20200321_r1_c7i.json",
+      "obs_t1e7_r2_c7a/cell_t1e7_s20200208_r2_c7a.json",
+      "obs_t1e7_r2_c7a/cell_t1e7_s20200213_r2_c7a.json",
+      "obs_t1e7_r2_c7a/cell_t1e7_s20200302_r2_c7a.json",
+      "obs_t1e7_r2_c7a/cell_t1e7_s20200320_r2_c7a.json",
+      "obs_t1e7_r2_c7a/cell_t1e7_s20200321_r2_c7a.json",
+      "obs_t1e9_r0_c6i/cell_t1e9_s20200208_r0_c6i.json",
+      "obs_t1e9_r0_c6i/cell_t1e9_s20200213_r0_c6i.json",
+      "obs_t1e9_r0_c6i/cell_t1e9_s20200302_r0_c6i.json",
+      "obs_t1e9_r0_c6i/cell_t1e9_s20200320_r0_c6i.json",
+      "obs_t1e9_r0_c6i/cell_t1e9_s20200321_r0_c6i.json",
+      "obs_t1e9_r1_c7i/cell_t1e9_s20200208_r1_c7i.json",
+      "obs_t1e9_r1_c7i/cell_t1e9_s20200213_r1_c7i.json",
+      "obs_t1e9_r1_c7i/cell_t1e9_s20200302_r1_c7i.json",
+      "obs_t1e9_r1_c7i/cell_t1e9_s20200320_r1_c7i.json",
+      "obs_t1e9_r1_c7i/cell_t1e9_s20200321_r1_c7i.json",
+      "obs_t1e9_r2_c7a/cell_t1e9_s20200208_r2_c7a.json",
+      "obs_t1e9_r2_c7a/cell_t1e9_s20200213_r2_c7a.json",
+      "obs_t1e9_r2_c7a/cell_t1e9_s20200302_r2_c7a.json",
+      "obs_t1e9_r2_c7a/cell_t1e9_s20200320_r2_c7a.json",
+      "obs_t1e9_r2_c7a/cell_t1e9_s20200321_r2_c7a.json"
+    ],
+    "cpu_model_counts": {
+      "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz": 10,
+      "Intel(R) Xeon(R) Platinum 8488C": 10,
+      "AMD EPYC 9R14": 10
+    },
+    "cpu_flag_sha256_counts": {
+      "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230": 10,
+      "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53": 10,
+      "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb": 10
+    },
+    "cpu_family_counts": {
+      "c6i": 10,
+      "c7i": 10,
+      "c7a": 10
+    },
+    "instance_type_available": false,
+    "artifact_integrity": {
+      "expected_cell_count": 30,
+      "observed_cell_count": 30,
+      "missing_cell_identities": [],
+      "unexpected_cell_identities": [],
+      "duplicate_cell_identities": [],
+      "identity_reconciled": true
+    }
+  },
+  "reduction": {
+    "readout_id": "DP-UNION-02-OBS-ATTRIB-02",
+    "categories": [
+      "campaign_positive",
+      "passive_preempted",
+      "assay_false_negative",
+      "capacity_or_eligibility_starved",
+      "post_window_only"
+    ],
+    "cell_count": 30,
+    "valid_cell_count": 30,
+    "invalid_cells": [],
+    "theta": {
+      "10000000.0": {
+        "seeds": {
+          "20200208": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200208,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2317,
+                  "assay_false_negative": 91,
+                  "capacity_or_eligibility_starved": 397,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3020,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07119205298013245,
+                  "passive_preempted": 0.7672185430463576,
+                  "assay_false_negative": 0.030132450331125826,
+                  "capacity_or_eligibility_starved": 0.1314569536423841,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8260249554367202,
+                  "assay_false_negative": 0.03244206773618538,
+                  "capacity_or_eligibility_starved": 0.14153297682709448,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:0",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 2,
+                  "12": 12,
+                  "13": 15,
+                  "14": 12,
+                  "15": 9,
+                  "16": 7,
+                  "17": 9,
+                  "18": 5,
+                  "19": 14,
+                  "20": 3,
+                  "21": 7,
+                  "22": 4,
+                  "23": 2,
+                  "24": 3,
+                  "25": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2532,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 313
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 3020,
+                  "acquisition_share_by_day4": 0.495364238410596,
+                  "conditioned_capture": 0.8381330685203575
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200208_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "609f9f5f1f79a02c6ad639a02d75896a8bd5344016e8c29e2fc6e7f6ea708120"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200208,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2317,
+                  "assay_false_negative": 91,
+                  "capacity_or_eligibility_starved": 397,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3020,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07119205298013245,
+                  "passive_preempted": 0.7672185430463576,
+                  "assay_false_negative": 0.030132450331125826,
+                  "capacity_or_eligibility_starved": 0.1314569536423841,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8260249554367202,
+                  "assay_false_negative": 0.03244206773618538,
+                  "capacity_or_eligibility_starved": 0.14153297682709448,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:0",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 2,
+                  "12": 12,
+                  "13": 15,
+                  "14": 12,
+                  "15": 9,
+                  "16": 7,
+                  "17": 9,
+                  "18": 5,
+                  "19": 14,
+                  "20": 3,
+                  "21": 7,
+                  "22": 4,
+                  "23": 2,
+                  "24": 3,
+                  "25": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2532,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 313
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 3020,
+                  "acquisition_share_by_day4": 0.495364238410596,
+                  "conditioned_capture": 0.8381330685203575
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200208_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "609f9f5f1f79a02c6ad639a02d75896a8bd5344016e8c29e2fc6e7f6ea708120"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200208,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2317,
+                  "assay_false_negative": 91,
+                  "capacity_or_eligibility_starved": 397,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3020,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07119205298013245,
+                  "passive_preempted": 0.7672185430463576,
+                  "assay_false_negative": 0.030132450331125826,
+                  "capacity_or_eligibility_starved": 0.1314569536423841,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8260249554367202,
+                  "assay_false_negative": 0.03244206773618538,
+                  "capacity_or_eligibility_starved": 0.14153297682709448,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:0",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 2,
+                  "12": 12,
+                  "13": 15,
+                  "14": 12,
+                  "15": 9,
+                  "16": 7,
+                  "17": 9,
+                  "18": 5,
+                  "19": 14,
+                  "20": 3,
+                  "21": 7,
+                  "22": 4,
+                  "23": 2,
+                  "24": 3,
+                  "25": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2532,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 313
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 3020,
+                  "acquisition_share_by_day4": 0.495364238410596,
+                  "conditioned_capture": 0.8381330685203575
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200208_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "609f9f5f1f79a02c6ad639a02d75896a8bd5344016e8c29e2fc6e7f6ea708120"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.07119205298013245,
+                "share_nonpositive_median": null,
+                "count_median": 215.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.7672185430463576,
+                "share_nonpositive_median": 0.8260249554367202,
+                "count_median": 2317.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.030132450331125826,
+                "share_nonpositive_median": 0.03244206773618538,
+                "count_median": 91.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.1314569536423841,
+                "share_nonpositive_median": 0.14153297682709448,
+                "count_median": 397.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 215.0,
+                "range": [
+                  215.0,
+                  215.0
+                ]
+              },
+              "total_infections": {
+                "median": 3020.0,
+                "range": [
+                  3020.0,
+                  3020.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.495364238410596,
+                "range": [
+                  0.495364238410596,
+                  0.495364238410596
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.8381330685203575,
+                "range": [
+                  0.8381330685203575,
+                  0.8381330685203575
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "passive_preempted",
+              "c7i": "passive_preempted",
+              "c7a": "passive_preempted"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "609f9f5f1f79a02c6ad639a02d75896a8bd5344016e8c29e2fc6e7f6ea708120",
+              "c7i": "609f9f5f1f79a02c6ad639a02d75896a8bd5344016e8c29e2fc6e7f6ea708120",
+              "c7a": "609f9f5f1f79a02c6ad639a02d75896a8bd5344016e8c29e2fc6e7f6ea708120"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          },
+          "20200213": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200213,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2430,
+                  "assay_false_negative": 67,
+                  "capacity_or_eligibility_starved": 272,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2984,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07205093833780161,
+                  "passive_preempted": 0.814343163538874,
+                  "assay_false_negative": 0.022453083109919572,
+                  "capacity_or_eligibility_starved": 0.09115281501340483,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8775731310942578,
+                  "assay_false_negative": 0.024196460816179127,
+                  "capacity_or_eligibility_starved": 0.09823040808956301,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:1",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 4,
+                  "12": 2,
+                  "13": 5,
+                  "14": 4,
+                  "15": 5,
+                  "16": 9,
+                  "17": 10,
+                  "18": 6,
+                  "19": 9,
+                  "20": 13,
+                  "21": 12,
+                  "22": 9,
+                  "23": 7,
+                  "24": 5,
+                  "25": 2,
+                  "27": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2645,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 292
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 2984,
+                  "acquisition_share_by_day4": 0.1477882037533512,
+                  "conditioned_capture": 0.8867671691792295
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200213_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "0ca3f906e05938d9815e472c6b9810ff39f28cc992b45347e658880f9389423c"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200213,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2430,
+                  "assay_false_negative": 67,
+                  "capacity_or_eligibility_starved": 272,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2984,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07205093833780161,
+                  "passive_preempted": 0.814343163538874,
+                  "assay_false_negative": 0.022453083109919572,
+                  "capacity_or_eligibility_starved": 0.09115281501340483,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8775731310942578,
+                  "assay_false_negative": 0.024196460816179127,
+                  "capacity_or_eligibility_starved": 0.09823040808956301,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:1",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 4,
+                  "12": 2,
+                  "13": 5,
+                  "14": 4,
+                  "15": 5,
+                  "16": 9,
+                  "17": 10,
+                  "18": 6,
+                  "19": 9,
+                  "20": 13,
+                  "21": 12,
+                  "22": 9,
+                  "23": 7,
+                  "24": 5,
+                  "25": 2,
+                  "27": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2645,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 292
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 2984,
+                  "acquisition_share_by_day4": 0.1477882037533512,
+                  "conditioned_capture": 0.8867671691792295
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200213_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "0ca3f906e05938d9815e472c6b9810ff39f28cc992b45347e658880f9389423c"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200213,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 215,
+                  "passive_preempted": 2430,
+                  "assay_false_negative": 67,
+                  "capacity_or_eligibility_starved": 272,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2984,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.07205093833780161,
+                  "passive_preempted": 0.814343163538874,
+                  "assay_false_negative": 0.022453083109919572,
+                  "capacity_or_eligibility_starved": 0.09115281501340483,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8775731310942578,
+                  "assay_false_negative": 0.024196460816179127,
+                  "capacity_or_eligibility_starved": 0.09823040808956301,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:1",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "11": 4,
+                  "12": 2,
+                  "13": 5,
+                  "14": 4,
+                  "15": 5,
+                  "16": 9,
+                  "17": 10,
+                  "18": 6,
+                  "19": 9,
+                  "20": 13,
+                  "21": 12,
+                  "22": 9,
+                  "23": 7,
+                  "24": 5,
+                  "25": 2,
+                  "27": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 215,
+                  "distinct_positive_hosts_any_channel_through_day31": 2645,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 292
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 215,
+                  "total_infections": 2984,
+                  "acquisition_share_by_day4": 0.1477882037533512,
+                  "conditioned_capture": 0.8867671691792295
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200213_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "0ca3f906e05938d9815e472c6b9810ff39f28cc992b45347e658880f9389423c"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.07205093833780161,
+                "share_nonpositive_median": null,
+                "count_median": 215.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.814343163538874,
+                "share_nonpositive_median": 0.8775731310942578,
+                "count_median": 2430.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.022453083109919572,
+                "share_nonpositive_median": 0.024196460816179127,
+                "count_median": 67.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.09115281501340483,
+                "share_nonpositive_median": 0.09823040808956301,
+                "count_median": 272.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 215.0,
+                "range": [
+                  215.0,
+                  215.0
+                ]
+              },
+              "total_infections": {
+                "median": 2984.0,
+                "range": [
+                  2984.0,
+                  2984.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.1477882037533512,
+                "range": [
+                  0.1477882037533512,
+                  0.1477882037533512
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.8867671691792295,
+                "range": [
+                  0.8867671691792295,
+                  0.8867671691792295
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "passive_preempted",
+              "c7i": "passive_preempted",
+              "c7a": "passive_preempted"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "0ca3f906e05938d9815e472c6b9810ff39f28cc992b45347e658880f9389423c",
+              "c7i": "0ca3f906e05938d9815e472c6b9810ff39f28cc992b45347e658880f9389423c",
+              "c7a": "0ca3f906e05938d9815e472c6b9810ff39f28cc992b45347e658880f9389423c"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          },
+          "20200302": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200302,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 192,
+                  "passive_preempted": 2025,
+                  "assay_false_negative": 95,
+                  "capacity_or_eligibility_starved": 697,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3009,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.06380857427716849,
+                  "passive_preempted": 0.6729810568295115,
+                  "assay_false_negative": 0.031571950814223995,
+                  "capacity_or_eligibility_starved": 0.23163841807909605,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.7188498402555911,
+                  "assay_false_negative": 0.03372381966631168,
+                  "capacity_or_eligibility_starved": 0.24742634007809727,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:2",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "9": 1,
+                  "10": 1,
+                  "11": 1,
+                  "12": 7,
+                  "13": 14,
+                  "14": 12,
+                  "15": 8,
+                  "16": 13,
+                  "17": 12,
+                  "18": 7,
+                  "19": 8,
+                  "20": 7,
+                  "21": 4,
+                  "22": 5,
+                  "23": 3,
+                  "24": 3,
+                  "25": 4,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 192,
+                  "distinct_positive_hosts_any_channel_through_day31": 2217,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 192,
+                  "total_infections": 3009,
+                  "acquisition_share_by_day4": 0.8331671651711532,
+                  "conditioned_capture": 0.7365448504983388
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200302_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "4e89c2ed0e45ee0d4bc16cc6978183238292ad85f0652df88a272e647c2c399d"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200302,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 192,
+                  "passive_preempted": 2025,
+                  "assay_false_negative": 95,
+                  "capacity_or_eligibility_starved": 697,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3009,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.06380857427716849,
+                  "passive_preempted": 0.6729810568295115,
+                  "assay_false_negative": 0.031571950814223995,
+                  "capacity_or_eligibility_starved": 0.23163841807909605,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.7188498402555911,
+                  "assay_false_negative": 0.03372381966631168,
+                  "capacity_or_eligibility_starved": 0.24742634007809727,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:2",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "9": 1,
+                  "10": 1,
+                  "11": 1,
+                  "12": 7,
+                  "13": 14,
+                  "14": 12,
+                  "15": 8,
+                  "16": 13,
+                  "17": 12,
+                  "18": 7,
+                  "19": 8,
+                  "20": 7,
+                  "21": 4,
+                  "22": 5,
+                  "23": 3,
+                  "24": 3,
+                  "25": 4,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 192,
+                  "distinct_positive_hosts_any_channel_through_day31": 2217,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 192,
+                  "total_infections": 3009,
+                  "acquisition_share_by_day4": 0.8331671651711532,
+                  "conditioned_capture": 0.7365448504983388
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200302_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "4e89c2ed0e45ee0d4bc16cc6978183238292ad85f0652df88a272e647c2c399d"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200302,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 192,
+                  "passive_preempted": 2025,
+                  "assay_false_negative": 95,
+                  "capacity_or_eligibility_starved": 697,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3009,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.06380857427716849,
+                  "passive_preempted": 0.6729810568295115,
+                  "assay_false_negative": 0.031571950814223995,
+                  "capacity_or_eligibility_starved": 0.23163841807909605,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.7188498402555911,
+                  "assay_false_negative": 0.03372381966631168,
+                  "capacity_or_eligibility_starved": 0.24742634007809727,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:2",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "9": 1,
+                  "10": 1,
+                  "11": 1,
+                  "12": 7,
+                  "13": 14,
+                  "14": 12,
+                  "15": 8,
+                  "16": 13,
+                  "17": 12,
+                  "18": 7,
+                  "19": 8,
+                  "20": 7,
+                  "21": 4,
+                  "22": 5,
+                  "23": 3,
+                  "24": 3,
+                  "25": 4,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 192,
+                  "distinct_positive_hosts_any_channel_through_day31": 2217,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 192,
+                  "total_infections": 3009,
+                  "acquisition_share_by_day4": 0.8331671651711532,
+                  "conditioned_capture": 0.7365448504983388
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200302_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "4e89c2ed0e45ee0d4bc16cc6978183238292ad85f0652df88a272e647c2c399d"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.06380857427716849,
+                "share_nonpositive_median": null,
+                "count_median": 192.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.6729810568295115,
+                "share_nonpositive_median": 0.7188498402555911,
+                "count_median": 2025.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.031571950814223995,
+                "share_nonpositive_median": 0.03372381966631168,
+                "count_median": 95.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.23163841807909605,
+                "share_nonpositive_median": 0.24742634007809727,
+                "count_median": 697.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 192.0,
+                "range": [
+                  192.0,
+                  192.0
+                ]
+              },
+              "total_infections": {
+                "median": 3009.0,
+                "range": [
+                  3009.0,
+                  3009.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.8331671651711532,
+                "range": [
+                  0.8331671651711532,
+                  0.8331671651711532
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.7365448504983388,
+                "range": [
+                  0.7365448504983388,
+                  0.7365448504983388
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "passive_preempted",
+              "c7i": "passive_preempted",
+              "c7a": "passive_preempted"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "4e89c2ed0e45ee0d4bc16cc6978183238292ad85f0652df88a272e647c2c399d",
+              "c7i": "4e89c2ed0e45ee0d4bc16cc6978183238292ad85f0652df88a272e647c2c399d",
+              "c7a": "4e89c2ed0e45ee0d4bc16cc6978183238292ad85f0652df88a272e647c2c399d"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          },
+          "20200320": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200320,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 386,
+                  "passive_preempted": 2408,
+                  "assay_false_negative": 56,
+                  "capacity_or_eligibility_starved": 142,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.12901069518716576,
+                  "passive_preempted": 0.8048128342245989,
+                  "assay_false_negative": 0.01871657754010695,
+                  "capacity_or_eligibility_starved": 0.047459893048128345,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.9240214888718342,
+                  "assay_false_negative": 0.021488871834228703,
+                  "capacity_or_eligibility_starved": 0.05448963929393707,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:3",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 2,
+                  "1": 2,
+                  "7": 2,
+                  "9": 1,
+                  "10": 3,
+                  "11": 3,
+                  "13": 2,
+                  "14": 6,
+                  "15": 6,
+                  "16": 5,
+                  "17": 15,
+                  "18": 18,
+                  "19": 20,
+                  "20": 14,
+                  "21": 8,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 386,
+                  "distinct_positive_hosts_any_channel_through_day31": 2794,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 483
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 386,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.004010695187165776,
+                  "conditioned_capture": 0.9348479786167725
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200320_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "7761c1bd82caf5469036f73c5dafc86ddc4fce70f73f7d955c47572223780d87"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200320,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 386,
+                  "passive_preempted": 2408,
+                  "assay_false_negative": 56,
+                  "capacity_or_eligibility_starved": 142,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.12901069518716576,
+                  "passive_preempted": 0.8048128342245989,
+                  "assay_false_negative": 0.01871657754010695,
+                  "capacity_or_eligibility_starved": 0.047459893048128345,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.9240214888718342,
+                  "assay_false_negative": 0.021488871834228703,
+                  "capacity_or_eligibility_starved": 0.05448963929393707,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:3",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 2,
+                  "1": 2,
+                  "7": 2,
+                  "9": 1,
+                  "10": 3,
+                  "11": 3,
+                  "13": 2,
+                  "14": 6,
+                  "15": 6,
+                  "16": 5,
+                  "17": 15,
+                  "18": 18,
+                  "19": 20,
+                  "20": 14,
+                  "21": 8,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 386,
+                  "distinct_positive_hosts_any_channel_through_day31": 2794,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 483
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 386,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.004010695187165776,
+                  "conditioned_capture": 0.9348479786167725
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200320_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "7761c1bd82caf5469036f73c5dafc86ddc4fce70f73f7d955c47572223780d87"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200320,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 386,
+                  "passive_preempted": 2408,
+                  "assay_false_negative": 56,
+                  "capacity_or_eligibility_starved": 142,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.12901069518716576,
+                  "passive_preempted": 0.8048128342245989,
+                  "assay_false_negative": 0.01871657754010695,
+                  "capacity_or_eligibility_starved": 0.047459893048128345,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.9240214888718342,
+                  "assay_false_negative": 0.021488871834228703,
+                  "capacity_or_eligibility_starved": 0.05448963929393707,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:3",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 2,
+                  "1": 2,
+                  "7": 2,
+                  "9": 1,
+                  "10": 3,
+                  "11": 3,
+                  "13": 2,
+                  "14": 6,
+                  "15": 6,
+                  "16": 5,
+                  "17": 15,
+                  "18": 18,
+                  "19": 20,
+                  "20": 14,
+                  "21": 8,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 386,
+                  "distinct_positive_hosts_any_channel_through_day31": 2794,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 483
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 386,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.004010695187165776,
+                  "conditioned_capture": 0.9348479786167725
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200320_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "7761c1bd82caf5469036f73c5dafc86ddc4fce70f73f7d955c47572223780d87"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.12901069518716576,
+                "share_nonpositive_median": null,
+                "count_median": 386.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.8048128342245989,
+                "share_nonpositive_median": 0.9240214888718342,
+                "count_median": 2408.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.01871657754010695,
+                "share_nonpositive_median": 0.021488871834228703,
+                "count_median": 56.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.047459893048128345,
+                "share_nonpositive_median": 0.05448963929393707,
+                "count_median": 142.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 386.0,
+                "range": [
+                  386.0,
+                  386.0
+                ]
+              },
+              "total_infections": {
+                "median": 2992.0,
+                "range": [
+                  2992.0,
+                  2992.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.004010695187165776,
+                "range": [
+                  0.004010695187165776,
+                  0.004010695187165776
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.9348479786167725,
+                "range": [
+                  0.9348479786167725,
+                  0.9348479786167725
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "passive_preempted",
+              "c7i": "passive_preempted",
+              "c7a": "passive_preempted"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "7761c1bd82caf5469036f73c5dafc86ddc4fce70f73f7d955c47572223780d87",
+              "c7i": "7761c1bd82caf5469036f73c5dafc86ddc4fce70f73f7d955c47572223780d87",
+              "c7a": "7761c1bd82caf5469036f73c5dafc86ddc4fce70f73f7d955c47572223780d87"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          },
+          "20200321": {
+            "replicates": [
+              {
+                "theta": 10000000.0,
+                "seed": 20200321,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 278,
+                  "passive_preempted": 2435,
+                  "assay_false_negative": 80,
+                  "capacity_or_eligibility_starved": 199,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.0929144385026738,
+                  "passive_preempted": 0.8138368983957219,
+                  "assay_false_negative": 0.026737967914438502,
+                  "capacity_or_eligibility_starved": 0.06651069518716578,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8971997052321297,
+                  "assay_false_negative": 0.029476787030213707,
+                  "capacity_or_eligibility_starved": 0.0733235077376566,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "504c7d9c-5f9f-4c59-ad3c-42a3f346066a:4",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1,
+                  "5": 1,
+                  "8": 1,
+                  "9": 3,
+                  "10": 4,
+                  "11": 4,
+                  "12": 1,
+                  "13": 4,
+                  "14": 6,
+                  "15": 12,
+                  "16": 8,
+                  "17": 20,
+                  "18": 10,
+                  "19": 12,
+                  "20": 10,
+                  "21": 14,
+                  "22": 7,
+                  "23": 6,
+                  "24": 5
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 278,
+                  "distinct_positive_hosts_any_channel_through_day31": 2713,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 384
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 278,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.0030080213903743314,
+                  "conditioned_capture": 0.9074507183427999
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r0_c6i/cell_t1e7_s20200321_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "ee6e1d6dff1f00acd3184b2c27fc39ee1220416194ee9bf336f971a9b5776d4f"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200321,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 278,
+                  "passive_preempted": 2435,
+                  "assay_false_negative": 80,
+                  "capacity_or_eligibility_starved": 199,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.0929144385026738,
+                  "passive_preempted": 0.8138368983957219,
+                  "assay_false_negative": 0.026737967914438502,
+                  "capacity_or_eligibility_starved": 0.06651069518716578,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8971997052321297,
+                  "assay_false_negative": 0.029476787030213707,
+                  "capacity_or_eligibility_starved": 0.0733235077376566,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "eca0af8a-b479-4e32-8974-1373378e76e9:4",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1,
+                  "5": 1,
+                  "8": 1,
+                  "9": 3,
+                  "10": 4,
+                  "11": 4,
+                  "12": 1,
+                  "13": 4,
+                  "14": 6,
+                  "15": 12,
+                  "16": 8,
+                  "17": 20,
+                  "18": 10,
+                  "19": 12,
+                  "20": 10,
+                  "21": 14,
+                  "22": 7,
+                  "23": 6,
+                  "24": 5
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 278,
+                  "distinct_positive_hosts_any_channel_through_day31": 2713,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 384
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 278,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.0030080213903743314,
+                  "conditioned_capture": 0.9074507183427999
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r1_c7i/cell_t1e7_s20200321_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "ee6e1d6dff1f00acd3184b2c27fc39ee1220416194ee9bf336f971a9b5776d4f"
+              },
+              {
+                "theta": 10000000.0,
+                "seed": 20200321,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 278,
+                  "passive_preempted": 2435,
+                  "assay_false_negative": 80,
+                  "capacity_or_eligibility_starved": 199,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 2992,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.0929144385026738,
+                  "passive_preempted": 0.8138368983957219,
+                  "assay_false_negative": 0.026737967914438502,
+                  "capacity_or_eligibility_starved": 0.06651069518716578,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.8971997052321297,
+                  "assay_false_negative": 0.029476787030213707,
+                  "capacity_or_eligibility_starved": 0.0733235077376566,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "passive_preempted",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "200d1b44-2674-4a60-beaa-0b9a414ae02d:4",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1,
+                  "5": 1,
+                  "8": 1,
+                  "9": 3,
+                  "10": 4,
+                  "11": 4,
+                  "12": 1,
+                  "13": 4,
+                  "14": 6,
+                  "15": 12,
+                  "16": 8,
+                  "17": 20,
+                  "18": 10,
+                  "19": 12,
+                  "20": 10,
+                  "21": 14,
+                  "22": 7,
+                  "23": 6,
+                  "24": 5
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 278,
+                  "distinct_positive_hosts_any_channel_through_day31": 2713,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 384
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 278,
+                  "total_infections": 2992,
+                  "acquisition_share_by_day4": 0.0030080213903743314,
+                  "conditioned_capture": 0.9074507183427999
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e7_r2_c7a/cell_t1e7_s20200321_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "ee6e1d6dff1f00acd3184b2c27fc39ee1220416194ee9bf336f971a9b5776d4f"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "passive_preempted",
+              "passive_preempted",
+              "passive_preempted"
+            ],
+            "majority_vote": "passive_preempted",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.0929144385026738,
+                "share_nonpositive_median": null,
+                "count_median": 278.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.8138368983957219,
+                "share_nonpositive_median": 0.8971997052321297,
+                "count_median": 2435.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.026737967914438502,
+                "share_nonpositive_median": 0.029476787030213707,
+                "count_median": 80.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.06651069518716578,
+                "share_nonpositive_median": 0.0733235077376566,
+                "count_median": 199.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 278.0,
+                "range": [
+                  278.0,
+                  278.0
+                ]
+              },
+              "total_infections": {
+                "median": 2992.0,
+                "range": [
+                  2992.0,
+                  2992.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.0030080213903743314,
+                "range": [
+                  0.0030080213903743314,
+                  0.0030080213903743314
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.9074507183427999,
+                "range": [
+                  0.9074507183427999,
+                  0.9074507183427999
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "passive_preempted",
+              "c7i": "passive_preempted",
+              "c7a": "passive_preempted"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "ee6e1d6dff1f00acd3184b2c27fc39ee1220416194ee9bf336f971a9b5776d4f",
+              "c7i": "ee6e1d6dff1f00acd3184b2c27fc39ee1220416194ee9bf336f971a9b5776d4f",
+              "c7a": "ee6e1d6dff1f00acd3184b2c27fc39ee1220416194ee9bf336f971a9b5776d4f"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          }
+        },
+        "complete_seed_count": 5,
+        "measurement_complete": true,
+        "categories": {
+          "campaign_positive": {
+            "median_share_all_across_seeds": 0.07205093833780161,
+            "range_share_all_across_seeds": [
+              0.06380857427716849,
+              0.12901069518716576
+            ],
+            "median_share_nonpositive_across_seeds": null,
+            "range_across_seeds": [
+              null,
+              null
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "passive_preempted": {
+            "median_share_all_across_seeds": 0.8048128342245989,
+            "range_share_all_across_seeds": [
+              0.6729810568295115,
+              0.814343163538874
+            ],
+            "median_share_nonpositive_across_seeds": 0.8775731310942578,
+            "range_across_seeds": [
+              0.7188498402555911,
+              0.9240214888718342
+            ],
+            "majority_vote_seed_count": 5
+          },
+          "assay_false_negative": {
+            "median_share_all_across_seeds": 0.026737967914438502,
+            "range_share_all_across_seeds": [
+              0.01871657754010695,
+              0.031571950814223995
+            ],
+            "median_share_nonpositive_across_seeds": 0.029476787030213707,
+            "range_across_seeds": [
+              0.021488871834228703,
+              0.03372381966631168
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "capacity_or_eligibility_starved": {
+            "median_share_all_across_seeds": 0.09115281501340483,
+            "range_share_all_across_seeds": [
+              0.047459893048128345,
+              0.23163841807909605
+            ],
+            "median_share_nonpositive_across_seeds": 0.09823040808956301,
+            "range_across_seeds": [
+              0.05448963929393707,
+              0.24742634007809727
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "post_window_only": {
+            "median_share_all_across_seeds": 0.0,
+            "range_share_all_across_seeds": [
+              0.0,
+              0.0
+            ],
+            "median_share_nonpositive_across_seeds": 0.0,
+            "range_across_seeds": [
+              0.0,
+              0.0
+            ],
+            "majority_vote_seed_count": 0
+          }
+        },
+        "dominant_loss_modes": [
+          "passive_preempted"
+        ],
+        "dominant_loss_mode": "passive_preempted",
+        "historical_equivalence_scalars": {
+          "p31_positive_specimens": {
+            "median_of_seed_medians": 215.0,
+            "range_of_seed_medians": [
+              192.0,
+              386.0
+            ]
+          },
+          "total_infections": {
+            "median_of_seed_medians": 2992.0,
+            "range_of_seed_medians": [
+              2984.0,
+              3020.0
+            ]
+          },
+          "acquisition_share_by_day4": {
+            "median_of_seed_medians": 0.1477882037533512,
+            "range_of_seed_medians": [
+              0.0030080213903743314,
+              0.8331671651711532
+            ]
+          },
+          "conditioned_capture": {
+            "median_of_seed_medians": 0.8867671691792295,
+            "range_of_seed_medians": [
+              0.7365448504983388,
+              0.9348479786167725
+            ]
+          }
+        },
+        "canonical_pilot": {
+          "p31_positive_specimens": 215,
+          "total_infections": 2992,
+          "acquisition_share_by_day4": 0.1477882037533512,
+          "conditioned_capture": 0.8867671691792295
+        }
+      },
+      "1000000000.0": {
+        "seeds": {
+          "20200208": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200208,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 165,
+                  "passive_preempted": 1060,
+                  "assay_false_negative": 125,
+                  "capacity_or_eligibility_starved": 2062,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3412,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04835873388042204,
+                  "passive_preempted": 0.3106682297772567,
+                  "assay_false_negative": 0.036635404454865184,
+                  "capacity_or_eligibility_starved": 0.604337631887456,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3264551894056052,
+                  "assay_false_negative": 0.0384970742223591,
+                  "capacity_or_eligibility_starved": 0.6350477363720357,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:0",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 6,
+                  "14": 10,
+                  "15": 29,
+                  "16": 30,
+                  "17": 23,
+                  "18": 9,
+                  "19": 12,
+                  "20": 6,
+                  "22": 3,
+                  "23": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 165,
+                  "distinct_positive_hosts_any_channel_through_day31": 1225,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 165,
+                  "total_infections": 3412,
+                  "acquisition_share_by_day4": 0.9929660023446659,
+                  "conditioned_capture": 0.3589217697040727
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200208_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "150c6263df6ebb60114dcc7e7631356c376f1def59f8c0cb30dcf20efd39883b"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200208,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 165,
+                  "passive_preempted": 1060,
+                  "assay_false_negative": 125,
+                  "capacity_or_eligibility_starved": 2062,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3412,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04835873388042204,
+                  "passive_preempted": 0.3106682297772567,
+                  "assay_false_negative": 0.036635404454865184,
+                  "capacity_or_eligibility_starved": 0.604337631887456,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3264551894056052,
+                  "assay_false_negative": 0.0384970742223591,
+                  "capacity_or_eligibility_starved": 0.6350477363720357,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:0",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 6,
+                  "14": 10,
+                  "15": 29,
+                  "16": 30,
+                  "17": 23,
+                  "18": 9,
+                  "19": 12,
+                  "20": 6,
+                  "22": 3,
+                  "23": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 165,
+                  "distinct_positive_hosts_any_channel_through_day31": 1225,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 165,
+                  "total_infections": 3412,
+                  "acquisition_share_by_day4": 0.9929660023446659,
+                  "conditioned_capture": 0.3589217697040727
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200208_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "150c6263df6ebb60114dcc7e7631356c376f1def59f8c0cb30dcf20efd39883b"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200208,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 165,
+                  "passive_preempted": 1060,
+                  "assay_false_negative": 125,
+                  "capacity_or_eligibility_starved": 2062,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3412,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04835873388042204,
+                  "passive_preempted": 0.3106682297772567,
+                  "assay_false_negative": 0.036635404454865184,
+                  "capacity_or_eligibility_starved": 0.604337631887456,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3264551894056052,
+                  "assay_false_negative": 0.0384970742223591,
+                  "capacity_or_eligibility_starved": 0.6350477363720357,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:0",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "0",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 6,
+                  "14": 10,
+                  "15": 29,
+                  "16": 30,
+                  "17": 23,
+                  "18": 9,
+                  "19": 12,
+                  "20": 6,
+                  "22": 3,
+                  "23": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 165,
+                  "distinct_positive_hosts_any_channel_through_day31": 1225,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 293
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 165,
+                  "total_infections": 3412,
+                  "acquisition_share_by_day4": 0.9929660023446659,
+                  "conditioned_capture": 0.3589217697040727
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200208_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "150c6263df6ebb60114dcc7e7631356c376f1def59f8c0cb30dcf20efd39883b"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.04835873388042204,
+                "share_nonpositive_median": null,
+                "count_median": 165.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.3106682297772567,
+                "share_nonpositive_median": 0.3264551894056052,
+                "count_median": 1060.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.036635404454865184,
+                "share_nonpositive_median": 0.0384970742223591,
+                "count_median": 125.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.604337631887456,
+                "share_nonpositive_median": 0.6350477363720357,
+                "count_median": 2062.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 165.0,
+                "range": [
+                  165.0,
+                  165.0
+                ]
+              },
+              "total_infections": {
+                "median": 3412.0,
+                "range": [
+                  3412.0,
+                  3412.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9929660023446659,
+                "range": [
+                  0.9929660023446659,
+                  0.9929660023446659
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.3589217697040727,
+                "range": [
+                  0.3589217697040727,
+                  0.3589217697040727
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "capacity_or_eligibility_starved",
+              "c7i": "capacity_or_eligibility_starved",
+              "c7a": "capacity_or_eligibility_starved"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "150c6263df6ebb60114dcc7e7631356c376f1def59f8c0cb30dcf20efd39883b",
+              "c7i": "150c6263df6ebb60114dcc7e7631356c376f1def59f8c0cb30dcf20efd39883b",
+              "c7a": "150c6263df6ebb60114dcc7e7631356c376f1def59f8c0cb30dcf20efd39883b"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          },
+          "20200213": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200213,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 174,
+                  "passive_preempted": 1111,
+                  "assay_false_negative": 120,
+                  "capacity_or_eligibility_starved": 2014,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3419,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05089207370576192,
+                  "passive_preempted": 0.324948815443112,
+                  "assay_false_negative": 0.0350979818660427,
+                  "capacity_or_eligibility_starved": 0.5890611289850833,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3423728813559322,
+                  "assay_false_negative": 0.03697996918335902,
+                  "capacity_or_eligibility_starved": 0.6206471494607088,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:1",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "12": 1,
+                  "13": 5,
+                  "14": 10,
+                  "15": 35,
+                  "16": 39,
+                  "17": 9,
+                  "18": 11,
+                  "19": 13,
+                  "20": 2,
+                  "21": 1,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 174,
+                  "distinct_positive_hosts_any_channel_through_day31": 1285,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 298
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 174,
+                  "total_infections": 3419,
+                  "acquisition_share_by_day4": 0.9935653699912255,
+                  "conditioned_capture": 0.3757309941520468
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200213_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "557c8ecbc559bb4f578b8450910e0ea4fa5167cb9bdcfbd62bc845cf73e95e06"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200213,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 174,
+                  "passive_preempted": 1111,
+                  "assay_false_negative": 120,
+                  "capacity_or_eligibility_starved": 2014,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3419,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05089207370576192,
+                  "passive_preempted": 0.324948815443112,
+                  "assay_false_negative": 0.0350979818660427,
+                  "capacity_or_eligibility_starved": 0.5890611289850833,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3423728813559322,
+                  "assay_false_negative": 0.03697996918335902,
+                  "capacity_or_eligibility_starved": 0.6206471494607088,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:1",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "12": 1,
+                  "13": 5,
+                  "14": 10,
+                  "15": 35,
+                  "16": 39,
+                  "17": 9,
+                  "18": 11,
+                  "19": 13,
+                  "20": 2,
+                  "21": 1,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 174,
+                  "distinct_positive_hosts_any_channel_through_day31": 1285,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 298
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 174,
+                  "total_infections": 3419,
+                  "acquisition_share_by_day4": 0.9935653699912255,
+                  "conditioned_capture": 0.3757309941520468
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200213_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "557c8ecbc559bb4f578b8450910e0ea4fa5167cb9bdcfbd62bc845cf73e95e06"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200213,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 174,
+                  "passive_preempted": 1111,
+                  "assay_false_negative": 120,
+                  "capacity_or_eligibility_starved": 2014,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3419,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05089207370576192,
+                  "passive_preempted": 0.324948815443112,
+                  "assay_false_negative": 0.0350979818660427,
+                  "capacity_or_eligibility_starved": 0.5890611289850833,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3423728813559322,
+                  "assay_false_negative": 0.03697996918335902,
+                  "capacity_or_eligibility_starved": 0.6206471494607088,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:1",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "1",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "12": 1,
+                  "13": 5,
+                  "14": 10,
+                  "15": 35,
+                  "16": 39,
+                  "17": 9,
+                  "18": 11,
+                  "19": 13,
+                  "20": 2,
+                  "21": 1,
+                  "22": 2
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 174,
+                  "distinct_positive_hosts_any_channel_through_day31": 1285,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 298
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 174,
+                  "total_infections": 3419,
+                  "acquisition_share_by_day4": 0.9935653699912255,
+                  "conditioned_capture": 0.3757309941520468
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200213_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "557c8ecbc559bb4f578b8450910e0ea4fa5167cb9bdcfbd62bc845cf73e95e06"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.05089207370576192,
+                "share_nonpositive_median": null,
+                "count_median": 174.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.324948815443112,
+                "share_nonpositive_median": 0.3423728813559322,
+                "count_median": 1111.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.0350979818660427,
+                "share_nonpositive_median": 0.03697996918335902,
+                "count_median": 120.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.5890611289850833,
+                "share_nonpositive_median": 0.6206471494607088,
+                "count_median": 2014.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 174.0,
+                "range": [
+                  174.0,
+                  174.0
+                ]
+              },
+              "total_infections": {
+                "median": 3419.0,
+                "range": [
+                  3419.0,
+                  3419.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9935653699912255,
+                "range": [
+                  0.9935653699912255,
+                  0.9935653699912255
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.3757309941520468,
+                "range": [
+                  0.3757309941520468,
+                  0.3757309941520468
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "capacity_or_eligibility_starved",
+              "c7i": "capacity_or_eligibility_starved",
+              "c7a": "capacity_or_eligibility_starved"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "557c8ecbc559bb4f578b8450910e0ea4fa5167cb9bdcfbd62bc845cf73e95e06",
+              "c7i": "557c8ecbc559bb4f578b8450910e0ea4fa5167cb9bdcfbd62bc845cf73e95e06",
+              "c7a": "557c8ecbc559bb4f578b8450910e0ea4fa5167cb9bdcfbd62bc845cf73e95e06"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          },
+          "20200302": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200302,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 941,
+                  "assay_false_negative": 112,
+                  "capacity_or_eligibility_starved": 2194,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3398,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.044437904649794,
+                  "passive_preempted": 0.27692760447321957,
+                  "assay_false_negative": 0.0329605650382578,
+                  "capacity_or_eligibility_starved": 0.6456739258387286,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.2898059747459193,
+                  "assay_false_negative": 0.03449337850323375,
+                  "capacity_or_eligibility_starved": 0.675700646750847,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:2",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "13": 1,
+                  "14": 7,
+                  "15": 22,
+                  "16": 38,
+                  "17": 33,
+                  "18": 3,
+                  "19": 11,
+                  "20": 4,
+                  "22": 3,
+                  "23": 1,
+                  "25": 1,
+                  "27": 1,
+                  "28": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1092,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 265
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3398,
+                  "acquisition_share_by_day4": 0.9932313125367863,
+                  "conditioned_capture": 0.3212709620476611
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200302_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "6a1dccfdedeca445275a1121229647e51416af3009edac1414da5c1315e85b2f"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200302,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 941,
+                  "assay_false_negative": 112,
+                  "capacity_or_eligibility_starved": 2194,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3398,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.044437904649794,
+                  "passive_preempted": 0.27692760447321957,
+                  "assay_false_negative": 0.0329605650382578,
+                  "capacity_or_eligibility_starved": 0.6456739258387286,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.2898059747459193,
+                  "assay_false_negative": 0.03449337850323375,
+                  "capacity_or_eligibility_starved": 0.675700646750847,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:2",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "13": 1,
+                  "14": 7,
+                  "15": 22,
+                  "16": 38,
+                  "17": 33,
+                  "18": 3,
+                  "19": 11,
+                  "20": 4,
+                  "22": 3,
+                  "23": 1,
+                  "25": 1,
+                  "27": 1,
+                  "28": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1092,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 265
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3398,
+                  "acquisition_share_by_day4": 0.9932313125367863,
+                  "conditioned_capture": 0.3212709620476611
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200302_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "6a1dccfdedeca445275a1121229647e51416af3009edac1414da5c1315e85b2f"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200302,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 941,
+                  "assay_false_negative": 112,
+                  "capacity_or_eligibility_starved": 2194,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3398,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.044437904649794,
+                  "passive_preempted": 0.27692760447321957,
+                  "assay_false_negative": 0.0329605650382578,
+                  "capacity_or_eligibility_starved": 0.6456739258387286,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.2898059747459193,
+                  "assay_false_negative": 0.03449337850323375,
+                  "capacity_or_eligibility_starved": 0.675700646750847,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:2",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "2",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "10": 1,
+                  "13": 1,
+                  "14": 7,
+                  "15": 22,
+                  "16": 38,
+                  "17": 33,
+                  "18": 3,
+                  "19": 11,
+                  "20": 4,
+                  "22": 3,
+                  "23": 1,
+                  "25": 1,
+                  "27": 1,
+                  "28": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1092,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 265
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3398,
+                  "acquisition_share_by_day4": 0.9932313125367863,
+                  "conditioned_capture": 0.3212709620476611
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200302_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "6a1dccfdedeca445275a1121229647e51416af3009edac1414da5c1315e85b2f"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.044437904649794,
+                "share_nonpositive_median": null,
+                "count_median": 151.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.27692760447321957,
+                "share_nonpositive_median": 0.2898059747459193,
+                "count_median": 941.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.0329605650382578,
+                "share_nonpositive_median": 0.03449337850323375,
+                "count_median": 112.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.6456739258387286,
+                "share_nonpositive_median": 0.675700646750847,
+                "count_median": 2194.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 151.0,
+                "range": [
+                  151.0,
+                  151.0
+                ]
+              },
+              "total_infections": {
+                "median": 3398.0,
+                "range": [
+                  3398.0,
+                  3398.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9932313125367863,
+                "range": [
+                  0.9932313125367863,
+                  0.9932313125367863
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.3212709620476611,
+                "range": [
+                  0.3212709620476611,
+                  0.3212709620476611
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "capacity_or_eligibility_starved",
+              "c7i": "capacity_or_eligibility_starved",
+              "c7a": "capacity_or_eligibility_starved"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "6a1dccfdedeca445275a1121229647e51416af3009edac1414da5c1315e85b2f",
+              "c7i": "6a1dccfdedeca445275a1121229647e51416af3009edac1414da5c1315e85b2f",
+              "c7a": "6a1dccfdedeca445275a1121229647e51416af3009edac1414da5c1315e85b2f"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          },
+          "20200320": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200320,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 1027,
+                  "assay_false_negative": 133,
+                  "capacity_or_eligibility_starved": 2102,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3413,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04424260181658365,
+                  "passive_preempted": 0.3009082918253736,
+                  "assay_false_negative": 0.03896864928215646,
+                  "capacity_or_eligibility_starved": 0.6158804570758863,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.31483752299202944,
+                  "assay_false_negative": 0.0407725321888412,
+                  "capacity_or_eligibility_starved": 0.6443899448191294,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:3",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 1,
+                  "14": 12,
+                  "15": 28,
+                  "16": 49,
+                  "17": 19,
+                  "18": 12,
+                  "19": 15,
+                  "20": 6,
+                  "21": 1,
+                  "23": 3,
+                  "25": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1178,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 285
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3413,
+                  "acquisition_share_by_day4": 0.9917960738353355,
+                  "conditioned_capture": 0.3450497949619215
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200320_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "e9ecbb456e527207adafaf5ff5675692ecebd0acda4c4b1ef39a6fcb23c7078b"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200320,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 1027,
+                  "assay_false_negative": 133,
+                  "capacity_or_eligibility_starved": 2102,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3413,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04424260181658365,
+                  "passive_preempted": 0.3009082918253736,
+                  "assay_false_negative": 0.03896864928215646,
+                  "capacity_or_eligibility_starved": 0.6158804570758863,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.31483752299202944,
+                  "assay_false_negative": 0.0407725321888412,
+                  "capacity_or_eligibility_starved": 0.6443899448191294,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:3",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 1,
+                  "14": 12,
+                  "15": 28,
+                  "16": 49,
+                  "17": 19,
+                  "18": 12,
+                  "19": 15,
+                  "20": 6,
+                  "21": 1,
+                  "23": 3,
+                  "25": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1178,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 285
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3413,
+                  "acquisition_share_by_day4": 0.9917960738353355,
+                  "conditioned_capture": 0.3450497949619215
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200320_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "e9ecbb456e527207adafaf5ff5675692ecebd0acda4c4b1ef39a6fcb23c7078b"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200320,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 151,
+                  "passive_preempted": 1027,
+                  "assay_false_negative": 133,
+                  "capacity_or_eligibility_starved": 2102,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3413,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.04424260181658365,
+                  "passive_preempted": 0.3009082918253736,
+                  "assay_false_negative": 0.03896864928215646,
+                  "capacity_or_eligibility_starved": 0.6158804570758863,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.31483752299202944,
+                  "assay_false_negative": 0.0407725321888412,
+                  "capacity_or_eligibility_starved": 0.6443899448191294,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:3",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "3",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "12": 1,
+                  "13": 1,
+                  "14": 12,
+                  "15": 28,
+                  "16": 49,
+                  "17": 19,
+                  "18": 12,
+                  "19": 15,
+                  "20": 6,
+                  "21": 1,
+                  "23": 3,
+                  "25": 1,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 151,
+                  "distinct_positive_hosts_any_channel_through_day31": 1178,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 285
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 151,
+                  "total_infections": 3413,
+                  "acquisition_share_by_day4": 0.9917960738353355,
+                  "conditioned_capture": 0.3450497949619215
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200320_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "e9ecbb456e527207adafaf5ff5675692ecebd0acda4c4b1ef39a6fcb23c7078b"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.04424260181658365,
+                "share_nonpositive_median": null,
+                "count_median": 151.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.3009082918253736,
+                "share_nonpositive_median": 0.31483752299202944,
+                "count_median": 1027.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.03896864928215646,
+                "share_nonpositive_median": 0.0407725321888412,
+                "count_median": 133.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.6158804570758863,
+                "share_nonpositive_median": 0.6443899448191294,
+                "count_median": 2102.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 151.0,
+                "range": [
+                  151.0,
+                  151.0
+                ]
+              },
+              "total_infections": {
+                "median": 3413.0,
+                "range": [
+                  3413.0,
+                  3413.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9917960738353355,
+                "range": [
+                  0.9917960738353355,
+                  0.9917960738353355
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.3450497949619215,
+                "range": [
+                  0.3450497949619215,
+                  0.3450497949619215
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "capacity_or_eligibility_starved",
+              "c7i": "capacity_or_eligibility_starved",
+              "c7a": "capacity_or_eligibility_starved"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "e9ecbb456e527207adafaf5ff5675692ecebd0acda4c4b1ef39a6fcb23c7078b",
+              "c7i": "e9ecbb456e527207adafaf5ff5675692ecebd0acda4c4b1ef39a6fcb23c7078b",
+              "c7a": "e9ecbb456e527207adafaf5ff5675692ecebd0acda4c4b1ef39a6fcb23c7078b"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          },
+          "20200321": {
+            "replicates": [
+              {
+                "theta": 1000000000.0,
+                "seed": 20200321,
+                "replica_index": 0,
+                "counts": {
+                  "campaign_positive": 185,
+                  "passive_preempted": 1252,
+                  "assay_false_negative": 139,
+                  "capacity_or_eligibility_starved": 1804,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3380,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05473372781065089,
+                  "passive_preempted": 0.37041420118343193,
+                  "assay_false_negative": 0.041124260355029585,
+                  "capacity_or_eligibility_starved": 0.5337278106508876,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3918622848200313,
+                  "assay_false_negative": 0.04350547730829421,
+                  "capacity_or_eligibility_starved": 0.5646322378716745,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+                "cpu_flags_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c6i-od",
+                  "job_id": "29d84c4e-f822-413e-b1af-6e5cabae8e6b:4",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c6i-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "13": 12,
+                  "14": 22,
+                  "15": 32,
+                  "16": 27,
+                  "17": 15,
+                  "18": 12,
+                  "19": 13,
+                  "20": 2,
+                  "21": 2,
+                  "22": 3,
+                  "23": 2,
+                  "24": 1,
+                  "25": 2,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 185,
+                  "distinct_positive_hosts_any_channel_through_day31": 1437,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 332
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 185,
+                  "total_infections": 3380,
+                  "acquisition_share_by_day4": 0.9866863905325444,
+                  "conditioned_capture": 0.4253179532682638
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r0_c6i/cell_t1e9_s20200321_r0_c6i.json",
+                "cpu_family_expected": "c6i",
+                "cpu_family_observed": "c6i",
+                "canonical_stripped_sha256": "c85b582c3ec7d810a701df067ff3c6f376e809a7e06f63bb31fa4cde863fb70b"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200321,
+                "replica_index": 1,
+                "counts": {
+                  "campaign_positive": 185,
+                  "passive_preempted": 1252,
+                  "assay_false_negative": 139,
+                  "capacity_or_eligibility_starved": 1804,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3380,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05473372781065089,
+                  "passive_preempted": 0.37041420118343193,
+                  "assay_false_negative": 0.041124260355029585,
+                  "capacity_or_eligibility_starved": 0.5337278106508876,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3918622848200313,
+                  "assay_false_negative": 0.04350547730829421,
+                  "capacity_or_eligibility_starved": 0.5646322378716745,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+                "cpu_flags_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7i-od",
+                  "job_id": "3cc0e9d4-c638-4588-afe0-236d25d8d570:4",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7i-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "13": 12,
+                  "14": 22,
+                  "15": 32,
+                  "16": 27,
+                  "17": 15,
+                  "18": 12,
+                  "19": 13,
+                  "20": 2,
+                  "21": 2,
+                  "22": 3,
+                  "23": 2,
+                  "24": 1,
+                  "25": 2,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 185,
+                  "distinct_positive_hosts_any_channel_through_day31": 1437,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 332
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 185,
+                  "total_infections": 3380,
+                  "acquisition_share_by_day4": 0.9866863905325444,
+                  "conditioned_capture": 0.4253179532682638
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r1_c7i/cell_t1e9_s20200321_r1_c7i.json",
+                "cpu_family_expected": "c7i",
+                "cpu_family_observed": "c7i",
+                "canonical_stripped_sha256": "c85b582c3ec7d810a701df067ff3c6f376e809a7e06f63bb31fa4cde863fb70b"
+              },
+              {
+                "theta": 1000000000.0,
+                "seed": 20200321,
+                "replica_index": 2,
+                "counts": {
+                  "campaign_positive": 185,
+                  "passive_preempted": 1252,
+                  "assay_false_negative": 139,
+                  "capacity_or_eligibility_starved": 1804,
+                  "post_window_only": 0
+                },
+                "total_nonseeded_infections": 3380,
+                "share_of_all_infections": {
+                  "campaign_positive": 0.05473372781065089,
+                  "passive_preempted": 0.37041420118343193,
+                  "assay_false_negative": 0.041124260355029585,
+                  "capacity_or_eligibility_starved": 0.5337278106508876,
+                  "post_window_only": 0.0
+                },
+                "share_of_non_campaign_positive": {
+                  "campaign_positive": null,
+                  "passive_preempted": 0.3918622848200313,
+                  "assay_false_negative": 0.04350547730829421,
+                  "capacity_or_eligibility_starved": 0.5646322378716745,
+                  "post_window_only": 0.0
+                },
+                "plurality_vote": "capacity_or_eligibility_starved",
+                "cpu_model": "AMD EPYC 9R14",
+                "cpu_flags_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+                "batch": {
+                  "compute_environment": "picard-obsattrib-c7a-od",
+                  "job_id": "686b8fde-6f37-4a42-9ff7-e440a652b450:4",
+                  "job_name": null,
+                  "job_queue": "picard-obsattrib-c7a-queue",
+                  "job_attempt": "1",
+                  "array_index": "4",
+                  "array_size": "5"
+                },
+                "instance_type": null,
+                "false_negative_draw_age_histogram": {
+                  "11": 1,
+                  "13": 12,
+                  "14": 22,
+                  "15": 32,
+                  "16": 27,
+                  "17": 15,
+                  "18": 12,
+                  "19": 13,
+                  "20": 2,
+                  "21": 2,
+                  "22": 3,
+                  "23": 2,
+                  "24": 1,
+                  "25": 2,
+                  "26": 1
+                },
+                "diagnostic_bounds": {
+                  "current_campaign_positive_specimens_through_day31": 185,
+                  "distinct_positive_hosts_any_channel_through_day31": 1437,
+                  "distinct_infected_hosts_rostered_while_infected_through_day31": 332
+                },
+                "aggregate_scalars": {
+                  "p31_positive_specimens": 185,
+                  "total_infections": 3380,
+                  "acquisition_share_by_day4": 0.9866863905325444,
+                  "conditioned_capture": 0.4253179532682638
+                },
+                "reconciliation": {
+                  "passed": true,
+                  "failures": []
+                },
+                "artifact": "obs_t1e9_r2_c7a/cell_t1e9_s20200321_r2_c7a.json",
+                "cpu_family_expected": "c7a",
+                "cpu_family_observed": "c7a",
+                "canonical_stripped_sha256": "c85b582c3ec7d810a701df067ff3c6f376e809a7e06f63bb31fa4cde863fb70b"
+              }
+            ],
+            "replica_indices": [
+              0,
+              1,
+              2
+            ],
+            "duplicate_replica_indices": [],
+            "complete_replica_set": true,
+            "plurality_votes": [
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved",
+              "capacity_or_eligibility_starved"
+            ],
+            "majority_vote": "capacity_or_eligibility_starved",
+            "within_sample_numerically_robust": true,
+            "cpu_support_models": [
+              "AMD EPYC 9R14",
+              "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+              "Intel(R) Xeon(R) Platinum 8488C"
+            ],
+            "robustness_label": "cross_silicon_robust",
+            "category_medians": {
+              "campaign_positive": {
+                "share_all_median": 0.05473372781065089,
+                "share_nonpositive_median": null,
+                "count_median": 185.0
+              },
+              "passive_preempted": {
+                "share_all_median": 0.37041420118343193,
+                "share_nonpositive_median": 0.3918622848200313,
+                "count_median": 1252.0
+              },
+              "assay_false_negative": {
+                "share_all_median": 0.041124260355029585,
+                "share_nonpositive_median": 0.04350547730829421,
+                "count_median": 139.0
+              },
+              "capacity_or_eligibility_starved": {
+                "share_all_median": 0.5337278106508876,
+                "share_nonpositive_median": 0.5646322378716745,
+                "count_median": 1804.0
+              },
+              "post_window_only": {
+                "share_all_median": 0.0,
+                "share_nonpositive_median": 0.0,
+                "count_median": 0.0
+              }
+            },
+            "aggregate_scalars": {
+              "p31_positive_specimens": {
+                "median": 185.0,
+                "range": [
+                  185.0,
+                  185.0
+                ]
+              },
+              "total_infections": {
+                "median": 3380.0,
+                "range": [
+                  3380.0,
+                  3380.0
+                ]
+              },
+              "acquisition_share_by_day4": {
+                "median": 0.9866863905325444,
+                "range": [
+                  0.9866863905325444,
+                  0.9866863905325444
+                ]
+              },
+              "conditioned_capture": {
+                "median": 0.4253179532682638,
+                "range": [
+                  0.4253179532682638,
+                  0.4253179532682638
+                ]
+              }
+            },
+            "cpu_family_votes": {
+              "c6i": "capacity_or_eligibility_starved",
+              "c7i": "capacity_or_eligibility_starved",
+              "c7a": "capacity_or_eligibility_starved"
+            },
+            "canonical_stripped_sha256_by_cpu_family": {
+              "c6i": "c85b582c3ec7d810a701df067ff3c6f376e809a7e06f63bb31fa4cde863fb70b",
+              "c7i": "c85b582c3ec7d810a701df067ff3c6f376e809a7e06f63bb31fa4cde863fb70b",
+              "c7a": "c85b582c3ec7d810a701df067ff3c6f376e809a7e06f63bb31fa4cde863fb70b"
+            },
+            "canonical_distinct_hash_count": 1,
+            "canonical_bit_identical_across_replicas": true,
+            "cpu_support_families": [
+              "c6i",
+              "c7a",
+              "c7i"
+            ]
+          }
+        },
+        "complete_seed_count": 5,
+        "measurement_complete": true,
+        "categories": {
+          "campaign_positive": {
+            "median_share_all_across_seeds": 0.04835873388042204,
+            "range_share_all_across_seeds": [
+              0.04424260181658365,
+              0.05473372781065089
+            ],
+            "median_share_nonpositive_across_seeds": null,
+            "range_across_seeds": [
+              null,
+              null
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "passive_preempted": {
+            "median_share_all_across_seeds": 0.3106682297772567,
+            "range_share_all_across_seeds": [
+              0.27692760447321957,
+              0.37041420118343193
+            ],
+            "median_share_nonpositive_across_seeds": 0.3264551894056052,
+            "range_across_seeds": [
+              0.2898059747459193,
+              0.3918622848200313
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "assay_false_negative": {
+            "median_share_all_across_seeds": 0.036635404454865184,
+            "range_share_all_across_seeds": [
+              0.0329605650382578,
+              0.041124260355029585
+            ],
+            "median_share_nonpositive_across_seeds": 0.0384970742223591,
+            "range_across_seeds": [
+              0.03449337850323375,
+              0.04350547730829421
+            ],
+            "majority_vote_seed_count": 0
+          },
+          "capacity_or_eligibility_starved": {
+            "median_share_all_across_seeds": 0.604337631887456,
+            "range_share_all_across_seeds": [
+              0.5337278106508876,
+              0.6456739258387286
+            ],
+            "median_share_nonpositive_across_seeds": 0.6350477363720357,
+            "range_across_seeds": [
+              0.5646322378716745,
+              0.675700646750847
+            ],
+            "majority_vote_seed_count": 5
+          },
+          "post_window_only": {
+            "median_share_all_across_seeds": 0.0,
+            "range_share_all_across_seeds": [
+              0.0,
+              0.0
+            ],
+            "median_share_nonpositive_across_seeds": 0.0,
+            "range_across_seeds": [
+              0.0,
+              0.0
+            ],
+            "majority_vote_seed_count": 0
+          }
+        },
+        "dominant_loss_modes": [
+          "capacity_or_eligibility_starved"
+        ],
+        "dominant_loss_mode": "capacity_or_eligibility_starved",
+        "historical_equivalence_scalars": {
+          "p31_positive_specimens": {
+            "median_of_seed_medians": 165.0,
+            "range_of_seed_medians": [
+              151.0,
+              185.0
+            ]
+          },
+          "total_infections": {
+            "median_of_seed_medians": 3412.0,
+            "range_of_seed_medians": [
+              3380.0,
+              3419.0
+            ]
+          },
+          "acquisition_share_by_day4": {
+            "median_of_seed_medians": 0.9929660023446659,
+            "range_of_seed_medians": [
+              0.9866863905325444,
+              0.9935653699912255
+            ]
+          },
+          "conditioned_capture": {
+            "median_of_seed_medians": 0.3589217697040727,
+            "range_of_seed_medians": [
+              0.3212709620476611,
+              0.4253179532682638
+            ]
+          }
+        },
+        "canonical_pilot": {
+          "p31_positive_specimens": 165,
+          "total_infections": 3412,
+          "acquisition_share_by_day4": 0.9929660023446659,
+          "conditioned_capture": 0.3589217697040727
+        }
+      }
+    },
+    "cpu_family_assignment": {
+      "0": "c6i",
+      "1": "c7i",
+      "2": "c7a"
+    },
+    "cpu_family_summary": {
+      "c6i": {
+        "assigned_replica_index": 0,
+        "compute_environment": "picard-obsattrib-c6i-od",
+        "job_queue": "picard-obsattrib-c6i-queue",
+        "cell_count": 10,
+        "valid_cell_count": 10,
+        "wrongly_placed_or_unverified_cell_count": 0,
+        "cpu_models": [
+          "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz"
+        ],
+        "instance_types": [],
+        "by_theta": {
+          "10000000.0": {
+            "cell_count": 5,
+            "valid_cell_count": 5,
+            "plurality_votes": {
+              "passive_preempted": 5
+            }
+          },
+          "1000000000.0": {
+            "cell_count": 5,
+            "valid_cell_count": 5,
+            "plurality_votes": {
+              "capacity_or_eligibility_starved": 5
+            }
+          }
+        }
+      },
+      "c7i": {
+        "assigned_replica_index": 1,
+        "compute_environment": "picard-obsattrib-c7i-od",
+        "job_queue": "picard-obsattrib-c7i-queue",
+        "cell_count": 10,
+        "valid_cell_count": 10,
+        "wrongly_placed_or_unverified_cell_count": 0,
+        "cpu_models": [
+          "Intel(R) Xeon(R) Platinum 8488C"
+        ],
+        "instance_types": [],
+        "by_theta": {
+          "10000000.0": {
+            "cell_count": 5,
+            "valid_cell_count": 5,
+            "plurality_votes": {
+              "passive_preempted": 5
+            }
+          },
+          "1000000000.0": {
+            "cell_count": 5,
+            "valid_cell_count": 5,
+            "plurality_votes": {
+              "capacity_or_eligibility_starved": 5
+            }
+          }
+        }
+      },
+      "c7a": {
+        "assigned_replica_index": 2,
+        "compute_environment": "picard-obsattrib-c7a-od",
+        "job_queue": "picard-obsattrib-c7a-queue",
+        "cell_count": 10,
+        "valid_cell_count": 10,
+        "wrongly_placed_or_unverified_cell_count": 0,
+        "cpu_models": [
+          "AMD EPYC 9R14"
+        ],
+        "instance_types": [],
+        "by_theta": {
+          "10000000.0": {
+            "cell_count": 5,
+            "valid_cell_count": 5,
+            "plurality_votes": {
+              "passive_preempted": 5
+            }
+          },
+          "1000000000.0": {
+            "cell_count": 5,
+            "valid_cell_count": 5,
+            "plurality_votes": {
+              "capacity_or_eligibility_starved": 5
+            }
+          }
+        }
+      }
+    },
+    "artifact_identity": {
+      "expected_cell_count": 30,
+      "observed_cell_count": 30,
+      "missing_cell_identities": [],
+      "unexpected_cell_identities": [],
+      "duplicate_cell_identities": [],
+      "identity_reconciled": true
+    }
+  }
+}

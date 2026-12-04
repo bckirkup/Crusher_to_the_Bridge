@@ -142,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="arm read-only specimen/provenance instrumentation")
     parser.add_argument("--replica-index", type=int, default=None,
                         help="numerical robustness replica identity")
+    parser.add_argument("--cpu-family", default=None,
+                        help="expected AWS CPU-family stratum, when assigned")
     parser.add_argument("--artifact-name", default=None,
                         help="artifact filename inside --out")
     args = parser.parse_args(argv)
@@ -177,6 +179,7 @@ def main(argv: list[str] | None = None) -> int:
         provenance = _load_module(_PROVENANCE, "dp_union_execution_provenance")
         payload["execution_provenance"] = provenance.execution_provenance(
             args.replica_index,
+            expected_cpu_family=args.cpu_family,
         )
 
     out_dir = Path(args.out)
