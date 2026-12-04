@@ -451,14 +451,14 @@ def _secondary_diagnostics(
     specimens = _specimen_records(payload)
     passive31 = {
         int(row["host_id"]) for row in specimens
-        if int(row.get("host_id") or -1) in starved_ids
+        if int(row.get("host_id") if row.get("host_id") is not None else -1) in starved_ids
         and row.get("channel") == "passive"
         and str(row.get("infection_status") or "").lower() == "infected"
         and int(row.get("simulated_day") or 0) <= PRIMARY_DAY_MAX
     }
     passive_post = {
         int(row["host_id"]) for row in specimens
-        if int(row.get("host_id") or -1) in starved_ids
+        if int(row.get("host_id") if row.get("host_id") is not None else -1) in starved_ids
         and row.get("channel") == "passive"
         and str(row.get("infection_status") or "").lower() == "infected"
         and int(row.get("simulated_day") or 0) in POST_WINDOW_DAYS
@@ -478,6 +478,10 @@ def _secondary_diagnostics(
     return {
         "all_infected_host_day_dispositions_through_day31": {
             "counts": _counter_payload(Counter(str(r["disposition"]) for r in through31)),
+            "shares": _shares(
+                dict(Counter(str(r["disposition"]) for r in through31)),
+                len(through31),
+            ),
             "row_count": len(through31),
         },
         "unreported_capacity_host_days_through_day31": len(unreported31),
@@ -504,11 +508,22 @@ def _secondary_diagnostics(
         "starved_counts_by_acquisition_day": _counter_payload(acquisition_counts),
         "starved_shares_by_acquisition_day": _shares(dict(acquisition_counts), len(classified)),
         "first_reported_opportunity_counts_by_retest_channel": _counter_payload(retest_counts),
+        "first_reported_opportunity_shares_by_retest_channel": _shares(
+            dict(retest_counts), sum(retest_counts.values()),
+        ),
         "reported_host_day_dispositions_by_roster_day": {
-            day: _counter_payload(counts) for day, counts in sorted(day_counts.items(), key=lambda item: int(item[0]))
+            day: {
+                "counts": _counter_payload(counts),
+                "shares_within_day": _shares(dict(counts), sum(counts.values())),
+            }
+            for day, counts in sorted(day_counts.items(), key=lambda item: int(item[0]))
         },
         "reported_host_day_dispositions_by_wave": {
-            wave: _counter_payload(counts) for wave, counts in sorted(wave_counts.items())
+            wave: {
+                "counts": _counter_payload(counts),
+                "shares_within_wave": _shares(dict(counts), sum(counts.values())),
+            }
+            for wave, counts in sorted(wave_counts.items())
         },
         "perfect_assay_diagnostic_bounds": dict(
             obs_base.waterfall(payload).get("diagnostic_bounds") or {},
@@ -562,6 +577,10 @@ def reduce_cell_payload(payload: dict[str, Any]) -> dict[str, Any]:
             "including_flagged": first,
             "excluding_flagged": _first_distribution(unflagged),
             "flagged_only": _first_distribution(flagged),
+            "paired_contrast_including_flagged": contrast,
+            "paired_contrast_excluding_flagged": _contrast(
+                _first_distribution(unflagged),
+            ),
         },
         "paired_contrast": contrast,
         "secondary": _secondary_diagnostics(payload, classified, day_rows),
@@ -756,11 +775,23 @@ def reduce_cells(paths: list[Path], validation_paths: list[Path] | None = None) 
         grouped[int(row["seed"])].append(row)
     seeds = {str(seed): _reduce_seed(grouped[seed]) for seed in sorted(grouped)}
     classification = _classification(seeds)
+    ordered_digests = [
+        str(row["artifact_sha256"])
+        for row in sorted(rows, key=lambda item: str(item["artifact"]))
+    ]
+    ordered_checksum = hashlib.sha256(
+        "".join(ordered_digests).encode("ascii"),
+    ).hexdigest() if ordered_digests else None
     return {
         "readout_id": READOUT_ID,
         "frozen_theta": FROZEN_THETA,
         "frozen_seeds": FROZEN_SEEDS,
         "materiality_threshold": MATERIALITY,
+        "ordered_artifact_checksum": ordered_checksum,
+        "ordered_artifact_checksum_definition": (
+            "sha256 of ASCII concatenated lowercase per-artifact sha256 digests "
+            "in lexicographic artifact-path order"
+        ),
         "cell_count": len(rows),
         "valid_cell_count": len(valid_rows),
         "invalid_cells": _invalid_rows(rows),
