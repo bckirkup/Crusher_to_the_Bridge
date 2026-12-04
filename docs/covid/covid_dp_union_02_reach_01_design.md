@@ -126,7 +126,9 @@ Roster dispositions use the same mutually exclusive definitions as
 `roster_day_counters`, plus one explicit record-gap state:
 
 - `unreported_capacity_day`: a scheduled campaign date whose published `tests`
-  is null/unreported, so the replica provides no measurable positive capacity;
+  is null/unreported, so the replica provides no measurable positive capacity.
+  On such a date every aboard infected host receives exactly this disposition,
+  with no ladder-eligibility, retest, or capacity-order inference;
 - `never_rostered`: aboard and infected but matched no active ladder tier;
 - `barred_after_confirmation`: barred because already laboratory-confirmed;
 - `skipped_after_prior_negative`: already sampled/negative and not reopened by
@@ -181,6 +183,7 @@ existing artifact fields. The existing specimen provenance remains unchanged.
 [
   "host_id",
   "host_role",
+  "host_age_band",
   "acquisition_day",
   "acquisition_epoch"
 ]
@@ -235,7 +238,14 @@ deduplication expose a mismatch.
 
 For each host in `S`, use only infected roster host-day rows whose
 `infection_acquisition_epoch` equals the host's first acquisition epoch. Then
-classify temporal exposure through day 31:
+classify temporal exposure through day 31. A host exposed to both unreported
+and reported days is not clean capacity/eligibility evidence: freeze
+`unreported_gap_before_first_reported` as a host-level sensitivity flag when
+the host has any `unreported_capacity_day` row before its first reported
+positive-capacity infected host-day. Report the primary contrast both including
+and excluding flagged hosts. The contrast is conditional only on measurable
+published positive-capacity days and cannot infer real-world tests on null
+days:
 
 1. `no_scheduled_campaign_infected_day`: no infected host-day row on any
    scheduled campaign date, including unreported-capacity dates;
@@ -249,7 +259,12 @@ the earliest reported positive-capacity infected host-day. First opportunity is
 frozen because it is the least arbitrary infection-level ordering: it does not
 weight later opportunities by a fitted or post hoc rule, while the full
 host-day distribution remains available as a secondary diagnostic rather than
-being collapsed away. Valid primary states
+being collapsed away. The rejected orderings are retained as frozen secondary
+diagnostics rather than silently ignored: `last_reported_opportunity`
+summarizes the final barrier and overweights late process state;
+`any_reported_opportunity` is an overlapping ever/never report that is useful
+for reach exposure but cannot assign mutually exclusive first causes. Neither
+replaces first opportunity as primary. Valid primary states
 are `never_rostered`, `skipped_after_prior_negative`, and
 `unreached_capacity_exhausted`. Any `rostered` state contradicts cohort
 membership; any `barred_after_confirmation` state contradicts the direct
@@ -278,6 +293,8 @@ difference.
 Secondary diagnostics, not decision criteria:
 
 - full infected-host-day disposition shares over all reported-capacity days;
+- last-opportunity and any-opportunity distributions, plus primary results
+  stratified by `unreported_gap_before_first_reported`;
 - counts/shares by role, acquisition day, roster day, wave, age band where
   already present in host state, and retest channel;
 - day-32-to-34 and `crew_wave` campaign receipt while still infected;
@@ -351,10 +368,19 @@ Order is frozen:
 1. Focused unit/integration tests prove the disposition partition, roster
    unique semantics, unreported-capacity handling, first-acquisition join, and
    exact reconciliation identities.
-2. Local/container smoke proves the reach-instrumentation lever reaches the
-   worker and produces non-empty `reach_provenance` while leaving the existing
-   output contract otherwise unchanged. A dry-run count must show exactly 15
-   measurement cells in three five-child CPU-family arrays.
+2. Register the implementation as `campaigns/covid/dp_union_02_reach_01/` and
+   submit only through `scripts/campaign` under the repository campaign grammar.
+   The implementation PR must freeze validation block names
+   `validation_t1e9_s20200208_c6i`, `validation_t1e9_s20200208_c7i`, and
+   `validation_t1e9_s20200208_c7a`, plus measurement block names
+   `measure_t1e9_r0_c6i`, `measure_t1e9_r1_c7i`, and `measure_t1e9_r2_c7a`,
+   before any submission; if either naming or grammar proves mechanically
+   infeasible, the implementation PR must freeze the exact replacement names
+   before submission rather than improvising them at submit time. Local/container
+   smoke proves the reach-instrumentation lever reaches the worker and produces
+   non-empty `reach_provenance` while leaving the existing output contract
+   otherwise unchanged. A dry-run count must show exactly 15 measurement cells
+   in three five-child CPU-family arrays.
 3. Build the final implementation image only after the final machinery commit.
    The image tag is frozen as `picard-campaign:covid-dp-union-02-reach-01`;
    record its immutable digest, in-image `ENGINE_GIT_SHA`, and the registered
