@@ -16,6 +16,16 @@ Read this before quoting any dose figure or anchor result.
 
 ## 1. Currently withdrawn
 
+**`NORO-CS-PAN-MASS-01` (ledger entry): the zero-mass pan shares in
+`NORO-CS-OBJECT-VALIDATION-01` are withdrawn as exact-zero measurements.**
+They are counts of the six-decimal rounded event witness. The exact local
+retrace measured 205/245 target-arm pans exact-positive (145 of those rounded
+back to zero) and only 40/245 exactly zero; every exact-zero pan already had
+an exactly zero hand after hygiene maintenance. The validation's machinery
+conclusion and positive unrounded internal dose credit stand; the corrected
+interpretation is structural event-time hand-reservoir starvation, not a pan
+arithmetic or quantization defect.
+
 **`NORO-EMESIS-PLUME-FALLBACK-01` (ledger entry): pre-repair `event_pulse`
 recipient-dose figures are historical on the recipient-opportunity channel.**
 In particular, `NORO-EMESIS-PLUME-DOSE-01` measured at

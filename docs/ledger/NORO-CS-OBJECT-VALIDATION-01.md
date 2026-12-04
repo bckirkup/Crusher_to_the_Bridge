@@ -107,6 +107,15 @@ not a measurement of the collapsed probability axes, and not evidence about
 how often import-driven voyages create crew overlap. The paired-seed design is
 sufficient only for the binary machinery question it was asked to answer.
 
+**Correction, 2026-12-03 (`NORO-CS-PAN-MASS-01`):** the zero-mass shares in
+this section are rounded-witness classifications, not exact-zero measurements.
+The exact retrace found 205/245 target pans exact-positive but sub-copy in
+most such rows, with only 40/245 exactly zero; all 40 exact-zero pans already
+had an exactly zero hand after hygiene maintenance. The machinery validation
+and positive dose-credit finding stand, but the unattributed caveat is now
+resolved as structural event-time hand-reservoir starvation rather than a pan
+arithmetic defect.
+
 ## 5. Consequence for the frozen design
 
 `NORO-CS-ABOARD-ELIGIBILITY-01` is confirmed rather than invalidated: the

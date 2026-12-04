@@ -26,6 +26,9 @@ from engines.infection_dynamics_bridge import (
 )
 from engines.sim_clock import HOURS, SimClock
 from engines.transmission_core import (
+    FOOD_HAND_CONTACTS_PER_DAY,
+    FOOD_HANDLER_CONTACT_MULTIPLIER,
+    HAND_TO_FOOD_TRANSFER_FRACTION_RANGE,
     ContactTracingMatrix,
     TransmissionCore,
 )
@@ -302,6 +305,60 @@ def test_credited_dose_never_exceeds_the_pan_mass() -> None:
             }),
             rel=1e-6,
         )
+
+
+def test_handler_pan_deposit_has_no_subcopy_floor_and_conserves_hand_mass() -> None:
+    """The pan arithmetic is continuous mass arithmetic: hand load scales
+    the deposit monotonically, no one-copy floor zeroes a sub-copy hand,
+    and the deposit is exactly the hand debit. The rounded event witness
+    may therefore read zero while the internal mass chain is positive."""
+    state = {"start_epoch": 0, "end_epoch": 0}
+    hand_loads = [0.0, 1e-12, 1e-6, 1.0]
+    deposits: list[float] = []
+    hand_debits: list[float] = []
+    transfer_draw = HAND_TO_FOOD_TRANSFER_FRACTION_RANGE[1]
+
+    class _FixedUniformRng:
+        def __init__(self, rng: object) -> None:
+            self._rng = rng
+
+        def uniform(self, lo: float, hi: float) -> float:
+            assert (lo, hi) == HAND_TO_FOOD_TRANSFER_FRACTION_RANGE
+            return transfer_draw
+
+        def __getattr__(self, name: str):
+            return getattr(self._rng, name)
+
+    for hand_load in hand_loads:
+        handler = _handler(1)
+        handler.hand_load_by_pathogen[PATHOGEN] = hand_load
+        core = _core(cfg_cs={"mode": "on"})
+        core._cs_rng = _FixedUniformRng(core._cs_rng)
+        per_serving, pan_mass, lot_titre, _mix = core._cs_pan_deposit(
+            ("ill_handler", handler), state, PATHOGEN, 10, {},
+        )
+        deposits.append(pan_mass)
+        hand_debits.append(
+            hand_load - handler.hand_load_by_pathogen[PATHOGEN]
+        )
+        contacts = (
+            FOOD_HAND_CONTACTS_PER_DAY
+            * FOOD_HANDLER_CONTACT_MULTIPLIER
+            / core.clock.epochs_per_day
+        )
+        expected = contacts * transfer_draw * hand_load
+        assert lot_titre is None
+        assert per_serving == pytest.approx(pan_mass / 10)
+        assert pan_mass == pytest.approx(expected, rel=1e-12)
+        assert hand_debits[-1] == pytest.approx(pan_mass, rel=1e-12)
+
+    assert all(np.isfinite(deposits))
+    assert all(deposit >= 0.0 for deposit in deposits)
+    assert deposits == sorted(deposits)
+    assert deposits[0] == 0.0
+    assert deposits[1] > 0.0
+    assert round(deposits[1], 6) == 0.0
+    assert deposits[-1] / deposits[1] > 1e9
 
 
 # ── Gate 6b: the supply-chain channel ledger tracks pan source kind ───
