@@ -1,0 +1,764 @@
+{
+  "common_source_telemetry": {
+    "dose_credited": 0.0,
+    "events_ill_diner": 0,
+    "events_ill_handler": 0,
+    "events_provisioned_lot": 0,
+    "multi_pan_windows": 0,
+    "object_windows": 0,
+    "objects_exhausted": 0,
+    "objects_ill_diner": 0,
+    "objects_ill_handler": 0,
+    "objects_perished": 0,
+    "objects_provisioned_lot": 0,
+    "pans_emitted": 0,
+    "takers_served": 0
+  },
+  "cs_modes": {
+    "diner": "object",
+    "handler": "object",
+    "lot": "object",
+    "posture": 1.0
+  },
+  "cs_rates": {
+    "diner_course_contamination_probability": 0.13563808985894307,
+    "handler_span_contamination_probability": 0.2851230014940751,
+    "q_source": 0.0005
+  },
+  "epochs": 144,
+  "event_rows": [],
+  "explicit_seed_agent_ids": [],
+  "explicit_seed_hosts": [],
+  "final_summary_selected": {
+    "cumulative_ever_infected": 3,
+    "cumulative_ever_infected_crew": 0,
+    "cumulative_ever_infected_passenger": 3,
+    "infections_by_dominant_route": {}
+  },
+  "food_worker_roster_count": 43,
+  "food_worker_work_zone_counts": {
+    "CasualDining": 2,
+    "CrewMess": 5,
+    "MainDining": 8,
+    "MainGalley": 28
+  },
+  "index": 1,
+  "initial_infected": [
+    {
+      "agent_id": 170,
+      "dining_zone": "MainDining",
+      "role": "passenger",
+      "shedding": 0.1152852815288822,
+      "work_zone": "Engine_Room"
+    },
+    {
+      "agent_id": 227,
+      "dining_zone": "MainDining",
+      "role": "passenger",
+      "shedding": 0.560755624317258,
+      "work_zone": "ExpedLounge"
+    },
+    {
+      "agent_id": 278,
+      "dining_zone": "MainDining",
+      "role": "passenger",
+      "shedding": 0.027450321869708305,
+      "work_zone": "Engine_Room"
+    }
+  ],
+  "object_rows": [],
+  "pathogen_id": "norwalk_gi",
+  "provisioned_source": {
+    "actual_venues_used": [],
+    "n_contaminated": 0,
+    "n_lots_placed": 0,
+    "n_stations": 21,
+    "q_source_drawn": 0.0005,
+    "source_id": "generic_cruise_port",
+    "source_venue_arm": null,
+    "station_zone_pin": null,
+    "station_zone_pin_weights": null
+  },
+  "run_id": "fl_norovirus_expedition_cruise_450_dose7p57_rung-reportable_n450_ep144_syndromic_comp65_s8106",
+  "seed": 8106,
+  "service_type_by_zone": {
+    "CasualDining": "mdr",
+    "CrewMess": "crew_mess",
+    "MainDining": "mdr",
+    "MainGalley": "galley"
+  },
+  "tier": "fl_probe_q_base",
+  "trace": {
+    "accumulate_calls": {
+      "direct_contact": 14548,
+      "droplet": 12418,
+      "fomite": 32421,
+      "food": 5823
+    },
+    "accumulate_dose": {
+      "direct_contact": 0.19610913118957884,
+      "droplet": 0.0,
+      "fomite": 2.1265019492244632,
+      "food": 0.08821872651932582
+    },
+    "events_fired": {},
+    "hazard_effective_dose_sum": 0.7385432910698846,
+    "hazard_evaluations": 32682,
+    "hazard_positive_dose_evaluations": 32682,
+    "hazard_sum": 0.005989985354041543,
+    "infect_calls": [
+      {
+        "agent_id": 227,
+        "dining_zone": "MainDining",
+        "dose": 0.0,
+        "epoch": 0,
+        "role": "passenger",
+        "time_infected": 8355,
+        "work_zone": "ExpedLounge"
+      },
+      {
+        "agent_id": 278,
+        "dining_zone": "MainDining",
+        "dose": 0.0,
+        "epoch": 0,
+        "role": "passenger",
+        "time_infected": 230,
+        "work_zone": "Engine_Room"
+      },
+      {
+        "agent_id": 170,
+        "dining_zone": "MainDining",
+        "dose": 0.0,
+        "epoch": 0,
+        "role": "passenger",
+        "time_infected": 4919,
+        "work_zone": "Engine_Room"
+      }
+    ],
+    "objects_minted": {},
+    "objects_serve_calls": {},
+    "objects_serve_pass": {},
+    "span": {
+      "ill_diner": {
+        "both_structural_shedding_excluded_calls": 0,
+        "calls": 64800,
+        "combos": {
+          "structural=0,shedding=0,quarantined=0,confined=0,eligible=0": 45074,
+          "structural=0,shedding=1,quarantined=0,confined=0,eligible=0": 430,
+          "structural=1,shedding=0,quarantined=0,confined=0,eligible=0": 19296
+        },
+        "eligible_calls": 0,
+        "ever_both_structural_shedding_ids": [],
+        "ever_eligible_ids": [],
+        "ever_infected_ids": [
+          170,
+          227,
+          278
+        ],
+        "ever_shedding_ids": [
+          170,
+          227,
+          278
+        ],
+        "ever_structural_ids": [
+          316,
+          317,
+          318,
+          319,
+          320,
+          321,
+          322,
+          323,
+          324,
+          325,
+          326,
+          327,
+          328,
+          329,
+          330,
+          331,
+          332,
+          333,
+          334,
+          335,
+          336,
+          337,
+          338,
+          339,
+          340,
+          341,
+          342,
+          343,
+          344,
+          345,
+          346,
+          347,
+          348,
+          349,
+          350,
+          351,
+          352,
+          353,
+          354,
+          355,
+          356,
+          357,
+          358,
+          359,
+          360,
+          361,
+          362,
+          363,
+          364,
+          365,
+          366,
+          367,
+          368,
+          369,
+          370,
+          371,
+          372,
+          373,
+          374,
+          375,
+          376,
+          377,
+          378,
+          379,
+          380,
+          381,
+          382,
+          383,
+          384,
+          385,
+          386,
+          387,
+          388,
+          389,
+          390,
+          391,
+          392,
+          393,
+          394,
+          395,
+          396,
+          397,
+          398,
+          399,
+          400,
+          401,
+          402,
+          403,
+          404,
+          405,
+          406,
+          407,
+          408,
+          409,
+          410,
+          411,
+          412,
+          413,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          421,
+          422,
+          423,
+          424,
+          425,
+          426,
+          427,
+          428,
+          429,
+          430,
+          431,
+          432,
+          433,
+          434,
+          435,
+          436,
+          437,
+          438,
+          439,
+          440,
+          441,
+          442,
+          443,
+          444,
+          445,
+          446,
+          447,
+          448,
+          449
+        ],
+        "examples": {
+          "other": {
+            "agent_id": 0,
+            "confined": false,
+            "current_activity": "Sleep",
+            "current_location": "PC_D4_S_A",
+            "dining_zone": "MainDining",
+            "eligible": false,
+            "epoch": 0,
+            "infected": false,
+            "quarantined": false,
+            "role": "passenger",
+            "shedding_value": 0.0,
+            "station": "MainDining",
+            "structural": false,
+            "work_zone": "PoolDeck"
+          },
+          "shedding_not_structural": {
+            "agent_id": 170,
+            "confined": false,
+            "current_activity": "Sleep",
+            "current_location": "PC_D6_P_F",
+            "dining_zone": "MainDining",
+            "eligible": false,
+            "epoch": 0,
+            "infected": true,
+            "quarantined": false,
+            "role": "passenger",
+            "shedding_value": 0.1152852815288822,
+            "station": "MainDining",
+            "structural": false,
+            "work_zone": "Engine_Room"
+          },
+          "structural_not_shedding": {
+            "agent_id": 316,
+            "confined": false,
+            "current_activity": "Sleep",
+            "current_location": "CC_D2_A",
+            "dining_zone": "CrewMess",
+            "eligible": false,
+            "epoch": 0,
+            "infected": false,
+            "quarantined": false,
+            "role": "crew",
+            "shedding_value": 0.0,
+            "station": "CrewMess",
+            "structural": true,
+            "work_zone": "MainDining"
+          }
+        },
+        "shedding_not_structural_calls": 430,
+        "shedding_positive_calls": 430,
+        "source_eligible_calls": 430,
+        "structural_pass_calls": 19296,
+        "structural_pass_not_shedding_calls": 19296
+      },
+      "ill_handler": {
+        "both_structural_shedding_excluded_calls": 0,
+        "calls": 64800,
+        "combos": {
+          "structural=0,shedding=0,quarantined=0,confined=0,eligible=0": 60992,
+          "structural=0,shedding=1,quarantined=0,confined=0,eligible=0": 430,
+          "structural=1,shedding=0,quarantined=0,confined=0,eligible=0": 3378
+        },
+        "eligible_calls": 0,
+        "ever_both_structural_shedding_ids": [],
+        "ever_eligible_ids": [],
+        "ever_infected_ids": [
+          170,
+          227,
+          278
+        ],
+        "ever_shedding_ids": [
+          170,
+          227,
+          278
+        ],
+        "ever_structural_ids": [
+          316,
+          318,
+          320,
+          323,
+          324,
+          329,
+          332,
+          333,
+          337,
+          340,
+          341,
+          349,
+          350,
+          351,
+          352,
+          359,
+          365,
+          366,
+          370,
+          378,
+          380,
+          428,
+          429,
+          430,
+          431,
+          432,
+          433,
+          434,
+          435,
+          436,
+          437,
+          438,
+          439,
+          440,
+          441,
+          442,
+          443,
+          444,
+          445,
+          446,
+          447,
+          448,
+          449
+        ],
+        "examples": {
+          "other": {
+            "agent_id": 0,
+            "confined": false,
+            "current_activity": "Sleep",
+            "current_location": "PC_D4_S_A",
+            "dining_zone": "MainDining",
+            "eligible": false,
+            "epoch": 0,
+            "infected": false,
+            "quarantined": false,
+            "role": "passenger",
+            "shedding_value": 0.0,
+            "station": "PoolDeck",
+            "structural": false,
+            "work_zone": "PoolDeck"
+          },
+          "shedding_not_structural": {
+            "agent_id": 170,
+            "confined": false,
+            "current_activity": "Sleep",
+            "current_location": "PC_D6_P_F",
+            "dining_zone": "MainDining",
+            "eligible": false,
+            "epoch": 0,
+            "infected": true,
+            "quarantined": false,
+            "role": "passenger",
+            "shedding_value": 0.1152852815288822,
+            "station": "Engine_Room",
+            "structural": false,
+            "work_zone": "Engine_Room"
+          },
+          "structural_not_shedding": {
+            "agent_id": 318,
+            "confined": false,
+            "current_activity": "Work",
+            "current_location": "CrewMess",
+            "dining_zone": "CrewMess",
+            "eligible": false,
+            "epoch": 0,
+            "infected": false,
+            "quarantined": false,
+            "role": "crew",
+            "shedding_value": 0.0,
+            "station": "CrewMess",
+            "structural": true,
+            "work_zone": "CrewMess"
+          }
+        },
+        "shedding_not_structural_calls": 430,
+        "shedding_positive_calls": 430,
+        "source_eligible_calls": 430,
+        "structural_pass_calls": 3378,
+        "structural_pass_not_shedding_calls": 3378
+      }
+    },
+    "window_keys": [
+      [
+        "CasualDining",
+        "Meal:Breakfast",
+        0
+      ],
+      [
+        "CasualDining",
+        "Meal:Breakfast",
+        1
+      ],
+      [
+        "CasualDining",
+        "Meal:Breakfast",
+        2
+      ],
+      [
+        "CasualDining",
+        "Meal:Breakfast",
+        3
+      ],
+      [
+        "CasualDining",
+        "Meal:Breakfast",
+        4
+      ],
+      [
+        "CasualDining",
+        "Meal:Breakfast",
+        5
+      ],
+      [
+        "CasualDining",
+        "Meal:Dinner",
+        0
+      ],
+      [
+        "CasualDining",
+        "Meal:Dinner",
+        1
+      ],
+      [
+        "CasualDining",
+        "Meal:Dinner",
+        2
+      ],
+      [
+        "CasualDining",
+        "Meal:Dinner",
+        3
+      ],
+      [
+        "CasualDining",
+        "Meal:Dinner",
+        4
+      ],
+      [
+        "CasualDining",
+        "Meal:Dinner",
+        5
+      ],
+      [
+        "CasualDining",
+        "Meal:Lunch",
+        0
+      ],
+      [
+        "CasualDining",
+        "Meal:Lunch",
+        1
+      ],
+      [
+        "CasualDining",
+        "Meal:Lunch",
+        2
+      ],
+      [
+        "CasualDining",
+        "Meal:Lunch",
+        3
+      ],
+      [
+        "CasualDining",
+        "Meal:Lunch",
+        4
+      ],
+      [
+        "CasualDining",
+        "Meal:Lunch",
+        5
+      ],
+      [
+        "CrewMess",
+        "Meal:Breakfast",
+        0
+      ],
+      [
+        "CrewMess",
+        "Meal:Breakfast",
+        1
+      ],
+      [
+        "CrewMess",
+        "Meal:Breakfast",
+        2
+      ],
+      [
+        "CrewMess",
+        "Meal:Breakfast",
+        3
+      ],
+      [
+        "CrewMess",
+        "Meal:Breakfast",
+        4
+      ],
+      [
+        "CrewMess",
+        "Meal:Breakfast",
+        5
+      ],
+      [
+        "CrewMess",
+        "Meal:Dinner",
+        0
+      ],
+      [
+        "CrewMess",
+        "Meal:Dinner",
+        1
+      ],
+      [
+        "CrewMess",
+        "Meal:Dinner",
+        2
+      ],
+      [
+        "CrewMess",
+        "Meal:Dinner",
+        3
+      ],
+      [
+        "CrewMess",
+        "Meal:Dinner",
+        4
+      ],
+      [
+        "CrewMess",
+        "Meal:Dinner",
+        5
+      ],
+      [
+        "CrewMess",
+        "Meal:Lunch",
+        0
+      ],
+      [
+        "CrewMess",
+        "Meal:Lunch",
+        1
+      ],
+      [
+        "CrewMess",
+        "Meal:Lunch",
+        2
+      ],
+      [
+        "CrewMess",
+        "Meal:Lunch",
+        3
+      ],
+      [
+        "CrewMess",
+        "Meal:Lunch",
+        4
+      ],
+      [
+        "CrewMess",
+        "Meal:Lunch",
+        5
+      ],
+      [
+        "MainDining",
+        "Meal:Breakfast",
+        0
+      ],
+      [
+        "MainDining",
+        "Meal:Breakfast",
+        1
+      ],
+      [
+        "MainDining",
+        "Meal:Breakfast",
+        2
+      ],
+      [
+        "MainDining",
+        "Meal:Breakfast",
+        3
+      ],
+      [
+        "MainDining",
+        "Meal:Breakfast",
+        4
+      ],
+      [
+        "MainDining",
+        "Meal:Breakfast",
+        5
+      ],
+      [
+        "MainDining",
+        "Meal:Dinner",
+        0
+      ],
+      [
+        "MainDining",
+        "Meal:Dinner",
+        1
+      ],
+      [
+        "MainDining",
+        "Meal:Dinner",
+        2
+      ],
+      [
+        "MainDining",
+        "Meal:Dinner",
+        3
+      ],
+      [
+        "MainDining",
+        "Meal:Dinner",
+        4
+      ],
+      [
+        "MainDining",
+        "Meal:Dinner",
+        5
+      ],
+      [
+        "MainDining",
+        "Meal:Lunch",
+        0
+      ],
+      [
+        "MainDining",
+        "Meal:Lunch",
+        1
+      ],
+      [
+        "MainDining",
+        "Meal:Lunch",
+        2
+      ],
+      [
+        "MainDining",
+        "Meal:Lunch",
+        3
+      ],
+      [
+        "MainDining",
+        "Meal:Lunch",
+        4
+      ],
+      [
+        "MainDining",
+        "Meal:Lunch",
+        5
+      ]
+    ],
+    "window_steps": 258,
+    "window_zone_token_counts": {
+      "('CasualDining', 'Meal:Breakfast')": 30,
+      "('CasualDining', 'Meal:Dinner')": 30,
+      "('CasualDining', 'Meal:Lunch')": 30,
+      "('CrewMess', 'Meal:Breakfast')": 24,
+      "('CrewMess', 'Meal:Dinner')": 30,
+      "('CrewMess', 'Meal:Lunch')": 24,
+      "('MainDining', 'Meal:Breakfast')": 30,
+      "('MainDining', 'Meal:Dinner')": 30,
+      "('MainDining', 'Meal:Lunch')": 30
+    }
+  },
+  "validation_scaffold": null
+}

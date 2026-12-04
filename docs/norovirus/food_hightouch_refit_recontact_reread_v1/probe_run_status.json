@@ -1,0 +1,1071 @@
+{
+  "completed": 108,
+  "elapsed_seconds": 2026.6990045490002,
+  "results": [
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 0.0,
+      "skipped": true,
+      "tier": "fl_probe_dec_high"
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 0.0,
+      "skipped": true,
+      "tier": "fl_probe_dec_high"
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 0.0,
+      "skipped": true,
+      "tier": "fl_probe_dec_high"
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 0.0,
+      "skipped": true,
+      "tier": "fl_probe_dec_high"
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 0.0,
+      "skipped": true,
+      "tier": "fl_probe_dec_low"
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 0.0,
+      "skipped": true,
+      "tier": "fl_probe_dec_low"
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 40.25236672799997,
+      "skipped": false,
+      "tier": "fl_probe_dec_low",
+      "zip_exists": true,
+      "zip_size": 36156
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 0.0,
+      "skipped": true,
+      "tier": "fl_probe_diner_base"
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 42.12096819399994,
+      "skipped": false,
+      "tier": "fl_probe_dec_low",
+      "zip_exists": true,
+      "zip_size": 118178
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 0.0,
+      "skipped": true,
+      "tier": "fl_probe_diner_base"
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 35.16849166700001,
+      "skipped": false,
+      "tier": "fl_probe_diner_base",
+      "zip_exists": true,
+      "zip_size": 36158
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 38.22446542400007,
+      "skipped": false,
+      "tier": "fl_probe_diner_base",
+      "zip_exists": true,
+      "zip_size": 118290
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 37.344624154999906,
+      "skipped": false,
+      "tier": "fl_probe_diner_force",
+      "zip_exists": true,
+      "zip_size": 31929
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 37.70404851799992,
+      "skipped": false,
+      "tier": "fl_probe_diner_force",
+      "zip_exists": true,
+      "zip_size": 36188
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 35.27046700700009,
+      "skipped": false,
+      "tier": "fl_probe_diner_force",
+      "zip_exists": true,
+      "zip_size": 112369
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 35.521614365000005,
+      "skipped": false,
+      "tier": "fl_probe_diner_force",
+      "zip_exists": true,
+      "zip_size": 118310
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 40.42720419400007,
+      "skipped": false,
+      "tier": "fl_probe_extent_high",
+      "zip_exists": true,
+      "zip_size": 121699
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 41.86880475099997,
+      "skipped": false,
+      "tier": "fl_probe_extent_high",
+      "zip_exists": true,
+      "zip_size": 140424
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 46.598729235000064,
+      "skipped": false,
+      "tier": "fl_probe_extent_high",
+      "zip_exists": true,
+      "zip_size": 151679
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 50.75828719299989,
+      "skipped": false,
+      "tier": "fl_probe_extent_high",
+      "zip_exists": true,
+      "zip_size": 151816
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 53.173411391999934,
+      "skipped": false,
+      "tier": "fl_probe_extent_low",
+      "zip_exists": true,
+      "zip_size": 113665
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 52.88616714,
+      "skipped": false,
+      "tier": "fl_probe_extent_low",
+      "zip_exists": true,
+      "zip_size": 120573
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 49.387099100999876,
+      "skipped": false,
+      "tier": "fl_probe_extent_low",
+      "zip_exists": true,
+      "zip_size": 132939
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 47.49294758199994,
+      "skipped": false,
+      "tier": "fl_probe_extent_low",
+      "zip_exists": true,
+      "zip_size": 140440
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 44.17805654000017,
+      "skipped": false,
+      "tier": "fl_probe_fh_base",
+      "zip_exists": true,
+      "zip_size": 31942
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 45.34938007699998,
+      "skipped": false,
+      "tier": "fl_probe_fh_base",
+      "zip_exists": true,
+      "zip_size": 36099
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 41.517871942000056,
+      "skipped": false,
+      "tier": "fl_probe_fh_base",
+      "zip_exists": true,
+      "zip_size": 112497
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 41.527651661000164,
+      "skipped": false,
+      "tier": "fl_probe_fh_base",
+      "zip_exists": true,
+      "zip_size": 118238
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 39.09433968600001,
+      "skipped": false,
+      "tier": "fl_probe_fh_high",
+      "zip_exists": true,
+      "zip_size": 31912
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 38.070049601999926,
+      "skipped": false,
+      "tier": "fl_probe_fh_high",
+      "zip_exists": true,
+      "zip_size": 36148
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 37.81056392200003,
+      "skipped": false,
+      "tier": "fl_probe_fh_high",
+      "zip_exists": true,
+      "zip_size": 111656
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 37.690350397999964,
+      "skipped": false,
+      "tier": "fl_probe_fh_high",
+      "zip_exists": true,
+      "zip_size": 118055
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 33.48389848700003,
+      "skipped": false,
+      "tier": "fl_probe_fhm_high",
+      "zip_exists": true,
+      "zip_size": 31957
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 39.9531973359999,
+      "skipped": false,
+      "tier": "fl_probe_fhm_high",
+      "zip_exists": true,
+      "zip_size": 36211
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 45.17052184400018,
+      "skipped": false,
+      "tier": "fl_probe_fhm_high",
+      "zip_exists": true,
+      "zip_size": 112511
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 39.742961940999976,
+      "skipped": false,
+      "tier": "fl_probe_fhm_high",
+      "zip_exists": true,
+      "zip_size": 118194
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 36.27857797399997,
+      "skipped": false,
+      "tier": "fl_probe_fhm_low",
+      "zip_exists": true,
+      "zip_size": 31947
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 38.20160539000017,
+      "skipped": false,
+      "tier": "fl_probe_fhm_low",
+      "zip_exists": true,
+      "zip_size": 36174
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 39.53728823999995,
+      "skipped": false,
+      "tier": "fl_probe_fhm_low",
+      "zip_exists": true,
+      "zip_size": 112466
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 39.91958665900006,
+      "skipped": false,
+      "tier": "fl_probe_fhm_low",
+      "zip_exists": true,
+      "zip_size": 118355
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 37.20946048499991,
+      "skipped": false,
+      "tier": "fl_probe_handler_base",
+      "zip_exists": true,
+      "zip_size": 31947
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 35.602649463000034,
+      "skipped": false,
+      "tier": "fl_probe_handler_base",
+      "zip_exists": true,
+      "zip_size": 36205
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 37.154556345999936,
+      "skipped": false,
+      "tier": "fl_probe_handler_base",
+      "zip_exists": true,
+      "zip_size": 112285
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 39.074993692000135,
+      "skipped": false,
+      "tier": "fl_probe_handler_base",
+      "zip_exists": true,
+      "zip_size": 118230
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 38.46984624300012,
+      "skipped": false,
+      "tier": "fl_probe_handler_force",
+      "zip_exists": true,
+      "zip_size": 31914
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 37.46984015699991,
+      "skipped": false,
+      "tier": "fl_probe_handler_force",
+      "zip_exists": true,
+      "zip_size": 36175
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 40.53549715500003,
+      "skipped": false,
+      "tier": "fl_probe_handler_force",
+      "zip_exists": true,
+      "zip_size": 112425
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 39.59225250700001,
+      "skipped": false,
+      "tier": "fl_probe_handler_force",
+      "zip_exists": true,
+      "zip_size": 118188
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 36.186478406000106,
+      "skipped": false,
+      "tier": "fl_probe_hte_broad",
+      "zip_exists": true,
+      "zip_size": 31868
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 39.42875312000001,
+      "skipped": false,
+      "tier": "fl_probe_hte_broad",
+      "zip_exists": true,
+      "zip_size": 36154
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 45.18797690800011,
+      "skipped": false,
+      "tier": "fl_probe_hte_broad",
+      "zip_exists": true,
+      "zip_size": 112815
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 44.38353983900015,
+      "skipped": false,
+      "tier": "fl_probe_hte_broad",
+      "zip_exists": true,
+      "zip_size": 119083
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 35.486742323000044,
+      "skipped": false,
+      "tier": "fl_probe_hte_hardware",
+      "zip_exists": true,
+      "zip_size": 31942
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 34.104567251999924,
+      "skipped": false,
+      "tier": "fl_probe_hte_hardware",
+      "zip_exists": true,
+      "zip_size": 36112
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 39.604551868999806,
+      "skipped": false,
+      "tier": "fl_probe_hte_hardware",
+      "zip_exists": true,
+      "zip_size": 113518
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 42.902322311000034,
+      "skipped": false,
+      "tier": "fl_probe_hte_hardware",
+      "zip_exists": true,
+      "zip_size": 118132
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 38.48617633399999,
+      "skipped": false,
+      "tier": "fl_probe_hte_shared",
+      "zip_exists": true,
+      "zip_size": 31871
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 36.08932263700012,
+      "skipped": false,
+      "tier": "fl_probe_hte_shared",
+      "zip_exists": true,
+      "zip_size": 36207
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 40.63240151600007,
+      "skipped": false,
+      "tier": "fl_probe_hte_shared",
+      "zip_exists": true,
+      "zip_size": 112708
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 42.48129794500005,
+      "skipped": false,
+      "tier": "fl_probe_hte_shared",
+      "zip_exists": true,
+      "zip_size": 119040
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 40.32202154799984,
+      "skipped": false,
+      "tier": "fl_probe_htg_high",
+      "zip_exists": true,
+      "zip_size": 31864
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 40.53312774699998,
+      "skipped": false,
+      "tier": "fl_probe_htg_high",
+      "zip_exists": true,
+      "zip_size": 36252
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 37.28580665000004,
+      "skipped": false,
+      "tier": "fl_probe_htg_high",
+      "zip_exists": true,
+      "zip_size": 112653
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 35.75482677800005,
+      "skipped": false,
+      "tier": "fl_probe_htg_high",
+      "zip_exists": true,
+      "zip_size": 118927
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 43.80104425700006,
+      "skipped": false,
+      "tier": "fl_probe_htg_low",
+      "zip_exists": true,
+      "zip_size": 31909
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 48.5864989879999,
+      "skipped": false,
+      "tier": "fl_probe_htg_low",
+      "zip_exists": true,
+      "zip_size": 36116
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 40.01228938899976,
+      "skipped": false,
+      "tier": "fl_probe_htg_low",
+      "zip_exists": true,
+      "zip_size": 113458
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 35.63940752599956,
+      "skipped": false,
+      "tier": "fl_probe_htg_low",
+      "zip_exists": true,
+      "zip_size": 118175
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 35.41825994999999,
+      "skipped": false,
+      "tier": "fl_probe_htz_cabinup",
+      "zip_exists": true,
+      "zip_size": 31954
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 37.46068041399985,
+      "skipped": false,
+      "tier": "fl_probe_htz_cabinup",
+      "zip_exists": true,
+      "zip_size": 36302
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 40.331108244000006,
+      "skipped": false,
+      "tier": "fl_probe_htz_cabinup",
+      "zip_exists": true,
+      "zip_size": 112405
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 38.08057018799991,
+      "skipped": false,
+      "tier": "fl_probe_htz_cabinup",
+      "zip_exists": true,
+      "zip_size": 118170
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 35.77137318799987,
+      "skipped": false,
+      "tier": "fl_probe_htz_serviceup",
+      "zip_exists": true,
+      "zip_size": 31879
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 37.974253321000106,
+      "skipped": false,
+      "tier": "fl_probe_htz_serviceup",
+      "zip_exists": true,
+      "zip_size": 36102
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 42.57478550099995,
+      "skipped": false,
+      "tier": "fl_probe_htz_serviceup",
+      "zip_exists": true,
+      "zip_size": 112587
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 39.44142200000033,
+      "skipped": false,
+      "tier": "fl_probe_htz_serviceup",
+      "zip_exists": true,
+      "zip_size": 118837
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 36.8628032419997,
+      "skipped": false,
+      "tier": "fl_probe_ing_base",
+      "zip_exists": true,
+      "zip_size": 31926
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 41.72564736999993,
+      "skipped": false,
+      "tier": "fl_probe_ing_base",
+      "zip_exists": true,
+      "zip_size": 36191
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 47.05016942900011,
+      "skipped": false,
+      "tier": "fl_probe_ing_base",
+      "zip_exists": true,
+      "zip_size": 112398
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 44.13885102100039,
+      "skipped": false,
+      "tier": "fl_probe_ing_base",
+      "zip_exists": true,
+      "zip_size": 118375
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 36.532118278000326,
+      "skipped": false,
+      "tier": "fl_probe_ing_high",
+      "zip_exists": true,
+      "zip_size": 31966
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 36.755415431000074,
+      "skipped": false,
+      "tier": "fl_probe_ing_high",
+      "zip_exists": true,
+      "zip_size": 36227
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 39.85631793099992,
+      "skipped": false,
+      "tier": "fl_probe_ing_high",
+      "zip_exists": true,
+      "zip_size": 111779
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 38.99147058300014,
+      "skipped": false,
+      "tier": "fl_probe_ing_high",
+      "zip_exists": true,
+      "zip_size": 117906
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 37.02024088899998,
+      "skipped": false,
+      "tier": "fl_probe_q_base",
+      "zip_exists": true,
+      "zip_size": 31934
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 37.726307876999726,
+      "skipped": false,
+      "tier": "fl_probe_q_base",
+      "zip_exists": true,
+      "zip_size": 36144
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 38.41135505000011,
+      "skipped": false,
+      "tier": "fl_probe_q_base",
+      "zip_exists": true,
+      "zip_size": 112399
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 41.836233063000236,
+      "skipped": false,
+      "tier": "fl_probe_q_base",
+      "zip_exists": true,
+      "zip_size": 118333
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 45.08228039699998,
+      "skipped": false,
+      "tier": "fl_probe_q_force",
+      "zip_exists": true,
+      "zip_size": 142337
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 45.185080768999796,
+      "skipped": false,
+      "tier": "fl_probe_q_force",
+      "zip_exists": true,
+      "zip_size": 144475
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 42.134267404000184,
+      "skipped": false,
+      "tier": "fl_probe_q_force",
+      "zip_exists": true,
+      "zip_size": 143824
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 43.88098248999995,
+      "skipped": false,
+      "tier": "fl_probe_q_force",
+      "zip_exists": true,
+      "zip_size": 146913
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 41.651632539000275,
+      "skipped": false,
+      "tier": "fl_probe_rep_pooled",
+      "zip_exists": true,
+      "zip_size": 31942
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 40.449055585000224,
+      "skipped": false,
+      "tier": "fl_probe_rep_pooled",
+      "zip_exists": true,
+      "zip_size": 36169
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 43.50286124000013,
+      "skipped": false,
+      "tier": "fl_probe_rep_pooled",
+      "zip_exists": true,
+      "zip_size": 112427
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 43.62151134600026,
+      "skipped": false,
+      "tier": "fl_probe_rep_pooled",
+      "zip_exists": true,
+      "zip_size": 118283
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 30.116592192999633,
+      "skipped": false,
+      "tier": "fl_probe_rep_surface",
+      "zip_exists": true,
+      "zip_size": 40856
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 27.26725190399975,
+      "skipped": false,
+      "tier": "fl_probe_rep_surface",
+      "zip_exists": true,
+      "zip_size": 47247
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 32.755669003000094,
+      "skipped": false,
+      "tier": "fl_probe_rep_surface",
+      "zip_exists": true,
+      "zip_size": 105981
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 33.138663924999946,
+      "skipped": false,
+      "tier": "fl_probe_rep_surface",
+      "zip_exists": true,
+      "zip_size": 104680
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 45.91725107399998,
+      "skipped": false,
+      "tier": "fl_probe_take_force",
+      "zip_exists": true,
+      "zip_size": 115069
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 48.159594750999986,
+      "skipped": false,
+      "tier": "fl_probe_take_force",
+      "zip_exists": true,
+      "zip_size": 122835
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 42.998925091000274,
+      "skipped": false,
+      "tier": "fl_probe_take_force",
+      "zip_exists": true,
+      "zip_size": 144064
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 45.57021797000016,
+      "skipped": false,
+      "tier": "fl_probe_take_force",
+      "zip_exists": true,
+      "zip_size": 137237
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 47.46873690500024,
+      "skipped": false,
+      "tier": "fl_probe_take_low",
+      "zip_exists": true,
+      "zip_size": 138627
+    },
+    {
+      "arm": "all_hands",
+      "index": 0,
+      "returncode": 0,
+      "seconds": 48.57815758200013,
+      "skipped": false,
+      "tier": "fl_probe_take_low",
+      "zip_exists": true,
+      "zip_size": 129694
+    },
+    {
+      "arm": "challengeable_only",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 41.408847252000214,
+      "skipped": false,
+      "tier": "fl_probe_take_low",
+      "zip_exists": true,
+      "zip_size": 145492
+    },
+    {
+      "arm": "all_hands",
+      "index": 1,
+      "returncode": 0,
+      "seconds": 38.00365701100009,
+      "skipped": false,
+      "tier": "fl_probe_take_low",
+      "zip_exists": true,
+      "zip_size": 147755
+    }
+  ],
+  "total": 108
+}
