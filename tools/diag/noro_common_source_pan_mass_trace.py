@@ -328,6 +328,8 @@ def _strip_internal(rec: dict[str, Any]) -> dict[str, Any]:
 def _cwd_confined_path(path: str) -> str:
     resolved = os.path.realpath(path)
     base_dir = os.path.realpath(os.getcwd())
+    if base_dir == os.sep:
+        return resolved
     if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
         raise ValueError(f"path {path!r} is outside the working directory")
     return resolved
