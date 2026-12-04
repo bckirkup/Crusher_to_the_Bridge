@@ -16,3 +16,44 @@ Execution evidence will be appended only after the pinned image, job-definition
 revisions, compute environments, queues, parent/child job IDs, S3 prefix, ETA,
 failure classes, and artifact checksum are known. Legacy OBS-ATTRIB-01 artifacts
 are not corrected measurements and are not reused as validation evidence here.
+
+## Preflight evidence before validation submission
+
+Design freeze commit: `5471126198edd721ff964ebe49204d6c774b6104`.
+The image was built from that commit before any validation or measurement job.
+Base image local tag `picard-campaign:obsattrib02-base`; campaign image
+`994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:dp-union-02-obs-attrib-02-v1`
+at immutable digest
+`sha256:832e59b1ebab75d1fa45f3a0e3d718a25a34db514292ea1c7079141e4c702bf1`,
+pushed `2026-12-04T02:32:15Z`. In-container verification read
+`ENGINE_GIT_SHA=5471126198edd721ff964ebe49204d6c774b6104`, found the frozen
+`DESIGN.md` and `entry.py`, and counted nine campaign blocks.
+
+Pinned CPU strata (all `VALID`/`ENABLED`, zero minimum vCPU, maximum 32,
+On-Demand managed EC2, exactly one instance type each): replica 0/`c6i` uses
+`picard-obsattrib-c6i-od` (`c6i.4xlarge` only) through
+`picard-obsattrib-c6i-queue`; replica 1/`c7i` uses `picard-obsattrib-c7i-od`
+(`c7i.4xlarge` only) through `picard-obsattrib-c7i-queue`; replica 2/`c7a` uses
+`picard-obsattrib-c7a-od` (`c7a.4xlarge` only) through
+`picard-obsattrib-c7a-queue`. The existing mixed analysis environment/queue
+were not modified.
+
+Local smoke (not a measurement cell): one theta `1e7`, arm `union_niid`, seed
+`20200208`, 24-epoch read-only-instrumented worker output at scratch sha256
+`6c3c8e05833e1a2dbeaeb7eee9b8cbefd1e5ef71996f76d6d05566d2ee985646`. It proved
+theta resolution (`cell.theta=10000000.0`), the smoke cap stamp
+(`smoke_num_epochs=24`), presence of `observation_provenance`, and execution
+provenance carrying `replica_index=0` plus `expected_cpu_family=c6i` while the
+fixed output contract remained present. No full-voyage local/container cell
+ran; the three authorized validation jobs are the pre-array full-voyage
+execution evidence, and no separate canary is authorized by the owner.
+
+The measurement/validation prefix
+`s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02_obs_attrib_02/`
+was empty before first submission. Dry-run submission for each of the three
+validation blocks produced exactly one child with the correct seed and pinned
+queue; dry-run submission for each of the six measurement blocks produced an
+array of exactly five children over exactly `20200208,20200213,20200302,20200320,20200321`
+(30 measurement cells total). Job-definition revisions, parent/child job IDs,
+statuses, timing, failure classes, and checksums are appended below as they
+become measured facts.
