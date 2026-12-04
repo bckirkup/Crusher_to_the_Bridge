@@ -52,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
 
     control_path = _run_worker(args, instrumented=False)
     instrumented_path = _run_worker(args, instrumented=True)
+    instrumented_payload = json.loads(instrumented_path.read_text(encoding="utf-8"))
     control = _stripped(control_path)
     instrumented = _stripped(instrumented_path)
     equal = control == instrumented
@@ -75,6 +76,9 @@ def main(argv: list[str] | None = None) -> int:
         ).hexdigest(),
         "control_artifact": control_path.name,
         "instrumented_artifact": instrumented_path.name,
+        "instrumented_execution_provenance": instrumented_payload.get(
+            "execution_provenance",
+        ),
     }
     destination = Path(args.out) / args.artifact_name
     destination.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
