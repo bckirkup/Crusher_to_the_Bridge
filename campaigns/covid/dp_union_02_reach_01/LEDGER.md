@@ -1,7 +1,7 @@
 # DP-UNION-02-REACH-01 execution ledger
 
-Status: validation gate passed; exactly three frozen measurement arrays have
-been submitted and are running. No result is measured yet.
+Status: measured. Validation passed, exactly 15/15 measurement cells are
+valid, and the frozen classification is `eligibility`.
 
 Frozen design of record: `docs/covid/covid_dp_union_02_reach_01_design.md`.
 Canonical ledger: `docs/ledger/DP-UNION-02-REACH-01.md`.
@@ -128,3 +128,36 @@ same-shape validation runtime, a rough ETA is 23:30-23:45 UTC; this is an
 execution estimate, not a frozen criterion. Child job IDs, artifact
 checksums/placement, runtime/cost evidence, and the frozen readout remain to
 be appended only after measured completion.
+
+## Measured completion — 2026-12-04
+
+All 15 authorized measurement children succeeded in one attempt each with exit
+code 0; exactly 15 `cell_*.json` measurement artifacts and exactly three
+validation artifacts exist under the frozen prefix. No artifact is missing,
+duplicated, unexpected, overwritten, or wrongly placed. The canonical machine
+readout records every per-artifact sha256, byte count, S3 key, child job ID,
+and runtime. Ordered concatenated measurement-artifact checksum:
+`661174967221a238476e78388477d32bb5f6ba80858cbedbb4b95c87b667ebcf`.
+
+Frozen reduction: 15 cells, 15 valid, zero invalid; measurement complete;
+theta classification `eligibility`; median per-seed replicate-median paired
+delta `-0.26657521719250116`. Every seed's three CPU replicas vote
+`eligibility`; `never_rostered` is independently the largest unconditional
+first-opportunity category in 5/5 seeds. Canonical JSON after stripping
+execution provenance is bit-identical across the three CPU replicas for every
+seed (diagnostic only). Direct starved reconstruction exactly reconciles the
+within-artifact OBS-ATTRIB residual in every valid cell.
+
+Measured first reported-opportunity distribution, conditional on reported
+positive-capacity exposure, is predominantly `never_rostered` (about 62-63%
+per seed), with `unreached_capacity_exhausted` about 35-37% and
+`skipped_after_prior_negative` about 1-2%. No direct starved host in these
+cells is classified `no_scheduled_campaign_infected_day` or
+`unreported_capacity_only` through day 31.
+
+Cost evidence: Cost Explorer access was denied, so no measured bill is claimed.
+A runtime-span estimate using public Linux On-Demand rates is about $3.07 of
+Batch EC2 compute (c6i $1.055, c7i $0.930, c7a $1.081), excluding
+scale-up/down, EBS, idle packing capacity, transfer, and unrelated usage.
+Canonical readout: `docs/covid/covid_dp_union_02_reach_01_readout.md` and
+`docs/covid/dp_union_02_reach_01_readout.json`.
