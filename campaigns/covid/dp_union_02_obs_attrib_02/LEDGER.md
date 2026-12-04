@@ -97,3 +97,15 @@ pushed `2026-12-04T02:46:54Z`. It was built with in-image
 verification confirmed that `validate.py` contains
 `instrumented_execution_provenance`. The v1 image and three superseded attempts
 are not measurement or validation evidence.
+
+## Replacement validation submission
+
+Submitted `2026-12-04T02:47Z` after the prefix was verified empty; no object
+from the superseded v1 attempts existed. Revision/image pinning uses v2 digest
+`sha256:99824b050f922836503ecf79639405d51d3c76d17cc5f1bd74c1a996f0c0d263`:
+
+| validation theta / CPU | jobdef revision | job ID |
+|---|---:|---|
+| `1e6` / `c6i` | 4 | `2812f706-5900-468f-bfaf-653de76de033` |
+| `1e7` / `c7i` | 5 | `fa0ca47a-98dd-4402-ab52-30670d54fd53` |
+| `1e9` / `c7a` | 6 | `bbc43d64-a425-450e-8433-fe14e2b6e99d` |
