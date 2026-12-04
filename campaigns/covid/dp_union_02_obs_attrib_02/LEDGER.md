@@ -109,3 +109,31 @@ from the superseded v1 attempts existed. Revision/image pinning uses v2 digest
 | `1e6` / `c6i` | 4 | `2812f706-5900-468f-bfaf-653de76de033` |
 | `1e7` / `c7i` | 5 | `fa0ca47a-98dd-4402-ab52-30670d54fd53` |
 | `1e9` / `c7a` | 6 | `bbc43d64-a425-450e-8433-fe14e2b6e99d` |
+
+## Validation gate result
+
+All three replacement validation jobs succeeded. Each report has
+`same_host_sequential: true`, `artifacts_equal: true`, and
+`differing_top_level_keys: []` after stripping only `observation_provenance`
+and `execution_provenance`; each embedded correct Batch environment and queue
+plus the frozen CPU-model evidence (`8375C`/`8488C`/`EPYC 9R14`). Validation
+artifact sha256 values: `1e6/c6i`
+`24ff64e08dca9b177fd954c377db29a127009cb856ccc7cebbd3867bd0a35930`,
+`1e7/c7i` `c8a4906ff5fd556a06643bcb739ef4f68f94c2f5acb4788153e4d80bc879707d`,
+`1e9/c7a` `349829387b1f31b831588257b56c7d005a6f111cb2078893c87ef27dc4df0ee6`.
+The frozen read-only gate therefore passed for the corrected image/design.
+
+## Measurement submission
+
+Submitted `2026-12-04T03:46Z` after validation passed. Exactly six five-child
+arrays (30 cells) were submitted, using job-definition revisions 7-12 and the
+same v2 immutable image digest:
+
+| theta / replica / CPU | jobdef revision | parent array job ID |
+|---|---:|---|
+| `1e7` / 0 / `c6i` | 7 | `504c7d9c-5f9f-4c59-ad3c-42a3f346066a` |
+| `1e7` / 1 / `c7i` | 8 | `eca0af8a-b479-4e32-8974-1373378e76e9` |
+| `1e7` / 2 / `c7a` | 9 | `200d1b44-2674-4a60-beaa-0b9a414ae02d` |
+| `1e9` / 0 / `c6i` | 10 | `29d84c4e-f822-413e-b1af-6e5cabae8e6b` |
+| `1e9` / 1 / `c7i` | 11 | `3cc0e9d4-c638-4588-afe0-236d25d8d570` |
+| `1e9` / 2 / `c7a` | 12 | `686b8fde-6f37-4a42-9ff7-e440a652b450` |
