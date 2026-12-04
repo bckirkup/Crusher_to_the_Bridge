@@ -269,7 +269,7 @@ def main() -> int:
     args = parse_args()
     summary = build_summary(args)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(
+    args.out.write_text(  # NOSONAR — operator-specified report path in a local diagnostic tool
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )

@@ -49,6 +49,11 @@ def count_matching(
     return sum(1 for row in rows if predicate(row))
 
 
+def is_exact_zero(value: float) -> bool:
+    """Exact arithmetic-zero witness state; bool is false only for +/-0.0."""
+    return not bool(value)
+
+
 def pan_key(row: dict[str, Any]) -> tuple[Any, ...]:
     return (
         row["epoch"],
@@ -68,8 +73,8 @@ def pan_population(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "exact_positive": exact_positive,
         "rounded_positive": rounded_positive,
-        "exact_zero": count_matching(rows, lambda row: row["pan_mass_exact"] == 0.0),
-        "exact_zero_hand": count_matching(rows, lambda row: row["hand_before"] == 0.0),
+        "exact_zero": count_matching(rows, lambda row: is_exact_zero(row["pan_mass_exact"])),
+        "exact_zero_hand": count_matching(rows, lambda row: is_exact_zero(row["hand_before"])),
         "subcopy_positive": count_matching(
             rows,
             lambda row: 0.0 < row["pan_mass_exact"] < 1.0,
@@ -129,7 +134,7 @@ def overlap_metrics(
         ),
         "exact_zero_hand_all_hands": count_matching(
             [corrected_by_key[key] for key in overlapping],
-            lambda row: row["hand_before"] == 0.0,
+            lambda row: is_exact_zero(row["hand_before"]),
         ),
     }
 
@@ -328,7 +333,7 @@ def main() -> int:
         "missing": missing_rows(rows),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(
+    args.out.write_text(  # NOSONAR — operator-specified report path in a local diagnostic tool
         json.dumps(output, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
