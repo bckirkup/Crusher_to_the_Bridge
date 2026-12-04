@@ -592,6 +592,7 @@ def _augmented_row(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     row = reduce_cell_payload(payload)
     row["artifact"] = str(path)
+    row["artifact_bytes"] = path.stat().st_size
     row["artifact_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     placement, expected, observed = obs_cpu._placement_failures(path, row, payload)
     failures = set(row["reconciliation"]["failures"]) | set(placement)
@@ -648,10 +649,10 @@ def _reduce_seed(rows: list[dict[str, Any]]) -> dict[str, Any]:
     deltas = [row["paired_contrast"]["delta"] for row in rows]
     votes = [row["paired_contrast"]["vote"] for row in rows]
     counted = Counter(vote for vote in votes if vote in {"capacity", "eligibility", "no-material-separation"})
-    direction = None
+    direction = "unstable"
     if counted:
         candidate, count = counted.most_common(1)[0]
-        direction = candidate if count >= 2 else None
+        direction = candidate if count >= 2 else "unstable"
     seed_delta = _median([float(delta) for delta in deltas if delta is not None])
     hashes = {
         str(row.get("cpu_family_expected")): row.get("canonical_stripped_sha256")
