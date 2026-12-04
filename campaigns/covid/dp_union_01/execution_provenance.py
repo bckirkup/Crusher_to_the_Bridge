@@ -38,7 +38,10 @@ def _imds_instance_type() -> str | None:
     return value or None
 
 
-def execution_provenance(replica_index: int | None) -> dict[str, Any]:
+def execution_provenance(
+    replica_index: int | None,
+    expected_cpu_family: str | None = None,
+) -> dict[str, Any]:
     """CPU and Batch identity; missing Batch fields are null off AWS."""
     cpu_model, cpu_flags_sha256 = _cpuinfo()
     env = os.environ
@@ -51,10 +54,13 @@ def execution_provenance(replica_index: int | None) -> dict[str, Any]:
         "array_index": env.get("AWS_BATCH_JOB_ARRAY_INDEX"),
         "array_size": env.get("AWS_BATCH_JOB_ARRAY_SIZE"),
     }
-    return {
+    provenance = {
         "replica_index": replica_index,
         "cpu_model": cpu_model,
         "cpu_flags_normalized_sorted_sha256": cpu_flags_sha256,
         "batch": batch,
         "instance_type": _imds_instance_type(),
     }
+    if expected_cpu_family is not None:
+        provenance["expected_cpu_family"] = str(expected_cpu_family)
+    return provenance
