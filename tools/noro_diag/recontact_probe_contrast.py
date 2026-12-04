@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import itertools
 import json
 import math
 import re
@@ -165,15 +166,17 @@ def q_event_summary(trace_dir: Path) -> dict[str, Any]:
             "pans_emitted": telemetry["pans_emitted"],
             "common_source_dose_credited": telemetry["dose_credited"],
         })
-    missing = []
-    for tier in ("fl_probe_q_base",):
-        for seed in (8105, 8106):
-            for arm in ("challengeable_only", "all_hands"):
-                if not any(
-                    row["arm"] == arm and row["tier"] == tier and row["seed"] == seed
-                    for row in rows
-                ):
-                    missing.append({"arm": arm, "tier": tier, "seed": seed})
+    present = {(row["arm"], row["tier"], row["seed"]) for row in rows}
+    expected = itertools.product(
+        ("challengeable_only", "all_hands"),
+        ("fl_probe_q_base",),
+        (8105, 8106),
+    )
+    missing = [
+        {"arm": arm, "tier": tier, "seed": seed}
+        for arm, tier, seed in expected
+        if (arm, tier, seed) not in present
+    ]
     return {"rows": rows, "missing": missing}
 
 
