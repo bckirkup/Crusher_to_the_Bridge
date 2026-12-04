@@ -729,6 +729,18 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 
 ## 3. Outstanding
 
+- **`DP-UNION-02-REACH-01` is declared but not implemented or run**
+  (`docs/ledger/DP-UNION-02-REACH-01.md`, design
+  `docs/covid/covid_dp_union_02_reach_01_design.md`). It is the bounded
+  follow-on to the measured theta-`1e9` OBS-ATTRIB-02 residual: exactly 15
+  read-only shadow cells on unchanged `union_niid` trajectories, five frozen
+  seeds x three CPU-family numerical replicas, designed to separate absence
+  of campaign overlap, unreported-capacity exposure, published-ladder
+  ineligibility, retest denial after a prior negative, and capacity
+  exhaustion. CREW-REACH-01 already settled the serial-retest/crew-wave
+  mechanism question but does not measure this theta-`1e9` starved cohort.
+  No AWS submission, intervention arm, theta selection, or contract-leg
+  scoring is authorized by the declaration.
 - **`COVID-AGANOVIC-RECONCILE-01` — Aganović 2026 is reconciled with the
   Zhou/Sender/Puhach evidence chain
   (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`), and the representational
@@ -744,8 +756,9 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   rerun can validate it. The residual liability is explicit, not hidden: viable
   emission is declared to follow the Zhou RNA-derived shape and persistent
   high/low heterogeneity without a measured host-correlated RNA-to-infectious
-  conversion law. The next weakest-assumption blocker is the duplicate roster
-  semantics decision recorded in `DP-UNION-02-OBS-ATTRIB-01`.
+  conversion law. The duplicate-roster blocker is closed by `COVID-ROSTER-UNIQUE-01`;
+  the next weakest-assumption blocker is the declared, not-yet-authorized
+  reach-attribution measurement in `DP-UNION-02-REACH-01`.
 - **`COVID-INDEX-CLOCK-01` — the union-arm index clock is honest
   (`docs/ledger/COVID-INDEX-CLOCK-01.md`).** `seed_patch.onset_day` 3.0
   is a voyage day: the stamped incubation is 2.8 + 3.0 = 5.8 d, so the
