@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -232,7 +233,7 @@ def install_pan_mass_wrappers(rec: dict[str, Any]) -> None:
         }
         rec["_active_replenish"] = row
         try:
-            result = orig_replenish(self, agent, pathogen_id, profile, zone_name)
+            orig_replenish(self, agent, pathogen_id, profile, zone_name)
         finally:
             rec["_active_replenish"] = None
         after = _hand_state(agent, pathogen_id, profile)
@@ -245,7 +246,6 @@ def install_pan_mass_wrappers(rec: dict[str, Any]) -> None:
         })
         if row["infected"] or before["hand"] > 0.0 or after["hand"] > 0.0 or before["target"] > 0.0:
             rec["maintenance_rows"].append(row)
-        return result
 
     def flow_pathway(self, epoch, zone_occupants, agent_doses, matrix, agent_pathway_doses, pathogen_id, profile, ledger):
         rec["_flow_context"] = {"core": self, "epoch": int(epoch), "pathogen_id": pathogen_id}
@@ -322,7 +322,15 @@ def install_pan_mass_wrappers(rec: dict[str, Any]) -> None:
 
 
 def _strip_internal(rec: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in rec.items() if not k.startswith("_") and k != "_last_source_contacts"}
+    return {k: v for k, v in rec.items() if not k.startswith("_")}
+
+
+def _cwd_confined_path(path: str) -> str:
+    resolved = os.path.realpath(path)
+    base_dir = os.path.realpath(os.getcwd())
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise ValueError(f"path {path!r} is outside the working directory")
+    return resolved
 
 
 def main() -> None:
@@ -333,7 +341,7 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--explicit-crew-seed-count", type=int, default=0)
     args = parser.parse_args()
-    with open(args.manifest, encoding="utf-8") as handle:
+    with open(_cwd_confined_path(args.manifest), encoding="utf-8") as handle:
         manifest = json.load(handle)
     rec = _new_pan_recorder()
     install_pan_mass_wrappers(rec)
@@ -344,7 +352,7 @@ def main() -> None:
         explicit_crew_seed_count=args.explicit_crew_seed_count,
     )
     payload["pan_mass_arithmetic"] = _strip_internal(rec)
-    with open(args.out, "w", encoding="utf-8") as handle:
+    with open(_cwd_confined_path(args.out), "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, sort_keys=True)
 
 
