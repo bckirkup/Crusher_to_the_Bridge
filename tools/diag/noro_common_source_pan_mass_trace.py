@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -27,6 +26,7 @@ from engines.transmission_core import (  # noqa: E402
     HAND_TO_FOOD_TRANSFER_FRACTION_RANGE,
     TransmissionCore,
 )
+from simulation_utils.paths import validated_open  # noqa: E402
 from tools.diag.noro_common_source_eligibility_trace import (  # noqa: E402
     PID,
     run_one,
@@ -325,16 +325,6 @@ def _strip_internal(rec: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in rec.items() if not k.startswith("_")}
 
 
-def _cwd_confined_path(path: str) -> str:
-    resolved = os.path.realpath(path)
-    base_dir = os.path.realpath(os.getcwd())
-    if base_dir == os.sep:
-        return resolved
-    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
-        raise ValueError(f"path {path!r} is outside the working directory")
-    return resolved
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", required=True)
@@ -343,7 +333,9 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--explicit-crew-seed-count", type=int, default=0)
     args = parser.parse_args()
-    with open(_cwd_confined_path(args.manifest), encoding="utf-8") as handle:
+    with validated_open(
+        args.manifest, "r", allowed_roots=(str(REPO_ROOT),), encoding="utf-8",
+    ) as handle:
         manifest = json.load(handle)
     rec = _new_pan_recorder()
     install_pan_mass_wrappers(rec)
@@ -354,7 +346,9 @@ def main() -> None:
         explicit_crew_seed_count=args.explicit_crew_seed_count,
     )
     payload["pan_mass_arithmetic"] = _strip_internal(rec)
-    with open(_cwd_confined_path(args.out), "w", encoding="utf-8") as handle:
+    with validated_open(
+        args.out, "w", allowed_roots=(str(REPO_ROOT),), encoding="utf-8",
+    ) as handle:
         json.dump(payload, handle, indent=2, sort_keys=True)
 
 
