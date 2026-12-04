@@ -137,3 +137,32 @@ same v2 immutable image digest:
 | `1e9` / 0 / `c6i` | 10 | `29d84c4e-f822-413e-b1af-6e5cabae8e6b` |
 | `1e9` / 1 / `c7i` | 11 | `3cc0e9d4-c638-4588-afe0-236d25d8d570` |
 | `1e9` / 2 / `c7a` | 12 | `686b8fde-6f37-4a42-9ff7-e440a652b450` |
+
+## Measurement completion and corrected reduction
+
+All 30 children succeeded in one attempt each; classification is 30 `ok` and
+zero OOM, timeout, worker error, missing artifact, wrong/unverified stratum,
+reconciliation-invalid, or other infrastructure failure. The exact prefix
+contains the three validation artifacts and exactly 30 authorized measurement
+artifacts. The ordered concatenated measurement-artifact checksum is
+`5460fbc01e0e69f3533b2f667aeec786244aef663c162eefced04b53d72b30b9` (sha256
+of the ASCII concatenation of lowercase per-artifact sha256 digests in
+lexicographic block/artifact order). Child job IDs and per-cell CPU/Batch
+provenance are recorded in canonical machine readout
+`docs/covid/dp_union_02_obs_attrib_02_readout.json`.
+
+Artifact identity reconciled exactly: 30 expected, 30 observed, zero missing,
+unexpected, or duplicate identities. All 30 artifacts passed frozen specimen
+reconciliation and CPU-placement verification. Each CPU stratum has exactly
+10 valid cells: `c6i` on `Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz`,
+`c7i` on `Intel(R) Xeon(R) Platinum 8488C`, and `c7a` on `AMD EPYC 9R14`.
+Every seed-level majority is `cross_silicon_robust`; after stripping execution
+provenance, all three replicas of every theta/seed pair are canonically
+bit-identical (diagnostic only under the frozen design).
+
+Measured frozen reduction: theta `1e7` is complete with passive preemption
+dominant (median non-campaign-positive share `0.8775731310942578`, 5/5 seed
+majorities); theta `1e9` is complete with capacity/eligibility starvation
+dominant (median share `0.6350477363720357`, 5/5 seed majorities; passive
+preemption `0.3264551894056052`). Canonical prose readout:
+`docs/covid/covid_dp_union_02_obs_attrib_02_readout.md`.

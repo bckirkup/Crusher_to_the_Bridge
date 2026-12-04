@@ -2,7 +2,7 @@
 **Date:** 2026-12-04
 **Commit:** 69e0c7451bfe102db095c00f0420efc6c5f46a35
 **Pathogens:** sars_cov2_resp
-**Status:** declared
+**Status:** measured
 
 Frozen corrected remeasurement design for the DP-UNION-02 observation-loss
 waterfall under the merged `COVID-ROSTER-UNIQUE-01` semantics. This entry is
@@ -219,3 +219,37 @@ are committed, one unmerged PR has settled CI, and the interpretation plus next
 decision has been sent. Do not continue into comparator redesign, pilot rerun,
 mechanism implementation, GM/H5 work, S3 retention work, GUI/browser testing,
 contract scoring, theta selection, or merge.
+
+## Measured outcome — 2026-12-04
+
+Measured at final execution-image commit
+`d6b55af120dcbb8db02bcf8547c2b7ca46e5fabf` (image digest
+`sha256:99824b050f922836503ecf79639405d51d3c76d17cc5f1bd74c1a996f0c0d263`);
+the durable PR branch additionally contains readout-only hardening commits.
+The v2 replacement validation gate passed on all three CPU families. Exactly
+30/30 measurement children succeeded in one attempt each; all artifact
+identities reconciled, all specimen/roster counters reconciled, and every
+cell landed in its assigned CPU stratum. Ordered concatenated artifact
+checksum `5460fbc01e0e69f3533b2f667aeec786244aef663c162eefced04b53d72b30b9`.
+
+Measured frozen result: theta `1e7` is complete with `passive_preempted`
+dominant (median non-campaign-positive share `0.8775731310942578`, majority
+plurality in 5/5 seeds). Theta `1e9` is complete with
+`capacity_or_eligibility_starved` dominant (median share
+`0.6350477363720357`, majority plurality in 5/5 seeds; passive preemption
+`0.3264551894056052`). Every seed-level majority is cross-silicon robust
+across `c6i`/`c7i`/`c7a`; after stripping execution provenance the three
+replicas of every theta/seed pair are canonically bit-identical (diagnostic
+only). Canonical readout:
+`docs/covid/covid_dp_union_02_obs_attrib_02_readout.md`; machine readout:
+`docs/covid/dp_union_02_obs_attrib_02_readout.json`; execution ledger:
+`campaigns/covid/dp_union_02_obs_attrib_02/LEDGER.md`.
+
+Interpretation by evidence class: the measured result closes the corrected
+attribution question authorized here. The inference is that the roster
+correction resolves theta-`1e7` formal incompleteness without changing the
+qualitative waterfall ordering at either measured theta. A hypothesis for any
+future separately authorized experiment is that high-theta recovery should
+first examine capacity/eligibility reach and low-theta recovery should first
+examine passive-confirmation timing. No contract leg was scored, no theta was
+selected, and no comparator/mechanism work was started.
