@@ -10,7 +10,7 @@
     "memory": "4096"
   },
   "image_tag": "covid-dp-union-02-reach-01",
-  "image_digest": null,
+  "image_digest": "sha256:32073a3cf735f7853fd23e776c20d6e817fb506b610d908935da1b312ec46207",
   "readout": "campaigns/covid/dp_union_02_reach_01/readout.py",
   "blocks": {
     "validation_t1e9_s20200208_c6i": {
