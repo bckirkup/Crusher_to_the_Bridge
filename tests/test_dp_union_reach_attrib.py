@@ -353,3 +353,82 @@ def test_reduce_seed_accepts_complete_cpu_pinned_replica_set(tmp_path) -> None:
     assert seed["replicate_median_delta"] == pytest.approx(-1.0)
     assert reduced["classification"] == "measurement incomplete"
     assert reduced["artifact_identity"]["missing_cell_identities"]
+
+
+def test_contrast_uses_exact_integer_materiality_boundaries() -> None:
+    first = {
+        "reported_capacity_exposed_count": 10,
+        "reported_conditional_counts": {
+            "never_rostered": 5,
+            "skipped_after_prior_negative": 0,
+            "unreached_capacity_exhausted": 6,
+        },
+        "reported_conditional_shares": {
+            "never_rostered": 0.5,
+            "skipped_after_prior_negative": 0.0,
+            "unreached_capacity_exhausted": 0.6,
+        },
+    }
+    assert readout._contrast(first)["vote"] == "capacity"
+    first["reported_conditional_counts"]["never_rostered"] = 6
+    first["reported_conditional_counts"]["unreached_capacity_exhausted"] = 5
+    first["reported_conditional_shares"]["never_rostered"] = 0.6
+    first["reported_conditional_shares"]["unreached_capacity_exhausted"] = 0.5
+    assert readout._contrast(first)["vote"] == "eligibility"
+
+
+def test_zero_median_absolute_delta_is_no_material_separation() -> None:
+    seeds = {
+        str(seed): {
+            "complete_replica_set": True,
+            "direction": "no-material-separation",
+            "replicate_median_delta": 0.0,
+            "largest_unconditional_category_pooled_replicas": "never_rostered",
+        }
+        for seed in readout.FROZEN_SEEDS
+    }
+    assert readout._classification(seeds)["classification"] == "no-material-separation"
+
+
+def test_full_reported_disposition_breakdown_includes_crew_wave() -> None:
+    payload = _payload()
+    row = [
+        34, "crew_wave", 1, "passenger", 100, 1, 3,
+        "rostered", "crew", "none", False, False,
+    ]
+    rows = [dict(zip(readout.INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA, row, strict=True))]
+    secondary = readout._secondary_diagnostics(payload, [], rows)
+    totals = secondary["all_infected_host_day_dispositions_reported_capacity_days"]
+    assert totals["counts"] == {"rostered": 1}
+    assert secondary["reported_host_day_dispositions_by_wave"]["crew_wave"]["counts"] == {"rostered": 1}
+
+
+def test_failed_validation_comparison_invalidates_measurement_cells(tmp_path) -> None:
+    import copy
+
+    payload = copy.deepcopy(_payload())
+    execution = payload["execution_provenance"]
+    execution.update({
+        "replica_index": 0,
+        "expected_cpu_family": "c6i",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+    })
+    execution["batch"].update({
+        "compute_environment": readout.CPU_COMPUTE_ENVIRONMENT["c6i"],
+        "job_queue": readout.CPU_JOB_QUEUE["c6i"],
+    })
+    cell = tmp_path / "cell_t1e9_s20200208_r0_c6i.json"
+    cell.write_text(json.dumps(payload), encoding="utf-8")
+    report = tmp_path / "validation_t1e9_s20200208_c6i.json"
+    report.write_text(json.dumps({
+        "cpu_family": "c6i",
+        "artifacts_equal": False,
+        "differing_top_level_keys": ["infections_total"],
+        "reach_provenance": {"infected_roster_host_day_rows": 1},
+        "instrumented_artifact_bytes": 1,
+    }), encoding="utf-8")
+
+    reduced = readout.reduce_cells([cell], [report])
+
+    assert reduced["valid_cell_count"] == 0
+    assert "validation_non_instrumentation_artifact_field_changed" in reduced["invalid_cells"][0]["failures"]

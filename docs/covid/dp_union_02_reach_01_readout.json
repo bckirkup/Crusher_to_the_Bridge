@@ -227,22 +227,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 5090,
-                "never_rostered": 7372,
-                "rostered": 296,
+                "barred_after_confirmation": 5091,
+                "never_rostered": 7376,
+                "rostered": 297,
                 "skipped_after_prior_negative": 230,
                 "unreached_capacity_exhausted": 4504
               },
               "shares": {
-                "barred_after_confirmation": 0.2909901669334553,
-                "never_rostered": 0.4214498056254288,
-                "unreached_capacity_exhausted": 0.2574891378916076,
-                "rostered": 0.01692202149554082,
-                "skipped_after_prior_negative": 0.013148868053967528
+                "barred_after_confirmation": 0.2909475368613556,
+                "never_rostered": 0.4215338895873814,
+                "unreached_capacity_exhausted": 0.2574008458109498,
+                "rostered": 0.01697336838495828,
+                "skipped_after_prior_negative": 0.013144359355354898
               },
-              "row_count": 17492
+              "row_count": 17498
             },
             "unreported_capacity_host_days_through_day31": 1128,
             "opportunity_orderings": {
@@ -531,6 +531,18 @@
                   "barred_after_confirmation": 0.9444444444444444,
                   "unreached_capacity_exhausted": 0.05555555555555555
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.6666666666666666,
+                  "barred_after_confirmation": 0.16666666666666666,
+                  "rostered": 0.16666666666666666
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -548,6 +560,18 @@
                   "unreached_capacity_exhausted": 0.2574891378916076,
                   "rostered": 0.01692202149554082,
                   "skipped_after_prior_negative": 0.013148868053967528
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.6666666666666666,
+                  "barred_after_confirmation": 0.16666666666666666,
+                  "rostered": 0.16666666666666666
                 }
               }
             },
@@ -732,22 +756,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 5090,
-                "never_rostered": 7372,
-                "rostered": 296,
+                "barred_after_confirmation": 5091,
+                "never_rostered": 7376,
+                "rostered": 297,
                 "skipped_after_prior_negative": 230,
                 "unreached_capacity_exhausted": 4504
               },
               "shares": {
-                "barred_after_confirmation": 0.2909901669334553,
-                "never_rostered": 0.4214498056254288,
-                "unreached_capacity_exhausted": 0.2574891378916076,
-                "rostered": 0.01692202149554082,
-                "skipped_after_prior_negative": 0.013148868053967528
+                "barred_after_confirmation": 0.2909475368613556,
+                "never_rostered": 0.4215338895873814,
+                "unreached_capacity_exhausted": 0.2574008458109498,
+                "rostered": 0.01697336838495828,
+                "skipped_after_prior_negative": 0.013144359355354898
               },
-              "row_count": 17492
+              "row_count": 17498
             },
             "unreported_capacity_host_days_through_day31": 1128,
             "opportunity_orderings": {
@@ -1036,6 +1060,18 @@
                   "barred_after_confirmation": 0.9444444444444444,
                   "unreached_capacity_exhausted": 0.05555555555555555
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.6666666666666666,
+                  "barred_after_confirmation": 0.16666666666666666,
+                  "rostered": 0.16666666666666666
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -1053,6 +1089,18 @@
                   "unreached_capacity_exhausted": 0.2574891378916076,
                   "rostered": 0.01692202149554082,
                   "skipped_after_prior_negative": 0.013148868053967528
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.6666666666666666,
+                  "barred_after_confirmation": 0.16666666666666666,
+                  "rostered": 0.16666666666666666
                 }
               }
             },
@@ -1237,22 +1285,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 5090,
-                "never_rostered": 7372,
-                "rostered": 296,
+                "barred_after_confirmation": 5091,
+                "never_rostered": 7376,
+                "rostered": 297,
                 "skipped_after_prior_negative": 230,
                 "unreached_capacity_exhausted": 4504
               },
               "shares": {
-                "barred_after_confirmation": 0.2909901669334553,
-                "never_rostered": 0.4214498056254288,
-                "unreached_capacity_exhausted": 0.2574891378916076,
-                "rostered": 0.01692202149554082,
-                "skipped_after_prior_negative": 0.013148868053967528
+                "barred_after_confirmation": 0.2909475368613556,
+                "never_rostered": 0.4215338895873814,
+                "unreached_capacity_exhausted": 0.2574008458109498,
+                "rostered": 0.01697336838495828,
+                "skipped_after_prior_negative": 0.013144359355354898
               },
-              "row_count": 17492
+              "row_count": 17498
             },
             "unreported_capacity_host_days_through_day31": 1128,
             "opportunity_orderings": {
@@ -1541,6 +1589,18 @@
                   "barred_after_confirmation": 0.9444444444444444,
                   "unreached_capacity_exhausted": 0.05555555555555555
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.6666666666666666,
+                  "barred_after_confirmation": 0.16666666666666666,
+                  "rostered": 0.16666666666666666
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -1558,6 +1618,18 @@
                   "unreached_capacity_exhausted": 0.2574891378916076,
                   "rostered": 0.01692202149554082,
                   "skipped_after_prior_negative": 0.013148868053967528
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.6666666666666666,
+                  "barred_after_confirmation": 0.16666666666666666,
+                  "rostered": 0.16666666666666666
                 }
               }
             },
@@ -1773,22 +1845,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 6094,
-                "never_rostered": 7287,
+                "barred_after_confirmation": 6095,
+                "never_rostered": 7290,
                 "rostered": 324,
                 "skipped_after_prior_negative": 185,
                 "unreached_capacity_exhausted": 4619
               },
               "shares": {
-                "never_rostered": 0.39370036198606084,
-                "barred_after_confirmation": 0.3292452320492733,
-                "unreached_capacity_exhausted": 0.24955427089524015,
-                "skipped_after_prior_negative": 0.009995137500675348,
-                "rostered": 0.017504997568750336
+                "never_rostered": 0.3937773456490034,
+                "barred_after_confirmation": 0.3292281099767731,
+                "unreached_capacity_exhausted": 0.24950035110462918,
+                "skipped_after_prior_negative": 0.00999297790741641,
+                "rostered": 0.01750121536217793
               },
-              "row_count": 18509
+              "row_count": 18513
             },
             "unreported_capacity_host_days_through_day31": 1286,
             "opportunity_orderings": {
@@ -2075,6 +2147,16 @@
                 "shares_within_day": {
                   "barred_after_confirmation": 1.0
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 3
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.75,
+                  "barred_after_confirmation": 0.25
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -2092,6 +2174,16 @@
                   "unreached_capacity_exhausted": 0.24955427089524015,
                   "skipped_after_prior_negative": 0.009995137500675348,
                   "rostered": 0.017504997568750336
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 3
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.75,
+                  "barred_after_confirmation": 0.25
                 }
               }
             },
@@ -2276,22 +2368,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 6094,
-                "never_rostered": 7287,
+                "barred_after_confirmation": 6095,
+                "never_rostered": 7290,
                 "rostered": 324,
                 "skipped_after_prior_negative": 185,
                 "unreached_capacity_exhausted": 4619
               },
               "shares": {
-                "never_rostered": 0.39370036198606084,
-                "barred_after_confirmation": 0.3292452320492733,
-                "unreached_capacity_exhausted": 0.24955427089524015,
-                "skipped_after_prior_negative": 0.009995137500675348,
-                "rostered": 0.017504997568750336
+                "never_rostered": 0.3937773456490034,
+                "barred_after_confirmation": 0.3292281099767731,
+                "unreached_capacity_exhausted": 0.24950035110462918,
+                "skipped_after_prior_negative": 0.00999297790741641,
+                "rostered": 0.01750121536217793
               },
-              "row_count": 18509
+              "row_count": 18513
             },
             "unreported_capacity_host_days_through_day31": 1286,
             "opportunity_orderings": {
@@ -2578,6 +2670,16 @@
                 "shares_within_day": {
                   "barred_after_confirmation": 1.0
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 3
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.75,
+                  "barred_after_confirmation": 0.25
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -2595,6 +2697,16 @@
                   "unreached_capacity_exhausted": 0.24955427089524015,
                   "skipped_after_prior_negative": 0.009995137500675348,
                   "rostered": 0.017504997568750336
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 3
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.75,
+                  "barred_after_confirmation": 0.25
                 }
               }
             },
@@ -2779,22 +2891,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 6094,
-                "never_rostered": 7287,
+                "barred_after_confirmation": 6095,
+                "never_rostered": 7290,
                 "rostered": 324,
                 "skipped_after_prior_negative": 185,
                 "unreached_capacity_exhausted": 4619
               },
               "shares": {
-                "never_rostered": 0.39370036198606084,
-                "barred_after_confirmation": 0.3292452320492733,
-                "unreached_capacity_exhausted": 0.24955427089524015,
-                "skipped_after_prior_negative": 0.009995137500675348,
-                "rostered": 0.017504997568750336
+                "never_rostered": 0.3937773456490034,
+                "barred_after_confirmation": 0.3292281099767731,
+                "unreached_capacity_exhausted": 0.24950035110462918,
+                "skipped_after_prior_negative": 0.00999297790741641,
+                "rostered": 0.01750121536217793
               },
-              "row_count": 18509
+              "row_count": 18513
             },
             "unreported_capacity_host_days_through_day31": 1286,
             "opportunity_orderings": {
@@ -3081,6 +3193,16 @@
                 "shares_within_day": {
                   "barred_after_confirmation": 1.0
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 3
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.75,
+                  "barred_after_confirmation": 0.25
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -3098,6 +3220,16 @@
                   "unreached_capacity_exhausted": 0.24955427089524015,
                   "skipped_after_prior_negative": 0.009995137500675348,
                   "rostered": 0.017504997568750336
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 1,
+                  "never_rostered": 3
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.75,
+                  "barred_after_confirmation": 0.25
                 }
               }
             },
@@ -3313,22 +3445,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 4977,
-                "never_rostered": 7299,
+                "barred_after_confirmation": 4981,
+                "never_rostered": 7303,
                 "rostered": 293,
                 "skipped_after_prior_negative": 232,
                 "unreached_capacity_exhausted": 4240
               },
               "shares": {
-                "unreached_capacity_exhausted": 0.2488116894548442,
-                "barred_after_confirmation": 0.29206032509829233,
-                "never_rostered": 0.4283199342761575,
-                "skipped_after_prior_negative": 0.013614224517340531,
-                "rostered": 0.017193826653365413
+                "unreached_capacity_exhausted": 0.2486949381195378,
+                "barred_after_confirmation": 0.29215789782391927,
+                "never_rostered": 0.4283535691242888,
+                "skipped_after_prior_negative": 0.013607836236729428,
+                "rostered": 0.017185758695524665
               },
-              "row_count": 17041
+              "row_count": 17049
             },
             "unreported_capacity_host_days_through_day31": 1026,
             "opportunity_orderings": {
@@ -3618,6 +3750,16 @@
                   "barred_after_confirmation": 0.9444444444444444,
                   "unreached_capacity_exhausted": 0.05555555555555555
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 4,
+                  "never_rostered": 4
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.5,
+                  "barred_after_confirmation": 0.5
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -3635,6 +3777,16 @@
                   "never_rostered": 0.4283199342761575,
                   "skipped_after_prior_negative": 0.013614224517340531,
                   "rostered": 0.017193826653365413
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 4,
+                  "never_rostered": 4
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.5,
+                  "barred_after_confirmation": 0.5
                 }
               }
             },
@@ -3819,22 +3971,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 4977,
-                "never_rostered": 7299,
+                "barred_after_confirmation": 4981,
+                "never_rostered": 7303,
                 "rostered": 293,
                 "skipped_after_prior_negative": 232,
                 "unreached_capacity_exhausted": 4240
               },
               "shares": {
-                "unreached_capacity_exhausted": 0.2488116894548442,
-                "barred_after_confirmation": 0.29206032509829233,
-                "never_rostered": 0.4283199342761575,
-                "skipped_after_prior_negative": 0.013614224517340531,
-                "rostered": 0.017193826653365413
+                "unreached_capacity_exhausted": 0.2486949381195378,
+                "barred_after_confirmation": 0.29215789782391927,
+                "never_rostered": 0.4283535691242888,
+                "skipped_after_prior_negative": 0.013607836236729428,
+                "rostered": 0.017185758695524665
               },
-              "row_count": 17041
+              "row_count": 17049
             },
             "unreported_capacity_host_days_through_day31": 1026,
             "opportunity_orderings": {
@@ -4124,6 +4276,16 @@
                   "barred_after_confirmation": 0.9444444444444444,
                   "unreached_capacity_exhausted": 0.05555555555555555
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 4,
+                  "never_rostered": 4
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.5,
+                  "barred_after_confirmation": 0.5
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -4141,6 +4303,16 @@
                   "never_rostered": 0.4283199342761575,
                   "skipped_after_prior_negative": 0.013614224517340531,
                   "rostered": 0.017193826653365413
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 4,
+                  "never_rostered": 4
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.5,
+                  "barred_after_confirmation": 0.5
                 }
               }
             },
@@ -4325,22 +4497,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 4977,
-                "never_rostered": 7299,
+                "barred_after_confirmation": 4981,
+                "never_rostered": 7303,
                 "rostered": 293,
                 "skipped_after_prior_negative": 232,
                 "unreached_capacity_exhausted": 4240
               },
               "shares": {
-                "unreached_capacity_exhausted": 0.2488116894548442,
-                "barred_after_confirmation": 0.29206032509829233,
-                "never_rostered": 0.4283199342761575,
-                "skipped_after_prior_negative": 0.013614224517340531,
-                "rostered": 0.017193826653365413
+                "unreached_capacity_exhausted": 0.2486949381195378,
+                "barred_after_confirmation": 0.29215789782391927,
+                "never_rostered": 0.4283535691242888,
+                "skipped_after_prior_negative": 0.013607836236729428,
+                "rostered": 0.017185758695524665
               },
-              "row_count": 17041
+              "row_count": 17049
             },
             "unreported_capacity_host_days_through_day31": 1026,
             "opportunity_orderings": {
@@ -4630,6 +4802,16 @@
                   "barred_after_confirmation": 0.9444444444444444,
                   "unreached_capacity_exhausted": 0.05555555555555555
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 4,
+                  "never_rostered": 4
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.5,
+                  "barred_after_confirmation": 0.5
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -4647,6 +4829,16 @@
                   "never_rostered": 0.4283199342761575,
                   "skipped_after_prior_negative": 0.013614224517340531,
                   "rostered": 0.017193826653365413
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 4,
+                  "never_rostered": 4
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.5,
+                  "barred_after_confirmation": 0.5
                 }
               }
             },
@@ -4862,22 +5054,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 5256,
-                "never_rostered": 7275,
+                "barred_after_confirmation": 5258,
+                "never_rostered": 7280,
                 "rostered": 287,
                 "skipped_after_prior_negative": 233,
                 "unreached_capacity_exhausted": 4489
               },
               "shares": {
-                "never_rostered": 0.4147662485746864,
-                "barred_after_confirmation": 0.29965792474344355,
-                "unreached_capacity_exhausted": 0.2559293044469783,
-                "skipped_after_prior_negative": 0.013283922462941846,
-                "rostered": 0.01636259977194983
+                "never_rostered": 0.41488573545335383,
+                "barred_after_confirmation": 0.29965236222716135,
+                "unreached_capacity_exhausted": 0.2558272069299595,
+                "skipped_after_prior_negative": 0.013278623126460363,
+                "rostered": 0.016356072263064913
               },
-              "row_count": 17540
+              "row_count": 17547
             },
             "unreported_capacity_host_days_through_day31": 1132,
             "opportunity_orderings": {
@@ -5166,6 +5358,16 @@
                   "unreached_capacity_exhausted": 0.15384615384615385,
                   "barred_after_confirmation": 0.8461538461538461
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 5
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.7142857142857143,
+                  "barred_after_confirmation": 0.2857142857142857
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -5183,6 +5385,16 @@
                   "unreached_capacity_exhausted": 0.2559293044469783,
                   "skipped_after_prior_negative": 0.013283922462941846,
                   "rostered": 0.01636259977194983
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 5
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.7142857142857143,
+                  "barred_after_confirmation": 0.2857142857142857
                 }
               }
             },
@@ -5367,22 +5579,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 5256,
-                "never_rostered": 7275,
+                "barred_after_confirmation": 5258,
+                "never_rostered": 7280,
                 "rostered": 287,
                 "skipped_after_prior_negative": 233,
                 "unreached_capacity_exhausted": 4489
               },
               "shares": {
-                "never_rostered": 0.4147662485746864,
-                "barred_after_confirmation": 0.29965792474344355,
-                "unreached_capacity_exhausted": 0.2559293044469783,
-                "skipped_after_prior_negative": 0.013283922462941846,
-                "rostered": 0.01636259977194983
+                "never_rostered": 0.41488573545335383,
+                "barred_after_confirmation": 0.29965236222716135,
+                "unreached_capacity_exhausted": 0.2558272069299595,
+                "skipped_after_prior_negative": 0.013278623126460363,
+                "rostered": 0.016356072263064913
               },
-              "row_count": 17540
+              "row_count": 17547
             },
             "unreported_capacity_host_days_through_day31": 1132,
             "opportunity_orderings": {
@@ -5671,6 +5883,16 @@
                   "unreached_capacity_exhausted": 0.15384615384615385,
                   "barred_after_confirmation": 0.8461538461538461
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 5
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.7142857142857143,
+                  "barred_after_confirmation": 0.2857142857142857
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -5688,6 +5910,16 @@
                   "unreached_capacity_exhausted": 0.2559293044469783,
                   "skipped_after_prior_negative": 0.013283922462941846,
                   "rostered": 0.01636259977194983
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 5
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.7142857142857143,
+                  "barred_after_confirmation": 0.2857142857142857
                 }
               }
             },
@@ -5872,22 +6104,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 5256,
-                "never_rostered": 7275,
+                "barred_after_confirmation": 5258,
+                "never_rostered": 7280,
                 "rostered": 287,
                 "skipped_after_prior_negative": 233,
                 "unreached_capacity_exhausted": 4489
               },
               "shares": {
-                "never_rostered": 0.4147662485746864,
-                "barred_after_confirmation": 0.29965792474344355,
-                "unreached_capacity_exhausted": 0.2559293044469783,
-                "skipped_after_prior_negative": 0.013283922462941846,
-                "rostered": 0.01636259977194983
+                "never_rostered": 0.41488573545335383,
+                "barred_after_confirmation": 0.29965236222716135,
+                "unreached_capacity_exhausted": 0.2558272069299595,
+                "skipped_after_prior_negative": 0.013278623126460363,
+                "rostered": 0.016356072263064913
               },
-              "row_count": 17540
+              "row_count": 17547
             },
             "unreported_capacity_host_days_through_day31": 1132,
             "opportunity_orderings": {
@@ -6176,6 +6408,16 @@
                   "unreached_capacity_exhausted": 0.15384615384615385,
                   "barred_after_confirmation": 0.8461538461538461
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 5
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.7142857142857143,
+                  "barred_after_confirmation": 0.2857142857142857
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -6193,6 +6435,16 @@
                   "unreached_capacity_exhausted": 0.2559293044469783,
                   "skipped_after_prior_negative": 0.013283922462941846,
                   "rostered": 0.01636259977194983
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 5
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.7142857142857143,
+                  "barred_after_confirmation": 0.2857142857142857
                 }
               }
             },
@@ -6408,22 +6660,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 4866,
-                "never_rostered": 7332,
-                "rostered": 304,
+                "barred_after_confirmation": 4868,
+                "never_rostered": 7336,
+                "rostered": 305,
                 "skipped_after_prior_negative": 211,
                 "unreached_capacity_exhausted": 4692
               },
               "shares": {
-                "never_rostered": 0.4212582591209423,
-                "unreached_capacity_exhausted": 0.2695777075553002,
-                "skipped_after_prior_negative": 0.01212295317437518,
-                "barred_after_confirmation": 0.27957483481758116,
-                "rostered": 0.017466245331801206
+                "never_rostered": 0.4213186308293131,
+                "unreached_capacity_exhausted": 0.2694693314955203,
+                "skipped_after_prior_negative": 0.01211807948541236,
+                "barred_after_confirmation": 0.2795773030094188,
+                "rostered": 0.017516655180335402
               },
-              "row_count": 17405
+              "row_count": 17412
             },
             "unreported_capacity_host_days_through_day31": 1054,
             "opportunity_orderings": {
@@ -6717,6 +6969,18 @@
                   "barred_after_confirmation": 0.8260869565217391,
                   "unreached_capacity_exhausted": 0.17391304347826086
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.5714285714285714,
+                  "barred_after_confirmation": 0.2857142857142857,
+                  "rostered": 0.14285714285714285
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -6734,6 +6998,18 @@
                   "skipped_after_prior_negative": 0.01212295317437518,
                   "barred_after_confirmation": 0.27957483481758116,
                   "rostered": 0.017466245331801206
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.5714285714285714,
+                  "barred_after_confirmation": 0.2857142857142857,
+                  "rostered": 0.14285714285714285
                 }
               }
             },
@@ -6918,22 +7194,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 4866,
-                "never_rostered": 7332,
-                "rostered": 304,
+                "barred_after_confirmation": 4868,
+                "never_rostered": 7336,
+                "rostered": 305,
                 "skipped_after_prior_negative": 211,
                 "unreached_capacity_exhausted": 4692
               },
               "shares": {
-                "never_rostered": 0.4212582591209423,
-                "unreached_capacity_exhausted": 0.2695777075553002,
-                "skipped_after_prior_negative": 0.01212295317437518,
-                "barred_after_confirmation": 0.27957483481758116,
-                "rostered": 0.017466245331801206
+                "never_rostered": 0.4213186308293131,
+                "unreached_capacity_exhausted": 0.2694693314955203,
+                "skipped_after_prior_negative": 0.01211807948541236,
+                "barred_after_confirmation": 0.2795773030094188,
+                "rostered": 0.017516655180335402
               },
-              "row_count": 17405
+              "row_count": 17412
             },
             "unreported_capacity_host_days_through_day31": 1054,
             "opportunity_orderings": {
@@ -7227,6 +7503,18 @@
                   "barred_after_confirmation": 0.8260869565217391,
                   "unreached_capacity_exhausted": 0.17391304347826086
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.5714285714285714,
+                  "barred_after_confirmation": 0.2857142857142857,
+                  "rostered": 0.14285714285714285
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -7244,6 +7532,18 @@
                   "skipped_after_prior_negative": 0.01212295317437518,
                   "barred_after_confirmation": 0.27957483481758116,
                   "rostered": 0.017466245331801206
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.5714285714285714,
+                  "barred_after_confirmation": 0.2857142857142857,
+                  "rostered": 0.14285714285714285
                 }
               }
             },
@@ -7428,22 +7728,22 @@
             "vote": "eligibility"
           },
           "secondary": {
-            "all_infected_host_day_dispositions_through_day31": {
+            "all_infected_host_day_dispositions_reported_capacity_days": {
               "counts": {
-                "barred_after_confirmation": 4866,
-                "never_rostered": 7332,
-                "rostered": 304,
+                "barred_after_confirmation": 4868,
+                "never_rostered": 7336,
+                "rostered": 305,
                 "skipped_after_prior_negative": 211,
                 "unreached_capacity_exhausted": 4692
               },
               "shares": {
-                "never_rostered": 0.4212582591209423,
-                "unreached_capacity_exhausted": 0.2695777075553002,
-                "skipped_after_prior_negative": 0.01212295317437518,
-                "barred_after_confirmation": 0.27957483481758116,
-                "rostered": 0.017466245331801206
+                "never_rostered": 0.4213186308293131,
+                "unreached_capacity_exhausted": 0.2694693314955203,
+                "skipped_after_prior_negative": 0.01211807948541236,
+                "barred_after_confirmation": 0.2795773030094188,
+                "rostered": 0.017516655180335402
               },
-              "row_count": 17405
+              "row_count": 17412
             },
             "unreported_capacity_host_days_through_day31": 1054,
             "opportunity_orderings": {
@@ -7737,6 +8037,18 @@
                   "barred_after_confirmation": 0.8260869565217391,
                   "unreached_capacity_exhausted": 0.17391304347826086
                 }
+              },
+              "34": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_day": {
+                  "never_rostered": 0.5714285714285714,
+                  "barred_after_confirmation": 0.2857142857142857,
+                  "rostered": 0.14285714285714285
+                }
               }
             },
             "reported_host_day_dispositions_by_wave": {
@@ -7754,6 +8066,18 @@
                   "skipped_after_prior_negative": 0.01212295317437518,
                   "barred_after_confirmation": 0.27957483481758116,
                   "rostered": 0.017466245331801206
+                }
+              },
+              "crew_wave": {
+                "counts": {
+                  "barred_after_confirmation": 2,
+                  "never_rostered": 4,
+                  "rostered": 1
+                },
+                "shares_within_wave": {
+                  "never_rostered": 0.5714285714285714,
+                  "barred_after_confirmation": 0.2857142857142857,
+                  "rostered": 0.14285714285714285
                 }
               }
             },

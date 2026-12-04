@@ -378,14 +378,19 @@ def _first_distribution(classified: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _contrast(first: dict[str, Any]) -> dict[str, Any]:
     shares = first["reported_conditional_shares"]
+    counts = first["reported_conditional_counts"]
     capacity = shares.get("unreached_capacity_exhausted")
     never = shares.get("never_rostered")
     delta = None if capacity is None or never is None else capacity - never
-    if delta is None:
+    exposed = int(first.get("reported_capacity_exposed_count") or 0)
+    difference = int(counts.get("unreached_capacity_exhausted") or 0) - int(
+        counts.get("never_rostered") or 0,
+    )
+    if not exposed:
         vote = "undefined_no_reported_capacity_exposed"
-    elif delta >= MATERIALITY:
+    elif 10 * difference >= exposed:
         vote = "capacity"
-    elif delta <= -MATERIALITY:
+    elif 10 * difference <= -exposed:
         vote = "eligibility"
     else:
         vote = "no-material-separation"
@@ -427,10 +432,9 @@ def _secondary_diagnostics(
     classified: list[dict[str, Any]],
     all_rows: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    through31 = [
+    reported_all_days = [
         row for row in all_rows
-        if int(row.get("simulated_day") or 0) <= PRIMARY_DAY_MAX
-        and row.get("disposition") != UNREPORTED_CAPACITY_DAY
+        if row.get("disposition") != UNREPORTED_CAPACITY_DAY
     ]
     unreported31 = [
         row for row in all_rows
@@ -472,17 +476,17 @@ def _secondary_diagnostics(
     )
     day_counts: dict[str, Counter] = defaultdict(Counter)
     wave_counts: dict[str, Counter] = defaultdict(Counter)
-    for row in through31:
+    for row in reported_all_days:
         day_counts[str(row["simulated_day"])][str(row["disposition"])] += 1
         wave_counts[str(row.get("wave") or "")][str(row["disposition"])] += 1
     return {
-        "all_infected_host_day_dispositions_through_day31": {
-            "counts": _counter_payload(Counter(str(r["disposition"]) for r in through31)),
+        "all_infected_host_day_dispositions_reported_capacity_days": {
+            "counts": _counter_payload(Counter(str(r["disposition"]) for r in reported_all_days)),
             "shares": _shares(
-                dict(Counter(str(r["disposition"]) for r in through31)),
-                len(through31),
+                dict(Counter(str(r["disposition"]) for r in reported_all_days)),
+                len(reported_all_days),
             ),
-            "row_count": len(through31),
+            "row_count": len(reported_all_days),
         },
         "unreported_capacity_host_days_through_day31": len(unreported31),
         "opportunity_orderings": _opportunity_distributions(classified),
@@ -690,7 +694,11 @@ def _classification(seeds: dict[str, dict[str, Any]]) -> dict[str, Any]:
         label = "capacity"
     elif directions.count("eligibility") >= 4 and (median_delta or 0.0) <= -MATERIALITY:
         label = "eligibility"
-    elif directions.count("no-material-separation") >= 4 and (median_abs_delta or 1.0) < MATERIALITY:
+    elif (
+        directions.count("no-material-separation") >= 4
+        and median_abs_delta is not None
+        and median_abs_delta < MATERIALITY
+    ):
         label = "no-material-separation"
     else:
         label = "inconclusive"
@@ -762,6 +770,17 @@ def _validation_summary(paths: list[Path]) -> dict[str, Any]:
 def reduce_cells(paths: list[Path], validation_paths: list[Path] | None = None) -> dict[str, Any]:
     """Reduce exactly the frozen 15 reach cells without substitution."""
     rows = [_augmented_row(path) for path in paths]
+    validation = _validation_summary(validation_paths or [])
+    validation_field_change = any(
+        report.get("artifacts_equal") is not True
+        or bool(report.get("differing_top_level_keys"))
+        for report in validation["reports"]
+    )
+    if validation_field_change:
+        for row in rows:
+            failures = set(row["reconciliation"]["failures"])
+            failures.add("validation_non_instrumentation_artifact_field_changed")
+            row["reconciliation"] = {"passed": False, "failures": sorted(failures)}
     identities = [_cell_identity(row) for row in rows]
     counts = Counter(identity for identity in identities if identity)
     expected = set(_expected_identities())
@@ -812,7 +831,7 @@ def reduce_cells(paths: list[Path], validation_paths: list[Path] | None = None) 
         },
         "seeds": seeds,
         **classification,
-        "validation": _validation_summary(validation_paths or []),
+        "validation": validation,
     }
 
 
