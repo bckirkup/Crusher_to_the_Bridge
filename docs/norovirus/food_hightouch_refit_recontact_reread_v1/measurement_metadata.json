@@ -12,7 +12,7 @@
   "probe_lattice": {
     "manifest": "picard_framework/runs/mega_cruise_campaign/noro_food_hightouch_refit_probe_v1_manifest.json",
     "frozen_manifest_sha256": "0431a7f313a0db5d18d84a2cde2d36c8a0be315df03de8e572a6ddc1c2c34628",
-    "baseline_manifest": "docs/norovirus/food_hightouch_refit_recontact_reread_v1/challengeable_only_manifest.json",
+    "baseline_manifest": "picard_framework/runs/mega_cruise_campaign/noro_food_hightouch_refit_probe_v1_challengeable_only_manifest.json",
     "baseline_manifest_sha256": "6eae961b5db6825746ae6d3a14dcb56042a993ec414b86adf5a21df32938c9dc",
     "tiers": 27,
     "indices_per_tier": 2,

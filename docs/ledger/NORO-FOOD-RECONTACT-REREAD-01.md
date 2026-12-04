@@ -37,7 +37,7 @@ flattens dose/calls.
 The corrected-default arm is the unmodified frozen probe manifest interpreted
 at the measurement SHA, where `transmission.hand_surface_pickup_scope` defaults
 to `all_hands`. The labelled baseline arm uses
-`docs/norovirus/food_hightouch_refit_recontact_reread_v1/challengeable_only_manifest.json`,
+`picard_framework/runs/mega_cruise_campaign/noro_food_hightouch_refit_probe_v1_challengeable_only_manifest.json`,
 which injects only `hand_surface_pickup_scope: challengeable_only` into every
 tier. Every baseline voyage has the same tier and seed as its corrected-default
 pair. The seeds are fixed as 8105/8106 before outcomes; this is a mechanism-
