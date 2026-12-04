@@ -3,9 +3,17 @@ from __future__ import annotations
 
 import json
 
+import numpy as np
 import pytest
 
 from campaigns.covid.dp_union_02_reach_01 import readout
+from crusher_labs.modalities.syndromic import SyndromicSurveillance
+from crusher_labs.testing_campaign import (
+    RULE_EVERYONE,
+    CampaignDay,
+    EligibilityTier,
+    TestingCampaign,
+)
 from crusher_labs.specimen_provenance import (
     INFECTED_HOST_TUPLE_SCHEMA,
     INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
@@ -13,6 +21,7 @@ from crusher_labs.specimen_provenance import (
     infected_roster_host_day_rows,
     roster_day_counters,
 )
+from engines.sim_clock import HOURS, SimClock
 
 
 class _Clock:
@@ -93,6 +102,50 @@ def test_null_tests_day_records_explicit_unreported_gap_without_ladder_rows() ->
     assert records[0]["disposition"] == "unreported_capacity_day"
     assert records[0]["selected_tier_or_empty"] == ""
     assert records[0]["retest_reopen_channel"] == "none"
+
+
+def test_modality_records_positive_and_unreported_campaign_host_days() -> None:
+    campaign = TestingCampaign(
+        "campaign", "covid", "test", "measured",
+        {"all": EligibilityTier("all", RULE_EVERYONE)},
+        [
+            CampaignDay(day_offset=0, tests=2, tiers=("all",)),
+            CampaignDay(day_offset=1, tests=None, tiers=("all",)),
+        ],
+        start_day=16,
+    )
+    modality = SyndromicSurveillance(
+        testing_campaigns=[campaign],
+        rng=np.random.default_rng(11),
+        clock=SimClock(mode=HOURS),
+        symptom_severity_profiles={
+            "covid": {
+                "severity_model": {"states": ["mild", "severe"]},
+                "observation_model": {
+                    "lab_sampling_probability_by_severity": [1.0, 1.0],
+                    "assay_sensitivity": 1.0,
+                },
+            },
+        },
+    )
+    modality.enable_specimen_provenance()
+    modality.enable_reach_provenance()
+    agents = [_agent(1), _agent(2), _agent(3, infected=False)]
+
+    roster, _context = modality._campaign_roster(agents, 16 * 24, "covid")
+    modality._campaign_roster(agents, 17 * 24, "covid")
+
+    assert len(roster) == 2
+    assert set(roster) <= {1, 2, 3}
+    rows = modality.infected_roster_host_days("covid") or []
+    records = [
+        dict(zip(INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA, row, strict=True))
+        for row in rows
+    ]
+    positive_day = [row["disposition"] for row in records if row["simulated_day"] == 16]
+    unreported_day = [row["disposition"] for row in records if row["simulated_day"] == 17]
+    assert sorted(positive_day) == ["rostered", "unreached_capacity_exhausted"]
+    assert unreported_day == ["unreported_capacity_day", "unreported_capacity_day"]
 
 
 def test_overlapping_retest_channels_are_labeled_once() -> None:
