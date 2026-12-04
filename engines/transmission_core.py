@@ -2053,6 +2053,17 @@ DEFAULT_SANITARY_VISIT_MODE = "none"
 HAND_RESERVOIR_MODES = ("hygiene_cycle", "wash_reuptake", "spike_decay")
 DEFAULT_HAND_RESERVOIR_MODE = "hygiene_cycle"
 
+# NORO-HAND-RECONTACT-01: whether surface/mouth contact mass bookkeeping in
+# the hygiene_cycle arm reads infection state. ``all_hands`` is the tranche-59
+# repair: a contaminated surface loads any hand that touches it, whether or
+# not that host is challengeable, while dose accounting stays challengeable-
+# only inside _record_fomite_pickup. ``challengeable_only`` is the labelled
+# pre-repair hygiene_cycle baseline. wash_reuptake keeps its historical
+# all-occupant reservoir semantics and spike_decay its challengeable-only
+# baseline semantics regardless of this key.
+HAND_SURFACE_PICKUP_SCOPES = ("all_hands", "challengeable_only")
+DEFAULT_HAND_SURFACE_PICKUP_SCOPE = "all_hands"
+
 # EXTERNAL-SEQUESTER (D2''): which loads may migrate into the wash-proof
 # protected compartment. ``stool_only`` is the shipped arm -- only
 # propensity-fired stool-linked draws queue pending mass. ``any_load``
@@ -2128,6 +2139,18 @@ def _parse_hand_reservoir_mode(tx: dict[str, Any]) -> str:
             f"{HAND_RESERVOIR_MODES}, got {mode!r}",
         )
     return mode
+
+
+def _parse_hand_surface_pickup_scope(tx: dict[str, Any]) -> str:
+    scope = str(tx.get(
+        "hand_surface_pickup_scope", DEFAULT_HAND_SURFACE_PICKUP_SCOPE,
+    ))
+    if scope not in HAND_SURFACE_PICKUP_SCOPES:
+        raise ValueError(
+            "transmission.hand_surface_pickup_scope must be one of "
+            f"{HAND_SURFACE_PICKUP_SCOPES}, got {scope!r}",
+        )
+    return scope
 
 
 def _parse_hand_sequester_fill(tx: dict[str, Any]) -> str:
@@ -4480,6 +4503,7 @@ class TransmissionCore:
     ) -> None:
         self.sanitary_visit_mode = _parse_sanitary_visit_mode(tx)
         self.hand_reservoir_mode = _parse_hand_reservoir_mode(tx)
+        self.hand_surface_pickup_scope = _parse_hand_surface_pickup_scope(tx)
         self.hand_redeposit_mode = _parse_hand_redeposit_mode(tx)
         self.hand_donor_mode = _parse_hand_donor_mode(tx)
         self.intra_epoch_order = _parse_intra_epoch_order(tx)
@@ -12923,11 +12947,9 @@ class TransmissionCore:
             patches = patches_by_unit.get(unit_name)
             if not patches:
                 continue
-            # Under wash_reuptake every occupant draws on the patch (the
-            # reservoir arm), not only the challengeable subset.
-            targets = occupants
-            if self.hand_reservoir_mode != "wash_reuptake":
-                targets = self._get_susceptible(occupants, pathogen_id)
+            targets = self._hand_carriage_pickup_targets(
+                occupants, pathogen_id,
+            )
             if not targets:
                 continue
             prev_occupant_ids = self._prev_zone_occupants.get(unit_name, set())
@@ -13637,13 +13659,11 @@ class TransmissionCore:
     ) -> None:
         """Per-surface pickup: class-scaled requests delivered per venue."""
         share_of = self._sanitary_visit_share
-        reservoir_arm = self.hand_reservoir_mode == "wash_reuptake"
         class_requests: dict[str, list[tuple[KorkinAgent, dict[str, float]]]] = {}
         for (aid, venue), n in records.items():
             agent = agents.get(aid)
-            if agent is None or (
-                not reservoir_arm
-                and agent not in self._get_susceptible([agent], pathogen_id)
+            if agent is None or agent not in self._hand_carriage_pickup_targets(
+                [agent], pathogen_id,
             ):
                 continue
             surface_mass = self._venue_surface_mass(venue, pathogen_id)
@@ -13679,13 +13699,11 @@ class TransmissionCore:
     ) -> None:
         """Pooled pickup: dwell-scaled requests scaled down to each pool."""
         share_of = self._sanitary_visit_share
-        reservoir_arm = self.hand_reservoir_mode == "wash_reuptake"
         requests_by_venue: dict[str, list[tuple[KorkinAgent, float]]] = {}
         for (aid, venue), n in records.items():
             agent = agents.get(aid)
-            if agent is None or (
-                not reservoir_arm
-                and agent not in self._get_susceptible([agent], pathogen_id)
+            if agent is None or agent not in self._hand_carriage_pickup_targets(
+                [agent], pathogen_id,
             ):
                 continue
             surface_mass = self._venue_surface_mass(venue, pathogen_id)
@@ -13843,15 +13861,13 @@ class TransmissionCore:
         venue before delivery.
         """
         share_of = self._sanitary_visit_share
-        reservoir_arm = self.hand_reservoir_mode == "wash_reuptake"
         requests_by_venue: dict[
             str, list[tuple[KorkinAgent, dict[tuple[str, str, str, int], float]]]
         ] = {}
         for (aid, venue), n in records.items():
             agent = agents.get(aid)
-            if agent is None or (
-                not reservoir_arm
-                and agent not in self._get_susceptible([agent], pathogen_id)
+            if agent is None or agent not in self._hand_carriage_pickup_targets(
+                [agent], pathogen_id,
             ):
                 continue
             surface_mass = self._venue_surface_mass(venue, pathogen_id)
@@ -14281,10 +14297,7 @@ class TransmissionCore:
         rates: dict[tuple[int, str], float] = {}
         hours = self.clock.hours_per_epoch
         for unit_name, occupants in pickup_units.items():
-            if self.hand_reservoir_mode == "wash_reuptake":
-                targets = occupants
-            else:
-                targets = self._get_susceptible(occupants, pathogen_id)
+            targets = self._hand_carriage_pickup_targets(occupants, pathogen_id)
             area = self._fomite_surface_area(unit_name)
             if area <= 0.0:
                 continue
@@ -14390,12 +14403,11 @@ class TransmissionCore:
         """Hand-to-mouth dose rates (fraction of hand per hour)."""
         rates: dict[int, float] = {}
         hours = self.clock.hours_per_epoch
-        wash_reuptake = self.hand_reservoir_mode == "wash_reuptake"
         for agent_id, agent in agents_by_id.items():
             zone_name = primary_unit.get(agent_id)
             if not zone_name:
                 continue
-            if not wash_reuptake and agent not in self._get_susceptible(
+            if agent not in self._hand_carriage_pickup_targets(
                 [agent], pathogen_id,
             ):
                 continue
@@ -14768,6 +14780,25 @@ class TransmissionCore:
             )
         return deposits
 
+    def _hand_carriage_pickup_targets(
+        self,
+        occupants: list[KorkinAgent],
+        pathogen_id: str,
+    ) -> list[KorkinAgent]:
+        """Occupants whose hands can carry mass picked up from a surface.
+
+        Infection-state susceptibility gates dose accounting, not the
+        physical surface->hand transfer. The wash_reuptake arm historically
+        used every occupant; hygiene_cycle now does so by default, with the
+        pre-repair challengeable-only arm available for paired attribution.
+        """
+        if self.hand_reservoir_mode == "wash_reuptake" or (
+            self.hand_reservoir_mode == "hygiene_cycle"
+            and self.hand_surface_pickup_scope == "all_hands"
+        ):
+            return occupants
+        return self._get_susceptible(occupants, pathogen_id)
+
     def _fomite_zone_pickup(
         self,
         zone_name: str,
@@ -14789,14 +14820,11 @@ class TransmissionCore:
         if not pickup_gate_open(surface_mass):
             return
 
-        # NORO-HAND-RESERVOIR-01: under wash_reuptake every occupant draws
-        # on the pool -- the surface->hand transfer does not check infection
-        # state -- while dose bookkeeping stays challengeable-only inside
-        # _record_fomite_pickup. The spike_decay baseline keeps the shipped
-        # challengeable-only requester set.
-        targets = occupants
-        if self.hand_reservoir_mode != "wash_reuptake":
-            targets = self._get_susceptible(occupants, pathogen_id)
+        # NORO-HAND-RECONTACT-01: surface->hand transfer is a physical
+        # contact act, so the default hygiene_cycle requester set is every
+        # occupant. Dose bookkeeping stays challengeable-only inside
+        # _record_fomite_pickup.
+        targets = self._hand_carriage_pickup_targets(occupants, pathogen_id)
         if not targets:
             return
 

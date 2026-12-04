@@ -65,18 +65,20 @@ def _core(
     profile: dict | None = None,
     seed: int = 7,
     reservoir_mode: str | None = None,
+    pickup_scope: str | None = None,
 ) -> TransmissionCore:
+    tx: dict[str, str] = {}
+    if reservoir_mode:
+        tx["hand_reservoir_mode"] = reservoir_mode
+    if pickup_scope:
+        tx["hand_surface_pickup_scope"] = pickup_scope
     core = TransmissionCore(
         rng=np.random.default_rng(seed),
         zone_volumes={zone: 50.0},
         pathogen_profiles={PATHOGEN: profile or _profile()},
         zone_types={zone: zone_type},
         clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
-        cfg=(
-            {"transmission": {"hand_reservoir_mode": reservoir_mode}}
-            if reservoir_mode
-            else None
-        ),
+        cfg={"transmission": tx} if tx else None,
     )
     core.initialize_zones([zone])
     return core
@@ -102,6 +104,92 @@ def test_pickup_is_bounded_and_monotonic_in_surface_pool() -> None:
     assert all(0.0 <= value <= pool for value, pool in zip(
         requests, (1.0, 10.0, 100.0),
     ))
+
+
+def test_hygiene_cycle_defaults_to_all_hand_surface_pickup() -> None:
+    core = _core()
+    infected = _agent(agent_id=1, infected=True)
+    susceptible = _agent(agent_id=2)
+
+    targets = core._hand_carriage_pickup_targets(
+        [infected, susceptible], PATHOGEN,
+    )
+
+    assert targets == [infected, susceptible]
+
+
+def test_hygiene_cycle_infected_hand_picks_up_without_dose_bookkeeping() -> None:
+    core = _core()
+    infected = _agent(infected=True)
+    infected.hand_load_by_pathogen[PATHOGEN] = 0.0
+    core.surface_pools[ZONE] = 1.0e6
+    core.surface_pools_by_pathogen[PATHOGEN][ZONE] = 1.0e6
+    matrix = ContactTracingMatrix(epoch=0)
+    doses: dict[int, float] = {}
+
+    core._fomite_zone_pickup(
+        ZONE, [infected], 0, doses, matrix, None, PATHOGEN, None,
+    )
+
+    assert infected.hand_load_by_pathogen[PATHOGEN] > 0.0
+    assert core.surface_pools_by_pathogen[PATHOGEN][ZONE] < 1.0e6
+    assert doses == {}
+    assert matrix.fomite_trailing_exposures == []
+
+
+def test_challengeable_only_baseline_keeps_infected_hands_out_of_pickup() -> None:
+    core = _core(pickup_scope="challengeable_only")
+    infected = _agent(infected=True)
+    infected.hand_load_by_pathogen[PATHOGEN] = 0.0
+    core.surface_pools[ZONE] = 1.0e6
+    core.surface_pools_by_pathogen[PATHOGEN][ZONE] = 1.0e6
+    matrix = ContactTracingMatrix(epoch=0)
+    doses: dict[int, float] = {}
+
+    core._fomite_zone_pickup(
+        ZONE, [infected], 0, doses, matrix, None, PATHOGEN, None,
+    )
+
+    assert infected.hand_load_by_pathogen[PATHOGEN] == 0.0
+    assert core.surface_pools_by_pathogen[PATHOGEN][ZONE] == 1.0e6
+    assert doses == {}
+    assert matrix.fomite_trailing_exposures == []
+
+
+def test_hand_surface_pickup_scope_rejects_unknown_values() -> None:
+    with pytest.raises(ValueError, match="hand_surface_pickup_scope"):
+        _core(pickup_scope="everyone")
+
+
+def test_continuous_flow_rates_include_infected_hands_by_default() -> None:
+    core = _core()
+    infected = _agent(infected=True)
+    agents_by_id: dict[int, KorkinAgent] = {}
+    primary_unit: dict[int, str] = {}
+
+    pickup_rates = core._flow_surface_pickup_rates(
+        0, {ZONE: [infected]}, PATHOGEN, agents_by_id, primary_unit,
+    )
+    mouth_rates = core._flow_mouth_rates(
+        0, agents_by_id, primary_unit, PATHOGEN,
+    )
+
+    assert pickup_rates[(infected.agent_id, ZONE)] > 0.0
+    assert mouth_rates[infected.agent_id] > 0.0
+
+
+def test_continuous_flow_baseline_excludes_infected_hands() -> None:
+    core = _core(pickup_scope="challengeable_only")
+    infected = _agent(infected=True)
+    agents_by_id: dict[int, KorkinAgent] = {}
+    primary_unit: dict[int, str] = {}
+
+    pickup_rates = core._flow_surface_pickup_rates(
+        0, {ZONE: [infected]}, PATHOGEN, agents_by_id, primary_unit,
+    )
+
+    assert pickup_rates == {}
+    assert agents_by_id == {}
 
 
 def test_pickup_is_monotonic_in_shared_surface_touch_frequency(
