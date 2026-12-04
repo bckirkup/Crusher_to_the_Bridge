@@ -57,3 +57,21 @@ array of exactly five children over exactly `20200208,20200213,20200302,20200320
 (30 measurement cells total). Job-definition revisions, parent/child job IDs,
 statuses, timing, failure classes, and checksums are appended below as they
 become measured facts.
+
+## Validation submission
+
+Submitted `2026-12-04T02:35Z`, before any measurement array, using image digest
+`sha256:832e59b1ebab75d1fa45f3a0e3d718a25a34db514292ea1c7079141e4c702bf1`:
+
+| validation theta / CPU | jobdef revision | job ID | initial status |
+|---|---:|---|---|
+| `1e6` / `c6i` | 1 | `8a11f8af-2d00-4d09-905f-04700f377432` | `RUNNABLE` |
+| `1e7` / `c7i` | 2 | `f7427e04-b814-4a95-ad26-8dc25c9bfd38` | `RUNNABLE` |
+| `1e9` / `c7a` | 3 | `84089b65-5603-4204-9d77-c6e2566431dd` | `RUNNABLE` |
+
+At submission each compute environment was `VALID`/`ENABLED`, zero minimum
+vCPU, maximum 32, desired scaled to 16 for its one pending validation job, and
+pinned to exactly its one frozen instance type. Validation ETA estimate at
+submission was roughly 45-70 minutes from the prior same-shape v4 validation
+sequence (submitted 05:09 UTC and superseded by measurement submission at
+06:19 UTC), but no prior artifact is evidence for this corrected gate.
