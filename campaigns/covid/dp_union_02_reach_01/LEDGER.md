@@ -1,7 +1,7 @@
 # DP-UNION-02-REACH-01 execution ledger
 
-Status: validation jobs submitted and running; no measurement array has been
-submitted and no result is measured yet.
+Status: validation gate passed; exactly three frozen measurement arrays have
+been submitted and are running. No result is measured yet.
 
 Frozen design of record: `docs/covid/covid_dp_union_02_reach_01_design.md`.
 Canonical ledger: `docs/ledger/DP-UNION-02-REACH-01.md`.
@@ -89,3 +89,42 @@ CPU-placement, and compactness gates.
 
 Measurement job IDs, artifact checksums, cost, and the frozen readout are to
 be appended below only as measured facts.
+
+## Frozen validation result
+
+All three validation jobs succeeded with exit code 0 before any measurement
+array child started. Each inspected validation artifact reports
+`same_host_sequential: true`, `artifacts_equal: true`, no differing top-level
+keys after stripping only `reach_provenance` and `execution_provenance`, both
+frozen schemas matching, 3408 infected-host rows, 18643 infected roster
+host-day rows, and an instrumented artifact below the 20 MiB compactness gate.
+The embedded Batch queue/compute environment and CPU model match the frozen
+CPU family.
+
+| CPU | job ID | revision | validation artifact sha256 | bytes | measured CPU evidence |
+|---|---:|---|---:|---|
+| `c6i` | `b4a6bfde-d815-4ba3-a83c-7e3823ceb22a` | 1 | `bf8085a2d2c4127ea3cd4417359512368bf0fedc265beb1c404168a837b5a415` | 2208781 | `Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz` |
+| `c7i` | `db4799be-e8de-42e6-8bac-4bd8356a12c3` | 2 | `a494f879e4ece4d82d3e4c792b8eee3d42c1293064c7fdc30b51a4847d34c866` | 2208767 | `Intel(R) Xeon(R) Platinum 8488C` |
+| `c7a` | `b098aaf6-5321-488e-a6ed-c20bc89d6d5b` | 3 | `5b9c7aa9ce1c6a638e4df12d8c64f9552bb8373ac6727cb25e09592633c3dbf0` | 2208749 | `AMD EPYC 9R14` |
+
+Immediately before array submission, one measurement dry-run manifest was
+re-inspected: `measure_t1e9_r0_c6i` was exactly one array of size five over
+the five frozen seeds on `picard-obsattrib-c6i-queue`, with the same frozen
+S3 prefix.
+
+## Measurement submission
+
+Submitted after the validation gate passed, in exactly three five-child
+arrays and no other measurement jobs:
+
+| replica | CPU | jobdef revision | parent array job ID |
+|---:|---|---:|---|
+| 0 | `c6i` | 4 | `895997db-e05c-454c-9909-b3b99b841062` |
+| 1 | `c7i` | 5 | `c9880a59-2fc1-4ad8-a586-c1ed15bc69f2` |
+| 2 | `c7a` | 6 | `8a4be7f5-b652-478f-b3ff-5a9acd6c17da` |
+
+The parent arrays were submitted at `2026-12-04T23:00Z`. Based on the
+same-shape validation runtime, a rough ETA is 23:30-23:45 UTC; this is an
+execution estimate, not a frozen criterion. Child job IDs, artifact
+checksums/placement, runtime/cost evidence, and the frozen readout remain to
+be appended only after measured completion.
