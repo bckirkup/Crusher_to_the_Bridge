@@ -39,6 +39,32 @@ _DISPOSITIONS = (
     "rostered",
 )
 
+INFECTED_HOST_TUPLE_SCHEMA = [
+    "host_id",
+    "host_role",
+    "host_age_band",
+    "acquisition_day",
+    "acquisition_epoch",
+]
+
+INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA = [
+    "simulated_day",
+    "wave",
+    "host_id",
+    "host_role",
+    "infection_acquisition_epoch",
+    "infection_episode",
+    "days_since_infection_at_roster",
+    "disposition",
+    "selected_tier_or_empty",
+    "retest_reopen_channel",
+    "prior_negative_specimen",
+    "already_laboratory_confirmed",
+]
+
+UNREPORTED_CAPACITY_DAY = "unreported_capacity_day"
+REACH_DISPOSITIONS = (UNREPORTED_CAPACITY_DAY, *_DISPOSITIONS)
+
 
 def infection_day(
     infection: Mapping[str, Any], clock: Any, draw_epoch: int | None = None,
@@ -141,6 +167,153 @@ def _union_nested(mapping: Mapping[str, Sequence[int]]) -> set[int]:
         for members in mapping.values()
         for aid in members
     }
+
+
+def _disposition_inputs(
+    *,
+    tier_members: Mapping[str, Sequence[int]],
+    reopened_by_tier: Mapping[str, Sequence[int]],
+    roster: Sequence[int],
+    confirmed_ids: set[int],
+    already_sampled: set[int],
+) -> dict[str, set[int]]:
+    """The mutually exclusive positive-capacity roster partition, by host."""
+    candidates = _union_nested(tier_members)
+    confirmed = {int(aid) for aid in confirmed_ids} & candidates
+    negative_prior = {
+        int(aid) for aid in already_sampled
+    } & candidates - confirmed
+    reopened = _union_nested(reopened_by_tier) & candidates
+    rostered = {int(aid) for aid in roster} & candidates
+    disjoint = {
+        "barred_after_confirmation": confirmed,
+        "skipped_after_prior_negative": negative_prior - reopened,
+        "rostered": rostered,
+    }
+    accounted = set().union(*disjoint.values())
+    disjoint["unreached_capacity_exhausted"] = candidates - accounted
+    return disjoint
+
+
+def _reopen_channel(
+    aid: int,
+    indication_reopened_by_tier: Mapping[str, Sequence[int]],
+    sweep_reopened_by_tier: Mapping[str, Sequence[int]],
+) -> str:
+    """The overlapping retest channel(s) reaching one host, as a label."""
+    indication = aid in _union_nested(indication_reopened_by_tier)
+    sweep = aid in _union_nested(sweep_reopened_by_tier)
+    if indication and sweep:
+        return "both"
+    if indication:
+        return "indication"
+    if sweep:
+        return "sweep"
+    return "none"
+
+
+def _absolute_acquisition_epoch(
+    infection: Mapping[str, Any], evaluation_epoch: int,
+) -> int | None:
+    """The current infection episode's absolute acquisition epoch, if known."""
+    epoch = infection.get("infection_epoch")
+    if epoch is not None:
+        return int(epoch)
+    elapsed = infection.get("time_infected")
+    if elapsed is None:
+        return None
+    return int(evaluation_epoch) - int(elapsed)
+
+
+def infected_roster_host_day_rows(
+    *,
+    agents: Sequence[Mapping[str, Any]],
+    pathogen_id: str,
+    day: int,
+    wave: str,
+    evaluation_epoch: int,
+    clock: Any,
+    unreported_capacity: bool,
+    tier_members: Mapping[str, Sequence[int]] | None = None,
+    reopened_by_tier: Mapping[str, Sequence[int]] | None = None,
+    indication_reopened_by_tier: Mapping[str, Sequence[int]] | None = None,
+    sweep_reopened_by_tier: Mapping[str, Sequence[int]] | None = None,
+    roster: Sequence[int] = (),
+    confirmed_ids: set[int] | None = None,
+    already_sampled: set[int] | None = None,
+    selected_tiers: Mapping[int, str] | None = None,
+) -> list[list[Any]]:
+    """Compact per-infected-host roster rows for one scheduled campaign day.
+
+    This is a serialization-facing read of the same inputs the aggregate
+    counters consume. It does not nominate, sample, draw, or alter engine
+    state. On an unreported-capacity date every aboard infected host is the
+    explicit record-gap state; no ladder inference is made for that date.
+    """
+    tier_members = tier_members or {}
+    reopened_by_tier = reopened_by_tier or {}
+    indication_reopened_by_tier = indication_reopened_by_tier or {}
+    sweep_reopened_by_tier = sweep_reopened_by_tier or {}
+    roster = list(roster)
+    confirmed_ids = {int(aid) for aid in (confirmed_ids or set())}
+    already_sampled = {int(aid) for aid in (already_sampled or set())}
+    selected_tiers = selected_tiers or {}
+    candidates = _union_nested(tier_members)
+    dispositions = (
+        {}
+        if unreported_capacity
+        else _disposition_inputs(
+            tier_members=tier_members,
+            reopened_by_tier=reopened_by_tier,
+            roster=roster,
+            confirmed_ids=confirmed_ids,
+            already_sampled=already_sampled,
+        )
+    )
+    rows: list[list[Any]] = []
+    for agent in agents:
+        if agent_is_departed(agent):
+            continue
+        aid = int(agent["agent_id"])
+        infection = (agent.get("pathogen_infections") or {}).get(
+            pathogen_id, {},
+        ) or {}
+        if str(infection.get("status") or "").upper() != "INFECTED":
+            continue
+        acquisition_epoch = _absolute_acquisition_epoch(infection, evaluation_epoch)
+        if unreported_capacity:
+            disposition = UNREPORTED_CAPACITY_DAY
+        elif aid not in candidates:
+            disposition = "never_rostered"
+        else:
+            disposition = next(
+                name for name, members in dispositions.items() if aid in members
+            )
+        days_since = None
+        if acquisition_epoch is not None:
+            days_since = int(math.floor(clock.days_elapsed(
+                int(evaluation_epoch) - int(acquisition_epoch),
+            )))
+        rows.append([
+            int(day),
+            str(wave or ""),
+            aid,
+            "crew" if str(agent.get("role") or "").lower() == "crew" or (
+                str(agent.get("role") or "").lower() != "passenger"
+                and str(agent.get("agent_class") or "").lower().startswith("crew")
+            ) else "passenger",
+            acquisition_epoch,
+            int(infection.get("episode") or 1),
+            days_since,
+            disposition,
+            str(selected_tiers.get(aid) or "") if aid in roster else "",
+            _reopen_channel(
+                aid, indication_reopened_by_tier, sweep_reopened_by_tier,
+            ),
+            aid in already_sampled and aid not in confirmed_ids,
+            aid in confirmed_ids,
+        ])
+    return rows
 
 
 def roster_day_counters(

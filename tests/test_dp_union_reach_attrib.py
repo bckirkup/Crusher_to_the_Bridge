@@ -1,0 +1,206 @@
+"""Focused DP-UNION-02-REACH-01 shadow-attribution tests."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from campaigns.covid.dp_union_02_reach_01 import readout
+from crusher_labs.specimen_provenance import (
+    INFECTED_HOST_TUPLE_SCHEMA,
+    INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
+    SPECIMEN_TUPLE_SCHEMA,
+    infected_roster_host_day_rows,
+    roster_day_counters,
+)
+
+
+class _Clock:
+    def days_elapsed(self, epochs: int) -> float:
+        return epochs / 24.0
+
+
+def _agent(agent_id: int, infected: bool = True) -> dict:
+    infection = (
+        {"status": "INFECTED", "infection_epoch": 0, "episode": 1}
+        if infected else {"status": "UNINFECTED"}
+    )
+    return {
+        "agent_id": agent_id,
+        "role": "passenger",
+        "pathogen_infections": {"covid": infection},
+    }
+
+
+def test_host_day_rows_reproduce_the_exact_disposition_partition() -> None:
+    agents = [_agent(1), _agent(2), _agent(3)]
+    counters = roster_day_counters(
+        agents=agents,
+        pathogen_id="covid",
+        day=17,
+        wave="passenger",
+        capacity=2,
+        tier_members={"all": [1, 2, 3]},
+        reopened_by_tier={"all": []},
+        indication_reopened_by_tier={},
+        sweep_reopened_by_tier={},
+        roster=[1, 2],
+        confirmed_ids=set(),
+        already_sampled=set(),
+    )
+    rows = infected_roster_host_day_rows(
+        agents=agents,
+        pathogen_id="covid",
+        day=17,
+        wave="passenger",
+        evaluation_epoch=24,
+        clock=_Clock(),
+        unreported_capacity=False,
+        tier_members={"all": [1, 2, 3]},
+        reopened_by_tier={"all": []},
+        indication_reopened_by_tier={},
+        sweep_reopened_by_tier={},
+        roster=[1, 2],
+        confirmed_ids=set(),
+        already_sampled=set(),
+    )
+    schema = INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA
+    dispositions = [dict(zip(schema, row, strict=True))["disposition"] for row in rows]
+    assert sorted(dispositions) == [
+        "rostered",
+        "rostered",
+        "unreached_capacity_exhausted",
+    ]
+    assert counters["rostered_infected"] == dispositions.count("rostered")
+    assert counters["unreached_capacity_exhausted_infected"] == dispositions.count(
+        "unreached_capacity_exhausted",
+    )
+
+
+def test_null_tests_day_records_explicit_unreported_gap_without_ladder_rows() -> None:
+    rows = infected_roster_host_day_rows(
+        agents=[_agent(1), _agent(2, infected=False)],
+        pathogen_id="covid",
+        day=9,
+        wave="",
+        evaluation_epoch=24,
+        clock=_Clock(),
+        unreported_capacity=True,
+    )
+    schema = INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA
+    records = [dict(zip(schema, row, strict=True)) for row in rows]
+    assert len(records) == 1
+    assert records[0]["disposition"] == "unreported_capacity_day"
+    assert records[0]["selected_tier_or_empty"] == ""
+    assert records[0]["retest_reopen_channel"] == "none"
+
+
+def test_overlapping_retest_channels_are_labeled_once() -> None:
+    rows = infected_roster_host_day_rows(
+        agents=[_agent(1)],
+        pathogen_id="covid",
+        day=17,
+        wave="passenger",
+        evaluation_epoch=24,
+        clock=_Clock(),
+        unreported_capacity=False,
+        tier_members={"all": [1]},
+        reopened_by_tier={"indication": [1], "sweep": [1]},
+        indication_reopened_by_tier={"indication": [1]},
+        sweep_reopened_by_tier={"sweep": [1]},
+        roster=[1],
+        confirmed_ids=set(),
+        already_sampled={1},
+        selected_tiers={1: "sweep"},
+    )
+    record = dict(zip(INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA, rows[0], strict=True))
+    assert record["retest_reopen_channel"] == "both"
+    assert record["disposition"] == "rostered"
+
+
+def _roster_day(day: int, **infected_counts: int) -> dict:
+    keys = (
+        "never_rostered", "barred_after_confirmation",
+        "skipped_after_prior_negative", "unreached_capacity_exhausted",
+        "rostered",
+    )
+    row = {
+        "day": day,
+        "capacity_reconciled": True,
+        "candidate_reconciled": True,
+    }
+    for key in keys:
+        row[f"{key}_infected"] = int(infected_counts.get(key, 0))
+    return row
+
+
+def _payload() -> dict:
+    host_rows = [
+        [17, "", 1, "passenger", 0, 1, 17, "never_rostered", "", "none", False, False],
+        [18, "", 1, "passenger", 0, 1, 18, "unreached_capacity_exhausted", "", "none", False, False],
+    ]
+    return {
+        "acquisition_curve": {"total_by_day": {"0": 1}},
+        "infections_total": 1,
+        "seed_ring": {"seeded_hosts": []},
+        "dp_union": {
+            "theta": 1000000000.0,
+            "seed": 20200208,
+            "t3": {"by_day": {}, "positives_through_day": 0},
+        },
+        "observation_provenance": {
+            "tuple_schema": SPECIMEN_TUPLE_SCHEMA,
+            "specimens": [],
+            "roster_days": [
+                _roster_day(17, never_rostered=1),
+                _roster_day(18, unreached_capacity_exhausted=1),
+            ],
+        },
+        "execution_provenance": {
+            "replica_index": 0,
+            "cpu_model": "test-cpu",
+            "cpu_flags_normalized_sorted_sha256": "flags",
+            "batch": {
+                "compute_environment": "test-ce",
+                "job_id": "test-job",
+                "job_queue": "test-queue",
+            },
+        },
+        "reach_provenance": {
+            "infected_host_tuple_schema": INFECTED_HOST_TUPLE_SCHEMA,
+            "infected_hosts": [[1, "passenger", "adult", 0, 0]],
+            "infected_roster_host_day_tuple_schema": INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
+            "infected_roster_host_days": host_rows,
+        },
+    }
+
+
+def test_first_acquisition_join_and_primary_reach_contrast() -> None:
+    row = readout.reduce_cell_payload(_payload())
+    assert row["direct_waterfall"]["direct_starved_count"] == 1
+    assert row["direct_minus_obs_attrib_residual"] == 0
+    first = row["first_opportunity"]
+    assert first["unconditional_counts"]["never_rostered"] == 1
+    assert first["reported_conditional_counts"]["never_rostered"] == 1
+    assert row["paired_contrast"]["delta"] == pytest.approx(-1.0)
+    assert row["paired_contrast"]["vote"] == "eligibility"
+    assert row["reconciliation"]["passed"] is True
+
+
+def test_rostered_first_opportunity_is_an_instrumentation_failure() -> None:
+    payload = _payload()
+    payload["reach_provenance"]["infected_roster_host_days"][0][7] = "rostered"
+    payload["observation_provenance"]["roster_days"][0]["never_rostered_infected"] = 0
+    payload["observation_provenance"]["roster_days"][0]["rostered_infected"] = 1
+    row = readout.reduce_cell_payload(payload)
+    assert row["reconciliation"]["passed"] is False
+    assert "direct_starved_first_opportunity_rostered" in row["reconciliation"]["failures"]
+
+
+def test_validation_strips_only_reach_and_execution_provenance(tmp_path) -> None:
+    from campaigns.covid.dp_union_02_reach_01.validate import _stripped
+
+    payload = {"a": 1, "reach_provenance": {"x": 2}, "execution_provenance": {"y": 3}}
+    path = tmp_path / "artifact.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    assert _stripped(path) == {"a": 1}

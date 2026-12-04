@@ -34,6 +34,7 @@ import numpy as np
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
     assay_sensitivity_at_age,
+    infected_roster_host_day_rows,
     roster_day_counters,
     specimen_tuple,
 )
@@ -268,6 +269,8 @@ class SyndromicSurveillance:
         self._campaign_specimen_log: list[dict[str, Any]] = []
         self._specimen_provenance_enabled = False
         self._specimen_provenance_log: list[list[Any]] = []
+        self._reach_provenance_enabled = False
+        self._infected_roster_host_days: dict[str, list[list[Any]]] = {}
         self._roster_denial_counters: dict[str, dict[str, Any]] = {}
         self._infection_acquisition_epochs: dict[tuple[str, int], int] = {}
         # Symptom-onset channel: the first epoch each host presented symptoms,
@@ -825,6 +828,19 @@ class SyndromicSurveillance:
         """Arm read-only specimen/roster recording before the voyage steps."""
         self._specimen_provenance_enabled = True
 
+    def enable_reach_provenance(self) -> None:
+        """Arm the read-only infected-host roster-day shadow measurement."""
+        self._reach_provenance_enabled = True
+
+    def infected_roster_host_days(self, pathogen_id: str) -> list[list[Any]] | None:
+        """The reach rows for one pathogen, or None when uninstrumented."""
+        if not self._reach_provenance_enabled:
+            return None
+        return [
+            list(row)
+            for row in self._infected_roster_host_days.get(str(pathogen_id), [])
+        ]
+
     def specimen_provenance(self, pathogen_id: str) -> dict[str, Any] | None:
         """The compact observation ledger, or None on the uninstrumented arm."""
         if not self._specimen_provenance_enabled:
@@ -1054,7 +1070,9 @@ class SyndromicSurveillance:
         }
         negatives = self._negative_retestable(pathogen_id, epoch)
         trace: dict[str, Any] | None = (
-            {} if self._specimen_provenance_enabled else None
+            {}
+            if self._specimen_provenance_enabled or self._reach_provenance_enabled
+            else None
         )
         roster = campaign.specimen_roster(
             agents, day_index,
@@ -1071,23 +1089,73 @@ class SyndromicSurveillance:
         )
         self._campaign_retests[key] = set(roster) & negatives
         context = self._roster_provenance_context(
-            agents, campaign, day_index, roster, trace,
+            agents, campaign, day_index, epoch, roster, trace,
         )
         return roster, context
+
+    def _record_reach_host_days(
+        self,
+        agents: list[dict[str, Any]],
+        campaign: TestingCampaign,
+        day_index: int,
+        epoch: int,
+        wave: str,
+        *,
+        unreported_capacity: bool,
+        trace: dict[str, Any] | None,
+    ) -> None:
+        """Serialize the infected cohort's roster disposition without touching state."""
+        if not self._reach_provenance_enabled:
+            return
+        pathogen_id = campaign.pathogen_id
+        trace = trace or {}
+        confirmed = set(trace.get("confirmed_ids") or (
+            aid for (pid, aid) in self._lab_confirmed if pid == pathogen_id
+        ))
+        sampled = set(trace.get("already_sampled") or (
+            aid for (pid, aid) in self._lab_sampled if pid == pathogen_id
+        ))
+        rows = infected_roster_host_day_rows(
+            agents=agents,
+            pathogen_id=pathogen_id,
+            day=day_index,
+            wave=wave,
+            evaluation_epoch=int(epoch),
+            clock=self.clock,
+            unreported_capacity=unreported_capacity,
+            tier_members=trace.get("tier_members") or {},
+            reopened_by_tier=trace.get("reopened_by_tier") or {},
+            indication_reopened_by_tier=(
+                trace.get("indication_reopened_by_tier") or {}
+            ),
+            sweep_reopened_by_tier=trace.get("sweep_reopened_by_tier") or {},
+            roster=trace.get("roster") or [],
+            confirmed_ids=confirmed,
+            already_sampled=sampled,
+            selected_tiers=trace.get("selected_tiers") or {},
+        )
+        self._infected_roster_host_days.setdefault(str(pathogen_id), []).extend(rows)
 
     def _roster_provenance_context(
         self,
         agents: list[dict[str, Any]],
         campaign: TestingCampaign,
         day_index: int,
+        epoch: int,
         roster: list[int],
         trace: dict[str, Any] | None,
     ) -> dict[int, dict[str, Any]]:
         """Selected tier/wave per rostered host, and same-day denial counters."""
-        if trace is None or "capacity" not in trace:
-            return {}
         campaign_day = campaign.day_for(day_index)
         wave = campaign_day.wave if campaign_day is not None else ""
+        if trace is None or "capacity" not in trace:
+            if campaign_day is not None and campaign_day.unreported:
+                self._record_reach_host_days(
+                    agents, campaign, day_index, epoch, wave,
+                    unreported_capacity=True,
+                    trace=None,
+                )
+            return {}
         selected = trace.get("selected_tiers") or {}
         self._roster_denial_counters[str(day_index)] = roster_day_counters(
             agents=agents,
@@ -1104,6 +1172,11 @@ class SyndromicSurveillance:
             roster=roster,
             confirmed_ids=set(trace.get("confirmed_ids") or ()),
             already_sampled=set(trace.get("already_sampled") or ()),
+        )
+        self._record_reach_host_days(
+            agents, campaign, day_index, epoch, wave,
+            unreported_capacity=False,
+            trace={**trace, "roster": roster},
         )
         return {
             int(aid): {"tier": str(selected.get(aid) or ""), "wave": wave}
