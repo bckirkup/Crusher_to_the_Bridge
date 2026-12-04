@@ -4565,6 +4565,33 @@ sweep folds + census decomposition
 records S3 `campaign/noro_hand_carriage01/` (prior census) and
 `campaign/noro_hand_carriage02/` (this re-census).
 
+**`NORO-HAND-RECONTACT-01` (shipped, measured): default `hygiene_cycle`
+now lets every occupant's hand carry surface-recontact mass; dose accounting
+stays challengeable-only.** Tranche 59 records the restaurant/cruise
+evidence: food-handler washing is frequently omitted or inadequate, real
+washes leave residual contamination, restroom faucets/soap dispensers/exit
+handles are measured recontact surfaces, and cruise environmental cleaning
+is incomplete. The register had already declared the physical invariant —
+surface→hand transfer does not check infection state — but the implementation
+still excluded infected/non-challengeable hands from pickup. The repair adds
+no constant and changes no wash efficacy: `transmission.hand_surface_pickup_scope:
+all_hands` is default-ON, with `challengeable_only` the labelled pre-repair
+baseline. Ordinary fomite pools, sanitary venues, emesis patches, and the
+continuous-flow surface/mouth rates use the widened hand-carriage requester
+set; `_record_fomite_pickup` still books challenge dose only for susceptible
+targets. Paired local pan traces at `3d527e8c` (seeds 8105/8106, forced
+handler and diner arms) move rounded-positive handler pans 3→35 and 14→34
+and diner pans 35→86 and 14→47, with zero exact-zero event-time hands under
+the repair; matching overlapping event rows attribute median hand increases
+of +28 to +112 log10 to the requester-set diff and its intentional RNG-stream
+movement. Median hands can still be sub-copy; this is realism, not a guaranteed
+pan-copy floor. Every pre-`3d527e8c` hand-scaled, fomite-pickup, common-source
+pan-mass, or food-dose measurement under default `hygiene_cycle` is historical
+for this mechanism; `NORO-CS-PAN-MASS-01`'s arithmetic verification stands,
+but its starvation population now describes `challengeable_only`. Design,
+measurement table, and literature nulls: `docs/ledger/NORO-HAND-RECONTACT-01.md`;
+evidence: `docs/literature/consensus_tranche_59_food_handler_hygiene_recontact.md`.
+
 **`HOST-AGE-02` arms the presentation draw's age term on this arm —
 child-vs-adult, the coarsest sourced partition, shipped default-ON**
 (`docs/ledger/HOST-AGE-02.md`, design `docs/host_age_02_design.md`).
