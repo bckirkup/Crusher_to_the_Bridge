@@ -247,15 +247,24 @@ def _annotate_reduction(reduction: dict[str, Any], rows_by_artifact: dict[str, d
             _annotate_seed_robustness(seed_reduction)
 
 
-def _cpu_family_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def _cpu_family_summary(
+    rows: list[dict[str, Any]], admissible_artifacts: set[str],
+) -> dict[str, Any]:
     summary: dict[str, Any] = {}
     for replica, family in sorted(REPLICA_CPU_FAMILY.items()):
         family_rows = [row for row in rows if row.get("cpu_family_expected") == family]
-        valid = [row for row in family_rows if row["reconciliation"]["passed"]]
+        valid = [
+            row for row in family_rows
+            if row["reconciliation"]["passed"] and str(row["artifact"]) in admissible_artifacts
+        ]
         by_theta: dict[str, Any] = {}
         for theta in FROZEN_THETAS:
             theta_rows = [row for row in family_rows if row.get("theta") == theta]
-            theta_valid = [row for row in theta_rows if row["reconciliation"]["passed"]]
+            theta_valid = [
+                row for row in theta_rows
+                if row["reconciliation"]["passed"]
+                and str(row["artifact"]) in admissible_artifacts
+            ]
             by_theta[str(theta)] = {
                 "cell_count": len(theta_rows),
                 "valid_cell_count": len(theta_valid),
@@ -338,7 +347,9 @@ def reduce_cells(paths: list[Path]) -> dict[str, Any]:
     reduction["cpu_family_assignment"] = {
         str(replica): family for replica, family in sorted(REPLICA_CPU_FAMILY.items())
     }
-    reduction["cpu_family_summary"] = _cpu_family_summary(rows)
+    reduction["cpu_family_summary"] = _cpu_family_summary(
+        rows, {str(path) for path in valid_paths},
+    )
     reduction["artifact_identity"] = _identity_audit(rows)
     return reduction
 

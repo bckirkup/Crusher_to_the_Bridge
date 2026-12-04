@@ -195,6 +195,9 @@ def test_duplicate_identity_excludes_all_duplicate_rows_from_completion(tmp_path
     assert reduced["valid_cell_count"] == 2
     assert seed["complete_replica_set"] is False
     assert reduced["artifact_identity"]["duplicate_cell_identities"] == ["t1e7/s20200208/r0/c6i"]
+    assert reduced["cpu_family_summary"]["c6i"]["valid_cell_count"] == 0
+    assert reduced["cpu_family_summary"]["c7i"]["valid_cell_count"] == 1
+    assert reduced["cpu_family_summary"]["c7a"]["valid_cell_count"] == 1
 
 
 def test_theta_with_no_valid_cells_still_gets_incomplete_verdict() -> None:
