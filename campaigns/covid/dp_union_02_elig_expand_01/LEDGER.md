@@ -52,6 +52,10 @@ Submitted before any measurement array, using image digest `sha256:075dd4779305b
 
 Submission-time ETA was inferred at roughly one to two hours from four sequential full voyages per job; that ETA is not a measurement. The frozen pre-submission cost scale was the design estimate of about `$10-11` before retries for 72 voyage-equivalents, scaled from REACH-01; this is an estimate, not a measured bill. Validation outcome is not yet measured.
 
+### Corrected evidence-collection image
+
+Measured facts: corrected implementation machinery commit `fb3ad0d25acabaad5a0c024308375243b7d691b3`; campaign image `994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:covid-dp-union-02-elig-expand-01-v2` at immutable digest `sha256:375ff21c1509711c187b5168afe41628e5f4739d7abf94ed6ea6c86bc3b5f663`. In-container verification read `ENGINE_GIT_SHA=fb3ad0d25acabaad5a0c024308375243b7d691b3`, found the campaign spec/entry/validator, counted exactly 15 blocks with exactly 12 measurement blocks, and confirmed IMDSv2 token use in the runtime evidence collector. The first image digest remains recorded above as an invalidated pre-evidence artifact of the corrected implementation defect.
+
 ### Invalidated pre-evidence validation attempt
 
 The first validation submissions above were deliberately terminated before any artifact landed because the runtime instance-type evidence collector used IMDSv1 and REACH-01 showed that evidence path can yield null even on the correct pinned instance. Measured terminal statuses: c6i `965b5def-6cb6-4c42-9fe0-5d7a2cfa5448` `FAILED`, c7i `c327d5f5-f633-4608-a3c6-4088911ad7da` `FAILED`, c7a `f2051694-6cb9-4414-9f1f-878e3fe63e0b` `FAILED`, each with termination reason `stop before invalid validation evidence: runtime instance-type provenance defect`. The frozen S3 prefix was still empty after termination (`KeyCount` absent/zero). These jobs are invalid implementation evidence, not validation-gate failures and not measurement cells. The correction is limited to instance-metadata evidence collection and validation/reduction fidelity; it does not alter arms, endpoints, semantics, or criteria.
