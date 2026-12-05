@@ -432,3 +432,78 @@ def test_failed_validation_comparison_invalidates_measurement_cells(tmp_path) ->
 
     assert reduced["valid_cell_count"] == 0
     assert "validation_non_instrumentation_artifact_field_changed" in reduced["invalid_cells"][0]["failures"]
+
+
+def test_specimen_reach_edge_branches_are_serialized_read_only() -> None:
+    from crusher_labs.specimen_provenance import (
+        _absolute_acquisition_epoch,
+        _reopen_channel,
+    )
+
+    assert _reopen_channel(1, {"tier": [1]}, {}) == "indication"
+    assert _reopen_channel(1, {}, {"tier": [1]}) == "sweep"
+    assert _absolute_acquisition_epoch({"time_infected": 48}, 72) == 24
+    assert _absolute_acquisition_epoch({}, 72) is None
+
+    departed = _agent(2)
+    departed["location"] = "Departed"
+    aboard = _agent(1)
+    aboard["pathogen_infections"]["covid"] = {
+        "status": "INFECTED",
+        "time_infected": 48,
+    }
+    rows = infected_roster_host_day_rows(
+        agents=[aboard, departed],
+        pathogen_id="covid",
+        day=17,
+        wave="",
+        evaluation_epoch=72,
+        clock=_Clock(),
+        unreported_capacity=False,
+        tier_members={},
+    )
+    row = dict(zip(INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA, rows[0], strict=True))
+    assert len(rows) == 1
+    assert row["disposition"] == "never_rostered"
+    assert row["infection_acquisition_epoch"] == 24
+    assert row["days_since_infection_at_roster"] == 2
+
+
+def test_disabled_reach_recorder_is_a_noop() -> None:
+    modality = object.__new__(SyndromicSurveillance)
+    modality._reach_provenance_enabled = False
+    modality._record_reach_host_days(
+        [], None, 0, 0, "", unreported_capacity=False, trace=None,
+    )
+
+
+def test_reach_provenance_block_joins_first_acquisition_rows() -> None:
+    from types import SimpleNamespace
+
+    from picard_framework.covid_boarding_screen import (
+        QuarantineAttributionLedger,
+        _reach_provenance_block,
+    )
+
+    agent = SimpleNamespace(agent_id=7, role="crew", age_band="age_65_74")
+    sim = SimpleNamespace(
+        engine=SimpleNamespace(agents=[agent]),
+        clock=SimClock(mode=HOURS),
+    )
+    ledger = QuarantineAttributionLedger()
+    ledger.events = [
+        {"target_agent_id": 7, "epoch": 24},
+        {"target_agent_id": 7, "epoch": 48},
+    ]
+
+    class _Syndromic:
+        @staticmethod
+        def infected_roster_host_days(pathogen_id: str):
+            assert pathogen_id == "sars_cov2_resp"
+            return [[17, "", 7, "crew", 24, 1, 1, "rostered", "tier", "none", False, False]]
+
+    block = _reach_provenance_block(sim, ledger, _Syndromic())
+
+    assert block is not None
+    assert block["infected_hosts"] == [[7, "crew", "age_65_74", 1, 24]]
+    assert len(block["infected_roster_host_days"]) == 1
