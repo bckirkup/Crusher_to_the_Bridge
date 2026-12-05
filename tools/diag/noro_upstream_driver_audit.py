@@ -127,6 +127,27 @@ def _clinical_state(agent: KorkinAgent, shedding: bool) -> str:
     return "pre_or_never_symptomatic"
 
 
+def _add_role_split(row: dict[str, Any], key: str, flag: bool, role: str) -> None:
+    row[key] += int(flag)
+    row[f"{key}_crew"] += int(flag and role == "crew")
+    row[f"{key}_passenger"] += int(flag and role == "passenger")
+
+
+def _add_channel(
+    row: dict[str, Any], prefix: str, structural: bool, shedding: bool,
+    source_eligible: bool, clinical: str,
+) -> bool:
+    """One channel's structural/eligibility census; returns the conjunction."""
+    eligible = structural and source_eligible
+    row[f"{prefix}_structural"] += int(structural)
+    row[f"{prefix}_shedding"] += int(structural and shedding)
+    row[f"{prefix}_source_eligible"] += int(structural and source_eligible)
+    row[f"{prefix}_eligible"] += int(eligible)
+    if eligible:
+        row[f"{prefix}_eligible_{clinical}"] += 1
+    return eligible
+
+
 def _census_epoch(core: TransmissionCore, agents: list[KorkinAgent], epoch: int, rec: dict[str, Any]) -> None:
     profile = (core.pathogen_profiles or {}).get(PID, {})
     row = {
@@ -174,33 +195,24 @@ def _census_epoch(core: TransmissionCore, agents: list[KorkinAgent], epoch: int,
         diner_station = str(getattr(agent, "dining_zone", "") or "")
         diner_structural = core._cs_venue_self_serve(diner_station)
         source_eligible = core._cs_source_eligible(agent, PID, profile)
-        handler_eligible = handler_structural and source_eligible
-        diner_eligible = diner_structural and source_eligible
-        row["infected"] += int(infected)
-        row["infected_crew"] += int(infected and role == "crew")
-        row["infected_passenger"] += int(infected and role == "passenger")
-        row["shedding"] += int(shedding)
-        row["shedding_crew"] += int(shedding and role == "crew")
-        row["shedding_passenger"] += int(shedding and role == "passenger")
-        row["symptomatic"] += int(symptomatic)
-        row["symptomatic_crew"] += int(symptomatic and role == "crew")
-        row["symptomatic_passenger"] += int(symptomatic and role == "passenger")
+        for key, flag in (
+            ("infected", infected),
+            ("shedding", shedding),
+            ("symptomatic", symptomatic),
+        ):
+            _add_role_split(row, key, flag, role)
         row["shedding_but_quarantined"] += int(shedding and quarantined)
         row["shedding_but_confined"] += int(shedding and confined)
         if shedding:
             row[f"shedding_{clinical}"] += 1
-        row["food_handler_structural"] += int(handler_structural)
-        row["food_handler_shedding"] += int(handler_structural and shedding)
-        row["food_handler_source_eligible"] += int(handler_structural and source_eligible)
-        row["food_handler_eligible"] += int(handler_eligible)
-        row["diner_structural"] += int(diner_structural)
-        row["diner_shedding"] += int(diner_structural and shedding)
-        row["diner_source_eligible"] += int(diner_structural and source_eligible)
-        row["diner_eligible"] += int(diner_eligible)
-        if handler_eligible:
-            row[f"food_handler_eligible_{clinical}"] += 1
-        if diner_eligible:
-            row[f"diner_eligible_{clinical}"] += 1
+        handler_eligible = _add_channel(
+            row, "food_handler", handler_structural, shedding,
+            source_eligible, clinical,
+        )
+        diner_eligible = _add_channel(
+            row, "diner", diner_structural, shedding,
+            source_eligible, clinical,
+        )
         if infected or shedding:
             rec["host_epochs"].append({
                 "epoch": epoch,
