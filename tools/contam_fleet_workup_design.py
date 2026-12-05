@@ -151,9 +151,14 @@ COVERAGE_COLUMNS = (
     "rows_total", "rows_planned_execute", "rows_structural_nonresponse",
     "rows_not_applicable", "canary",
 )
+INPUT_MANIFEST_NAME = "input_manifest.json"
+COVERAGE_NAME = "coverage.csv"
+RUN_MATRIX_NAME = "run_matrix.csv"
+PROTOCOL_NAME = "protocol.json"
+DRY_RUN_SUMMARY_NAME = "dry_run_summary.json"
 ARTIFACTS = (
-    "input_manifest.json", "coverage.csv", "run_matrix.csv",
-    "protocol.json", "dry_run_summary.json",
+    INPUT_MANIFEST_NAME, COVERAGE_NAME, RUN_MATRIX_NAME,
+    PROTOCOL_NAME, DRY_RUN_SUMMARY_NAME,
 )
 SUMS_NAME = "SHA256SUMS"
 
@@ -165,7 +170,7 @@ class DesignError(RuntimeError):
 # ── git access (pinned commit only) ───────────────────────────────────────
 
 def _git(*args: str) -> bytes:
-    done = subprocess.run(  # noqa: S603 - fixed argv, no shell
+    done = subprocess.run(  # noqa: S603 fixed argv, no shell
         ["git", *args], cwd=REPO_ROOT, capture_output=True, check=False,
     )
     if done.returncode != 0:
@@ -601,13 +606,13 @@ def build(pin: str | None = None) -> dict[str, bytes]:
             platform in canary,
         ))
     return {
-        "input_manifest.json": _json_bytes(
+        INPUT_MANIFEST_NAME: _json_bytes(
             _manifest(pin, bundled, trees, listing)
         ),
-        "coverage.csv": _csv_bytes(COVERAGE_COLUMNS, coverage),
-        "run_matrix.csv": _csv_bytes(MATRIX_COLUMNS, matrix),
-        "protocol.json": _json_bytes(protocol_document()),
-        "dry_run_summary.json": _json_bytes(summarize(matrix, coverage)),
+        COVERAGE_NAME: _csv_bytes(COVERAGE_COLUMNS, coverage),
+        RUN_MATRIX_NAME: _csv_bytes(MATRIX_COLUMNS, matrix),
+        PROTOCOL_NAME: _json_bytes(protocol_document()),
+        DRY_RUN_SUMMARY_NAME: _json_bytes(summarize(matrix, coverage)),
     }
 
 
@@ -675,14 +680,14 @@ def check_artifacts(committed: dict[str, bytes]) -> None:
     """Offline integrity of the committed files; needs no git and no solver."""
     if committed[SUMS_NAME] != sums_bytes(committed):
         raise DesignError("SHA256SUMS does not match the committed artifacts")
-    summary = json.loads(committed["dry_run_summary.json"])
-    matrix = list(csv.DictReader(io.StringIO(committed["run_matrix.csv"].decode())))
+    summary = json.loads(committed[DRY_RUN_SUMMARY_NAME])
+    matrix = list(csv.DictReader(io.StringIO(committed[RUN_MATRIX_NAME].decode())))
     check_matrix(matrix, summary)
-    coverage = list(csv.DictReader(io.StringIO(committed["coverage.csv"].decode())))
+    coverage = list(csv.DictReader(io.StringIO(committed[COVERAGE_NAME].decode())))
     in_scope = [c["platform"] for c in coverage if c["in_scope"] == "1"]
     if len(coverage) != EXPECTED_PLATFORMS or len(in_scope) != EXPECTED_BUNDLES:
         raise DesignError("coverage roster is not 82 platforms / 77 hulls")
-    manifest = json.loads(committed["input_manifest.json"])
+    manifest = json.loads(committed[INPUT_MANIFEST_NAME])
     if manifest["input_commit"] != INPUT_PIN or sorted(manifest["hulls"]) != in_scope:
         raise DesignError("manifest pin or hull set differs from the roster")
 
@@ -715,8 +720,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.check_artifacts:
             check_artifacts(read_committed())
         summary = json.loads(
-            build()["dry_run_summary.json"] if args.dry_run
-            else read_committed()["dry_run_summary.json"]
+            build()[DRY_RUN_SUMMARY_NAME] if args.dry_run
+            else read_committed()[DRY_RUN_SUMMARY_NAME]
         )
     except DesignError as exc:
         print(f"FAIL: {exc}", file=sys.stderr)

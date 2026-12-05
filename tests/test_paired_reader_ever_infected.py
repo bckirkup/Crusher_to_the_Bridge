@@ -92,12 +92,14 @@ def test_endpoint_tracks_the_summary_writer() -> None:
     values = [
         voyage_end_cumulative_ever_infected(_stub_sim([n])) for n in range(5)
     ]
-    assert values == sorted(values) and len(set(values)) == 5
+    assert values == sorted(values)
+    assert len(set(values)) == 5
 
 
 def test_an_unfinished_run_has_no_voyage_end_endpoint() -> None:
+    unfinished = _stub_sim([1, 2], num_epochs=3)
     with pytest.raises(ValueError, match="voyage-end"):
-        voyage_end_cumulative_ever_infected(_stub_sim([1, 2], num_epochs=3))
+        voyage_end_cumulative_ever_infected(unfinished)
 
 
 def test_simulate_hull_carries_the_endpoint(

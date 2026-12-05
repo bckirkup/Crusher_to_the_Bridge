@@ -110,11 +110,11 @@ def _hazard_summary(
         hz_haz[key] += _f(row.get("hazard"))
     return {
         f"{bucket}|{cls}": {
-            "n": hz[(bucket, cls)],
+            "n": count,
             "dose": hz_dose[(bucket, cls)],
             "haz": hz_haz[(bucket, cls)],
         }
-        for bucket, cls in hz
+        for (bucket, cls), count in hz.items()
     }
 
 
@@ -140,16 +140,16 @@ def _pickup_summary(payload: dict[str, Any], bucket_of: Any) -> tuple[dict[str, 
             pk_acquired_dose[bucket] += _f(row.get("dose"))
     pickups = {
         f"{bucket}|{kind}": {
-            "n": pk[(bucket, kind)],
+            "n": count,
             "dose": pk_dose[(bucket, kind)],
             "delivered": pk_delivered[(bucket, kind)],
             "targets": len(pk_targets[(bucket, kind)]),
         }
-        for bucket, kind in pk
+        for (bucket, kind), count in pk.items()
     }
     acquired = {
         bucket: pk_acquired_dose.get(bucket, 0.0)
-        for bucket in sorted({bucket for bucket, _kind in pk})
+        for bucket in sorted({key[0] for key, _count in pk.items()})
     }
     return pickups, acquired
 

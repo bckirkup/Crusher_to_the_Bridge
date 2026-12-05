@@ -37,6 +37,7 @@ from engines.py_contam_bridge import (
 from tools import contam_hobbyist as _hobby
 
 PRJ_SIGNATURE_34 = "ContamW 3.4.0.0 0"
+_FLOW_ELEMENTS_SECTION = "flow elements"
 _SENTINEL = "-999"
 _DEFAULT_CEILING_HEIGHT_M = 3.0
 _DEFAULT_ZONE_TEMP_K = 293.15
@@ -2593,12 +2594,12 @@ def path_map_from_prj(
     elem_is_fan = {
         nr: "fan" in symbol.lower()
         for nr, symbol, _params in _iter_flow_element_records(
-            sections.get("flow elements", [])
+            sections.get(_FLOW_ELEMENTS_SECTION, [])
         )
     }
 
     ambient_elems = _ambient_opening_element_nrs(
-        sections.get("flow elements", [])
+        sections.get(_FLOW_ELEMENTS_SECTION, [])
     )
 
     def _endpoint_name(nr: int) -> str:
@@ -2950,7 +2951,7 @@ def simplify_contamw34(
         sections.get("zones", []), level_names
     )
     elem_is_fan, elem_flow_m3h = _parse_flow_elements(
-        sections.get("flow elements", [])
+        sections.get(_FLOW_ELEMENTS_SECTION, [])
     )
     hvac_zones = _parse_simple_ahs(sections.get("simple AHS", []))
     ahs_zone_set: dict[int, set[str]] = {hz["_ahs_nr"]: set() for hz in hvac_zones}

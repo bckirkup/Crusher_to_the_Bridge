@@ -271,7 +271,8 @@ def test_all_legs_pass_on_a_record_like_cell():
     assert row["failing_legs"] == []
     assert row["consistent"] is True
     assert row["audit_deviations"] == {}
-    assert row["dead"] is False and row["saturated"] is False
+    assert row["dead"] is False
+    assert row["saturated"] is False
     assert row["median_not_representative"] is False
 
 

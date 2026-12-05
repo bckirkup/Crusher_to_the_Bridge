@@ -30,12 +30,62 @@ from campaign_runner import generate_tier_runs  # noqa: E402
 from engines.infection_dynamics_bridge import KorkinAgent  # noqa: E402
 from engines.transmission_core import TransmissionCore  # noqa: E402
 from picard_framework.simulation.ship_simulation import ShipSimulation  # noqa: E402
+from simulation_utils.paths import (  # noqa: E402
+    confine_to_base,
+    prepare_output_directory,
+    validated_open,
+)
 from tools.diag.instrument_common import materialized_picard_spec  # noqa: E402
 
 PID = "norwalk_gi"
 
 _EXPLICIT_OVERLAP_INFECTION_AGE_DAYS = 2.0
 _EXPLICIT_OVERLAP_ONSET_DAY = 0.5
+
+
+class _NullText:
+    """Discard stdout without opening a filesystem path."""
+
+    def write(self, text: str) -> int:
+        return len(text)
+
+    def flush(self) -> None:
+        return None
+
+
+def _eligibility_example_key(
+    *, eligible: bool, structural: bool, shedding: bool,
+) -> str:
+    if eligible:
+        return "eligible"
+    if structural and not shedding:
+        return "structural_not_shedding"
+    if shedding and not structural:
+        return "shedding_not_structural"
+    return "other"
+
+
+def _confined_cli_path(path: str) -> str:
+    """Canonicalize a CLI path and require it to stay inside the repository."""
+    return confine_to_base(str(REPO_ROOT), path)
+
+
+def _read_manifest(path: str) -> dict[str, Any]:
+    safe = _confined_cli_path(path)
+    with validated_open(
+        safe, "r", allowed_roots=(str(REPO_ROOT),), encoding="utf-8",
+    ) as handle:
+        return json.load(handle)
+
+
+def _write_trace(path: str, payload: dict[str, Any]) -> None:
+    safe = _confined_cli_path(path)
+    parent = os.path.dirname(safe) or str(REPO_ROOT)
+    prepare_output_directory(parent, allowed_roots=(str(REPO_ROOT),))
+    with validated_open(
+        safe, "w", allowed_roots=(str(REPO_ROOT),), encoding="utf-8",
+    ) as handle:
+        json.dump(payload, handle, indent=2, sort_keys=True)
 
 
 def _with_explicit_crew_overlap(
@@ -173,11 +223,8 @@ def install_wrappers(rec: dict[str, Any]) -> None:
             bucket["ever_both_structural_shedding_ids"].add(agent.agent_id)
         if eligible:
             bucket["ever_eligible_ids"].add(agent.agent_id)
-        example_key = (
-            "eligible" if eligible else
-            "structural_not_shedding" if structural and not shedding else
-            "shedding_not_structural" if shedding and not structural else
-            "other"
+        example_key = _eligibility_example_key(
+            eligible=eligible, structural=structural, shedding=shedding,
         )
         bucket["examples"].setdefault(example_key, {
             "epoch": epoch,
@@ -254,7 +301,7 @@ def install_wrappers(rec: dict[str, Any]) -> None:
 
     def infect(self, pathogen_id, dose, epoch, **kwargs):
         already = bool(self.is_infected_with(pathogen_id))
-        result = orig_infect(self, pathogen_id, dose, epoch, **kwargs)
+        orig_infect(self, pathogen_id, dose, epoch, **kwargs)
         if pathogen_id == PID and not already:
             rec["infect_calls"].append({
                 "agent_id": self.agent_id,
@@ -265,7 +312,7 @@ def install_wrappers(rec: dict[str, Any]) -> None:
                 "dose": dose,
                 "time_infected": kwargs.get("time_infected", 0),
             })
-        return result
+        return None
 
     TransmissionCore._cs_span_eligibility = span_eligibility
     TransmissionCore._cs_realize_agent_object = realize_agent_object
@@ -289,7 +336,7 @@ def run_one(
     run_id, spec = list(generate_tier_runs(manifest, tier))[index]
     spec = _with_explicit_crew_overlap(spec, explicit_crew_seed_count)
     with materialized_picard_spec(spec, REPO_ROOT) as picard_spec:
-        with open(os.devnull, "w", encoding="utf-8") as devnull, contextlib.redirect_stdout(devnull):
+        with contextlib.redirect_stdout(_NullText()):
             sim = ShipSimulation(picard_spec, display=False)
             sim.initialize()
             core = sim.tx_core
@@ -385,16 +432,14 @@ def main() -> None:
         ),
     )
     args = parser.parse_args()
-    with open(args.manifest, encoding="utf-8") as handle:
-        manifest = json.load(handle)
+    manifest = _read_manifest(args.manifest)
     payload = run_one(
         manifest,
         args.tier,
         args.index,
         explicit_crew_seed_count=args.explicit_crew_seed_count,
     )
-    with open(args.out, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=2, sort_keys=True)
+    _write_trace(args.out, payload)
 
 
 if __name__ == "__main__":

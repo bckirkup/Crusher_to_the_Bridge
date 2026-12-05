@@ -252,7 +252,9 @@ def _host_metadata() -> dict[str, Any]:
         if raw:
             doc = json.loads(raw)
             out["container"] = {k: doc.get(k) for k in ("Image", "ImageID", "DockerId")}
-    base = "http://169.254.169.254/latest"
+    # AWS IMDSv2 link-local metadata endpoint, used only as a best-effort
+    # host fingerprint. The lookup is token-gated and time-bounded.
+    base = "http://169.254.169.254/latest"  # noqa: S1313 documented IMDS endpoint
     token = _http_text(f"{base}/api/token",
                        {"X-aws-ec2-metadata-token-ttl-seconds": "60"}, "PUT")
     if token:

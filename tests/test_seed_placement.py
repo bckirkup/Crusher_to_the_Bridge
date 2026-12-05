@@ -164,11 +164,10 @@ class TestPlacementDraw:
     def test_empty_pool_is_refused(self) -> None:
         engine = _FakeEngine(dining_zones=["MainDining_U"] * 40)
         plan = _plan(placement={"dining_service_type": "buffet"})
+        rng = np.random.default_rng(1)
+        profiles = {PATHOGEN: _profile()}
         with pytest.raises(ValueError, match="empty seed pool"):
-            apply_explicit_seeds(
-                plan, engine, 0, np.random.default_rng(1),
-                {PATHOGEN: _profile()},
-            )
+            apply_explicit_seeds(plan, engine, 0, rng, profiles)
 
     def test_no_placement_draws_over_everything(self) -> None:
         engine = _FakeEngine(

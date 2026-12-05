@@ -134,7 +134,8 @@ def test_worker_composes_beside_the_frozen_block(
         count, missing = cell.block_mismatches(
             tier["config_overrides"], overrides,
         )
-        assert count > 0 and missing == []
+        assert count > 0
+        assert missing == []
 
 
 def test_block_mismatches_reports_a_moved_leaf(cell: types.ModuleType) -> None:
@@ -237,7 +238,8 @@ def test_readout_grades_peaks_and_small_curves(
         {"passenger": [1, 2, 0, 0, 0, 0, 0, 0], "crew": [0] * 8},
     )
     metrics = readout.cell_metrics(small)
-    assert metrics["evaluable"] is False and metrics["lag_days"] is None
+    assert metrics["evaluable"] is False
+    assert metrics["lag_days"] is None
     shifted = _synthetic_cell(
         manifest, tier_id, seed,
         {"passenger": [0, 30, 10, 0, 0, 0, 0, 0],
@@ -301,7 +303,8 @@ def test_rhythm_off_arm_is_declared_on_both_hulls_with_paired_seeds(
     platforms = set()
     for arm_tier, reference_tier in arm["paired_with"].items():
         tier, reference = manifest["tiers"][arm_tier], manifest["tiers"][reference_tier]
-        assert tier["arm"] == "rhythm_off" and "arm" not in reference
+        assert tier["arm"] == "rhythm_off"
+        assert "arm" not in reference
         assert tier["paired_with"] == reference_tier
         differing = {k for k in tier if tier[k] != reference.get(k)}
         assert differing == {
@@ -310,7 +313,8 @@ def test_rhythm_off_arm_is_declared_on_both_hulls_with_paired_seeds(
         assert tier["expected_state"]["rhythm_requested"] is False
         assert tier["seeds"] == reference["seeds"]
         platforms.add(tier["platform"])
-    assert platforms == set(arm["hulls"]) and len(platforms) == 2
+    assert platforms == set(arm["hulls"])
+    assert len(platforms) == 2
     armed = {t for t, tier in manifest["tiers"].items() if "arm" in tier}
     assert armed == set(arm["paired_with"])
 
@@ -391,10 +395,12 @@ def test_readout_measures_what_the_arm_removed(
     block = result["arms"]["rhythm_off"]
     assert set(block["reference_minus_arm"]) == set(arm["paired_with"])
     for row in block["reference_minus_arm"].values():
-        assert row["pairs"] == 2 and row["pairs_identical_curves"] == 0
+        assert row["pairs"] == 2
+        assert row["pairs_identical_curves"] == 0
         daily = row["mean_daily_onset_diff"]
         assert daily["passenger"][2] == 15.0
-        assert sum(daily["passenger"]) == 15.0 and not any(daily["crew"])
+        assert sum(daily["passenger"]) == 15.0
+        assert not any(daily["crew"])
         assert row["mean_cumulative_reported_diff"]["passenger"][-1] == 15.0
         assert row["passenger"]["onset_attack_rate"]["median"] > 0
         assert row["crew"]["onset_attack_rate"]["median"] == 0
@@ -466,7 +472,9 @@ def test_readout_enforces_coverage_before_a_complete_verdict(
     ghost = copy.deepcopy(one)
     ghost["tier"] = "fl_ghost"
     out = readout.build_readout([ghost], manifest, target)
-    assert out["defects"] and out["cells"] == 1
+    assert out["defects"]
+    assert out["cells"] == 1
     # Empty input is a partial readout, not a clean verdict.
     empty = readout.build_readout([], manifest, target)
-    assert empty["status"] == "partial" and empty["cells"] == 0
+    assert empty["status"] == "partial"
+    assert empty["cells"] == 0

@@ -99,8 +99,9 @@ class TestAmbientSinkSchema:
         schema = json.loads(_AIR_FLOW_SCHEMA.read_text(encoding="utf-8"))
         link = _sink_link()
         link.pop(field)
+        document = self._document(link)
         with pytest.raises(jsonschema.ValidationError):
-            jsonschema.validate(self._document(link), schema)
+            jsonschema.validate(document, schema)
 
     @pytest.mark.parametrize(
         ("field", "value"),
@@ -114,16 +115,16 @@ class TestAmbientSinkSchema:
         self, field: str, value: Any,
     ) -> None:
         schema = json.loads(_AIR_FLOW_SCHEMA.read_text(encoding="utf-8"))
+        document = self._document(_sink_link(**{field: value}))
         with pytest.raises(jsonschema.ValidationError):
-            jsonschema.validate(
-                self._document(_sink_link(**{field: value})), schema,
-            )
+            jsonschema.validate(document, schema)
 
     def test_ambient_is_not_a_valid_source(self) -> None:
         schema = json.loads(_AIR_FLOW_SCHEMA.read_text(encoding="utf-8"))
         link = _sink_link(**{"from": AMBIENT_ZONE_ID, "to": "B"})
+        document = self._document(link)
         with pytest.raises(jsonschema.ValidationError):
-            jsonschema.validate(self._document(link), schema)
+            jsonschema.validate(document, schema)
 
 
 class TestAmbientSinkSanity:
@@ -253,9 +254,10 @@ class TestNativeSinkTransport:
             "mechanism": "prescribed_flow",
             "filtered": False,
         }))
+        spatial = _spatial()
         with pytest.raises(ValueError, match="cross_zone_links endpoint 'Missing_Zone'"):
             ContamTransportEngine(
-                _spatial(), airflow,
+                spatial, airflow,
                 filter_efficiency=0.5, natural_decay_rate=0.0,
             )
 
@@ -353,15 +355,19 @@ class TestExporterAndLaneSink:
         ],
     )
     def test_exporter_rejects_invalid_sink_links(self, link: dict[str, Any]) -> None:
+        spatial = _spatial()
+        airflow = _airflow(link)
         with pytest.raises(ValueError, match="ambient"):
-            export_prj_with_path_map(_spatial(), _airflow(link))
+            export_prj_with_path_map(spatial, airflow)
 
     def test_exporter_rejects_implicit_sink_semantics(self) -> None:
         link = _sink_link()
         link.pop("direction")
         link.pop("mechanism")
+        spatial = _spatial()
+        airflow = _airflow(link)
         with pytest.raises(ValueError, match="ambient"):
-            export_prj_with_path_map(_spatial(), _airflow(link))
+            export_prj_with_path_map(spatial, airflow)
 
 
 class TestCommittedPlatformAmbientSinks:

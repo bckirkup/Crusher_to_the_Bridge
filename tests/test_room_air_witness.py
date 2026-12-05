@@ -149,9 +149,11 @@ def test_witness_exposes_whole_hull_scalars_only() -> None:
     witness = core.room_air_witness()
     assert set(witness) == WITNESS_KEYS
     for value in witness.values():
-        assert isinstance(value, (int, float)) and math.isfinite(value)
+        assert isinstance(value, (int, float))
+        assert math.isfinite(value)
         assert value >= 0.0
-    assert OPEN not in repr(witness) and CLOSED not in repr(witness)
+    assert OPEN not in repr(witness)
+    assert CLOSED not in repr(witness)
 
 
 def test_person_hours_count_susceptibles_in_changed_zones_only() -> None:
@@ -267,7 +269,8 @@ def test_proxy_matches_the_room_pool_share_in_the_pool_only_fixture() -> None:
 def test_dose_share_rises_with_hosts_in_the_changed_zone() -> None:
     shares = [_run(n)[0].room_air_witness()[SHARE] for n in (0, 1, 3, 6)]
     assert shares[0] == 0.0
-    assert shares == sorted(shares) and len(set(shares)) == 4
+    assert shares == sorted(shares)
+    assert len(set(shares)) == 4
     assert all(0.0 <= share <= 1.0 for share in shares)
 
 
@@ -279,7 +282,8 @@ def test_changed_zone_dose_falls_as_its_exchange_rises() -> None:
         w["airborne_dose_all_zones"] - w["airborne_dose_changed_zones"]
         for w in runs
     ]
-    assert changed == sorted(changed, reverse=True) and len(set(changed)) == 3
+    assert changed == sorted(changed, reverse=True)
+    assert len(set(changed)) == 3
     assert closed[0] == pytest.approx(closed[1]) == pytest.approx(closed[2])
 
 

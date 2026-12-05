@@ -40,7 +40,7 @@ def test_row_records_landmarks(tmp_path):
     assert r["cum"][34] == sum(daily.values())
 
 
-def test_main_reports_and_empty_dir(tmp_path, capsys):
+def test_main_reports_and_empty_dir(tmp_path, capsys, monkeypatch):
     cells = tmp_path / "cells"
     cells.mkdir()
     (cells / "cell_1.json").write_text(json.dumps(
@@ -48,7 +48,7 @@ def test_main_reports_and_empty_dir(tmp_path, capsys):
     early = {d: 3 for d in range(35)}
     early[6] = 200  # crosses 50 at day 6 -> record-timed
     (cells / "cell_2.json").write_text(json.dumps(_cell(2, early)))
-    sys.argv = ["x", "--dir", str(cells)]
+    monkeypatch.setattr(sys, "argv", ["x", "--dir", str(cells)])
     main()
     out = capsys.readouterr().out
     assert "record-timed cells (ign<=9): n=1" in out
@@ -56,9 +56,9 @@ def test_main_reports_and_empty_dir(tmp_path, capsys):
 
     empty = tmp_path / "empty"
     empty.mkdir()
-    sys.argv = ["x", "--dir", str(empty)]
+    monkeypatch.setattr(sys, "argv", ["x", "--dir", str(empty)])
     with pytest.raises(SystemExit):
         main()
-    sys.argv = ["x", "--dir", str(tmp_path / "missing")]
+    monkeypatch.setattr(sys, "argv", ["x", "--dir", str(tmp_path / "missing")])
     with pytest.raises(SystemExit):
         main()

@@ -169,7 +169,8 @@ def test_committed_cohorts_are_run_two_canary_plus_eight_fleet_jobs(criteria):
     for entry in doc["cohorts"]:
         row = cohorts[f"fleet_cohort{entry['cohort']}"]
         assert row["hulls"].split(";") == entry["hulls"]
-        assert row["gate_failed"] == "0" and row["audit_passed"] == "1"
+        assert row["gate_failed"] == "0"
+        assert row["audit_passed"] == "1"
         assert row["reporting_attempt"] == row["attempts"]
     assert len({c["batch_job_id"] for c in cohorts.values()}) == 9
 
@@ -183,6 +184,7 @@ def test_committed_input_receipts_separate_the_canary_from_the_fleet_jobs():
     for row in rows.values():
         assert (row["scope"], row["files_hashed_before"], row["files_hashed_after"]) == (
             "all_manifest_files", "392", "392")
-        assert row["hulls_hashed"] == "77" and row["own_hulls"] == row["own_hulls_hashed"]
+        assert row["hulls_hashed"] == "77"
+        assert row["own_hulls"] == row["own_hulls_hashed"]
     assert len({r["before_set_sha256"] for r in rows.values()}) == 1
     assert all(r["before_set_sha256"] == r["after_set_sha256"] for r in [canary, *rows.values()])

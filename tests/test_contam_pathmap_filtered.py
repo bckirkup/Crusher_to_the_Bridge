@@ -169,11 +169,9 @@ def test_path_map_schema_contract() -> None:
         }],
         schema,
     )
+    incomplete = [{key: value for key, value in base.items() if key != "path_nr"}]
     with pytest.raises(jsonschema.ValidationError):
-        jsonschema.validate(
-            [{key: value for key, value in base.items() if key != "path_nr"}],
-            schema,
-        )
+        jsonschema.validate(incomplete, schema)
 
 
 @pytest.mark.parametrize("endpoint", ["from", "to"])
