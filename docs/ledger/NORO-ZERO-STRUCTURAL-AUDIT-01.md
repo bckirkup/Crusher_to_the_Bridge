@@ -31,12 +31,22 @@ local artifact and is deliberately not committed (the clock-unit guard scans
 every committed JSON, and this ledger's inline tables are the durable record).
 The harness replays the frozen
 `fl_probe_q_base` boarding/dose/surveillance coordinate on seeds 8105/8106 for
-144 hourly epochs, re-sited to each catalogued cruise hull's declared total and
-nominal passenger/crew fraction. This is a deliberate measurement-coordinate
-choice, not a bit-identical replay of the frozen expedition probe's default
-0.70 passenger fraction; on expedition the nominal split is 300/150 rather
-than 315/135, although the measured import counts and zero classifications are
-unchanged. It wraps execution witnesses without consuming RNG:
+144 hourly epochs, re-sited to each catalogued cruise hull's declared total
+population. One correction of record, caught in review and verified by direct
+measurement: the re-siting moves only the total. Agent allocation runs on the
+configured class fractions of the total
+(`engines/infection_dynamics_bridge.py::_allocate_class_counts`, lines
+2896–2905), so the `ship_graph.agent_roles.passenger_fraction` override the
+harness sets is dead config — as is the frozen probe's own 0.70 override. The
+realized role splits, measured from the instantiated agents, are 316/134 on
+expedition_cruise_450, 1338/572 on classic_cruise_1900, 2100/900 on
+spirit_cruise_3000, and 4900/2100 on mega_cruise_5000, not the nominal
+complements (300/150, 1350/560, 2100/900, 5000/2000). The expedition rows
+therefore share the frozen probe's own population structure exactly, which is
+why their import counts reproduce the original probe measurements. Every
+number in this entry is a measurement of the realized population as run; the
+harness now reports `realized_passengers`/`realized_crew` in its payload. It
+wraps execution witnesses without consuming RNG:
 pre-transmission host-state census, common-source eligibility/object/event
 counters, emesis deposition records, infection calls, provisioned-lot
 witnesses, and summed naive hazard.
@@ -129,18 +139,16 @@ therefore 1.895 on expedition_cruise_450, 8.043 on classic_cruise_1900,
 12.633 on spirit_cruise_3000, and 29.476 on mega_cruise_5000. These are
 pre-censoring cohort means, not exact active-import expectations.
 
-For expedition's 150 crew, the probability of no drawn crew prevalence cohort
-in one voyage is
+For expedition's realized 134 crew, the probability of no drawn crew
+prevalence cohort in one voyage is
 
 ```text
-(1 - 0.000274575)^150 × (1 - 0.003936317)^150 = 0.531100.
+(1 - 0.000274575)^134 × (1 - 0.003936317)^134 = 0.568187.
 ```
 
 Because `cleared` states can only remove introductions, zero **active**
 infected crew is at least that likely; zero active infected crew in both probe
-seeds therefore has probability at least about 0.282 under the cohort draw.
-Using the frozen probe's smaller 135-crew split would raise both probabilities
-further.
+seeds therefore has probability at least about 0.323 under the cohort draw.
 
 The measured 0 crew imports in both seeds are ordinary realization frequency
 at the declared renewal incidence, not an anomalous gate.
@@ -166,7 +174,8 @@ audit voyages: the expedition stage was measured at
 `c1d30d4b6c70b5bcfc8edda2a65d8575e3ad23f4`, the closed ledger is measured at
 `56e03597a23306dad059f356ab79e1e35a4f6670`, and each six-arm hull stage used
 seeds 8105, 8106, and 8201–8210. Using the nominal complements only to turn
-those rates into person-count scales:
+those rates into person-count scales (the realized class-allocated splits are
+within about 5% of nominal on every hull, so no order of magnitude moves):
 
 - Expedition mean passenger infection attack rate A1 was 0.0031646, about
   0.95 passenger infection per 300-passenger voyage. The 3% passenger posting

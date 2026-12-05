@@ -95,7 +95,13 @@ def _base_spec(seed: int) -> dict[str, Any]:
 
 
 def hull_spec(platform_id: str, seed: int, epochs: int | None = None) -> dict[str, Any]:
-    """The frozen probe coordinate re-sited to one declared hull complement."""
+    """The frozen probe coordinate re-sited to one declared hull total.
+
+    Only the population total is re-sited: agent allocation runs on the
+    configured class fractions of the total, so ``passenger_fraction`` below
+    is a documented-intent echo, not the realized split. The realized role
+    counts are measured and reported in the output payload.
+    """
     spec = _base_spec(seed)
     total = declared_total(platform_id)
     passengers, crew = declared_complement(platform_id)
@@ -404,6 +410,12 @@ def run_one(platform_id: str, seed: int, epochs: int | None = None) -> dict[str,
             "seed": seed,
             "epochs": sim.num_epochs,
             "num_agents": len(sim.engine.agents),
+            "realized_passengers": sum(
+                1 for a in sim.engine.agents if getattr(a, "role", "") == "passenger"
+            ),
+            "realized_crew": sum(
+                1 for a in sim.engine.agents if getattr(a, "role", "") == "crew"
+            ),
             "run_seed": sim.seed,
             "config_echo": {
                 "passenger_fraction": spec["config_overrides"]["ship_graph"]["agent_roles"]["passenger_fraction"],
