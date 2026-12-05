@@ -730,7 +730,8 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 ## 3. Outstanding
 
 - **DP high-theta reach starvation is measured as eligibility-dominated;
-  the intervention decision is open** (`docs/ledger/DP-UNION-02-REACH-01.md`,
+  the counterfactual expansion design is declared but unauthorized**
+  (`docs/ledger/DP-UNION-02-REACH-01.md`,
   readout `docs/covid/covid_dp_union_02_reach_01_readout.md`). Exactly 15/15
   read-only shadow cells on unchanged `union_niid` trajectories are valid
   across the frozen seeds and `c6i`/`c7i`/`c7a` replicas. The frozen
@@ -738,8 +739,14 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   predominantly `never_rostered` (about 62-63% per seed), while
   `unreached_capacity_exhausted` is about 35-37% and retest denial about
   1-2%. No intervention arm, theta selection, or contract-leg scoring ran.
-  The open decision is whether to authorize a separate eligibility-expansion
-  intervention experiment or close the question within the frozen record.
+  `DP-UNION-02-ELIG-EXPAND-01`
+  (`docs/ledger/DP-UNION-02-ELIG-EXPAND-01.md`,
+  design `docs/covid/covid_dp_union_02_elig_expand_01_design.md`) now freezes
+  a design-only actual-intervention 2x2 eligibility-by-capacity factorial,
+  with exact physical-trajectory equality as a hard gate and expanded arms
+  explicitly non-historical. The open decision is whether to authorize
+  implementation plus validation of that frozen factorial; no implementation,
+  validation job, Batch submission, or measurement is authorized yet.
 - **`COVID-AGANOVIC-RECONCILE-01` — Aganović 2026 is reconciled with the
   Zhou/Sender/Puhach evidence chain
   (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`), and the representational
