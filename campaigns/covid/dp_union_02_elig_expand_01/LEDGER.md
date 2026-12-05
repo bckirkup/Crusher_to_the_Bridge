@@ -94,4 +94,27 @@ Owner authorization on 2026-12-05 superseded the stopped state: the six pre-arti
 | `c7i` | 8 | `efe6320c-bc9b-4b23-9c98-5624937ce579` | submitted |
 | `c7a` | 9 | `9e98a916-1f0a-451c-ade8-9db8b14fa984` | submitted |
 
-The frozen S3 prefix was empty immediately before these submissions. Exactly these three v3 validation submissions are the authorized evidence-producing validation jobs. Validation outcome is not yet measured. No measurement array has been submitted.
+The frozen S3 prefix was empty immediately before these submissions. Exactly these three v3 validation submissions are the authorized evidence-producing validation jobs.
+
+### Validation outcome and measurement submission
+
+Measured validation outcome: all three authorized v3 validation jobs succeeded and every frozen validation gate passed on every CPU family. Both the in-image validation reports and independent post-hoc audits of the downloaded artifacts passed worker completion, compactness, control-oracle exact canonical equality, four-arm physical trajectory equality at all 63 compared paths, intervention perturbation witness, schema/control reconciliation with discrepancy 0, and exact CPU pinning/evidence. Validation artifacts are under the frozen prefix in the three `validation_t1e9_s20200208_{cpu}/` directories.
+
+Measured pre-measurement checks: dry-run counted exactly 12 measurement arrays / 60 cells / 0 malformed blocks; the frozen prefix contained exactly the 15 known validation artifacts before measurement submission. Exactly 12 five-child measurement arrays were then submitted, with no extra cells:
+
+| measurement block | jobdef revision | parent array job ID |
+|---|---:|---|
+| `measure_t1e9_r0_c6i_record_control` | 10 | `d4f27534-01d7-4add-a4a7-c30d50ae34f7` |
+| `measure_t1e9_r0_c6i_elig_all_pubcap` | 11 | `d3a4a80e-419e-40ba-8340-0ff412ae1ca0` |
+| `measure_t1e9_r0_c6i_pubtier_cap_ceiling` | 12 | `2195e376-d2b2-4251-a214-a52938755ea7` |
+| `measure_t1e9_r0_c6i_elig_all_cap_ceiling` | 13 | `5049cb8f-c0ac-431d-93dc-cfefb9144091` |
+| `measure_t1e9_r1_c7i_record_control` | 14 | `2f077bab-db9e-4820-8037-47fe887d931c` |
+| `measure_t1e9_r1_c7i_elig_all_pubcap` | 15 | `82f45e13-c5e4-44c5-a561-3f0de87f3b39` |
+| `measure_t1e9_r1_c7i_pubtier_cap_ceiling` | 16 | `b650d294-5950-4172-931b-463638afac07` |
+| `measure_t1e9_r1_c7i_elig_all_cap_ceiling` | 17 | `09028fea-0c3d-4f3f-b4c7-acc0bfa2a772` |
+| `measure_t1e9_r2_c7a_record_control` | 18 | `263b808a-d0ba-4ca2-b100-68dd1d095f60` |
+| `measure_t1e9_r2_c7a_elig_all_pubcap` | 19 | `10b39af2-8705-479c-a078-fe45908e87ae` |
+| `measure_t1e9_r2_c7a_pubtier_cap_ceiling` | 20 | `1831aa29-8bf3-4795-a25e-a3077e6381b6` |
+| `measure_t1e9_r2_c7a_elig_all_cap_ceiling` | 21 | `0d535b9d-2a38-4f9f-b5ff-89cc43c18ff0` |
+
+Measurement completion, artifact integrity, reduction, runtime, and cost are not yet measured.

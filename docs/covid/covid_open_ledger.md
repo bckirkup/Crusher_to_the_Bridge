@@ -749,9 +749,10 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   deliberate termination before artifacts; after first stopping, the owner
   explicitly authorized the interpretation that those invalidated submissions
   do not count as evidence-producing validation jobs and authorized exactly
-  three v3 validation submissions under the frozen identities. Those
-  validation jobs are running, no measurement array has run, and the factorial
-  remains unmeasured.
+  three v3 validation submissions under the frozen identities. Those validation
+  jobs passed every frozen gate on all three CPU families. Exactly 12
+  five-child measurement arrays (60 cells) are now running under the frozen
+  identities; the factorial remains unmeasured until completion and reduction.
 - **`COVID-AGANOVIC-RECONCILE-01` — Aganović 2026 is reconciled with the
   Zhou/Sender/Puhach evidence chain
   (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`), and the representational

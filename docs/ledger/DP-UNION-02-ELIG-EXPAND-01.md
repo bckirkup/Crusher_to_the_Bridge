@@ -93,8 +93,13 @@ count or amended design.
 Subsequently on 2026-12-05 the owner explicitly authorized the interpretation
 that the six pre-artifact invalidated submissions do not count as
 evidence-producing validation jobs, and authorized exactly three v3 validation
-submissions under the frozen identities. Those three submissions are running;
-their outcome is not yet measured. No measurement array has been submitted.
+submissions under the frozen identities. Those three validation jobs succeeded
+and every frozen validation gate passed on all three CPU families, including
+exact control-oracle reproduction, four-arm physical equality, zero control
+reconciliation discrepancy, intervention witness, compactness, and exact CPU
+evidence. Exactly 12 five-child measurement arrays (60 cells) have now been
+submitted under the frozen identities. Measurement completion and the scientific
+readout are not yet measured.
 
 ## Evidence boundary
 
@@ -113,5 +118,6 @@ reprioritization, historical comparator correctness, and contract validation.
 If exact physical trajectory equality cannot be preserved, the design says to
 stop and report rather than reinterpret a divergent trajectory.
 
-Single next decision: whether the three authorized evidence-producing validation
-jobs pass every frozen gate. Measurement arrays remain forbidden unless they do.
+Single next decision: none until the frozen 60-cell measurement completes and
+is reduced. The already-passed validation gate has been satisfied; no redesign
+or extra cells are authorized.
