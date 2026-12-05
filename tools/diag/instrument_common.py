@@ -16,22 +16,57 @@ import json
 import os
 import sys
 import tempfile
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
-sys.path.insert(
-    0,
-    os.path.dirname(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    ),
+_REPO_ROOT = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 )
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+# Most probes replay a mega-cruise campaign tier, so the campaign directory
+# joins the import path here once rather than in every probe's bootstrap.
+_CAMPAIGN_DIR = os.path.join(
+    _REPO_ROOT, "picard_framework", "runs", "mega_cruise_campaign",
+)
+if _CAMPAIGN_DIR not in sys.path:
+    sys.path.insert(0, _CAMPAIGN_DIR)
 
 from picard_framework.run_spec import PicardRunSpec  # noqa: E402
 from simulation_utils.paths import (  # noqa: E402
     resolve_child_path,
     validated_open,
 )
+
+
+class NullText:
+    """Discard stdout without opening a filesystem path."""
+
+    def write(self, text: str) -> int:
+        return len(text)
+
+    def flush(self) -> None:
+        return None
+
+
+def jsonable(value: Any) -> Any:
+    """A ``json.dump``-safe copy: sets and Counters become sorted builtins."""
+    if isinstance(value, (set, frozenset)):
+        return sorted(value)
+    if isinstance(value, Counter):
+        return {
+            str(k): v
+            for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))
+        }
+    if isinstance(value, defaultdict):
+        return {str(k): jsonable(v) for k, v in sorted(value.items())}
+    if isinstance(value, dict):
+        return {str(k): jsonable(v) for k, v in sorted(value.items())}
+    if isinstance(value, (list, tuple)):
+        return [jsonable(v) for v in value]
+    return value
 
 
 @contextmanager
