@@ -58,9 +58,13 @@ specimen-versus-person, day-0 ascertainment, or representativeness questions.
 The validation gate requires exact control-oracle reproduction, exact physical
 trajectory equality across all four arms, schema/reconciliation equality,
 perturbation witness, CPU pinning, dry-run counts, and compactness before any
-array. The frozen scale is 60 measurement voyages plus 12 validation
-arm-voyages, with an estimated cost of about `$10-11` before retries scaled
-from REACH-01; that is an estimate, not a measured bill.
+array. The canonical design freezes the exact parsed-JSON equality manifest,
+the three seed-`20200208` control-oracle object identities and hashes,
+deterministic reduction-label precedence, the four-arm stratum invalidation
+unit, independently reset validation simulations, and the exact 19-row campaign
+provenance cardinality. The frozen scale is 60 measurement voyages plus 12
+validation arm-voyages, with an estimated cost of about `$10-11` before retries
+scaled from REACH-01; that is an estimate, not a measured bill.
 
 ## Evidence boundary
 

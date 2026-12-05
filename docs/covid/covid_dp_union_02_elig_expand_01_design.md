@@ -180,7 +180,7 @@ campaign_day_tuple_schema
 campaign_day_rows
 ```
 
-`campaign_source_sha256` is the SHA-256 of the bytes of `data/observation/covid_testing_campaigns.json`. `resolved_campaign_sha256` is the SHA-256 of the canonical UTF-8 JSON serialization of the resolved post-arm campaign object using `sort_keys=True` and separators `(',', ':')`. These hashes are audit witnesses; they are not evidence that the counterfactual is historical.
+`campaign_source_sha256` is the SHA-256 of the bytes of `data/observation/covid_testing_campaigns.json`. `resolved_campaign_sha256` is the SHA-256 of the canonical UTF-8 JSON serialization of the resolved post-arm campaign object using the exact serializer defined in the canonical parsed-JSON equality section below. These hashes are audit witnesses; they are not evidence that the counterfactual is historical.
 
 `campaign_day_tuple_schema` is exactly:
 
@@ -192,7 +192,9 @@ campaign_day_rows
 ]
 ```
 
-`active_tier_ids` and `retest_tier_ids` are ordered JSON string arrays. For `record_control`, this provenance must reproduce the published campaign file exactly. For `elig_all_pubcap` and `elig_all_cap_ceiling`, it must show all five published tiers on exactly day offsets 0-5 and no other tier-list change. For nonbinding arms, `capacity_nonbinding` is true and no finite substitute capacity is represented as historical volume.
+`campaign_day_rows` has exactly **19 rows**, one for every resolved Diamond Princess campaign day, sorted ascending by `day_offset` and covering every integer offset 0 through 18 inclusive. Null-reporting day offsets 6, 9, 16, and 17 and the crew-wave day offset 18 are rows; no row is omitted. Field datatypes/serializations are exact: `date` is a `YYYY-MM-DD` string; `day_offset` is a JSON integer; `wave_or_empty` is the wave string or exactly `""` when no wave is declared; `published_tests_or_null` is a JSON integer or JSON `null`; `eligibility_mode` and `capacity_mode` are the enum strings above; `capacity_nonbinding` is a JSON boolean; `active_tier_ids` is an ordered JSON array in roster priority order containing distinct values drawn only from the five fixed tier identifiers above; `retest_tier_ids` is an ordered JSON array of distinct tier identifiers drawn from the same set or exactly `[]` when absent.
+
+For `record_control`, this provenance must reproduce the published campaign file exactly. For `elig_all_pubcap` and `elig_all_cap_ceiling`, it must show all five published tiers on exactly day offsets 0-5 and no other tier-list change. For nonbinding arms, `capacity_nonbinding` is true and no finite substitute capacity is represented as historical volume.
 
 ## Primary endpoint hierarchy
 
@@ -219,15 +221,15 @@ Specimen and host counts must reconcile exactly to existing artifact tables befo
 
 For each seed and arm, first compute every endpoint separately within each CPU-family replica. Then compute the seed-level replicate median for scalar endpoints. Across the five seeds report medians, minima, maxima, and the individual seed values. No p-value, confidence interval, Bayesian posterior, theta selection, contract score, or comparator correction is part of the frozen reduction.
 
-For directional classification of a scalar contrast, each valid replica votes `positive_material` when the contrast is at least `0.10`, `negative_material` when it is at most `-0.10`, and `subthreshold` otherwise. A seed-level positive-material effect is robust only when at least two of the three valid CPU-family replicas vote `positive_material` and at least two supporting votes come from distinct CPU model strings. Because the assignment is one replica per family, a complete valid two-of-three majority should be cross-family automatically; if it is not, report the lower label rather than reinterpret it. Negative-material votes are impossible for the operational starved-cohort contrast because `capture(record_control)` is zero by construction; they remain possible in other factorial contrasts through observation-realization noise and are reported without rescuing a positive-material label. Bit-identity remains diagnostic only.
+For directional classification of a scalar contrast, “valid replica” means a complete valid four-arm stratum at that seed/replica/CPU. Each valid replica votes `positive_material` when the contrast is at least `0.10`, `negative_material` when it is at most `-0.10`, and `subthreshold` otherwise. A seed-level positive-material effect is robust only when at least two of the three valid CPU-family replicas vote `positive_material` and at least two supporting votes come from distinct CPU model strings. Because the assignment is one replica per family, a complete valid two-of-three majority should be cross-family automatically; if it is not, report the lower label rather than reinterpret it. Negative-material votes are impossible for the operational starved-cohort contrast because `capture(record_control)` is zero by construction; they remain possible in other factorial contrasts through observation-realization noise and are reported without rescuing a positive-material label. Bit-identity remains diagnostic only.
 
-The materiality threshold is an absolute share of `S` of **0.10**, retained from the frozen REACH-01 materiality scale rather than chosen after any outcome. Frozen labels are:
+The materiality threshold is an absolute share of `S` of **0.10**, retained from the frozen REACH-01 materiality scale rather than chosen after any outcome. Exactly one frozen label is assigned by the following deterministic precedence; the first matching rule wins, and `inconclusive_or_incomplete` dominates every substantive label:
 
-- `material_operational_capture`: seed-level median operational positive-capture effect is at least `0.10` and at least 4/5 valid seeds robustly meet `capture(elig_all_pubcap) - capture(record_control) >= 0.10`.
-- `capacity_masked_eligibility`: operational capture is not material, but seed-level median `capture(elig_all_cap_ceiling) - capture(pubtier_cap_ceiling)` is at least `0.10`, at least 4/5 valid seeds robustly meet that contrast, and seed-level median capacity attenuation `capture(elig_all_cap_ceiling) - capture(elig_all_pubcap)` is at least `0.10`.
-- `assay_or_window_limited_after_receipt`: seed-level median receipt in the relevant expanded arm is at least `0.10` but the corresponding positive-capture contrast is not material; report infection-age and declared-sensitivity distributions rather than redefining capture.
-- `no_material_eligibility_capture`: neither operational nor nonbinding-capacity eligibility capture is material in complete valid data.
-- `inconclusive_or_incomplete`: any required cell is missing/invalid, any trajectory-equality pairing fails, any seed's three-replica set is incomplete, or fewer than five seeds are complete valid measurement seeds. Partial valid data may be printed as diagnostics but cannot receive another frozen substantive label.
+1. `inconclusive_or_incomplete`: any required cell is missing/invalid, any stratum is excluded, any trajectory-equality comparison fails, any seed's three-replica stratum set is incomplete, or fewer than five seeds are complete valid measurement seeds. Partial valid data may be printed as diagnostics but cannot receive another frozen substantive label.
+2. `material_operational_capture`: all five seeds are complete valid measurement seeds; the across-seed median of the seed-level replicate-median operational positive-capture effect is at least `0.10`; and at least four of those five seeds robustly vote positive-material for `capture(elig_all_pubcap) - capture(record_control)`.
+3. `capacity_masked_eligibility`: rule 2 does not apply; the across-seed median of the seed-level replicate-median contrast `capture(elig_all_cap_ceiling) - capture(pubtier_cap_ceiling)` is at least `0.10`; at least four of five complete seeds robustly vote positive-material for that contrast; and the across-seed median of the seed-level replicate-median capacity attenuation `capture(elig_all_cap_ceiling) - capture(elig_all_pubcap)` is at least `0.10`.
+4. `assay_or_window_limited_after_receipt`: rules 1-3 do not apply; the across-seed median of seed-level replicate-median `receipt(elig_all_pubcap)` is at least `0.10`; and the across-seed median of the seed-level replicate-median operational positive-capture effect is below `0.10`. “Relevant expanded arm” means exactly `elig_all_pubcap` for this label. Report infection-age and declared-sensitivity distributions rather than redefining capture.
+5. `no_material_eligibility_capture`: rules 1-4 do not apply in complete valid data.
 
 The 4/5-seed requirements above mean at least four of the five complete valid seeds; they do not permit a missing seed. These labels are descriptive measurement labels only. They do not validate or invalidate DP-UNION-02 against the historical record, do not select a policy, and do not close the comparator questions.
 
@@ -252,7 +254,7 @@ No measurement array may be submitted before all gates below pass. These require
 ### Implementation preflight
 
 - Implement only the arm grammar/provenance needed for this factorial. No biological mechanism, comparator, GM/H5, household/service attribution, theta fitting, or S3-retention work.
-- Unit tests must cover exact day-offset 0-5 expansion, preservation of published capacities and null days, no early retest invention, crew-wave preservation, nonbinding diagnostic labelling, one nomination per host per day, and rejection of contradictory arm configuration.
+- Unit tests must cover exact day-offset 0-5 expansion, preservation of published capacities and null days, exact 19-row `campaign_day_rows` cardinality/ordering/datatypes, no early retest invention, crew-wave preservation, nonbinding diagnostic labelling, one nomination per host per day, fresh independent simulation/RNG/modality state for sequential validation arms, and rejection of contradictory arm configuration.
 - Local/container smoke must prove all four arm ids resolve, produce compact artifacts, write the exact provenance schema, and preserve the output contract. Smoke is not a measurement cell.
 - Submit dry-runs must show exactly 12 five-child measurement arrays and exactly 60 measurement cells total.
 - Campaign image digest, in-image `ENGINE_GIT_SHA`, job-definition revisions, compute environments, queues, parent/child job IDs, S3 prefix, artifact checksums, and cost estimate must be recorded in the campaign execution ledger before submission.
@@ -261,12 +263,164 @@ No measurement array may be submitted before all gates below pass. These require
 
 Exactly three validation jobs run on seed `20200208` and theta `1e9`, one on each pinned CPU family with the same 1 vCPU / 4096 MiB resource request. Each validation job executes all four arms sequentially inside the same Batch container and emits one validation report plus four arm artifacts. Validation job names are `validation_t1e9_s20200208_<cpu_family>`; arm artifact basenames are `validation_t1e9_s20200208_<cpu_family>_<arm_id>.json`; report basenames are `validation_t1e9_s20200208_<cpu_family>_report.json`. Validation jobs are not measurement cells.
 
-Hard gates:
+The four sequential arm runs in one validation container must be four independently constructed and independently reset simulations. No simulation object, engine state, modality object, roster state, specimen/laboratory state, RNG object or mutable RNG state, artifact writer, output path, cache, or mutable module-level state may be reused or carried across arms. The identical seed values and seed-derived stream configuration are required inputs and must be freshly instantiated for every arm; identical configured seeds do not imply shared mutable RNG state. Same-host/same-container means only that the runs share Batch CPU placement and are directly comparable; it is not permission to reuse state.
 
-1. **Control equality oracle.** The validation `record_control` artifact must exactly reproduce the archived REACH-01 seed-`20200208` control content after stripping `execution_provenance` and the new `intervention_provenance` and after normalizing only the experiment-label metadata `arm_id`, `design_id`, `cell.arm_id`, and `cell.key`. No physical, observational, specimen, reach, roster, timing, accounting, or provenance payload field is normalized. Because REACH-01 replicas were canonically bit-identical after provenance stripping, any CPU family may serve as the oracle, but the exact oracle checksum must be printed. Any difference in pre-existing payload content stops execution.
-2. **Physical trajectory equality.** Across all four validation arms, the infection/transmission truth payload must be exactly equal. The frozen equality surface is every non-observational truth field, including acquisition curve and infection totals; before/during/after and window infection splits; age/role/route/zone attribution; attack rate; aboard total; seed-ring fields; index timing/departure/day-0 shedding fields; sanitary activity; quarantine witness; crew window/duty exclusion; info suppression; susceptibility/frailty/propensity/secretor/ship-graph-immune draws; delivery, dose-response, exposure-cap fields; platform input hashes; and `dp_union.timing`. In addition, `reach_provenance.infected_hosts` and its tuple schema must be exactly equal row-for-row across arms because those rows carry host-level infection truth. Observational outputs, specimen provenance, `reach_provenance.infected_roster_host_days`, onset/laboratory observations, T3/capture tables, execution provenance, and intervention provenance are excluded because they may legitimately differ. Any physical inequality invalidates the architecture and stops submission.
+### Canonical parsed-JSON equality semantics
+
+Equality means canonical parsed-JSON equality, not raw file-byte equality and not a vague category comparison. Parse UTF-8 JSON while rejecting duplicate object keys and non-finite numbers; compare objects after serializing with the exact Python-standard-library call `json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False, ensure_ascii=True)` and encoding the result as UTF-8. Object key order is insensitive. Array order is significant. JSON types and values must match exactly after canonicalization; integer `1` and float `1.0` are distinct, sign-preserving float rendering is retained, and no float tolerance, rounding, Unicode normalization, or approximate comparison is permitted. Equality may be witnessed by comparing canonical bytes or their SHA-256 hashes.
+
+### Exact physical-trajectory equality manifest
+
+The exact compared truth/physical top-level keys are:
+
+```text
+aboard_total
+acquisition_curve
+attack_rate
+confined_passenger_infections_during_quarantine
+confined_passenger_infections_during_window
+crew_duty_exclusion
+crew_window
+delivery
+dose_response
+during_quarantine_by_age_band
+during_quarantine_by_role
+during_quarantine_by_route
+during_quarantine_by_zone_class
+during_window_by_age_band
+during_window_by_role
+during_window_by_route
+during_window_by_zone_class
+exposure_cap_active
+exposure_cap_include_fixed_rings
+frailty_draw
+index_departed_epoch
+index_onset_day
+index_shedding_at_day0
+infections_after_quarantine
+infections_before_quarantine
+infections_by_age_band
+infections_during_quarantine
+infections_during_window
+infections_total
+info_suppression
+propensity_draw
+quarantine_witness
+sanitary_activity
+sanitary_visit_mode
+secretor_negative
+seed_ring
+ship_graph_immune
+susceptibility_draw
+```
+
+The exact compared nested truth/physical paths are:
+
+```text
+dp_union.timing
+platform_fidelity.resolved_platform_id
+platform_fidelity.scenario_declared_platform_id
+platform_fidelity.protocols_path
+platform_fidelity.input_hashes.scenario_record_sha256
+platform_fidelity.input_hashes.protocols_sha256
+platform_fidelity.input_hashes.platform_spatial_layout_sha256
+platform_fidelity.input_hashes.platform_air_flow_sha256
+platform_fidelity.input_hashes.pathogen_bundle_sha256
+platform_fidelity.input_hashes.agent_profile_bundle_sha256
+platform_fidelity.fired_protocol_ids
+platform_fidelity.close_zones_fired
+platform_fidelity.close_zones_fired_flag
+reach_provenance.pathogen_id
+reach_provenance.infected_host_tuple_schema
+reach_provenance.infected_hosts
+reach_provenance.infected_roster_host_day_tuple_schema
+```
+
+The exact compared fixed cell/design identity paths are:
+
+```text
+cell.scenario_id
+cell.theta
+cell.infection_age_days
+cell.imports
+cell.seed
+dp_union.theta
+dp_union.seed
+dp_union.smoke_num_epochs
+```
+
+The exact observation-side excluded top-level keys are:
+
+```text
+dated_onsets_by_age_band
+first_onset_day
+lab_confirmed_by_role
+lab_confirmed_total
+observables
+observation_provenance
+onset_curve
+onset_eligibility_by_severity
+onset_recording
+recorded_onsets_by_severity
+specimen_channel
+vsp_reported_case_fraction_max
+```
+
+The exact observation-side excluded nested paths are:
+
+```text
+dp_union.t3
+dp_union.onboard_table
+dp_union.capture
+reach_provenance.infected_roster_host_days
+```
+
+The exact experiment-metadata or execution-metadata excluded paths are:
+
+```text
+arm_id
+design_id
+cell.index
+cell.arm_id
+cell.key
+dp_union.arm_id
+platform_fidelity.input_hashes.design_sha256
+platform_fidelity.input_hashes.run_spec_canonical_sha256
+execution_provenance
+intervention_provenance
+```
+
+This manifest is derived from the emitter: `onset_curve` is observation-side because `cell_payload` emits `syndromic.onset_observation_curve(PATHOGEN_ID)`; `first_onset_day` and `dated_onsets_by_age_band` derive from onset-observation records; `recorded_onsets_by_severity`, `lab_confirmed_*`, `observables`, `observation_provenance`, and `specimen_channel` are modality observation outputs; `vsp_reported_case_fraction_max` is surveillance-derived through `ever_reported_ids`; and `dp_union.t3`, `dp_union.onboard_table`, and `dp_union.capture` are testing/capture readouts. `dp_union.timing` is truth-side because it derives from `acquisition_curve.total_by_day`. Crew-duty exclusion, information suppression, and fired/closed protocol state are included because they can alter duty, contact, or transmission behavior; if surveillance input ever makes them diverge, that is physical-feedback divergence and fails the gate rather than being reclassified as observation noise. The union of the lists above covers every top-level key present in the merged REACH-01 measurement artifact schema; mixed top-level objects (`cell`, `dp_union`, `platform_fidelity`, and `reach_provenance`) are never compared as blobs, only through the named paths. A missing required path, an unexpected key inside a compared object, or a missing/extra top-level key not accounted for by this manifest is invalid. No key may be reclassified without a new frozen design amendment.
+
+### Hard validation gates
+
+1. **Control equality oracle.** The oracle source is the merged machine readout `docs/covid/dp_union_02_reach_01_readout.json`: the three entries of the top-level array `measurement_artifact_inventory` whose integer `seed` is `20200208`, keyed below by their exact `cpu_family`/`replica_index` values. The exact archived measurement artifacts are:
+
+   | CPU | replica | S3 key | raw SHA-256 |
+   |---|---:|---|---|
+   | `c6i` | 0 | `measure_t1e9_r0_c6i/cell_t1e9_s20200208_r0_c6i.json` | `8dee6ba0075e4b5341c9221a7dcdb009f72797c2e58ff788c5215e9912153c88` |
+   | `c7i` | 1 | `measure_t1e9_r1_c7i/cell_t1e9_s20200208_r1_c7i.json` | `bd80b67fa06dd95053d1278f7a43682822f0bc591a205b6dba0debcda07b8f92` |
+   | `c7a` | 2 | `measure_t1e9_r2_c7a/cell_t1e9_s20200208_r2_c7a.json` | `619c3567873cd8fa0474a9932375a0ca07d77e941fd3a3708d058cd568aa5811` |
+
+   Their full S3 URIs are the REACH-01 prefix `s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02_reach_01/` plus those keys. The machine readout records canonical stripped SHA-256 at `seeds["20200208"].canonical_stripped_sha256_by_cpu_family` as `3a78dd8c6806172955ffd6b11e4af28c2a1910c98f6b749b48d9dd84c8d902a0` for all three after removing only `execution_provenance`.
+
+   Construct the oracle object from any one of those three artifacts after verifying its raw SHA-256 against the table. Parse it with the canonical parsed-JSON rules above, delete `execution_provenance`, and replace exactly these paths with the literal string `"<normalized-experiment-metadata>"`:
+
+   ```text
+   arm_id
+   design_id
+   cell.index
+   cell.arm_id
+   cell.key
+   dp_union.arm_id
+   platform_fidelity.input_hashes.design_sha256
+   platform_fidelity.input_hashes.run_spec_canonical_sha256
+   ```
+
+   No other key or nested value is normalized or removed. All three archived artifacts produce the same resulting canonical oracle SHA-256 under this construction: `81a894da45689889de77c1cd2000dfc40df0cd4a7373c7da03b34f0639458bfe`. Construct the validation `record_control` candidate the same way, additionally deleting its new top-level `intervention_provenance` before normalization. Canonical bytes and canonical SHA-256 must match the oracle exactly. Any other difference in pre-existing payload content stops execution.
+2. **Physical trajectory equality.** Across all four validation arms, every included path in the exact physical-trajectory equality manifest must be canonically equal, and no excluded observation-side path may count as physical-trajectory equality evidence. Fixed observation configuration is audited separately only at the exact paths named in the perturbation-witness gate. In particular `reach_provenance.infected_hosts` must match row-for-row. Any physical inequality invalidates the architecture and stops submission.
 3. **Control reconciliation.** `record_control` must reconstruct the REACH-01 direct waterfall exactly for seed `20200208`, including direct starved count equal to the OBS-ATTRIB residual and zero direct-minus-residual discrepancy.
-4. **Perturbation witness.** The validation artifacts must prove that exactly day offsets 0-5 have expanded tier lists in expanded arms, all other tier/date/null/retest/wave entries are unchanged, published capacities are unchanged in published-capacity arms, and nonbinding arms carry explicit diagnostic provenance.
+4. **Perturbation witness.** The validation artifacts must prove that exactly day offsets 0-5 have expanded tier lists in expanded arms, all other tier/date/null/retest/wave entries are unchanged, published capacities are unchanged in published-capacity arms, and nonbinding arms carry explicit diagnostic provenance. `campaign_day_rows` cardinality, ordering, and datatypes must satisfy the frozen 19-row schema. Observation configuration that must remain fixed is canonically equal across all four arms at exactly these paths: `onset_eligibility_by_severity`, `onset_recording`, `specimen_channel.retest_negatives_on_indication`, `specimen_channel.retest_negatives_on_sweep`, and `specimen_channel.campaign_waves`.
 5. **Schema/reconciliation.** Specimen rows use the frozen 15-field schema; infected host and infected roster host-day rows use the REACH-01 schemas; intervention provenance uses the frozen schema above; campaign specimen tuples reconcile exactly to T3 specimen/positive counts; infected/recovered tuples carry integer acquisition provenance; roster-day counters reconcile exactly under distinct-specimen capacity semantics; duplicate host/day/infection attribution rows are absent.
 6. **CPU pinning.** Compute environment, queue, instance type, and CPU evidence must match the assigned family. Evidence classes are `8375C` for `c6i`, `8488C` for `c7i`, and `EPYC 9R14` for `c7a`. Unknown or conflicting evidence is unverified, never evidence for another stratum.
 7. **Compactness.** Every artifact must be compact JSON and at most 20 MiB. The validation report must print per-artifact byte counts. Nonbinding retest arms are expected to be larger than REACH-01 but still bounded.
@@ -274,9 +428,13 @@ Hard gates:
 
 Any failed gate stops before measurement submission. No fallback CPU placement, relaxed equality surface, post-hoc schema patch, or redesigned criterion is permitted after outcomes are inspected.
 
-### Measurement reconciliation gate
+### Measurement reconciliation and invalidation unit
 
-After arrays, paired cells at the same seed/replica/CPU must satisfy the same physical-trajectory equality surface. Any physical divergence invalidates the affected pairing. Every artifact identity, schema, roster/specimen reconciliation, and control starved-cohort reconciliation must pass before reduction. Failure classes are exactly `ok`, `infrastructure_retry_then_ok`, `oom`, `timeout`, `worker_error`, `artifact_missing`, `artifact_identity_failure`, `wrong_or_unverified_stratum`, `trajectory_divergence`, `control_oracle_mismatch`, `reconciliation_invalid`, or `other_infrastructure_failure`.
+The invalidation unit is the complete four-arm sibling stratum at fixed `(seed, replica_index, cpu_family)`. If any one of the four arm cells in that stratum is missing, duplicated, misidentified, wrongly placed, schema-invalid, reconciliation-invalid, or physically unequal to any sibling under the exact manifest, all four sibling cells in that stratum are excluded together from every arm, endpoint, contrast, vote, median, and completeness count. There is no partial-arm use of a stratum and no substitution.
+
+A complete valid seed requires all three frozen strata for that seed to be valid: 12 valid measurement cells total (4 arms x 3 CPU-family replicas). A complete valid measurement requires all five seeds complete: 60 valid measurement cells. Partial data may be printed only as diagnostics under `inconclusive_or_incomplete`.
+
+Every artifact identity, schema, roster/specimen reconciliation, control starved-cohort reconciliation, and pairwise canonical physical-trajectory comparison must pass before reduction. Failure classes are exactly `ok`, `infrastructure_retry_then_ok`, `oom`, `timeout`, `worker_error`, `artifact_missing`, `artifact_identity_failure`, `wrong_or_unverified_stratum`, `trajectory_divergence`, `control_oracle_mismatch`, `reconciliation_invalid`, or `other_infrastructure_failure`.
 
 ## Cost and scale bound
 
