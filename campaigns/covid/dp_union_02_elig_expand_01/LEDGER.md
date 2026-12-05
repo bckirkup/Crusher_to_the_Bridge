@@ -83,3 +83,15 @@ Execution is stopped before v3 validation submission because the canonical desig
 ### Owner stop decision
 
 Owner decision on 2026-12-05: stop execution; the frozen validation count is treated as already exhausted/violated by the six pre-artifact invalidated AWS validation submissions. Consequently the v3 corrected image is not submitted, exactly zero validation gates have passed, exactly zero measurement cells have run, and no canonical measurement readout exists. This decision closes this execution attempt; it does not measure or invalidate the scientific factorial design. Any future execution requires explicit owner re-authorization under whatever validation-count interpretation or amended design the owner chooses.
+
+### Authorized evidence-producing validation submission
+
+Owner authorization on 2026-12-05 superseded the stopped state: the six pre-artifact invalidated submissions do not count as evidence-producing validation jobs, and exactly three v3 validation submissions are authorized under the frozen validation identities. Measured submission facts, using image digest `sha256:547ce42fa4c096d0978c1fd2ec3ff11cce7c8ab89ad33867c60d28121d201d28` and job resources exactly 1 vCPU / 4096 MiB:
+
+| validation CPU | jobdef revision | job ID | initial status |
+|---|---:|---|---|
+| `c6i` | 7 | `e6ad0485-df2b-4d23-b36c-a204ae164298` | submitted |
+| `c7i` | 8 | `efe6320c-bc9b-4b23-9c98-5624937ce579` | submitted |
+| `c7a` | 9 | `9e98a916-1f0a-451c-ade8-9db8b14fa984` | submitted |
+
+The frozen S3 prefix was empty immediately before these submissions. Exactly these three v3 validation submissions are the authorized evidence-producing validation jobs. Validation outcome is not yet measured. No measurement array has been submitted.
