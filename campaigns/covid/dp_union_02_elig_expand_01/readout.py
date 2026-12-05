@@ -43,6 +43,48 @@ CELL_RE = re.compile(
 VALIDATION_RE = re.compile(
     r"validation_t1e9_s20200208_(?P<cpu>c6i|c7i|c7a)_report\.json$",
 )
+FAILURE_CLASSES = (
+    "ok", "infrastructure_retry_then_ok", "oom", "timeout", "worker_error",
+    "artifact_missing", "artifact_identity_failure", "wrong_or_unverified_stratum",
+    "trajectory_divergence", "control_oracle_mismatch", "reconciliation_invalid",
+    "other_infrastructure_failure",
+)
+
+
+def _failure_class(failures: list[str]) -> str:
+    if not failures:
+        return "ok"
+    text = "\n".join(failures)
+    if "artifact_missing" in text:
+        return "artifact_missing"
+    if "worker_error" in text or "worker_returncode" in text:
+        return "worker_error"
+    if "oom" in text.lower() or "outofmemory" in text.lower():
+        return "oom"
+    if "timeout" in text.lower():
+        return "timeout"
+    if "trajectory_divergence" in text or "physical_trajectory_mismatch" in text:
+        return "trajectory_divergence"
+    if "control_oracle" in text:
+        return "control_oracle_mismatch"
+    if "wrong_or_unverified_stratum" in text or "cpu_" in text or "invalid_cell_in_stratum" in text:
+        return "wrong_or_unverified_stratum"
+    if (
+        "artifact_identity_failure" in text
+        or "duplicate_cell_identity" in text
+        or "seed_not_frozen" in text
+    ):
+        return "artifact_identity_failure"
+    if (
+        "reconciliation" in text
+        or "artifact_not_strict_json" in text
+        or "artifact_not_compact_json" in text
+        or "artifact_over_20mib" in text
+    ):
+        return "reconciliation_invalid"
+    return "other_infrastructure_failure"
+
+
 CONTRASTS = {
     "operational_eligibility_effect": ("elig_all_pubcap", "record_control"),
     "capacity_only_effect": ("pubtier_cap_ceiling", "record_control"),
@@ -593,6 +635,7 @@ def _cell_row(path: Path) -> dict[str, Any]:
         return {
             "artifact": str(path), "artifact_sha256": hashlib.sha256(raw).hexdigest(),
             "artifact_bytes": len(raw), "identity": identity, "payload": None,
+            "failure_class": "artifact_identity_failure",
             "reconciliation": {"passed": False, "failures": ["artifact_not_strict_json"]},
         }
     if len(raw) > ARTIFACT_SIZE_GATE_BYTES:
@@ -622,6 +665,7 @@ def _cell_row(path: Path) -> dict[str, Any]:
         )
     if arm_id == "record_control" and reduced["direct_minus_obs_attrib_residual"] != 0:
         failures.append("control_oracle_reconciliation_mismatch")
+    failure_class = _failure_class(failures)
     return {
         "artifact": str(path),
         "artifact_sha256": hashlib.sha256(raw).hexdigest(),
@@ -638,6 +682,7 @@ def _cell_row(path: Path) -> dict[str, Any]:
                 validation_gate._normalize_control(payload, candidate=True),
             ),
         ).hexdigest() if arm_id == "record_control" else None,
+        "failure_class": failure_class,
         "reconciliation": {"passed": not failures, "failures": sorted(set(failures))},
     }
 
@@ -855,12 +900,14 @@ def reduce_cells(paths: list[Path], validation_paths: list[Path] | None = None) 
             failures = set(row["reconciliation"]["failures"])
             failures.add("duplicate_cell_identity")
             row["reconciliation"] = {"passed": False, "failures": sorted(failures)}
+            row["failure_class"] = _failure_class(row["reconciliation"]["failures"])
     strata, invalid_strata = _validate_strata(rows)
     for key in invalid_strata:
         for row in strata[key]["rows"].values():
             failures = set(row["reconciliation"]["failures"])
             failures.update(strata[key]["failures"])
             row["reconciliation"] = {"passed": False, "failures": sorted(failures)}
+            row["failure_class"] = _failure_class(row["reconciliation"]["failures"])
     valid_rows = [row for row in rows if row["reconciliation"]["passed"]]
     valid_strata = {
         key: value for key, value in strata.items()
@@ -881,6 +928,23 @@ def reduce_cells(paths: list[Path], validation_paths: list[Path] | None = None) 
         {key: value for key, value in row.items() if key != "payload"}
         for row in rows
     ]
+    failure_by_identity = {
+        str(row.get("identity") or row["artifact"]): {
+            "failure_class": row.get("failure_class") or _failure_class(
+                row["reconciliation"]["failures"],
+            ),
+            "failures": row["reconciliation"]["failures"],
+        }
+        for row in rows
+    }
+    for missing in identity["missing_cell_identities"]:
+        failure_by_identity[missing] = {
+            "failure_class": "artifact_missing",
+            "failures": ["artifact_missing"],
+        }
+    failure_class_counts = dict(sorted(Counter(
+        value["failure_class"] for value in failure_by_identity.values()
+    ).items()))
     return {
         "readout_id": READOUT_ID,
         "frozen_theta": FROZEN_THETA,
@@ -902,6 +966,11 @@ def reduce_cells(paths: list[Path], validation_paths: list[Path] | None = None) 
             for row in rows if not row["reconciliation"]["passed"]
         ],
         "artifact_identity": identity,
+        "failure_classification": {
+            "classes": list(FAILURE_CLASSES),
+            "counts": failure_class_counts,
+            "by_cell_identity": dict(sorted(failure_by_identity.items())),
+        },
         "measurement_artifact_inventory": [
             {
                 "artifact": row["artifact"], "sha256": row["artifact_sha256"],

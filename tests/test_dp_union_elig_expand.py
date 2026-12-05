@@ -423,3 +423,18 @@ def test_intervention_witness_matches_published_source_rows() -> None:
     assert validate._validate_intervention_one(
         "elig_all_pubcap", {"intervention_provenance": expanded},
     ) == []
+
+
+def test_reduction_failure_classes_are_exact_and_deterministic() -> None:
+    from campaigns.covid.dp_union_02_elig_expand_01 import readout
+
+    assert readout.FAILURE_CLASSES == (
+        "ok", "infrastructure_retry_then_ok", "oom", "timeout", "worker_error",
+        "artifact_missing", "artifact_identity_failure", "wrong_or_unverified_stratum",
+        "trajectory_divergence", "control_oracle_mismatch", "reconciliation_invalid",
+        "other_infrastructure_failure",
+    )
+    assert readout._failure_class([]) == "ok"
+    assert readout._failure_class(["physical_trajectory_mismatch:x"]) == "trajectory_divergence"
+    assert readout._failure_class(["cpu_instance_type_mismatch"]) == "wrong_or_unverified_stratum"
+    assert readout._failure_class(["artifact_not_compact_json"]) == "reconciliation_invalid"
