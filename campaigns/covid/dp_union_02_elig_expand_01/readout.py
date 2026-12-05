@@ -677,6 +677,8 @@ def _cell_row(path: Path) -> dict[str, Any]:
         "arm_id": arm_id,
         "payload": payload,
         "cpu_model": (payload.get("execution_provenance") or {}).get("cpu_model"),
+        "batch_job_id": ((payload.get("execution_provenance") or {}).get("batch") or {}).get("job_id"),
+        "batch_job_attempt": ((payload.get("execution_provenance") or {}).get("batch") or {}).get("job_attempt"),
         "canonical_stripped_sha256": hashlib.sha256(
             validation_gate.canonical_json_bytes(
                 validation_gate._normalize_control(payload, candidate=True),
@@ -977,6 +979,8 @@ def reduce_cells(paths: list[Path], validation_paths: list[Path] | None = None) 
                 "bytes": row["artifact_bytes"], "seed": row.get("seed"),
                 "replica_index": row.get("replica_index"),
                 "cpu_family": row.get("cpu_family"), "arm_id": row.get("arm_id"),
+                "batch_job_id": row.get("batch_job_id"),
+                "batch_job_attempt": row.get("batch_job_attempt"),
             }
             for row in sorted(rows, key=lambda item: str(item["artifact"]))
         ],
