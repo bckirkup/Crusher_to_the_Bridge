@@ -50,4 +50,4 @@ Submitted before any measurement array, using image digest `sha256:075dd4779305b
 | `c7i` | 2 | `c327d5f5-f633-4608-a3c6-4088911ad7da` | `RUNNABLE` |
 | `c7a` | 3 | `f2051694-6cb9-4414-9f1f-878e3fe63e0b` | `RUNNABLE` |
 
-Submission-time ETA was inferred at roughly one to two hours from four sequential full voyages per job; that ETA is not a measurement. Validation outcome is not yet measured.
+Submission-time ETA was inferred at roughly one to two hours from four sequential full voyages per job; that ETA is not a measurement. The frozen pre-submission cost scale was the design estimate of about `$10-11` before retries for 72 voyage-equivalents, scaled from REACH-01; this is an estimate, not a measured bill. Validation outcome is not yet measured.
