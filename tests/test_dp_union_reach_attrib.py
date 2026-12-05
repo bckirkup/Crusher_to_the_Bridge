@@ -507,3 +507,31 @@ def test_reach_provenance_block_joins_first_acquisition_rows() -> None:
     assert block is not None
     assert block["infected_hosts"] == [[7, "crew", "age_65_74", 1, 24]]
     assert len(block["infected_roster_host_days"]) == 1
+
+
+def test_exact_materiality_delta_remains_directional_through_classification() -> None:
+    first = {
+        "reported_capacity_exposed_count": 10,
+        "reported_conditional_counts": {
+            "never_rostered": 5,
+            "skipped_after_prior_negative": 0,
+            "unreached_capacity_exhausted": 6,
+        },
+        "reported_conditional_shares": {
+            "never_rostered": 0.5,
+            "skipped_after_prior_negative": 0.0,
+            "unreached_capacity_exhausted": 0.6,
+        },
+    }
+    boundary = readout._contrast(first)
+    assert boundary["vote"] == "capacity"
+    seeds = {
+        str(seed): {
+            "complete_replica_set": True,
+            "direction": "capacity",
+            "replicate_median_delta": boundary["delta"],
+            "largest_unconditional_category_pooled_replicas": "never_rostered",
+        }
+        for seed in readout.FROZEN_SEEDS
+    }
+    assert readout._classification(seeds)["classification"] == "capacity"

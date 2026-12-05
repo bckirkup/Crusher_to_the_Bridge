@@ -386,6 +386,10 @@ def _contrast(first: dict[str, Any]) -> dict[str, Any]:
     difference = int(counts.get("unreached_capacity_exhausted") or 0) - int(
         counts.get("never_rostered") or 0,
     )
+    if exposed and 10 * difference == exposed:
+        delta = MATERIALITY
+    elif exposed and 10 * difference == -exposed:
+        delta = -MATERIALITY
     if not exposed:
         vote = "undefined_no_reported_capacity_exposed"
     elif 10 * difference >= exposed:
