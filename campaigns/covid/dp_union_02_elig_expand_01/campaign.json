@@ -9,8 +9,8 @@
     "vcpu": "1",
     "memory": "4096"
   },
-  "image_tag": "covid-dp-union-02-elig-expand-01-v2",
-  "image_digest": "sha256:375ff21c1509711c187b5168afe41628e5f4739d7abf94ed6ea6c86bc3b5f663",
+  "image_tag": "covid-dp-union-02-elig-expand-01-v3",
+  "image_digest": "sha256:547ce42fa4c096d0978c1fd2ec3ff11cce7c8ab89ad33867c60d28121d201d28",
   "readout": "campaigns/covid/dp_union_02_elig_expand_01/readout.py",
   "blocks": {
     "validation_t1e9_s20200208_c6i": {
