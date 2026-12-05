@@ -59,3 +59,15 @@ Measured facts: corrected implementation machinery commit `fb3ad0d25acabaad5a0c0
 ### Invalidated pre-evidence validation attempt
 
 The first validation submissions above were deliberately terminated before any artifact landed because the runtime instance-type evidence collector used IMDSv1 and REACH-01 showed that evidence path can yield null even on the correct pinned instance. Measured terminal statuses: c6i `965b5def-6cb6-4c42-9fe0-5d7a2cfa5448` `FAILED`, c7i `c327d5f5-f633-4608-a3c6-4088911ad7da` `FAILED`, c7a `f2051694-6cb9-4414-9f1f-878e3fe63e0b` `FAILED`, each with termination reason `stop before invalid validation evidence: runtime instance-type provenance defect`. The frozen S3 prefix was still empty after termination (`KeyCount` absent/zero). These jobs are invalid implementation evidence, not validation-gate failures and not measurement cells. The correction is limited to instance-metadata evidence collection and validation/reduction fidelity; it does not alter arms, endpoints, semantics, or criteria.
+
+### Corrected validation submission
+
+Resubmitted the same three frozen validation identities after the pre-evidence correction, before any measurement array, using image digest `sha256:375ff21c1509711c187b5168afe41628e5f4739d7abf94ed6ea6c86bc3b5f663` and job resources exactly 1 vCPU / 4096 MiB:
+
+| validation CPU | jobdef revision | job ID | initial status |
+|---|---:|---|---|
+| `c6i` | 4 | `11023d4e-82c1-4a85-8dff-b4692a3fc7e5` | submitted |
+| `c7i` | 5 | `efeed494-d0aa-4a61-a7bc-40ef1b96c7cf` | submitted |
+| `c7a` | 6 | `f020a88d-1b81-4baf-9762-58d4d4064df8` | submitted |
+
+The frozen prefix was empty immediately before this resubmission. Validation outcome is not yet measured. No measurement array has been submitted.
