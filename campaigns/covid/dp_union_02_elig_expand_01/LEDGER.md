@@ -39,3 +39,15 @@ Measured facts:
 - The frozen S3 prefix remained empty immediately before first submission.
 
 Job-definition revisions, validation job IDs, measurement parent/child IDs, artifact checksums, runtime, and cost are not yet measured and must not be inferred. They will be appended here only as measured facts.
+
+## Validation submission
+
+Submitted before any measurement array, using image digest `sha256:075dd4779305b454c412bafcdc1cf305b34e20c65eff90a0b1cad44b75c15b07` and job resources exactly 1 vCPU / 4096 MiB:
+
+| validation CPU | jobdef revision | job ID | initial status |
+|---|---:|---|---|
+| `c6i` | 1 | `965b5def-6cb6-4c42-9fe0-5d7a2cfa5448` | `RUNNABLE` |
+| `c7i` | 2 | `c327d5f5-f633-4608-a3c6-4088911ad7da` | `RUNNABLE` |
+| `c7a` | 3 | `f2051694-6cb9-4414-9f1f-878e3fe63e0b` | `RUNNABLE` |
+
+Submission-time ETA was inferred at roughly one to two hours from four sequential full voyages per job; that ETA is not a measurement. Validation outcome is not yet measured.
