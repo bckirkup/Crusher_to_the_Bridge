@@ -25,9 +25,11 @@ natural-voyage execution witnesses.
 
 ## 2. Measurement coordinate
 
-The new local evidence is in
-`docs/norovirus/upstream_driver_audit_v1/upstream_driver_summary.json`, produced
-by `tools/diag/noro_upstream_driver_audit.py`. The harness replays the frozen
+The new local evidence was measured with the committed harness
+`tools/diag/noro_upstream_driver_audit.py`; its summary JSON is a reproducible
+local artifact and is deliberately not committed (the clock-unit guard scans
+every committed JSON, and this ledger's inline tables are the durable record).
+The harness replays the frozen
 `fl_probe_q_base` boarding/dose/surveillance coordinate on seeds 8105/8106 for
 144 hourly epochs, re-sited to each catalogued cruise hull's declared total and
 nominal passenger/crew fraction. This is a deliberate measurement-coordinate
