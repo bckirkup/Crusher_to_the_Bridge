@@ -26,4 +26,16 @@ Implementation facts, not measurements:
 - `elig_all_cap_ceiling` combines the expanded ladder and nonbinding diagnostic.
 - Published source JSON is not edited; expansion exists only in the resolved in-memory campaign object and exact intervention provenance.
 
-Image digest, in-image `ENGINE_GIT_SHA`, job-definition revisions, validation job IDs, measurement parent/child IDs, artifact checksums, runtime, and cost are not yet measured and must not be inferred. They will be appended here only as measured facts.
+## Image build evidence before validation submission
+
+Measured facts:
+
+- Implementation machinery commit inside the image: `d4834c2d6695b9bee87c27d66ad379facf9abc21`.
+- Base image local tag: `picard-campaign:eligexpand-base-d4834c2d6695b9bee87c27d66ad379facf9abc21`.
+- Campaign image: `994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:covid-dp-union-02-elig-expand-01` at immutable digest `sha256:075dd4779305b454c412bafcdc1cf305b34e20c65eff90a0b1cad44b75c15b07`, pushed `2026-12-05T19:02:36.416000+00:00`.
+- In-container verification read `ENGINE_GIT_SHA=d4834c2d6695b9bee87c27d66ad379facf9abc21`; found `campaign.json`, `entry.py`, and `validate.py`; counted exactly 15 blocks with exactly 12 measurement blocks; showed both `--obs-attrib` and `--reach-attrib`; and verified `--reach-attrib` without `--obs-attrib` is rejected.
+- Focused tests before submission: 14/14 `tests/test_dp_union_elig_expand.py` passed; `tests/test_covid_boarding_screen.py` passed 122/122. Pre-commit, Sonar, clock, and focused Ruff checks passed.
+- One-epoch four-arm local smoke (not a measurement cell and not full-voyage validation) proved all four arm ids resolve, intervention witness passes, physical equality holds across the 63 implemented comparison paths, and compact artifacts are written. This smoke ends before the day-16 campaign start, so it is arm-resolution/serialization evidence only; the three authorized validation jobs are the full-voyage evidence. No separate canary is authorized.
+- The frozen S3 prefix remained empty immediately before first submission.
+
+Job-definition revisions, validation job IDs, measurement parent/child IDs, artifact checksums, runtime, and cost are not yet measured and must not be inferred. They will be appended here only as measured facts.

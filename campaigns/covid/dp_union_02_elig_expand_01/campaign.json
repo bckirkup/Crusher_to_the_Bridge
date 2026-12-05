@@ -10,7 +10,7 @@
     "memory": "4096"
   },
   "image_tag": "covid-dp-union-02-elig-expand-01",
-  "image_digest": null,
+  "image_digest": "sha256:075dd4779305b454c412bafcdc1cf305b34e20c65eff90a0b1cad44b75c15b07",
   "readout": "campaigns/covid/dp_union_02_elig_expand_01/readout.py",
   "blocks": {
     "validation_t1e9_s20200208_c6i": {
