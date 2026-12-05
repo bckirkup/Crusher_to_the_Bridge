@@ -138,6 +138,41 @@ def _starved_control_ids(control: dict[str, Any]) -> list[int]:
     return list(reach_readout._direct_waterfall(control)["starved_host_ids"])
 
 
+def _specimen_index(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    campaign_by_host: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    positive_hosts = {"campaign": set(), "passive": set(), "any": set()}
+    first_positive: dict[int, dict[str, Any]] = {}
+    for row in rows:
+        try:
+            host_id = int(row["host_id"])
+            day = int(row["simulated_day"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if row.get("channel") == "campaign" and day <= PRIMARY_DAY_MAX:
+            campaign_by_host[host_id].append(row)
+        if row.get("assay_positive") is True and day <= PRIMARY_DAY_MAX:
+            positive_hosts["any"].add(host_id)
+            positive_hosts["campaign" if row.get("channel") == "campaign" else "passive"].add(host_id)
+            current = first_positive.get(host_id)
+            if current is None or day < int(current["simulated_day"]):
+                first_positive[host_id] = row
+    return {
+        "campaign_by_host": campaign_by_host,
+        "positive_hosts": positive_hosts,
+        "first_positive": first_positive,
+    }
+
+
+def _infected_campaign_rows_indexed(
+    index: dict[str, Any], host_id: int, day_max: int = PRIMARY_DAY_MAX,
+) -> list[dict[str, Any]]:
+    return [
+        row for row in index["campaign_by_host"].get(host_id, [])
+        if int(row["simulated_day"]) <= day_max
+        and row.get("infection_status") == "infected"
+    ]
+
+
 def _campaign_rows(
     rows: list[dict[str, Any]], host_id: int, day_max: int = PRIMARY_DAY_MAX,
 ) -> list[dict[str, Any]]:
@@ -214,15 +249,20 @@ def _first_opportunity_distribution(
     payload: dict[str, Any], target_ids: list[int],
 ) -> dict[str, Any]:
     rows = _host_days(payload)
+    rows_by_host: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        try:
+            rows_by_host[int(row["host_id"])].append(row)
+        except (KeyError, TypeError, ValueError):
+            continue
     hosts = _infected_hosts(payload)
     counts: Counter[str] = Counter()
     per_host = {}
     for host_id in target_ids:
         acquisition_epoch = int(hosts[host_id]["acquisition_epoch"])
         host_rows = [
-            row for row in rows
-            if int(row["host_id"]) == host_id
-            and int(row["infection_acquisition_epoch"]) == acquisition_epoch
+            row for row in rows_by_host.get(host_id, [])
+            if int(row["infection_acquisition_epoch"]) == acquisition_epoch
             and int(row["simulated_day"]) <= PRIMARY_DAY_MAX
         ]
         reported = [
@@ -253,6 +293,12 @@ def _cohort_roster_disposition_summary(
 ) -> dict[str, Any]:
     """Cohort-specific roster dispositions through day 31."""
     rows = _host_days(payload)
+    rows_by_host: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        try:
+            rows_by_host[int(row["host_id"])].append(row)
+        except (KeyError, TypeError, ValueError):
+            continue
     hosts = _infected_hosts(payload)
     host_day_counts: Counter[str] = Counter()
     hosts_ever: dict[str, set[int]] = defaultdict(set)
@@ -261,9 +307,8 @@ def _cohort_roster_disposition_summary(
     for host_id in target_ids:
         acquisition_epoch = int(hosts[host_id]["acquisition_epoch"])
         host_rows = [
-            row for row in rows
-            if int(row["host_id"]) == host_id
-            and int(row["infection_acquisition_epoch"]) == acquisition_epoch
+            row for row in rows_by_host.get(host_id, [])
+            if int(row["infection_acquisition_epoch"]) == acquisition_epoch
             and int(row["simulated_day"]) <= PRIMARY_DAY_MAX
         ]
         for row in host_rows:
@@ -366,6 +411,7 @@ def reduce_arm_payload(
 ) -> dict[str, Any]:
     """Reduce one arm for the fixed control-defined starved cohort."""
     rows = _records(payload)
+    specimen_index = _specimen_index(rows)
     target = len(target_ids)
     receipt_hosts = []
     capture_hosts = []
@@ -374,7 +420,7 @@ def reduce_arm_payload(
     sensitivity_band_counts: Counter[str] = Counter()
     joint_band_counts: Counter[str] = Counter()
     for host_id in target_ids:
-        infected = _infected_campaign_rows(rows, host_id)
+        infected = _infected_campaign_rows_indexed(specimen_index, host_id)
         positive = [row for row in infected if row.get("assay_positive") is True]
         if infected:
             receipt_hosts.append(host_id)
@@ -456,17 +502,11 @@ def reduce_arm_payload(
 
 
 def _first_positive_by_host(rows: list[dict[str, Any]], host_ids: set[int]) -> dict[int, dict[str, Any]]:
-    first = {}
-    for host_id in host_ids:
-        positives = [
-            row for row in rows
-            if int(row["host_id"]) == host_id
-            and row.get("assay_positive") is True
-            and int(row["simulated_day"]) <= PRIMARY_DAY_MAX
-        ]
-        if positives:
-            first[host_id] = min(positives, key=lambda row: int(row["simulated_day"]))
-    return first
+    index = _specimen_index(rows)
+    return {
+        host_id: index["first_positive"][host_id]
+        for host_id in host_ids if host_id in index["first_positive"]
+    }
 
 
 def _positive_hosts(rows: list[dict[str, Any]], channel: str | None) -> set[int]:
@@ -481,13 +521,15 @@ def _positive_hosts(rows: list[dict[str, Any]], channel: str | None) -> set[int]
 def _displacement_feedback(control: dict[str, Any], arm: dict[str, Any], target_ids: list[int]) -> dict[str, Any]:
     control_rows = _records(control)
     arm_rows = _records(arm)
+    arm_index = _specimen_index(arm_rows)
+    arm_campaign_positive = set(arm_index["positive_hosts"]["campaign"])
     target = set(target_ids)
     control_campaign_positive = _positive_hosts(control_rows, "campaign") - target
     split = {"still_campaign_positive": 0, "no_infected_campaign_specimen": 0, "infected_specimen_assay_negative": 0}
     for host_id in sorted(control_campaign_positive):
-        if host_id in _positive_hosts(arm_rows, "campaign"):
+        if host_id in arm_campaign_positive:
             split["still_campaign_positive"] += 1
-        elif _infected_campaign_rows(arm_rows, host_id):
+        elif _infected_campaign_rows_indexed(arm_index, host_id):
             split["infected_specimen_assay_negative"] += 1
         else:
             split["no_infected_campaign_specimen"] += 1
