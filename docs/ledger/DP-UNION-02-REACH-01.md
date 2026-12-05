@@ -3,6 +3,7 @@
 **Commit:** 0047ea543cc515142673a1a92a36275b57be15ba
 **Pathogens:** sars_cov2_resp
 **Status:** measured
+**Measured at:** a183c59a956124c5bc2aca952955a51cdd7adb6d
 
 Declared design-only high-theta campaign-reach attribution experiment. Design:
 `docs/covid/covid_dp_union_02_reach_01_design.md`.

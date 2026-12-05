@@ -729,18 +729,17 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 
 ## 3. Outstanding
 
-- **`DP-UNION-02-REACH-01` is declared but not implemented or run**
-  (`docs/ledger/DP-UNION-02-REACH-01.md`, design
-  `docs/covid/covid_dp_union_02_reach_01_design.md`). It is the bounded
-  follow-on to the measured theta-`1e9` OBS-ATTRIB-02 residual: exactly 15
-  read-only shadow cells on unchanged `union_niid` trajectories, five frozen
-  seeds x three CPU-family numerical replicas, designed to separate absence
-  of campaign overlap, unreported-capacity exposure, published-ladder
-  ineligibility, retest denial after a prior negative, and capacity
-  exhaustion. CREW-REACH-01 already settled the serial-retest/crew-wave
-  mechanism question but does not measure this theta-`1e9` starved cohort.
-  No AWS submission, intervention arm, theta selection, or contract-leg
-  scoring is authorized by the declaration.
+- **DP high-theta reach starvation is measured as eligibility-dominated;
+  the intervention decision is open** (`docs/ledger/DP-UNION-02-REACH-01.md`,
+  readout `docs/covid/covid_dp_union_02_reach_01_readout.md`). Exactly 15/15
+  read-only shadow cells on unchanged `union_niid` trajectories are valid
+  across the frozen seeds and `c6i`/`c7i`/`c7a` replicas. The frozen
+  classification is `eligibility`: first reported opportunities are
+  predominantly `never_rostered` (about 62-63% per seed), while
+  `unreached_capacity_exhausted` is about 35-37% and retest denial about
+  1-2%. No intervention arm, theta selection, or contract-leg scoring ran.
+  The open decision is whether to authorize a separate eligibility-expansion
+  intervention experiment or close the question within the frozen record.
 - **`COVID-AGANOVIC-RECONCILE-01` — Aganović 2026 is reconciled with the
   Zhou/Sender/Puhach evidence chain
   (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`), and the representational
@@ -757,8 +756,8 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   emission is declared to follow the Zhou RNA-derived shape and persistent
   high/low heterogeneity without a measured host-correlated RNA-to-infectious
   conversion law. The duplicate-roster blocker is closed by `COVID-ROSTER-UNIQUE-01`;
-  the next weakest-assumption blocker is the declared, not-yet-authorized
-  reach-attribution measurement in `DP-UNION-02-REACH-01`.
+  the reach-attribution blocker is measured by `DP-UNION-02-REACH-01` as
+  eligibility-dominated, leaving the intervention/closure decision above.
 - **`COVID-INDEX-CLOCK-01` — the union-arm index clock is honest
   (`docs/ledger/COVID-INDEX-CLOCK-01.md`).** `seed_patch.onset_day` 3.0
   is a voyage day: the stamped incubation is 2.8 + 3.0 = 5.8 d, so the
