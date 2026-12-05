@@ -1,0 +1,114 @@
+{
+  "commit_sha": "ebc6f6015ef45dbbf0f4498ff8a81471e685690c",
+  "pathogen_id": "norwalk_gi",
+  "seed_list": [
+    8105,
+    8106
+  ],
+  "arms": {
+    "challengeable_only": "hand_surface_pickup_scope=challengeable_only",
+    "all_hands": "hand_surface_pickup_scope=all_hands"
+  },
+  "probe_lattice": {
+    "manifest": "picard_framework/runs/mega_cruise_campaign/noro_food_hightouch_refit_probe_v1_manifest.json",
+    "frozen_manifest_sha256": "0431a7f313a0db5d18d84a2cde2d36c8a0be315df03de8e572a6ddc1c2c34628",
+    "baseline_manifest": "picard_framework/runs/mega_cruise_campaign/noro_food_hightouch_refit_probe_v1_challengeable_only_manifest.json",
+    "baseline_manifest_sha256": "6eae961b5db6825746ae6d3a14dcb56042a993ec414b86adf5a21df32938c9dc",
+    "tiers": 27,
+    "indices_per_tier": 2,
+    "voyages_per_arm": 54,
+    "total_voyages": 108,
+    "hull": "expedition_cruise_450",
+    "complement": 450,
+    "epochs": 144,
+    "failures": 0,
+    "missing_pairs": 0,
+    "engine_git_sha_verified_voyages": 108,
+    "engine_git_sha": "ebc6f6015ef45dbbf0f4498ff8a81471e685690c",
+    "baseline_reproduction_of_historical_probe": {
+      "shared_cells": 54,
+      "cells_exact_all_outputs": 54,
+      "exact_output_fields": 594,
+      "moved_output_fields": 0
+    },
+    "runtime_seconds": {
+      "timed_fresh_executions": 100,
+      "mean": 40.34594467137001,
+      "min": 27.26725190399975,
+      "max": 53.173411391999934,
+      "matrix_elapsed": 2026.6990045490002,
+      "note": "eight clean deterministic zips from the same-SHA measurement series were reused without re-execution after output-provenance verification"
+    }
+  },
+  "explicit_overlap_scaffold": {
+    "tiers": [
+      "fl_probe_handler_force",
+      "fl_probe_diner_force"
+    ],
+    "explicit_seeds": {
+      "count": 20,
+      "role": "crew",
+      "epoch": 0,
+      "infection_age_days": 2.0,
+      "onset_day": 0.5,
+      "placement": "crew_mess"
+    },
+    "voyages_per_arm": 4,
+    "total_voyages": 8,
+    "failures": 0,
+    "missing_pairs": 0,
+    "engine_git_sha_pin": "ebc6f6015ef45dbbf0f4498ff8a81471e685690c",
+    "runtime_seconds": {
+      "count": 8,
+      "mean": 45.932305918,
+      "min": 41.52037462899989,
+      "max": 51.55145143499976,
+      "matrix_elapsed": 186.43071601600013
+    }
+  },
+  "execution": {
+    "location": "local VM",
+    "aws_used": false,
+    "array_execution": false,
+    "parameter_or_mechanism_changes": false,
+    "fitting": false,
+    "design_edits": false
+  },
+  "q_source_declared_endpoint_event_traces": {
+    "tier": "fl_probe_q_base",
+    "q_source": 0.0005,
+    "seeds": [
+      8105,
+      8106
+    ],
+    "arms": [
+      "challengeable_only",
+      "all_hands"
+    ],
+    "total_instrumented_voyages": 4,
+    "engine_git_sha_pin": "ebc6f6015ef45dbbf0f4498ff8a81471e685690c",
+    "failures": 0,
+    "missing_pairs": 0,
+    "events_provisioned_lot_by_arm_seed": {
+      "challengeable_only": {
+        "8105": 0,
+        "8106": 0
+      },
+      "all_hands": {
+        "8105": 0,
+        "8106": 0
+      }
+    },
+    "n_contaminated_by_arm_seed": {
+      "challengeable_only": {
+        "8105": 0,
+        "8106": 0
+      },
+      "all_hands": {
+        "8105": 0,
+        "8106": 0
+      }
+    },
+    "artifact_dir": "docs/norovirus/food_hightouch_refit_recontact_reread_v1/q_event_traces/"
+  }
+}

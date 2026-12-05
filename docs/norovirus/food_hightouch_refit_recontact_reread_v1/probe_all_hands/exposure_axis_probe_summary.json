@@ -1,0 +1,724 @@
+{
+  "axes": [
+    "common_source_diner_probability",
+    "common_source_extent_composite",
+    "common_source_handler_probability",
+    "common_source_q_source",
+    "common_source_take_share",
+    "fomite_item_representation",
+    "food_decay_rate",
+    "food_hand_contacts",
+    "food_handler_multiplier",
+    "food_ingestion_fraction",
+    "high_touch_area_scale",
+    "high_touch_envelope_shape",
+    "high_touch_zone_shape"
+  ],
+  "rows": 54,
+  "rung_values": {
+    "common_source_diner_probability/base": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_diner_probability/force": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_extent_composite/high": {
+      "common_source_food_dose_gec": [
+        144370168.8130986,
+        163459666.32543826
+      ],
+      "fomite_dose_gec": [
+        1287410.685088282,
+        1235473.0005813697
+      ],
+      "food_dose_gec": [
+        3.966227534936417,
+        0.49302102189217295
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        169,
+        146
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_extent_composite/low": {
+      "common_source_food_dose_gec": [
+        1872522.3873211022,
+        3189540.668191152
+      ],
+      "fomite_dose_gec": [
+        206672.36455297752,
+        222211.3996741342
+      ],
+      "food_dose_gec": [
+        5.558693867758857,
+        31.15691397504522
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        48,
+        46
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_handler_probability/base": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_handler_probability/force": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_q_source/base": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_q_source/force": {
+      "common_source_food_dose_gec": [
+        174224411.19319028,
+        138667440.49474093
+      ],
+      "fomite_dose_gec": [
+        1558277.5078133708,
+        1355761.4362678805
+      ],
+      "food_dose_gec": [
+        6.644102856835419,
+        2.587811694167403
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        155,
+        124
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_take_share/force": {
+      "common_source_food_dose_gec": [
+        232039020.90331697,
+        27973885.23506751
+      ],
+      "fomite_dose_gec": [
+        694645.847260322,
+        534853.9994327411
+      ],
+      "food_dose_gec": [
+        0.1507422837878779,
+        4.256099566951453
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        145,
+        117
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "common_source_take_share/low": {
+      "common_source_food_dose_gec": [
+        70054108.16553839,
+        22499634.973834842
+      ],
+      "fomite_dose_gec": [
+        431590.0078600625,
+        415643.34111982235
+      ],
+      "food_dose_gec": [
+        0.9668217805696784,
+        1.082430729602427
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        86,
+        78
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "fomite_item_representation/pooled": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "fomite_item_representation/surface": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.5142277358334927,
+        1.9018074498730813
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028276771031158183
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "food_decay_rate/high": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.016831071738202998
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "food_decay_rate/low": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.03212467534237337
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "food_hand_contacts/base": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "food_hand_contacts/high": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6008903737090806
+      ],
+      "food_dose_gec": [
+        0.0,
+        2.070209482120608
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "food_handler_multiplier/high": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "food_handler_multiplier/low": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "food_ingestion_fraction/base": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028653394538685442
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "food_ingestion_fraction/high": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.0578351124235119,
+        0.6364310354217374
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.3062152880182507
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "high_touch_area_scale/high": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.016948833932171826,
+        0.4867151061561617
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.034443057160940004
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "high_touch_area_scale/low": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.09685230045330019,
+        0.8412017246064772
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.02871623779459109
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "high_touch_envelope_shape/broad": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.04719617225955201,
+        0.30420885971136674
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.033899696158651585
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "high_touch_envelope_shape/hardware": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.1949183894583446,
+        0.8279846579172474
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028877814462644237
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "high_touch_envelope_shape/shared": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.06408761396332238,
+        0.33208121531749074
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.03392166882347636
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "high_touch_zone_shape/cabinup": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.016948833932171826,
+        0.7668771791958868
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.028619346579848794
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    },
+    "high_touch_zone_shape/serviceup": {
+      "common_source_food_dose_gec": [
+        0.0,
+        0.0
+      ],
+      "fomite_dose_gec": [
+        0.09685230045330019,
+        0.6157297562788461
+      ],
+      "food_dose_gec": [
+        0.0,
+        0.03396871226246414
+      ],
+      "imports": [
+        1,
+        3
+      ],
+      "secondaries": [
+        0,
+        0
+      ],
+      "seeds": [
+        8105,
+        8106
+      ]
+    }
+  },
+  "unmatched_zips": [],
+  "zip_root": ".smoke_recontact_reread/zips/all_hands"
+}

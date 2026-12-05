@@ -1,0 +1,5 @@
+parameters.axis,parameters.axis_rung,parameters.tier_id,parameters.seed,parameters.platform_id,parameters.surveillance,parameters.dose_adjustment,outputs.food_dose_gec,outputs.food_calls,outputs.common_source_food_dose_gec,outputs.common_source_food_calls,outputs.fomite_dose_gec,outputs.fomite_calls,outputs.fomite_mass_delivered_gec,outputs.total_credited_dose_gec,outputs.hosts_credited_any_dose,outputs.secondaries,outputs.imports
+food_decay_rate,high,fl_probe_dec_high,8105,expedition_cruise_450,syndromic_comp65,7.57,0.0,0,0.0,0,0.0578351124235119,2881,38.45839212228066,0.003513589899230648,35,0,1
+food_decay_rate,high,fl_probe_dec_high,8106,expedition_cruise_450,syndromic_comp65,7.57,0.016831071738202998,5823,0.0,0,0.6364310354217374,34662,68.42654096453818,0.2085399734601024,313,0,3
+food_decay_rate,low,fl_probe_dec_low,8105,expedition_cruise_450,syndromic_comp65,7.57,0.0,0,0.0,0,0.0578351124235119,2881,38.45839212228066,0.003513589899230648,35,0,1
+food_decay_rate,low,fl_probe_dec_low,8106,expedition_cruise_450,syndromic_comp65,7.57,0.03212467534237337,5823,0.0,0,0.6364310354217374,34662,68.42654096453818,0.21151628966635203,313,0,3

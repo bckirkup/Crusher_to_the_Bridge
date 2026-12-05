@@ -4592,6 +4592,23 @@ but its starvation population now describes `challengeable_only`. Design,
 measurement table, and literature nulls: `docs/ledger/NORO-HAND-RECONTACT-01.md`;
 evidence: `docs/literature/consensus_tranche_59_food_handler_hygiene_recontact.md`.
 
+**`NORO-FOOD-RECONTACT-REREAD-01` re-measured the invalidated frozen
+food/high-touch evidence under the corrected default before any Stage-1
+array.** At `ebc6f601` the labelled `challengeable_only` baseline reproduces
+all 54 frozen probe cells bit-for-bit; under paired seeds 8105/8106 every
+admitted probe axis remains bit-resolved, the food-handler multiplier and the
+two aboard-sourced probability axes remain collapsed, and direct
+`q_source=0.0005` traces still measure zero contaminated lots/events in both
+seeds. The explicit-overlap scaffold still completes object -> pan ->
+positive credited dose; exact-zero event-time hands are removed under
+`all_hands`, while dose magnitudes move bidirectionally and remain
+inferential because the repaired requester set intentionally moves the RNG
+stream. Verdict: no frozen Stage-1 design element needs amendment; the next
+decision remains whether to execute Stage 1 under the frozen preflight gate
+or first commission a separate crew-overlap measurement design. Entry and
+artifacts: `docs/ledger/NORO-FOOD-RECONTACT-REREAD-01.md`,
+`docs/norovirus/food_hightouch_refit_recontact_reread_v1/`.
+
 **`HOST-AGE-02` arms the presentation draw's age term on this arm —
 child-vs-adult, the coarsest sourced partition, shipped default-ON**
 (`docs/ledger/HOST-AGE-02.md`, design `docs/host_age_02_design.md`).
