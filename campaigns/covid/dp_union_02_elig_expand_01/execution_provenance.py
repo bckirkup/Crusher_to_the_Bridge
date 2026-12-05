@@ -53,6 +53,18 @@ def _imds_instance_type() -> str | None:
     return value or None
 
 
+def _dmi_instance_type() -> str | None:
+    try:
+        with open(
+            "/sys/devices/virtual/dmi/id/product_name",
+            encoding="utf-8",
+        ) as handle:
+            value = handle.read(128).strip()
+    except OSError:
+        return None
+    return value or None
+
+
 def execution_provenance(
     replica_index: int | None,
     expected_cpu_family: str | None = None,
@@ -74,7 +86,7 @@ def execution_provenance(
         "cpu_model": cpu_model,
         "cpu_flags_normalized_sorted_sha256": cpu_flags_sha256,
         "batch": batch,
-        "instance_type": _imds_instance_type(),
+        "instance_type": _imds_instance_type() or _dmi_instance_type(),
     }
     if expected_cpu_family is not None:
         provenance["expected_cpu_family"] = str(expected_cpu_family)
