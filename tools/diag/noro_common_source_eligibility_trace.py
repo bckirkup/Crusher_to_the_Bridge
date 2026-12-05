@@ -35,7 +35,10 @@ from simulation_utils.paths import (  # noqa: E402
     prepare_output_directory,
     validated_open,
 )
-from tools.diag.instrument_common import materialized_picard_spec  # noqa: E402
+from tools.diag.instrument_common import (  # noqa: E402
+    jsonable,
+    materialized_picard_spec,
+)
 
 PID = "norwalk_gi"
 
@@ -154,20 +157,6 @@ def _new_recorder() -> dict[str, Any]:
         "hazard_effective_dose_sum": 0.0,
         "infect_calls": [],
     }
-
-
-def _jsonable(value: Any) -> Any:
-    if isinstance(value, (set, frozenset)):
-        return sorted(value)
-    if isinstance(value, Counter):
-        return {str(k): v for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
-    if isinstance(value, defaultdict):
-        return {str(k): _jsonable(v) for k, v in sorted(value.items())}
-    if isinstance(value, dict):
-        return {str(k): _jsonable(v) for k, v in sorted(value.items())}
-    if isinstance(value, (list, tuple)):
-        return [_jsonable(v) for v in value]
-    return value
 
 
 def install_wrappers(rec: dict[str, Any]) -> None:
@@ -370,7 +359,7 @@ def run_one(
         explicit_seed_ids = sorted(getattr(
             sim.engine, "explicit_seed_agent_ids", [],
         ))
-        return _jsonable({
+        return jsonable({
             "tier": tier,
             "index": index,
             "run_id": run_id,

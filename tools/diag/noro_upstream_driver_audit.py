@@ -16,18 +16,13 @@ import copy
 import json
 import os
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
-CAMPAIGN_DIR = REPO_ROOT / "picard_framework" / "runs" / "mega_cruise_campaign"
-if str(CAMPAIGN_DIR) not in sys.path:
-    sys.path.insert(0, str(CAMPAIGN_DIR))
-
-from campaign_runner import generate_tier_runs  # noqa: E402
 
 from engines.infection_dynamics_bridge import (  # noqa: E402
     KorkinAgent,
@@ -45,6 +40,8 @@ from simulation_utils.platform_complement import (  # noqa: E402
     declared_total,
 )
 from tools.diag.instrument_common import (  # noqa: E402
+    NullText,
+    jsonable,
     materialized_picard_spec,
     wrap_emit_emesis,
 )
@@ -57,28 +54,6 @@ BASE_MANIFEST = (
 BASE_TIER = "fl_probe_q_base"
 
 
-class _NullText:
-    def write(self, text: str) -> int:
-        return len(text)
-
-    def flush(self) -> None:
-        return None
-
-
-def _jsonable(value: Any) -> Any:
-    if isinstance(value, (set, frozenset)):
-        return sorted(value)
-    if isinstance(value, Counter):
-        return {str(k): v for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
-    if isinstance(value, defaultdict):
-        return {str(k): _jsonable(v) for k, v in sorted(value.items())}
-    if isinstance(value, dict):
-        return {str(k): _jsonable(v) for k, v in sorted(value.items())}
-    if isinstance(value, (list, tuple)):
-        return [_jsonable(v) for v in value]
-    return value
-
-
 def _load_manifest() -> dict[str, Any]:
     with validated_open(
         str(REPO_ROOT / BASE_MANIFEST), "r",
@@ -88,6 +63,11 @@ def _load_manifest() -> dict[str, Any]:
 
 
 def _base_spec(seed: int) -> dict[str, Any]:
+    # Function-level: instrument_common joins the campaign directory to
+    # sys.path at its own import time, and module-scope import sorting
+    # cannot be allowed to race that ordering.
+    from campaign_runner import generate_tier_runs
+
     for _run_id, spec in generate_tier_runs(_load_manifest(), BASE_TIER):
         if int(spec["run"]["random_seed"]) == int(seed):
             return copy.deepcopy(spec)
@@ -389,7 +369,7 @@ def run_one(platform_id: str, seed: int, epochs: int | None = None) -> dict[str,
     install_wrappers(rec)
     spec = hull_spec(platform_id, seed, epochs)
     with materialized_picard_spec(spec, REPO_ROOT) as picard_spec:
-        with contextlib.redirect_stdout(_NullText()):
+        with contextlib.redirect_stdout(NullText()):
             sim = ShipSimulation(picard_spec, display=False)
             sim.initialize()
             initial_ids = {
@@ -405,7 +385,7 @@ def run_one(platform_id: str, seed: int, epochs: int | None = None) -> dict[str,
         acquired_ids = {
             row["agent_id"] for row in final_hosts if row["agent_id"] not in initial_ids
         }
-        return _jsonable({
+        return jsonable({
             "platform_id": platform_id,
             "seed": seed,
             "epochs": sim.num_epochs,
