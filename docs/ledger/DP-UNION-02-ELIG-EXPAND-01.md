@@ -2,7 +2,7 @@
 **Date:** 2026-12-05
 **Commit:** 98787b35e3f6911826814a6623ea4aee1f7125fd
 **Pathogens:** sars_cov2_resp
-**Status:** declared
+**Status:** execution stopped before validation evidence; unmeasured
 
 Frozen design-only counterfactual eligibility-expansion experiment for the
 theta-`1e9` Diamond Princess `union_niid` high-theta reach question. Canonical
@@ -66,6 +66,30 @@ provenance cardinality. The frozen scale is 60 measurement voyages plus 12
 validation arm-voyages, with an estimated cost of about `$10-11` before retries
 scaled from REACH-01; that is an estimate, not a measured bill.
 
+
+## Execution stop record
+
+Implementation was separately authorized after the design freeze, but execution
+stopped before any validation evidence or measurement artifact. Measured facts
+on implementation branch commit `7ff1270e281f213a0fc554134044b99d2fa9588c`:
+six AWS validation submissions were deliberately terminated before writing any
+artifact because runtime instance-type evidence collection was defective or
+uncertain; all six terminal statuses are `FAILED` only because of those
+deliberate terminations; the frozen S3 prefix remained empty; no measurement
+array was submitted; no validation gate passed or failed on artifact evidence.
+A corrected v3 image (`sha256:547ce42fa4c096d0978c1fd2ec3ff11cce7c8ab89ad33867c60d28121d201d28`,
+in-image `ENGINE_GIT_SHA=702bf2a8c4a620d3606e91bbd24235f18c3b0090`) was built
+and pinned but never submitted.
+
+The owner then ruled that the frozen “exactly three validation jobs” count was
+already exhausted/violated by the pre-artifact invalidated AWS submissions and
+selected stopping execution. Therefore the factorial is unmeasured: there is
+no receipt/capture contrast, no reduction label, no validation verdict, and no
+measurement readout. The stopped execution neither validates nor invalidates
+the scientific architecture; it only closes this execution attempt. Any future
+run requires explicit owner re-authorization under an owner-settled validation
+count or amended design.
+
 ## Evidence boundary
 
 Measured by this experiment, if later authorized: in-model counterfactual
@@ -83,5 +107,7 @@ reprioritization, historical comparator correctness, and contract validation.
 If exact physical trajectory equality cannot be preserved, the design says to
 stop and report rather than reinterpret a divergent trajectory.
 
-Single next decision: whether to authorize implementation plus validation of
-exactly this frozen factorial design. That decision is not yet authorized here.
+Single next decision: none within this stopped execution. The scientific
+question remains unmeasured; any future execution requires explicit owner
+re-authorization under an owner-settled validation-count interpretation or an
+amended frozen design.
