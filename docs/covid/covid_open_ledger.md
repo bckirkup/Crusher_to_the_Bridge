@@ -745,12 +745,13 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   a design-only actual-intervention 2x2 eligibility-by-capacity factorial,
   with exact physical-trajectory equality as a hard gate and expanded arms
   explicitly non-historical. Implementation began under separate owner
-  authorization but execution is stopped before validation evidence: six
-  pre-artifact validation submissions were invalidated by deliberate
-  termination, the owner ruled that the frozen exact validation-job count was
-  exhausted/violated, no measurement array ran, and the factorial remains
-  unmeasured. Any future execution requires explicit re-authorization under an
-  owner-settled validation-count interpretation or an amended frozen design.
+  authorization. Six pre-artifact validation submissions were invalidated by
+  deliberate termination before artifacts; after first stopping, the owner
+  explicitly authorized the interpretation that those invalidated submissions
+  do not count as evidence-producing validation jobs and authorized exactly
+  three v3 validation submissions under the frozen identities. Those
+  validation jobs are running, no measurement array has run, and the factorial
+  remains unmeasured.
 - **`COVID-AGANOVIC-RECONCILE-01` — Aganović 2026 is reconciled with the
   Zhou/Sender/Puhach evidence chain
   (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`), and the representational

@@ -2,7 +2,7 @@
 **Date:** 2026-12-05
 **Commit:** 98787b35e3f6911826814a6623ea4aee1f7125fd
 **Pathogens:** sars_cov2_resp
-**Status:** closed
+**Status:** open
 
 Frozen design-only counterfactual eligibility-expansion experiment for the
 theta-`1e9` Diamond Princess `union_niid` high-theta reach question. Canonical
@@ -90,6 +90,12 @@ the scientific architecture; it only closes this execution attempt. Any future
 run requires explicit owner re-authorization under an owner-settled validation
 count or amended design.
 
+Subsequently on 2026-12-05 the owner explicitly authorized the interpretation
+that the six pre-artifact invalidated submissions do not count as
+evidence-producing validation jobs, and authorized exactly three v3 validation
+submissions under the frozen identities. Those three submissions are running;
+their outcome is not yet measured. No measurement array has been submitted.
+
 ## Evidence boundary
 
 Measured by this experiment, if later authorized: in-model counterfactual
@@ -107,7 +113,5 @@ reprioritization, historical comparator correctness, and contract validation.
 If exact physical trajectory equality cannot be preserved, the design says to
 stop and report rather than reinterpret a divergent trajectory.
 
-Single next decision: none within this stopped execution. The scientific
-question remains unmeasured; any future execution requires explicit owner
-re-authorization under an owner-settled validation-count interpretation or an
-amended frozen design.
+Single next decision: whether the three authorized evidence-producing validation
+jobs pass every frozen gate. Measurement arrays remain forbidden unless they do.
