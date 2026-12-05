@@ -336,6 +336,46 @@ def _row_is_valid(row: Any, offset: int) -> bool:
     )
 
 
+def _published_campaign_rows() -> list[dict[str, Any]]:
+    source = json.loads(
+        (_REPO_ROOT / "data/observation/covid_testing_campaigns.json").read_text(),
+    )
+    entry = next(
+        item for item in source["campaigns"]
+        if item["campaign_id"] == "diamond_princess_2020"
+    )
+    return list(entry["days"])
+
+
+def _validate_against_published_rows(arm_id: str, rows: list[Any]) -> list[str]:
+    failures = []
+    if len(rows) != 19:
+        return failures
+    published_rows = _published_campaign_rows()
+    if len(published_rows) != 19:
+        return ["published_campaign_source_not_19_rows"]
+    expanded = "elig_all" in arm_id
+    for row, published in zip(rows, published_rows, strict=True):
+        offset = int(published["day_offset"])
+        expected_tiers = (
+            FIXED_TIERS if expanded and offset in {0, 1, 2, 3, 4, 5}
+            else published["tiers"]
+        )
+        exact = [
+            (row[0] == published["date"], "date"),
+            (row[1] == offset, "day_offset"),
+            (row[2] == (published.get("wave") or ""), "wave"),
+            (row[3] == published.get("tests"), "published_tests"),
+            (row[7] == expected_tiers, "active_tier_ids"),
+            (row[8] == published.get("retest_tiers", []), "retest_tier_ids"),
+        ]
+        failures.extend(
+            f"published_campaign_day_{offset}_{name}_mismatch"
+            for matches, name in exact if not matches
+        )
+    return failures
+
+
 def _validate_intervention_one(arm_id: str, payload: dict[str, Any]) -> list[str]:
     block = payload.get("intervention_provenance")
     if not isinstance(block, dict):
@@ -364,7 +404,11 @@ def _validate_intervention_one(arm_id: str, payload: dict[str, Any]) -> list[str
         rows = []
     elif any(not _row_is_valid(row, offset) for offset, row in enumerate(rows)):
         failures.append("campaign_day_row_type_or_order_mismatch")
-    return failures + _validate_intervention_rows(arm_id, cap, rows)
+    return (
+        failures
+        + _validate_intervention_rows(arm_id, cap, rows)
+        + _validate_against_published_rows(arm_id, rows)
+    )
 
 
 def _validate_intervention_rows(arm_id: str, cap: str, rows: list[Any]) -> list[str]:

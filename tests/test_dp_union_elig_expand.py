@@ -408,3 +408,18 @@ def test_cohort_roster_dispositions_report_host_day_and_distinct_host_counts(mon
     }
     assert summary["distinct_hosts_first_reported"] == {"unreached_capacity_exhausted": 1}
     assert summary["distinct_hosts_last_reported"] == {"never_rostered": 1}
+
+
+def test_intervention_witness_matches_published_source_rows() -> None:
+    from campaigns.covid.dp_union_02_elig_expand_01 import validate
+
+    control = _campaign().intervention_provenance("record_control")
+    expanded = _campaign(
+        eligibility="expanded_all_published_tiers",
+    ).intervention_provenance("elig_all_pubcap")
+    assert validate._validate_intervention_one(
+        "record_control", {"intervention_provenance": control},
+    ) == []
+    assert validate._validate_intervention_one(
+        "elig_all_pubcap", {"intervention_provenance": expanded},
+    ) == []
