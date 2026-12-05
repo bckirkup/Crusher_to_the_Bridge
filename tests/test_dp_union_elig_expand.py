@@ -438,3 +438,27 @@ def test_reduction_failure_classes_are_exact_and_deterministic() -> None:
     assert readout._failure_class(["physical_trajectory_mismatch:x"]) == "trajectory_divergence"
     assert readout._failure_class(["cpu_instance_type_mismatch"]) == "wrong_or_unverified_stratum"
     assert readout._failure_class(["artifact_not_compact_json"]) == "reconciliation_invalid"
+
+
+def test_validation_audit_existing_does_not_run_workers(tmp_path, monkeypatch) -> None:
+    from campaigns.covid.dp_union_02_elig_expand_01 import validate
+
+    for arm in ARM_IDS:
+        (tmp_path / f"validation_t1e9_s20200208_c6i_{arm}.json").write_text("{}")
+    monkeypatch.setattr(
+        validate.subprocess, "run",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("worker ran")),
+    )
+    rc = validate.main([
+        "--design", DESIGN,
+        "--theta", "1000000000",
+        "--seed", "20200208",
+        "--out", str(tmp_path),
+        "--cpu-family", "c6i",
+        "--artifact-name", "audit_report.json",
+        "--audit-existing",
+    ])
+    assert rc == 0
+    report = json.loads((tmp_path / "audit_report.json").read_text())
+    assert report["audit_existing"] is True
+    assert report["runs"] == []

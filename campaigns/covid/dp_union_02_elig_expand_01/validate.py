@@ -583,6 +583,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifact-name", required=True)
     parser.add_argument("--num-epochs", type=int, default=None)
     parser.add_argument("--oracle-dir", default=None)
+    parser.add_argument(
+        "--audit-existing", action="store_true",
+        help="load existing four arm artifacts instead of rerunning the workers",
+    )
     args = parser.parse_args(argv)
 
     out_dir = Path(args.out)
@@ -594,7 +598,8 @@ def main(argv: list[str] | None = None) -> int:
     payloads: dict[str, dict[str, Any]] = {}
     load_failures = []
     for arm_id in ARM_IDS:
-        runs.append(_run_arm(args, arm_id, artifact_paths[arm_id]))
+        if not args.audit_existing:
+            runs.append(_run_arm(args, arm_id, artifact_paths[arm_id]))
         try:
             payloads[arm_id] = strict_json_loads(artifact_paths[arm_id].read_bytes())
         except Exception as exc:  # noqa: BLE001 - report instead of losing evidence
@@ -641,6 +646,7 @@ def main(argv: list[str] | None = None) -> int:
         "arm_ids": list(ARM_IDS),
         "artifact_names": {arm: path.name for arm, path in artifact_paths.items()},
         "runs": runs,
+        "audit_existing": bool(args.audit_existing),
         "gates": gates,
         "all_gates_passed": bool(gates) and all(
             gate.get("passed") is True for gate in gates.values()
