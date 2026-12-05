@@ -350,3 +350,61 @@ def test_reduction_exact_frozen_contrast_signatures() -> None:
         "capacity_attenuation_of_expanded_eligibility": ("elig_all_cap_ceiling", "elig_all_pubcap"),
     }
     assert len(readout._expected_identities()) == 60
+
+
+def test_positive_unit_counts_separate_retest_and_first_specimen() -> None:
+    from campaigns.covid.dp_union_02_elig_expand_01 import readout
+
+    rows = [
+        {
+            "host_id": 1, "simulated_day": 20, "channel": "campaign",
+            "assay_positive": True, "prior_negative_specimen": False,
+        },
+        {
+            "host_id": 1, "simulated_day": 22, "channel": "campaign",
+            "assay_positive": True, "prior_negative_specimen": True,
+        },
+        {
+            "host_id": 2, "simulated_day": 22, "channel": "passive",
+            "assay_positive": True, "prior_negative_specimen": True,
+        },
+    ]
+    counts = readout._positive_unit_counts(rows, 31)
+    assert counts["retest"] == {"positive_specimens": 2, "distinct_positive_hosts": 2}
+    assert counts["first_specimen"] == {"positive_specimens": 1, "distinct_positive_hosts": 1}
+    assert counts["first_positive_specimen"] == {"positive_specimens": 2, "distinct_positive_hosts": 2}
+
+
+def test_cohort_roster_dispositions_report_host_day_and_distinct_host_counts(monkeypatch) -> None:
+    from campaigns.covid.dp_union_02_elig_expand_01 import readout
+
+    monkeypatch.setattr(readout, "_infected_hosts", lambda _payload: {
+        7: {"acquisition_epoch": 100},
+    })
+    monkeypatch.setattr(readout, "_host_days", lambda _payload: [
+        {
+            "host_id": 7, "infection_acquisition_epoch": 100, "simulated_day": 20,
+            "disposition": "unreached_capacity_exhausted",
+        },
+        {
+            "host_id": 7, "infection_acquisition_epoch": 100, "simulated_day": 21,
+            "disposition": "unreported_capacity_day",
+        },
+        {
+            "host_id": 7, "infection_acquisition_epoch": 100, "simulated_day": 22,
+            "disposition": "never_rostered",
+        },
+    ])
+    summary = readout._cohort_roster_disposition_summary({}, [7])
+    assert summary["host_day_counts"] == {
+        "never_rostered": 1,
+        "unreached_capacity_exhausted": 1,
+        "unreported_capacity_day": 1,
+    }
+    assert summary["distinct_hosts_ever"] == {
+        "never_rostered": 1,
+        "unreached_capacity_exhausted": 1,
+        "unreported_capacity_day": 1,
+    }
+    assert summary["distinct_hosts_first_reported"] == {"unreached_capacity_exhausted": 1}
+    assert summary["distinct_hosts_last_reported"] == {"never_rostered": 1}

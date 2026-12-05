@@ -206,6 +206,45 @@ def _first_opportunity_distribution(
     }
 
 
+def _cohort_roster_disposition_summary(
+    payload: dict[str, Any], target_ids: list[int],
+) -> dict[str, Any]:
+    """Cohort-specific roster dispositions through day 31."""
+    rows = _host_days(payload)
+    hosts = _infected_hosts(payload)
+    host_day_counts: Counter[str] = Counter()
+    hosts_ever: dict[str, set[int]] = defaultdict(set)
+    first_reported: Counter[str] = Counter()
+    last_reported: Counter[str] = Counter()
+    for host_id in target_ids:
+        acquisition_epoch = int(hosts[host_id]["acquisition_epoch"])
+        host_rows = [
+            row for row in rows
+            if int(row["host_id"]) == host_id
+            and int(row["infection_acquisition_epoch"]) == acquisition_epoch
+            and int(row["simulated_day"]) <= PRIMARY_DAY_MAX
+        ]
+        for row in host_rows:
+            disposition = str(row["disposition"])
+            host_day_counts[disposition] += 1
+            hosts_ever[disposition].add(host_id)
+        reported = [
+            row for row in host_rows if row.get("disposition") != UNREPORTED_CAPACITY_DAY
+        ]
+        if reported:
+            ordered = sorted(reported, key=lambda row: int(row["simulated_day"]))
+            first_reported[str(ordered[0]["disposition"])] += 1
+            last_reported[str(ordered[-1]["disposition"])] += 1
+    return {
+        "host_day_counts": dict(sorted(host_day_counts.items())),
+        "distinct_hosts_ever": {
+            key: len(hosts_ever[key]) for key in sorted(hosts_ever)
+        },
+        "distinct_hosts_first_reported": dict(sorted(first_reported.items())),
+        "distinct_hosts_last_reported": dict(sorted(last_reported.items())),
+    }
+
+
 def _specimen_count_shifts(rows: list[dict[str, Any]]) -> dict[str, Any]:
     dimensions = {
         "tier": Counter(), "wave": Counter(), "indication": Counter(),
@@ -259,6 +298,9 @@ def _positive_unit_counts(rows: list[dict[str, Any]], day_max: int) -> dict[str,
         "passive": units([row for row in positive if row.get("channel") != "campaign"]),
         "total": units(positive),
         "retest": units([row for row in positive if row.get("prior_negative_specimen") is True]),
+        "first_specimen": units([
+            row for row in positive if row.get("prior_negative_specimen") is not True
+        ]),
         "first_positive_specimen": units(list(first_positive_by_host.values())),
     }
 
@@ -335,6 +377,9 @@ def reduce_arm_payload(
             "joint_age_sensitivity_band_counts": dict(sorted(joint_band_counts.items())),
         },
         "first_opportunity_dispositions": _first_opportunity_distribution(payload, target_ids),
+        "starved_cohort_roster_dispositions": _cohort_roster_disposition_summary(
+            payload, target_ids,
+        ),
         "roster_days": _roster_day_summary(payload),
         "specimen_count_shifts": _specimen_count_shifts(rows),
         "positive_unit_counts": {
