@@ -229,7 +229,8 @@ class TestCellHelpers:
         from picard_framework.covid_boarding_screen import load_design
         design = load_design(str(DP_DESIGN))
         cell = cell_mod._match_cell(design, 7900000.0, "contamx", 20200210)
-        assert cell.arm_id == "contamx" and cell.seed == 20200210
+        assert cell.arm_id == "contamx"
+        assert cell.seed == 20200210
 
     def test_match_cell_miss_refuses(self, cell_mod) -> None:
         from picard_framework.covid_boarding_screen import load_design

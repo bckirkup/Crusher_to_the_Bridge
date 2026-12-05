@@ -531,8 +531,9 @@ class TestNativeBuilder:
         assert engine.airflow_paths[0].flow_rate_m3h == pytest.approx(40.0)
 
     def test_no_rate_from_either_source_raises(self) -> None:
+        airflow = _airflow(_opening(exchange_m3h=None))
         with pytest.raises(ValueError, match="no exchange_m3h"):
-            _native(_airflow(_opening(exchange_m3h=None)))
+            _native(airflow)
 
     @pytest.mark.parametrize("overrides", [
         {"zone": "Missing"},
@@ -544,8 +545,9 @@ class TestNativeBuilder:
         {"azimuth_deg": 400.0},
     ])
     def test_invalid_records_fail_loud(self, overrides: dict[str, Any]) -> None:
+        airflow = _airflow(_opening(**overrides))
         with pytest.raises(ValueError, match="ambient_openings"):
-            _native(_airflow(_opening(**overrides)))
+            _native(airflow)
 
     @pytest.mark.parametrize("airflow", [
         _airflow(),
@@ -776,15 +778,19 @@ class TestExporter:
         assert len(door) == 1
         assert sched_nrs(_opening(schedule="DoorTrafficW")) == door
         assert sched_nrs(_opening(type="weather_door")) == always
+        unknown = _opening(schedule="NoSuchW")
         with pytest.raises(ValueError, match="unknown schedule"):
-            sched_nrs(_opening(schedule="NoSuchW"))
+            sched_nrs(unknown)
 
     def test_unknown_zone_and_model_fail_loud(self) -> None:
+        spatial = _spatial()
+        missing_zone = _airflow(_opening(zone="Missing"))
         with pytest.raises(ValueError, match="ambient_openings zone"):
-            export_prj_with_path_map(_spatial(), _airflow(_opening(zone="Missing")))
+            export_prj_with_path_map(spatial, missing_zone)
+        louvre = _airflow(_opening())
         with pytest.raises(ValueError, match="ambient_opening_model"):
             export_prj_with_path_map(
-                _spatial(), _airflow(_opening()), hobbyist=True,
+                spatial, louvre, hobbyist=True,
                 overrides={"ambient_opening_model": "louvre"},
             )
 
@@ -808,10 +814,10 @@ class TestExporter:
             "from": AMBIENT_ZONE_ID, "to": "A", "flow_rate_m3h": 10.0,
             "direction": "oneway", "mechanism": "prescribed_flow", "filtered": False,
         }
+        spatial = _spatial()
+        airflow = _airflow(_opening(), cross_zone_links=[link])
         with pytest.raises(ValueError, match="ambient"):
-            export_prj_with_path_map(
-                _spatial(), _airflow(_opening(), cross_zone_links=[link]),
-            )
+            export_prj_with_path_map(spatial, airflow)
 
 
 def line_rel_ht(row: list[str]) -> str:

@@ -45,7 +45,7 @@ import math
 import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, cast
 
 from engines.py_contam_bridge import PATHOGEN_POOL_TRANSPORT_MODES
 from engines.transmission_core import CABIN_AIR_MODES, ROOM_AIR_MAP_ARMS
@@ -528,9 +528,12 @@ def simulate_hull(
         split_day=split_day,
         turn_day=turn_day,
     )
-    return replace(
-        observed,
-        cumulative_ever_infected=voyage_end_cumulative_ever_infected(sim),
+    return cast(
+        HullObservables,
+        replace(
+            observed,
+            cumulative_ever_infected=voyage_end_cumulative_ever_infected(sim),
+        ),
     )
 
 

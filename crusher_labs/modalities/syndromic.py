@@ -104,6 +104,16 @@ def _molecular_stream(
     return np.random.default_rng(spawn_key)
 
 
+def _specimen_indication(
+    context: dict[str, Any], *, scheduled: bool, presented: bool,
+) -> str:
+    if scheduled:
+        return str(context.get("tier") or "")
+    if presented:
+        return "sick_call"
+    return "active_screening"
+
+
 def _agent_is_crew(agent: dict[str, Any]) -> bool:
     role = str(agent.get("role") or "").lower()
     if role == "crew":
@@ -801,10 +811,8 @@ class SyndromicSurveillance:
             if infection else None
         )
         channel = "campaign" if scheduled else "passive"
-        indication = (
-            str(context.get("tier") or "")
-            if scheduled
-            else "sick_call" if presented else "active_screening"
+        indication = _specimen_indication(
+            context, scheduled=scheduled, presented=presented,
         )
         self._specimen_provenance_log.append(specimen_tuple(
             day=self.clock.day_index(int(epoch)),

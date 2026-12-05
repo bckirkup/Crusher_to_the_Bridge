@@ -55,7 +55,7 @@ def _selection(n: int = build.BRIDGE_SEEDS) -> dict:
     return {"campaign": build.NAME, "hulls": hulls}
 
 
-@pytest.fixture()
+@pytest.fixture
 def stage_b(monkeypatch):
     monkeypatch.setattr(build, "load_selection", _selection)
     return build.build()
@@ -439,15 +439,14 @@ def test_effective_config_rejects_added_paths_outside_the_allowlist():
     }
     added = copy.deepcopy(spec)
     added["observation"] = {"enabled": True}
+    observed = _fake_sim({**cfg, "observation": {"enabled": True}})
     with pytest.raises(SystemExit):
-        cell.check_effective(
-            _fake_sim({**cfg, "observation": {"enabled": True}}),
-            declared, added,
-        )
+        cell.check_effective(observed, declared, added)
     moved = copy.deepcopy(spec)
     moved["escalation"]["suspect_attack_rate"] = 0.05
+    baseline = _fake_sim(cfg)
     with pytest.raises(SystemExit):
-        cell.check_effective(_fake_sim(cfg), declared, moved)
+        cell.check_effective(baseline, declared, moved)
 
 
 def test_mechanism_state_asserts_requested_and_attached():

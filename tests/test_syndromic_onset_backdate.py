@@ -11,7 +11,10 @@ import numpy as np
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
-from crusher_labs.modalities.syndromic import SyndromicSurveillance
+from crusher_labs.modalities.syndromic import (
+    SyndromicSurveillance,
+    _specimen_indication,
+)
 from engines.infection_dynamics_bridge import IllnessStatus, KorkinAgent
 from engines.sim_clock import HOURS, SimClock
 from telemetry_buffer.agent_axes import (
@@ -158,3 +161,41 @@ class TestEngineExport:
         agent.infect_with_pathogen(PATHOGEN, 1e4, 0, time_infected=10)
         exported = agent.to_schema_dict()["pathogen_infections"][PATHOGEN]
         assert exported["epochs_since_symptom_onset"] is None
+
+
+def test_specimen_indication_follows_schedule_then_presentation() -> None:
+    assert _specimen_indication(
+        {"tier": "T2"}, scheduled=True, presented=True,
+    ) == "T2"
+    assert _specimen_indication({}, scheduled=True, presented=False) == ""
+    assert _specimen_indication(
+        {}, scheduled=False, presented=True,
+    ) == "sick_call"
+    assert _specimen_indication(
+        {}, scheduled=False, presented=False,
+    ) == "active_screening"
+
+
+def test_recorded_specimen_keeps_the_indication() -> None:
+    modality = _modality(clock=HOURLY)
+    modality.enable_specimen_provenance()
+    modality._record_specimen_provenance(
+        {"role": "passenger"},
+        3,
+        10,
+        PATHOGEN,
+        {},
+        scheduled=False,
+        presented=True,
+        context={"tier": "ignored"},
+        model={},
+        positive=False,
+        already_confirmed=False,
+        prior_negative=False,
+    )
+    ledger = modality.specimen_provenance(PATHOGEN)
+    assert ledger is not None
+    row = ledger["specimens"][0]
+    schema = ledger["tuple_schema"]
+    assert row[schema.index("indication")] == "sick_call"
+    assert row[schema.index("channel")] == "passive"

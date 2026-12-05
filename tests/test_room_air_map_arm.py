@@ -136,23 +136,28 @@ def test_arm_difference_grows_with_opening_exchange() -> None:
     assert off[0] == off[1] == off[2]
     assert on[0] == off[0]
     gaps = [on_map[ZONE] - off[0][ZONE] for on_map in on]
-    assert gaps == sorted(gaps) and gaps[0] == 0.0 and gaps[2] > gaps[1] > 0.0
+    assert gaps == sorted(gaps)
+    assert gaps[0] == pytest.approx(0.0)
+    assert gaps[2] > gaps[1] > 0.0
 
 
 def test_both_arms_reject_the_same_platform() -> None:
     for arm in ROOM_AIR_MAP_ARMS:
+        airflow = _airflow()
         with pytest.raises(ValueError):
             build_zone_air_exchange_map(
-                _airflow(), zone_volumes={}, ambient_exchange_m3h={},
+                airflow, zone_volumes={}, ambient_exchange_m3h={},
                 map_arm=arm,
             )
 
 
 def test_unknown_arm_is_rejected() -> None:
+    airflow = _airflow()
     with pytest.raises(ValueError, match="map_arm"):
-        build_zone_air_exchange_map(_airflow(), map_arm="ambient_half")
+        build_zone_air_exchange_map(airflow, map_arm="ambient_half")
+    removal = {"room_air_removal": {"map_arm": "off"}}
     with pytest.raises(ValueError, match="map_arm"):
-        parse_room_air_map_arm({"room_air_removal": {"map_arm": "off"}})
+        parse_room_air_map_arm(removal)
     with pytest.raises(ValueError, match="room_air_map_arm"):
         build_fit_run_spec(
             "diamond_princess_2020", 1e8, 7, num_epochs=1,
@@ -177,7 +182,8 @@ def test_arm_reaches_the_dose_only_through_first_order_removal() -> None:
 def test_sealed_mode_makes_the_arm_toggle_inert() -> None:
     sealed_on = _exposures("ambient_on", "sealed")
     sealed_off = _exposures("ambient_off", "sealed")
-    assert sealed_on and sealed_on == sealed_off
+    assert sealed_on
+    assert sealed_on == sealed_off
     assert sealed_on[0]["dose"] > _exposures("ambient_off", "first_order")[0]["dose"]
 
 

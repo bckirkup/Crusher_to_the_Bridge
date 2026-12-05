@@ -110,14 +110,14 @@ def _sources_for(
     return list(dict.fromkeys(sources))
 
 
-def _timing_pulses(timing: str) -> tuple[tuple[float, float, float], ...]:
+def _timing_pulses(timing: str) -> list[tuple[float, float, float]]:
     if timing == "pulse_t0":
-        return ((0.0, 1.0, HORIZON_H),)
+        return [(0.0, 1.0, HORIZON_H)]
     if timing == "split_t0_t1":
-        return (
+        return [
             (0.0, 0.5, HORIZON_H),
             (SPLIT_OFFSET_H, 0.5, HORIZON_H - SPLIT_OFFSET_H),
-        )
+        ]
     raise ValueError(f"unknown timing {timing!r}")
 
 

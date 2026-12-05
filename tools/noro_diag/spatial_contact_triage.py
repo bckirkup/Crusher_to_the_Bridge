@@ -151,12 +151,12 @@ def _run_zone_arm(
     with attr_patches() as patches:
         originals = install_wrappers(tc.TransmissionCore, cascade.wrappers())
         patches.note_all(tc.TransmissionCore, originals)
-        with fmb.materialized_picard_spec(
-            spec, fmb.REPO_ROOT,
-        ) as picard_spec:
-            with fmb.instrumented(rec):
-                sim = fmb.ShipSimulation(picard_spec, display=False)
-                sim.run()
+        with (
+            fmb.materialized_picard_spec(spec, fmb.REPO_ROOT) as picard_spec,
+            fmb.instrumented(rec),
+        ):
+            sim = fmb.ShipSimulation(picard_spec, display=False)
+            sim.run()
     summary = fmb.summarise(rec, seed, epochs)
     summary.pop("epoch_timeline", None)
     balance = summary["voyage_balance"]

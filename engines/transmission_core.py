@@ -14452,7 +14452,7 @@ class TransmissionCore:
                 agent_pathway_doses, ledger,
             )
             self._book_flow_food_dose(
-                agent, agent_id, pathogen_id, result.food_dose.get(agent_id, 0.0),
+                agent_id, pathogen_id, result.food_dose.get(agent_id, 0.0),
                 primary_food_zone.get(agent_id),
                 food0.get(primary_food_zone.get(agent_id, ""), 0.0),
                 agent_doses, matrix, agent_pathway_doses, ledger,
@@ -14562,7 +14562,6 @@ class TransmissionCore:
 
     def _book_flow_food_dose(
         self,
-        agent: KorkinAgent,
         agent_id: int,
         pathogen_id: str,
         dose: float,
@@ -15794,7 +15793,6 @@ class TransmissionCore:
 
     def _cs_receipt_line_specs(
         self,
-        pid: str,
         rates: dict[str, float],
     ) -> tuple[dict[str, float], float]:
         scale = self._cs_receipt_draw_spec(self._cs_ps_prevalence_scale)
@@ -15816,7 +15814,7 @@ class TransmissionCore:
                 )
         else:
             q = float(rates.get("q_source", 0.0)) * scale
-            specs = {item: q for item in COMMON_SOURCE_LOT_ITEM_LINES}
+            specs = dict.fromkeys(COMMON_SOURCE_LOT_ITEM_LINES, q)
         return specs, scale
 
     def _cs_plan_receipt_line(
@@ -15919,7 +15917,7 @@ class TransmissionCore:
             venue_zones = [zone for zone in zones if zone in pinned]
         planned: list[dict[str, Any]] = []
         for pid, rates in self._cs_rates.items():
-            specs, scale = self._cs_receipt_line_specs(pid, rates)
+            specs, scale = self._cs_receipt_line_specs(rates)
             rows: list[dict[str, Any]] = []
             pending: list[tuple[dict[str, Any], dict[str, Any]]] = []
             by_item: dict[str, int] = {}

@@ -1356,11 +1356,13 @@ class RhythmLayer:
             if indoor:
                 return str(indoor[int(self.rng.integers(0, len(indoor)))])
             return None
-        if token.startswith("Meal") and self._disposition.get(
-            "meal_token_home_share",
+        meal_home_share = self._disposition.get("meal_token_home_share")
+        if (
+            token.startswith("Meal")
+            and meal_home_share
+            and self.rng.random() < meal_home_share
         ):
-            if self.rng.random() < self._disposition["meal_token_home_share"]:
-                return agent.home_zone
+            return agent.home_zone
         return None
 
     def _disposition_home(self, agent: Any, share: float) -> bool:

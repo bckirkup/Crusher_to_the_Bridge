@@ -167,7 +167,7 @@ def _check_emission(
         parsed = _terminal_room_leg(entry)
         if parsed is None:
             continue
-        room, leg = parsed
+        room, _ = parsed
         want = _expected_terminal_flow(declared, entry)
         if want is None:
             errors.append(

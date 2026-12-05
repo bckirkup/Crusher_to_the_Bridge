@@ -422,6 +422,11 @@ def test_receipt_spec_helpers_cover_intervals_and_bad_values() -> None:
         "shellfish": {"prevalence": 1.0, "implicated_share": "bad"},
     }
     core._cs_ps_prevalence_scale = 1.0
-    specs, scale = core._cs_receipt_line_specs(PATHOGEN, {"q_source": 0.0})
+    specs, scale = core._cs_receipt_line_specs({"q_source": 0.0})
     assert specs["shellfish"] == pytest.approx(0.0)
     assert scale == pytest.approx(1.0)
+    core._cs_ps_q_by_item_line = None
+    uniform, uniform_scale = core._cs_receipt_line_specs({"q_source": 0.25})
+    assert uniform_scale == pytest.approx(1.0)
+    assert set(uniform) == set(COMMON_SOURCE_LOT_ITEM_LINES)
+    assert all(value == pytest.approx(0.25) for value in uniform.values())

@@ -27,113 +27,126 @@ if str(REPO_ROOT) not in sys.path:
 from picard_framework.analysis.sweep_degeneracy import format_report  # noqa: E402
 from simulation_utils.paths import validated_open  # noqa: E402
 
+_COL_AXIS = "parameters.axis"
+_COL_AXIS_RUNG = "parameters.axis_rung"
+_COL_SEED = "parameters.seed"
+_COL_FOOD_DOSE = "outputs.food_dose_gec"
+_COL_FOOD_CALLS = "outputs.food_calls"
+_COL_FOMITE_DOSE = "outputs.fomite_dose_gec"
+_COL_FOMITE_CALLS = "outputs.fomite_calls"
+_COL_FOMITE_MASS = "outputs.fomite_mass_delivered_gec"
+_COL_CS_DOSE = "outputs.common_source_food_dose_gec"
+_COL_CS_CALLS = "outputs.common_source_food_calls"
+_COL_SECONDARIES = "outputs.secondaries"
+_COL_IMPORTS = "outputs.imports"
+
 AXES: dict[str, dict[str, Any]] = {
     "food_hand_contacts": {
         "prefix": "fl_probe_fh_",
-        "outputs": ["outputs.food_dose_gec", "outputs.food_calls"],
+        "outputs": [_COL_FOOD_DOSE, _COL_FOOD_CALLS],
     },
     "food_handler_multiplier": {
         "prefix": "fl_probe_fhm_",
-        "outputs": ["outputs.food_dose_gec", "outputs.food_calls"],
+        "outputs": [_COL_FOOD_DOSE, _COL_FOOD_CALLS],
     },
     "food_ingestion_fraction": {
         "prefix": "fl_probe_ing_",
-        "outputs": ["outputs.food_dose_gec", "outputs.food_calls"],
+        "outputs": [_COL_FOOD_DOSE, _COL_FOOD_CALLS],
     },
     "food_decay_rate": {
         "prefix": "fl_probe_dec_",
-        "outputs": ["outputs.food_dose_gec", "outputs.food_calls"],
+        "outputs": [_COL_FOOD_DOSE, _COL_FOOD_CALLS],
     },
     "high_touch_area_scale": {
         "prefix": "fl_probe_htg_",
         "outputs": [
-            "outputs.fomite_dose_gec",
-            "outputs.fomite_calls",
-            "outputs.fomite_mass_delivered_gec",
+            _COL_FOMITE_DOSE,
+            _COL_FOMITE_CALLS,
+            _COL_FOMITE_MASS,
         ],
     },
     "high_touch_zone_shape": {
         "prefix": "fl_probe_htz_",
         "outputs": [
-            "outputs.fomite_dose_gec",
-            "outputs.fomite_calls",
-            "outputs.fomite_mass_delivered_gec",
+            _COL_FOMITE_DOSE,
+            _COL_FOMITE_CALLS,
+            _COL_FOMITE_MASS,
         ],
     },
     "high_touch_envelope_shape": {
         "prefix": "fl_probe_hte_",
         "outputs": [
-            "outputs.fomite_dose_gec",
-            "outputs.fomite_calls",
-            "outputs.fomite_mass_delivered_gec",
+            _COL_FOMITE_DOSE,
+            _COL_FOMITE_CALLS,
+            _COL_FOMITE_MASS,
         ],
     },
     "fomite_item_representation": {
         "prefix": "fl_probe_rep_",
         "outputs": [
-            "outputs.fomite_dose_gec",
-            "outputs.fomite_calls",
-            "outputs.fomite_mass_delivered_gec",
+            _COL_FOMITE_DOSE,
+            _COL_FOMITE_CALLS,
+            _COL_FOMITE_MASS,
         ],
     },
     "common_source_q_source": {
         "prefix": "fl_probe_q_",
         "outputs": [
-            "outputs.common_source_food_dose_gec",
-            "outputs.common_source_food_calls",
+            _COL_CS_DOSE,
+            _COL_CS_CALLS,
         ],
     },
     "common_source_handler_probability": {
         "prefix": "fl_probe_handler_",
         "outputs": [
-            "outputs.common_source_food_dose_gec",
-            "outputs.common_source_food_calls",
+            _COL_CS_DOSE,
+            _COL_CS_CALLS,
         ],
     },
     "common_source_diner_probability": {
         "prefix": "fl_probe_diner_",
         "outputs": [
-            "outputs.common_source_food_dose_gec",
-            "outputs.common_source_food_calls",
+            _COL_CS_DOSE,
+            _COL_CS_CALLS,
         ],
     },
     "common_source_take_share": {
         "prefix": "fl_probe_take_",
         "outputs": [
-            "outputs.common_source_food_dose_gec",
-            "outputs.common_source_food_calls",
+            _COL_CS_DOSE,
+            _COL_CS_CALLS,
         ],
     },
     "common_source_extent_composite": {
         "prefix": "fl_probe_extent_",
         "outputs": [
-            "outputs.common_source_food_dose_gec",
-            "outputs.common_source_food_calls",
+            _COL_CS_DOSE,
+            _COL_CS_CALLS,
         ],
     },
 }
 
 BASE_COLUMNS = [
-    "parameters.axis",
-    "parameters.axis_rung",
+    _COL_AXIS,
+    _COL_AXIS_RUNG,
     "parameters.tier_id",
-    "parameters.seed",
+    _COL_SEED,
     "parameters.platform_id",
     "parameters.surveillance",
     "parameters.dose_adjustment",
 ]
 OUTPUT_COLUMNS = [
-    "outputs.food_dose_gec",
-    "outputs.food_calls",
-    "outputs.common_source_food_dose_gec",
-    "outputs.common_source_food_calls",
-    "outputs.fomite_dose_gec",
-    "outputs.fomite_calls",
-    "outputs.fomite_mass_delivered_gec",
+    _COL_FOOD_DOSE,
+    _COL_FOOD_CALLS,
+    _COL_CS_DOSE,
+    _COL_CS_CALLS,
+    _COL_FOMITE_DOSE,
+    _COL_FOMITE_CALLS,
+    _COL_FOMITE_MASS,
     "outputs.total_credited_dose_gec",
     "outputs.hosts_credited_any_dose",
-    "outputs.secondaries",
-    "outputs.imports",
+    _COL_SECONDARIES,
+    _COL_IMPORTS,
 ]
 
 
@@ -166,24 +179,24 @@ def _row(zip_path: Path) -> dict[str, Any] | None:
     params = payload["parameters"]
     fomite = payload.get("fomite_witness", {})
     return {
-        "parameters.axis": axis,
-        "parameters.axis_rung": rung,
+        _COL_AXIS: axis,
+        _COL_AXIS_RUNG: rung,
         "parameters.tier_id": tier,
-        "parameters.seed": params["seed"],
+        _COL_SEED: params["seed"],
         "parameters.platform_id": params["platform_id"],
         "parameters.surveillance": params["surveillance"],
         "parameters.dose_adjustment": params["dose_adjustment"],
-        "outputs.food_dose_gec": pathway_dose.get("food", 0.0),
-        "outputs.food_calls": pathway_calls.get("food", 0),
-        "outputs.common_source_food_dose_gec": pathway_dose.get(
+        _COL_FOOD_DOSE: pathway_dose.get("food", 0.0),
+        _COL_FOOD_CALLS: pathway_calls.get("food", 0),
+        _COL_CS_DOSE: pathway_dose.get(
             "common_source_food", 0.0,
         ),
-        "outputs.common_source_food_calls": pathway_calls.get(
+        _COL_CS_CALLS: pathway_calls.get(
             "common_source_food", 0,
         ),
-        "outputs.fomite_dose_gec": pathway_dose.get("fomite", 0.0),
-        "outputs.fomite_calls": pathway_calls.get("fomite", 0),
-        "outputs.fomite_mass_delivered_gec": fomite.get(
+        _COL_FOMITE_DOSE: pathway_dose.get("fomite", 0.0),
+        _COL_FOMITE_CALLS: pathway_calls.get("fomite", 0),
+        _COL_FOMITE_MASS: fomite.get(
             "mass_delivered_to_hands_gec", 0.0,
         ),
         "outputs.total_credited_dose_gec": payload["reconciliation"][
@@ -192,8 +205,8 @@ def _row(zip_path: Path) -> dict[str, Any] | None:
         "outputs.hosts_credited_any_dose": payload["joint"][
             "hosts_credited_any_dose"
         ],
-        "outputs.secondaries": payload["transmission"]["secondaries"],
-        "outputs.imports": payload["transmission"]["imports"],
+        _COL_SECONDARIES: payload["transmission"]["secondaries"],
+        _COL_IMPORTS: payload["transmission"]["imports"],
     }
 
 
@@ -218,17 +231,17 @@ def _write_text(path: Path, text: str) -> None:
 def _summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
-        grouped[(row["parameters.axis"], row["parameters.axis_rung"])].append(row)
+        grouped[(row[_COL_AXIS], row[_COL_AXIS_RUNG])].append(row)
     return {
         f"{axis}/{rung}": {
-            "seeds": sorted(int(row["parameters.seed"]) for row in group),
-            "food_dose_gec": [row["outputs.food_dose_gec"] for row in group],
+            "seeds": sorted(int(row[_COL_SEED]) for row in group),
+            "food_dose_gec": [row[_COL_FOOD_DOSE] for row in group],
             "common_source_food_dose_gec": [
-                row["outputs.common_source_food_dose_gec"] for row in group
+                row[_COL_CS_DOSE] for row in group
             ],
-            "fomite_dose_gec": [row["outputs.fomite_dose_gec"] for row in group],
-            "secondaries": [row["outputs.secondaries"] for row in group],
-            "imports": [row["outputs.imports"] for row in group],
+            "fomite_dose_gec": [row[_COL_FOMITE_DOSE] for row in group],
+            "secondaries": [row[_COL_SECONDARIES] for row in group],
+            "imports": [row[_COL_IMPORTS] for row in group],
         }
         for (axis, rung), group in sorted(grouped.items())
     }
@@ -245,13 +258,13 @@ def build_readout(zip_root: Path, out_dir: Path) -> dict[str, Any]:
             rows.append(row)
     by_axis: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
-        by_axis[row["parameters.axis"]].append(row)
+        by_axis[row[_COL_AXIS]].append(row)
     reports = {}
     for axis, spec in AXES.items():
         axis_rows = sorted(
             by_axis.get(axis, []),
             key=lambda row: (
-                str(row["parameters.axis_rung"]), int(row["parameters.seed"]),
+                str(row[_COL_AXIS_RUNG]), int(row[_COL_SEED]),
             ),
         )
         csv_path = out_dir / f"{axis}_probe_summary.csv"
@@ -260,9 +273,9 @@ def build_readout(zip_root: Path, out_dir: Path) -> dict[str, Any]:
             _write_csv(csv_path, axis_rows)
             report = format_report(
                 axis_rows,
-                axis="parameters.axis_rung",
+                axis=_COL_AXIS_RUNG,
                 outputs=spec["outputs"],
-                replicate="parameters.seed",
+                replicate=_COL_SEED,
             )
         else:
             report = (

@@ -111,7 +111,7 @@ class DoseLedger:
         self.dose_by_role: dict[str, float] = {}
         self.source_trace: list[dict] = []
 
-    def observe(self, sim: object, work: object) -> None:
+    def observe(self, sim: object, _work: object) -> None:
         engine = sim.engine
         profiles = getattr(sim, "pathogen_profiles", None) or getattr(
             engine, "pathogen_profiles", {}

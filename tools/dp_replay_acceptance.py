@@ -83,7 +83,7 @@ class MovementLedger:
             return "corridor"
         return "indoor_free"
 
-    def observe(self, sim: object, work: object) -> None:
+    def observe(self, sim: object, _work: object) -> None:
         engine = sim.engine
         epoch = int(getattr(sim, "epoch", getattr(engine, "epoch", 0)))
         day = epoch // 24  # clock-exempt: epoch→day index, not a unit conversion

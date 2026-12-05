@@ -82,3 +82,16 @@ def test_run_matrix_emits_paired_rows_for_a_newly_bundled_hull(
     assert all(cell["timing"] == "pulse_t0" for cell in payload["cells"])
     assert len(payload["cells"]) == 2
     assert all(math.isfinite(cell["whole_hull_material_time_h"]) for cell in payload["cells"])
+
+
+def test_timing_pulses_are_lists_of_equal_width_triples() -> None:
+    """Both timings return a list of (tau, weight, horizon) triples."""
+    weights = []
+    for timing in paired.TIMINGS:
+        pulses = paired._timing_pulses(timing)
+        assert isinstance(pulses, list)
+        assert pulses
+        assert all(len(pulse) == 3 for pulse in pulses)
+        weights.append(sum(pulse[1] for pulse in pulses))
+    assert weights[0] == pytest.approx(weights[1])
+    assert weights[0] == pytest.approx(1.0)
