@@ -210,20 +210,20 @@
             "paired_contrast_including_flagged": {
               "capacity_exhausted_share": 0.36093321134492223,
               "never_rostered_share": 0.6235132662397073,
-              "delta": -0.26258005489478503,
+              "delta": -0.262580054894785,
               "vote": "eligibility"
             },
             "paired_contrast_excluding_flagged": {
               "capacity_exhausted_share": 0.36093321134492223,
               "never_rostered_share": 0.6235132662397073,
-              "delta": -0.26258005489478503,
+              "delta": -0.262580054894785,
               "vote": "eligibility"
             }
           },
           "paired_contrast": {
             "capacity_exhausted_share": 0.36093321134492223,
             "never_rostered_share": 0.6235132662397073,
-            "delta": -0.26258005489478503,
+            "delta": -0.262580054894785,
             "vote": "eligibility"
           },
           "secondary": {
@@ -739,20 +739,20 @@
             "paired_contrast_including_flagged": {
               "capacity_exhausted_share": 0.36093321134492223,
               "never_rostered_share": 0.6235132662397073,
-              "delta": -0.26258005489478503,
+              "delta": -0.262580054894785,
               "vote": "eligibility"
             },
             "paired_contrast_excluding_flagged": {
               "capacity_exhausted_share": 0.36093321134492223,
               "never_rostered_share": 0.6235132662397073,
-              "delta": -0.26258005489478503,
+              "delta": -0.262580054894785,
               "vote": "eligibility"
             }
           },
           "paired_contrast": {
             "capacity_exhausted_share": 0.36093321134492223,
             "never_rostered_share": 0.6235132662397073,
-            "delta": -0.26258005489478503,
+            "delta": -0.262580054894785,
             "vote": "eligibility"
           },
           "secondary": {
@@ -1268,20 +1268,20 @@
             "paired_contrast_including_flagged": {
               "capacity_exhausted_share": 0.36093321134492223,
               "never_rostered_share": 0.6235132662397073,
-              "delta": -0.26258005489478503,
+              "delta": -0.262580054894785,
               "vote": "eligibility"
             },
             "paired_contrast_excluding_flagged": {
               "capacity_exhausted_share": 0.36093321134492223,
               "never_rostered_share": 0.6235132662397073,
-              "delta": -0.26258005489478503,
+              "delta": -0.262580054894785,
               "vote": "eligibility"
             }
           },
           "paired_contrast": {
             "capacity_exhausted_share": 0.36093321134492223,
             "never_rostered_share": 0.6235132662397073,
-            "delta": -0.26258005489478503,
+            "delta": -0.262580054894785,
             "vote": "eligibility"
           },
           "secondary": {
@@ -1660,11 +1660,11 @@
       ],
       "complete_replica_set": true,
       "deltas": [
-        -0.26258005489478503,
-        -0.26258005489478503,
-        -0.26258005489478503
+        -0.262580054894785,
+        -0.262580054894785,
+        -0.262580054894785
       ],
-      "replicate_median_delta": -0.26258005489478503,
+      "replicate_median_delta": -0.262580054894785,
       "votes": [
         "eligibility",
         "eligibility",
@@ -1828,20 +1828,20 @@
             "paired_contrast_including_flagged": {
               "capacity_exhausted_share": 0.367156862745098,
               "never_rostered_share": 0.6191176470588236,
-              "delta": -0.25196078431372554,
+              "delta": -0.2519607843137255,
               "vote": "eligibility"
             },
             "paired_contrast_excluding_flagged": {
               "capacity_exhausted_share": 0.367156862745098,
               "never_rostered_share": 0.6191176470588236,
-              "delta": -0.25196078431372554,
+              "delta": -0.2519607843137255,
               "vote": "eligibility"
             }
           },
           "paired_contrast": {
             "capacity_exhausted_share": 0.367156862745098,
             "never_rostered_share": 0.6191176470588236,
-            "delta": -0.25196078431372554,
+            "delta": -0.2519607843137255,
             "vote": "eligibility"
           },
           "secondary": {
@@ -2351,20 +2351,20 @@
             "paired_contrast_including_flagged": {
               "capacity_exhausted_share": 0.367156862745098,
               "never_rostered_share": 0.6191176470588236,
-              "delta": -0.25196078431372554,
+              "delta": -0.2519607843137255,
               "vote": "eligibility"
             },
             "paired_contrast_excluding_flagged": {
               "capacity_exhausted_share": 0.367156862745098,
               "never_rostered_share": 0.6191176470588236,
-              "delta": -0.25196078431372554,
+              "delta": -0.2519607843137255,
               "vote": "eligibility"
             }
           },
           "paired_contrast": {
             "capacity_exhausted_share": 0.367156862745098,
             "never_rostered_share": 0.6191176470588236,
-            "delta": -0.25196078431372554,
+            "delta": -0.2519607843137255,
             "vote": "eligibility"
           },
           "secondary": {
@@ -2874,20 +2874,20 @@
             "paired_contrast_including_flagged": {
               "capacity_exhausted_share": 0.367156862745098,
               "never_rostered_share": 0.6191176470588236,
-              "delta": -0.25196078431372554,
+              "delta": -0.2519607843137255,
               "vote": "eligibility"
             },
             "paired_contrast_excluding_flagged": {
               "capacity_exhausted_share": 0.367156862745098,
               "never_rostered_share": 0.6191176470588236,
-              "delta": -0.25196078431372554,
+              "delta": -0.2519607843137255,
               "vote": "eligibility"
             }
           },
           "paired_contrast": {
             "capacity_exhausted_share": 0.367156862745098,
             "never_rostered_share": 0.6191176470588236,
-            "delta": -0.25196078431372554,
+            "delta": -0.2519607843137255,
             "vote": "eligibility"
           },
           "secondary": {
@@ -3260,11 +3260,11 @@
       ],
       "complete_replica_set": true,
       "deltas": [
-        -0.25196078431372554,
-        -0.25196078431372554,
-        -0.25196078431372554
+        -0.2519607843137255,
+        -0.2519607843137255,
+        -0.2519607843137255
       ],
-      "replicate_median_delta": -0.25196078431372554,
+      "replicate_median_delta": -0.2519607843137255,
       "votes": [
         "eligibility",
         "eligibility",

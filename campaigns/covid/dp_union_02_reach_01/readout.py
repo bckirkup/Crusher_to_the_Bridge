@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 from collections import Counter, defaultdict
+from fractions import Fraction
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -381,15 +382,11 @@ def _contrast(first: dict[str, Any]) -> dict[str, Any]:
     counts = first["reported_conditional_counts"]
     capacity = shares.get("unreached_capacity_exhausted")
     never = shares.get("never_rostered")
-    delta = None if capacity is None or never is None else capacity - never
     exposed = int(first.get("reported_capacity_exposed_count") or 0)
     difference = int(counts.get("unreached_capacity_exhausted") or 0) - int(
         counts.get("never_rostered") or 0,
     )
-    if exposed and 10 * difference == exposed:
-        delta = MATERIALITY
-    elif exposed and 10 * difference == -exposed:
-        delta = -MATERIALITY
+    delta = float(Fraction(difference, exposed)) if exposed else None
     if not exposed:
         vote = "undefined_no_reported_capacity_exposed"
     elif 10 * difference >= exposed:

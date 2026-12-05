@@ -360,26 +360,41 @@ def test_reduce_seed_accepts_complete_cpu_pinned_replica_set(tmp_path) -> None:
     assert reduced["artifact_identity"]["missing_cell_identities"]
 
 
-def test_contrast_uses_exact_integer_materiality_boundaries() -> None:
+@pytest.mark.parametrize(
+    ("capacity", "never", "skipped", "expected_delta", "expected_vote"),
+    [
+        (14, 10, 16, 0.1, "capacity"),
+        (13, 10, 17, 0.075, "no-material-separation"),
+        (15, 10, 15, 0.125, "capacity"),
+        (10, 14, 16, -0.1, "eligibility"),
+        (10, 13, 17, -0.075, "no-material-separation"),
+        (10, 15, 15, -0.125, "eligibility"),
+    ],
+)
+def test_contrast_delta_and_vote_are_consistent_at_materiality_boundaries(
+    capacity: int,
+    never: int,
+    skipped: int,
+    expected_delta: float,
+    expected_vote: str,
+) -> None:
+    exposed = capacity + never + skipped
     first = {
-        "reported_capacity_exposed_count": 10,
+        "reported_capacity_exposed_count": exposed,
         "reported_conditional_counts": {
-            "never_rostered": 5,
-            "skipped_after_prior_negative": 0,
-            "unreached_capacity_exhausted": 6,
+            "never_rostered": never,
+            "skipped_after_prior_negative": skipped,
+            "unreached_capacity_exhausted": capacity,
         },
         "reported_conditional_shares": {
-            "never_rostered": 0.5,
-            "skipped_after_prior_negative": 0.0,
-            "unreached_capacity_exhausted": 0.6,
+            "never_rostered": never / exposed,
+            "skipped_after_prior_negative": skipped / exposed,
+            "unreached_capacity_exhausted": capacity / exposed,
         },
     }
-    assert readout._contrast(first)["vote"] == "capacity"
-    first["reported_conditional_counts"]["never_rostered"] = 6
-    first["reported_conditional_counts"]["unreached_capacity_exhausted"] = 5
-    first["reported_conditional_shares"]["never_rostered"] = 0.6
-    first["reported_conditional_shares"]["unreached_capacity_exhausted"] = 0.5
-    assert readout._contrast(first)["vote"] == "eligibility"
+    contrast = readout._contrast(first)
+    assert contrast["delta"] == pytest.approx(expected_delta)
+    assert contrast["vote"] == expected_vote
 
 
 def test_zero_median_absolute_delta_is_no_material_separation() -> None:
@@ -535,28 +550,38 @@ def test_reach_provenance_block_joins_first_acquisition_rows() -> None:
 
 
 def test_exact_materiality_delta_remains_directional_through_classification() -> None:
-    first = {
-        "reported_capacity_exposed_count": 10,
-        "reported_conditional_counts": {
-            "never_rostered": 5,
-            "skipped_after_prior_negative": 0,
-            "unreached_capacity_exhausted": 6,
-        },
-        "reported_conditional_shares": {
-            "never_rostered": 0.5,
-            "skipped_after_prior_negative": 0.0,
-            "unreached_capacity_exhausted": 0.6,
-        },
-    }
-    boundary = readout._contrast(first)
-    assert boundary["vote"] == "capacity"
-    seeds = {
-        str(seed): {
-            "complete_replica_set": True,
-            "direction": "capacity",
-            "replicate_median_delta": boundary["delta"],
-            "largest_unconditional_category_pooled_replicas": "never_rostered",
+    def boundary_contrast(capacity: int, never: int, skipped: int) -> dict:
+        exposed = capacity + never + skipped
+        return readout._contrast({
+            "reported_capacity_exposed_count": exposed,
+            "reported_conditional_counts": {
+                "never_rostered": never,
+                "skipped_after_prior_negative": skipped,
+                "unreached_capacity_exhausted": capacity,
+            },
+            "reported_conditional_shares": {
+                "never_rostered": never / exposed,
+                "skipped_after_prior_negative": skipped / exposed,
+                "unreached_capacity_exhausted": capacity / exposed,
+            },
+        })
+
+    cases = [
+        (boundary_contrast(14, 10, 16), "capacity"),
+        (boundary_contrast(10, 14, 16), "eligibility"),
+    ]
+    for boundary, direction in cases:
+        assert boundary["delta"] == pytest.approx(
+            readout.MATERIALITY if direction == "capacity" else -readout.MATERIALITY,
+        )
+        assert boundary["vote"] == direction
+        seeds = {
+            str(seed): {
+                "complete_replica_set": True,
+                "direction": direction,
+                "replicate_median_delta": boundary["delta"],
+                "largest_unconditional_category_pooled_replicas": "never_rostered",
+            }
+            for seed in readout.FROZEN_SEEDS
         }
-        for seed in readout.FROZEN_SEEDS
-    }
-    assert readout._classification(seeds)["classification"] == "capacity"
+        assert readout._classification(seeds)["classification"] == direction
