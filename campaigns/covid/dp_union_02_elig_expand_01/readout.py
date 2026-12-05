@@ -523,12 +523,13 @@ def _cpu_failures(payload: dict[str, Any], replica: int, cpu: str) -> list[str]:
     execution = payload.get("execution_provenance") or {}
     batch = execution.get("batch") or {}
     failures = []
+    exact_ce = batch.get("compute_environment") == CPU_COMPUTE_ENVIRONMENT[cpu]
     checks = {
         "replica_index": execution.get("replica_index") == replica,
         "expected_cpu_family": execution.get("expected_cpu_family") == cpu,
         "cpu_model": CPU_MARKER[cpu] in str(execution.get("cpu_model")),
         "instance_type": execution.get("instance_type") == CPU_INSTANCE[cpu],
-        "compute_environment": batch.get("compute_environment") == CPU_COMPUTE_ENVIRONMENT[cpu],
+        "compute_environment": exact_ce,
         "job_queue": batch.get("job_queue") == CPU_JOB_QUEUE[cpu],
     }
     failures.extend(name for name, ok in checks.items() if not ok)

@@ -30,8 +30,23 @@ def _cpuinfo() -> tuple[str, str]:
 
 def _imds_instance_type() -> str | None:
     url = "http://169.254.169.254/latest/meta-data/instance-type"
+    token_url = "http://169.254.169.254/latest/api/token"
+    headers = {}
     try:
-        with urllib.request.urlopen(url, timeout=0.5) as response:  # noqa: S310 - fixed EC2 metadata endpoint
+        token_request = urllib.request.Request(
+            token_url,
+            method="PUT",
+            headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"},
+        )
+        with urllib.request.urlopen(token_request, timeout=0.5) as response:  # noqa: S310 - fixed EC2 metadata endpoint
+            token = response.read(128).decode("utf-8").strip()
+        if token:
+            headers["X-aws-ec2-metadata-token"] = token
+    except Exception:  # noqa: BLE001 - fall back to IMDSv1/off-EC2 null below
+        pass
+    try:
+        request = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(request, timeout=0.5) as response:  # noqa: S310 - fixed EC2 metadata endpoint
             value = response.read(128).decode("utf-8").strip()
     except Exception:  # noqa: BLE001 - metadata is unavailable off EC2
         return None

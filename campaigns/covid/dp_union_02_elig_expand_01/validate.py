@@ -445,11 +445,12 @@ def _validate_cpu(payloads: dict[str, dict[str, Any]], cpu_family: str) -> dict[
     for arm_id, payload in payloads.items():
         execution = payload.get("execution_provenance") or {}
         batch = execution.get("batch") or {}
+        exact_ce = batch.get("compute_environment") == CPU_ENVIRONMENT[cpu_family]
         expected = [
             (execution.get("expected_cpu_family") == cpu_family, "expected_cpu_family"),
             (CPU_MARKER[cpu_family] in str(execution.get("cpu_model")), "cpu_model"),
             (execution.get("instance_type") == CPU_INSTANCE[cpu_family], "instance_type"),
-            (batch.get("compute_environment") == CPU_ENVIRONMENT[cpu_family], "compute_environment"),
+            (exact_ce, "compute_environment"),
             (batch.get("job_queue") == CPU_QUEUE[cpu_family], "job_queue"),
         ]
         failures.extend(
