@@ -33,6 +33,7 @@ import numpy as np
 
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
+    InfectedRosterHostDayRequest,
     assay_sensitivity_at_age,
     infected_roster_host_day_rows,
     roster_day_counters,
@@ -1115,7 +1116,7 @@ class SyndromicSurveillance:
         sampled = set(trace.get("already_sampled") or (
             aid for (pid, aid) in self._lab_sampled if pid == pathogen_id
         ))
-        rows = infected_roster_host_day_rows(
+        request = InfectedRosterHostDayRequest(
             agents=agents,
             pathogen_id=pathogen_id,
             day=day_index,
@@ -1134,6 +1135,7 @@ class SyndromicSurveillance:
             already_sampled=sampled,
             selected_tiers=trace.get("selected_tiers") or {},
         )
+        rows = infected_roster_host_day_rows(request)
         self._infected_roster_host_days.setdefault(str(pathogen_id), []).extend(rows)
 
     def _roster_provenance_context(

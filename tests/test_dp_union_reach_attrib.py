@@ -8,18 +8,19 @@ import pytest
 
 from campaigns.covid.dp_union_02_reach_01 import readout
 from crusher_labs.modalities.syndromic import SyndromicSurveillance
+from crusher_labs.specimen_provenance import (
+    INFECTED_HOST_TUPLE_SCHEMA,
+    INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
+    SPECIMEN_TUPLE_SCHEMA,
+    InfectedRosterHostDayRequest,
+    infected_roster_host_day_rows,
+    roster_day_counters,
+)
 from crusher_labs.testing_campaign import (
     RULE_EVERYONE,
     CampaignDay,
     EligibilityTier,
     TestingCampaign,
-)
-from crusher_labs.specimen_provenance import (
-    INFECTED_HOST_TUPLE_SCHEMA,
-    INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
-    SPECIMEN_TUPLE_SCHEMA,
-    infected_roster_host_day_rows,
-    roster_day_counters,
 )
 from engines.sim_clock import HOURS, SimClock
 
@@ -27,6 +28,10 @@ from engines.sim_clock import HOURS, SimClock
 class _Clock:
     def days_elapsed(self, epochs: int) -> float:
         return epochs / 24.0
+
+
+def _host_day_rows(**kwargs) -> list[list]:
+    return infected_roster_host_day_rows(InfectedRosterHostDayRequest(**kwargs))
 
 
 def _agent(agent_id: int, infected: bool = True) -> dict:
@@ -57,7 +62,7 @@ def test_host_day_rows_reproduce_the_exact_disposition_partition() -> None:
         confirmed_ids=set(),
         already_sampled=set(),
     )
-    rows = infected_roster_host_day_rows(
+    rows = _host_day_rows(
         agents=agents,
         pathogen_id="covid",
         day=17,
@@ -87,7 +92,7 @@ def test_host_day_rows_reproduce_the_exact_disposition_partition() -> None:
 
 
 def test_null_tests_day_records_explicit_unreported_gap_without_ladder_rows() -> None:
-    rows = infected_roster_host_day_rows(
+    rows = _host_day_rows(
         agents=[_agent(1), _agent(2, infected=False)],
         pathogen_id="covid",
         day=9,
@@ -149,7 +154,7 @@ def test_modality_records_positive_and_unreported_campaign_host_days() -> None:
 
 
 def test_overlapping_retest_channels_are_labeled_once() -> None:
-    rows = infected_roster_host_day_rows(
+    rows = _host_day_rows(
         agents=[_agent(1)],
         pathogen_id="covid",
         day=17,
@@ -452,7 +457,7 @@ def test_specimen_reach_edge_branches_are_serialized_read_only() -> None:
         "status": "INFECTED",
         "time_infected": 48,
     }
-    rows = infected_roster_host_day_rows(
+    rows = _host_day_rows(
         agents=[aboard, departed],
         pathogen_id="covid",
         day=17,
@@ -467,6 +472,26 @@ def test_specimen_reach_edge_branches_are_serialized_read_only() -> None:
     assert row["disposition"] == "never_rostered"
     assert row["infection_acquisition_epoch"] == 24
     assert row["days_since_infection_at_roster"] == 2
+
+
+def test_host_day_row_labels_crew_and_null_unknown_acquisition() -> None:
+    agent = _agent(1)
+    agent["role"] = "officer"
+    agent["agent_class"] = "crew_medical"
+    agent["pathogen_infections"]["covid"] = {"status": "INFECTED"}
+    rows = _host_day_rows(
+        agents=[agent],
+        pathogen_id="covid",
+        day=17,
+        wave="",
+        evaluation_epoch=72,
+        clock=_Clock(),
+        unreported_capacity=False,
+    )
+    row = dict(zip(INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA, rows[0], strict=True))
+    assert row["host_role"] == "crew"
+    assert row["infection_acquisition_epoch"] is None
+    assert row["days_since_infection_at_roster"] is None
 
 
 def test_disabled_reach_recorder_is_a_noop() -> None:
