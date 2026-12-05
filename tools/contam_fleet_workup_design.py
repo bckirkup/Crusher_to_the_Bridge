@@ -170,7 +170,8 @@ class DesignError(RuntimeError):
 # ── git access (pinned commit only) ───────────────────────────────────────
 
 def _git(*args: str) -> bytes:
-    done = subprocess.run(  # noqa: S603 fixed argv, no shell
+    # Fixed argv, no shell.
+    done = subprocess.run(  # noqa: S603
         ["git", *args], cwd=REPO_ROOT, capture_output=True, check=False,
     )
     if done.returncode != 0:
