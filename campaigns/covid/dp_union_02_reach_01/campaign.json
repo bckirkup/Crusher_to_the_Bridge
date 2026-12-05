@@ -1,0 +1,113 @@
+{
+  "name": "covid_dp_union_02_reach_01",
+  "pathogen": "covid",
+  "manifest": null,
+  "pathogen_id": null,
+  "s3_prefix": "campaign/covid_dp_union_02_reach_01/",
+  "queue": "cpu-family-block-queue-required",
+  "resources": {
+    "vcpu": "1",
+    "memory": "4096"
+  },
+  "image_tag": "covid-dp-union-02-reach-01",
+  "image_digest": "sha256:32073a3cf735f7853fd23e776c20d6e817fb506b610d908935da1b312ec46207",
+  "readout": "campaigns/covid/dp_union_02_reach_01/readout.py",
+  "blocks": {
+    "validation_t1e9_s20200208_c6i": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "validation": true,
+        "cpu_family": "c6i"
+      },
+      "artifact": "validation_t{theta_label}_s{seed}_{cpu_family}.json",
+      "seeds": [
+        20200208
+      ]
+    },
+    "validation_t1e9_s20200208_c7i": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "validation": true,
+        "cpu_family": "c7i"
+      },
+      "artifact": "validation_t{theta_label}_s{seed}_{cpu_family}.json",
+      "seeds": [
+        20200208
+      ]
+    },
+    "validation_t1e9_s20200208_c7a": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "validation": true,
+        "cpu_family": "c7a"
+      },
+      "artifact": "validation_t{theta_label}_s{seed}_{cpu_family}.json",
+      "seeds": [
+        20200208
+      ]
+    },
+    "measure_t1e9_r0_c6i": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "replica_index": 0,
+        "cpu_family": "c6i"
+      },
+      "artifact": "cell_t{theta_label}_s{seed}_r{replica}_{cpu_family}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    },
+    "measure_t1e9_r1_c7i": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "replica_index": 1,
+        "cpu_family": "c7i"
+      },
+      "artifact": "cell_t{theta_label}_s{seed}_r{replica}_{cpu_family}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    },
+    "measure_t1e9_r2_c7a": {
+      "worker": "campaigns/covid/dp_union_01/cell.py",
+      "args": {
+        "arm_id": "union_niid",
+        "design": "picard_framework/runs/covid_dp_union_02_design.json",
+        "theta": 1000000000.0,
+        "replica_index": 2,
+        "cpu_family": "c7a"
+      },
+      "artifact": "cell_t{theta_label}_s{seed}_r{replica}_{cpu_family}.json",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ]
+    }
+  }
+}

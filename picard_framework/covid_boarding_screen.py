@@ -33,6 +33,10 @@ from typing import Any
 
 import numpy as np
 
+from crusher_labs.specimen_provenance import (
+    INFECTED_HOST_TUPLE_SCHEMA,
+    INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
+)
 from engines.incubation import HostIncubationState, IncubationModel
 from engines.infection_dynamics_bridge import (
     earliest_shed_epoch,
@@ -2092,6 +2096,49 @@ def _acquisition_curve(
     }
 
 
+def _reach_infected_host_rows(sim: Any, ledger: QuarantineAttributionLedger) -> list[list[Any]]:
+    """First non-seeded acquisition rows in the frozen reach schema."""
+    agents_by_id = {int(agent.agent_id): agent for agent in sim.engine.agents}
+    rows: list[list[Any]] = []
+    seen: set[int] = set()
+    for event in ledger.events:
+        aid = int(event["target_agent_id"])
+        if aid in seen:
+            continue
+        seen.add(aid)
+        agent = agents_by_id[aid]
+        epoch = int(event["epoch"])
+        rows.append([
+            aid,
+            str(getattr(agent, "role", None) or "passenger"),
+            host_age_band(agent),
+            int(sim.clock.day_index(epoch)),
+            epoch,
+        ])
+    return rows
+
+
+def _reach_provenance_block(
+    sim: Any,
+    ledger: QuarantineAttributionLedger,
+    syndromic: Any,
+) -> dict[str, Any] | None:
+    """The read-only reach object, present only when the worker armed it."""
+    reader = getattr(syndromic, "infected_roster_host_days", None)
+    rows = reader(PATHOGEN_ID) if reader is not None else None
+    if rows is None:
+        return None
+    return {
+        "pathogen_id": PATHOGEN_ID,
+        "infected_host_tuple_schema": INFECTED_HOST_TUPLE_SCHEMA,
+        "infected_hosts": _reach_infected_host_rows(sim, ledger),
+        "infected_roster_host_day_tuple_schema": (
+            INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA
+        ),
+        "infected_roster_host_days": rows,
+    }
+
+
 def _host_draw_stats(sim: Any, attribute: str) -> dict[str, Any]:
     """Quantiles of one lazy per-host draw over the challenged set.
 
@@ -2294,6 +2341,9 @@ def cell_payload(
     )
     if provenance is not None:
         payload["observation_provenance"] = provenance
+    reach = _reach_provenance_block(sim, ledger, syndromic)
+    if reach is not None:
+        payload["reach_provenance"] = reach
     if design.arms:
         payload.update({
             "arm_id": cell.arm_id,

@@ -140,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="smoke cap only; declared blocks run the full voyage")
     parser.add_argument("--obs-attrib", action="store_true",
                         help="arm read-only specimen/provenance instrumentation")
+    parser.add_argument("--reach-attrib", action="store_true",
+                        help="arm read-only reach shadow attribution; requires --obs-attrib")
     parser.add_argument("--replica-index", type=int, default=None,
                         help="numerical robustness replica identity")
     parser.add_argument("--cpu-family", default=None,
@@ -147,6 +149,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifact-name", default=None,
                         help="artifact filename inside --out")
     args = parser.parse_args(argv)
+    if args.reach_attrib and not args.obs_attrib:
+        parser.error("--reach-attrib requires --obs-attrib")
 
     fit = _load_fit_cell()
     pf02 = fit._load_pf02_cell()
@@ -158,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         design_path=design_path,
         num_epochs=args.num_epochs,
         specimen_provenance=args.obs_attrib,
+        reach_provenance=args.reach_attrib,
     )
     block = {
         "smoke_num_epochs": args.num_epochs,
@@ -185,7 +190,11 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     artifact = out_dir / (args.artifact_name or f"cell_{args.seed}.json")
-    artifact.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    if args.reach_attrib:
+        rendered = json.dumps(payload, separators=(",", ":"))
+    else:
+        rendered = json.dumps(payload, indent=2)
+    artifact.write_text(rendered + "\n", encoding="utf-8")
     print(f"WROTE {artifact}")
     return 0
 

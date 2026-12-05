@@ -207,8 +207,11 @@ def run_pf_cell(
     design_path: Path,
     num_epochs: int | None = None,
     specimen_provenance: bool = False,
+    reach_provenance: bool = False,
 ) -> dict[str, Any]:
     """Run one cell: arm overrides (platform swap) + declared base + frozen SOPs."""
+    if reach_provenance and not specimen_provenance:
+        raise ValueError("reach provenance requires specimen provenance")
     raw = prepare_cell_run_spec(
         design, cell, num_epochs=num_epochs, repo_root=str(_REPO_ROOT),
     )
@@ -231,6 +234,8 @@ def run_pf_cell(
 
     def _enable_provenance(sim: Any) -> None:
         sim.modalities["syndromic"].enable_specimen_provenance()
+        if reach_provenance:
+            sim.modalities["syndromic"].enable_reach_provenance()
 
     sim = run_fit_spec(
         raw, repo_root=str(_REPO_ROOT), epoch_observer=_observe,

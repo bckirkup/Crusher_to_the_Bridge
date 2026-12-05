@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from engines.voyage_itinerary import agent_is_departed
@@ -38,6 +39,32 @@ _DISPOSITIONS = (
     "unreached_capacity_exhausted",
     "rostered",
 )
+
+INFECTED_HOST_TUPLE_SCHEMA = [
+    "host_id",
+    "host_role",
+    "host_age_band",
+    "acquisition_day",
+    "acquisition_epoch",
+]
+
+INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA = [
+    "simulated_day",
+    "wave",
+    "host_id",
+    "host_role",
+    "infection_acquisition_epoch",
+    "infection_episode",
+    "days_since_infection_at_roster",
+    "disposition",
+    "selected_tier_or_empty",
+    "retest_reopen_channel",
+    "prior_negative_specimen",
+    "already_laboratory_confirmed",
+]
+
+UNREPORTED_CAPACITY_DAY = "unreported_capacity_day"
+REACH_DISPOSITIONS = (UNREPORTED_CAPACITY_DAY, *_DISPOSITIONS)
 
 
 def infection_day(
@@ -141,6 +168,235 @@ def _union_nested(mapping: Mapping[str, Sequence[int]]) -> set[int]:
         for members in mapping.values()
         for aid in members
     }
+
+
+def _disposition_inputs(
+    *,
+    tier_members: Mapping[str, Sequence[int]],
+    reopened_by_tier: Mapping[str, Sequence[int]],
+    roster: Sequence[int],
+    confirmed_ids: set[int],
+    already_sampled: set[int],
+) -> dict[str, set[int]]:
+    """The mutually exclusive positive-capacity roster partition, by host."""
+    candidates = _union_nested(tier_members)
+    confirmed = {int(aid) for aid in confirmed_ids} & candidates
+    negative_prior = {
+        int(aid) for aid in already_sampled
+    } & candidates - confirmed
+    reopened = _union_nested(reopened_by_tier) & candidates
+    rostered = {int(aid) for aid in roster} & candidates
+    disjoint = {
+        "barred_after_confirmation": confirmed,
+        "skipped_after_prior_negative": negative_prior - reopened,
+        "rostered": rostered,
+    }
+    accounted = set().union(*disjoint.values())
+    disjoint["unreached_capacity_exhausted"] = candidates - accounted
+    return disjoint
+
+
+def _reopen_channel(
+    aid: int,
+    indication_reopened_by_tier: Mapping[str, Sequence[int]],
+    sweep_reopened_by_tier: Mapping[str, Sequence[int]],
+) -> str:
+    """The overlapping retest channel(s) reaching one host, as a label."""
+    indication = aid in _union_nested(indication_reopened_by_tier)
+    sweep = aid in _union_nested(sweep_reopened_by_tier)
+    if indication and sweep:
+        return "both"
+    if indication:
+        return "indication"
+    if sweep:
+        return "sweep"
+    return "none"
+
+
+def _absolute_acquisition_epoch(
+    infection: Mapping[str, Any], evaluation_epoch: int,
+) -> int | None:
+    """The current infection episode's absolute acquisition epoch, if known."""
+    epoch = infection.get("infection_epoch")
+    if epoch is not None:
+        return int(epoch)
+    elapsed = infection.get("time_infected")
+    if elapsed is None:
+        return None
+    return int(evaluation_epoch) - int(elapsed)
+
+
+@dataclass(frozen=True, slots=True)
+class InfectedRosterHostDayRequest:
+    """Inputs for one read-only infected-roster host-day serialization."""
+
+    agents: Sequence[Mapping[str, Any]]
+    pathogen_id: str
+    day: int
+    wave: str
+    evaluation_epoch: int
+    clock: Any
+    unreported_capacity: bool
+    tier_members: Mapping[str, Sequence[int]] | None = field(default_factory=dict)
+    reopened_by_tier: Mapping[str, Sequence[int]] | None = field(default_factory=dict)
+    indication_reopened_by_tier: Mapping[str, Sequence[int]] | None = field(
+        default_factory=dict,
+    )
+    sweep_reopened_by_tier: Mapping[str, Sequence[int]] | None = field(
+        default_factory=dict,
+    )
+    roster: Sequence[int] = field(default_factory=list)
+    confirmed_ids: set[int] | None = field(default_factory=set)
+    already_sampled: set[int] | None = field(default_factory=set)
+    selected_tiers: Mapping[int, str] | None = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class _RosterHostDayState:
+    request: InfectedRosterHostDayRequest
+    roster: list[int]
+    confirmed_ids: set[int]
+    already_sampled: set[int]
+    selected_tiers: Mapping[int, str]
+    indication_reopened_by_tier: Mapping[str, Sequence[int]]
+    sweep_reopened_by_tier: Mapping[str, Sequence[int]]
+    candidates: set[int]
+    dispositions: dict[str, set[int]]
+
+
+def _roster_host_day_state(
+    request: InfectedRosterHostDayRequest,
+) -> _RosterHostDayState:
+    """Normalize the serialization inputs without changing their meaning."""
+    tier_members = request.tier_members or {}
+    reopened_by_tier = request.reopened_by_tier or {}
+    roster = list(request.roster)
+    confirmed_ids = {int(aid) for aid in (request.confirmed_ids or set())}
+    already_sampled = {int(aid) for aid in (request.already_sampled or set())}
+    dispositions = (
+        {}
+        if request.unreported_capacity
+        else _disposition_inputs(
+            tier_members=tier_members,
+            reopened_by_tier=reopened_by_tier,
+            roster=roster,
+            confirmed_ids=confirmed_ids,
+            already_sampled=already_sampled,
+        )
+    )
+    return _RosterHostDayState(
+        request=request,
+        roster=roster,
+        confirmed_ids=confirmed_ids,
+        already_sampled=already_sampled,
+        selected_tiers=request.selected_tiers or {},
+        indication_reopened_by_tier=request.indication_reopened_by_tier or {},
+        sweep_reopened_by_tier=request.sweep_reopened_by_tier or {},
+        candidates=_union_nested(tier_members),
+        dispositions=dispositions,
+    )
+
+
+def _active_infection(
+    agent: Mapping[str, Any], pathogen_id: str,
+) -> Mapping[str, Any] | None:
+    """The current infection for an aboard host, or no serialized row."""
+    if agent_is_departed(agent):
+        return None
+    infection = (agent.get("pathogen_infections") or {}).get(
+        pathogen_id, {},
+    ) or {}
+    if str(infection.get("status") or "").upper() != "INFECTED":
+        return None
+    return infection
+
+
+def _host_disposition(
+    aid: int,
+    state: _RosterHostDayState,
+) -> str:
+    if state.request.unreported_capacity:
+        return UNREPORTED_CAPACITY_DAY
+    if aid not in state.candidates:
+        return "never_rostered"
+    return next(
+        name for name, members in state.dispositions.items() if aid in members
+    )
+
+
+def _host_role_label(agent: Mapping[str, Any]) -> str:
+    role = str(agent.get("role") or "").lower()
+    agent_class = str(agent.get("agent_class") or "").lower()
+    if role == "crew" or (
+        role != "passenger" and agent_class.startswith("crew")
+    ):
+        return "crew"
+    return "passenger"
+
+
+def _days_since_infection_at_roster(
+    clock: Any,
+    evaluation_epoch: int,
+    acquisition_epoch: int | None,
+) -> int | None:
+    if acquisition_epoch is None:
+        return None
+    return int(math.floor(clock.days_elapsed(
+        int(evaluation_epoch) - int(acquisition_epoch),
+    )))
+
+
+def _infected_host_row(
+    agent: Mapping[str, Any],
+    infection: Mapping[str, Any],
+    state: _RosterHostDayState,
+) -> list[Any]:
+    """One schema-ordered row; every value is copied from existing state."""
+    request = state.request
+    aid = int(agent["agent_id"])
+    acquisition_epoch = _absolute_acquisition_epoch(
+        infection, request.evaluation_epoch,
+    )
+    days_since = _days_since_infection_at_roster(
+        request.clock, request.evaluation_epoch, acquisition_epoch,
+    )
+    return [
+        int(request.day),
+        str(request.wave or ""),
+        aid,
+        _host_role_label(agent),
+        acquisition_epoch,
+        int(infection.get("episode") or 1),
+        days_since,
+        _host_disposition(aid, state),
+        str(state.selected_tiers.get(aid) or "") if aid in state.roster else "",
+        _reopen_channel(
+            aid,
+            state.indication_reopened_by_tier,
+            state.sweep_reopened_by_tier,
+        ),
+        aid in state.already_sampled and aid not in state.confirmed_ids,
+        aid in state.confirmed_ids,
+    ]
+
+
+def infected_roster_host_day_rows(
+    request: InfectedRosterHostDayRequest,
+) -> list[list[Any]]:
+    """Compact per-infected-host roster rows for one scheduled campaign day.
+
+    This is a serialization-facing read of the same inputs the aggregate
+    counters consume. It does not nominate, sample, draw, or alter engine
+    state. On an unreported-capacity date every aboard infected host is the
+    explicit record-gap state; no ladder inference is made for that date.
+    """
+    state = _roster_host_day_state(request)
+    rows: list[list[Any]] = []
+    for agent in request.agents:
+        infection = _active_infection(agent, request.pathogen_id)
+        if infection is not None:
+            rows.append(_infected_host_row(agent, infection, state))
+    return rows
 
 
 def roster_day_counters(
