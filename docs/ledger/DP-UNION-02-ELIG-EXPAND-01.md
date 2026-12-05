@@ -1,8 +1,9 @@
 # DP-UNION-02-ELIG-EXPAND-01
 **Date:** 2026-12-05
-**Commit:** 98787b35e3f6911826814a6623ea4aee1f7125fd
+**Commit:** 5ad74c23fd0049a654ce37dc3439b34b4624513c
 **Pathogens:** sars_cov2_resp
-**Status:** open
+**Status:** measured
+**Measured at:** 5ad74c23fd0049a654ce37dc3439b34b4624513c
 
 Frozen design-only counterfactual eligibility-expansion experiment for the
 theta-`1e9` Diamond Princess `union_niid` high-theta reach question. Canonical
@@ -97,9 +98,18 @@ submissions under the frozen identities. Those three validation jobs succeeded
 and every frozen validation gate passed on all three CPU families, including
 exact control-oracle reproduction, four-arm physical equality, zero control
 reconciliation discrepancy, intervention witness, compactness, and exact CPU
-evidence. Exactly 12 five-child measurement arrays (60 cells) have now been
-submitted under the frozen identities. Measurement completion and the scientific
-readout are not yet measured.
+evidence. Exactly 12 five-child measurement arrays (60 cells) then completed
+with every cell failure class `ok`.
+
+Measured result: the frozen deterministic classification is
+`capacity_masked_eligibility`. Operational expanded eligibility under published
+capacity delivered zero infected-campaign receipt and zero capture of the
+control-defined starved cohort `S` in every seed and CPU replica. With capacity
+made mathematically nonbinding as a diagnostic, the published-tier capture
+contrast had across-seed median 0.359, expanded eligibility added median 0.443,
+and the joint diagnostic capture contrast had median 0.806. Canonical readouts:
+`docs/covid/covid_dp_union_02_elig_expand_01_readout.md` and
+`docs/covid/dp_union_02_elig_expand_01_readout.json`.
 
 ## Evidence boundary
 
@@ -118,6 +128,7 @@ reprioritization, historical comparator correctness, and contract validation.
 If exact physical trajectory equality cannot be preserved, the design says to
 stop and report rather than reinterpret a divergent trajectory.
 
-Single next decision: none until the frozen 60-cell measurement completes and
-is reduced. The already-passed validation gate has been satisfied; no redesign
-or extra cells are authorized.
+Single next decision: decide whether the DP high-theta eligibility question is
+closed as capacity-masked within the frozen published operational record, or
+whether a new separately frozen operational reprioritization/capacity design
+should be proposed. No extra cells are implied.
