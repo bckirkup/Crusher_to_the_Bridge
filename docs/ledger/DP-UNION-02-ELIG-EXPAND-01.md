@@ -2,7 +2,7 @@
 **Date:** 2026-12-05
 **Commit:** 98787b35e3f6911826814a6623ea4aee1f7125fd
 **Pathogens:** sars_cov2_resp
-**Status:** execution stopped before validation evidence; unmeasured
+**Status:** closed
 
 Frozen design-only counterfactual eligibility-expansion experiment for the
 theta-`1e9` Diamond Princess `union_niid` high-theta reach question. Canonical
