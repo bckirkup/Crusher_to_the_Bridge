@@ -744,9 +744,20 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   design `docs/covid/covid_dp_union_02_elig_expand_01_design.md`) now freezes
   a design-only actual-intervention 2x2 eligibility-by-capacity factorial,
   with exact physical-trajectory equality as a hard gate and expanded arms
-  explicitly non-historical. The open decision is whether to authorize
-  implementation plus validation of that frozen factorial; no implementation,
-  validation job, Batch submission, or measurement is authorized yet.
+  explicitly non-historical. Implementation began under separate owner
+  authorization. Six pre-artifact validation submissions were invalidated by
+  deliberate termination before artifacts; after first stopping, the owner
+  explicitly authorized the interpretation that those invalidated submissions
+  do not count as evidence-producing validation jobs and authorized exactly
+  three v3 validation submissions under the frozen identities. Those validation
+  jobs passed every frozen gate, exactly 60/60 measurement cells completed as
+  `ok`, and the measured deterministic classification is
+  `capacity_masked_eligibility`: operational expanded eligibility under
+  published capacity recovered zero target-cohort receipt/capture, while the
+  nonbinding diagnostic reveals a large eligibility effect when capacity is
+  removed. Canonical readout:
+  `docs/covid/covid_dp_union_02_elig_expand_01_readout.md` and machine readout
+  `docs/covid/dp_union_02_elig_expand_01_readout.json`.
 - **`COVID-AGANOVIC-RECONCILE-01` — Aganović 2026 is reconciled with the
   Zhou/Sender/Puhach evidence chain
   (`docs/ledger/COVID-AGANOVIC-RECONCILE-01.md`), and the representational

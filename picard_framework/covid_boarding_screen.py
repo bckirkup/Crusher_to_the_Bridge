@@ -139,7 +139,14 @@ RHYTHM_OVERRIDE_KEYS = frozenset({
 # arms wave-tagged campaign days by name (e.g. the crew mass-testing wave).
 OBSERVATION_OVERRIDE_KEYS = frozenset({
     "retest_negative_sweeps", "campaign_waves",
+    "campaign_eligibility_mode", "campaign_capacity_mode",
 })
+OBSERVATION_CAMPAIGN_ELIGIBILITY_MODES = (
+    "published", "expanded_all_published_tiers",
+)
+OBSERVATION_CAMPAIGN_CAPACITY_MODES = (
+    "published", "nonbinding_diagnostic",
+)
 # The embarkation-immunity structure an arm may write onto
 # ``config_overrides.ship_graph``: the pooled depth (``immune_fraction``)
 # and IMMUNE-ROLE-01's role split (``crew_immune_fraction``). A null
@@ -205,10 +212,38 @@ def _validate_arms(arms: tuple[Mapping[str, Any], ...]) -> None:
     if arms:
         baseline_overrides = arms[0].get("overrides") or {}
         if baseline_overrides:
-            raise ValueError(
-                "the first arm is the declared baseline and must carry "
-                "empty overrides",
-            )
+            # A counterfactual factorial may use the published operating
+            # point as its reference arm. That is valid only when every arm
+            # shares the same operating point exactly and differs solely in
+            # the two declared campaign intervention-mode keys.
+            mode_keys = {
+                "campaign_eligibility_mode", "campaign_capacity_mode",
+            }
+
+            def _shared_operating_point(overrides: Mapping[str, Any]) -> str:
+                shared = json.loads(json.dumps(overrides))
+                observation = dict(shared.get("observation_overrides") or {})
+                if not mode_keys <= set(observation):
+                    raise ValueError(
+                        "a non-empty reference arm is valid only for a "
+                        "shared-operating-point factorial whose arms declare "
+                        "both campaign intervention-mode keys",
+                    )
+                for key in mode_keys:
+                    observation.pop(key, None)
+                shared["observation_overrides"] = observation
+                return json.dumps(shared, sort_keys=True, separators=(",", ":"))
+
+            operating_points = {
+                _shared_operating_point(arm.get("overrides") or {})
+                for arm in arms
+            }
+            if len(operating_points) != 1:
+                raise ValueError(
+                    "a non-empty reference arm requires every arm to share "
+                    "the same operating-point overrides exactly apart from "
+                    "campaign intervention modes",
+                )
         for arm in arms:
             unknown = set(arm.get("overrides") or {}) - ARM_OVERRIDE_KEYS
             if unknown:
@@ -1126,6 +1161,26 @@ def _apply_observation_overrides(
         syndromic.setdefault("testing_campaigns", {})["waves"] = [
             str(w) for w in waves
         ]
+    if "campaign_eligibility_mode" in block:
+        mode = str(block["campaign_eligibility_mode"])
+        if mode not in OBSERVATION_CAMPAIGN_ELIGIBILITY_MODES:
+            raise ValueError(
+                "observation_overrides.campaign_eligibility_mode must be one "
+                f"of {OBSERVATION_CAMPAIGN_ELIGIBILITY_MODES}, got {mode!r}",
+            )
+        syndromic.setdefault("testing_campaigns", {})[
+            "campaign_eligibility_mode"
+        ] = mode
+    if "campaign_capacity_mode" in block:
+        mode = str(block["campaign_capacity_mode"])
+        if mode not in OBSERVATION_CAMPAIGN_CAPACITY_MODES:
+            raise ValueError(
+                "observation_overrides.campaign_capacity_mode must be one "
+                f"of {OBSERVATION_CAMPAIGN_CAPACITY_MODES}, got {mode!r}",
+            )
+        syndromic.setdefault("testing_campaigns", {})[
+            "campaign_capacity_mode"
+        ] = mode
 
 
 def _apply_voyage_overrides(

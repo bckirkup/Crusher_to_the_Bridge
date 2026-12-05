@@ -245,16 +245,29 @@ def main(argv: list[str] | None = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     build = _load_entry_hook(directory)
+    extra_artifacts: list[Path] = []
     if build is not None:
-        command, artifact = build(args, block, seed, out_dir)
+        built = build(args, block, seed, out_dir)
+        if len(built) == 3:
+            command, artifact, extra_artifacts = built
+        else:
+            command, artifact = built
     else:
         command, artifact = _default_argv(spec, block, seed, out_dir, args)
+    # Upload subsidiary artifacts before the primary completion marker. If a
+    # retry is interrupted mid-upload, the missing primary artifact still
+    # triggers the same frozen cell identity; already uploaded subsidiaries
+    # are skipped rather than overwritten.
+    artifacts = [*extra_artifacts, artifact]
+    if len({path.name for path in artifacts}) != len(artifacts):
+        raise SystemExit("campaign entry hook returned duplicate artifact basenames")
 
     print(f"RUN {' '.join(command)}")
     if args.local:
         subprocess.run(command, check=True)
-        if not artifact.is_file():
-            raise SystemExit(f"worker did not produce {artifact}")
+        missing = [str(path) for path in artifacts if not path.is_file()]
+        if missing:
+            raise SystemExit(f"worker did not produce {missing}")
         print(f"LOCAL {artifact}")
         return 0
 
@@ -264,10 +277,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     subprocess.run(command, check=True)
-    if not artifact.is_file():
-        raise SystemExit(f"worker did not produce {artifact}")
-    client.upload_file(str(artifact), bucket, key)
-    print(f"UPLOADED {artifact} -> s3://{bucket}/{key}")
+    missing = [str(path) for path in artifacts if not path.is_file()]
+    if missing:
+        raise SystemExit(f"worker did not produce {missing}")
+    for path in artifacts:
+        upload_key = f"{prefix}{args.block}/{path.name}"
+        if _already_uploaded(client, bucket, upload_key):
+            print(f"SKIP {upload_key} already uploaded")
+            continue
+        client.upload_file(str(path), bucket, upload_key)
+        print(f"UPLOADED {path} -> s3://{bucket}/{upload_key}")
     return 0
 
 

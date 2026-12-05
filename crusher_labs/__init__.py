@@ -213,6 +213,8 @@ def testing_campaigns_from_config(
         start_days=start_days,
         campaign_ids=list(start_days),
         waves=block.get("waves") or (),
+        eligibility_mode=block.get("campaign_eligibility_mode", "published"),
+        capacity_mode=block.get("campaign_capacity_mode", "published"),
     )
     return [loaded[campaign_id] for campaign_id in start_days]
 

@@ -413,6 +413,7 @@ def roster_day_counters(
     roster: Sequence[int],
     confirmed_ids: set[int],
     already_sampled: set[int],
+    capacity_nonbinding: bool = False,
 ) -> dict[str, Any]:
     """Host-disposition and capacity counters for one published roster day.
 
@@ -459,8 +460,12 @@ def roster_day_counters(
         "host_total": len(aboard),
         "candidate_total": len(candidates),
         "rostered_total": len(rostered),
-        "unspent_capacity": int(capacity) - distinct_specimens,
+        "unspent_capacity": (
+            None if capacity_nonbinding else int(capacity) - distinct_specimens
+        ),
     }
+    if capacity_nonbinding:
+        payload["capacity_nonbinding"] = True
     for name in _DISPOSITIONS:
         for state, count in _split_infected(
             disjoint[name], infected_ids,
@@ -482,9 +487,12 @@ def roster_day_counters(
         payload["candidate_disposition_total"] == len(aboard)
         and not (set(rostered) - candidates)
     )
-    payload["capacity_reconciled"] = (
-        distinct_specimens <= int(capacity)
-        and (not unreached or distinct_specimens == int(capacity))
-        and payload["unspent_capacity"] >= 0
-    )
+    if capacity_nonbinding:
+        payload["capacity_reconciled"] = not unreached
+    else:
+        payload["capacity_reconciled"] = (
+            distinct_specimens <= int(capacity)
+            and (not unreached or distinct_specimens == int(capacity))
+            and payload["unspent_capacity"] >= 0
+        )
     return payload

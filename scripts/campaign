@@ -377,7 +377,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
     revision = _register_jobdef(args, aws_env, jobdef_json, jobdef)
     if args.register_only:
         return 0
-    job_name = (
+    job_name = args.job_name or (
         f"{jobdef}-{args.block}-"
         f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}"
     )
@@ -403,7 +403,8 @@ def cmd_submit(args: argparse.Namespace) -> int:
     }
     if args.canary:
         command += ["--index", str(args.index)]
-        submit_json["jobName"] += "-canary"
+        if not args.job_name:
+            submit_json["jobName"] += "-canary"
     else:
         submit_json["arrayProperties"] = {"size": size}
         if size != len(block["seeds"]):
@@ -485,6 +486,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="array size cap: submit only the first N seeds "
                              "of the block (default: all seeds)")
     submit.add_argument("--index", type=int, default=0)
+    submit.add_argument("--job-name", default=None,
+                        help="exact AWS Batch jobName override (validation jobs)")
     submit.add_argument("--register-only", action="store_true")
     submit.add_argument("--dry-run", action="store_true")
 

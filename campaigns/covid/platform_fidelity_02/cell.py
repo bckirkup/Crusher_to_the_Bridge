@@ -48,6 +48,7 @@ from picard_framework.covid_boarding_screen import (  # noqa: E402
     prepare_cell_run_spec,
 )
 from picard_framework.covid_theta_fit import (  # noqa: E402
+    PATHOGEN_ID,
     load_covid_profile,
     run_fit_spec,
 )
@@ -208,6 +209,7 @@ def run_pf_cell(
     num_epochs: int | None = None,
     specimen_provenance: bool = False,
     reach_provenance: bool = False,
+    intervention_arm_id: str | None = None,
 ) -> dict[str, Any]:
     """Run one cell: arm overrides (platform swap) + declared base + frozen SOPs."""
     if reach_provenance and not specimen_provenance:
@@ -245,6 +247,13 @@ def run_pf_cell(
     payload["platform_fidelity"] = _platform_fidelity_block(
         _REPO_ROOT, design_path, design, raw, cell, fired,
     )
+    if intervention_arm_id is not None:
+        campaign = sim.modalities["syndromic"].campaign_for(PATHOGEN_ID)
+        if campaign is None:
+            raise ValueError("intervention provenance requires a campaign modality")
+        payload["intervention_provenance"] = campaign.intervention_provenance(
+            intervention_arm_id,
+        )
     return payload
 
 
