@@ -1173,6 +1173,7 @@ class SyndromicSurveillance:
             day=day_index,
             wave=wave,
             capacity=int(trace["capacity"]),
+            capacity_nonbinding=bool(trace.get("capacity_nonbinding")),
             tier_members=trace.get("tier_members") or {},
             reopened_by_tier=trace.get("reopened_by_tier") or {},
             indication_reopened_by_tier=(

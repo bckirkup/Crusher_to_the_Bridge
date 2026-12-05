@@ -1,0 +1,29 @@
+# DP-UNION-02-ELIG-EXPAND-01 execution ledger
+
+Status: implementation preflight in progress. No validation job or measurement array has been submitted.
+
+Frozen design of record: `docs/covid/covid_dp_union_02_elig_expand_01_design.md`.
+Canonical ledger: `docs/ledger/DP-UNION-02-ELIG-EXPAND-01.md`.
+
+Frozen scope: exactly three validation jobs at theta `1e9`, seed `20200208`, one each on `c6i`/`c7i`/`c7a`, each running the four independently reset arms sequentially; then exactly 12 five-child measurement arrays and 60 cells over the frozen five seeds, four arms, and three CPU-pinned numerical replicas.
+
+## Implementation preflight evidence
+
+Measured facts already established before first submission:
+
+- Focused tests: `tests/test_dp_union_elig_expand.py`, 11 tests passed. Relevant existing DP-union attribution tests (`test_dp_union_obs_attrib.py` and `test_dp_union_reach_attrib.py`) also passed after preserving the published trace keyset exactly.
+- Submit dry-runs: exactly 12 measurement blocks, each exactly one five-child array over exactly `20200208,20200213,20200302,20200320,20200321`; exactly 60 measurement cells in total. No extra block or cell was present.
+- Validation dry-run: `validation_t1e9_s20200208_c6i` renders as exactly one single-child Batch job on `picard-obsattrib-c6i-queue` with exact job name `validation_t1e9_s20200208_c6i`.
+- CPU pinning: all three compute environments are `ENABLED`/`VALID`, managed EC2 On-Demand, minimum 0 vCPU, and contain exactly one instance type each: `picard-obsattrib-c6i-od` has only `c6i.4xlarge`, `picard-obsattrib-c7i-od` has only `c7i.4xlarge`, and `picard-obsattrib-c7a-od` has only `c7a.4xlarge`. Each queue attaches to exactly its own compute environment.
+- S3 prefix: `s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02_elig_expand_01/` was empty when checked before first submission.
+- REACH-01 control oracle source artifact for c6i was downloaded and its raw SHA-256 matched the frozen `8dee6ba0075e4b5341c9221a7dcdb009f72797c2e58ff788c5215e9912153c88`; its canonical oracle SHA-256 matched the frozen `81a894da45689889de77c1cd2000dfc40df0cd4a7373c7da03b34f0639458bfe`.
+
+Implementation facts, not measurements:
+
+- `record_control` uses published eligibility and published capacity.
+- `elig_all_pubcap` resolves all five published ladder tiers only on positive-capacity day offsets 0-5 while retaining published capacity.
+- `pubtier_cap_ceiling` retains published eligibility and lifts only the capacity stopping rule as a nonbinding diagnostic.
+- `elig_all_cap_ceiling` combines the expanded ladder and nonbinding diagnostic.
+- Published source JSON is not edited; expansion exists only in the resolved in-memory campaign object and exact intervention provenance.
+
+Image digest, in-image `ENGINE_GIT_SHA`, job-definition revisions, validation job IDs, measurement parent/child IDs, artifact checksums, runtime, and cost are not yet measured and must not be inferred. They will be appended here only as measured facts.

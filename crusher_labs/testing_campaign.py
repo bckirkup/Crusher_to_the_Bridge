@@ -25,13 +25,15 @@ symptoms), and no count here is fitted.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from crusher_labs.canonical_json import canonical_json_sha256
 from engines.voyage_itinerary import agent_is_departed
 from simulation_utils.paths import REPO_ROOT, load_validated_json, resolve_repo_path
 from telemetry_buffer.agent_axes import agent_has_symptomatic_presentation
@@ -61,6 +63,27 @@ RULES = (
 
 #: Repository default location of the replicated campaigns.
 CAMPAIGN_DATA_PATH = "data/observation/covid_testing_campaigns.json"
+
+ELIGIBILITY_MODE_PUBLISHED = "published"
+ELIGIBILITY_MODE_EXPANDED = "expanded_all_published_tiers"
+ELIGIBILITY_MODES = (ELIGIBILITY_MODE_PUBLISHED, ELIGIBILITY_MODE_EXPANDED)
+CAPACITY_MODE_PUBLISHED = "published"
+CAPACITY_MODE_NONBINDING = "nonbinding_diagnostic"
+CAPACITY_MODES = (CAPACITY_MODE_PUBLISHED, CAPACITY_MODE_NONBINDING)
+PUBLISHED_LADDER_TIER_IDS = (
+    "symptomatic_or_contact",
+    "age_75_plus_or_comorbid",
+    "age_65_74",
+    "other_passengers",
+    "crew",
+)
+EXPANDED_EARLY_DAY_OFFSETS = frozenset(range(6))
+CAMPAIGN_DAY_TUPLE_SCHEMA = [
+    "date", "day_offset", "wave_or_empty", "published_tests_or_null",
+    "eligibility_mode", "capacity_mode", "capacity_nonbinding",
+    "active_tier_ids", "retest_tier_ids",
+]
+INTERVENTION_SCHEMA_VERSION = "dp_union_02_elig_expand_01_v1"
 
 
 def _load_campaign_payload(path: str | Path) -> dict[str, Any]:
@@ -180,6 +203,9 @@ class TestingCampaign:
         start_day: int = 0,
         notes: str = "",
         waves: Iterable[str] = (),
+        eligibility_mode: str = ELIGIBILITY_MODE_PUBLISHED,
+        capacity_mode: str = CAPACITY_MODE_PUBLISHED,
+        source_path: str = "",
     ) -> None:
         if not campaign_id or not pathogen_id:
             raise ValueError("campaign_id and pathogen_id are required")
@@ -198,10 +224,56 @@ class TestingCampaign:
         self.start_day = int(start_day)
         self.tiers = dict(tiers)
         self._waves = {str(wave) for wave in waves}
+        self.eligibility_mode = self._validated_mode(
+            eligibility_mode, ELIGIBILITY_MODES, "eligibility_mode",
+        )
+        self.capacity_mode = self._validated_mode(
+            capacity_mode, CAPACITY_MODES, "capacity_mode",
+        )
+        self.source_path = str(source_path)
+        resolved_days = self._resolve_intervention_days(days)
         self._days: dict[int, CampaignDay] = {}
-        for day in days:
+        for day in resolved_days:
             self._validate_day(day)
             self._days[int(day.day_offset)] = day
+
+    @staticmethod
+    def _validated_mode(mode: str, allowed: tuple[str, ...], name: str) -> str:
+        value = str(mode)
+        if value not in allowed:
+            raise ValueError(f"{name} must be one of {allowed}, got {value!r}")
+        return value
+
+    def _resolve_intervention_days(
+        self,
+        days: Sequence[CampaignDay],
+    ) -> list[CampaignDay]:
+        """Resolve the frozen early-ladder expansion without editing the record."""
+        if self.eligibility_mode == ELIGIBILITY_MODE_PUBLISHED:
+            return list(days)
+        missing = [tier for tier in PUBLISHED_LADDER_TIER_IDS if tier not in self.tiers]
+        if missing:
+            raise ValueError(
+                f"campaign {self.campaign_id}: expanded eligibility requires "
+                f"the published ladder tiers; missing {missing}",
+            )
+        resolved: list[CampaignDay] = []
+        for day in days:
+            expandable = (
+                int(day.day_offset) in EXPANDED_EARLY_DAY_OFFSETS
+                and day.tests is not None
+                and int(day.tests) > 0
+            )
+            if not expandable:
+                resolved.append(day)
+                continue
+            if tuple(day.tiers) != PUBLISHED_LADDER_TIER_IDS[:2] or day.retest_tiers:
+                raise ValueError(
+                    f"campaign {self.campaign_id}: day {day.day_offset} does "
+                    "not match the frozen restricted early published ladder",
+                )
+            resolved.append(replace(day, tiers=PUBLISHED_LADDER_TIER_IDS))
+        return resolved
 
     def _validate_day(self, day: CampaignDay) -> None:
         if int(day.day_offset) in self._days:
@@ -236,6 +308,9 @@ class TestingCampaign:
         *,
         start_day: int = 0,
         waves: Iterable[str] = (),
+        eligibility_mode: str = ELIGIBILITY_MODE_PUBLISHED,
+        capacity_mode: str = CAPACITY_MODE_PUBLISHED,
+        source_path: str = "",
     ) -> "TestingCampaign":
         """Build one campaign from its entry in the campaign data file."""
         tiers = {
@@ -270,6 +345,9 @@ class TestingCampaign:
             start_day=start_day,
             notes=str(payload.get("notes") or ""),
             waves=waves,
+            eligibility_mode=eligibility_mode,
+            capacity_mode=capacity_mode,
+            source_path=source_path,
         )
 
     @classmethod
@@ -280,12 +358,21 @@ class TestingCampaign:
         *,
         start_day: int = 0,
         waves: Iterable[str] = (),
+        eligibility_mode: str = ELIGIBILITY_MODE_PUBLISHED,
+        capacity_mode: str = CAPACITY_MODE_PUBLISHED,
     ) -> "TestingCampaign":
         """Load one named campaign from a campaign data file."""
         payload = _load_campaign_payload(path)
         for entry in payload.get("campaigns") or []:
             if str(entry.get("campaign_id")) == str(campaign_id):
-                return cls.from_dict(entry, start_day=start_day, waves=waves)
+                return cls.from_dict(
+                    entry,
+                    start_day=start_day,
+                    waves=waves,
+                    eligibility_mode=eligibility_mode,
+                    capacity_mode=capacity_mode,
+                    source_path=str(path),
+                )
         raise KeyError(f"campaign {campaign_id!r} not found in {path}")
 
     # ── schedule ──────────────────────────────────────────────────────────
@@ -321,6 +408,84 @@ class TestingCampaign:
     def capacity_for_day(self, day_index: int) -> int:
         day = self.day_for(day_index)
         return 0 if day is None else day.capacity
+
+    def capacity_nonbinding_on(self, day: CampaignDay) -> bool:
+        """Whether the diagnostic capacity bound is lifted on this day."""
+        return (
+            self.capacity_mode == CAPACITY_MODE_NONBINDING
+            and day.tests is not None
+            and int(day.tests) > 0
+        )
+
+    def campaign_day_rows(self) -> list[list[Any]]:
+        """The frozen 19-row resolved campaign provenance rows."""
+        return [
+            [
+                str(day.date),
+                int(day.day_offset),
+                str(day.wave or ""),
+                None if day.tests is None else int(day.tests),
+                self.eligibility_mode,
+                self.capacity_mode,
+                self.capacity_nonbinding_on(day),
+                [str(tier) for tier in day.tiers],
+                [str(tier) for tier in day.retest_tiers],
+            ]
+            for day in self.days
+        ]
+
+    def _resolved_campaign_object(self) -> dict[str, Any]:
+        """The canonical post-arm campaign object whose hash is witnessed."""
+        return {
+            "campaign_id": self.campaign_id,
+            "pathogen_id": self.pathogen_id,
+            "start_day": self.start_day,
+            "armed_waves": sorted(self._waves),
+            "eligibility_mode": self.eligibility_mode,
+            "capacity_mode": self.capacity_mode,
+            "eligibility_tiers": {
+                tier_id: {
+                    "rule": tier.rule,
+                    "age_bands": list(tier.age_bands),
+                    "include_comorbid": tier.include_comorbid,
+                }
+                for tier_id, tier in sorted(self.tiers.items())
+            },
+            "days": [
+                {
+                    "date": day.date,
+                    "day_offset": day.day_offset,
+                    "tests": day.tests,
+                    "tiers": list(day.tiers),
+                    "retest_tiers": list(day.retest_tiers),
+                    "wave": day.wave,
+                }
+                for day in self.days
+            ],
+        }
+
+    def intervention_provenance(self, arm_id: str) -> dict[str, Any]:
+        """The frozen intervention audit block for one resolved arm."""
+        source_rel = self.source_path or CAMPAIGN_DATA_PATH
+        source_path = Path(resolve_repo_path(REPO_ROOT, source_rel))
+        control = str(arm_id) == "record_control"
+        return {
+            "schema_version": INTERVENTION_SCHEMA_VERSION,
+            "arm_id": str(arm_id),
+            "eligibility_mode": self.eligibility_mode,
+            "capacity_mode": self.capacity_mode,
+            "counterfactual": not control,
+            "historical_record": control,
+            "comparator_scope": "within_model_observation_only",
+            "campaign_source_sha256": hashlib.sha256(
+                source_path.read_bytes(),
+            ).hexdigest(),
+            "resolved_campaign_sha256": canonical_json_sha256(
+                self._resolved_campaign_object(),
+            ),
+            "campaign_day_tuple_schema": list(CAMPAIGN_DAY_TUPLE_SCHEMA),
+            "campaign_day_rows": self.campaign_day_rows(),
+        }
 
     # ── eligibility ───────────────────────────────────────────────────────
 
@@ -408,14 +573,15 @@ class TestingCampaign:
         sweep_retests = {int(aid) for aid in retest_on_sweep}
         roster: list[int] = []
         nominated_today: set[int] = set()
-        remaining = day.capacity
+        nonbinding = self.capacity_nonbinding_on(day)
+        remaining: int | None = None if nonbinding else day.capacity
         tier_members: dict[str, list[int]] = {}
         reopened_by_tier: dict[str, list[int]] = {}
         indication_reopened_by_tier: dict[str, list[int]] = {}
         sweep_reopened_by_tier: dict[str, list[int]] = {}
         selected_tiers: dict[int, str] = {}
         for tier_id in day.tiers:
-            if remaining <= 0 and trace is None:
+            if remaining is not None and remaining <= 0 and trace is None:
                 break
             tier = self.tiers[tier_id]
             reopened = set()
@@ -435,7 +601,7 @@ class TestingCampaign:
                 sweep_reopened_by_tier[tier_id] = sorted(
                     eligible_set & sweep_retests,
                 )
-            if remaining > 0:
+            if remaining is None or remaining > 0:
                 members = [
                     aid
                     for aid in eligible
@@ -444,13 +610,15 @@ class TestingCampaign:
                 ]
                 if members:
                     order = rng.permutation(len(members))
-                    for position in order[:remaining]:
+                    positions = order if remaining is None else order[:remaining]
+                    for position in positions:
                         aid = members[int(position)]
                         roster.append(aid)
                         selected_tiers[aid] = tier_id
                         nominated_today.add(aid)
                         taken.add(aid)
-                    remaining = day.capacity - len(roster)
+                    if remaining is not None:
+                        remaining = day.capacity - len(roster)
         if trace is not None:
             trace.update({
                 "capacity": day.capacity,
@@ -462,6 +630,8 @@ class TestingCampaign:
                 "sweep_reopened_by_tier": sweep_reopened_by_tier,
                 "selected_tiers": selected_tiers,
             })
+            if nonbinding:
+                trace["capacity_nonbinding"] = True
         return roster
 
 
@@ -471,6 +641,8 @@ def load_campaigns(
     start_days: Mapping[str, int] | None = None,
     campaign_ids: Iterable[str] | None = None,
     waves: Iterable[str] | None = None,
+    eligibility_mode: str = ELIGIBILITY_MODE_PUBLISHED,
+    capacity_mode: str = CAPACITY_MODE_PUBLISHED,
 ) -> dict[str, TestingCampaign]:
     """Load campaigns from *path*, keyed by ``campaign_id``.
 
@@ -492,6 +664,9 @@ def load_campaigns(
             entry,
             start_day=int(offsets.get(campaign_id, 0)),
             waves=armed_waves,
+            eligibility_mode=eligibility_mode,
+            capacity_mode=capacity_mode,
+            source_path=str(path),
         )
     if wanted is not None:
         missing = sorted(wanted - set(campaigns))
