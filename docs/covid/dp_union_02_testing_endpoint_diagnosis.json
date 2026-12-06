@@ -1,0 +1,2956 @@
+{
+  "diagnosis_id": "DP-UNION-02-TESTING-ENDPOINT-DIAGNOSIS",
+  "status": "read_only_diagnosis",
+  "review_baseline": "d92161eb4197f17b2b3ea4e063253311d6f9ec3c",
+  "uses": [
+    "docs/covid/dp_union_02_testing_endpoint_crosswalk.json",
+    "docs/covid/dp_union_02_testing_endpoint_decision.md",
+    "tests/test_covid_dp_union_02_scoring.py",
+    "docs/covid/dp_union_02_pilot_readout.json",
+    "docs/covid/dp_union_02_union_t1e8_canary_readout.json",
+    "docs/covid/dp_union_02_obs_attrib_02_readout.json",
+    "docs/covid/dp_union_02_elig_expand_01_readout.json",
+    "data/observation/covid_testing_campaigns.json"
+  ],
+  "does_not": [
+    "run voyages",
+    "change historical targets or data/observation/covid_fit_targets.json",
+    "score or select a theta row",
+    "use Greg Mortimer or covid.H5 to choose a correction",
+    "sum passive into campaign numerators or denominators",
+    "replace unavailable report days with zeros"
+  ],
+  "execution_images": {
+    "pilot_and_canary": {
+      "image": "picard-campaign@sha256:40b95eb4b84c681ce0fb4020cbb0b11fc751c9b7a677d3109b40c80f7405b3e9",
+      "engine_git_sha_measured_at_note": "f585f710299040c374a02e94fe1afa563cb90f74 per covid_dp_union_02_pilot_readout.md",
+      "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02/",
+      "artifacts": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "note": "Canary is the theta 1e8 20-seed block; pilot uses the first five seeds of that block plus other decades. Keep separate from ELIG and OBS images."
+    },
+    "obs_attrib_02": {
+      "image": {
+        "tag": "dp-union-02-obs-attrib-02-v2",
+        "digest": "sha256:99824b050f922836503ecf79639405d51d3c76d17cc5f1bd74c1a996f0c0d263",
+        "engine_git_sha": "d6b55af120dcbb8db02bcf8547c2b7ca46e5fabf"
+      },
+      "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02_obs_attrib_02/",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "thetas": [
+        10000000.0,
+        1000000000.0
+      ]
+    },
+    "elig_expand_01_record_control": {
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:547ce42fa4c096d0978c1fd2ec3ff11cce7c8ab89ad33867c60d28121d201d28",
+      "image_digest": "sha256:547ce42fa4c096d0978c1fd2ec3ff11cce7c8ab89ad33867c60d28121d201d28",
+      "engine_git_sha": "702bf2a8c4a620d3606e91bbd24235f18c3b0090",
+      "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_02_elig_expand_01/",
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "theta": 1000000000.0,
+      "arm_id": "record_control"
+    }
+  },
+  "per_seed_calendar": {
+    "clock": {
+      "day_zero": "2020-01-20",
+      "day_zero_source": "data/scenarios/covid_hull_scenarios.json diamond_princess_2020",
+      "quarantine_start": {
+        "calendar_date": "2020-02-05",
+        "voyage_day": 16,
+        "campaign_day_offset": 0
+      },
+      "t3_cutoff": {
+        "calendar_date": "2020-02-20",
+        "voyage_day": 31,
+        "contract_field": "joint_contract.t3.through_day_index"
+      },
+      "onboard_cutoff": {
+        "calendar_date": "2020-02-23",
+        "voyage_day": 34,
+        "contract_field": "joint_contract.onboard_table.through_day_index"
+      },
+      "mapping_status": "supported",
+      "note": "Voyage day 16 is 5 February and voyage day 31 is 20 February on this day zero. The same arithmetic is stated for covid.T1 in data/observation/covid_fit_targets.json."
+    },
+    "rows": [
+      {
+        "voyage_day": 16,
+        "calendar_date": "2020-02-05",
+        "availability": "reported_both",
+        "mizumoto_tests": 31,
+        "yamahata_tests": 31,
+        "mizumoto_positives": 10,
+        "yamahata_positives": 10,
+        "campaign_file_tests": 31,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 14,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 1992,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 16,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 2099,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 13,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 1965,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 16,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 2012,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 14,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 1979,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 17,
+        "calendar_date": "2020-02-06",
+        "availability": "reported_both",
+        "mizumoto_tests": 71,
+        "yamahata_tests": 71,
+        "mizumoto_positives": 10,
+        "yamahata_positives": 10,
+        "campaign_file_tests": 71,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 33,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 1980,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 41,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 2081,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 37,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 1967,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 34,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 2013,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 27,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 1983,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 18,
+        "calendar_date": "2020-02-07",
+        "availability": "reported_both",
+        "mizumoto_tests": 171,
+        "yamahata_tests": 171,
+        "mizumoto_positives": 41,
+        "yamahata_positives": 41,
+        "campaign_file_tests": 171,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 80,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 1975,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 79,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 2068,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 71,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 1961,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 72,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 2004,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 70,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 1962,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 19,
+        "calendar_date": "2020-02-08",
+        "availability": "reported_both",
+        "mizumoto_tests": 6,
+        "yamahata_tests": 6,
+        "mizumoto_positives": 3,
+        "yamahata_positives": 3,
+        "campaign_file_tests": 6,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 3,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 1994,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 5,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 2089,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 2,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 1970,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 1,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 2006,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 1,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 1977,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 20,
+        "calendar_date": "2020-02-09",
+        "availability": "reported_both",
+        "mizumoto_tests": 57,
+        "yamahata_tests": 57,
+        "mizumoto_positives": 6,
+        "yamahata_positives": 6,
+        "campaign_file_tests": 57,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 11,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 1986,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 12,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 2082,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 9,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 1961,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 7,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 1997,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 12,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 1978,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 21,
+        "calendar_date": "2020-02-10",
+        "availability": "reported_both",
+        "mizumoto_tests": 103,
+        "yamahata_tests": 103,
+        "mizumoto_positives": 65,
+        "yamahata_positives": 65,
+        "campaign_file_tests": 103,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 7,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 1993,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 14,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 2077,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 8,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 1961,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 6,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 1990,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 13,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 1975,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 22,
+        "calendar_date": "2020-02-11",
+        "availability": "unavailable_both",
+        "mizumoto_tests": "NA",
+        "yamahata_tests": "not_available",
+        "mizumoto_positives": null,
+        "yamahata_positives": null,
+        "campaign_file_tests": null,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": false,
+        "elig_record_control_by_seed": {
+          "20200208": null,
+          "20200213": null,
+          "20200302": null,
+          "20200320": null,
+          "20200321": null
+        }
+      },
+      {
+        "voyage_day": 23,
+        "calendar_date": "2020-02-12",
+        "availability": "reported_both",
+        "mizumoto_tests": 53,
+        "yamahata_tests": 53,
+        "mizumoto_positives": 39,
+        "yamahata_positives": 39,
+        "campaign_file_tests": 53,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 0,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 3,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 2,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 1,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 2,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 24,
+        "calendar_date": "2020-02-13",
+        "availability": "reported_both",
+        "mizumoto_tests": 221,
+        "yamahata_tests": 221,
+        "mizumoto_positives": 44,
+        "yamahata_positives": 44,
+        "campaign_file_tests": 221,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 1,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 2,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 0,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 2,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 0,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 25,
+        "calendar_date": "2020-02-14",
+        "availability": "date_conflict_for_one_increment",
+        "mizumoto_tests": null,
+        "yamahata_tests": 217,
+        "mizumoto_positives": null,
+        "yamahata_positives": 67,
+        "campaign_file_tests": null,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": null,
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": null,
+          "20200213": null,
+          "20200302": null,
+          "20200320": null,
+          "20200321": null
+        },
+        "217_67_alternatives": {
+          "mizumoto_report_date": "2020-02-15",
+          "yamahata_date": "2020-02-14",
+          "campaign_file_follows": "mizumoto",
+          "note": "One cumulative step; keep both dates as labeled alternatives. Do not treat the other day as a printed zero."
+        }
+      },
+      {
+        "voyage_day": 26,
+        "calendar_date": "2020-02-15",
+        "availability": "date_conflict_for_one_increment",
+        "mizumoto_tests": 217,
+        "yamahata_tests": null,
+        "mizumoto_positives": 67,
+        "yamahata_positives": null,
+        "campaign_file_tests": 217,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 1,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 1,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 0,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 0,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 1,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          }
+        },
+        "217_67_alternatives": {
+          "mizumoto_report_date": "2020-02-15",
+          "yamahata_date": "2020-02-14",
+          "campaign_file_follows": "mizumoto",
+          "note": "One cumulative step; keep both dates as labeled alternatives. Do not treat the other day as a printed zero."
+        }
+      },
+      {
+        "voyage_day": 27,
+        "calendar_date": "2020-02-16",
+        "availability": "reported_both",
+        "mizumoto_tests": 289,
+        "yamahata_tests": 289,
+        "mizumoto_positives": 70,
+        "yamahata_positives": 70,
+        "campaign_file_tests": 289,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 0,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 1,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 0,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 0,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 1,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 28,
+        "calendar_date": "2020-02-17",
+        "availability": "reported_both",
+        "mizumoto_tests": 504,
+        "yamahata_tests": 504,
+        "mizumoto_positives": 99,
+        "yamahata_positives": 99,
+        "campaign_file_tests": 504,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 0,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 2,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 1,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 0,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 0,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 29,
+        "calendar_date": "2020-02-18",
+        "availability": "reported_both",
+        "mizumoto_tests": 681,
+        "yamahata_tests": 681,
+        "mizumoto_positives": 88,
+        "yamahata_positives": 88,
+        "campaign_file_tests": 681,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 0,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 0,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 2,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 0,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 0,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 30,
+        "calendar_date": "2020-02-19",
+        "availability": "reported_both",
+        "mizumoto_tests": 607,
+        "yamahata_tests": 607,
+        "mizumoto_positives": 79,
+        "yamahata_positives": 79,
+        "campaign_file_tests": 607,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 31,
+        "calendar_date": "2020-02-20",
+        "availability": "reported_both",
+        "mizumoto_tests": 52,
+        "yamahata_tests": 52,
+        "mizumoto_positives": 13,
+        "yamahata_positives": 13,
+        "campaign_file_tests": 52,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200213": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200302": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200320": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "20200321": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          }
+        }
+      },
+      {
+        "voyage_day": 32,
+        "calendar_date": "2020-02-21",
+        "availability": "unavailable_yamahata_table_ended_mizumoto",
+        "mizumoto_tests": null,
+        "yamahata_tests": "not_available",
+        "mizumoto_positives": null,
+        "yamahata_positives": null,
+        "campaign_file_tests": null,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "printed_zero": false,
+        "elig_record_control_by_seed": {
+          "20200208": null,
+          "20200213": null,
+          "20200302": null,
+          "20200320": null,
+          "20200321": null
+        }
+      },
+      {
+        "voyage_day": 33,
+        "calendar_date": "2020-02-22",
+        "availability": "unavailable_yamahata_table_ended_mizumoto",
+        "mizumoto_tests": null,
+        "yamahata_tests": "not_available",
+        "mizumoto_positives": null,
+        "yamahata_positives": null,
+        "campaign_file_tests": null,
+        "campaign_file_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "symptomatic_or_contact",
+          "age_75_plus_or_comorbid",
+          "age_65_74",
+          "other_passengers",
+          "crew"
+        ],
+        "printed_zero": false,
+        "elig_record_control_by_seed": {
+          "20200208": null,
+          "20200213": null,
+          "20200302": null,
+          "20200320": null,
+          "20200321": null
+        }
+      },
+      {
+        "voyage_day": 34,
+        "calendar_date": "2020-02-23",
+        "availability": "reported_yamahata_only",
+        "mizumoto_tests": null,
+        "yamahata_tests": 831,
+        "mizumoto_positives": null,
+        "yamahata_positives": 57,
+        "campaign_file_tests": 831,
+        "campaign_file_tiers": [
+          "crew"
+        ],
+        "campaign_file_retest_tiers": [
+          "crew"
+        ],
+        "printed_zero": null,
+        "elig_record_control_by_seed": {
+          "20200208": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 771,
+            "positives": 1,
+            "declared_capacity": 831,
+            "unspent_capacity": 60,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          },
+          "20200213": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 711,
+            "positives": 0,
+            "declared_capacity": 831,
+            "unspent_capacity": 120,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          },
+          "20200302": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 778,
+            "positives": 0,
+            "declared_capacity": 831,
+            "unspent_capacity": 53,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          },
+          "20200320": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 783,
+            "positives": 0,
+            "declared_capacity": 831,
+            "unspent_capacity": 48,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          },
+          "20200321": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 758,
+            "positives": 1,
+            "declared_capacity": 831,
+            "unspent_capacity": 73,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          }
+        }
+      }
+    ],
+    "passenger_crew_split": {
+      "status": "partial",
+      "supported": "NIID 20 Feb briefing at the 3011-specimen snapshot: 82 crew and 537 passenger confirmed cases among 619 cases.",
+      "unsupported_in_reduced_readouts": "Day-resolved passenger/crew campaign acquisitions, recorded symptom onsets, and first lab confirmations by channel are not present in the pilot, canary, OBS-ATTRIB-02, or ELIG-EXPAND reduced readouts. ELIG host_role counts exist only as whole-log specimen totals."
+    },
+    "onsets_and_first_confirmations": {
+      "elig_record_control_onset_totals_by_severity": {
+        "20200208": {
+          "mild": 794,
+          "moderate": 61,
+          "severe_critical": 72
+        },
+        "20200213": {
+          "mild": 903,
+          "moderate": 70,
+          "severe_critical": 82
+        },
+        "20200302": {
+          "mild": 778,
+          "moderate": 78,
+          "severe_critical": 68
+        },
+        "20200320": {
+          "mild": 833,
+          "moderate": 55,
+          "severe_critical": 62
+        },
+        "20200321": {
+          "mild": 772,
+          "moderate": 56,
+          "severe_critical": 72
+        }
+      },
+      "elig_lab_confirmed_total": {
+        "20200208": 1104,
+        "20200213": 1247,
+        "20200302": 1089,
+        "20200320": 1106,
+        "20200321": 1066
+      },
+      "pilot_theta_1e9": {
+        "p31_per_seed": {
+          "20200208": 165,
+          "20200213": 174,
+          "20200302": 151,
+          "20200320": 151,
+          "20200321": 185
+        },
+        "median_recorded_onsets": 1026,
+        "median_lab_confirmed_total": 1225,
+        "median_by_day_campaign": {
+          "16": {
+            "specimens": 31,
+            "positives": 21
+          },
+          "17": {
+            "specimens": 71,
+            "positives": 29
+          },
+          "18": {
+            "specimens": 171,
+            "positives": 78
+          },
+          "19": {
+            "specimens": 6,
+            "positives": 2
+          },
+          "20": {
+            "specimens": 57,
+            "positives": 15
+          },
+          "21": {
+            "specimens": 103,
+            "positives": 15
+          },
+          "23": {
+            "specimens": 53,
+            "positives": 1
+          },
+          "24": {
+            "specimens": 221,
+            "positives": 2
+          },
+          "26": {
+            "specimens": 217,
+            "positives": 1
+          },
+          "27": {
+            "specimens": 289,
+            "positives": 1
+          },
+          "28": {
+            "specimens": 504,
+            "positives": 1
+          },
+          "29": {
+            "specimens": 681,
+            "positives": 0
+          },
+          "30": {
+            "specimens": 607,
+            "positives": 0
+          },
+          "31": {
+            "specimens": 52,
+            "positives": 0
+          },
+          "34": {
+            "specimens": 722,
+            "positives": 0
+          }
+        },
+        "ignition_day_per_seed": {
+          "20200208": 0,
+          "20200213": 0,
+          "20200302": 0,
+          "20200320": 0,
+          "20200321": 0
+        }
+      },
+      "obs_theta_1e9_aggregate_scalars": {
+        "20200208": {
+          "p31_positive_specimens": 165.0,
+          "total_infections": 3412.0,
+          "acquisition_share_by_day4": 0.9929660023446659,
+          "conditioned_capture": 0.3589217697040727,
+          "distinct_positive_hosts_any_channel_through_day31": 1225
+        },
+        "20200213": {
+          "p31_positive_specimens": 174.0,
+          "total_infections": 3419.0,
+          "acquisition_share_by_day4": 0.9935653699912255,
+          "conditioned_capture": 0.3757309941520468,
+          "distinct_positive_hosts_any_channel_through_day31": 1285
+        },
+        "20200302": {
+          "p31_positive_specimens": 151.0,
+          "total_infections": 3398.0,
+          "acquisition_share_by_day4": 0.9932313125367863,
+          "conditioned_capture": 0.3212709620476611,
+          "distinct_positive_hosts_any_channel_through_day31": 1092
+        },
+        "20200320": {
+          "p31_positive_specimens": 151.0,
+          "total_infections": 3413.0,
+          "acquisition_share_by_day4": 0.9917960738353355,
+          "conditioned_capture": 0.3450497949619215,
+          "distinct_positive_hosts_any_channel_through_day31": 1178
+        },
+        "20200321": {
+          "p31_positive_specimens": 185.0,
+          "total_infections": 3380.0,
+          "acquisition_share_by_day4": 0.9866863905325444,
+          "conditioned_capture": 0.4253179532682638,
+          "distinct_positive_hosts_any_channel_through_day31": 1437
+        }
+      },
+      "do_not_splice": "Pilot/OBS campaign positives at theta 1e9 are not the ELIG record_control campaign positives. Crosswalk already forbids splicing 165 into the 150 control walk."
+    }
+  },
+  "five_control_prewave_reconciliation": {
+    "controls": {
+      "20200208": {
+        "campaign_specimens_through_day_31": 3063,
+        "campaign_positives_through_day_31": 150,
+        "passive_specimens_through_day_31": 1651,
+        "passive_positives_through_day_31": 953,
+        "retest_specimens_any_channel_through_day_31": 2684,
+        "first_specimen_positives_any_channel_through_day_31": 845,
+        "retest_positives_any_channel_through_day_31": 258,
+        "campaign_specimens_through_day_34": 3834,
+        "campaign_positives_through_day_34": 151,
+        "crew_wave_specimens": 771,
+        "crew_wave_positives": 1,
+        "tier_counts_whole_log": {
+          "": 1675,
+          "crew": 771,
+          "symptomatic_or_contact": 3063
+        },
+        "indication_counts_whole_log": {
+          "crew": 771,
+          "sick_call": 1675,
+          "symptomatic_or_contact": 3063
+        },
+        "retest_status_whole_log": {
+          "first_specimen": 2498,
+          "retest_after_negative": 3011
+        },
+        "host_role_whole_log": {
+          "crew": 2287,
+          "passenger": 3222
+        },
+        "prewave_campaign_tier_symptomatic_or_contact": 3063,
+        "recorded_onsets_by_severity": {
+          "mild": 794,
+          "moderate": 61,
+          "severe_critical": 72
+        },
+        "lab_confirmed_total": 1104,
+        "after_broader_screening_days": [
+          {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "declared_capacity": 53,
+            "rostered_total": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "declared_capacity": 221,
+            "rostered_total": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 1
+          },
+          {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "declared_capacity": 217,
+            "rostered_total": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 1
+          },
+          {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "declared_capacity": 289,
+            "rostered_total": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "declared_capacity": 504,
+            "rostered_total": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "declared_capacity": 681,
+            "rostered_total": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "declared_capacity": 607,
+            "rostered_total": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "declared_capacity": 52,
+            "rostered_total": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          }
+        ],
+        "after_broader_screening_campaign_specimens": 2624,
+        "after_broader_screening_unspent_sum": 0,
+        "by_day_campaign": {
+          "16": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 14,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 1992,
+            "wave": null
+          },
+          "17": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 33,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 1980,
+            "wave": null
+          },
+          "18": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 80,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 1975,
+            "wave": null
+          },
+          "19": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 3,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 1994,
+            "wave": null
+          },
+          "20": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 11,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 1986,
+            "wave": null
+          },
+          "21": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 7,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 1993,
+            "wave": null
+          },
+          "23": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 0,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "24": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 1,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "26": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 1,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "27": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 0,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "28": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 0,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "29": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 0,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "30": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "31": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "34": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 771,
+            "positives": 1,
+            "declared_capacity": 831,
+            "unspent_capacity": 60,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          }
+        },
+        "absent_voyage_days_in_log": [
+          22,
+          25,
+          32,
+          33
+        ]
+      },
+      "20200213": {
+        "campaign_specimens_through_day_31": 3063,
+        "campaign_positives_through_day_31": 176,
+        "passive_specimens_through_day_31": 1779,
+        "passive_positives_through_day_31": 1071,
+        "retest_specimens_any_channel_through_day_31": 2725,
+        "first_specimen_positives_any_channel_through_day_31": 934,
+        "retest_positives_any_channel_through_day_31": 313,
+        "campaign_specimens_through_day_34": 3774,
+        "campaign_positives_through_day_34": 176,
+        "crew_wave_specimens": 711,
+        "crew_wave_positives": 0,
+        "tier_counts_whole_log": {
+          "": 1803,
+          "crew": 711,
+          "symptomatic_or_contact": 3063
+        },
+        "indication_counts_whole_log": {
+          "crew": 711,
+          "sick_call": 1803,
+          "symptomatic_or_contact": 3063
+        },
+        "retest_status_whole_log": {
+          "first_specimen": 2533,
+          "retest_after_negative": 3044
+        },
+        "host_role_whole_log": {
+          "crew": 2338,
+          "passenger": 3239
+        },
+        "prewave_campaign_tier_symptomatic_or_contact": 3063,
+        "recorded_onsets_by_severity": {
+          "mild": 903,
+          "moderate": 70,
+          "severe_critical": 82
+        },
+        "lab_confirmed_total": 1247,
+        "after_broader_screening_days": [
+          {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "declared_capacity": 53,
+            "rostered_total": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 3
+          },
+          {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "declared_capacity": 221,
+            "rostered_total": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 2
+          },
+          {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "declared_capacity": 217,
+            "rostered_total": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 1
+          },
+          {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "declared_capacity": 289,
+            "rostered_total": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 1
+          },
+          {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "declared_capacity": 504,
+            "rostered_total": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 2
+          },
+          {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "declared_capacity": 681,
+            "rostered_total": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "declared_capacity": 607,
+            "rostered_total": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "declared_capacity": 52,
+            "rostered_total": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          }
+        ],
+        "after_broader_screening_campaign_specimens": 2624,
+        "after_broader_screening_unspent_sum": 0,
+        "by_day_campaign": {
+          "16": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 16,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 2099,
+            "wave": null
+          },
+          "17": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 41,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 2081,
+            "wave": null
+          },
+          "18": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 79,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 2068,
+            "wave": null
+          },
+          "19": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 5,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 2089,
+            "wave": null
+          },
+          "20": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 12,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 2082,
+            "wave": null
+          },
+          "21": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 14,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 2077,
+            "wave": null
+          },
+          "23": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 3,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "24": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 2,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "26": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 1,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "27": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 1,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "28": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 2,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "29": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 0,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "30": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "31": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "34": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 711,
+            "positives": 0,
+            "declared_capacity": 831,
+            "unspent_capacity": 120,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          }
+        },
+        "absent_voyage_days_in_log": [
+          22,
+          25,
+          32,
+          33
+        ]
+      },
+      "20200302": {
+        "campaign_specimens_through_day_31": 3063,
+        "campaign_positives_through_day_31": 145,
+        "passive_specimens_through_day_31": 1688,
+        "passive_positives_through_day_31": 944,
+        "retest_specimens_any_channel_through_day_31": 2748,
+        "first_specimen_positives_any_channel_through_day_31": 815,
+        "retest_positives_any_channel_through_day_31": 274,
+        "campaign_specimens_through_day_34": 3841,
+        "campaign_positives_through_day_34": 145,
+        "crew_wave_specimens": 778,
+        "crew_wave_positives": 0,
+        "tier_counts_whole_log": {
+          "": 1714,
+          "crew": 778,
+          "symptomatic_or_contact": 3063
+        },
+        "indication_counts_whole_log": {
+          "crew": 778,
+          "sick_call": 1714,
+          "symptomatic_or_contact": 3063
+        },
+        "retest_status_whole_log": {
+          "first_specimen": 2487,
+          "retest_after_negative": 3068
+        },
+        "host_role_whole_log": {
+          "crew": 2311,
+          "passenger": 3244
+        },
+        "prewave_campaign_tier_symptomatic_or_contact": 3063,
+        "recorded_onsets_by_severity": {
+          "mild": 778,
+          "moderate": 78,
+          "severe_critical": 68
+        },
+        "lab_confirmed_total": 1089,
+        "after_broader_screening_days": [
+          {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "declared_capacity": 53,
+            "rostered_total": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 2
+          },
+          {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "declared_capacity": 221,
+            "rostered_total": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "declared_capacity": 217,
+            "rostered_total": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "declared_capacity": 289,
+            "rostered_total": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "declared_capacity": 504,
+            "rostered_total": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 1
+          },
+          {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "declared_capacity": 681,
+            "rostered_total": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 2
+          },
+          {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "declared_capacity": 607,
+            "rostered_total": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "declared_capacity": 52,
+            "rostered_total": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          }
+        ],
+        "after_broader_screening_campaign_specimens": 2624,
+        "after_broader_screening_unspent_sum": 0,
+        "by_day_campaign": {
+          "16": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 13,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 1965,
+            "wave": null
+          },
+          "17": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 37,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 1967,
+            "wave": null
+          },
+          "18": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 71,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 1961,
+            "wave": null
+          },
+          "19": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 2,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 1970,
+            "wave": null
+          },
+          "20": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 9,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 1961,
+            "wave": null
+          },
+          "21": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 8,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 1961,
+            "wave": null
+          },
+          "23": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 2,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "24": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 0,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "26": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 0,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "27": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 0,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "28": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 1,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "29": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 2,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "30": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "31": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "34": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 778,
+            "positives": 0,
+            "declared_capacity": 831,
+            "unspent_capacity": 53,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          }
+        },
+        "absent_voyage_days_in_log": [
+          22,
+          25,
+          32,
+          33
+        ]
+      },
+      "20200320": {
+        "campaign_specimens_through_day_31": 3063,
+        "campaign_positives_through_day_31": 139,
+        "passive_specimens_through_day_31": 1678,
+        "passive_positives_through_day_31": 967,
+        "retest_specimens_any_channel_through_day_31": 2749,
+        "first_specimen_positives_any_channel_through_day_31": 826,
+        "retest_positives_any_channel_through_day_31": 280,
+        "campaign_specimens_through_day_34": 3846,
+        "campaign_positives_through_day_34": 139,
+        "crew_wave_specimens": 783,
+        "crew_wave_positives": 0,
+        "tier_counts_whole_log": {
+          "": 1704,
+          "crew": 783,
+          "symptomatic_or_contact": 3063
+        },
+        "indication_counts_whole_log": {
+          "crew": 783,
+          "sick_call": 1704,
+          "symptomatic_or_contact": 3063
+        },
+        "retest_status_whole_log": {
+          "first_specimen": 2489,
+          "retest_after_negative": 3061
+        },
+        "host_role_whole_log": {
+          "crew": 2232,
+          "passenger": 3318
+        },
+        "prewave_campaign_tier_symptomatic_or_contact": 3063,
+        "recorded_onsets_by_severity": {
+          "mild": 833,
+          "moderate": 55,
+          "severe_critical": 62
+        },
+        "lab_confirmed_total": 1106,
+        "after_broader_screening_days": [
+          {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "declared_capacity": 53,
+            "rostered_total": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 1
+          },
+          {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "declared_capacity": 221,
+            "rostered_total": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 2
+          },
+          {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "declared_capacity": 217,
+            "rostered_total": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "declared_capacity": 289,
+            "rostered_total": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "declared_capacity": 504,
+            "rostered_total": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "declared_capacity": 681,
+            "rostered_total": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "declared_capacity": 607,
+            "rostered_total": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "declared_capacity": 52,
+            "rostered_total": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          }
+        ],
+        "after_broader_screening_campaign_specimens": 2624,
+        "after_broader_screening_unspent_sum": 0,
+        "by_day_campaign": {
+          "16": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 16,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 2012,
+            "wave": null
+          },
+          "17": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 34,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 2013,
+            "wave": null
+          },
+          "18": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 72,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 2004,
+            "wave": null
+          },
+          "19": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 1,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 2006,
+            "wave": null
+          },
+          "20": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 7,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 1997,
+            "wave": null
+          },
+          "21": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 6,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 1990,
+            "wave": null
+          },
+          "23": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 1,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "24": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 2,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "26": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 0,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "27": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 0,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "28": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 0,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "29": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 0,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "30": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "31": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "34": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 783,
+            "positives": 0,
+            "declared_capacity": 831,
+            "unspent_capacity": 48,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          }
+        },
+        "absent_voyage_days_in_log": [
+          22,
+          25,
+          32,
+          33
+        ]
+      },
+      "20200321": {
+        "campaign_specimens_through_day_31": 3063,
+        "campaign_positives_through_day_31": 141,
+        "passive_specimens_through_day_31": 1660,
+        "passive_positives_through_day_31": 924,
+        "retest_specimens_any_channel_through_day_31": 2728,
+        "first_specimen_positives_any_channel_through_day_31": 788,
+        "retest_positives_any_channel_through_day_31": 277,
+        "campaign_specimens_through_day_34": 3821,
+        "campaign_positives_through_day_34": 142,
+        "crew_wave_specimens": 758,
+        "crew_wave_positives": 1,
+        "tier_counts_whole_log": {
+          "": 1689,
+          "crew": 758,
+          "symptomatic_or_contact": 3063
+        },
+        "indication_counts_whole_log": {
+          "crew": 758,
+          "sick_call": 1689,
+          "symptomatic_or_contact": 3063
+        },
+        "retest_status_whole_log": {
+          "first_specimen": 2428,
+          "retest_after_negative": 3082
+        },
+        "host_role_whole_log": {
+          "crew": 2428,
+          "passenger": 3082
+        },
+        "prewave_campaign_tier_symptomatic_or_contact": 3063,
+        "recorded_onsets_by_severity": {
+          "mild": 772,
+          "moderate": 56,
+          "severe_critical": 72
+        },
+        "lab_confirmed_total": 1066,
+        "after_broader_screening_days": [
+          {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "declared_capacity": 53,
+            "rostered_total": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 2
+          },
+          {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "declared_capacity": 221,
+            "rostered_total": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "declared_capacity": 217,
+            "rostered_total": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 1
+          },
+          {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "declared_capacity": 289,
+            "rostered_total": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 1
+          },
+          {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "declared_capacity": 504,
+            "rostered_total": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "declared_capacity": 681,
+            "rostered_total": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "declared_capacity": 607,
+            "rostered_total": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          },
+          {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "declared_capacity": 52,
+            "rostered_total": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "campaign_positives": 0
+          }
+        ],
+        "after_broader_screening_campaign_specimens": 2624,
+        "after_broader_screening_unspent_sum": 0,
+        "by_day_campaign": {
+          "16": {
+            "voyage_day": 16,
+            "calendar_date": "2020-02-05",
+            "specimens": 31,
+            "positives": 14,
+            "declared_capacity": 31,
+            "unspent_capacity": 0,
+            "candidate_total": 1979,
+            "wave": null
+          },
+          "17": {
+            "voyage_day": 17,
+            "calendar_date": "2020-02-06",
+            "specimens": 71,
+            "positives": 27,
+            "declared_capacity": 71,
+            "unspent_capacity": 0,
+            "candidate_total": 1983,
+            "wave": null
+          },
+          "18": {
+            "voyage_day": 18,
+            "calendar_date": "2020-02-07",
+            "specimens": 171,
+            "positives": 70,
+            "declared_capacity": 171,
+            "unspent_capacity": 0,
+            "candidate_total": 1962,
+            "wave": null
+          },
+          "19": {
+            "voyage_day": 19,
+            "calendar_date": "2020-02-08",
+            "specimens": 6,
+            "positives": 1,
+            "declared_capacity": 6,
+            "unspent_capacity": 0,
+            "candidate_total": 1977,
+            "wave": null
+          },
+          "20": {
+            "voyage_day": 20,
+            "calendar_date": "2020-02-09",
+            "specimens": 57,
+            "positives": 12,
+            "declared_capacity": 57,
+            "unspent_capacity": 0,
+            "candidate_total": 1978,
+            "wave": null
+          },
+          "21": {
+            "voyage_day": 21,
+            "calendar_date": "2020-02-10",
+            "specimens": 103,
+            "positives": 13,
+            "declared_capacity": 103,
+            "unspent_capacity": 0,
+            "candidate_total": 1975,
+            "wave": null
+          },
+          "23": {
+            "voyage_day": 23,
+            "calendar_date": "2020-02-12",
+            "specimens": 53,
+            "positives": 2,
+            "declared_capacity": 53,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "24": {
+            "voyage_day": 24,
+            "calendar_date": "2020-02-13",
+            "specimens": 221,
+            "positives": 0,
+            "declared_capacity": 221,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "26": {
+            "voyage_day": 26,
+            "calendar_date": "2020-02-15",
+            "specimens": 217,
+            "positives": 1,
+            "declared_capacity": 217,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "27": {
+            "voyage_day": 27,
+            "calendar_date": "2020-02-16",
+            "specimens": 289,
+            "positives": 1,
+            "declared_capacity": 289,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "28": {
+            "voyage_day": 28,
+            "calendar_date": "2020-02-17",
+            "specimens": 504,
+            "positives": 0,
+            "declared_capacity": 504,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "29": {
+            "voyage_day": 29,
+            "calendar_date": "2020-02-18",
+            "specimens": 681,
+            "positives": 0,
+            "declared_capacity": 681,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "30": {
+            "voyage_day": 30,
+            "calendar_date": "2020-02-19",
+            "specimens": 607,
+            "positives": 0,
+            "declared_capacity": 607,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "31": {
+            "voyage_day": 31,
+            "calendar_date": "2020-02-20",
+            "specimens": 52,
+            "positives": 0,
+            "declared_capacity": 52,
+            "unspent_capacity": 0,
+            "candidate_total": 3710,
+            "wave": null
+          },
+          "34": {
+            "voyage_day": 34,
+            "calendar_date": "2020-02-23",
+            "specimens": 758,
+            "positives": 1,
+            "declared_capacity": 831,
+            "unspent_capacity": 73,
+            "candidate_total": 1045,
+            "wave": "crew_wave"
+          }
+        },
+        "absent_voyage_days_in_log": [
+          22,
+          25,
+          32,
+          33
+        ]
+      }
+    },
+    "finding": {
+      "capacity": "Every reported pre-wave day spends declared capacity exactly (unspent_capacity 0). Sum of campaign specimens through day 31 is 3063 in all five seeds. Unavailable days 22,25,32,33 are absent from the campaign log, not zeros.",
+      "assigned_tier": "All 3063 pre-wave campaign specimens carry selecting-tier symptomatic_or_contact in every seed (specimen log field tier = roster selected_tiers; indication for scheduled specimens equals that tier).",
+      "after_broader_screening": "From voyage day 23 (2020-02-12) the campaign file opens the full ladder and candidate_total is 3710. Across days 23-31 the five controls still roster every declared slot (2624 specimens) with unspent_capacity 0, and those specimens remain tagged symptomatic_or_contact. Under the specimen-log contract, the top tier consumed every pre-wave slot even while lower tiers were eligible. The same tag cannot establish the historical age-band mix inside the published 3063.",
+      "first_versus_retest": "Reduced ELIG readout reports retest_specimens over any channel through day 31 and whole-log first/retest counters through the final onboard day. It does not publish a campaign-only first-versus-retest split of the 3063 by day. Campaign retest volume through day 34 is present as campaign_specimen_retests in secondary diagnostics / dynamic feedback, but not as a day matrix.",
+      "passive_kept_separate": true
+    }
+  },
+  "alignment_changes": {
+    "dates": "Aligning the 217-test/67-positive step as one block with two labeled dates (Mizumoto 15 Feb / Yamahata 14 Feb) leaves day-31 (3063) and day-34 (3894) specimen totals unchanged. Only a day-level comparison of the 67 moves.",
+    "units": "Aligning people vs positive results vs double-test-inclusive specimens keeps 634 and 691 as printed cutoffs and confines the only published person-versus-result split (619 cases / 621 positives) to the 3011-specimen NIID snapshot. It does not license subtracting 2 from 634 or 691.",
+    "channels": "Aligning campaign versus passive keeps t3/onboard as campaign-only. For ELIG seed 20200208 that is 150/3063 campaign versus 953/1651 passive through day 31; summing to 1103/4714 has no published combined rule."
+  },
+  "timing_discrepancy_independent_of_testing_comparison": {
+    "statement": "At theta 1e9 the saved trajectories burn before quarantine regardless of how testing endpoints are dated or channelled.",
+    "evidence": {
+      "obs_attrib_02_acquisition_share_by_day4_median_of_seed_medians": 0.9929660023446659,
+      "pilot_timing_before_share_median": 0.9873294346978557,
+      "pilot_timing_before_share_band": [
+        0.07299999999999998,
+        0.273
+      ],
+      "pilot_during_window_infections_median": 0,
+      "pilot_ignition_day_per_seed": {
+        "20200208": 0,
+        "20200213": 0,
+        "20200302": 0,
+        "20200320": 0,
+        "20200321": 0
+      },
+      "pilot_median_recorded_onsets": 1026,
+      "pilot_median_lab_confirmed_total": 1225,
+      "pilot_median_p31": 165,
+      "note": "These trajectory timing facts remain if campaign capacity is accepted as a pure capacity check and positives are left unscored. No correction is chosen here, and Greg Mortimer / H5 are not used."
+    }
+  },
+  "cannot_determine": [
+    {
+      "field": "collection_date_of_each_reported_row",
+      "consequence": "Day-level positive comparisons including the 67 stay blocked."
+    },
+    {
+      "field": "campaign_only_first_versus_retest_matrix_for_the_3063",
+      "consequence": "Reduced ELIG readout lacks day\u00d7campaign\u00d7first/retest counts; cell JSON on S3 would be required."
+    },
+    {
+      "field": "day_resolved_passenger_crew_acquisitions_onsets_and_first_confirmations",
+      "consequence": "Reduced pilot/canary/OBS/ELIG readouts do not carry those calendars."
+    },
+    {
+      "field": "repeat_positive_count_at_3063_or_3894",
+      "consequence": "Cannot certify 634 or 691 as distinct first confirmations."
+    },
+    {
+      "field": "published_sick_call_denominator",
+      "consequence": "Cannot form a combined campaign+passive fraction against the RT-PCR series."
+    },
+    {
+      "field": "emergency_disembarkation_count_excluded_by_yamahata_footnote_c",
+      "consequence": "Positive-column scope stays unresolved."
+    }
+  ],
+  "compact_table": [
+    {
+      "seed": 20200208,
+      "elig_p31": 150,
+      "elig_passive_pos31": 953,
+      "pilot_p31": 165,
+      "obs_p31": 165,
+      "obs_acq_share_d4": 0.9929660023446659,
+      "elig_camp_retest_any31": 2684,
+      "elig_wave_specimens": 771,
+      "top_tier_prewave_specimens": 3063
+    },
+    {
+      "seed": 20200213,
+      "elig_p31": 176,
+      "elig_passive_pos31": 1071,
+      "pilot_p31": 174,
+      "obs_p31": 174,
+      "obs_acq_share_d4": 0.9935653699912255,
+      "elig_camp_retest_any31": 2725,
+      "elig_wave_specimens": 711,
+      "top_tier_prewave_specimens": 3063
+    },
+    {
+      "seed": 20200302,
+      "elig_p31": 145,
+      "elig_passive_pos31": 944,
+      "pilot_p31": 151,
+      "obs_p31": 151,
+      "obs_acq_share_d4": 0.9932313125367863,
+      "elig_camp_retest_any31": 2748,
+      "elig_wave_specimens": 778,
+      "top_tier_prewave_specimens": 3063
+    },
+    {
+      "seed": 20200320,
+      "elig_p31": 139,
+      "elig_passive_pos31": 967,
+      "pilot_p31": 151,
+      "obs_p31": 151,
+      "obs_acq_share_d4": 0.9917960738353355,
+      "elig_camp_retest_any31": 2749,
+      "elig_wave_specimens": 783,
+      "top_tier_prewave_specimens": 3063
+    },
+    {
+      "seed": 20200321,
+      "elig_p31": 141,
+      "elig_passive_pos31": 924,
+      "pilot_p31": 185,
+      "obs_p31": 185,
+      "obs_acq_share_d4": 0.9866863905325444,
+      "elig_camp_retest_any31": 2728,
+      "elig_wave_specimens": 758,
+      "top_tier_prewave_specimens": 3063
+    }
+  ],
+  "decision": {
+    "most_useful_next_check": "From the five saved ELIG-EXPAND-01 record_control cell JSON objects on S3, tabulate campaign specimens by voyage day \u00d7 selecting tier \u00d7 first_versus_retest (and host_role if present). That check uses existing artifacts only, confirms whether lower-tier pools were non-empty while selected_tiers stayed top-only after day 23, and supplies the passenger/crew and first/retest calendars the reduced readout omits. It does not retarget 634/691, score a theta row, or choose a timing correction.",
+    "not_next": [
+      "Scoring or selecting a DP-UNION-02 theta row",
+      "Changing covid_fit_targets or the testing campaign file",
+      "Choosing a correction from Greg Mortimer or covid.H5",
+      "Summing passive into t3"
+    ]
+  }
+}
