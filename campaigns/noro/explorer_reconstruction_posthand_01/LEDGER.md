@@ -28,7 +28,7 @@ Measured on the authoring branch, whose engine tree is identical to pinned base 
 
 ## Canary
 
-Single-child pre-array canary submitted for seed 8105 after preflight. Batch job `ba519c64-7b67-46b7-996d-71e968b8caa2`, job-definition revision `picard-noro-explorer-reconstruction-posthand-01:1`, output prefix `s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_explorer_reconstruction_posthand_01/`. It is running; the first-20 array has not been submitted.
+Single-child pre-array canary seed 8105 succeeded in Batch job `ba519c64-7b67-46b7-996d-71e968b8caa2`, job-definition revision `picard-noro-explorer-reconstruction-posthand-01:1`. Its archive had exact pinned engine SHA `d92161eb4197f17b2b3ea4e063253311d6f9ec3c`, 192 epochs, five declared passenger seeds, exact complement, zero frozen-block/arm mismatches, and the unchanged zip contract. First-20 array `c85e96ac-b645-4079-92df-d1429a7c8774` was then submitted with array size 20 under job-definition revision `picard-noro-explorer-reconstruction-posthand-01:2`; array index 0 skips the already landed seed-8105 artifact. Output prefix: `s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_explorer_reconstruction_posthand_01/`.
 
 ## Canary readout
 
