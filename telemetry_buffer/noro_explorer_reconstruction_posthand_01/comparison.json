@@ -1,0 +1,233 @@
+{
+ "criterion": "same seed labels 8105-8204; evaluable fraction; passenger/crew onset attack-rate distributions; conditional peak/lag among evaluable cells; reported/onset capture ratios; no post hoc selection",
+ "canary_interpretation": "20 seeds are a canary, not a distributional measurement",
+ "pre_correction": {
+  "cells": 20,
+  "seeds": [
+   8105,
+   8106,
+   8107,
+   8108,
+   8109,
+   8110,
+   8111,
+   8112,
+   8113,
+   8114,
+   8115,
+   8116,
+   8117,
+   8118,
+   8119,
+   8120,
+   8121,
+   8122,
+   8123,
+   8124
+  ],
+  "evaluable_fraction": 0.0,
+  "evaluable_seeds": [],
+  "lag_days_evaluable": {
+   "n": 0,
+   "median": null,
+   "q05": null,
+   "q95": null
+  },
+  "passenger": {
+   "onset_attack_rate_all_cells": {
+    "n": 20,
+    "median": 0.002003081664098613,
+    "q05": 0.0015408320493066256,
+    "q95": 0.0030816640986132513
+   },
+   "peak_day_evaluable": {
+    "n": 0,
+    "median": null,
+    "q05": null,
+    "q95": null
+   },
+   "capture_ratio_nonzero_onset": {
+    "n": 16,
+    "median": 3.0,
+    "q05": 1.7875,
+    "q95": 6.0
+   },
+   "capture_ratio_evaluable": {
+    "n": 0,
+    "median": null,
+    "q05": null,
+    "q95": null
+   }
+  },
+  "crew": {
+   "onset_attack_rate_all_cells": {
+    "n": 20,
+    "median": 0.0008453085376162299,
+    "q05": 0.0,
+    "q95": 0.015511411665257824
+   },
+   "peak_day_evaluable": {
+    "n": 0,
+    "median": null,
+    "q05": null,
+    "q95": null
+   },
+   "capture_ratio_nonzero_onset": {
+    "n": 17,
+    "median": 0.56,
+    "q05": 0.0,
+    "q95": 1.0
+   },
+   "capture_ratio_evaluable": {
+    "n": 0,
+    "median": null,
+    "q05": null,
+    "q95": null
+   }
+  }
+ },
+ "post_correction": {
+  "cells": 20,
+  "seeds": [
+   8105,
+   8106,
+   8107,
+   8108,
+   8109,
+   8110,
+   8111,
+   8112,
+   8113,
+   8114,
+   8115,
+   8116,
+   8117,
+   8118,
+   8119,
+   8120,
+   8121,
+   8122,
+   8123,
+   8124
+  ],
+  "evaluable_fraction": 0.0,
+  "evaluable_seeds": [],
+  "lag_days_evaluable": {
+   "n": 0,
+   "median": null,
+   "q05": null,
+   "q95": null
+  },
+  "passenger": {
+   "onset_attack_rate_all_cells": {
+    "n": 20,
+    "median": 0.0021571648690292757,
+    "q05": 0.0015408320493066256,
+    "q95": 0.002773497688751926
+   },
+   "peak_day_evaluable": {
+    "n": 0,
+    "median": null,
+    "q05": null,
+    "q95": null
+   },
+   "capture_ratio_nonzero_onset": {
+    "n": 18,
+    "median": 3.0,
+    "q05": 1.9625,
+    "q95": 6.0
+   },
+   "capture_ratio_evaluable": {
+    "n": 0,
+    "median": null,
+    "q05": null,
+    "q95": null
+   }
+  },
+  "crew": {
+   "onset_attack_rate_all_cells": {
+    "n": 20,
+    "median": 0.0008453085376162299,
+    "q05": 0.0,
+    "q95": 0.016398985629754864
+   },
+   "peak_day_evaluable": {
+    "n": 0,
+    "median": null,
+    "q05": null,
+    "q95": null
+   },
+   "capture_ratio_nonzero_onset": {
+    "n": 14,
+    "median": 0.7777777777777777,
+    "q05": 0.0,
+    "q95": 1.0
+   },
+   "capture_ratio_evaluable": {
+    "n": 0,
+    "median": null,
+    "q05": null,
+    "q95": null
+   }
+  }
+ },
+ "paired": {
+  "paired_seed_labels": [
+   8105,
+   8106,
+   8107,
+   8108,
+   8109,
+   8110,
+   8111,
+   8112,
+   8113,
+   8114,
+   8115,
+   8116,
+   8117,
+   8118,
+   8119,
+   8120,
+   8121,
+   8122,
+   8123,
+   8124
+  ],
+  "pairs": 20,
+  "evaluable_transitions": {
+   "neither_evaluable": 20,
+   "pre_only_evaluable": 0,
+   "post_only_evaluable": 0,
+   "both_evaluable": 0
+  },
+  "passenger": {
+   "post_minus_pre_onset_attack_rate": {
+    "n": 20,
+    "median": 0.0,
+    "q05": -0.0003389830508474578,
+    "q95": 0.0003235747303543918
+   },
+   "post_minus_pre_capture_ratio_where_both_defined": {
+    "n": 16,
+    "median": 0.0,
+    "q05": -1.7916666666666665,
+    "q95": 1.0
+   }
+  },
+  "crew": {
+   "post_minus_pre_onset_attack_rate": {
+    "n": 20,
+    "median": 0.0,
+    "q05": -0.0008875739644970415,
+    "q95": 0.000887573964497042
+   },
+   "post_minus_pre_capture_ratio_where_both_defined": {
+    "n": 13,
+    "median": 0.0,
+    "q05": -0.5,
+    "q95": 1.0
+   }
+  }
+ }
+}
