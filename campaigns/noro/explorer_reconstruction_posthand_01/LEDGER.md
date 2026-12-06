@@ -2,7 +2,7 @@
 
 ## Status
 
-Declared, not yet measured. This is the bounded post-`NORO-HAND-RECONTACT-01` canary leg for the existing Explorer reconstruction tier. It reuses the frozen cell grammar from `noro_explorer_reconstruction_01` and changes no parameter, mechanism, reporting setting, seed label, or empirical target.
+Canary measured. This was the bounded post-`NORO-HAND-RECONTACT-01` canary leg for the existing Explorer reconstruction tier. It reused the frozen cell grammar from `noro_explorer_reconstruction_01` and changed no parameter, mechanism, reporting setting, seed label, or empirical target. The 20-seed canary is not a distributional measurement.
 
 ## Frozen inputs
 
@@ -32,8 +32,19 @@ Single-child pre-array canary seed 8105 succeeded in Batch job `ba519c64-7b67-46
 
 ## Canary readout
 
-Not measured.
+Measured. Canonical artifacts: `telemetry_buffer/noro_explorer_reconstruction_posthand_01/readout.json`, `reconstruction_table.md`, `comparison.json`, and `comparison.md`.
+
+- Coverage: exactly seeds 8105–8124, 20/20 canary cells complete; readout status remains `partial` only because seeds 8125–8204 are intentionally unrun. Audit defects: 0. Failure classification: 20 ok attempts, 0 Spot reclaims, 0 OOMs, 0 timeouts.
+- Engine/provenance: every cell reports `d92161eb4197f17b2b3ea4e063253311d6f9ec3c`; frozen-block, introduction, complement, expected-state, and arm witnesses are clean.
+- Evaluable fraction: post-correction 0/20; pre-correction 0/20 on the same seed labels. All 20 paired transitions are `neither_evaluable`.
+- Onset attack rates over all cells: post passenger median 0.0022 [0.0015, 0.0028], pre passenger 0.0020 [0.0015, 0.0031]; post crew median 0.0008 [0.0000, 0.0164], pre crew 0.0008 [0.0000, 0.0155]. Paired post-minus-pre medians are 0.0 for both roles.
+- Conditional peak/lag: undefined because no canary cell is evaluable.
+- Capture ratios use the predeclared denominator, onsets excluding declared seeds. Over nonzero-denominator cells, post passenger median 3.0000 [1.9625, 6.0000] (n=18), pre passenger 3.0000 [1.7875, 6.0000] (n=16); post crew median 0.7778 [0.0000, 1.0000] (n=14), pre crew 0.5600 [0.0000, 1.0000] (n=17). Evaluable-cell capture is undefined (n=0). Values above 1 are possible on quiet cells because the numerator is final cumulative reported cases while the predeclared denominator excludes declared seeds.
+- Wall clock: single child seed 8105 ran 510.7 s in-worker. Array per-cell in-worker median 527.05 s (range 469.0–577.3 s); first-20 array submission to last child completion was 13.33 minutes.
+- Batch jobs: single-child preflight canary `ba519c64-7b67-46b7-996d-71e968b8caa2` (jobdef revision 1); first-20 array `c85e96ac-b645-4079-92df-d1429a7c8774` (jobdef revision 2). Both used image digest `sha256:2fc9f20b4117ab6132baabd65cb718c6405090d20483e94a0f980729d6e21126`.
+
+The canary shows no obviously different outbreak-take-off pattern from the pre-correction seed-label re-read, but with 0/20 evaluable cells it cannot estimate the post-correction take-off distribution or conditional timing.
 
 ## Open decision
 
-Whether to submit the remaining 80 seeds of `exp_declared_five` after the 20-seed canary readout. No other tier is in scope.
+Whether to submit the remaining 80 seeds of `exp_declared_five`. The canary does not block that submission; it is the single next decision. No other tier is in scope.
