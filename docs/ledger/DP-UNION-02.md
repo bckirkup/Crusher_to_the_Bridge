@@ -146,10 +146,12 @@ row, or canary is authorized by this measurement. The next decision is
 Benjamin's design decision: structural design review of the
 timing/observation window, or a different explicitly re-scoped experiment.
 Before any future selected scored row or post-pilot 20-seed canary is
-interpreted, the full-row dead implementation must match the frozen
-aboard-window-acquisition rule, the specimen-count side-rule counts and
-result must be reported as frozen, and Benjamin must explicitly choose the
-representativeness correction.
+interpreted, three readout gates were open: the full-row dead rule, the
+specimen-count side-rule report, and Benjamin's representativeness choice.
+The 2026-12-06 readout patch closes the first two on synthetic fixtures
+only. Representativeness is still unadopted, the joint attack leg still
+uses the held-out covid.H5 band, and no row may be scored until those
+decisions are closed. Committed campaign readouts were not rewritten.
 
 ## Post-pilot structural design review
 
@@ -184,3 +186,19 @@ and observation-attribution artifacts summarized above remain legacy-semantics
 measurements; theta `1e7` is not retroactively complete. A corrected
 theta-`1e7` attribution requires a separately authorized remeasurement, and
 the mixed-CPU robustness decision remains open for that future step.
+
+Postscript 2026-12-06: the shared DP union reducer
+(`campaigns/covid/dp_union_01/readout.py`, reached from
+`campaigns/covid/dp_union_02/readout.py`) now applies the frozen
+aboard-window-acquisition dead rule on a complete DP-UNION-02 row and
+withholds that verdict on a pilot or other incomplete row. Day-31 and
+day-34 specimen-count side rules report the founder-class denominator, the
+in-band count, and the pass/fail result, and they do not enter selection or
+`consistent`. Representativeness stays `pending_owner_approval`: the
+positive-count proxy and the infection-based wording are both reported, and
+a row whose two consistency effects disagree has production `consistent`
+withheld. The joint attack selector still reads `attack_infections_band`
+`[712, 960]`, the same interval as held-out `covid.H5`; the removal site is
+`_class_legs`' attack leg, no replacement band is introduced, and
+`data/observation/covid_fit_targets.json` is unchanged pending Devin's
+crosswalk. No voyage was run and no committed readout was rewritten.

@@ -6,6 +6,11 @@ the cell artifacts of ``campaigns/covid/dp_union_01``. Every threshold is
 read from the design JSON's ``joint_contract`` block; changing one after a
 cell ran is a criterion change, not a readout fix.
 
+``campaigns/covid/dp_union_02/readout.py`` is a shim onto this module. The
+DP-UNION-02 profile applies the frozen acquisition dead rule and reports
+specimen-count side rules. It does not adopt a representativeness rule, and
+it does not replace the attack band shared with held-out ``covid.H5``.
+
 Usage:
     aws s3 sync s3://<bucket>/campaign/covid_dp_union_01/ out/dpunion/
     scripts/campaign readout covid/dp_union_01 -- --cells-dir out/dpunion \
@@ -34,6 +39,41 @@ _ONSET_DAY = 3.0
 _ALPHA, _BETA = 0.18, 58.0
 _LEGS = ("timing_ignition", "timing_before_share", "attack", "during",
          "capture", "t3", "onboard_table")
+_FIT_TARGETS = _REPO_ROOT / "data/observation/covid_fit_targets.json"
+_ATTACK_BAND_REMOVAL_SITE = (
+    "campaigns/covid/dp_union_01/readout.py _class_legs attack leg; "
+    "stop reading joint_contract.attack_infections_band into the scored "
+    "selector and leave covid.H5 in held_out_anchors"
+)
+DECISIONS_BEFORE_ANY_ROW_IS_SCORED = (
+    "Approve a representativeness rule. The positive-count proxy and the "
+    "infection-based wording are both unadopted; neither may change "
+    "consistent until the owner chooses.",
+    "Remove the joint attack selector's dependence on the covid.H5 "
+    "[712, 960] band at the named removal site. Do not substitute a new "
+    "band or call the current band independent validation.",
+    "Keep data/observation/covid_fit_targets.json unchanged until Devin's "
+    "historical observation crosswalk.",
+)
+
+
+def scoring_profile(task_id: str | None) -> dict[str, Any]:
+    """Which frozen text this shared reducer is allowed to apply."""
+    if task_id == "DP-UNION-02":
+        return {
+            "task_id": task_id,
+            "dead_rule": "no_aboard_window_acquisitions",
+            "report_specimen_count_side_rules": True,
+            "representativeness": "pending_owner_approval",
+            "flag_h5_attack_dependency": True,
+        }
+    return {
+        "task_id": task_id or "DP-UNION-01",
+        "dead_rule": "p31_equals_zero",
+        "report_specimen_count_side_rules": False,
+        "representativeness": "fit01_p31_report_only",
+        "flag_h5_attack_dependency": False,
+    }
 
 
 def _load_cells(cells_dir: Path, design_id: str) -> dict[float, dict[int, dict[str, Any]]]:
@@ -241,6 +281,9 @@ def _class_legs(
             share["record"] - share["tolerance"],
             share["record"] + share["tolerance"],
         ),
+        # Removal site for the H5 dependence. This scored interval is
+        # joint_contract.attack_infections_band, the same [712, 960] band as
+        # held-out covid.H5. Do not write a replacement band here.
         "attack": _banded(
             [c["infections_total"] for c in cells],
             *contract["attack_infections_band"],
@@ -386,34 +429,362 @@ def _reported_only(
     }
 
 
+def _held_out_h5_band() -> list[int]:
+    """Read covid.H5's admissible band. Does not write the targets file."""
+    payload = json.loads(_FIT_TARGETS.read_text(encoding="utf-8"))
+    for anchor in payload["anchors"]:
+        if anchor["anchor_id"] == "covid.H5":
+            return [int(edge) for edge in anchor["values"]["admissible_band"]]
+    raise RuntimeError("covid.H5 admissible_band missing")
+
+
+def attack_selector_h5_dependency(contract: dict[str, Any]) -> dict[str, Any]:
+    """Flag the scored attack band. This is not a substitute interval."""
+    band = [int(edge) for edge in contract["attack_infections_band"]]
+    h5_band = _held_out_h5_band()
+    return {
+        "selector": "joint attack leg",
+        "removal_site": _ATTACK_BAND_REMOVAL_SITE,
+        "attack_infections_band": band,
+        "h5_anchor_id": "covid.H5",
+        "h5_admissible_band": h5_band,
+        "same_band_as_h5": band == h5_band,
+        "h5_remains_post_hoc": True,
+        "independent_validation": False,
+        "substitute_band": None,
+        "historical_observation_mapping": {
+            "path": "data/observation/covid_fit_targets.json",
+            "status": "unchanged_pending_devin_crosswalk",
+        },
+    }
+
+
+def _acquisition_counts(cells: list[dict[str, Any]]) -> tuple[int, int]:
+    zeros = 0
+    missing = 0
+    for cell in cells:
+        value = _path(cell, "seed_ring", "aboard_window_acquisitions")
+        if value is None:
+            missing += 1
+        elif value == 0:
+            zeros += 1
+    return zeros, missing
+
+
+def _p31_zero_count(cells: list[dict[str, Any]]) -> int:
+    return sum(
+        1 for cell in cells
+        if cell["dp_union"]["t3"]["positives_through_day"] == 0
+    )
+
+
+def _row_dead(
+    cells: list[dict[str, Any]], contract: dict[str, Any],
+    profile: dict[str, Any], *, complete: bool,
+) -> dict[str, Any]:
+    """Dead flag. UNION-02 complete rows use acquisitions, not P31."""
+    need = int(contract["dead_seeds"])
+    p31_zeros = _p31_zero_count(cells)
+    if profile["dead_rule"] != "no_aboard_window_acquisitions":
+        return {"dead": p31_zeros >= need}
+    acq_zeros, acq_missing = _acquisition_counts(cells)
+    shared = {
+        "dead_rule": "no_aboard_window_acquisitions",
+        "p31_zero_seeds": p31_zeros,
+        "zero_aboard_window_acquisition_seeds": acq_zeros,
+        "missing_aboard_window_acquisition_seeds": acq_missing,
+    }
+    if not complete:
+        return {
+            "dead": None,
+            "full_row_verdict": False,
+            "dead_provenance": (
+                "null: a pilot or incomplete row cannot receive the frozen "
+                "20-of-24 aboard-window-acquisition verdict"
+            ),
+            **shared,
+        }
+    return {
+        "dead": acq_zeros >= need,
+        "full_row_verdict": True,
+        "dead_provenance": (
+            "complete row uses aboard_window_acquisitions == 0; "
+            "P31 == 0 is a different state and is not the dead rule"
+        ),
+        **shared,
+    }
+
+
+def _is_saturated(
+    cells: list[dict[str, Any]], secondaries: list[Any],
+    contract: dict[str, Any],
+) -> bool:
+    threshold = (
+        float(contract["saturation_fraction"]) * (cells[0]["aboard_total"] - 1)
+    )
+    return statistics.median(secondaries) >= threshold
+
+
+def _base_consistent(
+    provisional: bool, legs: dict[str, dict[str, Any]], dead: bool | None,
+    saturated: bool, audit_failed: bool,
+) -> bool | None:
+    if provisional or dead is None:
+        return None
+    passed = all(legs[name]["pass"] for name in _LEGS)
+    return bool(passed and not dead and not saturated and not audit_failed)
+
+
+def _positive_count_proxy(
+    cells: list[dict[str, Any]], contract: dict[str, Any],
+) -> dict[str, Any]:
+    """FIT-01 report-only flag: P31 inside [0.5, 2.0] times the T3 target."""
+    low, high = (
+        int(contract["t3"]["cumulative_positives"]) * factor
+        for factor in contract["representative_band"]
+    )
+    positives = [
+        cell["dp_union"]["t3"]["positives_through_day"] for cell in cells
+    ]
+    minimum = int(contract["representative_min_seeds"])
+    in_band = sum(1 for value in positives if low <= value <= high)
+    return {
+        "name": "positive_count_proxy",
+        "status": "not_adopted",
+        "statistic": "day_31_campaign_positives",
+        "population": "all_seeds_in_row",
+        "band": [low, high],
+        "eligible_denominator": len(cells),
+        "in_band_count": in_band,
+        "minimum_in_band": minimum,
+        "not_representative": in_band < minimum,
+        "scored": False,
+        "would_force_consistent_false": False,
+    }
+
+
+def _infection_unresolved(eligible: int, minimum: int) -> dict[str, Any]:
+    return {
+        "name": "infection_based_wording",
+        "status": "not_adopted",
+        "formula_exact": False,
+        "population": "founder",
+        "eligible_denominator": eligible,
+        "in_band_count": 0,
+        "minimum_in_band": minimum,
+        "not_representative": True,
+        "would_force_consistent_false": True,
+        "reason": "missing_founder_attack",
+        "scored": False,
+    }
+
+
+def _infection_based_wording(
+    founders: list[dict[str, Any]], contract: dict[str, Any],
+) -> dict[str, Any]:
+    """One unadopted reading of the frozen attack-dispersion sentence."""
+    minimum = int(contract["representative_min_seeds"])
+    low_factor, high_factor = (
+        float(value) for value in contract["representative_band"]
+    )
+    attacks = [cell.get("infections_total") for cell in founders]
+    if not attacks or any(attack is None for attack in attacks):
+        return _infection_unresolved(len(attacks), minimum)
+    mean = statistics.fmean(attacks)
+    low, high = low_factor * mean, high_factor * mean
+    in_band = sum(1 for attack in attacks if low <= attack <= high)
+    median = statistics.median(attacks)
+    median_outside = median < low or median > high
+    fewer = in_band < minimum
+    not_representative = median_outside or fewer
+    return {
+        "name": "infection_based_wording",
+        "status": "not_adopted",
+        "formula_exact": False,
+        "candidate_reading": (
+            "founder-class infections_total; not representative if the median "
+            "lies outside [0.5, 2.0] times the founder-class mean or fewer "
+            "than representative_min_seeds founder cells lie inside that "
+            "band. Both clauses are reported because the frozen sentence is "
+            "not an exact formula."
+        ),
+        "population": "founder",
+        "per_seed_mean": mean,
+        "median_attack": median,
+        "band": [low, high],
+        "eligible_denominator": len(attacks),
+        "in_band_count": in_band,
+        "minimum_in_band": minimum,
+        "median_outside_mean_scaled_band": median_outside,
+        "fewer_than_min_seeds_inside_band": fewer,
+        "not_representative": not_representative,
+        "would_force_consistent_false": not_representative,
+        "scored": False,
+    }
+
+
+def _consistency_effects(
+    base: bool | None, infection: dict[str, Any],
+) -> tuple[bool | None, bool | None]:
+    if base is None:
+        return None, None
+    if infection["would_force_consistent_false"]:
+        return base, False
+    return base, base
+
+
+def _pending_representativeness(
+    cells: list[dict[str, Any]], founders: list[dict[str, Any]],
+    contract: dict[str, Any], base: bool | None,
+) -> dict[str, Any]:
+    proxy = _positive_count_proxy(cells, contract)
+    infection = _infection_based_wording(founders, contract)
+    proxy_consistent, infection_consistent = _consistency_effects(
+        base, infection,
+    )
+    return {
+        "production_choice": "pending_owner_approval",
+        "adopted_interpretation": None,
+        "affects_production_consistent": False,
+        "positive_count_proxy": proxy,
+        "infection_based_wording": infection,
+        "interpretations_disagree": (
+            proxy["not_representative"] != infection["not_representative"]
+        ),
+        "consistency_under_positive_count_proxy": proxy_consistent,
+        "consistency_under_infection_wording": infection_consistent,
+        "consistency_effects_disagree": (
+            proxy_consistent != infection_consistent
+        ),
+    }
+
+
+def _specimen_count_rule(
+    counts: list[int | None], target: int, fraction: float,
+) -> dict[str, Any]:
+    """At least ``fraction`` of counts inside ±50% of ``target``."""
+    low = 0.5 * target
+    high = 1.5 * target
+    eligible = len(counts)
+    in_band = sum(
+        1 for count in counts
+        if count is not None and low <= count <= high
+    )
+    needed = math.ceil(fraction * eligible) if eligible else 0
+    result = "pass" if eligible and in_band >= needed else "fail"
+    return {
+        "target_specimens": target,
+        "band": [low, high],
+        "eligible_denominator": eligible,
+        "in_band_count": in_band,
+        "seeds_needed": needed,
+        "fraction": fraction,
+        "result": result,
+    }
+
+
+def _specimen_through(
+    cell: dict[str, Any], block_name: str,
+) -> int | None:
+    value = _path(cell, "dp_union", block_name, "specimens_through_day")
+    if value is None:
+        return None
+    return int(value)
+
+
+def _specimen_count_side_rules(
+    founders: list[dict[str, Any]], contract: dict[str, Any],
+) -> dict[str, Any]:
+    fraction = float(contract["side_fraction"])
+    return {
+        "reported_only": True,
+        "enters_selection": False,
+        "enters_consistent": False,
+        "population": "founder",
+        "day_31": _specimen_count_rule(
+            [_specimen_through(cell, "t3") for cell in founders],
+            int(contract["t3"]["cumulative_tests"]),
+            fraction,
+        ),
+        "day_34": _specimen_count_rule(
+            [_specimen_through(cell, "onboard_table") for cell in founders],
+            int(contract["onboard_table"]["tests"]),
+            fraction,
+        ),
+    }
+
+
+def _union02_reports(
+    profile: dict[str, Any], cells: list[dict[str, Any]],
+    founders: list[dict[str, Any]], contract: dict[str, Any],
+    base: bool | None, reported: dict[str, Any],
+) -> dict[str, Any] | None:
+    if profile["task_id"] != "DP-UNION-02":
+        return None
+    representativeness = _pending_representativeness(
+        cells, founders, contract, base,
+    )
+    consistent = base
+    if representativeness["consistency_effects_disagree"]:
+        consistent = None
+    if profile["report_specimen_count_side_rules"]:
+        reported["specimen_count_side_rules"] = _specimen_count_side_rules(
+            founders, contract,
+        )
+    extra = {
+        "consistent": consistent,
+        "representativeness": representativeness,
+        "row_may_be_scored": False,
+        "decisions_before_scoring": list(DECISIONS_BEFORE_ANY_ROW_IS_SCORED),
+    }
+    if profile["flag_h5_attack_dependency"]:
+        extra["h5_attack_dependency"] = attack_selector_h5_dependency(
+            contract,
+        )
+    return extra
+
+
 def _theta_row(
     theta: float, by_seed: dict[int, dict[str, Any]],
     contract: dict[str, Any], expected_seeds: int,
+    profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Per-theta summary: the legs per class, edge flags, audits."""
+    profile = profile or scoring_profile(None)
     seeds = sorted(by_seed)
-    cells = [by_seed[s] for s in seeds]
-    p31 = [c["dp_union"]["t3"]["positives_through_day"] for c in cells]
+    cells = [by_seed[seed] for seed in seeds]
     # ``infections_total`` already excludes the seeded index host.
-    secondaries = [c["infections_total"] for c in cells]
+    secondaries = [cell["infections_total"] for cell in cells]
     classes = _classes(cells, contract)
     scored = contract["conditioning"]["scored_class"]
     legs = _class_legs(classes[scored], contract)
-    dead = sum(1 for p in p31 if p == 0) >= int(contract["dead_seeds"])
-    saturation_threshold = (
-        float(contract["saturation_fraction"]) * (cells[0]["aboard_total"] - 1)
-    )
-    saturated = statistics.median(secondaries) >= saturation_threshold
     provisional = len(seeds) != expected_seeds
-    low, high = (
-        int(contract["t3"]["cumulative_positives"]) * f
-        for f in contract["representative_band"]
+    dead_block = _row_dead(
+        cells, contract, profile, complete=not provisional,
     )
-    in_band = sum(1 for p in p31 if low <= p <= high)
+    saturated = _is_saturated(cells, secondaries, contract)
     audits = {
-        str(s): found for s, c in zip(seeds, cells)
-        if (found := _audit_cell(c, theta, contract))
+        str(seed): found
+        for seed, cell in zip(seeds, cells)
+        if (found := _audit_cell(cell, theta, contract))
     }
+    base = _base_consistent(
+        provisional, legs, dead_block["dead"], saturated, bool(audits),
+    )
+    proxy = _positive_count_proxy(cells, contract)
+    reported = {
+        "legs_on_takeoff_class": _class_legs(classes["takeoff"], contract),
+        "legs_on_all_seeds": _class_legs(classes["all"], contract),
+        **_reported_only(seeds, cells, classes["takeoff"]),
+    }
+    extra = _union02_reports(
+        profile, cells, classes["founder"], contract, base, reported,
+    )
+    consistent = base
+    median_flag: bool | None = proxy["not_representative"]
+    if extra is not None:
+        consistent = extra.pop("consistent")
+        median_flag = None
     return {
         "theta": theta,
         "n": len(seeds),
@@ -423,30 +794,27 @@ def _theta_row(
         "legs": legs,
         "passing_legs": [name for name in _LEGS if legs[name]["pass"]],
         "failing_legs": [name for name in _LEGS if not legs[name]["pass"]],
-        "dead": dead,
+        **dead_block,
         "saturated": saturated,
         "aboard_total": cells[0]["aboard_total"],
-        "consistent": (
-            None if provisional else
-            all(legs[name]["pass"] for name in _LEGS)
-            and not dead and not saturated and not audits
-        ),
-        "seeds_in_band": in_band,
-        "median_not_representative": (
-            in_band < int(contract["representative_min_seeds"])
-        ),
+        "consistent": consistent,
+        "seeds_in_band": proxy["in_band_count"],
+        "median_not_representative": median_flag,
         "audit_deviations": audits,
         "audit_clean": not audits,
-        "reported_only": {
-            "legs_on_takeoff_class": _class_legs(classes["takeoff"], contract),
-            "legs_on_all_seeds": _class_legs(classes["all"], contract),
-            **_reported_only(seeds, cells, classes["takeoff"]),
-        },
+        "reported_only": reported,
+        **(extra or {}),
     }
+
+
+def _row_is_scorable(row: dict[str, Any]) -> bool:
+    """DP-UNION-02 rows stay out of the joint verdict until the owner decisions."""
+    return row.get("row_may_be_scored", True) is not False
 
 
 def _joint(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """The joint verdict over complete rows, including the split verdict."""
+    rows = [row for row in rows if _row_is_scorable(row)]
     live = [
         r for r in rows
         if not r["dead"] and not r["saturated"] and not r["audit_deviations"]
@@ -527,6 +895,8 @@ def _pilot(
                 "null: the frozen 20-of-24 dead-row rule cannot be measured "
                 "on pilot cells"
             ),
+            "full_row_verdict": False,
+            "consistent": None,
             "saturated": saturated,
             "saturation_diagnostic": {
                 "provisional": True,
@@ -560,9 +930,10 @@ def main(argv: list[str] | None = None) -> int:
     design = json.loads(design_path.read_text(encoding="utf-8"))
     contract = design["joint_contract"]
     expected = int(design["seeds"])
+    profile = scoring_profile(design.get("task_id"))
     cells = _load_cells(Path(args.cells_dir), design["design_id"])
     rows = [
-        _theta_row(theta, cells[theta], contract, expected)
+        _theta_row(theta, cells[theta], contract, expected, profile)
         for theta in sorted(cells)
     ]
     complete = [row for row in rows if row["n"] == expected]
@@ -589,6 +960,14 @@ def main(argv: list[str] | None = None) -> int:
         ),
         "rows": rows,
     }
+    if profile["task_id"] == "DP-UNION-02":
+        readout["h5_attack_dependency"] = attack_selector_h5_dependency(
+            contract,
+        )
+        readout["decisions_before_any_row_is_scored"] = list(
+            DECISIONS_BEFORE_ANY_ROW_IS_SCORED
+        )
+        readout["row_may_be_scored"] = False
     text = json.dumps(readout, indent=2) + "\n"
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
