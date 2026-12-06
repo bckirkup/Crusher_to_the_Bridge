@@ -1,6 +1,6 @@
 # NORO-EXPLORER-POSTHAND-01
 **Date:** 2026-12-06
-**Commit:** cb2cdf57
+**Commit:** d92161eb
 **Pathogens:** norwalk_gi
 **Status:** declared
 

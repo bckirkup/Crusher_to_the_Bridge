@@ -3,7 +3,7 @@
 **Date:** 2026-12-06
 **Pathogens:** norwalk_gi
 **Status:** design frozen before any post-correction campaign cell runs
-**Base source:** `cb2cdf577d47337a10ee9523127e04b310b7698e` (`main` descendant containing hand-correction PR #1456 / `3d527e8c`)
+**Base source:** `d92161eb4197f17b2b3ea4e063253311d6f9ec3c` (`main` descendant containing hand-correction PR #1456 / `3d527e8c`)
 **Prior measurement:** `noro_explorer_reconstruction_01` at pre-correction `bf0ec16825ed15176fe0362459a72a7be1667f41`
 
 ## Question

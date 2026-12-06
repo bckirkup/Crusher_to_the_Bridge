@@ -8,7 +8,7 @@
  "natural_history_clock": "hours",
  "frozen_block_source": "docs/norovirus/paper1_freeze_design_contract_2026_11_20.md",
  "measurement_reference": {
-  "base_main_sha": "cb2cdf577d47337a10ee9523127e04b310b7698e",
+  "base_main_sha": "d92161eb4197f17b2b3ea4e063253311d6f9ec3c",
   "hand_correction_sha": "3d527e8cd8d22ebe6ec3413d5e8deae9175f96d0",
   "pre_correction_sha": "bf0ec16825ed15176fe0362459a72a7be1667f41",
   "pre_correction_prefix": "campaign/noro_explorer_reconstruction_01/",
