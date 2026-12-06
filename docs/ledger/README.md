@@ -43,6 +43,7 @@ to them as ledger `<ID>`.
 New ledger entries should be registered here as they land; the filename remains the stable identifier. This curated registry is currently behind the directory, so the directory — not this section — is the complete inventory.
 
 - [NORO-ZERO-STRUCTURAL-AUDIT-01](NORO-ZERO-STRUCTURAL-AUDIT-01.md) — measured structural classification of the accumulated norovirus zeros: H1 refuted, expedition aboard-source zeros upstream-starved, `q_source=0.0005` legitimately rare, emesis starvation of the onboard acute window, and the pre-repair empty-hand defect confirmed as the one true structural defect.
+- [NORO-EXPLORER-POSTHAND-01](NORO-EXPLORER-POSTHAND-01.md) — declared bounded post-hand-correction Explorer reconstruction canary: reuse the frozen `exp_declared_five` tier on seeds 8105–8204, capped at the first 20 seeds, with the full-tier comparison criterion frozen before execution.
 
 - [DP-INDEX-CLOCK-EVIDENCE-01](DP-INDEX-CLOCK-EVIDENCE-01.md) — NIID corrected index cough onset to 23 January. The proposed DP-UNION-CLOCK-01 canary stopped before submission.
 
