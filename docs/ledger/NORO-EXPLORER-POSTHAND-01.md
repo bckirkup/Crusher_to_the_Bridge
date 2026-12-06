@@ -29,7 +29,8 @@ comparison criterion is frozen in
 `campaigns/noro/explorer_reconstruction_posthand_01/DESIGN.md`: identical
 seed labels 8105–8204, evaluable fraction, passenger/crew onset attack-rate
 distributions, conditional peak/lag among evaluable cells, and reported/onset
-capture ratios, with no post hoc selection.
+capture ratios (final cumulative reported divided by onsets excluding the
+five declared seeds), with no post hoc selection.
 
 Design and campaign ledger:
 `campaigns/noro/explorer_reconstruction_posthand_01/DESIGN.md` and

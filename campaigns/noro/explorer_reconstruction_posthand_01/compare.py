@@ -35,8 +35,8 @@ def load_cells(results: Path) -> dict[int, dict[str, Any]]:
 
 
 def capture_ratio(cell: dict[str, Any], role: str) -> float | None:
-    """Final cumulative reported / line-list onsets, when defined."""
-    onsets = int(cell["onset_total"][role])
+    """Final cumulative reported / onsets excluding declared seeds."""
+    onsets = int(cell["onset_total_aboard"][role])
     if onsets <= 0:
         return None
     return int(cell["reported_final"][role]) / onsets

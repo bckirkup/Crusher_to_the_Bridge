@@ -38,7 +38,7 @@ When the 100-seed tier is read, the pre/post comparison uses exactly the same se
 1. evaluable fraction under the original thresholds (at least 20 passenger and at least 5 crew onsets excluding the five declared seeds);
 2. passenger and crew onset attack-rate distributions over all cells, quiet cells included;
 3. conditional passenger peak day, crew peak day, and crew-minus-passenger lag among evaluable cells, on the eight-day window with the original seven-day and incident-window comparators reported but never selected on;
-4. reported/onset capture ratios by role, defined per cell as final cumulative reported cases divided by line-list onset total for that role. The ratio is undefined when the denominator is zero; the number of defined cells is reported. It is summarized both over all cells with nonzero denominators and over evaluable cells;
+4. reported/onset capture ratios by role, defined per cell as final cumulative reported cases divided by line-list onsets excluding the five declared seeds for that role. The ratio is undefined when the denominator is zero; the number of defined cells is reported. It is summarized both over all cells with nonzero denominators and over evaluable cells;
 5. paired seed-label transitions in evaluability (neither, pre-only, post-only, both) and paired differences in onset attack rate and capture ratio where both sides are defined.
 
 The audit invariants remain defects, not failed criteria: frozen-block witness clean, 192 epochs completed, exactly five declared passenger seeds, intended complement realized, expected effective state resolved, no passenger in the embarkation report counter, and engine SHA equal to the pinned measurement reference.
