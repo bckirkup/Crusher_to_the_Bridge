@@ -38,7 +38,7 @@ PRE_CORRECTION_PREFIX = "campaign/noro_explorer_reconstruction_01/"
 IMAGE_TAG = "noro-explorer-posthand01"
 # Filled after the Batch image is pushed; None renders the tag only and is
 # not valid for submission under the campaign-preflight gate.
-IMAGE_DIGEST = None
+IMAGE_DIGEST = "sha256:2fc9f20b4117ab6132baabd65cb718c6405090d20483e94a0f980729d6e21126"
 
 
 def build_manifest() -> dict[str, Any]:

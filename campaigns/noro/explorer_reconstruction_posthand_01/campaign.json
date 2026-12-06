@@ -7,7 +7,7 @@
  "s3_prefix": "campaign/noro_explorer_reconstruction_posthand_01/",
  "queue": "picard-campaign-queue",
  "image_tag": "noro-explorer-posthand01",
- "image_digest": null,
+ "image_digest": "sha256:2fc9f20b4117ab6132baabd65cb718c6405090d20483e94a0f980729d6e21126",
  "resources": {
   "vcpu": "1",
   "memory": "8192",
