@@ -23,12 +23,12 @@ Measured on the authoring branch, whose engine tree is identical to pinned base 
 - [x] `design/build.py --check`: passed, one tier and 100 cells.
 - [x] `scripts/campaign describe`: one tier-driven block, array size 100. `scripts/campaign submit --dry-run --size 20`: rendered exactly a 20-child array for the first 20 seeds.
 - [x] Literal Docker image build and validation: root image `picard-campaign:d92161eb-posthand` passed `--smoke`; overlay image contained `deploy/aws/`, `tools/`, `campaigns/`, `ENGINE_GIT_SHA=d92161eb4197f17b2b3ea4e063253311d6f9ec3c`, and the correct seed-index translation. A full in-container `campaign_entrypoint.py --local` seed-8105 voyage completed 192 epochs in 851.7 s with exact pinned engine SHA, five declared passenger seeds, exact complement, zero frozen-block/arm mismatches, and the unchanged zip contract. Pushed image digest: `sha256:2fc9f20b4117ab6132baabd65cb718c6405090d20483e94a0f980729d6e21126`.
-- [ ] Registered job-definition revision readback.
+- [x] Registered job-definition revision readback: `picard-noro-explorer-reconstruction-posthand-01:1` is ACTIVE and points at `994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:2fc9f20b4117ab6132baabd65cb718c6405090d20483e94a0f980729d6e21126` with 1 vCPU / 8192 MiB.
 - [x] Fresh S3 prefix check: `s3api list-objects-v2` under `campaign/noro_explorer_reconstruction_posthand_01/` returned no objects.
 
 ## Canary
 
-Not submitted.
+Single-child pre-array canary submitted for seed 8105 after preflight. Batch job `ba519c64-7b67-46b7-996d-71e968b8caa2`, job-definition revision `picard-noro-explorer-reconstruction-posthand-01:1`, output prefix `s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_explorer_reconstruction_posthand_01/`. It is running; the first-20 array has not been submitted.
 
 ## Canary readout
 
