@@ -45,6 +45,25 @@ Measured. Canonical artifacts: `telemetry_buffer/noro_explorer_reconstruction_po
 
 The canary shows no obviously different outbreak-take-off pattern from the pre-correction seed-label re-read, but with 0/20 evaluable cells it cannot estimate the post-correction take-off distribution or conditional timing.
 
+## Remaining-80 continuation
+
+Benjamin approved the remaining seeds with: "Ok. proceed with the other seeds." Before submission, merged `origin/main` `97beb4747414fd42a5f0170f1cbeb673afc3dd90` was inspected against scientific source pin `d92161eb4197f17b2b3ea4e063253311d6f9ec3c`. The intervening merges did not change any existing engine, pathogen, transmission, infection, orchestrator, generic campaign worker, or shared campaign-runner file. PR #1470 added only this frozen campaign package, documentation, tests, and committed result records; PR #1469 was COVID documentation/data plus its diagnosis test. The scientific source therefore remains pinned at `d92161eb`; the merged campaign package is the baseline and no image rebuild/repin is needed.
+
+The remaining seeds 8125–8204 were submitted as exactly one AWS Batch array of size 80, job `79f1ad06-7605-44b2-9470-f7e16c8926ab`, using existing job-definition revision `picard-noro-explorer-reconstruction-posthand-01:2` and the same pinned image digest `sha256:2fc9f20b4117ab6132baabd65cb718c6405090d20483e94a0f980729d6e21126`. The container command carried only seeds 8125–8204, so seeds 8105–8124 were not resubmitted or rerun. No other tier was submitted.
+
+## Full-tier readout
+
+Measured. Canonical artifacts: `telemetry_buffer/noro_explorer_reconstruction_posthand_01/readout.json`, `reconstruction_table.md`, `comparison.json`, and `comparison.md`.
+
+- Coverage: exactly seeds 8105–8204, 100/100 cells complete. Audit defects: 0; every cell reports engine SHA `d92161eb4197f17b2b3ea4e063253311d6f9ec3c` with clean frozen-block, introduction, complement, expected-state, and arm witnesses.
+- Remaining-80 array `79f1ad06-7605-44b2-9470-f7e16c8926ab` succeeded 80/80. Failure classification: 80 final ok attempts, 5 Spot reclaims retried successfully, 0 OOMs, 0 timeouts, 0 other failures. Successful-attempt in-worker median 531.7 s (range 464.3–753.1 s); submission to last child completion 27.07 minutes.
+- Evaluable fraction: post-correction 5/100 (seeds 8152, 8164, 8165, 8175, 8181); pre-correction 5/100 on the same labels (seeds 8125, 8152, 8165, 8175, 8181). Paired transitions: 94 neither, 4 both, 1 pre-only, 1 post-only.
+- Onset attack rates over all cells: post passenger median 0.0022 [0.0015, 0.0100], pre passenger 0.0022 [0.0015, 0.0112]; post crew median 0.0008 [0.0000, 0.0170], pre crew 0.0008 [0.0000, 0.0163]. Paired post-minus-pre medians are 0.0 for both roles.
+- Conditional timing among evaluable cells: post passenger peak day 2 [1.0, 2.0], crew peak day 4 [2.2, 5.6], lag 2 [0.4, 3.8]; pre passenger peak day 1 [1.0, 2.0], crew peak day 4 [2.2, 4.8], lag 2 [1.2, 3.0]. The empirical targets are passenger day 2, crew day 4, lag 2.
+- Capture ratios among evaluable cells, using the predeclared denominator: post passenger median 0.7619 [0.6352, 0.9714], pre passenger 0.8333 [0.7615, 0.9548]; post crew median 0.8000 [0.7214, 0.9667], pre crew 0.7143 [0.5026, 1.0000]. Over nonzero-denominator cells, post passenger median 3.0000 [0.7976, 6.0000] (n=86), pre passenger 2.5000 [0.7674, 6.0000] (n=81); post crew 0.9545 [0.0000, 1.0000] (n=69), pre crew 0.8000 [0.0000, 1.0000] (n=77).
+
+The full matched seed-label comparison shows no material post-hand-correction change in evaluable fraction or onset attack-rate distributions. Conditional timing remains broadly target-shaped among the five evaluable cells. This is a seed-label paired comparison, not common-random-number pairing.
+
 ## Open decision
 
-Whether to submit the remaining 80 seeds of `exp_declared_five`. The canary does not block that submission; it is the single next decision. No other tier is in scope.
+Whether to accept the hand-carriage correction as a measured null for the Explorer reconstruction question and move to the next line-list-grade resolver, rather than iterating on hand-carriage parameters. No other tier is in scope.

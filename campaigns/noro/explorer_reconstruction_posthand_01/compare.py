@@ -145,6 +145,8 @@ def build_comparison(
         ),
         "canary_interpretation": (
             "20 seeds are a canary, not a distributional measurement"
+            if len(post) < 100
+            else "100/100 seed labels are the full predeclared tier measurement"
         ),
         "pre_correction": arm_summary(pre),
         "post_correction": arm_summary(post),
