@@ -13,7 +13,16 @@ CDC's March 29 trip report names *Explorer of the Seas*, the February 26–March
 | Passengers | 2 | 53 | 74 | 43 | 43 | 21 | 16 | 0 | 252 |
 | Crew | 0 | 1 | 2 | 2 | 7 | 5 | 3 | 0 | 20 |
 
-Transcribed from the labeled bars in **Appendix C**. Passenger onsets peaked on February 28 and crew onsets two days later, on March 2. **Appendix B** separately gives infirmary reporting dates. The public update dates the ship's contact with VSP to February 28, while the trip report records a March 1 notification. The public posting date is unknown. The final investigation log gives 252/3,245 passengers and 20/1,183 crew. The posting gives 243/3,245 and 19/1,184. Use the investigation figures with the curve and the posting figures for comparisons across postings. [CDC trip report, pp. 1 and 7, Appendices B and C](https://web.archive.org/web/20100309144728id_/http://www.cdc.gov/nceh/vsp/surv/outbreak/2006/explorerreport.pdf) · [VSP update](http://med.iiab.me/modules/en-cdc/www.cdc.gov/nceh/vsp/surv/outbreak/2006/update_march2exploreroftheseas.htm)
+Transcribed from the labeled bars in **Appendix C**. Passenger onsets peaked on February 28 and crew onsets two days later, on March 2. **Appendix B** separately gives infirmary reporting dates:
+
+| Infirmary reports by date | Feb 26 | Feb 27 | Feb 28 | Mar 1 | Mar 2 | Mar 3 | Mar 4 | Mar 5 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Passengers | 2 | 5 | 68 | 54 | 45 | 33 | 31 | 6 |
+| Crew | 0 | 1 | 2 | 4 | 5 | 7 | 3 | 0 |
+
+The plotted Appendix-B bars sum to 244 passengers and 22 crew (266 total), although the chart is labelled n = 272; the corresponding Appendix-C bars sum exactly to 252 + 20 = 272. Use Appendix B for shape and peak timing, not for exact capture fractions. Passenger reports peak on the same date as passenger onsets (February 28); crew reports peak one day after crew onsets (March 3 versus March 2). The day-level shape is delayed relative to onset — 54 combined onsets but only 6 reports on February 27, with a later reporting tail — but these curves are built from the ship's illness log, so they cannot measure illness that never became a report. The report text also says 250 passengers and 20 crew reported to the infirmary, while the final GI illness log gives 252 passengers and 20 crew.
+
+The public update dates the ship's contact with VSP to February 28, while the trip report records a March 1 notification. The public posting date is unknown. The final investigation log gives 252/3,245 passengers and 20/1,183 crew. The posting gives 243/3,245 and 19/1,184. Use the investigation figures with the curve and the posting figures for comparisons across postings. [CDC trip report, pp. 1 and 7, Appendices B and C](https://web.archive.org/web/20100309144728id_/http://www.cdc.gov/nceh/vsp/surv/outbreak/2006/explorerreport.pdf) · [VSP update](http://med.iiab.me/modules/en-cdc/www.cdc.gov/nceh/vsp/surv/outbreak/2006/update_march2exploreroftheseas.htm)
 
 ## How the other mega leads compare
 
