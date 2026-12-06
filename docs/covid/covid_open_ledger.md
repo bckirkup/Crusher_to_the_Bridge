@@ -66,7 +66,13 @@ any future post-pilot scored row or canary interpretation. The numerals
 distinct people first confirmed. The source-to-output crosswalk is
 `docs/covid/dp_union_02_testing_endpoint_crosswalk.json`, and the scoring
 decision is `docs/covid/dp_union_02_testing_endpoint_decision.md`
-(`DP-UNION-02-TEST-CROSSWALK-01`).
+(`DP-UNION-02-TEST-CROSSWALK-01`). The follow-on read-only diagnosis from
+saved pilot/canary, OBS-ATTRIB-02, and ELIG-EXPAND-01 `record_control`
+artifacts is `docs/covid/dp_union_02_testing_endpoint_diagnosis.md`
+(`DP-UNION-02-TEST-DIAGNOSIS-01`): five controls spend all 3,063 pre-wave
+campaign specimens on selecting-tier `symptomatic_or_contact` even after
+broader screening opens; early-burn timing remains independent of the
+testing comparison; no Θ row is scored.
 
 **`COVID-PRESHED-GATE-01` (ledger entry): the first post-shape source-law
 correction is the owner-approved presymptomatic-gate and seed-clock fix.** The

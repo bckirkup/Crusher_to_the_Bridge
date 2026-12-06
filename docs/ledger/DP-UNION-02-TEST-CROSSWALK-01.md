@@ -22,3 +22,6 @@ numerator. Unavailable report days stay distinct from simulated zeros.
 The worked control is ELIG-EXPAND-01 `record_control`, theta `1e9`, seed
 `20200208`: campaign 150/3063 through day 31 and 151/3834 through day 34,
 passive 953/1651 through day 31. Those channels are not summed.
+
+The follow-on five-seed diagnosis is `DP-UNION-02-TEST-DIAGNOSIS-01`
+(`docs/covid/dp_union_02_testing_endpoint_diagnosis.md`).
