@@ -43,7 +43,7 @@ When the 100-seed tier is read, the pre/post comparison uses exactly the same se
 
 The audit invariants remain defects, not failed criteria: frozen-block witness clean, 192 epochs completed, exactly five declared passenger seeds, intended complement realized, expected effective state resolved, no passenger in the embarkation report counter, and engine SHA equal to the pinned measurement reference.
 
-The empirical onset target remains the original Appendix-C onset table in `empirical_target.json`: passenger peak day 2, crew peak day 4, lag 2, investigation finals 252/3,245 passengers and 20/1,183 crew. Reported/onset capture ratios are model diagnostics in this campaign. The Appendix-B transcription available on the parent's documentation branch is not required for engine behavior and is not used as an exact capture target here because its plotted bars are internally inconsistent as a capture denominator; if that documentation lands, a successor may score capture shape separately under its own predeclared rule.
+The empirical onset target remains the original Appendix-C onset table in `empirical_target.json`: passenger peak day 2, crew peak day 4, lag 2, investigation finals 252/3,245 passengers and 20/1,183 crew. Reported/onset capture ratios are model diagnostics in this campaign. The Appendix-B transcription now present in `docs/norovirus/mega_voyage_source_evidence.md` is not required for engine behavior and is not used as an exact capture target here because its plotted bars are internally inconsistent as a capture denominator; a successor may score capture shape separately under its own predeclared rule.
 
 ## Campaign gate
 

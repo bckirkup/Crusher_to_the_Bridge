@@ -18,13 +18,13 @@ Declared, not yet measured. This is the bounded post-`NORO-HAND-RECONTACT-01` ca
 Measured on the authoring branch, whose engine tree is identical to pinned base `d92161eb`; campaign-only files are added on top.
 
 - [x] Two-epoch wiring check through the reused worker at current post-correction source, seed 8105: completed; 5 declared passenger seeds; reference arm resolved; rhythm layer absent as declared; frozen-block witness 0 mismatches. This proves the frozen-block/expected-state witnesses can initialize post-correction; it is not a voyage outcome measurement.
-- [ ] Full-length local smoke, seed 8105, 192 epochs.
-- [ ] Output-contract inspection (`summary.json` plus `sentinel_line_list.json`; summary carries `generated_config_overrides` and epoch `timeseries`).
-- [ ] `design/build.py --check`.
-- [ ] `scripts/campaign describe` and submit dry-run count.
-- [ ] Literal Docker image build, in-container layout/worker check, digest pin.
+- [x] Full-length host local smoke, seed 8105, 192 epochs: completed in 896.0 s; reference arm resolved; rhythm layer absent as declared; frozen-block witness 0 mismatches over 70 pinned leaves. The smoke produced 7 line-list cases, 2 aboard passenger onsets and 0 aboard crew onsets; as a single-seed wiring/output smoke it is not a take-off measurement. It began before the `d92161eb` repin, but the intervening executable tree was unchanged.
+- [x] Output-contract inspection: zip members are `summary.json` plus `sentinel_line_list.json`; summary carries `generated_config_overrides`, 192 epoch `timeseries` rows, five passenger declared seeds, exact complement `{passenger: 3245, crew: 1183}`, `PYTHONHASHSEED=1`, and zero frozen-block/arm mismatches. This matches the reused pre-correction worker contract.
+- [x] `design/build.py --check`: passed, one tier and 100 cells.
+- [x] `scripts/campaign describe`: one tier-driven block, array size 100. `scripts/campaign submit --dry-run --size 20`: rendered exactly a 20-child array for the first 20 seeds.
+- [x] Literal Docker image build and validation: root image `picard-campaign:d92161eb-posthand` passed `--smoke`; overlay image contained `deploy/aws/`, `tools/`, `campaigns/`, `ENGINE_GIT_SHA=d92161eb4197f17b2b3ea4e063253311d6f9ec3c`, and the correct seed-index translation. A full in-container `campaign_entrypoint.py --local` seed-8105 voyage completed 192 epochs in 851.7 s with exact pinned engine SHA, five declared passenger seeds, exact complement, zero frozen-block/arm mismatches, and the unchanged zip contract. Pushed image digest: `sha256:2fc9f20b4117ab6132baabd65cb718c6405090d20483e94a0f980729d6e21126`.
 - [ ] Registered job-definition revision readback.
-- [ ] Fresh S3 prefix check.
+- [x] Fresh S3 prefix check: `s3api list-objects-v2` under `campaign/noro_explorer_reconstruction_posthand_01/` returned no objects.
 
 ## Canary
 
