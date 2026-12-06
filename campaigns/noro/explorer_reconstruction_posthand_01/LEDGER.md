@@ -18,7 +18,7 @@ Measured on the authoring branch, whose engine tree is identical to pinned base 
 
 - [x] Two-epoch wiring check through the reused worker at current post-correction source, seed 8105: completed; 5 declared passenger seeds; reference arm resolved; rhythm layer absent as declared; frozen-block witness 0 mismatches. This proves the frozen-block/expected-state witnesses can initialize post-correction; it is not a voyage outcome measurement.
 - [ ] Full-length local smoke, seed 8105, 192 epochs.
-- [ ] Output-contract inspection (`run_spec.json`, `summary.json`, `timeseries.json`).
+- [ ] Output-contract inspection (`summary.json` plus `sentinel_line_list.json`; summary carries `generated_config_overrides` and epoch `timeseries`).
 - [ ] `design/build.py --check`.
 - [ ] `scripts/campaign describe` and submit dry-run count.
 - [ ] Literal Docker image build, in-container layout/worker check, digest pin.

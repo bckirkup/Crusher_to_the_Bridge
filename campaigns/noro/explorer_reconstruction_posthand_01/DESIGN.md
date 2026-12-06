@@ -52,7 +52,7 @@ Before submission:
 - generated files pass `design/build.py --check`;
 - `scripts/campaign describe` shows one tier-driven block with array size 100;
 - `scripts/campaign submit --dry-run --size 20` renders a 20-child array only;
-- a local full-length smoke of seed 8105 completes and proves the override reaches the engine through the archive witnesses, with `run_spec.json`, `summary.json`, and `timeseries.json` present in the zip;
+- a local full-length smoke of seed 8105 completes and proves the override reaches the engine through the archive witnesses, with the campaign's existing output contract unchanged: `summary.json` and `sentinel_line_list.json` zip members, the summary carrying `generated_config_overrides` and the epoch `timeseries`;
 - the Docker image is built literally from the repository root, contains `deploy/aws/`, `tools/`, and `campaigns/`, runs the worker's local smoke path, and is pushed and pinned by digest;
 - the job definition is registered and read back explicitly by revision; no bare tag is used;
 - the output prefix is fresh: `s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_explorer_reconstruction_posthand_01/`.
