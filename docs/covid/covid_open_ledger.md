@@ -61,7 +61,12 @@ The frozen 30-cell cross-decade pilot has now run and is measured in
 fitted operating point exists; see `docs/ledger/DP-UNION-02.md` and
 `campaigns/covid/dp_union_02/LEDGER.md`. The scored-row dead,
 specimen-report, and representativeness repairs remain unresolved gates for
-any future post-pilot scored row or canary interpretation.
+any future post-pilot scored row or canary interpretation. The numerals
+634 and 691 remain the frozen contract targets. They are not certified as
+distinct people first confirmed. The source-to-output crosswalk is
+`docs/covid/dp_union_02_testing_endpoint_crosswalk.json`, and the scoring
+decision is `docs/covid/dp_union_02_testing_endpoint_decision.md`
+(`DP-UNION-02-TEST-CROSSWALK-01`).
 
 **`COVID-PRESHED-GATE-01` (ledger entry): the first post-shape source-law
 correction is the owner-approved presymptomatic-gate and seed-clock fix.** The

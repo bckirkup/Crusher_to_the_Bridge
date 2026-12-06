@@ -1,0 +1,408 @@
+{
+  "crosswalk_id": "DP-UNION-02-TESTING-ENDPOINT-CROSSWALK",
+  "status": "specification",
+  "review_baseline": "35c1d61c2d98923551d00ee20e68236eba1850da",
+  "does_not": [
+    "retarget the frozen contract numerals 634 and 691",
+    "change data/observation/covid_testing_campaigns.json",
+    "choose the date or unit that brings a saved voyage closer to the contract",
+    "add passive positives to a campaign numerator",
+    "treat an unavailable report day as an observed zero"
+  ],
+  "clock": {
+    "day_zero": "2020-01-20",
+    "day_zero_source": "data/scenarios/covid_hull_scenarios.json diamond_princess_2020",
+    "quarantine_start": {"calendar_date": "2020-02-05", "voyage_day": 16, "campaign_day_offset": 0},
+    "t3_cutoff": {"calendar_date": "2020-02-20", "voyage_day": 31, "contract_field": "joint_contract.t3.through_day_index"},
+    "onboard_cutoff": {"calendar_date": "2020-02-23", "voyage_day": 34, "contract_field": "joint_contract.onboard_table.through_day_index"},
+    "mapping_status": "supported",
+    "note": "Voyage day 16 is 5 February and voyage day 31 is 20 February on this day zero. The same arithmetic is stated for covid.T1 in data/observation/covid_fit_targets.json."
+  },
+  "output_contract": {
+    "design": "picard_framework/runs/covid_dp_union_02_design.json",
+    "t3": {
+      "anchor_id": "covid.T3",
+      "cumulative_positives": 634,
+      "cumulative_tests": 3063,
+      "through_day_index": 31,
+      "scored_field": "dp_union.t3.positives_through_day",
+      "scored_field_meaning": "Count of campaign-log specimens with positive true, on voyage days at or before 31. Not distinct people. Passive specimens are not in the campaign log.",
+      "specimen_side_rule": "Reported, never selected: at least 75 percent of scored-class cells have specimens_through_day within plus or minus 50 percent of 3063."
+    },
+    "onboard_table": {
+      "positives": 691,
+      "tests": 3894,
+      "through_day_index": 34,
+      "through": "2020-02-23",
+      "wave": "crew_wave",
+      "wave_tests": 831,
+      "scored_field": "dp_union.onboard_table.positives_through_day",
+      "scored_field_meaning": "Same campaign-log positive-specimen count through voyage day 34, which includes whatever portion of the crew_wave cap was rostered.",
+      "specimen_side_rule": "Reported, never selected: specimens_through_day within plus or minus 50 percent of 3894, under the same 75 percent cell rule."
+    },
+    "implementation": "campaigns/covid/dp_theta_fit_01/cell.py t3_block, called from campaigns/covid/dp_union_01/cell.py. The log is crusher_labs/modalities/syndromic.py campaign_specimen_log, which records the campaign roster only."
+  },
+  "sources": [
+    {
+      "id": "mizumoto_2020_table_1",
+      "citation": "Mizumoto K, Kagaya K, Zarebski A, Chowell G. Euro Surveill. 2020;25(10):2000180. doi:10.2807/1560-7917.ES.2020.25.10.2000180",
+      "table": "Table. Data on characteristics, test results, and disembarking. n = 3711.",
+      "date_label": "Reported date (footnote a).",
+      "positive_column": "Number of individuals testing positive, and the cumulative of that column.",
+      "prose": "A total of 634 people tested positive among 3,063 tests as at 20 February 2020. The same 634, described as at 21 February, includes one quarantine officer, one nurse, and one administrative officer, and the same paragraph also says those individuals were among the 3,711 passengers and crew.",
+      "gap_days": "11 February and 14 February print NA for tests, positives, and the cumulative. They do not print 0."
+    },
+    {
+      "id": "yamahata_2020_table_1",
+      "citation": "Yamahata Y, Shibata A. JMIR Public Health Surveill. 2020;6(2):e18821. doi:10.2196/18821",
+      "table": "Table 1. RT-PCR tests and the results.",
+      "date_label": "Date (year 2020). The table does not say reported versus collection.",
+      "positive_column": "Positive RT-PCR results, and total positive RT-PCR results.",
+      "footnotes": {
+        "b": "The total RT-PCR test number is larger than the number of passengers and crew because some people required retesting due to new symptoms.",
+        "c": "The total number of positive RT-PCR results does not include the people who were transported by emergency disembarkation to the medical institution. The excluded count is not given.",
+        "d": "Not available. On those rows the cumulative is carried forward. The daily cell is not a printed 0."
+      },
+      "other_person_count": "The abstract and the transport narrative say 696 of 3,711 people tested positive. The paper does not reconcile 696 people with 691 results."
+    },
+    {
+      "id": "niid_field_briefing_2020_02_20",
+      "citation": "National Institute of Infectious Diseases. Field Briefing: Diamond Princess COVID-19 Cases, 20 Feb Update. https://www.niid.go.jp/niid/en/2019-ncov-e/9417-covid-dp-fe-02.html",
+      "as_of_wording": "As of 20 February",
+      "confirmed_cases": 619,
+      "confirmed_cases_composition": {"crew": 82, "passengers": 537, "sum_check": 619},
+      "specimens": 3011,
+      "positive_specimens_including_double_tests": 621,
+      "distinct_cases_versus_positive_specimens": "619 confirmed cases and 621 positives including double tests. The gap of 2 is stated only at this snapshot.",
+      "testing_order": "Initially high-risk persons. Beginning 11 February, all passengers: over 80, then over 75, then over 70, and so on. After passengers, all crew.",
+      "alignment": "3,011 specimens and 621 positives equal the 19 February reported-date cumulative in both tables, not the 20 February row of 3,063 tests and 634 positives."
+    }
+  ],
+  "published_daily_series": {
+    "note": "One cumulative step is shared by both tables except the date assigned to the 217-test, 67-positive step. availability is unavailable when the source does not print a daily count. daily_contribution_to_next_cumulative is 0 when the next printed cumulative equals the previous printed cumulative. That is not an observed daily zero.",
+    "rows": [
+      {"calendar_date": "2020-02-05", "voyage_day": 16, "mizumoto_tests": 31, "mizumoto_positive_individuals": 10, "mizumoto_tests_cumulative": 31, "mizumoto_positive_cumulative": 10, "mizumoto_aboard": 3711, "yamahata_tests": 31, "yamahata_positive_results": 10, "yamahata_tests_cumulative": 31, "yamahata_positive_cumulative": 10, "availability": "reported_both"},
+      {"calendar_date": "2020-02-06", "voyage_day": 17, "mizumoto_tests": 71, "mizumoto_positive_individuals": 10, "mizumoto_tests_cumulative": 102, "mizumoto_positive_cumulative": 20, "yamahata_tests": 71, "yamahata_positive_results": 10, "yamahata_tests_cumulative": 102, "yamahata_positive_cumulative": 20, "availability": "reported_both"},
+      {"calendar_date": "2020-02-07", "voyage_day": 18, "mizumoto_tests": 171, "mizumoto_positive_individuals": 41, "mizumoto_tests_cumulative": 273, "mizumoto_positive_cumulative": 61, "yamahata_tests": 171, "yamahata_positive_results": 41, "yamahata_tests_cumulative": 273, "yamahata_positive_cumulative": 61, "availability": "reported_both"},
+      {"calendar_date": "2020-02-08", "voyage_day": 19, "mizumoto_tests": 6, "mizumoto_positive_individuals": 3, "mizumoto_tests_cumulative": 279, "mizumoto_positive_cumulative": 64, "yamahata_tests": 6, "yamahata_positive_results": 3, "yamahata_tests_cumulative": 279, "yamahata_positive_cumulative": 64, "availability": "reported_both"},
+      {"calendar_date": "2020-02-09", "voyage_day": 20, "mizumoto_tests": 57, "mizumoto_positive_individuals": 6, "mizumoto_tests_cumulative": 336, "mizumoto_positive_cumulative": 70, "yamahata_tests": 57, "yamahata_positive_results": 6, "yamahata_tests_cumulative": 336, "yamahata_positive_cumulative": 70, "availability": "reported_both"},
+      {"calendar_date": "2020-02-10", "voyage_day": 21, "mizumoto_tests": 103, "mizumoto_positive_individuals": 65, "mizumoto_tests_cumulative": 439, "mizumoto_positive_cumulative": 135, "yamahata_tests": 103, "yamahata_positive_results": 65, "yamahata_tests_cumulative": 439, "yamahata_positive_cumulative": 135, "availability": "reported_both"},
+      {"calendar_date": "2020-02-11", "voyage_day": 22, "availability": "unavailable_both", "mizumoto_daily_cell": "NA", "mizumoto_cumulative_cell": "NA", "yamahata_daily_cell": "not_available", "yamahata_tests_cumulative_carried_forward": 439, "yamahata_positive_cumulative_carried_forward": 135, "daily_contribution_to_next_cumulative": 0, "printed_zero": false},
+      {"calendar_date": "2020-02-12", "voyage_day": 23, "mizumoto_tests": 53, "mizumoto_positive_individuals": 39, "mizumoto_tests_cumulative": 492, "mizumoto_positive_cumulative": 174, "yamahata_tests": 53, "yamahata_positive_results": 39, "yamahata_tests_cumulative": 492, "yamahata_positive_cumulative": 174, "availability": "reported_both"},
+      {"calendar_date": "2020-02-13", "voyage_day": 24, "mizumoto_tests": 221, "mizumoto_positive_individuals": 44, "mizumoto_tests_cumulative": 713, "mizumoto_positive_cumulative": 218, "yamahata_tests": 221, "yamahata_positive_results": 44, "yamahata_tests_cumulative": 713, "yamahata_positive_cumulative": 218, "availability": "reported_both"},
+      {"calendar_date": "2020-02-14", "voyage_day": 25, "mizumoto_tests": null, "mizumoto_positive_individuals": null, "mizumoto_daily_cell": "NA", "mizumoto_cumulative_cell": "NA", "mizumoto_aboard": 3451, "mizumoto_disembarked_cumulative": 260, "mizumoto_disembarkation_date_status": "unavailable_footnote_b", "yamahata_tests": 217, "yamahata_positive_results": 67, "yamahata_tests_cumulative": 930, "yamahata_positive_cumulative": 285, "availability": "date_conflict_for_one_increment"},
+      {"calendar_date": "2020-02-15", "voyage_day": 26, "mizumoto_tests": 217, "mizumoto_positive_individuals": 67, "mizumoto_tests_cumulative": 930, "mizumoto_positive_cumulative": 285, "yamahata_tests": null, "yamahata_positive_results": null, "yamahata_daily_cell": "not_available", "yamahata_tests_cumulative_carried_forward": 930, "yamahata_positive_cumulative_carried_forward": 285, "availability": "date_conflict_for_one_increment"},
+      {"calendar_date": "2020-02-16", "voyage_day": 27, "mizumoto_tests": 289, "mizumoto_positive_individuals": 70, "mizumoto_tests_cumulative": 1219, "mizumoto_positive_cumulative": 355, "yamahata_tests": 289, "yamahata_positive_results": 70, "yamahata_tests_cumulative": 1219, "yamahata_positive_cumulative": 355, "availability": "reported_both"},
+      {"calendar_date": "2020-02-17", "voyage_day": 28, "mizumoto_tests": 504, "mizumoto_positive_individuals": 99, "mizumoto_tests_cumulative": 1723, "mizumoto_positive_cumulative": 454, "mizumoto_aboard": 3183, "mizumoto_disembarked_cumulative": 528, "yamahata_tests": 504, "yamahata_positive_results": 99, "yamahata_tests_cumulative": 1723, "yamahata_positive_cumulative": 454, "availability": "reported_both"},
+      {"calendar_date": "2020-02-18", "voyage_day": 29, "mizumoto_tests": 681, "mizumoto_positive_individuals": 88, "mizumoto_tests_cumulative": 2404, "mizumoto_positive_cumulative": 542, "yamahata_tests": 681, "yamahata_positive_results": 88, "yamahata_tests_cumulative": 2404, "yamahata_positive_cumulative": 542, "availability": "reported_both"},
+      {"calendar_date": "2020-02-19", "voyage_day": 30, "mizumoto_tests": 607, "mizumoto_positive_individuals": 79, "mizumoto_tests_cumulative": 3011, "mizumoto_positive_cumulative": 621, "yamahata_tests": 607, "yamahata_positive_results": 79, "yamahata_tests_cumulative": 3011, "yamahata_positive_cumulative": 621, "niid_same_specimen_and_positive_totals": {"specimens": 3011, "positives_including_double_tests": 621, "confirmed_cases": 619}, "availability": "reported_both"},
+      {"calendar_date": "2020-02-20", "voyage_day": 31, "mizumoto_tests": 52, "mizumoto_positive_individuals": 13, "mizumoto_tests_cumulative": 3063, "mizumoto_positive_cumulative": 634, "yamahata_tests": 52, "yamahata_positive_results": 13, "yamahata_tests_cumulative": 3063, "yamahata_positive_cumulative": 634, "availability": "reported_both"},
+      {"calendar_date": "2020-02-21", "voyage_day": 32, "mizumoto_table": "ends_at_20_february", "mizumoto_prose_still_634_as_at_21_february": true, "yamahata_daily_cell": "not_available", "yamahata_tests_cumulative_carried_forward": 3063, "yamahata_positive_cumulative_carried_forward": 634, "daily_contribution_to_cumulative": 0, "printed_zero": false, "availability": "unavailable_yamahata_table_ended_mizumoto"},
+      {"calendar_date": "2020-02-22", "voyage_day": 33, "mizumoto_table": "ends_at_20_february", "yamahata_daily_cell": "not_available", "yamahata_tests_cumulative_carried_forward": 3063, "yamahata_positive_cumulative_carried_forward": 634, "daily_contribution_to_cumulative": 0, "printed_zero": false, "availability": "unavailable_yamahata_table_ended_mizumoto"},
+      {"calendar_date": "2020-02-23", "voyage_day": 34, "mizumoto_table": "absent", "yamahata_tests": 831, "yamahata_positive_results": 57, "yamahata_tests_cumulative": 3894, "yamahata_positive_cumulative": 691, "availability": "reported_yamahata_only"}
+    ],
+    "arithmetic_checks": {
+      "mizumoto_reported_daily_tests_sum": 3063,
+      "mizumoto_reported_daily_positives_sum": 634,
+      "yamahata_through_20_february_equals_mizumoto_cumulatives": true,
+      "yamahata_23_february_increment": {"tests": 831, "positive_results": 57},
+      "3063_plus_831": 3894,
+      "634_plus_57": 691,
+      "217_67_is_one_step": {"from_tests_cumulative": 713, "to_tests_cumulative": 930, "from_positive_cumulative": 218, "to_positive_cumulative": 285}
+    }
+  },
+  "alternatives_preserved": [
+    {
+      "id": "feb14_versus_feb15",
+      "claim": "217 tests and 67 positives belong to one cumulative step, dated 15 February by Mizumoto and 14 February by Yamahata.",
+      "mizumoto": {"report_date": "2020-02-15", "voyage_day_if_report_date_is_collection_date": 26, "other_day": "2020-02-14 is NA, not a second increment and not a printed 0"},
+      "yamahata": {"date": "2020-02-14", "voyage_day_if_that_date_is_collection_date": 25, "other_day": "2020-02-15 is not available; cumulative stays 930 tests and 285 positives"},
+      "campaign_file_assignment": "data/observation/covid_testing_campaigns.json puts tests 217 on 2020-02-15 and tests null on 2020-02-14. That follows Mizumoto's reported date.",
+      "mapping_status": "assumed",
+      "what_is_supported": "The increment is one block. Both assignments close on the same cumulatives, so the day-31 and day-34 specimen totals do not depend on the swap. Adjacent reported rows on 13 February and 16 February agree, so the disagreement is not a uniform one-day lag.",
+      "what_is_unresolved": "Which calendar date is the report date, and whether either date is the collection date.",
+      "do_not": "Add 217 or 67 twice. Replace either unavailable day with an observed zero."
+    },
+    {
+      "id": "634_people_3063_tests_versus_691_results_3894_tests",
+      "mizumoto_20_february": {"people_or_individuals_label": 634, "tests": 3063, "cutoff": "table through reported 20 February; prose says by 21 February and still 634"},
+      "yamahata_20_february": {"positive_results_label": 634, "tests": 3063, "emergency_disembarkation": "excluded by footnote c, count not given"},
+      "yamahata_23_february": {"positive_results_label": 691, "tests": 3894, "relation": "634 plus the 23 February 57 results, and 3063 plus the 831 tests. Not a separate recount of distinct people."},
+      "niid_snapshot_aligned_with_19_february_row": {"confirmed_cases": 619, "positive_specimens_including_double_tests": 621, "specimens": 3011},
+      "yamahata_696_individuals": {"count": 696, "denominator_people": 3711, "bridge_to_691_results": "not published"},
+      "mapping_status": "unresolved",
+      "what_is_supported": "The printed numerals and the addition 634+57=691 and 3063+831=3894. At the 3011-specimen snapshot, NIID separates cases from positive specimens that include double tests.",
+      "what_is_unresolved": "Whether 634 and 691 count distinct people first confirmed or positive results, and whether the 2-count double-test gap at 3011 specimens still holds at 3063 or 3894."
+    },
+    {
+      "id": "campaign_versus_passive_streams",
+      "published_series": "One RT-PCR series. Symptomatic people and close contacts are step 1 of that series. NIID and Yamahata then extend the same series by age and then to crew. Neither table publishes a second sick-call denominator.",
+      "model_streams": {
+        "campaign": "Roster drawn against the published daily capacity. A scheduled host is swabbed with probability 1. The specimen is counted in campaign capacity. t3_block sums this log only.",
+        "passive": "A presenting host who is not on the roster can still be swabbed from lab_sampling_probability_by_severity. That draw does not decrement declared capacity. Channel label is passive. Indication in the saved control is sick_call."
+      },
+      "confirmation_bar": "A confirmed host is not swabbed again. In the saved control seed, positive specimens therefore equal distinct positive hosts on each channel. That equality is an output of the bar, not evidence that the published columns are distinct people.",
+      "mapping_status": "unresolved",
+      "what_is_supported": "The published record is one series, and the implementation keeps the two streams in separate denominators.",
+      "what_is_unresolved": "Whether the historical symptomatic swabs are already inside the daily capacities. The implementation does not subtract passive draws from those capacities, and the saved control also tags every pre-wave campaign specimen as symptomatic_or_contact."
+    }
+  ],
+  "endpoints": [
+    {
+      "endpoint_id": "t3_specimens_through_day_31",
+      "contract_value": 3063,
+      "source": "Mizumoto Table 1 cumulative tests on the reported date 20 February, equal to the sum of the reported daily test cells. Yamahata Table 1 prints the same 3063 on 20 February and carries it unchanged across the unavailable 21 and 22 February rows.",
+      "cutoff": "2020-02-20 reported date, voyage day 31",
+      "report_versus_collection_date": {"status": "assumed", "statement": "The contract day index treats the reported date as the collection date. Mizumoto labels the column reported date. No collection date is published."},
+      "specimens": {"value": 3063, "unit": "tests", "status": "supported"},
+      "positive_results_versus_distinct_people": "Not this endpoint.",
+      "repeat_tests": {"status": "supported", "statement": "Yamahata footnote b says the cumulative test count exceeds people aboard because some people were retested. 3063 itself is below 3711, so the excess is visible only once the 23 February tests are included (3894 versus 3711)."},
+      "sick_call_inclusion": {"status": "unresolved", "statement": "Symptomatic and close-contact testing is inside this series. A separate sick-call count is not published."},
+      "emergency_disembarkation_and_aboard_scope": {"status": "unresolved", "statement": "The test cumulative is not stated to be limited to people still aboard. Aboard counts are published only on 5 February (3711), 14 February (3451), and 17 February (3183), and the disembarkation dates are unavailable."},
+      "model_field": "dp_union.t3.specimens_through_day",
+      "comparison_class": "defensible_now",
+      "comparison_limit": "Defensible as a campaign-capacity check against the published test count. Not an inclusion-matched sample of the same people."
+    },
+    {
+      "endpoint_id": "t3_positives_through_day_31",
+      "contract_value": 634,
+      "source": "Mizumoto Table 1 cumulative of the column headed individuals testing positive, through the reported date 20 February. The prose says 634 people. Yamahata Table 1 prints 634 as total positive RT-PCR results on the same date and excludes emergency-disembarkation people.",
+      "cutoff": "2020-02-20 reported date, voyage day 31. Mizumoto's prose date of 21 February does not add a further increment.",
+      "report_versus_collection_date": {"status": "assumed", "statement": "Same reported-date identification as the specimen endpoint."},
+      "specimens": {"denominator": 3063, "status": "supported", "statement": "The 634 is printed among 3063 tests. It is not a positive count with an unpublished denominator."},
+      "positive_results_versus_distinct_people": {"status": "unresolved", "mizumoto_label": "individuals and people", "yamahata_label": "positive RT-PCR results", "niid_bound_at_previous_cumulative": "At 3011 specimens, 621 positives including double tests and 619 confirmed cases."},
+      "repeat_tests": {"status": "unresolved", "statement": "The daily positive cells sum to 634, so the cumulative is that sum. The sum does not say whether a person can contribute more than one cell. NIID's double-test gap is published only at 3011 specimens."},
+      "sick_call_inclusion": {"status": "unresolved", "statement": "The 634 is the positive column of the single RT-PCR series, which includes the symptomatic-priority step. It is not a campaign-only numerator with passive tests removed, and it is not a passive-only numerator."},
+      "emergency_disembarkation_and_aboard_scope": {"status": "unresolved", "statement": "Yamahata excludes emergency disembarkations and does not count them. Mizumoto does not say the positive column excludes them. Mizumoto's prose puts three non-passenger, non-crew staff inside the 634 and also places the 634 among the 3711."},
+      "model_field": "dp_union.t3.positives_through_day",
+      "comparison_class": "blocked",
+      "missing_fields": [
+        "repeat_positive_count_at_3063_tests",
+        "whether_634_includes_the_quarantine_officer_nurse_and_administrative_officer_as_a_table_rather_than_a_conflicted_sentence",
+        "emergency_disembarkation_positive_count_and_whether_mizumoto_includes_it",
+        "collection_date_for_each_reported_row"
+      ]
+    },
+    {
+      "endpoint_id": "onboard_specimens_through_day_34",
+      "contract_value": 3894,
+      "source": "Yamahata Table 1 only. 20 February cumulative 3063 plus 23 February 831 tests. Mizumoto's table does not contain 23 February.",
+      "cutoff": "2020-02-23, voyage day 34",
+      "report_versus_collection_date": {"status": "assumed", "statement": "Yamahata does not label the date as reported or collected. The contract uses the printed date as the voyage day."},
+      "specimens": {"value": 3894, "unit": "RT-PCR tests", "status": "supported", "statement": "Supported as Yamahata's printed cumulative. 3894 exceeds 3711. Footnote b attributes the excess to retests for new symptoms and does not list the retested people."},
+      "positive_results_versus_distinct_people": "Not this endpoint.",
+      "repeat_tests": {"status": "supported", "statement": "Retests are why the test total can exceed the complement. The retest count is 3894 minus 3711 only if every person was tested at least once and every excess test is a retest. The paper states the reason and does not publish that partition. Status of the existence of retests: supported. Status of 183 as the exact retest count: assumed."},
+      "sick_call_inclusion": {"status": "unresolved", "statement": "Same single series, extended through the 23 February row."},
+      "emergency_disembarkation_and_aboard_scope": {"status": "unresolved", "statement": "The 831 tests are not labelled by role or by who remained aboard. The campaign file's crew-only wave is Grade C."},
+      "model_field": "dp_union.onboard_table.specimens_through_day",
+      "comparison_class": "alternative_or_bound",
+      "comparison_limit": "The published 3894 counts the full 831. A model cell that leaves part of the 831 cap unspent is a capacity-fill result, not a different historical total. The plus-or-minus 50 percent side rule can be reported. Exact equality to 3894 cannot be claimed from an unspent cap."
+    },
+    {
+      "endpoint_id": "onboard_positives_through_day_34",
+      "contract_value": 691,
+      "source": "Yamahata Table 1 total positive RT-PCR results on 23 February. 634 plus 57. Footnote c excludes emergency disembarkations. Mizumoto does not publish this row.",
+      "cutoff": "2020-02-23, voyage day 34",
+      "report_versus_collection_date": {"status": "assumed"},
+      "specimens": {"denominator": 3894, "status": "supported"},
+      "positive_results_versus_distinct_people": {"status": "unresolved", "printed_unit": "positive RT-PCR results", "other_count_in_the_same_paper": "696 positive individuals among 3711, with no published crosswalk"},
+      "repeat_tests": {"status": "unresolved", "statement": "No repeat-positive count is published at this cutoff."},
+      "sick_call_inclusion": {"status": "unresolved", "statement": "Same single series. Not a campaign-plus-passive sum."},
+      "emergency_disembarkation_and_aboard_scope": {"status": "unresolved", "statement": "Footnote c excludes emergency-disembarkation people from this positive total and does not give the count. Role mix of the 57 positives is not published."},
+      "model_field": "dp_union.onboard_table.positives_through_day",
+      "comparison_class": "blocked",
+      "missing_fields": [
+        "repeat_positive_count_at_3894_tests",
+        "emergency_disembarkation_count_excluded_by_footnote_c",
+        "role_mix_and_aboard_count_for_the_23_february_tests",
+        "crosswalk_from_691_results_to_696_individuals"
+      ]
+    },
+    {
+      "endpoint_id": "row_217_tests_67_positives",
+      "contract_value": null,
+      "source": "The shared step from cumulative 713 tests and 218 positives to 930 tests and 285 positives.",
+      "cutoff": "One reported row. Mizumoto report date 2020-02-15. Yamahata date 2020-02-14.",
+      "report_versus_collection_date": {"status": "unresolved"},
+      "specimens": {"value": 217, "status": "supported", "statement": "Supported as one block. Not supported as two days."},
+      "positive_results_versus_distinct_people": {"value": 67, "status": "unresolved", "statement": "Mizumoto heads the cell individuals. Yamahata heads it positive results. Both print 67."},
+      "repeat_tests": {"status": "unresolved"},
+      "sick_call_inclusion": {"status": "unresolved"},
+      "emergency_disembarkation_and_aboard_scope": {"status": "supported_as_a_separate_column", "statement": "Mizumoto's 14 February row, which is the tests-NA row, reports 3451 aboard and 260 cumulative disembarked. That aboard update is not a test count. The 67 are not stated to exclude those 260."},
+      "model_field": "Campaign day tests on the file's chosen date. The saved control emits the 217 on voyage day 26 (15 February) because the file follows Mizumoto.",
+      "comparison_class": "alternative_or_bound",
+      "comparison_limit": "Keep both dates. Do not score a day-level 67 against either date until the collection date is known. The cumulative specimen check does not need the date resolved."
+    },
+    {
+      "endpoint_id": "niid_3011_specimens_621_positives_619_cases",
+      "contract_value": null,
+      "source": "NIID field briefing, 20 February 2020 update. Numerals match the 19 February reported-date row, not the 20 February row.",
+      "cutoff": "Briefing says as of 20 February. Specimen total equals the 19 February cumulative. The briefing does not publish a daily table, so the report-versus-collection alignment of this sentence is unresolved.",
+      "report_versus_collection_date": {"status": "unresolved"},
+      "specimens": {"value": 3011, "status": "supported", "statement": "Supported as the briefing's specimen total and as the 19 February cumulative tests."},
+      "positive_results_versus_distinct_people": {"positive_specimens_including_double_tests": 621, "confirmed_cases": 619, "status": "supported", "statement": "Supported at this snapshot only. Not a license to subtract 2 from 634 or from 691."},
+      "repeat_tests": {"status": "supported", "statement": "The briefing says the 621 include double tests. It does not list which people were tested twice."},
+      "sick_call_inclusion": {"status": "unresolved", "statement": "The briefing describes one PCR strategy, first high-risk and then age-ordered passengers, then crew. No separate sick-call denominator."},
+      "emergency_disembarkation_and_aboard_scope": {"status": "supported", "statement": "619 is 82 crew plus 537 passengers, so this case count is the onboard population and does not contain a residual seat for the three Mizumoto staff. It is not stated whether the 621 specimens include those staff."},
+      "model_field": "None. DP-UNION-02 does not score 619, 621, or 3011.",
+      "comparison_class": "alternative_or_bound",
+      "comparison_limit": "Use as an earlier-cutoff bound and as the only published split between cases and double-counted positive specimens. Do not replace 634 or 691 with these numerals."
+    },
+    {
+      "endpoint_id": "campaign_channel_versus_passive_channel",
+      "contract_value": null,
+      "source": "No published source splits the RT-PCR series into a capacity campaign and a sick-call stream.",
+      "cutoff": "Model windows voyage day <= 31 and voyage day <= 34.",
+      "report_versus_collection_date": {"status": "assumed", "statement": "The model day index is the reported-date schedule."},
+      "specimens": {"status": "unresolved", "statement": "Campaign specimens have a published capacity schedule. Passive specimens do not have a published denominator."},
+      "positive_results_versus_distinct_people": {"status": "supported", "statement": "The ELIG-EXPAND readout reports both units, separately, for each channel. Neither unit is the historical comparator."},
+      "repeat_tests": {"status": "supported", "statement": "A prior negative can be retested. A positive confirms the host and bars another swab, so a second positive of the same host is not produced."},
+      "sick_call_inclusion": {"status": "supported", "statement": "Sick-call specimens are the passive channel. They are not added to campaign specimens in t3 or onboard_table."},
+      "emergency_disembarkation_and_aboard_scope": {"status": "unresolved", "statement": "The model does not remove the Mizumoto disembarkation totals from the roster."},
+      "model_field": "observation_provenance specimens reduced by campaigns/covid/dp_union_02_elig_expand_01/readout.py _positive_unit_counts and _specimen_volume_counts",
+      "comparison_class": "blocked",
+      "missing_fields": [
+        "published_sick_call_specimen_count_separate_from_the_rt_pcr_series",
+        "or_an_explicit_rule_that_symptomatic_swabs_consume_the_published_daily_capacity_and_must_not_be_drawn_again_outside_it"
+      ]
+    }
+  ],
+  "control_seed": {
+    "why_this_seed": "First saved published-record control in DP-UNION-02-ELIG-EXPAND-01. The three CPU replicas agree on the channel totals below. This is not the DP-UNION-02 pilot cell and not the OBS-ATTRIB-02 cell.",
+    "do_not_splice": {
+      "obs_attrib_02_theta_1e9_seed_20200208_campaign_positive_specimens": 165,
+      "pilot_p31_for_the_same_seed_at_theta_1e9": 165,
+      "reason": "Those 165 specimens are the pilot P31. This control cell's campaign positives through day 31 are 150. The walk uses only the ELIG-EXPAND record_control artifact."
+    },
+    "identity": {
+      "readout": "docs/covid/dp_union_02_elig_expand_01_readout.json",
+      "arm_id": "record_control",
+      "theta": 1000000000.0,
+      "seed": 20200208,
+      "replica_index": 0,
+      "cpu_family": "c6i",
+      "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+      "artifact": "measure_t1e9_r0_c6i_record_control/cell_t1e9_s20200208_r0_c6i_record_control.json",
+      "sha256": "ad73c4703abaa7ebfc6a8565c69729bc48bf8fb15bc2e529efd35cbe0764865b",
+      "batch_job_id": "d4f27534-01d7-4add-a4a7-c30d50ae34f7:0",
+      "replicas_with_identical_channel_totals": ["c6i", "c7i", "c7a"]
+    },
+    "channel_reconciliation": {
+      "through_day_31": {
+        "campaign_specimens": 3063,
+        "passive_specimens": 1651,
+        "total_specimens": 4714,
+        "identity_total_equals_campaign_plus_passive": true,
+        "campaign_positive_specimens": 150,
+        "campaign_distinct_positive_hosts": 150,
+        "passive_positive_specimens": 953,
+        "passive_distinct_positive_hosts": 953,
+        "total_positive_specimens": 1103,
+        "total_distinct_positive_hosts": 1103,
+        "channels_disjoint_for_positives": true,
+        "retest_specimens": 2684,
+        "retest_positive_specimens": 258,
+        "first_specimen_positive_specimens": 845,
+        "t3_specimens_through_day": 3063,
+        "t3_positives_through_day": 150,
+        "t3_equals_campaign_channel_only": true,
+        "passive_not_in_t3_numerator_or_denominator": true
+      },
+      "through_day_34": {
+        "campaign_specimens": 3834,
+        "passive_specimens": 1675,
+        "total_specimens": 5509,
+        "campaign_positive_specimens": 151,
+        "campaign_distinct_positive_hosts": 151,
+        "passive_positive_specimens": 953,
+        "passive_distinct_positive_hosts": 953,
+        "total_positive_specimens": 1104,
+        "total_distinct_positive_hosts": 1104,
+        "onboard_specimens_through_day": 3834,
+        "onboard_positives_through_day": 151,
+        "onboard_equals_campaign_channel_only": true,
+        "lab_confirmed_total": 1104,
+        "lab_confirmed_equals_distinct_positive_hosts": true,
+        "crew_wave_specimens_rostered": 771,
+        "crew_wave_cap": 831,
+        "crew_wave_unspent": 60,
+        "identity_3834_equals_3063_plus_771": true,
+        "published_3894_would_require_the_unspent_60": true
+      },
+      "indication_over_the_whole_log": {
+        "symptomatic_or_contact_specimens": 3063,
+        "sick_call_specimens": 1675,
+        "crew_wave_specimens": 771,
+        "sum": 5509,
+        "reading": "Every campaign specimen through day 31 in this seed is tagged symptomatic_or_contact. The 1675 sick-call specimens are the passive log through day 34. This is an output of the seed. It is not a finding that the historical 3063 were all symptomatic or contact tests. The sources put age-band and other-passenger screening inside that same 3063 after 11 February.",
+        "same_pre_wave_tag_on_the_other_four_saved_record_control_seeds": true
+      }
+    },
+    "days": [
+      {"voyage_day": 16, "calendar_date": "2020-02-05", "model_campaign_specimens": 31, "model_campaign_positives": 14, "declared_capacity": 31, "unspent_capacity": 0, "model_candidate_total": 1992, "source_availability": "reported", "source_tests_both_tables": 31, "source_positives_both_tables": 10, "model_zero_is_simulated": false},
+      {"voyage_day": 17, "calendar_date": "2020-02-06", "model_campaign_specimens": 71, "model_campaign_positives": 33, "declared_capacity": 71, "unspent_capacity": 0, "model_candidate_total": 1980, "source_availability": "reported", "source_tests_both_tables": 71, "source_positives_both_tables": 10, "model_zero_is_simulated": false},
+      {"voyage_day": 18, "calendar_date": "2020-02-07", "model_campaign_specimens": 171, "model_campaign_positives": 80, "declared_capacity": 171, "unspent_capacity": 0, "model_candidate_total": 1975, "source_availability": "reported", "source_tests_both_tables": 171, "source_positives_both_tables": 41, "model_zero_is_simulated": false},
+      {"voyage_day": 19, "calendar_date": "2020-02-08", "model_campaign_specimens": 6, "model_campaign_positives": 3, "declared_capacity": 6, "unspent_capacity": 0, "model_candidate_total": 1994, "source_availability": "reported", "source_tests_both_tables": 6, "source_positives_both_tables": 3, "model_zero_is_simulated": false},
+      {"voyage_day": 20, "calendar_date": "2020-02-09", "model_campaign_specimens": 57, "model_campaign_positives": 11, "declared_capacity": 57, "unspent_capacity": 0, "model_candidate_total": 1986, "source_availability": "reported", "source_tests_both_tables": 57, "source_positives_both_tables": 6, "model_zero_is_simulated": false},
+      {"voyage_day": 21, "calendar_date": "2020-02-10", "model_campaign_specimens": 103, "model_campaign_positives": 7, "declared_capacity": 103, "unspent_capacity": 0, "model_candidate_total": 1993, "source_availability": "reported", "source_tests_both_tables": 103, "source_positives_both_tables": 65, "model_zero_is_simulated": false},
+      {"voyage_day": 22, "calendar_date": "2020-02-11", "model_row": "absent", "source_availability": "unavailable", "printed_source_zero": false, "cumulative_contribution": 0},
+      {"voyage_day": 23, "calendar_date": "2020-02-12", "model_campaign_specimens": 53, "model_campaign_positives": 0, "declared_capacity": 53, "unspent_capacity": 0, "model_candidate_total": 3710, "source_availability": "reported", "source_tests_both_tables": 53, "source_positives_both_tables": 39, "model_zero_is_simulated": true, "note": "A simulated zero on a day the sources reported 39 positives. Not an unavailable report day."},
+      {"voyage_day": 24, "calendar_date": "2020-02-13", "model_campaign_specimens": 221, "model_campaign_positives": 1, "declared_capacity": 221, "unspent_capacity": 0, "model_candidate_total": 3710, "source_availability": "reported", "source_tests_both_tables": 221, "source_positives_both_tables": 44, "model_zero_is_simulated": false},
+      {"voyage_day": 25, "calendar_date": "2020-02-14", "model_row": "absent", "source_availability": "unavailable_in_mizumoto_and_the_217_row_in_yamahata", "file_follows": "mizumoto", "printed_source_zero": false},
+      {"voyage_day": 26, "calendar_date": "2020-02-15", "model_campaign_specimens": 217, "model_campaign_positives": 1, "declared_capacity": 217, "unspent_capacity": 0, "model_candidate_total": 3710, "source_availability": "mizumoto_reported_row_yamahata_unavailable", "source_tests_if_this_is_the_217_row": 217, "source_positives_if_this_is_the_217_row": 67, "note": "The 1 positive is this seed's campaign result on the file's Mizumoto date. It is not evidence for that date and it is not the published 67."},
+      {"voyage_day": 27, "calendar_date": "2020-02-16", "model_campaign_specimens": 289, "model_campaign_positives": 0, "declared_capacity": 289, "unspent_capacity": 0, "model_candidate_total": 3710, "source_availability": "reported", "source_tests_both_tables": 289, "source_positives_both_tables": 70, "model_zero_is_simulated": true},
+      {"voyage_day": 28, "calendar_date": "2020-02-17", "model_campaign_specimens": 504, "model_campaign_positives": 0, "declared_capacity": 504, "unspent_capacity": 0, "model_candidate_total": 3710, "source_availability": "reported", "source_tests_both_tables": 504, "source_positives_both_tables": 99, "source_aboard_mizumoto": 3183, "model_zero_is_simulated": true},
+      {"voyage_day": 29, "calendar_date": "2020-02-18", "model_campaign_specimens": 681, "model_campaign_positives": 0, "declared_capacity": 681, "unspent_capacity": 0, "model_candidate_total": 3710, "source_availability": "reported", "source_tests_both_tables": 681, "source_positives_both_tables": 88, "model_zero_is_simulated": true},
+      {"voyage_day": 30, "calendar_date": "2020-02-19", "model_campaign_specimens": 607, "model_campaign_positives": 0, "declared_capacity": 607, "unspent_capacity": 0, "model_candidate_total": 3710, "source_availability": "reported", "source_tests_both_tables": 607, "source_positives_both_tables": 79, "model_zero_is_simulated": true},
+      {"voyage_day": 31, "calendar_date": "2020-02-20", "model_campaign_specimens": 52, "model_campaign_positives": 0, "declared_capacity": 52, "unspent_capacity": 0, "model_candidate_total": 3710, "source_availability": "reported", "source_tests_both_tables": 52, "source_positives_both_tables": 13, "model_zero_is_simulated": true},
+      {"voyage_day": 32, "calendar_date": "2020-02-21", "model_row": "absent", "source_availability": "unavailable", "printed_source_zero": false, "cumulative_contribution": 0},
+      {"voyage_day": 33, "calendar_date": "2020-02-22", "model_row": "absent", "source_availability": "unavailable", "printed_source_zero": false, "cumulative_contribution": 0},
+      {"voyage_day": 34, "calendar_date": "2020-02-23", "model_campaign_specimens": 771, "model_campaign_positives": 1, "declared_capacity": 831, "unspent_capacity": 60, "model_candidate_total": 1045, "wave": "crew_wave", "source_availability": "yamahata_only", "source_tests": 831, "source_positive_results": 57, "note": "candidate_total 1045 equals the published crew complement under the file's crew-only assumption. It is not evidence that the historical 831 tests were crew, and it is not an aboard census."}
+    ],
+    "candidate_total_reading": "On 5-10 February the saved candidate_total is about 1975-1994, the restricted-tier pool, not people aboard. On 12-20 February it is 3710 once the full ladder is open. The published aboard counts on 14 and 17 February are 3451 and 3183. The model does not apply those reductions. The one-person difference between 3710 and 3711 is not identified in this readout."
+  },
+  "decision": {
+    "defensible_now": [
+      "Campaign specimen counts against the published daily test counts, as a capacity check. In this control seed the day-31 campaign denominator is 3063 and each reported day spends its printed capacity. Unavailable days are absent from the log.",
+      "The statement that an unavailable report day adds nothing to the published cumulative. That is cumulative closure, not an observed daily zero.",
+      "Reporting campaign and passive counts in separate numerators and denominators. The scored t3 and onboard fields already do this: 150 and 151 are campaign positive specimens, not 150 plus 953."
+    ],
+    "report_as_alternatives_or_bounds": [
+      "14 February versus 15 February for the single 217-test, 67-positive step.",
+      "634 among 3063 tests by the 20 February reported date, versus 691 positive results among 3894 tests by 23 February. The second is the first plus Yamahata's 23 February row.",
+      "NIID's 619 cases and 621 double-test-inclusive positives among 3011 specimens, as an earlier snapshot and the only explicit person-versus-result split.",
+      "Yamahata's 696 positive individuals, unbound to the 691 results.",
+      "This seed's 3834 realized campaign specimens through day 34 versus the published 3894, with 60 of the 831 cap unspent. The side rule can be reported. Exact equality cannot."
+    ],
+    "blocked": [
+      {
+        "comparison": "Distinct people first confirmed versus 634 or 691",
+        "missing_fields": ["repeat_positive_count_at_the_3063_test_cutoff", "repeat_positive_count_at_the_3894_test_cutoff"]
+      },
+      {
+        "comparison": "Passenger-and-crew-only positives, removing the quarantine officer, nurse, and administrative officer",
+        "missing_fields": ["tabulated_inclusion_of_those_three_people_in_the_634", "whether_their_specimens_are_inside_the_3063"]
+      },
+      {
+        "comparison": "Emergency-disembarkation scope of the positive columns",
+        "missing_fields": ["count_of_people_excluded_by_yamahata_footnote_c", "specimen_dates_of_those_people", "whether_mizumoto_positive_column_contains_them"]
+      },
+      {
+        "comparison": "Campaign positives plus passive positives versus 634 or 691",
+        "missing_fields": ["published_sick_call_specimen_denominator_separate_from_the_rt_pcr_series", "rule_that_symptomatic_swabs_either_consume_published_capacity_or_sit_outside_it"]
+      },
+      {
+        "comparison": "Collection-date alignment of any daily positive count, including the 67",
+        "missing_fields": ["collection_date_of_each_reported_row", "measured_collection_to_report_lag"]
+      },
+      {
+        "comparison": "23 February 831 tests as a crew-only aboard sample",
+        "missing_fields": ["role_mix_of_the_831_tests", "number_still_aboard_on_23_february", "whether_the_tests_include_people_already_disembarked"]
+      },
+      {
+        "comparison": "Model positives against a shrinking aboard denominator",
+        "missing_fields": ["disembarkation_dates", "daily_aboard_denominator_on_test_days_other_than_5_14_and_17_february"]
+      }
+    ]
+  }
+}
