@@ -53,6 +53,7 @@ NON_INPUTS: tuple[tuple[str, str], ...] = (
     ("telemetry_buffer/noro_explorer_reconstruction_01/**", "Explorer reconstruction campaign readout record"),
     ("telemetry_buffer/noro_explorer_reconstruction_posthand_01/**", "post-hand Explorer reconstruction campaign readout record"),
     ("telemetry_buffer/noro_paper1_joint_eval_01/**", "Paper-1 joint-eval campaign readout record"),
+    ("telemetry_buffer/explorer_secondary_bottleneck/**", "Explorer bottleneck diagnostic readout record"),
     ("data/platforms/*/deck_blueprint_bg.png", "dashboard deck art"),
     ("data/platforms/*/deck_hull.png", "dashboard deck art"),
     ("data/platforms/*/deck_graphics.geojson", "dashboard deck geometry"),
