@@ -16,8 +16,8 @@ Two bounded readouts, neither of which changes the engine or fits an input:
   ``shedders_only`` hand redeposition/donor gates.
 
 The probe is a diagnostic replay of individual frozen cells, not a campaign and
-not an arm contrast. It requires ``PYTHONHASHSEED=1`` and re-execs itself with
-that value, matching the Batch worker.
+not an arm contrast. It requires ``PYTHONHASHSEED=1`` at interpreter start,
+matching the Batch worker.
 """
 from __future__ import annotations
 
@@ -481,11 +481,10 @@ def load_explorer_cell() -> Any:
     return module
 
 
-def pin_hash_seed(argv: list[str] | None) -> None:
-    if argv is not None or os.environ.get("PYTHONHASHSEED") == HASH_SEED:
+def pin_hash_seed() -> None:
+    if os.environ.get("PYTHONHASHSEED") == HASH_SEED:
         return
-    env = {**os.environ, "PYTHONHASHSEED": HASH_SEED}
-    os.execve(sys.executable, [sys.executable, *sys.argv], env)
+    raise SystemExit(f"PYTHONHASHSEED={HASH_SEED} is required at interpreter start")
 
 
 def select_specs(
@@ -938,7 +937,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    pin_hash_seed(argv)
+    pin_hash_seed()
     args = parse_args(argv)
     if args.command == "archive":
         return run_archive(args)
