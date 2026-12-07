@@ -177,17 +177,20 @@ def archive_seed_row(zip_path: Path) -> dict[str, Any]:
 
 
 def passenger_nonfood_onset_upper_bound(row: dict[str, Any]) -> int:
-    """Conservative upper bound on onboard non-food passenger onsets.
+    """Conservative upper bound on non-food passenger onsets.
 
     Reported cases are the only route-joined clinical rows in the compact
-    archive. The bound counts every unreported passenger case as though it
-    were an onboard non-food acquisition, so food or import mass hidden in the
-    unreported set can only make the true non-food onboard value lower.
+    archive. The evaluability score counts non-declared boarding imports, so
+    reported imports are included even though they are not onboard propagation.
+    Every unreported passenger case is also counted as though it were non-food;
+    food mass hidden in the unreported set can only make the true non-food
+    value lower. Clinical cases enter the compact line list at onset regardless
+    of whether report_epoch is filled, so wearable detections are not omitted.
     """
     reported = row["reported_cases_by_dominant_route"].get("passenger") or {}
     nonfood_reported = sum(
         int(count) for route, count in reported.items()
-        if route not in (FOOD_ROUTE, "imported")
+        if route != FOOD_ROUTE
     )
     return nonfood_reported + int(row["unreported_clinical_by_role"]["passenger"])
 
@@ -798,7 +801,9 @@ def probe_synthesis(path: Path) -> dict[str, Any]:
         "frailty_drawn": probe.get("frailty_drawn"),
         "hazard": {
             "sum_evaluated_hazard": hazard,
-            "probability_of_zero_independent_challenges": math.exp(-hazard),
+            "probability_of_zero_independent_challenges": math.exp(
+                -float(probe["naive_hazard"]["naive_hazard_engine_frailty_hosts"]),
+            ),
             "naive_hazard": probe.get("naive_hazard"),
             "observed_onboard_acquisitions": len(acquisitions),
         },

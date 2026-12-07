@@ -100,7 +100,7 @@ def test_passenger_nonfood_onset_upper_bound_counts_all_unreported_as_nonfood() 
     }
     row["unreported_clinical_by_role"]["passenger"] = 7
 
-    assert passenger_nonfood_onset_upper_bound(row) == 10
+    assert passenger_nonfood_onset_upper_bound(row) == 13
 
 
 def test_archive_aggregate_reports_evaluable_nonfood_upper_bounds() -> None:
@@ -119,8 +119,8 @@ def test_archive_aggregate_reports_evaluable_nonfood_upper_bounds() -> None:
 
     aggregate = archive_aggregate([row])
 
-    assert aggregate["evaluable_passenger_nonfood_onset_upper_bounds"] == {"1": 8}
-    assert aggregate["evaluable_passenger_nonfood_onset_upper_bound_max"] == 8
+    assert aggregate["evaluable_passenger_nonfood_onset_upper_bounds"] == {"1": 11}
+    assert aggregate["evaluable_passenger_nonfood_onset_upper_bound_max"] == 11
 
 
 def test_paired_rows_are_seed_label_transitions_not_crn_pairs() -> None:
@@ -284,6 +284,9 @@ def test_probe_synthesis_extracts_hazard_routes_and_carrier_gate(tmp_path: Path)
     assert synthesis["seed"] == 8182
     assert synthesis["hazard"]["sum_evaluated_hazard"] == pytest.approx(0.25)
     assert synthesis["hazard"]["observed_onboard_acquisitions"] == 1
+    assert synthesis["hazard"]["probability_of_zero_independent_challenges"] == pytest.approx(
+        0.8187307530779818,
+    )
     assert synthesis["clinical_conversion"]["acquisitions_by_route_role"] == {
         "fomite|passenger": 1,
     }

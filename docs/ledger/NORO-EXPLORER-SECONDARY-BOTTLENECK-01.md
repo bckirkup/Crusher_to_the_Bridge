@@ -31,12 +31,12 @@ infection to clinical onset.
 
 The evaluable class itself is food-dependent in every evaluable post-hand
 seed. In seeds 8152, 8164, 8165, 8175, and 8181, even the strict upper bound
-for onboard non-food passenger onsets — counting every unreported passenger
-clinical case as if it were onboard non-food transmission — is 9, 14, 8, 10,
-and 11 respectively, all below the evaluability threshold of 20. Food-mediated
-passenger cases are therefore necessary for every measured evaluable
-realization. This is measured from the retained archives, not a single-seed
-attribution claim.
+for non-food passenger onsets — counting every unreported passenger clinical
+case and every reported non-declared import as if it were non-food transmission
+— is 15, 18, 11, 16, and 15 respectively, all below the evaluability threshold
+of 20. Food-mediated passenger cases are therefore necessary for every measured
+evaluable realization. This is measured from the retained archives, not a
+single-seed attribution claim.
 
 ## Provenance and exact artifacts
 
@@ -168,7 +168,7 @@ Hazard and conversion:
 - summed evaluated hazard: 9.333798;
 - naive hazard, engine-frailty hosts: 9.170059;
 - observed onboard acquisitions: 10;
-- probability of zero under independent challenges: 8.84e-5;
+- exact probability of zero under independent Bernoulli challenges: 1.04e-4;
 - clinical onboard cases from acquisitions: 4/10;
 - reported onboard cases from acquisitions: 3/10;
 - frozen base Hill presentation expectation over the same acquisition doses:
@@ -292,7 +292,7 @@ and `hand_donor_mode: shedders_only`.
 | post-dose mechanistic infection blocker | Not supported: 10 vs 9.334 and 286 vs 283.488 acquisitions. | measured for two seeds |
 | upstream hand-carrier blocker | Real and large in mass/encounter count in Explorer; causal secondary-case contribution unmeasured here. Prior `NORO-CARRIER-DISTRIBUTE-01` measured carrier redeposit/donor arms firing on the classic discrete-solver stack without crossing the ignition gate, so a generic carrier-arm rerun is not the smallest discriminating Explorer diagnostic. | measured gate, hypothesis for Explorer effect size |
 | clinical-presentation conversion | Large and exactly consistent with the frozen Hill curve: expected 4.377 vs 4 observed in 8182; 149.914 vs 149 in 8181. Reporting loss is much smaller. | measured |
-| food-lot/target mismatch | Primary explanation of evaluable realizations: all five require food even under the strict non-food upper bound; passenger reported evaluable cases are 200 supply-chain vs 19 aboard. | measured |
+| food-lot/target mismatch | Primary explanation of evaluable realizations: all five require food even under the strict non-food upper bound (imports included); passenger reported evaluable cases are 200 supply-chain vs 19 aboard. | measured |
 | food extent alone | Not sufficient: 16/21 food-positive seeds remain non-evaluable; seed 8159 is crew-targeted. | measured |
 
 ## Open-ledger impact
