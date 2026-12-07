@@ -168,7 +168,8 @@ Hazard and conversion:
 - summed evaluated hazard: 9.333798;
 - naive hazard, engine-frailty hosts: 9.170059;
 - observed onboard acquisitions: 10;
-- exact probability of zero under independent Bernoulli challenges: 1.04e-4;
+- Poisson zero-probability approximation from summed evaluated hazard: 8.84e-5
+  (the exact per-challenge Bernoulli product is not retained);
 - clinical onboard cases from acquisitions: 4/10;
 - reported onboard cases from acquisitions: 3/10;
 - frozen base Hill presentation expectation over the same acquisition doses:

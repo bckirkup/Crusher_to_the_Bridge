@@ -284,8 +284,8 @@ def test_probe_synthesis_extracts_hazard_routes_and_carrier_gate(tmp_path: Path)
     assert synthesis["seed"] == 8182
     assert synthesis["hazard"]["sum_evaluated_hazard"] == pytest.approx(0.25)
     assert synthesis["hazard"]["observed_onboard_acquisitions"] == 1
-    assert synthesis["hazard"]["probability_of_zero_independent_challenges"] == pytest.approx(
-        0.8187307530779818,
+    assert synthesis["hazard"]["poisson_zero_probability_from_summed_hazard"] == pytest.approx(
+        0.7788007830714049,
     )
     assert synthesis["clinical_conversion"]["acquisitions_by_route_role"] == {
         "fomite|passenger": 1,

@@ -800,9 +800,7 @@ def probe_synthesis(path: Path) -> dict[str, Any]:
         "frailty_drawn": probe.get("frailty_drawn"),
         "hazard": {
             "sum_evaluated_hazard": hazard,
-            "probability_of_zero_independent_challenges": math.exp(
-                -float(probe["naive_hazard"]["naive_hazard_engine_frailty_hosts"]),
-            ),
+            "poisson_zero_probability_from_summed_hazard": math.exp(-hazard),
             "naive_hazard": probe.get("naive_hazard"),
             "observed_onboard_acquisitions": len(acquisitions),
         },
@@ -937,12 +935,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    pin_hash_seed()
     args = parse_args(argv)
     if args.command == "archive":
         return run_archive(args)
     if args.command == "synthesize":
         return run_synthesize(args)
+    pin_hash_seed()
     return run_probe(args)
 
 

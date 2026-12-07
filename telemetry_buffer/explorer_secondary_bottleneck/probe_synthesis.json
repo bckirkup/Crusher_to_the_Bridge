@@ -8071,7 +8071,7 @@
      "naive_hazard_engine_frailty_hosts": 277.4948868129655
     },
     "observed_onboard_acquisitions": 286,
-    "probability_of_zero_independent_challenges": 3.0584536323095366e-121,
+    "poisson_zero_probability_from_summed_hazard": 7.637211466188582e-124,
     "sum_evaluated_hazard": 283.48751898604536
    },
    "mechanism_config": {
@@ -9074,7 +9074,7 @@
      "naive_hazard_engine_frailty_hosts": 9.170059121202568
     },
     "observed_onboard_acquisitions": 10,
-    "probability_of_zero_independent_challenges": 0.00010411035441967814,
+    "poisson_zero_probability_from_summed_hazard": 8.838588330707247e-05,
     "sum_evaluated_hazard": 9.333798292169122
    },
    "mechanism_config": {
