@@ -50,5 +50,24 @@ handoff. The [D0 ledger at the reviewed revision](NORO-DOSE-LEDGER-01.md)
 records the declared design and criteria. It contains no numerical readout.
 
 **Hypothesis.** Whether allowing non-shedding hands to act as direct donors
-would change delivered mass or secondary cases remains open. The observed
-first hop in D0 provides no measured bound on that counterfactual.
+would change delivered mass or secondary cases in the continuous-solver
+Paper-1 configuration remains open. The observed first hop in D0 provides no
+measured bound on that counterfactual.
+
+## Explorer post-hand narrowing, 2026-12-07
+
+`NORO-EXPLORER-SECONDARY-BOTTLENECK-01` measured the gate dynamically in the
+post-hand Explorer reconstruction. Under the frozen continuous-solver
+configuration (`hand_surface_pickup_scope: all_hands`,
+`hand_redeposit_mode: shedders_only`, `hand_donor_mode: shedders_only`), seed
+8182 excluded 967 direct donor encounters and 466 environmental re-deposition
+encounters by loaded non-shedding carriers; seed 8181 excluded 22,872 direct
+and 10,283 environmental encounters. The carrier dead end is therefore not
+only static wiring in this reconstruction.
+
+The counterfactual is nevertheless narrower than the original hypothesis.
+`NORO-CARRIER-DISTRIBUTE-01` later measured carrier redeposit/donor arms
+firing on the classic discrete-solver stack without crossing its ignition
+gate. What remains open here is only whether the same mechanism matters under
+the Explorer continuous-solver/post-hand context; this ledger stays open on
+that narrower question.
