@@ -177,22 +177,25 @@ def archive_seed_row(zip_path: Path) -> dict[str, Any]:
 
 
 def passenger_nonfood_onset_upper_bound(row: dict[str, Any]) -> int:
-    """Conservative upper bound on non-food passenger onsets.
+    """Population-consistent upper bound on non-food passenger onsets.
 
-    Reported cases are the only route-joined clinical rows in the compact
-    archive. The evaluability score counts non-declared boarding imports, so
-    reported imports are included even though they are not onboard propagation.
-    Every unreported passenger case is also counted as though it were non-food;
-    food mass hidden in the unreported set can only make the true non-food
-    value lower. Clinical cases enter the compact line list at onset regardless
-    of whether report_epoch is filled, so wearable detections are not omitted.
+    The evaluability threshold scores ``onsets_excluding_declared_by_role``
+    (all passenger clinical line-list onsets excluding the declared boarding
+    seeds). Every passenger counted in
+    ``reported_cases_by_dominant_route["passenger"]["common_source_food"]`` is
+    a symptomatic true-positive infirmary reporter whose dominant establishing
+    onboard acquisition was food (never a declared boarding seed, which
+    buckets under ``"imported"``). Subtracting that proven food-reported subset
+    from ``onsets_excluding_declared_by_role["passenger"]`` yields a
+    population-consistent upper bound on non-food passenger onsets that retains
+    every non-sick-call line-list case (both unreported cases and
+    wearable/screening/cascade detections whose ``report_epoch`` is populated)
+    as well as non-declared boarding imports.
     """
+    onsets = int(row["onsets_excluding_declared_by_role"]["passenger"])
     reported = row["reported_cases_by_dominant_route"].get("passenger") or {}
-    nonfood_reported = sum(
-        int(count) for route, count in reported.items()
-        if route != FOOD_ROUTE
-    )
-    return nonfood_reported + int(row["unreported_clinical_by_role"]["passenger"])
+    food_reported = int(reported.get(FOOD_ROUTE, 0))
+    return max(0, onsets - food_reported)
 
 
 def _sum_route(rows: list[dict[str, Any]]) -> dict[str, int]:
