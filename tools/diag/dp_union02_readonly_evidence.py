@@ -4,8 +4,9 @@
 The input artifact root is expected to contain the four directories written by
 the artifact sync: ``pilot``, ``canary_t1e8``, ``obs_t1e9``, and
 ``elig_record_control``. The extractor selects exactly the five frozen seeds at
-each family's expected theta and arm, ignoring additional artifacts and failing
-if one is missing. It only reads
+each family's expected theta and arm. OBS/ELIG additionally select the canonical
+c6i replica-zero cell so sibling CPU replicas can coexist in the same sync.
+Additional artifacts are ignored; a missing selected cell fails. It only reads
 those JSON objects; it does not run a voyage, mutate the artifacts, or score a
 theta row.
 """
@@ -57,6 +58,8 @@ GROUPS = {
         "metadata_source": "docs/covid/dp_union_02_obs_attrib_02_readout.json + cell execution_provenance",
         "canonical_prefix": "obs_t1e9_r0_c6i",
         "s3_prefix": "campaign/covid_dp_union_02_obs_attrib_02/",
+        "replica_index": 0,
+        "cpu_family": "c6i",
     },
     "elig_expand_01_theta1e9_record_control": {
         "dir": "elig_record_control",
@@ -67,6 +70,8 @@ GROUPS = {
         "metadata_source": "docs/covid/dp_union_02_elig_expand_01_readout.json + cell execution_provenance",
         "canonical_prefix": "measure_t1e9_r0_c6i_record_control",
         "s3_prefix": "campaign/covid_dp_union_02_elig_expand_01/",
+        "replica_index": 0,
+        "cpu_family": "c6i",
     },
 }
 
@@ -107,17 +112,34 @@ def cell_identity_matches(
     return expected_arm_id is None or str(cell_meta.get("arm_id")) == expected_arm_id
 
 
+def execution_identity_matches(
+    payload: dict[str, Any],
+    expected_cpu_family: str | None,
+    expected_replica_index: int | None,
+) -> bool:
+    if expected_cpu_family is None and expected_replica_index is None:
+        return True
+    execution = payload.get("execution_provenance") or {}
+    if expected_cpu_family is not None and execution.get("expected_cpu_family") != expected_cpu_family:
+        return False
+    return expected_replica_index is None or execution.get("replica_index") == expected_replica_index
+
+
 def load_group(
     artifact_root: Path,
     dirname: str,
     expected_theta: str | None = None,
     expected_arm_id: str | None = None,
+    expected_cpu_family: str | None = None,
+    expected_replica_index: int | None = None,
 ) -> dict[int, LoadedCell]:
     out = {}
     for path in sorted((artifact_root / dirname).glob("*.json")):
         payload = json.loads(path.read_text(encoding="utf-8"))
         cell_meta = payload["cell"]
         if not cell_identity_matches(cell_meta, expected_theta, expected_arm_id):
+            continue
+        if not execution_identity_matches(payload, expected_cpu_family, expected_replica_index):
             continue
         seed = int(cell_meta["seed"])
         if seed not in SEEDS:
@@ -457,6 +479,8 @@ def iter_group_cells(config: ExtractConfig) -> Iterable[tuple[str, dict[str, str
             meta["dir"],
             expected_theta=meta["theta"],
             expected_arm_id=meta["arm_id"],
+            expected_cpu_family=meta.get("cpu_family"),
+            expected_replica_index=meta.get("replica_index"),
         ).items()):
             yield family, meta, seed, cell
 
@@ -598,6 +622,8 @@ def build_reconciliation(config: ExtractConfig) -> Path:
         meta["dir"],
         expected_theta=meta["theta"],
         expected_arm_id=meta["arm_id"],
+        expected_cpu_family=meta.get("cpu_family"),
+        expected_replica_index=meta.get("replica_index"),
     )
     output_rows = []
     for seed, cell in sorted(payloads.items()):
