@@ -20,7 +20,13 @@ and passive stay separate; the 217/67 step keeps both published dates;
 trajectory early-burn timing (acquisition share by day 4 ≈ 0.99 at θ `1e9`)
 remains independent of the testing comparison.
 
-What is open: collection dates; campaign-only day × first/retest matrix for
-the 3,063; day-resolved passenger/crew onset and first-confirmation
-calendars; person-versus-result certification of 634 and 691. Next check:
-tabulate those fields from the saved ELIG cell JSON on S3.
+What was open after this first pass: collection dates; campaign-only
+day × first/retest matrix for the 3,063; day-resolved passenger/crew onset and
+first-confirmation calendars; person-versus-result certification of 634 and
+691. The named next check was to tabulate those fields from the saved ELIG cell
+JSON on S3.
+
+Follow-up on 2026-12-12: `DP-UNION-02-TEST-RECONCILIATION-01` performs that
+ELIG cell extraction. Use its committed CSVs for the current first/retest
+matrix and passenger/crew calendars. Collection dates/report lags and
+person-versus-result certification of 634/691 remain open.

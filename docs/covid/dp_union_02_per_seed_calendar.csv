@@ -1,0 +1,701 @@
+artifact_family,theta,seed,voyage_day,calendar_date,published_availability,published_tests,published_positives,published_unit_note,acquisition_total,acquisition_passenger,acquisition_crew,recorded_onset_total,recorded_onset_passenger,recorded_onset_crew,first_positive_campaign_total,first_positive_campaign_passenger,first_positive_campaign_crew,first_positive_passive_total,first_positive_passive_passenger,first_positive_passive_crew,campaign_specimens_total,campaign_specimens_passenger,campaign_specimens_crew,campaign_first_specimens,campaign_retests_after_any_prior_negative,campaign_positive_specimens,passive_specimens_total,passive_specimens_passenger,passive_specimens_crew,passive_positive_specimens,roster_host_total,roster_declared_capacity,roster_candidate_total,roster_rostered_total,roster_unspent_capacity,roster_never_rostered_total,roster_barred_after_confirmation_total,roster_skipped_after_prior_negative_total,roster_unreached_capacity_exhausted_total,roster_reopened_by_indication_total,roster_reopened_by_retest_tier_total,evidence_note
+pilot_theta1e9_union_niid,1e9,20200208,0,2020-01-20,,,,,857,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,1,2020-01-21,,,,,1574,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,2,2020-01-22,,,,,801,,,9,6,3,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,3,2020-01-23,,,,,116,,,38,31,7,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,4,2020-01-24,,,,,40,,,98,69,29,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,5,2020-01-25,,,,,1,,,116,92,24,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,6,2020-01-26,,,,,7,,,67,56,11,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,7,2020-01-27,,,,,6,,,184,140,44,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,8,2020-01-28,,,,,2,,,138,99,39,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,9,2020-01-29,,,,,1,,,135,103,32,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,10,2020-01-30,,,,,4,,,75,55,20,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,11,2020-01-31,,,,,2,,,58,41,17,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,12,2020-02-01,,,,,1,,,38,28,10,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,13,2020-02-02,,,,,0,,,22,18,4,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,14,2020-02-03,,,,,0,,,24,21,3,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,15,2020-02-04,,,,,0,,,6,6,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200208,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,5,5,0,,,,,,,31,,,,,16,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,2,1,,,,,,,71,,,,,31,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,7,7,0,,,,,,,171,,,,,78,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,6,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,57,,,,,15,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,,,,,,,103,,,,,15,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,22,2020-02-11,unavailable_both,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200208,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,53,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,221,,,,,3,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200208,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200208,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200208,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200208,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,722,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,0,2020-01-20,,,,,362,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,1,2020-01-21,,,,,1809,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,2,2020-01-22,,,,,1041,,,2,2,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,3,2020-01-23,,,,,149,,,42,24,18,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,4,2020-01-24,,,,,36,,,99,71,28,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,5,2020-01-25,,,,,10,,,104,76,28,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,6,2020-01-26,,,,,5,,,100,79,21,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,7,2020-01-27,,,,,1,,,198,160,38,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,8,2020-01-28,,,,,1,,,173,132,41,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,9,2020-01-29,,,,,1,,,136,104,32,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,10,2020-01-30,,,,,3,,,92,75,17,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,11,2020-01-31,,,,,0,,,50,38,12,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,12,2020-02-01,,,,,0,,,26,22,4,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,13,2020-02-02,,,,,1,,,34,26,8,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,14,2020-02-03,,,,,0,,,12,11,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,15,2020-02-04,,,,,0,,,10,7,3,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200213,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,,,,,,,31,,,,,21,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,5,3,2,,,,,,,71,,,,,29,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,2,1,,,,,,,171,,,,,83,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,,,,,,,6,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,57,,,,,18,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,,,,,,,103,,,,,14,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,22,2020-02-11,unavailable_both,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200213,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,53,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,221,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200213,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200213,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200213,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200213,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,720,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,0,2020-01-20,,,,,1809,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,1,2020-01-21,,,,,1079,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,2,2020-01-22,,,,,409,,,8,6,2,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,3,2020-01-23,,,,,63,,,63,44,19,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,4,2020-01-24,,,,,15,,,106,85,21,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,5,2020-01-25,,,,,11,,,87,60,27,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,6,2020-01-26,,,,,7,,,76,62,14,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,7,2020-01-27,,,,,0,,,160,125,35,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,8,2020-01-28,,,,,1,,,138,105,33,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,9,2020-01-29,,,,,1,,,95,68,27,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,10,2020-01-30,,,,,2,,,67,55,12,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,11,2020-01-31,,,,,1,,,47,38,9,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,12,2020-02-01,,,,,0,,,24,20,4,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,13,2020-02-02,,,,,0,,,15,12,3,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,14,2020-02-03,,,,,0,,,16,13,3,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,15,2020-02-04,,,,,0,,,7,7,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200302,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,,,,,,,31,,,,,20,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,,,,,,,71,,,,,31,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,1,2,,,,,,,171,,,,,71,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,,,,,,,6,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,0,1,,,,,,,57,,,,,14,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,,,,,,,103,,,,,8,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,22,2020-02-11,unavailable_both,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200302,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,53,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,221,,,,,3,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200302,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200302,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200302,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200302,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,769,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,0,2020-01-20,,,,,982,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,1,2020-01-21,,,,,1503,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,2,2020-01-22,,,,,778,,,5,4,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,3,2020-01-23,,,,,98,,,50,34,16,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,4,2020-01-24,,,,,24,,,120,95,25,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,5,2020-01-25,,,,,10,,,106,93,13,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,6,2020-01-26,,,,,7,,,81,64,17,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,7,2020-01-27,,,,,2,,,174,133,41,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,8,2020-01-28,,,,,1,,,146,121,25,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,9,2020-01-29,,,,,3,,,111,92,19,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,10,2020-01-30,,,,,1,,,75,60,15,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,11,2020-01-31,,,,,0,,,44,33,11,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,12,2020-02-01,,,,,2,,,26,16,10,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,13,2020-02-02,,,,,2,,,25,23,2,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,14,2020-02-03,,,,,0,,,13,11,2,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,15,2020-02-04,,,,,0,,,7,6,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200320,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,7,5,2,,,,,,,31,,,,,24,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,,,,,,,71,,,,,22,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,6,5,1,,,,,,,171,,,,,71,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,,,,,,,6,,,,,5,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,,,,,,,57,,,,,9,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,103,,,,,15,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,22,2020-02-11,unavailable_both,,,,0,,,2,2,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200320,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,53,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,221,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200320,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200320,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200320,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200320,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,791,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,0,2020-01-20,,,,,195,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,1,2020-01-21,,,,,1207,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,2,2020-01-22,,,,,1255,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,3,2020-01-23,,,,,592,,,15,8,7,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,4,2020-01-24,,,,,86,,,55,44,11,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,5,2020-01-25,,,,,23,,,122,88,34,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,6,2020-01-26,,,,,10,,,97,77,20,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,7,2020-01-27,,,,,1,,,259,206,53,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,8,2020-01-28,,,,,4,,,235,182,53,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,9,2020-01-29,,,,,0,,,163,125,38,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,10,2020-01-30,,,,,1,,,106,81,25,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,11,2020-01-31,,,,,2,,,60,48,12,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,12,2020-02-01,,,,,2,,,38,29,9,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,13,2020-02-02,,,,,1,,,29,24,5,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,14,2020-02-03,,,,,1,,,18,11,7,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,15,2020-02-04,,,,,0,,,13,11,2,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+pilot_theta1e9_union_niid,1e9,20200321,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,7,5,2,,,,,,,31,,,,,21,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,8,7,1,,,,,,,71,,,,,28,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,2,1,,,,,,,171,,,,,86,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,,,,,,,6,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,57,,,,,20,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,,,,,,,103,,,,,17,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,22,2020-02-11,unavailable_both,,,,0,,,2,2,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200321,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,53,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,221,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200321,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,4,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+pilot_theta1e9_union_niid,1e9,20200321,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200321,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+pilot_theta1e9_union_niid,1e9,20200321,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,699,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,0,2020-01-20,,,,,42,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,1,2020-01-21,,,,,15,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,2,2020-01-22,,,,,1268,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,3,2020-01-23,,,,,1341,,,1,0,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,4,2020-01-24,,,,,419,,,13,10,3,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,5,2020-01-25,,,,,91,,,70,57,13,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,6,2020-01-26,,,,,45,,,100,78,22,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,7,2020-01-27,,,,,18,,,377,282,95,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,8,2020-01-28,,,,,10,,,410,290,120,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,9,2020-01-29,,,,,4,,,259,191,68,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,10,2020-01-30,,,,,4,,,165,123,42,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,11,2020-01-31,,,,,4,,,98,82,16,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,12,2020-02-01,,,,,2,,,82,56,26,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,13,2020-02-02,,,,,0,,,44,34,10,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,14,2020-02-03,,,,,1,,,36,29,7,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,15,2020-02-04,,,,,4,,,23,15,8,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200208,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,15,10,5,,,,,,,31,,,,,15,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,6,6,0,,,,,,,71,,,,,33,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,,,7,5,2,,,,,,,171,,,,,71,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,4,3,1,,,,,,,6,,,,,3,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,4,3,1,,,,,,,57,,,,,22,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,103,,,,,21,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,22,2020-02-11,unavailable_both,,,,0,,,1,0,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200208,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,53,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,221,,,,,3,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200208,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,8,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,3,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200208,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200208,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200208,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,519,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,0,2020-01-20,,,,,22,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,1,2020-01-21,,,,,5,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,2,2020-01-22,,,,,439,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,3,2020-01-23,,,,,1810,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,4,2020-01-24,,,,,717,,,12,9,3,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,5,2020-01-25,,,,,179,,,46,34,12,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,6,2020-01-26,,,,,55,,,98,66,32,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,7,2020-01-27,,,,,12,,,451,312,139,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,8,2020-01-28,,,,,13,,,457,349,108,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,9,2020-01-29,,,,,5,,,334,257,77,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,10,2020-01-30,,,,,4,,,215,161,54,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,11,2020-01-31,,,,,1,,,128,99,29,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,12,2020-02-01,,,,,1,,,78,59,19,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,13,2020-02-02,,,,,0,,,56,41,15,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,14,2020-02-03,,,,,2,,,39,27,12,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,15,2020-02-04,,,,,2,,,20,19,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200213,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,,,16,13,3,,,,,,,31,,,,,14,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,,,9,7,2,,,,,,,71,,,,,33,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,8,8,0,,,,,,,171,,,,,75,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,2,1,,,,,,,6,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,,,,,,,57,,,,,20,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,,,,,,,103,,,,,33,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,22,2020-02-11,unavailable_both,,,,0,,,1,1,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200213,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,,,,,,,53,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,221,,,,,4,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,1,1,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200213,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200213,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200213,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200213,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,455,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,0,2020-01-20,,,,,625,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,1,2020-01-21,,,,,1139,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,2,2020-01-22,,,,,1096,,,2,1,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,3,2020-01-23,,,,,310,,,28,26,2,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,4,2020-01-24,,,,,78,,,89,68,21,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,5,2020-01-25,,,,,24,,,106,87,19,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,6,2020-01-26,,,,,14,,,85,56,29,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,7,2020-01-27,,,,,3,,,227,165,62,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,8,2020-01-28,,,,,2,,,247,181,66,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,9,2020-01-29,,,,,3,,,158,123,35,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,10,2020-01-30,,,,,2,,,101,80,21,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,11,2020-01-31,,,,,1,,,69,53,16,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,12,2020-02-01,,,,,0,,,42,32,10,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,13,2020-02-02,,,,,1,,,22,18,4,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,14,2020-02-03,,,,,2,,,18,14,4,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,15,2020-02-04,,,,,1,,,11,10,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200302,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,6,6,0,,,,,,,31,,,,,18,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,6,5,1,,,,,,,71,,,,,34,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,,,,,,,171,,,,,78,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,,,2,2,0,,,,,,,6,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,1,1,,,,,,,57,,,,,18,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,,,,,,,103,,,,,10,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,22,2020-02-11,unavailable_both,,,,0,,,1,1,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200302,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,53,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,221,,,,,3,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200302,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200302,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200302,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200302,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,674,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,0,2020-01-20,,,,,10,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,1,2020-01-21,,,,,246,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,2,2020-01-22,,,,,882,,,1,0,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,3,2020-01-23,,,,,1461,,,1,0,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,4,2020-01-24,,,,,433,,,15,12,3,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,5,2020-01-25,,,,,106,,,57,46,11,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,6,2020-01-26,,,,,40,,,105,81,24,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,7,2020-01-27,,,,,16,,,383,269,114,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,8,2020-01-28,,,,,4,,,390,298,92,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,9,2020-01-29,,,,,8,,,257,196,61,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,10,2020-01-30,,,,,3,,,188,146,42,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,11,2020-01-31,,,,,1,,,107,80,27,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,12,2020-02-01,,,,,1,,,84,63,21,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,13,2020-02-02,,,,,0,,,44,34,10,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,14,2020-02-03,,,,,2,,,39,30,9,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,15,2020-02-04,,,,,1,,,23,19,4,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200320,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),2,,,19,11,8,,,,,,,31,,,,,13,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,7,5,2,,,,,,,71,,,,,29,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,9,8,1,,,,,,,171,,,,,75,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,4,3,1,,,,,,,6,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,,,2,2,0,,,,,,,57,,,,,27,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,,,,,,,103,,,,,26,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,22,2020-02-11,unavailable_both,,,,1,,,1,1,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200320,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,,,,,,,53,,,,,4,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,,,,,,,221,,,,,4,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200320,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,,,,,,,217,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,3,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,4,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,681,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200320,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200320,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200320,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,520,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,0,2020-01-20,,,,,22,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,1,2020-01-21,,,,,233,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,2,2020-01-22,,,,,871,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,3,2020-01-23,,,,,1533,,,3,1,2,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,4,2020-01-24,,,,,408,,,20,14,6,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,5,2020-01-25,,,,,89,,,58,40,18,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,6,2020-01-26,,,,,55,,,80,56,24,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,7,2020-01-27,,,,,11,,,381,289,92,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,8,2020-01-28,,,,,7,,,361,272,89,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,9,2020-01-29,,,,,7,,,296,233,63,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,10,2020-01-30,,,,,4,,,174,136,38,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,11,2020-01-31,,,,,1,,,119,98,21,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,12,2020-02-01,,,,,1,,,79,62,17,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,13,2020-02-02,,,,,1,,,42,29,13,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,14,2020-02-03,,,,,0,,,26,22,4,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,15,2020-02-04,,,,,0,,,22,16,6,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+canary_theta1e8_union_niid,1e8,20200321,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,,,13,8,5,,,,,,,31,,,,,17,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,9,5,4,,,,,,,71,,,,,36,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,4,3,1,,,,,,,171,,,,,70,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,4,1,3,,,,,,,6,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,,,,,,,57,,,,,20,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,1,2,,,,,,,103,,,,,28,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,22,2020-02-11,unavailable_both,,,,0,,,3,2,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200321,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,0,1,,,,,,,53,,,,,4,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,,,,,,,221,,,,,6,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200321,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,1,,,0,0,0,,,,,,,217,,,,,2,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,289,,,,,5,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,504,,,,,1,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,0,1,,,,,,,681,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,607,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,,,,,,,52,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+canary_theta1e8_union_niid,1e8,20200321,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200321,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+canary_theta1e8_union_niid,1e8,20200321,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,,,,,,,549,,,,,0,,,,,,,,,,,,,,,,reduced campaign log only; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,0,2020-01-20,,,,,857,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,1,2020-01-21,,,,,1574,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,2,2020-01-22,,,,,801,,,9,6,3,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,3,2020-01-23,,,,,116,,,38,31,7,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,4,2020-01-24,,,,,40,,,98,69,29,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,5,2020-01-25,,,,,1,,,116,92,24,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,6,2020-01-26,,,,,7,,,67,56,11,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,7,2020-01-27,,,,,6,,,184,140,44,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,8,2020-01-28,,,,,2,,,138,99,39,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,9,2020-01-29,,,,,1,,,135,103,32,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,10,2020-01-30,,,,,4,,,75,55,20,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,11,2020-01-31,,,,,2,,,58,41,17,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,12,2020-02-01,,,,,1,,,38,28,10,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,13,2020-02-02,,,,,0,,,22,18,4,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,14,2020-02-03,,,,,0,,,24,21,3,,,,741,560,181,,,,,,,1122,852,270,741,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,15,2020-02-04,,,,,0,,,6,6,0,,,,202,153,49,,,,,,,325,250,75,202,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,5,5,0,16,12,4,62,50,12,31,21,10,29,2,16,109,88,21,62,3710,31,2091,31,0,1619,805,18,1237,126,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,2,1,31,22,9,24,15,9,71,45,26,69,2,31,47,36,11,24,3710,71,2067,71,0,1643,811,22,1163,85,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,7,7,0,78,45,33,14,12,2,171,99,72,150,21,78,26,23,3,14,3710,171,2057,171,0,1653,838,24,1024,109,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,2,0,2,5,3,2,6,3,3,5,1,2,17,12,5,5,3710,6,2080,6,0,1630,936,27,1111,178,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,15,8,7,6,5,1,57,35,22,41,16,15,17,14,3,6,3710,57,2074,57,0,1636,930,28,1059,183,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,15,9,6,0,0,0,103,64,39,76,27,15,14,12,2,0,3710,103,2076,103,0,1634,946,29,998,210,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,22,2020-02-11,unavailable_both,,,,0,,,0,0,0,,,,4,3,1,,,,,,,18,14,4,4,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,2,1,1,0,0,0,53,36,17,36,17,2,11,11,0,0,3710,53,3710,53,0,0,1215,105,2337,272,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,3,1,2,0,0,0,221,152,69,132,89,3,14,13,1,0,3710,221,3710,221,0,0,1217,109,2163,308,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,1,1,0,,,,,,,19,15,4,1,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,1,0,1,1,1,0,217,153,64,85,132,1,16,12,4,1,3710,217,3710,217,0,0,1221,0,2272,440,567,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,0,1,0,0,0,289,175,114,89,200,1,4,3,1,0,3710,289,3710,289,0,0,1223,0,2198,524,662,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,1,0,0,0,0,504,339,165,85,419,1,5,4,1,0,3710,504,3710,504,0,0,1224,0,1982,612,753,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,681,447,234,44,637,0,13,11,2,0,3710,681,3710,681,0,0,1225,0,1804,696,842,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,607,393,214,1,606,0,2,1,1,0,3710,607,3710,607,0,0,1225,0,1878,740,897,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,52,36,16,0,52,0,8,5,3,0,3710,52,3710,52,0,0,1225,0,2433,741,900,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,13,8,5,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,7,4,3,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200208,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,0,0,0,0,0,0,722,0,722,426,296,0,11,11,0,0,3710,831,1045,722,109,2665,323,0,0,0,296,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,0,2020-01-20,,,,,362,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,1,2020-01-21,,,,,1809,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,2,2020-01-22,,,,,1041,,,2,2,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,3,2020-01-23,,,,,149,,,42,24,18,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,4,2020-01-24,,,,,36,,,99,71,28,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,5,2020-01-25,,,,,10,,,104,76,28,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,6,2020-01-26,,,,,5,,,100,79,21,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,7,2020-01-27,,,,,1,,,198,160,38,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,8,2020-01-28,,,,,1,,,173,132,41,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,9,2020-01-29,,,,,1,,,136,104,32,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,10,2020-01-30,,,,,3,,,92,75,17,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,11,2020-01-31,,,,,0,,,50,38,12,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,12,2020-02-01,,,,,0,,,26,22,4,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,13,2020-02-02,,,,,1,,,34,26,8,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,14,2020-02-03,,,,,0,,,12,11,1,,,,786,606,180,,,,,,,1204,918,286,786,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,15,2020-02-04,,,,,0,,,10,7,3,,,,217,164,53,,,,,,,344,266,78,217,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,21,11,10,64,47,17,31,19,12,24,7,21,97,77,20,64,3710,31,2131,31,0,1579,827,17,1256,141,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,5,3,2,29,18,11,18,15,3,71,47,24,63,8,29,37,29,8,18,3710,71,2113,71,0,1597,852,22,1168,81,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,2,1,83,53,30,7,7,0,171,109,62,150,21,83,20,14,6,7,3710,171,2097,171,0,1613,869,27,1030,105,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,2,1,1,8,4,4,6,4,2,5,1,2,20,11,9,8,3710,6,2116,6,0,1594,972,26,1112,172,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,18,11,7,5,3,2,57,33,24,44,13,18,13,9,4,5,3710,57,2112,57,0,1598,963,26,1066,176,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,14,11,3,3,3,0,103,65,38,75,28,14,10,8,2,3,3710,103,2104,103,0,1606,970,27,1004,203,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,22,2020-02-11,unavailable_both,,,,0,,,0,0,0,,,,1,0,1,,,,,,,9,7,2,1,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,1,0,0,0,0,53,40,13,39,14,1,10,9,1,0,3710,53,3710,53,0,0,1276,108,2273,264,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,2,2,0,2,2,0,221,145,76,129,92,2,10,8,2,2,3710,221,3710,221,0,0,1277,111,2101,303,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,0,0,0,,,,,,,2,2,0,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,1,1,0,0,0,0,217,139,78,93,124,1,12,8,4,0,3710,217,3710,217,0,0,1281,0,2212,430,549,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,0,1,0,0,0,289,184,105,93,196,1,6,5,1,0,3710,289,3710,289,0,0,1282,0,2139,522,648,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,504,313,191,106,398,0,11,8,3,0,3710,504,3710,504,0,0,1283,0,1923,614,746,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,0,1,0,0,0,681,429,252,42,639,1,6,4,2,0,3710,681,3710,681,0,0,1283,0,1746,720,862,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,0,1,0,0,0,607,384,223,4,603,1,4,3,1,0,3710,607,3710,607,0,0,1284,0,1819,761,908,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,52,28,24,0,52,0,11,5,6,0,3710,52,3710,52,0,0,1285,0,2373,764,915,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,12,9,3,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,12,8,4,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200213,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,0,0,0,0,0,0,720,0,720,395,325,0,5,5,0,0,3710,831,1045,720,111,2665,325,0,0,0,325,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,0,2020-01-20,,,,,1809,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,1,2020-01-21,,,,,1079,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,2,2020-01-22,,,,,409,,,8,6,2,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,3,2020-01-23,,,,,63,,,63,44,19,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,4,2020-01-24,,,,,15,,,106,85,21,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,5,2020-01-25,,,,,11,,,87,60,27,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,6,2020-01-26,,,,,7,,,76,62,14,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,7,2020-01-27,,,,,0,,,160,125,35,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,8,2020-01-28,,,,,1,,,138,105,33,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,9,2020-01-29,,,,,1,,,95,68,27,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,10,2020-01-30,,,,,2,,,67,55,12,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,11,2020-01-31,,,,,1,,,47,38,9,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,12,2020-02-01,,,,,0,,,24,20,4,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,13,2020-02-02,,,,,0,,,15,12,3,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,14,2020-02-03,,,,,0,,,16,13,3,,,,652,497,155,,,,,,,1051,817,234,652,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,15,2020-02-04,,,,,0,,,7,7,0,,,,182,143,39,,,,,,,315,251,64,182,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,20,14,6,62,48,14,31,21,10,29,2,20,115,92,23,62,3710,31,1988,31,0,1722,679,52,1226,135,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,31,19,12,26,23,3,71,44,27,61,10,31,41,35,6,26,3710,71,1970,71,0,1740,703,55,1141,85,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,1,2,71,43,28,9,4,5,171,101,70,147,24,71,25,16,9,9,3710,171,1961,171,0,1749,731,56,1003,95,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,1,0,1,3,2,1,6,4,2,5,1,1,16,11,5,3,3710,6,1976,6,0,1734,819,57,1094,166,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,0,1,14,9,5,2,2,0,57,39,18,46,11,14,15,11,4,2,3710,57,1967,57,0,1743,814,60,1036,170,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,8,5,3,2,1,1,103,63,40,73,30,8,12,7,5,2,3710,103,1968,103,0,1742,826,63,976,204,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,22,2020-02-11,unavailable_both,,,,0,,,0,0,0,,,,2,2,0,,,,,,,7,4,3,2,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,53,26,27,31,22,0,8,7,1,0,3710,53,3710,53,0,0,1085,147,2425,272,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,3,2,1,0,0,0,221,144,77,120,101,3,7,6,1,0,3710,221,3710,221,0,0,1085,154,2250,303,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,0,0,0,,,,,,,8,6,2,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,1,1,0,0,0,0,217,135,82,82,135,1,10,7,3,0,3710,217,3710,217,0,0,1088,0,2405,423,584,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,2,0,2,1,1,0,289,180,109,79,210,2,9,9,0,1,3710,289,3710,289,0,0,1089,0,2332,504,672,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,504,315,189,77,427,0,8,5,3,0,3710,504,3710,504,0,0,1092,0,2114,581,754,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,681,432,249,28,653,0,9,9,0,0,3710,681,3710,681,0,0,1092,0,1937,660,839,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,607,384,223,0,607,0,7,6,1,0,3710,607,3710,607,0,0,1092,0,2011,688,875,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,52,38,14,0,52,0,11,9,2,0,3710,52,3710,52,0,0,1092,0,2566,688,881,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,4,3,1,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,13,9,4,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200302,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,0,0,0,0,0,0,769,0,769,473,296,0,6,6,0,0,3710,831,1045,769,62,2665,276,0,0,0,296,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,0,2020-01-20,,,,,982,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,1,2020-01-21,,,,,1503,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,2,2020-01-22,,,,,778,,,5,4,1,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,3,2020-01-23,,,,,98,,,50,34,16,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,4,2020-01-24,,,,,24,,,120,95,25,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,5,2020-01-25,,,,,10,,,106,93,13,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,6,2020-01-26,,,,,7,,,81,64,17,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,7,2020-01-27,,,,,2,,,174,133,41,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,8,2020-01-28,,,,,1,,,146,121,25,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,9,2020-01-29,,,,,3,,,111,92,19,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,10,2020-01-30,,,,,1,,,75,60,15,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,11,2020-01-31,,,,,0,,,44,33,11,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,12,2020-02-01,,,,,2,,,26,16,10,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,13,2020-02-02,,,,,2,,,25,23,2,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,14,2020-02-03,,,,,0,,,13,11,2,,,,721,577,144,,,,,,,1120,884,236,721,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,15,2020-02-04,,,,,0,,,7,6,1,,,,201,158,43,,,,,,,326,254,72,201,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,7,5,2,24,19,5,58,48,10,31,23,8,26,5,24,105,78,27,58,3710,31,2048,31,0,1662,776,34,1207,122,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,22,12,10,19,12,7,71,42,29,68,3,22,44,28,16,19,3710,71,2033,71,0,1677,807,38,1117,75,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,6,5,1,71,47,24,11,7,4,171,109,62,146,25,71,29,21,8,11,3710,171,2011,171,0,1699,810,39,991,110,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,1,1,0,5,4,1,6,5,1,6,5,1,4,2,5,18,13,5,6,3710,6,2031,6,0,1679,902,42,1081,183,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,9,9,0,6,5,1,57,43,14,43,14,9,8,7,1,6,3710,57,2023,57,0,1687,900,43,1023,180,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,15,11,4,4,4,0,103,65,38,72,31,15,15,11,4,4,3710,103,2017,103,0,1693,907,43,964,211,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,22,2020-02-11,unavailable_both,,,,0,,,2,2,0,,,,1,1,0,,,,,,,5,4,1,1,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,53,39,14,33,20,0,7,5,2,0,3710,53,3710,53,0,0,1173,129,2355,270,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,1,0,0,0,0,221,132,89,127,94,1,7,7,0,0,3710,221,3710,221,0,0,1173,135,2181,303,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,0,0,0,,,,,,,15,9,6,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,2,2,0,0,0,0,217,139,78,86,131,2,5,5,0,0,3710,217,3710,217,0,0,1174,0,2319,431,584,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,1,0,0,0,0,289,183,106,76,213,1,5,3,2,0,3710,289,3710,289,0,0,1176,0,2245,515,672,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,1,0,0,0,0,504,332,172,79,425,1,8,4,4,0,3710,504,3710,504,0,0,1177,0,2029,590,749,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,681,432,249,24,657,0,5,4,1,0,3710,681,3710,681,0,0,1178,0,1851,668,833,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,607,384,223,0,607,0,5,3,2,0,3710,607,3710,607,0,0,1178,0,1925,692,862,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,52,30,22,0,52,0,8,7,1,0,3710,52,3710,52,0,0,1178,0,2480,692,867,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,8,4,4,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,1,1,0,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200320,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,0,0,0,0,0,0,791,0,791,487,304,0,5,5,0,0,3710,831,1045,791,40,2665,254,0,0,0,304,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,0,2020-01-20,,,,,195,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,1,2020-01-21,,,,,1207,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,2,2020-01-22,,,,,1255,,,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,3,2020-01-23,,,,,592,,,15,8,7,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,4,2020-01-24,,,,,86,,,55,44,11,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,5,2020-01-25,,,,,23,,,122,88,34,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,6,2020-01-26,,,,,10,,,97,77,20,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,7,2020-01-27,,,,,1,,,259,206,53,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,8,2020-01-28,,,,,4,,,235,182,53,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,9,2020-01-29,,,,,0,,,163,125,38,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,10,2020-01-30,,,,,1,,,106,81,25,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,11,2020-01-31,,,,,2,,,60,48,12,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,12,2020-02-01,,,,,2,,,38,29,9,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,13,2020-02-02,,,,,1,,,29,24,5,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,14,2020-02-03,,,,,1,,,18,11,7,,,,882,682,200,,,,,,,1346,1035,311,882,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,15,2020-02-04,,,,,0,,,13,11,2,,,,239,186,53,,,,,,,374,283,91,239,,,,,,,,,,,,
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,7,5,2,21,12,9,76,55,21,31,19,12,24,7,21,120,88,32,76,3710,31,2245,31,0,1465,907,23,1284,156,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,8,7,1,28,19,9,27,20,7,71,42,29,66,5,28,48,36,12,27,3710,71,2236,71,0,1474,943,28,1194,90,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,2,1,86,62,24,12,9,3,171,122,49,149,22,86,16,12,4,12,3710,171,2222,171,0,1488,962,32,1057,110,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,2,2,0,2,1,1,4,3,1,6,4,2,6,0,2,14,10,4,4,3710,6,2247,6,0,1463,1069,32,1140,170,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,20,14,6,5,5,0,57,32,25,46,11,20,11,7,4,5,3710,57,2237,57,0,1473,1060,33,1087,174,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,3,3,0,17,12,5,0,0,0,103,66,37,82,21,17,6,5,1,0,3710,103,2238,103,0,1472,1082,33,1020,201,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,22,2020-02-11,unavailable_both,,,,0,,,2,2,0,,,,2,2,0,,,,,,,13,10,3,2,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,0,1,4,4,0,53,39,14,40,13,1,14,9,5,4,3710,53,3710,53,0,0,1421,105,2131,272,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,1,0,0,0,0,221,125,96,137,84,1,5,4,1,0,3710,221,3710,221,0,0,1426,110,1953,309,0,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,,,0,0,0,,,,0,0,0,,,,,,,16,8,8,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,,,0,0,0,2,0,2,1,1,0,217,143,74,95,122,2,10,6,4,1,3710,217,3710,217,0,0,1427,0,2066,446,571,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,4,0,4,0,0,0,289,178,111,96,193,4,5,2,3,0,3710,289,3710,289,0,0,1430,0,1991,539,671,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,1,1,0,0,0,0,504,311,193,107,397,1,6,5,1,0,3710,504,3710,504,0,0,1434,0,1772,632,767,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,2,2,0,0,0,0,681,415,266,52,629,2,5,5,0,0,3710,681,3710,681,0,0,1435,0,1594,737,877,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,607,364,243,9,598,0,12,12,0,0,3710,607,3710,607,0,0,1437,0,1666,787,932,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,,,0,0,0,0,0,0,0,0,0,52,29,23,0,52,0,9,7,2,0,3710,52,3710,52,0,0,1437,0,2221,796,948,simulated campaign row present; zero cells are simulated zeros
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,12,7,5,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,,,0,0,0,,,,0,0,0,,,,,,,12,9,3,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+obs_attrib_02_theta1e9_union_niid,1e9,20200321,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,,,0,0,0,1,0,1,0,0,0,699,0,699,348,351,1,4,4,0,0,3710,831,1045,699,132,2665,346,0,0,0,351,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,0,2020-01-20,,,,,1546,1052,494,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,1,2020-01-21,,,,,1265,906,359,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,2,2020-01-22,,,,,459,377,82,9,7,2,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,3,2020-01-23,,,,,87,64,23,66,44,22,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,4,2020-01-24,,,,,24,21,3,98,81,17,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,5,2020-01-25,,,,,11,9,2,83,69,14,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,6,2020-01-26,,,,,6,4,2,52,39,13,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,7,2020-01-27,,,,,4,4,0,176,130,46,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,8,2020-01-28,,,,,0,0,0,137,111,26,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,9,2020-01-29,,,,,0,0,0,107,76,31,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,10,2020-01-30,,,,,1,0,1,70,58,12,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,11,2020-01-31,,,,,1,0,1,48,39,9,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,12,2020-02-01,,,,,0,0,0,26,18,8,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,13,2020-02-02,,,,,1,0,1,15,10,5,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,14,2020-02-03,,,,,2,2,0,11,8,3,,,,688,532,156,,,,,,,1049,810,239,688,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,15,2020-02-04,,,,,0,0,0,10,6,4,,,,173,130,43,,,,,,,284,216,68,173,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200208,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,10,5,5,14,8,6,46,35,11,31,19,12,29,2,14,94,70,24,46,3710,31,1992,31,0,1718,698,35,1228,116,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,3,3,0,33,23,10,18,10,8,71,46,25,63,8,33,42,28,14,18,3710,71,1980,71,0,1730,705,44,1160,90,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,0,1,1,0,1,80,58,22,13,9,4,171,112,59,146,25,80,29,21,8,13,3710,171,1975,171,0,1735,732,47,1025,103,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,3,1,2,3,1,2,6,4,2,4,2,3,16,11,5,3,3710,6,1994,6,0,1716,829,50,1109,164,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,3,2,1,11,8,3,7,6,1,57,37,20,46,11,11,18,12,6,7,3710,57,1986,57,0,1724,820,53,1056,165,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,2,2,0,7,3,4,2,1,1,103,64,39,72,31,7,13,11,2,2,3710,103,1993,103,0,1717,838,54,998,200,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,22,2020-02-11,unavailable_both,,,,0,0,0,0,0,0,,,,2,2,0,,,,,,,11,6,5,2,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200208,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,53,34,19,33,20,0,14,10,4,0,3710,53,3710,53,0,0,1100,147,2410,268,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,1,1,0,0,0,0,221,131,90,117,104,1,13,8,5,0,3710,221,3710,221,0,0,1100,156,2233,302,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,0,0,0,0,0,,,,0,0,0,,,,,,,13,9,4,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200208,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,0,0,0,0,0,1,0,1,0,0,0,217,144,73,98,119,1,13,13,0,0,3710,217,3710,217,0,0,1101,0,2392,419,589,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,1,1,0,289,186,103,89,200,0,9,5,4,1,3710,289,3710,289,0,0,1102,0,2319,519,698,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,504,324,180,78,426,0,9,3,6,0,3710,504,3710,504,0,0,1103,0,2103,607,792,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,681,426,255,32,649,0,7,5,2,0,3710,681,3710,681,0,0,1103,0,1926,686,876,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,607,381,226,1,606,0,8,6,2,0,3710,607,3710,607,0,0,1103,0,2000,718,911,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,52,41,11,0,52,0,9,7,2,0,3710,52,3710,52,0,0,1103,0,2555,719,920,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200208,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,6,5,1,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200208,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,10,9,1,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200208,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,0,0,0,0,0,1,0,1,0,0,0,771,0,771,453,318,1,8,8,0,0,3710,831,1045,771,60,2665,274,0,0,0,318,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,0,2020-01-20,,,,,400,216,184,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,1,2020-01-21,,,,,1983,1426,557,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,2,2020-01-22,,,,,865,664,201,1,1,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,3,2020-01-23,,,,,95,81,14,50,32,18,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,4,2020-01-24,,,,,34,33,1,104,68,36,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,5,2020-01-25,,,,,15,12,3,105,73,32,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,6,2020-01-26,,,,,2,2,0,87,75,12,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,7,2020-01-27,,,,,1,1,0,185,143,42,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,8,2020-01-28,,,,,3,3,0,184,137,47,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,9,2020-01-29,,,,,2,2,0,106,76,30,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,10,2020-01-30,,,,,1,1,0,77,65,12,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,11,2020-01-31,,,,,1,1,0,62,52,10,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,12,2020-02-01,,,,,0,0,0,33,26,7,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,13,2020-02-02,,,,,0,0,0,19,14,5,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,14,2020-02-03,,,,,0,0,0,14,13,1,,,,761,577,184,,,,,,,1172,888,284,761,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,15,2020-02-04,,,,,0,0,0,15,11,4,,,,209,150,59,,,,,,,342,253,89,209,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200213,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,5,5,0,16,14,2,66,51,15,31,23,8,25,6,16,106,85,21,66,3710,31,2099,31,0,1611,795,28,1245,141,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,3,2,1,41,24,17,15,14,1,71,44,27,56,15,41,31,26,5,15,3710,71,2081,71,0,1629,824,32,1154,87,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,1,1,0,79,48,31,7,6,1,171,105,66,149,22,79,16,14,2,7,3710,171,2068,171,0,1642,862,34,1001,91,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,5,3,2,3,2,1,6,4,2,5,1,5,9,6,3,3,3710,6,2089,6,0,1621,962,36,1085,161,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,12,5,7,4,2,2,57,33,24,44,13,12,10,7,3,4,3710,57,2082,57,0,1628,958,36,1031,162,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,3,2,1,14,7,7,1,1,0,103,62,41,81,22,14,11,7,4,1,3710,103,2077,103,0,1633,966,38,970,195,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,22,2020-02-11,unavailable_both,,,,0,0,0,1,1,0,,,,3,2,1,,,,,,,16,10,6,3,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200213,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,3,2,1,1,1,0,53,37,16,32,21,3,7,6,1,1,3710,53,3710,53,0,0,1236,123,2298,269,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,2,1,1,0,0,0,221,122,99,127,94,2,12,8,4,0,3710,221,3710,221,0,0,1240,126,2123,298,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,0,0,0,0,0,,,,1,1,0,,,,,,,6,5,1,1,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200213,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,0,0,0,0,0,1,1,0,0,0,0,217,146,71,92,125,1,6,2,4,0,3710,217,3710,217,0,0,1243,0,2250,424,558,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,1,0,1,0,0,0,289,179,110,70,219,1,8,5,3,0,3710,289,3710,289,0,0,1244,0,2177,516,654,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,2,1,1,0,0,0,504,315,189,91,413,2,9,6,3,0,3710,504,3710,504,0,0,1245,0,1961,586,728,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,681,415,266,29,652,0,4,3,1,0,3710,681,3710,681,0,0,1247,0,1782,675,826,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,607,366,241,1,606,0,8,6,2,0,3710,607,3710,607,0,0,1247,0,1856,704,858,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,52,27,25,0,52,0,6,5,1,0,3710,52,3710,52,0,0,1247,0,2411,705,866,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200213,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,5,4,1,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200213,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,11,7,4,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200213,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,0,0,0,0,0,0,0,0,0,0,0,711,0,711,398,313,0,8,8,0,0,3710,831,1045,711,120,2665,334,0,0,0,313,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,0,2020-01-20,,,,,1795,1319,476,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,1,2020-01-21,,,,,1176,847,329,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,2,2020-01-22,,,,,315,210,105,13,12,1,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,3,2020-01-23,,,,,70,54,16,72,59,13,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,4,2020-01-24,,,,,23,20,3,103,81,22,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,5,2020-01-25,,,,,7,6,1,105,83,22,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,6,2020-01-26,,,,,5,1,4,64,55,9,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,7,2020-01-27,,,,,3,3,0,145,105,40,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,8,2020-01-28,,,,,2,1,1,153,111,42,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,9,2020-01-29,,,,,1,1,0,90,74,16,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,10,2020-01-30,,,,,0,0,0,62,44,18,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,11,2020-01-31,,,,,1,0,1,38,27,11,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,12,2020-02-01,,,,,2,1,1,28,24,4,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,13,2020-02-02,,,,,0,0,0,13,10,3,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,14,2020-02-03,,,,,0,0,0,11,9,2,,,,661,512,149,,,,,,,1057,816,241,661,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,15,2020-02-04,,,,,0,0,0,11,9,2,,,,181,143,38,,,,,,,316,248,68,181,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200302,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,6,5,1,13,8,5,56,42,14,31,20,11,24,7,13,99,77,22,56,3710,31,1965,31,0,1745,696,42,1196,126,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,1,0,2,2,0,37,23,14,20,17,3,71,40,31,67,4,37,43,35,8,20,3710,71,1967,71,0,1743,718,47,1131,84,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,1,0,1,71,46,25,6,2,4,171,102,69,158,13,71,19,11,8,6,3710,171,1961,171,0,1749,753,49,988,97,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,1,0,3,2,1,2,1,1,7,5,2,6,3,3,5,1,2,22,16,6,7,3710,6,1970,6,0,1740,830,49,1085,181,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,1,0,1,9,6,3,8,7,1,57,36,21,41,16,9,24,20,4,8,3710,57,1961,57,0,1749,822,50,1032,184,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,3,1,2,8,4,4,2,2,0,103,58,45,72,31,8,9,5,4,2,3710,103,1961,103,0,1749,830,53,975,215,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,22,2020-02-11,unavailable_both,,,,0,0,0,0,0,0,,,,1,0,1,,,,,,,10,4,6,1,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200302,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,2,1,1,1,1,0,53,32,21,27,26,2,15,10,5,1,3710,53,3710,53,0,0,1082,152,2423,283,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,221,147,74,128,93,0,14,8,6,0,3710,221,3710,221,0,0,1085,162,2242,308,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,0,0,0,0,0,,,,0,0,0,,,,,,,8,5,3,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200302,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,0,0,0,0,0,0,0,0,1,0,1,217,146,71,89,128,0,13,8,5,1,3710,217,3710,217,0,0,1085,0,2408,440,613,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,289,185,104,82,207,0,14,11,3,0,3710,289,3710,289,0,0,1086,0,2335,529,711,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,1,0,1,0,0,0,504,317,187,70,434,1,9,7,2,0,3710,504,3710,504,0,0,1086,0,2120,611,803,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,2,2,0,0,0,0,681,431,250,25,656,2,3,1,2,0,3710,681,3710,681,0,0,1087,0,1942,680,879,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,607,385,222,1,606,0,6,4,2,0,3710,607,3710,607,0,0,1089,0,2014,703,904,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,52,33,19,0,52,0,7,6,1,0,3710,52,3710,52,0,0,1089,0,2569,704,909,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200302,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,10,6,4,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200302,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,13,8,5,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200302,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,0,0,0,0,0,0,0,0,0,0,0,778,0,778,469,309,0,3,3,0,0,3710,831,1045,778,53,2665,267,0,0,0,309,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,0,2020-01-20,,,,,1645,1178,467,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,1,2020-01-21,,,,,1207,837,370,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,2,2020-01-22,,,,,434,333,101,11,7,4,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,3,2020-01-23,,,,,79,62,17,73,57,16,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,4,2020-01-24,,,,,29,26,3,105,82,23,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,5,2020-01-25,,,,,10,8,2,92,71,21,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,6,2020-01-26,,,,,7,6,1,67,54,13,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,7,2020-01-27,,,,,4,4,0,145,122,23,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,8,2020-01-28,,,,,1,0,1,155,118,37,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,9,2020-01-29,,,,,3,2,1,92,73,19,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,10,2020-01-30,,,,,1,1,0,71,53,18,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,11,2020-01-31,,,,,1,0,1,50,38,12,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,12,2020-02-01,,,,,0,0,0,32,23,9,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,13,2020-02-02,,,,,0,0,0,25,20,5,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,14,2020-02-03,,,,,0,0,0,6,3,3,,,,686,536,150,,,,,,,1084,843,241,686,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,15,2020-02-04,,,,,0,0,0,5,4,1,,,,179,142,37,,,,,,,309,240,69,179,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200320,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,8,6,2,16,12,4,61,41,20,31,19,12,27,4,16,107,78,29,61,3710,31,2012,31,0,1698,722,43,1216,125,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),1,1,0,6,5,1,34,21,13,20,18,2,71,45,26,63,8,34,37,31,6,20,3710,71,2013,71,0,1697,753,44,1145,87,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,1,1,0,72,46,26,7,4,3,171,111,60,145,26,72,19,14,5,7,3710,171,2004,171,0,1706,783,47,1003,102,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,2,1,1,1,0,1,6,3,3,6,3,3,5,1,1,16,12,4,6,3710,6,2006,6,0,1704,860,50,1090,171,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,1,1,0,7,6,1,3,3,0,57,39,18,42,15,7,14,12,2,3,3710,57,1997,57,0,1713,854,48,1038,177,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,3,2,1,6,6,0,4,3,1,103,80,23,75,28,6,16,11,5,4,3710,103,1990,103,0,1720,855,49,983,214,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,22,2020-02-11,unavailable_both,,,,0,0,0,0,0,0,,,,1,1,0,,,,,,,4,3,1,1,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200320,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,1,1,0,0,0,0,53,33,20,31,22,1,9,5,4,0,3710,53,3710,53,0,0,1103,141,2413,281,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,2,1,1,0,0,0,221,138,83,128,93,2,6,3,3,0,3710,221,3710,221,0,0,1104,146,2239,314,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,0,0,0,0,0,,,,0,0,0,,,,,,,14,11,3,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200320,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,0,0,0,0,0,0,0,0,0,0,0,217,144,73,78,139,0,5,2,3,0,3710,217,3710,217,0,0,1106,0,2387,445,601,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,289,186,103,74,215,0,10,8,2,0,3710,289,3710,289,0,0,1106,0,2315,524,682,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,504,339,165,67,437,0,12,10,2,0,3710,504,3710,504,0,0,1106,0,2100,598,764,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,681,439,242,34,647,0,3,1,2,0,3710,681,3710,681,0,0,1106,0,1923,665,838,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,607,397,210,0,607,0,6,4,2,0,3710,607,3710,607,0,0,1106,0,1997,699,875,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,52,36,16,0,52,0,7,3,4,0,3710,52,3710,52,0,0,1106,0,2552,699,881,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200320,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,12,7,5,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200320,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,8,5,3,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200320,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,0,0,0,0,0,0,0,0,0,0,0,783,0,783,484,299,0,6,6,0,0,3710,831,1045,783,48,2665,262,0,0,0,299,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,0,2020-01-20,,,,,1329,874,455,0,0,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,1,2020-01-21,,,,,1575,1170,405,1,1,0,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,2,2020-01-22,,,,,343,256,87,6,3,3,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,3,2020-01-23,,,,,90,81,9,57,36,21,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,4,2020-01-24,,,,,32,30,2,107,88,19,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,5,2020-01-25,,,,,9,8,1,85,65,20,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,6,2020-01-26,,,,,6,5,1,71,57,14,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,7,2020-01-27,,,,,0,0,0,150,118,32,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,8,2020-01-28,,,,,1,1,0,137,94,43,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,9,2020-01-29,,,,,2,2,0,101,76,25,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,10,2020-01-30,,,,,2,2,0,60,40,20,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,11,2020-01-31,,,,,0,0,0,48,37,11,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,12,2020-02-01,,,,,1,1,0,19,15,4,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,13,2020-02-02,,,,,1,1,0,21,17,4,,,,0,0,0,,,,,,,0,0,0,0,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,14,2020-02-03,,,,,0,0,0,11,8,3,,,,638,478,160,,,,,,,1022,760,262,638,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,15,2020-02-04,,,,,0,0,0,7,5,2,,,,170,125,45,,,,,,,306,224,82,170,,,,,,,,,,,,
+elig_expand_01_theta1e9_record_control,1e9,20200321,16,2020-02-05,reported_both,31,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,5,4,1,14,9,5,68,51,17,31,15,16,29,2,14,119,86,33,68,3710,31,1979,31,0,1731,654,37,1257,139,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,17,2020-02-06,reported_both,71,10,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,3,1,2,27,15,12,19,13,6,71,42,29,64,7,27,42,28,14,19,3710,71,1983,71,0,1727,686,42,1184,90,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,18,2020-02-07,reported_both,171,41,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,5,5,0,70,43,27,13,12,1,171,101,70,148,23,70,27,22,5,13,3710,171,1962,171,0,1748,702,46,1043,108,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,19,2020-02-08,reported_both,6,3,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,1,1,0,1,1,0,5,3,2,6,4,2,6,0,1,20,13,7,5,3710,6,1977,6,0,1733,789,45,1137,186,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,20,2020-02-09,reported_both,57,6,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,1,0,1,12,7,5,6,5,1,57,39,18,41,16,12,17,13,4,6,3710,57,1978,57,0,1732,788,46,1087,192,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,21,2020-02-10,reported_both,103,65,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,4,3,1,13,9,4,2,1,1,103,67,36,76,27,13,17,13,4,2,3710,103,1975,103,0,1735,798,49,1025,220,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,22,2020-02-11,unavailable_both,,,,0,0,0,0,0,0,,,,2,2,0,,,,,,,8,6,2,2,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200321,23,2020-02-12,reported_both,53,39,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,2,2,0,0,0,0,53,31,22,29,24,2,13,10,3,0,3710,53,3710,53,0,0,1060,143,2454,286,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,24,2020-02-13,reported_both,221,44,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,1,0,1,221,134,87,129,92,0,11,9,2,1,3710,221,3710,221,0,0,1062,152,2275,314,0,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,25,2020-02-14,date_conflict_for_one_increment,217,67,Yamahata alternative date for the single 217-test/67-positive step; Mizumoto is NA,0,0,0,0,0,0,,,,0,0,0,,,,,,,15,13,2,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200321,26,2020-02-15,date_conflict_for_one_increment,217,67,Mizumoto alternative date for the single 217-test/67-positive step; Yamahata is not available,0,0,0,0,0,0,1,1,0,0,0,0,217,129,88,82,135,1,5,3,2,0,3710,217,3710,217,0,0,1063,0,2430,442,615,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,27,2020-02-16,reported_both,289,70,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,1,1,0,0,0,0,289,172,117,85,204,1,10,6,4,0,3710,289,3710,289,0,0,1064,0,2357,524,700,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,28,2020-02-17,reported_both,504,99,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,504,300,204,82,422,0,6,3,3,0,3710,504,3710,504,0,0,1065,0,2141,609,793,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,29,2020-02-18,reported_both,681,88,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,681,410,271,28,653,0,7,5,2,0,3710,681,3710,681,0,0,1065,0,1964,692,881,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,30,2020-02-19,reported_both,607,79,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,607,364,243,0,607,0,9,6,3,0,3710,607,3710,607,0,0,1065,0,2038,720,916,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,31,2020-02-20,reported_both,52,13,Mizumoto positive individuals / Yamahata positive results (same printed numerals),0,0,0,0,0,0,0,0,0,0,0,0,52,26,26,0,52,0,6,6,0,0,3710,52,3710,52,0,0,1065,0,2593,720,925,simulated campaign row present; zero cells are simulated zeros
+elig_expand_01_theta1e9_record_control,1e9,20200321,32,2020-02-21,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,10,7,3,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200321,33,2020-02-22,unavailable_yamahata_table_ended_mizumoto,,,,0,0,0,0,0,0,,,,0,0,0,,,,,,,11,7,4,0,,,,,,,,,,,,"no campaign row; unavailable date, not a zero"
+elig_expand_01_theta1e9_record_control,1e9,20200321,34,2020-02-23,reported_yamahata_only,831,57,Yamahata-only crew-wave row; positive results,0,0,0,0,0,0,1,0,1,0,0,0,758,0,758,411,347,1,8,8,0,0,3710,831,1045,758,73,2665,287,0,0,0,347,simulated campaign row present; zero cells are simulated zeros

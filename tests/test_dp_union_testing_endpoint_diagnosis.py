@@ -90,15 +90,21 @@ def test_timing_discrepancy_and_next_check_are_independent_of_h5() -> None:
     body = _diagnosis()
     cross = json.loads(CROSSWALK.read_text(encoding="utf-8"))
     timing = body["timing_discrepancy_independent_of_testing_comparison"]["evidence"]
-    assert timing["obs_attrib_02_acquisition_share_by_day4_median_of_seed_medians"] > 0.98
+    assert timing["obs_attrib_02_acquisition_share_by_day4_median_across_seeds"] > 0.98
     assert timing["pilot_during_window_infections_median"] == 0
     assert "Greg Mortimer" in timing["note"]
     assert "not used" in timing["note"]
     decision = body["decision"]["most_useful_next_check"]
-    assert "record_control" in decision
-    assert "S3" in decision
+    assert "generation-resolved acquisition audit" in decision
+    assert "not a correction or theta selection" in decision
     assert cross["output_contract"]["t3"]["cumulative_positives"] == 634
     assert cross["output_contract"]["onboard_table"]["positives"] == 691
     missing = {item["field"] for item in body["cannot_determine"]}
-    assert "collection_date_of_each_reported_row" in missing
-    assert "campaign_only_first_versus_retest_matrix_for_the_3063" in missing
+    assert "collection_date_and_collection_to_report_lag_of_each_reported_row" in missing
+    assert "infector_generation_venue_or_ring_provenance_for_day0_to_day4_acquisitions" in missing
+    assert "campaign_only_first_versus_retest_matrix_for_the_3063" not in missing
+
+    matrix = body["five_control_prewave_reconciliation"]["campaign_first_retest_by_seed"]
+    assert sum(counts["first"] for counts in matrix.values()) == 3967
+    assert sum(counts["retest"] for counts in matrix.values()) == 11348
+    assert all(counts["first"] + counts["retest"] == 3063 for counts in matrix.values())
