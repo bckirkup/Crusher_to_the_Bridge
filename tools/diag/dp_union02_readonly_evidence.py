@@ -20,6 +20,7 @@ import hashlib
 import json
 from collections import Counter
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -102,12 +103,16 @@ def parse_args() -> ExtractConfig:
     )
 
 
+def theta_matches(theta: Any, expected_theta: str) -> bool:
+    return Decimal(str(theta)) == Decimal(expected_theta)
+
+
 def cell_identity_matches(
     cell_meta: dict[str, Any],
     expected_theta: str | None,
     expected_arm_id: str | None,
 ) -> bool:
-    if expected_theta is not None and float(cell_meta["theta"]) != float(expected_theta):
+    if expected_theta is not None and not theta_matches(cell_meta["theta"], expected_theta):
         return False
     return expected_arm_id is None or str(cell_meta.get("arm_id")) == expected_arm_id
 
@@ -685,7 +690,7 @@ def canonical_reference_hashes(repo_root: Path) -> dict[str, dict[int, str]]:
     out["obs_attrib_02_theta1e9_union_niid"] = {
         int(cell["seed"]): str(cell["artifact_sha256"])
         for cell in obs["measurement"]["cells"]
-        if float(cell["theta"]) == 1e9
+        if theta_matches(cell["theta"], "1e9")
         and int(cell["replica_index"]) == 0
         and cell["cpu_family"] == "c6i"
     }
