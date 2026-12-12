@@ -85,7 +85,7 @@ def test_archive_aggregate_keeps_food_separate_from_person_object_routes() -> No
     assert aggregate["person_object_non_evaluable_median"] == 5
 
 
-def test_passenger_nonfood_onset_upper_bound_counts_all_unreported_as_nonfood() -> None:
+def test_passenger_nonfood_onset_upper_bound_retains_all_non_food_reported_onsets() -> None:
     row = _archive_row(
         1,
         routes={"common_source_food": 30, "fomite": 2},
@@ -101,6 +101,36 @@ def test_passenger_nonfood_onset_upper_bound_counts_all_unreported_as_nonfood() 
     row["unreported_clinical_by_role"]["passenger"] = 7
 
     assert passenger_nonfood_onset_upper_bound(row) == 13
+
+
+def test_passenger_nonfood_onset_upper_bound_retains_non_sick_call_detections() -> None:
+    """Wearable/non-sick-call line-list cases must not be dropped from the bound."""
+    row = _archive_row(
+        8164,
+        routes={"common_source_food": 68, "fomite": 20, "caregiver": 15},
+        aboard_passenger=49,
+        aboard_crew=5,
+    )
+    row["clinical_cases_by_role"]["passenger"] = 54
+    row["unreported_clinical_by_role"]["passenger"] = 10
+    row["reported_cases_by_dominant_route"]["passenger"] = {
+        "common_source_food": 27,
+        "imported": 4,
+        "fomite": 4,
+    }
+
+    # 49 scored passenger onsets minus 27 sick-call food reports = 22, retaining
+    # the 9 non-sick-call (e.g., wearable) line-list detections that have a
+    # populated report_epoch without appearing in reported_cases_by_dominant_route.
+    assert passenger_nonfood_onset_upper_bound(row) == 22
+
+    # Graded sensitivity: moving reported food count changes the bound 1-for-1,
+    # while zero reported food returns the full scored onset count.
+    bounds = []
+    for food_rep in (0, 10, 27, 49):
+        row["reported_cases_by_dominant_route"]["passenger"]["common_source_food"] = food_rep
+        bounds.append(passenger_nonfood_onset_upper_bound(row))
+    assert bounds == [49, 39, 22, 0]
 
 
 def test_archive_aggregate_reports_evaluable_nonfood_upper_bounds() -> None:
@@ -119,8 +149,33 @@ def test_archive_aggregate_reports_evaluable_nonfood_upper_bounds() -> None:
 
     aggregate = archive_aggregate([row])
 
-    assert aggregate["evaluable_passenger_nonfood_onset_upper_bounds"] == {"1": 11}
-    assert aggregate["evaluable_passenger_nonfood_onset_upper_bound_max"] == 11
+    # 25 scored onsets - 12 food reports = 13 (retains the 2 non-sick-call cases).
+    assert aggregate["evaluable_passenger_nonfood_onset_upper_bounds"] == {"1": 13}
+    assert aggregate["evaluable_passenger_nonfood_onset_upper_bound_max"] == 13
+
+
+def test_committed_archive_cascade_matches_population_consistent_upper_bounds() -> None:
+    cascade_path = (
+        Path(__file__).resolve().parents[1]
+        / "telemetry_buffer"
+        / "explorer_secondary_bottleneck"
+        / "archive_cascade.json"
+    )
+    payload = json.loads(cascade_path.read_text(encoding="utf-8"))
+
+    for section in ("post", "pre"):
+        recomputed = archive_aggregate(payload[section]["seeds"])
+        assert payload[section]["aggregate"] == recomputed
+
+    post_bounds = payload["post"]["aggregate"]["evaluable_passenger_nonfood_onset_upper_bounds"]
+    assert post_bounds == {
+        "8152": 12,
+        "8164": 22,
+        "8165": 14,
+        "8175": 20,
+        "8181": 13,
+    }
+    assert payload["post"]["aggregate"]["evaluable_passenger_nonfood_onset_upper_bound_max"] == 22
 
 
 def test_paired_rows_are_seed_label_transitions_not_crn_pairs() -> None:

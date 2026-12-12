@@ -44,13 +44,13 @@
     "q95": 51.14999999999999
    },
    "evaluable_food_positive": 5,
-   "evaluable_passenger_nonfood_onset_upper_bound_max": 18,
+   "evaluable_passenger_nonfood_onset_upper_bound_max": 22,
    "evaluable_passenger_nonfood_onset_upper_bounds": {
-    "8152": 15,
-    "8164": 18,
-    "8165": 11,
-    "8175": 16,
-    "8181": 15
+    "8152": 12,
+    "8164": 22,
+    "8165": 14,
+    "8175": 20,
+    "8181": 13
    },
    "evaluable_report_delay_epochs": {
     "crew": {
@@ -11417,13 +11417,13 @@
     "q95": 52.099999999999994
    },
    "evaluable_food_positive": 5,
-   "evaluable_passenger_nonfood_onset_upper_bound_max": 15,
+   "evaluable_passenger_nonfood_onset_upper_bound_max": 16,
    "evaluable_passenger_nonfood_onset_upper_bounds": {
-    "8125": 13,
-    "8152": 13,
-    "8165": 13,
-    "8175": 13,
-    "8181": 15
+    "8125": 11,
+    "8152": 16,
+    "8165": 12,
+    "8175": 14,
+    "8181": 12
    },
    "evaluable_report_delay_epochs": {
     "crew": {
