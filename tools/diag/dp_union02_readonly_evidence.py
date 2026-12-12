@@ -373,8 +373,13 @@ def acquisition_role_or_blank(acq_role: Counter, infected_hosts: list[dict[str, 
     return acq_role[(day, role)]
 
 
-def specimen_role_or_blank(all_rows: list[dict[str, Any]], channel_rows: list[dict[str, Any]], role: str) -> Any:
-    if not all_rows or not channel_rows:
+def specimen_role_or_blank(
+    all_rows: list[dict[str, Any]],
+    include_channel: bool,
+    channel_rows: list[dict[str, Any]],
+    role: str,
+) -> Any:
+    if not all_rows or not include_channel:
         return ""
     return role_count(channel_rows, role)
 
@@ -441,14 +446,34 @@ def calendar_row(
             role_count(first_positive_passive, "crew"),
         ),
         "campaign_specimens_total": counts["campaign_total"],
-        "campaign_specimens_passenger": specimen_role_or_blank(rows, campaign, "passenger"),
-        "campaign_specimens_crew": specimen_role_or_blank(rows, campaign, "crew"),
+        "campaign_specimens_passenger": specimen_role_or_blank(
+            rows,
+            isinstance(counts["campaign_total"], int),
+            campaign,
+            "passenger",
+        ),
+        "campaign_specimens_crew": specimen_role_or_blank(
+            rows,
+            isinstance(counts["campaign_total"], int),
+            campaign,
+            "crew",
+        ),
         "campaign_first_specimens": counts["first_spec"],
         "campaign_retests_after_any_prior_negative": counts["retests"],
         "campaign_positive_specimens": counts["campaign_pos"],
         "passive_specimens_total": counts["passive_total"],
-        "passive_specimens_passenger": specimen_role_or_blank(rows, passive, "passenger"),
-        "passive_specimens_crew": specimen_role_or_blank(rows, passive, "crew"),
+        "passive_specimens_passenger": specimen_role_or_blank(
+            rows,
+            isinstance(counts["passive_total"], int),
+            passive,
+            "passenger",
+        ),
+        "passive_specimens_crew": specimen_role_or_blank(
+            rows,
+            isinstance(counts["passive_total"], int),
+            passive,
+            "crew",
+        ),
         "passive_positive_specimens": counts["passive_pos"],
         "roster_host_total": roster_value(roster, "host_total"),
         "roster_declared_capacity": roster_value(roster, "declared_capacity"),
