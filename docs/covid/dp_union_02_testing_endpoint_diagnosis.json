@@ -51,7 +51,8 @@
       "thetas": [
         10000000.0,
         1000000000.0
-      ]
+      ],
+      "analysis_replica": "c6i; published readout reports canonical JSON bit-identical across CPU replicas after stripping execution provenance"
     },
     "elig_expand_01_record_control": {
       "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:547ce42fa4c096d0978c1fd2ec3ff11cce7c8ab89ad33867c60d28121d201d28",
@@ -66,7 +67,8 @@
         20200321
       ],
       "theta": 1000000000.0,
-      "arm_id": "record_control"
+      "arm_id": "record_control",
+      "analysis_replica": "c6i; published readout reports identical record_control canonical stripped hashes across c6i/c7i/c7a replicas"
     }
   },
   "per_seed_calendar": {
@@ -1303,9 +1305,142 @@
       }
     ],
     "passenger_crew_split": {
-      "status": "partial",
-      "supported": "NIID 20 Feb briefing at the 3011-specimen snapshot: 82 crew and 537 passenger confirmed cases among 619 cases.",
-      "unsupported_in_reduced_readouts": "Day-resolved passenger/crew campaign acquisitions, recorded symptom onsets, and first lab confirmations by channel are not present in the pilot, canary, OBS-ATTRIB-02, or ELIG-EXPAND reduced readouts. ELIG host_role counts exist only as whole-log specimen totals."
+      "status": "supported_in_committed_artifact_calendar",
+      "calendar_csv": "docs/covid/dp_union_02_per_seed_calendar.csv",
+      "supported": "ELIG-EXPAND-01 record_control reach/specimen rows support day-resolved passenger/crew acquisition rows, aggregate recorded-onset role counts, first positive specimens by channel, and later specimens.",
+      "scope_limit": "Pilot/canary carry no specimen rows, and OBS-ATTRIB-02 carries no reach infected-host tuples; the role-resolved acquisition calendar is therefore ELIG-only and is not spliced onto pilot/OBS trajectories.",
+      "totals_by_seed": {
+        "20200208": {
+          "acquisitions": {
+            "passenger": 2439,
+            "crew": 969
+          },
+          "recorded_onsets": {
+            "passenger": 708,
+            "crew": 219
+          },
+          "campaign_first_confirmations": {
+            "passenger": 102,
+            "crew": 49
+          },
+          "passive_first_confirmations": {
+            "passenger": 727,
+            "crew": 226
+          },
+          "prewave_campaign_specimens": {
+            "passenger": 1949,
+            "crew": 1114
+          },
+          "passive_specimens_through_day31": {
+            "passenger": 1251,
+            "crew": 400
+          }
+        },
+        "20200213": {
+          "acquisitions": {
+            "passenger": 2442,
+            "crew": 960
+          },
+          "recorded_onsets": {
+            "passenger": 797,
+            "crew": 258
+          },
+          "campaign_first_confirmations": {
+            "passenger": 106,
+            "crew": 70
+          },
+          "passive_first_confirmations": {
+            "passenger": 807,
+            "crew": 264
+          },
+          "prewave_campaign_specimens": {
+            "passenger": 1878,
+            "crew": 1185
+          },
+          "passive_specimens_through_day31": {
+            "passenger": 1342,
+            "crew": 437
+          }
+        },
+        "20200302": {
+          "acquisitions": {
+            "passenger": 2465,
+            "crew": 937
+          },
+          "recorded_onsets": {
+            "passenger": 713,
+            "crew": 211
+          },
+          "campaign_first_confirmations": {
+            "passenger": 91,
+            "crew": 54
+          },
+          "passive_first_confirmations": {
+            "passenger": 731,
+            "crew": 213
+          },
+          "prewave_campaign_specimens": {
+            "passenger": 1935,
+            "crew": 1128
+          },
+          "passive_specimens_through_day31": {
+            "passenger": 1292,
+            "crew": 396
+          }
+        },
+        "20200320": {
+          "acquisitions": {
+            "passenger": 2458,
+            "crew": 964
+          },
+          "recorded_onsets": {
+            "passenger": 741,
+            "crew": 209
+          },
+          "campaign_first_confirmations": {
+            "passenger": 93,
+            "crew": 46
+          },
+          "passive_first_confirmations": {
+            "passenger": 751,
+            "crew": 216
+          },
+          "prewave_campaign_specimens": {
+            "passenger": 2009,
+            "crew": 1054
+          },
+          "passive_specimens_through_day31": {
+            "passenger": 1291,
+            "crew": 387
+          }
+        },
+        "20200321": {
+          "acquisitions": {
+            "passenger": 2431,
+            "crew": 960
+          },
+          "recorded_onsets": {
+            "passenger": 674,
+            "crew": 226
+          },
+          "campaign_first_confirmations": {
+            "passenger": 88,
+            "crew": 54
+          },
+          "passive_first_confirmations": {
+            "passenger": 690,
+            "crew": 234
+          },
+          "prewave_campaign_specimens": {
+            "passenger": 1834,
+            "crew": 1229
+          },
+          "passive_specimens_through_day31": {
+            "passenger": 1226,
+            "crew": 434
+          }
+        }
+      }
     },
     "onsets_and_first_confirmations": {
       "elig_record_control_onset_totals_by_severity": {
@@ -1459,7 +1594,75 @@
           "distinct_positive_hosts_any_channel_through_day31": 1437
         }
       },
-      "do_not_splice": "Pilot/OBS campaign positives at theta 1e9 are not the ELIG record_control campaign positives. Crosswalk already forbids splicing 165 into the 150 control walk."
+      "do_not_splice": "Pilot/OBS campaign positives at theta 1e9 are not the ELIG record_control campaign positives. Crosswalk already forbids splicing 165 into the 150 control walk.",
+      "elig_record_control_measured": {
+        "20200208": {
+          "acquisitions_before_day16": 3407,
+          "acquisitions_total": 3408,
+          "onsets_before_day16": 908,
+          "onsets_total": 927,
+          "first_confirmations_before_day16": 861,
+          "first_confirmations_total": 1104,
+          "first_confirmations_before_day16_channel": "passive",
+          "campaign_positive_days16_21": 148,
+          "campaign_positive_days22_31": 2,
+          "passive_before16_specimens": 1333,
+          "passive_before16_positive_specimens": 861
+        },
+        "20200213": {
+          "acquisitions_before_day16": 3402,
+          "acquisitions_total": 3402,
+          "onsets_before_day16": 1042,
+          "onsets_total": 1055,
+          "first_confirmations_before_day16": 970,
+          "first_confirmations_total": 1247,
+          "first_confirmations_before_day16_channel": "passive",
+          "campaign_positive_days16_21": 167,
+          "campaign_positive_days22_31": 9,
+          "passive_before16_specimens": 1514,
+          "passive_before16_positive_specimens": 970
+        },
+        "20200302": {
+          "acquisitions_before_day16": 3400,
+          "acquisitions_total": 3402,
+          "onsets_before_day16": 908,
+          "onsets_total": 924,
+          "first_confirmations_before_day16": 842,
+          "first_confirmations_total": 1089,
+          "first_confirmations_before_day16_channel": "passive",
+          "campaign_positive_days16_21": 140,
+          "campaign_positive_days22_31": 5,
+          "passive_before16_specimens": 1373,
+          "passive_before16_positive_specimens": 842
+        },
+        "20200320": {
+          "acquisitions_before_day16": 3421,
+          "acquisitions_total": 3422,
+          "onsets_before_day16": 929,
+          "onsets_total": 950,
+          "first_confirmations_before_day16": 865,
+          "first_confirmations_total": 1106,
+          "first_confirmations_before_day16_channel": "passive",
+          "campaign_positive_days16_21": 136,
+          "campaign_positive_days22_31": 3,
+          "passive_before16_specimens": 1393,
+          "passive_before16_positive_specimens": 865
+        },
+        "20200321": {
+          "acquisitions_before_day16": 3391,
+          "acquisitions_total": 3391,
+          "onsets_before_day16": 881,
+          "onsets_total": 900,
+          "first_confirmations_before_day16": 808,
+          "first_confirmations_total": 1066,
+          "first_confirmations_before_day16_channel": "passive",
+          "campaign_positive_days16_21": 137,
+          "campaign_positive_days22_31": 4,
+          "passive_before16_specimens": 1328,
+          "passive_before16_positive_specimens": 808
+        }
+      },
+      "molecular_ascertainment_guardrail": "Pre-day-16 passive specimens are not automatically anachronistic: molecular ascertainment intentionally opens on day 14 (3 February). The unresolved parts are collection-to-report lag and whether those symptomatic specimens overlap the published capacities."
     }
   },
   "five_control_prewave_reconciliation": {
@@ -2829,19 +3032,181 @@
       "capacity": "Every reported pre-wave day spends declared capacity exactly (unspent_capacity 0). Sum of campaign specimens through day 31 is 3063 in all five seeds. Unavailable days 22,25,32,33 are absent from the campaign log, not zeros.",
       "assigned_tier": "All 3063 pre-wave campaign specimens carry selecting-tier symptomatic_or_contact in every seed (specimen log field tier = roster selected_tiers; indication for scheduled specimens equals that tier).",
       "after_broader_screening": "From voyage day 23 (2020-02-12) the campaign file opens the full ladder and candidate_total is 3710. Across days 23-31 the five controls still roster every declared slot (2624 specimens) with unspent_capacity 0, and those specimens remain tagged symptomatic_or_contact. Under the specimen-log contract, the top tier consumed every pre-wave slot even while lower tiers were eligible. The same tag cannot establish the historical age-band mix inside the published 3063.",
-      "first_versus_retest": "Reduced ELIG readout reports retest_specimens over any channel through day 31 and whole-log first/retest counters through the final onboard day. It does not publish a campaign-only first-versus-retest split of the 3063 by day. Campaign retest volume through day 34 is present as campaign_specimen_retests in secondary diagnostics / dynamic feedback, but not as a day matrix.",
-      "passive_kept_separate": true
+      "first_versus_retest": "Measured from raw ELIG specimen rows: the 3,063 pre-wave campaign specimens split 769-808 first versus 2255-2294 retests after any prior negative by seed (73.6-74.9% retests). On days 23-31 the retest share is 82.9-84.3%. If first means first campaign specimen rather than no prior negative in either channel, per-seed first counts are 842-883 because 65-81 first campaign draws per seed followed a passive negative. Across five seeds the narrower campaign-sequence split is 4316 first-campaign / 10999 repeat-campaign; 349 rows classified as any-channel retests are first campaign specimens.",
+      "passive_kept_separate": true,
+      "selected_tier_crosscheck": "Every infected rostered host-day through day 31 has selected_tier_or_empty equal to the specimen tier (296/296, 324/324, 293/293, 287/287, and 304/304 by seed), with zero mismatches and zero missing specimens."
+    },
+    "first_retest_matrix_csv": "docs/covid/dp_union_02_prewave_reconciliation.csv",
+    "campaign_first_retest_by_seed": {
+      "20200208": {
+        "first": 808,
+        "retest": 2255
+      },
+      "20200213": {
+        "first": 802,
+        "retest": 2261
+      },
+      "20200302": {
+        "first": 789,
+        "retest": 2274
+      },
+      "20200320": {
+        "first": 769,
+        "retest": 2294
+      },
+      "20200321": {
+        "first": 799,
+        "retest": 2264
+      }
+    },
+    "campaign_positive_first_retest_by_seed": {
+      "20200208": {
+        "first": 125,
+        "retest": 25
+      },
+      "20200213": {
+        "first": 140,
+        "retest": 36
+      },
+      "20200302": {
+        "first": 125,
+        "retest": 20
+      },
+      "20200320": {
+        "first": 114,
+        "retest": 25
+      },
+      "20200321": {
+        "first": 117,
+        "retest": 24
+      }
+    },
+    "post_broader_screening_retests_by_seed": {
+      "20200208": {
+        "retests": 2176,
+        "specimens": 2624,
+        "share": 0.829268
+      },
+      "20200213": {
+        "retests": 2182,
+        "specimens": 2624,
+        "share": 0.831555
+      },
+      "20200302": {
+        "retests": 2202,
+        "specimens": 2624,
+        "share": 0.839177
+      },
+      "20200320": {
+        "retests": 2212,
+        "specimens": 2624,
+        "share": 0.842988
+      },
+      "20200321": {
+        "retests": 2189,
+        "specimens": 2624,
+        "share": 0.834223
+      }
+    },
+    "infected_selected_tier_match_by_seed": {
+      "20200208": {
+        "matches": 296,
+        "infected_rostered_rows": 296
+      },
+      "20200213": {
+        "matches": 324,
+        "infected_rostered_rows": 324
+      },
+      "20200302": {
+        "matches": 293,
+        "infected_rostered_rows": 293
+      },
+      "20200320": {
+        "matches": 287,
+        "infected_rostered_rows": 287
+      },
+      "20200321": {
+        "matches": 304,
+        "infected_rostered_rows": 304
+      }
+    },
+    "crew_wave_by_seed": {
+      "20200208": {
+        "specimens": 771,
+        "first": 453,
+        "retest": 318,
+        "positive": 1
+      },
+      "20200213": {
+        "specimens": 711,
+        "first": 398,
+        "retest": 313,
+        "positive": 0
+      },
+      "20200302": {
+        "specimens": 778,
+        "first": 469,
+        "retest": 309,
+        "positive": 0
+      },
+      "20200320": {
+        "specimens": 783,
+        "first": 484,
+        "retest": 299,
+        "positive": 0
+      },
+      "20200321": {
+        "specimens": 758,
+        "first": 411,
+        "retest": 347,
+        "positive": 1
+      }
+    },
+    "roster_host_total_measurement": {
+      "aboard_total": 3711,
+      "host_total_every_campaign_day": 3710,
+      "seeded_count": 1,
+      "index_departure_epoch": 120,
+      "index_departure_voyage_day": 5,
+      "interpretation": "The only one-person reduction from the printed complement is the departed seeded index in these artifacts; this does not represent the published later disembarkation cohort.",
+      "evidence_csv_column": "host_total in docs/covid/dp_union_02_prewave_reconciliation.csv and roster_host_total in docs/covid/dp_union_02_per_seed_calendar.csv"
+    },
+    "campaign_sequence_first_repeat_by_seed": {
+      "20200208": {
+        "first_campaign_specimen": 873,
+        "repeat_campaign_specimen": 2190
+      },
+      "20200213": {
+        "first_campaign_specimen": 883,
+        "repeat_campaign_specimen": 2180
+      },
+      "20200302": {
+        "first_campaign_specimen": 854,
+        "repeat_campaign_specimen": 2209
+      },
+      "20200320": {
+        "first_campaign_specimen": 842,
+        "repeat_campaign_specimen": 2221
+      },
+      "20200321": {
+        "first_campaign_specimen": 864,
+        "repeat_campaign_specimen": 2199
+      }
     }
   },
   "alignment_changes": {
     "dates": "Aligning the 217-test/67-positive step as one block with two labeled dates (Mizumoto 15 Feb / Yamahata 14 Feb) leaves day-31 (3063) and day-34 (3894) specimen totals unchanged. Only a day-level comparison of the 67 moves.",
     "units": "Aligning people vs positive results vs double-test-inclusive specimens keeps 634 and 691 as printed cutoffs and confines the only published person-versus-result split (619 cases / 621 positives) to the 3011-specimen NIID snapshot. It does not license subtracting 2 from 634 or 691.",
-    "channels": "Aligning campaign versus passive keeps t3/onboard as campaign-only. For ELIG seed 20200208 that is 150/3063 campaign versus 953/1651 passive through day 31; summing to 1103/4714 has no published combined rule."
+    "channels": "Aligning campaign versus passive keeps t3/onboard as campaign-only. For ELIG seed 20200208 that is 150/3063 campaign versus 953/1651 passive through day 31; summing to 1103/4714 has no published combined rule.",
+    "first_specimens_versus_retests": "Across the five controls the 15,315 pre-wave specimens split 3,967 first and 11,348 retest after any prior negative (74.1% retests). After broader screening is in force the seed-level retest share is 82.9-84.3%; by days 30-31 essentially every campaign specimen is a retest.",
+    "crew_wave": "Prewave capacity reconciles exactly at 3,063. Through day 34 realized totals are 3,774-3,846 rather than exactly 3,894 because the unconfirmed crew candidate pool is exhausted with 48-120 of the 831 cap unspent. The crew wave produces only 0-1 campaign positives per seed.",
+    "role_split": "ELIG first confirmations are mostly passenger in both channels, but the internal mix is not comparable to NIID 82 crew / 537 passenger without resolving channel overlap and emergency-disembarkation scope. Through day 34, campaign first confirmations are 88-106 passengers and 46-70 crew per seed; passive first confirmations are 690-807 passengers and 213-264 crew.",
+    "roster_denominator": "The roster host_total is 3710 on every campaign day because it counts non-departed hosts: the artifacts have aboard_total 3711 and exactly one seeded index departing at epoch 120 (day 5). The one-person difference from the published 3711 complement is therefore explained inside the artifacts. Later published disembarkation reductions to 3451 or 3183 aboard remain unmodeled.",
+    "artifact_positive_rows": "In both OBS-ATTRIB-02 and ELIG-EXPAND-01, positive specimen rows are one per distinct host: no host has a second positive specimen even on the same day, and no host has any later specimen after first positive."
   },
   "timing_discrepancy_independent_of_testing_comparison": {
     "statement": "At theta 1e9 the saved trajectories burn before quarantine regardless of how testing endpoints are dated or channelled.",
     "evidence": {
-      "obs_attrib_02_acquisition_share_by_day4_median_of_seed_medians": 0.9929660023446659,
       "pilot_timing_before_share_median": 0.9873294346978557,
       "pilot_timing_before_share_band": [
         0.07299999999999998,
@@ -2858,33 +3223,412 @@
       "pilot_median_recorded_onsets": 1026,
       "pilot_median_lab_confirmed_total": 1225,
       "pilot_median_p31": 165,
-      "note": "These trajectory timing facts remain if campaign capacity is accepted as a pure capacity check and positives are left unscored. No correction is chosen here, and Greg Mortimer / H5 are not used."
+      "note": "These trajectory timing facts remain if campaign capacity is accepted as a pure capacity check and positives are left unscored. No correction is chosen here, and Greg Mortimer / H5 are not used.",
+      "elig_acquisitions_before_day16_by_seed": {
+        "20200208": {
+          "before": 3407,
+          "total": 3408
+        },
+        "20200213": {
+          "before": 3402,
+          "total": 3402
+        },
+        "20200302": {
+          "before": 3400,
+          "total": 3402
+        },
+        "20200320": {
+          "before": 3421,
+          "total": 3422
+        },
+        "20200321": {
+          "before": 3391,
+          "total": 3391
+        }
+      },
+      "elig_onsets_before_day16_by_seed": {
+        "20200208": {
+          "before": 908,
+          "total": 927
+        },
+        "20200213": {
+          "before": 1042,
+          "total": 1055
+        },
+        "20200302": {
+          "before": 908,
+          "total": 924
+        },
+        "20200320": {
+          "before": 929,
+          "total": 950
+        },
+        "20200321": {
+          "before": 881,
+          "total": 900
+        }
+      },
+      "elig_first_confirmations_before_day16_by_seed": {
+        "20200208": {
+          "before": 861,
+          "total": 1104
+        },
+        "20200213": {
+          "before": 970,
+          "total": 1247
+        },
+        "20200302": {
+          "before": 842,
+          "total": 1089
+        },
+        "20200320": {
+          "before": 865,
+          "total": 1106
+        },
+        "20200321": {
+          "before": 808,
+          "total": 1066
+        }
+      },
+      "pilot_nonseeded_acquisitions_before_index_departure_by_seed": {
+        "20200208": {
+          "before_index_departure": 3388,
+          "total": 3412,
+          "routes": {
+            "droplet": 2325,
+            "hvac_airborne": 1063
+          }
+        },
+        "20200213": {
+          "before_index_departure": 3397,
+          "total": 3419,
+          "routes": {
+            "droplet": 2347,
+            "hvac_airborne": 1049,
+            "caregiver": 1
+          }
+        },
+        "20200302": {
+          "before_index_departure": 3375,
+          "total": 3398,
+          "routes": {
+            "droplet": 2554,
+            "hvac_airborne": 821
+          }
+        },
+        "20200320": {
+          "before_index_departure": 3385,
+          "total": 3413,
+          "routes": {
+            "droplet": 2447,
+            "hvac_airborne": 938
+          }
+        },
+        "20200321": {
+          "before_index_departure": 3335,
+          "total": 3380,
+          "routes": {
+            "droplet": 2233,
+            "hvac_airborne": 1102
+          }
+        }
+      },
+      "canary_nonseeded_acquisitions_before_index_departure_by_seed": {
+        "20200208": {
+          "before_index_departure": 3085,
+          "total": 3269
+        },
+        "20200213": {
+          "before_index_departure": 2993,
+          "total": 3269
+        },
+        "20200302": {
+          "before_index_departure": 3248,
+          "total": 3302
+        },
+        "20200320": {
+          "before_index_departure": 3032,
+          "total": 3218
+        },
+        "20200321": {
+          "before_index_departure": 3067,
+          "total": 3245
+        }
+      },
+      "elig_nonseeded_acquisitions_before_index_departure_by_seed": {
+        "20200208": {
+          "before_index_departure": 3381,
+          "total": 3408
+        },
+        "20200213": {
+          "before_index_departure": 3377,
+          "total": 3402
+        },
+        "20200302": {
+          "before_index_departure": 3379,
+          "total": 3402
+        },
+        "20200320": {
+          "before_index_departure": 3394,
+          "total": 3422
+        },
+        "20200321": {
+          "before_index_departure": 3369,
+          "total": 3391
+        }
+      },
+      "seed_ring_clean_index_only_bound": "0 in all five pilot and ELIG cells because secondary shedding starts immediately; direct index exposure and secondary amplification are not separated",
+      "elig_active_infected_roster_disposition_by_seed": {
+        "20200208": {
+          "23": {
+            "active_infected": 572,
+            "barred_after_confirmation": 453,
+            "unreached_capacity_exhausted": 100
+          },
+          "26": {
+            "active_infected": 152,
+            "barred_after_confirmation": 130,
+            "unreached_capacity_exhausted": 20
+          },
+          "31": {
+            "active_infected": 18,
+            "barred_after_confirmation": 17,
+            "unreached_capacity_exhausted": 1
+          }
+        },
+        "20200213": {
+          "23": {
+            "active_infected": 651,
+            "barred_after_confirmation": 530,
+            "unreached_capacity_exhausted": 93
+          },
+          "26": {
+            "active_infected": 184,
+            "barred_after_confirmation": 161,
+            "unreached_capacity_exhausted": 19
+          },
+          "31": {
+            "active_infected": 14,
+            "barred_after_confirmation": 14,
+            "unreached_capacity_exhausted": 0
+          }
+        },
+        "20200302": {
+          "23": {
+            "active_infected": 525,
+            "barred_after_confirmation": 429,
+            "unreached_capacity_exhausted": 72
+          },
+          "26": {
+            "active_infected": 139,
+            "barred_after_confirmation": 118,
+            "unreached_capacity_exhausted": 21
+          },
+          "31": {
+            "active_infected": 18,
+            "barred_after_confirmation": 17,
+            "unreached_capacity_exhausted": 1
+          }
+        },
+        "20200320": {
+          "23": {
+            "active_infected": 599,
+            "barred_after_confirmation": 460,
+            "unreached_capacity_exhausted": 111
+          },
+          "26": {
+            "active_infected": 165,
+            "barred_after_confirmation": 138,
+            "unreached_capacity_exhausted": 25
+          },
+          "31": {
+            "active_infected": 26,
+            "barred_after_confirmation": 22,
+            "unreached_capacity_exhausted": 4
+          }
+        },
+        "20200321": {
+          "23": {
+            "active_infected": 554,
+            "barred_after_confirmation": 430,
+            "unreached_capacity_exhausted": 102
+          },
+          "26": {
+            "active_infected": 149,
+            "barred_after_confirmation": 126,
+            "unreached_capacity_exhausted": 22
+          },
+          "31": {
+            "active_infected": 23,
+            "barred_after_confirmation": 19,
+            "unreached_capacity_exhausted": 4
+          }
+        }
+      },
+      "elig_day23_31_campaign_specimen_infection_status_by_seed": {
+        "20200208": {
+          "recovered": 2274,
+          "uninfected": 346,
+          "infected": 4
+        },
+        "20200213": {
+          "recovered": 2210,
+          "uninfected": 396,
+          "infected": 18
+        },
+        "20200302": {
+          "recovered": 2291,
+          "infected": 16,
+          "uninfected": 317
+        },
+        "20200320": {
+          "recovered": 2263,
+          "uninfected": 354,
+          "infected": 7
+        },
+        "20200321": {
+          "recovered": 2262,
+          "infected": 14,
+          "uninfected": 348
+        }
+      },
+      "report_date_positive_inversion": {
+        "published_positive_cumulative_through_day21": 135,
+        "published_additional_positive_cumulative_through_day31": 499,
+        "elig_campaign_positives_days16_21_by_seed": {
+          "20200208": 148,
+          "20200213": 167,
+          "20200302": 140,
+          "20200320": 136,
+          "20200321": 137
+        },
+        "elig_campaign_positives_days22_31_by_seed": {
+          "20200208": 2,
+          "20200213": 9,
+          "20200302": 5,
+          "20200320": 3,
+          "20200321": 4
+        },
+        "caveat": "Collection-to-report lags are absent beyond the two labeled alternatives, so this is a report-date coordinate mismatch rather than by itself a clean historical falsification."
+      },
+      "elig_first_positive_infection_age_days_by_seed": {
+        "20200208": {
+          "campaign": {
+            "first_positive_count": 151,
+            "whole_days_since_infection_at_draw_median": 16,
+            "calendar_day_index_difference_median": 17
+          },
+          "passive": {
+            "first_positive_count": 953,
+            "whole_days_since_infection_at_draw_median": 13,
+            "calendar_day_index_difference_median": 14
+          }
+        },
+        "20200213": {
+          "campaign": {
+            "first_positive_count": 176,
+            "whole_days_since_infection_at_draw_median": 16.0,
+            "calendar_day_index_difference_median": 17.0
+          },
+          "passive": {
+            "first_positive_count": 1071,
+            "whole_days_since_infection_at_draw_median": 12,
+            "calendar_day_index_difference_median": 13
+          }
+        },
+        "20200302": {
+          "campaign": {
+            "first_positive_count": 145,
+            "whole_days_since_infection_at_draw_median": 16,
+            "calendar_day_index_difference_median": 17
+          },
+          "passive": {
+            "first_positive_count": 944,
+            "whole_days_since_infection_at_draw_median": 13.0,
+            "calendar_day_index_difference_median": 14.0
+          }
+        },
+        "20200320": {
+          "campaign": {
+            "first_positive_count": 139,
+            "whole_days_since_infection_at_draw_median": 16,
+            "calendar_day_index_difference_median": 17
+          },
+          "passive": {
+            "first_positive_count": 967,
+            "whole_days_since_infection_at_draw_median": 13,
+            "calendar_day_index_difference_median": 14
+          }
+        },
+        "20200321": {
+          "campaign": {
+            "first_positive_count": 142,
+            "whole_days_since_infection_at_draw_median": 16.0,
+            "calendar_day_index_difference_median": 17.0
+          },
+          "passive": {
+            "first_positive_count": 924,
+            "whole_days_since_infection_at_draw_median": 13.0,
+            "calendar_day_index_difference_median": 14.0
+          }
+        }
+      },
+      "infection_status_caveat": "The engine infection-status label recovered is not itself a PCR-negativity measurement; the late-specimen status mix is evidence about infection-state timing, not standalone proof that those specimens should assay negative.",
+      "obs_attrib_02_acquisition_share_by_day4_median_across_seeds": 0.9929660023446659
     }
   },
   "cannot_determine": [
     {
-      "field": "collection_date_of_each_reported_row",
-      "consequence": "Day-level positive comparisons including the 67 stay blocked."
-    },
-    {
-      "field": "campaign_only_first_versus_retest_matrix_for_the_3063",
-      "consequence": "Reduced ELIG readout lacks day\u00d7campaign\u00d7first/retest counts; cell JSON on S3 would be required."
-    },
-    {
-      "field": "day_resolved_passenger_crew_acquisitions_onsets_and_first_confirmations",
-      "consequence": "Reduced pilot/canary/OBS/ELIG readouts do not carry those calendars."
+      "field": "collection_date_and_collection_to_report_lag_of_each_reported_row",
+      "consequence": "Day-level positive comparisons including the 67 stay blocked; the 14/15-February labels remain alternatives."
     },
     {
       "field": "repeat_positive_count_at_3063_or_3894",
-      "consequence": "Cannot certify 634 or 691 as distinct first confirmations."
+      "consequence": "Cannot certify 634 or 691 as distinct first confirmations rather than positive results."
     },
     {
-      "field": "published_sick_call_denominator",
-      "consequence": "Cannot form a combined campaign+passive fraction against the RT-PCR series."
+      "field": "whether_quarantine_officer_nurse_and_administrative_officer_are_inside_role_numerator_and_test_denominator",
+      "consequence": "Passenger/crew-only historical numerator remains blocked."
     },
     {
-      "field": "emergency_disembarkation_count_excluded_by_yamahata_footnote_c",
+      "field": "emergency_disembarkation_count_and_specimen_dates_excluded_by_yamahata_footnote_c",
       "consequence": "Positive-column scope stays unresolved."
+    },
+    {
+      "field": "whether_historical_symptomatic_passive_swabs_consumed_published_daily_capacity",
+      "consequence": "No combined campaign+passive numerator and denominator can be formed."
+    },
+    {
+      "field": "role_mix_and_still_aboard_denominator_of_the_831_tests_on_23_february",
+      "consequence": "Crew-wave positivity cannot be converted into a historical crew rate."
+    },
+    {
+      "field": "daily_disembarkation_dates_and_shrinking_aboard_denominators",
+      "consequence": "Day-resolved aboard fractions remain blocked beyond isolated published aboard counts."
+    },
+    {
+      "field": "specimen_rows_inside_the_pilot_or_canary_execution_image",
+      "consequence": "Channel, first/retest, and host-role detail cannot be read inside those compact artifacts; OBS supplies matching theta-1e9 specimen detail only in a different execution image."
+    },
+    {
+      "field": "reach_infected_host_tuples_in_obs_attrib_02",
+      "consequence": "Role-resolved acquisition calendars come only from ELIG-EXPAND-01 and cannot be spliced onto pilot/OBS trajectories."
+    },
+    {
+      "field": "host_linked_symptom_onset_to_first_confirmation_intervals",
+      "consequence": "Onsets and confirmations can be aligned as day/role aggregates, not as paired host-level clinical-to-report delays."
+    },
+    {
+      "field": "full_per_tier_membership_lists_or_counterfactual_tier_pool_sizes",
+      "consequence": "In-model top-tier consumption is established, but lower-tier pool sizes and counterfactual displacement are not."
+    },
+    {
+      "field": "specimen_level_retest_reopen_channel",
+      "consequence": "All-host retests cannot be split exactly into indication versus sweep even though aggregate reopen counters exist."
+    },
+    {
+      "field": "infector_generation_venue_or_ring_provenance_for_day0_to_day4_acquisitions",
+      "consequence": "The early cascade cannot yet be decomposed into direct index exposure versus immediate secondary amplification."
     }
   ],
   "compact_table": [
@@ -2895,9 +3639,28 @@
       "pilot_p31": 165,
       "obs_p31": 165,
       "obs_acq_share_d4": 0.9929660023446659,
-      "elig_camp_retest_any31": 2684,
       "elig_wave_specimens": 771,
-      "top_tier_prewave_specimens": 3063
+      "top_tier_prewave_specimens": 3063,
+      "elig_acquisitions_before_day16": 3407,
+      "elig_acquisitions_total": 3408,
+      "elig_onsets_before_day16": 908,
+      "elig_onsets_total": 927,
+      "elig_first_confirmations_before_day16": 861,
+      "elig_first_confirmations_total": 1104,
+      "elig_campaign_positive_days16_21": 148,
+      "elig_campaign_positive_days22_31": 2,
+      "elig_prewave_first_specimens": 808,
+      "elig_prewave_retests": 2255,
+      "elig_post_expansion_retest_share": 0.829268,
+      "elig_crew_wave_first_specimens": 453,
+      "elig_crew_wave_retests": 318,
+      "pilot_before_index_departure_acquisitions": 3388,
+      "pilot_total_acquisitions": 3412,
+      "canary_before_index_departure_acquisitions": 3085,
+      "canary_total_acquisitions": 3269,
+      "elig_before_index_departure_acquisitions": 3381,
+      "elig_total_acquisitions": 3408,
+      "elig_any_channel_retests_through_day31": 2684
     },
     {
       "seed": 20200213,
@@ -2906,9 +3669,28 @@
       "pilot_p31": 174,
       "obs_p31": 174,
       "obs_acq_share_d4": 0.9935653699912255,
-      "elig_camp_retest_any31": 2725,
       "elig_wave_specimens": 711,
-      "top_tier_prewave_specimens": 3063
+      "top_tier_prewave_specimens": 3063,
+      "elig_acquisitions_before_day16": 3402,
+      "elig_acquisitions_total": 3402,
+      "elig_onsets_before_day16": 1042,
+      "elig_onsets_total": 1055,
+      "elig_first_confirmations_before_day16": 970,
+      "elig_first_confirmations_total": 1247,
+      "elig_campaign_positive_days16_21": 167,
+      "elig_campaign_positive_days22_31": 9,
+      "elig_prewave_first_specimens": 802,
+      "elig_prewave_retests": 2261,
+      "elig_post_expansion_retest_share": 0.831555,
+      "elig_crew_wave_first_specimens": 398,
+      "elig_crew_wave_retests": 313,
+      "pilot_before_index_departure_acquisitions": 3397,
+      "pilot_total_acquisitions": 3419,
+      "canary_before_index_departure_acquisitions": 2993,
+      "canary_total_acquisitions": 3269,
+      "elig_before_index_departure_acquisitions": 3377,
+      "elig_total_acquisitions": 3402,
+      "elig_any_channel_retests_through_day31": 2725
     },
     {
       "seed": 20200302,
@@ -2917,9 +3699,28 @@
       "pilot_p31": 151,
       "obs_p31": 151,
       "obs_acq_share_d4": 0.9932313125367863,
-      "elig_camp_retest_any31": 2748,
       "elig_wave_specimens": 778,
-      "top_tier_prewave_specimens": 3063
+      "top_tier_prewave_specimens": 3063,
+      "elig_acquisitions_before_day16": 3400,
+      "elig_acquisitions_total": 3402,
+      "elig_onsets_before_day16": 908,
+      "elig_onsets_total": 924,
+      "elig_first_confirmations_before_day16": 842,
+      "elig_first_confirmations_total": 1089,
+      "elig_campaign_positive_days16_21": 140,
+      "elig_campaign_positive_days22_31": 5,
+      "elig_prewave_first_specimens": 789,
+      "elig_prewave_retests": 2274,
+      "elig_post_expansion_retest_share": 0.839177,
+      "elig_crew_wave_first_specimens": 469,
+      "elig_crew_wave_retests": 309,
+      "pilot_before_index_departure_acquisitions": 3375,
+      "pilot_total_acquisitions": 3398,
+      "canary_before_index_departure_acquisitions": 3248,
+      "canary_total_acquisitions": 3302,
+      "elig_before_index_departure_acquisitions": 3379,
+      "elig_total_acquisitions": 3402,
+      "elig_any_channel_retests_through_day31": 2748
     },
     {
       "seed": 20200320,
@@ -2928,9 +3729,28 @@
       "pilot_p31": 151,
       "obs_p31": 151,
       "obs_acq_share_d4": 0.9917960738353355,
-      "elig_camp_retest_any31": 2749,
       "elig_wave_specimens": 783,
-      "top_tier_prewave_specimens": 3063
+      "top_tier_prewave_specimens": 3063,
+      "elig_acquisitions_before_day16": 3421,
+      "elig_acquisitions_total": 3422,
+      "elig_onsets_before_day16": 929,
+      "elig_onsets_total": 950,
+      "elig_first_confirmations_before_day16": 865,
+      "elig_first_confirmations_total": 1106,
+      "elig_campaign_positive_days16_21": 136,
+      "elig_campaign_positive_days22_31": 3,
+      "elig_prewave_first_specimens": 769,
+      "elig_prewave_retests": 2294,
+      "elig_post_expansion_retest_share": 0.842988,
+      "elig_crew_wave_first_specimens": 484,
+      "elig_crew_wave_retests": 299,
+      "pilot_before_index_departure_acquisitions": 3385,
+      "pilot_total_acquisitions": 3413,
+      "canary_before_index_departure_acquisitions": 3032,
+      "canary_total_acquisitions": 3218,
+      "elig_before_index_departure_acquisitions": 3394,
+      "elig_total_acquisitions": 3422,
+      "elig_any_channel_retests_through_day31": 2749
     },
     {
       "seed": 20200321,
@@ -2939,18 +3759,46 @@
       "pilot_p31": 185,
       "obs_p31": 185,
       "obs_acq_share_d4": 0.9866863905325444,
-      "elig_camp_retest_any31": 2728,
       "elig_wave_specimens": 758,
-      "top_tier_prewave_specimens": 3063
+      "top_tier_prewave_specimens": 3063,
+      "elig_acquisitions_before_day16": 3391,
+      "elig_acquisitions_total": 3391,
+      "elig_onsets_before_day16": 881,
+      "elig_onsets_total": 900,
+      "elig_first_confirmations_before_day16": 808,
+      "elig_first_confirmations_total": 1066,
+      "elig_campaign_positive_days16_21": 137,
+      "elig_campaign_positive_days22_31": 4,
+      "elig_prewave_first_specimens": 799,
+      "elig_prewave_retests": 2264,
+      "elig_post_expansion_retest_share": 0.834223,
+      "elig_crew_wave_first_specimens": 411,
+      "elig_crew_wave_retests": 347,
+      "pilot_before_index_departure_acquisitions": 3335,
+      "pilot_total_acquisitions": 3380,
+      "canary_before_index_departure_acquisitions": 3067,
+      "canary_total_acquisitions": 3245,
+      "elig_before_index_departure_acquisitions": 3369,
+      "elig_total_acquisitions": 3391,
+      "elig_any_channel_retests_through_day31": 2728
     }
   ],
   "decision": {
-    "most_useful_next_check": "From the five saved ELIG-EXPAND-01 record_control cell JSON objects on S3, tabulate campaign specimens by voyage day \u00d7 selecting tier \u00d7 first_versus_retest (and host_role if present). That check uses existing artifacts only, confirms whether lower-tier pools were non-empty while selected_tiers stayed top-only after day 23, and supplies the passenger/crew and first/retest calendars the reduced readout omits. It does not retarget 634/691, score a theta row, or choose a timing correction.",
+    "most_useful_next_check": "Build a generation-resolved acquisition audit for days 0-4: infector/generation, route, venue or ring, and transmitter infection age. The saved seed_ring block shows 91.6-99.4% of non-seeded acquisitions before the index day-5 departure while its clean index-only bound is 0, so current artifacts cannot separate direct index exposure from immediate secondary amplification. A secondary documentation need is collection-date/report-lag evidence for the 3-5 February specimens before any further endpoint reinterpretation. This is a diagnostic check, not a correction or theta selection.",
     "not_next": [
       "Scoring or selecting a DP-UNION-02 theta row",
       "Changing covid_fit_targets or the testing campaign file",
       "Choosing a correction from Greg Mortimer or covid.H5",
       "Summing passive into t3"
     ]
+  },
+  "supporting_files": {
+    "per_seed_calendar_csv": "docs/covid/dp_union_02_per_seed_calendar.csv",
+    "prewave_reconciliation_csv": "docs/covid/dp_union_02_prewave_reconciliation.csv",
+    "artifact_provenance_csv": "docs/covid/dp_union_02_artifact_provenance.csv",
+    "extractor": "tools/diag/dp_union02_readonly_evidence.py",
+    "regeneration_command": "python3 tools/diag/dp_union02_readonly_evidence.py --artifact-root <synced-artifact-root> --output-dir docs/covid",
+    "input_layout": "<synced-artifact-root>/{pilot,canary_t1e8,obs_t1e9,elig_record_control}/*.json",
+    "seed_selection": "20200208, 20200213, 20200302, 20200320, 20200321; additional artifacts are ignored and a missing frozen seed is an error"
   }
 }
