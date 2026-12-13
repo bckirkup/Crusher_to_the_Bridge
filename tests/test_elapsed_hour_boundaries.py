@@ -89,6 +89,21 @@ def test_voyage_windows_are_half_open() -> None:
     assert not after_return.between_ashore_windows
 
 
+def test_fractional_window_keeps_the_epoch_that_starts_inside_it() -> None:
+    cfg = _voyage_config()
+    cfg["voyage"]["itinerary"][0]["embarkation_window_hours_of_day"] = [8.0, 8.5]
+
+    assert resolve_epoch_state(cfg, 8).in_embarkation_window
+    assert not resolve_epoch_state(cfg, 9).in_embarkation_window
+
+    cfg = _voyage_config()
+    cfg["voyage"]["itinerary"][1]["disembark_window_hours_of_day"] = [8.0, 8.5]
+    assert resolve_epoch_state(cfg, 32).in_disembark_window
+    assert not resolve_epoch_state(cfg, 32).between_ashore_windows
+    assert not resolve_epoch_state(cfg, 33).in_disembark_window
+    assert resolve_epoch_state(cfg, 33).between_ashore_windows
+
+
 def test_quarantine_activation_uses_the_same_elapsed_hour_clock() -> None:
     schedule = ScenarioSchedule((
         ScheduledProtocol(

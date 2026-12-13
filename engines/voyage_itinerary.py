@@ -237,7 +237,7 @@ def _normalize_dining_multiplier(raw: Any) -> dict[str, float]:
     return dict.fromkeys(IDENTITY_DINING, scalar)
 
 
-def _in_window(epoch_of_day: int, window: list[int] | tuple[int, ...] | None) -> bool:
+def _in_window(epoch_of_day: int, window: list[float] | tuple[float, ...] | None) -> bool:
     """Whether the epoch's starting hour lies in the half-open window.
 
     A configured ``[start, end]`` means elapsed hours ``start`` through
@@ -245,7 +245,7 @@ def _in_window(epoch_of_day: int, window: list[int] | tuple[int, ...] | None) ->
     """
     if not window or len(window) < 2:
         return False
-    start, end = int(window[0]), int(window[1])
+    start, end = float(window[0]), float(window[1])
     lo, hi = (start, end) if start <= end else (end, start)
     return lo <= epoch_of_day < hi
 
@@ -415,8 +415,8 @@ def _between_ashore_windows(
     r_win = day_entry.get("reembark_window_hours_of_day") or []
     if len(d_win) < 2 or len(r_win) < 2:
         return False
-    d_end = max(int(d_win[0]), int(d_win[1]))
-    r_start = min(int(r_win[0]), int(r_win[1]))
+    d_end = max(float(d_win[0]), float(d_win[1]))
+    r_start = min(float(r_win[0]), float(r_win[1]))
     return d_end <= epoch_of_day < r_start
 
 
