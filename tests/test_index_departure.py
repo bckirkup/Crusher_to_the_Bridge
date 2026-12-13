@@ -156,6 +156,40 @@ class TestSeedDeclaration:
             a.departure_epoch is None for a in engine.agents if a is not seeded[0]
         )
 
+    def test_departure_hour_is_separate_from_the_sourced_day(self) -> None:
+        plan = self._plan(departure_day=1.0, departure_hour_of_day=6.0)
+        engine = _FakeEngine()
+        records = apply_explicit_seeds(
+            plan, engine, 0, np.random.default_rng(1), {PATHOGEN: _profile()},
+        )
+        seeded = [a for a in engine.agents if PATHOGEN in a.infections]
+        assert len(seeded) == 1
+        # The 6 h test clock has four epochs per day; day 1 plus six assumed
+        # hours is the first epoch beginning 30 h after embarkation.
+        assert seeded[0].departure_epoch == 5
+        assert records[0]["departure_day"] == 1.0
+        assert records[0]["departure_hour_of_day"] == 6.0
+
+    def test_fractional_departure_uses_the_next_epoch_start(self) -> None:
+        plan = self._plan(departure_day=1.0, departure_hour_of_day=1.5)
+        engine = _FakeEngine()
+        apply_explicit_seeds(
+            plan, engine, 0, np.random.default_rng(1), {PATHOGEN: _profile()},
+        )
+        seeded = [a for a in engine.agents if PATHOGEN in a.infections]
+        # The 6 h test clock has epochs starting at 24 and 30 h. A departure
+        # 25.5 h after embarkation falls inside epoch 4, so epoch 5 is the
+        # first epoch whose start has the host no longer aboard.
+        assert seeded[0].departure_epoch == 5
+
+    def test_departure_hour_requires_an_integer_departure_day(self) -> None:
+        with pytest.raises(ValueError, match="departure_hour_of_day"):
+            self._plan(departure_day=1.5, departure_hour_of_day=6.0)
+
+    def test_departure_hour_requires_the_sourced_day(self) -> None:
+        with pytest.raises(ValueError, match="departure_hour_of_day"):
+            self._plan(departure_hour_of_day=6.0)
+
 
 class TestTransmissionGating:
     def _core(self) -> TransmissionCore:

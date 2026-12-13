@@ -127,7 +127,8 @@ class TestSeedEpochFields:
 
     def test_departure_cannot_precede_the_seed_epoch(self) -> None:
         seed = _seed(departure_day=0.1, epoch=10)
-        # 0.1 days -> epoch ~2.4, before the seed's own epoch 10
+        # 0.1 days -> inside epoch 2, so departure resolves to epoch 3,
+        # still before the seed's own epoch 10
         with pytest.raises(ValueError, match="departure_day"):
             _seed_epoch_fields(seed, self._engine, epoch=10, location="loc")
 

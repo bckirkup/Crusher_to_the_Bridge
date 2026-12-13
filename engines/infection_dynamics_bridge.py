@@ -2630,7 +2630,11 @@ class KorkinShipEngine:
         }
 
         self.agents: list[KorkinAgent] = []
+        # Initialization is the state at elapsed-hour epoch 0. The first step
+        # simulates that interval rather than advancing past it; later steps
+        # advance the zero-based elapsed-hour index ShipSimulation records.
         self.epoch: int = 0
+        self._has_stepped: bool = False
         self.vsp_triggered: bool = False
         self.isolated_ids: set[int] = set()
         self.quarantined_ids: set[int] = set()
@@ -3234,7 +3238,7 @@ class KorkinShipEngine:
             voyage_day = (
                 int(getattr(voyage_state, "voyage_day", 0) or 0)
                 if voyage_state is not None
-                else self.clock.day_index(self.epoch - 1) + 1
+                else self.clock.day_index(self.epoch) + 1
             )
             day_type = (
                 str(getattr(voyage_state, "day_type", "") or "sea_day")
@@ -3287,7 +3291,10 @@ class KorkinShipEngine:
 
         Returns the ground-truth payload dict.
         """
-        self.epoch += 1
+        if self._has_stepped:
+            self.epoch += 1
+        else:
+            self._has_stepped = True
 
         # The legacy clock intentionally retains its historical midday lookup.
         hour = self.clock.hour_of_day(self.epoch)

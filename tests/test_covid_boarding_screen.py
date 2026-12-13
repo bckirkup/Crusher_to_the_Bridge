@@ -666,6 +666,7 @@ def test_generic_spec_drops_the_declared_onset_and_departure(v11):
     seed = _generic_seed(raw)
     assert "onset_day" not in seed
     assert "departure_day" not in seed
+    assert "departure_hour_of_day" not in seed
     assert seed["count"] == 1
     # The 168-epoch generic voyage is stamped in all three places.
     assert raw["run"]["num_epochs"] == 168
@@ -872,7 +873,11 @@ def test_seed_patch_arm_writes_the_seed_record():
         {"arm_id": "B0_declared", "overrides": {}},
         {
             "arm_id": "B1_late_onset",
-            "overrides": {"seed_patch": {"onset_day": 3.0, "count": 4}},
+            "overrides": {
+                "seed_patch": {
+                    "onset_day": 3.0, "count": 4, "departure_hour_of_day": 8.0,
+                },
+            },
         },
     ])
     cells = enumerate_cells(design)
@@ -885,6 +890,7 @@ def test_seed_patch_arm_writes_the_seed_record():
     assert seed_p["onset_day"] == pytest.approx(3.0)
     assert seed_p["count"] == 4
     assert seed_p["departure_day"] == pytest.approx(5.0)
+    assert seed_p["departure_hour_of_day"] == pytest.approx(8.0)
 
 
 def test_seed_patch_null_removes_the_field():

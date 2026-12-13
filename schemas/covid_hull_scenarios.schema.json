@@ -114,7 +114,22 @@
                   "role": {"type": ["string", "null"], "enum": ["passenger", "crew", null]},
                   "epoch": {"type": "integer", "minimum": 0},
                   "infection_age_days": {"type": "number", "minimum": 0},
-                  "departure_day": {"type": "number", "minimum": 0},
+                  "departure_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Sourced calendar date of permanent departure. This is scenario provenance used to cross-check departure_day; the run geometry consumes only the zero-based elapsed day and separately declared assumed hour."
+                  },
+                  "departure_day": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Zero-based elapsed voyage day of permanent departure, derived from the sourced calendar date relative to day_zero. It is not the one-based itinerary voyage_day label."
+                  },
+                  "departure_hour_of_day": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMaximum": 24,
+                    "description": "Assumed hour inside the sourced departure day. Kept separate from departure_day so a sourced calendar date is not silently encoded as a fractional day."
+                  },
                   "onset_day": {"type": "number"}
                 }
               }

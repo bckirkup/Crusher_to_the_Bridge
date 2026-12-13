@@ -222,6 +222,7 @@ class ExplicitSeed:
     dose: float | None
     strain_id: str | None
     departure_day: float | None = None
+    departure_hour_of_day: float | None = None
     onset_day: float | None = None
     placement_dining_service_type: str | None = None
 
@@ -965,6 +966,7 @@ def _resolve_seed(
         dose=None if dose is None else float(dose),
         strain_id=None if strain is None else str(strain),
         departure_day=_seed_departure_day(raw, location),
+        departure_hour_of_day=_seed_departure_hour_of_day(raw, location),
         onset_day=_seed_onset_day(raw, location),
         placement_dining_service_type=_seed_placement_service_type(
             raw, location,
@@ -1015,6 +1017,35 @@ def _seed_departure_day(raw: dict[str, Any], location: str) -> float | None:
             "key unset",
         )
     return departure_day
+
+
+def _seed_departure_hour_of_day(
+    raw: dict[str, Any], location: str,
+) -> float | None:
+    """The assumed hour inside the sourced departure day, if declared."""
+    hour = raw.get("departure_hour_of_day")
+    if hour is None:
+        return None
+    hour = float(hour)
+    if not math.isfinite(hour) or hour < 0.0 or hour >= 24.0:
+        raise ValueError(
+            f"{location}.departure_hour_of_day = {hour} is not a finite "
+            "hour in [0, 24): the day is the sourced calendar coordinate "
+            "and the hour is the separate assumed clock coordinate",
+        )
+    if raw.get("departure_day") is None:
+        raise ValueError(
+            f"{location}.departure_hour_of_day requires departure_day: "
+            "an assumed hour cannot stand apart from its sourced date",
+        )
+    departure_day = float(raw.get("departure_day"))
+    if departure_day != int(departure_day):
+        raise ValueError(
+            f"{location}.departure_hour_of_day requires an integer "
+            "departure_day: keep the sourced day and assumed hour in "
+            "separate fields rather than encoding both in one fraction",
+        )
+    return hour
 
 
 def _seed_onset_day(raw: dict[str, Any], location: str) -> float | None:
@@ -1885,6 +1916,7 @@ def _apply_one_seed(
         "infection_age_days": seed.infection_age_days,
         "strain": seed.strain_id,
         "departure_day": seed.departure_day,
+        "departure_hour_of_day": seed.departure_hour_of_day,
         "onset_day": seed.onset_day,
         "placement": (
             {"dining_service_type": seed.placement_dining_service_type}
@@ -1926,9 +1958,12 @@ def _seed_epoch_fields(
         elapsed_since_onset = seed_day - seed.onset_day
     departure_epoch: int | None = None
     if seed.departure_day is not None:
-        departure_epoch = int(
-            round(engine.clock.epochs_for_days(seed.departure_day)),
-        )
+        departure_hour = seed.departure_hour_of_day or 0.0
+        departure_epoch = int(math.ceil(
+            engine.clock.epochs_for_days(
+                seed.departure_day + departure_hour / 24.0,  # clock-exempt: hour-of-day fraction inside the sourced departure day
+            ),
+        ))
         if departure_epoch < seed.epoch:
             raise ValueError(
                 f"initiation seed for {seed.pathogen_id} declares "

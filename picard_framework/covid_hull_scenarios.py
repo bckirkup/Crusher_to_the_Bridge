@@ -20,6 +20,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from engines.sim_clock import SimClock
@@ -190,7 +191,16 @@ class HullScenario:
         the profile's prevalence is a fleet default, not this voyage's record.
         """
         return {
-            "explicit_seeds": [dict(s) for s in self.explicit_seeds],
+            # The ISO date is scenario provenance and a cross-check on the
+            # elapsed-day coordinate; the engine consumes only simulation
+            # coordinates, with the assumed hour declared separately.
+            "explicit_seeds": [
+                {
+                    key: value for key, value in seed.items()
+                    if key != "departure_date"
+                }
+                for seed in self.explicit_seeds
+            ],
             "boarding": {self.pathogen_id: {"enabled": False}},
         }
 
@@ -347,7 +357,51 @@ def _role_classes(raw: Sequence[Mapping[str, Any]]) -> tuple[RoleClass, ...]:
     )
 
 
+def _iso_date_or_none(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _validate_seed_departure_dates(raw: Mapping[str, Any]) -> None:
+    """Cross-check sourced departure dates against elapsed day coordinates."""
+    day_zero = _iso_date_or_none(raw.get("day_zero"))
+    initiation = raw.get("initiation") or {}
+    seeds = initiation.get("explicit_seeds") or ()
+    scenario_id = str(raw.get("scenario_id", "<unknown>"))
+    for index, seed in enumerate(seeds):
+        date_text = seed.get("departure_date")
+        if date_text is None:
+            continue
+        location = f"{scenario_id}.initiation.explicit_seeds[{index}]"
+        departure_date = _iso_date_or_none(date_text)
+        if departure_date is None:
+            raise ValueError(f"{location}.departure_date is not an ISO date")
+        if day_zero is None:
+            raise ValueError(
+                f"{location}.departure_date requires an ISO day_zero so the "
+                "sourced date can be cross-checked",
+            )
+        if seed.get("departure_hour_of_day") is None:
+            raise ValueError(
+                f"{location}.departure_date requires departure_hour_of_day: "
+                "the sourced date and assumed clock hour are separate fields",
+            )
+        if seed.get("departure_day") is None:
+            raise ValueError(
+                f"{location}.departure_date requires departure_day",
+            )
+        expected = (departure_date - day_zero).days
+        if float(seed["departure_day"]) != float(expected):
+            raise ValueError(
+                f"{location}.departure_day is {seed['departure_day']} but "
+                f"departure_date minus day_zero is {expected} elapsed days",
+            )
+
+
 def _scenario_from_dict(raw: Mapping[str, Any]) -> HullScenario:
+    _validate_seed_departure_dates(raw)
     clock = raw.get("clock") or {}
     campaign = raw.get("testing_campaign") or {}
     molecular = raw.get("molecular_ascertainment") or {}

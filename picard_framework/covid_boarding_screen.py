@@ -170,12 +170,12 @@ HAZARD_FRAILTY_ARM_KEYS = frozenset({"distribution", "cv"})
 HAZARD_FRAILTY_ARM_DISTRIBUTIONS = ("gamma", "lognormal")
 # Fields an arm may write onto the first explicit seed — the measured
 # boarding-geometry axes: position in the shedding course at day 0
-# (onset_day), departure day, seeded count, infection age, role. A null
+# (onset_day), departure day/hour, seeded count, infection age, role. A null
 # value removes the field, handing that degree of freedom back to the
 # engine's draw.
 SEED_PATCH_KEYS = frozenset({
-    "count", "infection_age_days", "onset_day", "departure_day", "role",
-    "placement",
+    "count", "infection_age_days", "onset_day", "departure_day",
+    "departure_hour_of_day", "role", "placement",
 })
 QUARANTINE_PROTOCOL_ID = "SOP-017"
 NEAR_FIELD_AIR_MODES = ("two_box", "off")
@@ -623,6 +623,7 @@ def apply_boarding_axis(
     if voyage_mode == VOYAGE_MODE_GENERIC:
         seeds[0].pop("onset_day", None)
         seeds[0].pop("departure_day", None)
+        seeds[0].pop("departure_hour_of_day", None)
         seeds[0]["infection_age_days"] = _draw_introduction_age(
             incubation_profile, age_stream,
         )

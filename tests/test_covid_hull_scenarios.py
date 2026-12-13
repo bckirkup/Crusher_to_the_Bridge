@@ -424,6 +424,47 @@ class TestProvenanceAndRefusals:
         for scenario in scenarios.scenarios.values():
             assert scenario.refusals
 
+    def test_sourced_departure_date_and_assumed_hour_are_separate(
+        self, scenarios, raw_records,
+    ):
+        record = next(
+            entry for entry in raw_records["scenarios"]
+            if entry["scenario_id"] == DIAMOND
+        )
+        authored = record["initiation"]["explicit_seeds"][0]
+        assert authored["departure_date"] == "2020-01-25"
+        assert authored["departure_day"] == 5.0
+        assert authored["departure_hour_of_day"] == 0.0
+
+        engine_seed = scenarios[DIAMOND].config_overrides()[
+            "initiation"
+        ]["explicit_seeds"][0]
+        assert "departure_date" not in engine_seed
+        assert engine_seed["departure_day"] == 5.0
+        assert engine_seed["departure_hour_of_day"] == 0.0
+
+    def test_departure_date_must_match_day_zero(
+        self, tmp_path, raw_records,
+    ):
+        record = json.loads(json.dumps(raw_records))
+        seed = record["scenarios"][0]["initiation"]["explicit_seeds"][0]
+        seed["departure_day"] = 6.0
+        path = tmp_path / "bad_departure_date.json"
+        path.write_text(json.dumps(record), encoding="utf-8")
+        with pytest.raises(ValueError, match="departure_date minus day_zero"):
+            load_hull_scenarios(str(path), repo_root=str(tmp_path))
+
+    def test_departure_date_requires_the_assumed_hour(
+        self, tmp_path, raw_records,
+    ):
+        record = json.loads(json.dumps(raw_records))
+        seed = record["scenarios"][0]["initiation"]["explicit_seeds"][0]
+        seed.pop("departure_hour_of_day")
+        path = tmp_path / "missing_departure_hour.json"
+        path.write_text(json.dumps(record), encoding="utf-8")
+        with pytest.raises(ValueError, match="requires departure_hour_of_day"):
+            load_hull_scenarios(str(path), repo_root=str(tmp_path))
+
     def test_scheduled_quarantine_declares_authority_enforcement(self, raw_records):
         for record in raw_records["scenarios"]:
             scheduled = next(

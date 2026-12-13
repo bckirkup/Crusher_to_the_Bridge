@@ -1204,13 +1204,18 @@ class RhythmLayer:
         return hour in self._pp_hours.get(agent_id, ())
 
     def ashore_now(self, agent_id: int, hour: int) -> bool:
-        """Committed port-call ashore state for this epoch (§4.4)."""
+        """Committed port-call ashore state for this epoch (§4.4).
+
+        Hourly spans are half-open in elapsed-hour convention: departure at
+        hour ``d`` makes the host ashore during ``d``; return at hour ``r``
+        makes the host aboard again during ``r``.
+        """
         for c in self._commitments.get(agent_id, ()):
             if c.port_span is None:
                 continue
             dep_h = int(c.port_span[0] // 60)
             ret_h = int(c.port_span[1] // 60)
-            if dep_h < hour < ret_h:
+            if dep_h <= hour < ret_h:
                 return True
         return False
 
