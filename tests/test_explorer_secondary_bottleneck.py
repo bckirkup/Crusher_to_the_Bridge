@@ -155,17 +155,18 @@ def test_archive_aggregate_reports_evaluable_nonfood_upper_bounds() -> None:
 
 
 def test_committed_archive_cascade_matches_population_consistent_upper_bounds() -> None:
-    cascade_path = (
+    artifact_dir = (
         Path(__file__).resolve().parents[1]
         / "telemetry_buffer"
         / "explorer_secondary_bottleneck"
-        / "archive_cascade.json"
     )
-    payload = json.loads(cascade_path.read_text(encoding="utf-8"))
+    payload = json.loads((artifact_dir / "archive_cascade.json").read_text(encoding="utf-8"))
+    synthesis = json.loads((artifact_dir / "probe_synthesis.json").read_text(encoding="utf-8"))
 
     for section in ("post", "pre"):
         recomputed = archive_aggregate(payload[section]["seeds"])
         assert payload[section]["aggregate"] == recomputed
+        assert synthesis["archive"][section]["aggregate"] == recomputed
 
     post_bounds = payload["post"]["aggregate"]["evaluable_passenger_nonfood_onset_upper_bounds"]
     assert post_bounds == {
