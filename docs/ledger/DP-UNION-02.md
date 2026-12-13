@@ -148,10 +148,14 @@ timing/observation window, or a different explicitly re-scoped experiment.
 Before any future selected scored row or post-pilot 20-seed canary is
 interpreted, three readout gates were open: the full-row dead rule, the
 specimen-count side-rule report, and Benjamin's representativeness choice.
-The 2026-12-06 readout patch closes the first two on synthetic fixtures
-only. Representativeness is still unadopted, the joint attack leg still
-uses the held-out covid.H5 band, and no row may be scored until those
-decisions are closed. Committed campaign readouts were not rewritten.
+The 2026-12-06 readout patch closed the first two on synthetic fixtures
+only. As of the 2026-12-13 postscript below, the H5-derived `[712, 960]`
+attack band has been removed from future selection without replacement,
+representativeness shows all-seed and predeclared conditional distributions
+side by side while staying unadopted, historical positive-count comparisons
+remain diagnostic with campaign and passive channels kept separate, and no
+row may be scored while the production scoring block remains in place.
+Committed campaign readouts were not rewritten.
 
 ## Post-pilot structural design review
 
@@ -202,3 +206,29 @@ withheld. The joint attack selector still reads `attack_infections_band`
 `_class_legs`' attack leg, no replacement band is introduced, and
 `data/observation/covid_fit_targets.json` is unchanged pending Devin's
 crosswalk. No voyage was run and no committed readout was rewritten.
+
+Postscript 2026-12-13: owner scoring-contract update applied to the shared
+reducer (`campaigns/covid/dp_union_01/readout.py`) for DP-UNION-02 and
+future selection profiles, while keeping historical `DP-UNION-01` unchanged
+for provenance:
+
+- The H5-derived `[712, 960]` attack band is removed from future selection
+  at `_class_legs` without inventing any replacement band (`attack` is no
+  longer a scored leg; `band_used_in_selection: null`, `substitute_band:
+  null`; `covid.H5` remains held out in
+  `data/observation/covid_fit_targets.json`, and the frozen design JSON is
+  untouched).
+- The production scoring block stays in place (`row_may_be_scored: false`
+  on every future row and top-level readout; `_joint` refuses unscorable
+  rows).
+- Representativeness remains unadopted (`pending_owner_approval`) and now
+  reports `side_by_side_distributions` showing the all-seed (`all`) and
+  predeclared conditional (`founder`, `takeoff`) distributions side by side
+  before any rule is adopted.
+- The historical positive-count comparisons (`covid.T3` 634 through day 31
+  and `onboard_table` 691 through day 34) are kept diagnostic
+  (`reported_only.historical_positive_count_diagnostics`, outside selection
+  and `consistent`) until their reporting dates, population, and testing
+  channels can be matched; campaign positives stay strictly separate from
+  passive / total `lab_confirmed_total` counts and are never merged to
+  force agreement. No voyage was run and no committed readout was rewritten.

@@ -125,6 +125,15 @@ def test_shim_scores_through_the_shared_reducer():
     profile = readout.scoring_profile(_DESIGN["task_id"])
     assert profile["dead_rule"] == "no_aboard_window_acquisitions"
     assert profile["representativeness"] == "pending_owner_approval"
+    assert profile["representativeness_show_side_by_side"] is True
+    assert profile["score_attack_band"] is False
+    assert profile["attack_band_replacement"] is None
+    assert profile["score_historical_positive_counts"] is False
+    assert profile["merge_passive_and_campaign_counts"] is False
+    assert profile["production_scoring_blocked"] is True
+    assert profile["scored_legs"] == (
+        "timing_ignition", "timing_before_share", "during", "capture",
+    )
 
 
 def test_union01_profile_still_treats_zero_p31_as_dead():
@@ -301,7 +310,8 @@ def test_representativeness_interpretations_disagree_and_stay_unadopted():
     Mean is 56000/24. The mean-scaled band is [28000/24, 112000/24]. Every
     seed falls outside it, while every day-31 positive count (634) is inside
     the proxy band [317, 1268]. The two consistency effects disagree, so
-    production consistent is withheld.
+    production consistent is withheld and side-by-side distributions remain
+    visible before adopting a rule.
     """
     cells = []
     for seed in range(24):
@@ -315,9 +325,9 @@ def test_representativeness_interpretations_disagree_and_stay_unadopted():
     rep = row["representativeness"]
     proxy = rep["positive_count_proxy"]
     infection = rep["infection_based_wording"]
+    side_by_side = rep["side_by_side_distributions"]
     assert row["failing_legs"] == []
-    assert row["legs"]["attack"]["pass"] is True
-    assert row["legs"]["attack"]["median"] == pytest.approx(800)
+    assert "attack" not in row["legs"]
     assert row["dead"] is False
     assert row["audit_deviations"] == {}
     assert proxy["population"] == "all_seeds_in_row"
@@ -327,6 +337,8 @@ def test_representativeness_interpretations_disagree_and_stay_unadopted():
     assert proxy["not_representative"] is False
     assert proxy["would_force_consistent_false"] is False
     assert proxy["status"] == "not_adopted"
+    assert proxy["channel"] == "campaign_only"
+    assert proxy["passive_merged"] is False
     assert infection["population"] == "founder"
     assert infection["eligible_denominator"] == 24
     assert infection["in_band_count"] == 0
@@ -338,6 +350,14 @@ def test_representativeness_interpretations_disagree_and_stay_unadopted():
     assert infection["not_representative"] is True
     assert infection["formula_exact"] is False
     assert infection["status"] == "not_adopted"
+    assert side_by_side["status"] == "diagnostic_before_rule_adoption"
+    assert side_by_side["rule_adopted"] is False
+    assert side_by_side["metrics_side_by_side"]["infections_total"]["all"][
+        "mean"
+    ] == pytest.approx(mean)
+    assert side_by_side["metrics_side_by_side"]["infections_total"]["founder"][
+        "median"
+    ] == pytest.approx(800)
     assert rep["interpretations_disagree"] is True
     assert rep["adopted_interpretation"] is None
     assert rep["production_choice"] == "pending_owner_approval"
@@ -350,7 +370,66 @@ def test_representativeness_interpretations_disagree_and_stay_unadopted():
     assert row["row_may_be_scored"] is False
 
 
-def test_attack_selector_uses_the_h5_band_and_names_the_removal_site():
+def test_representativeness_shows_all_seed_and_predeclared_conditional_side_by_side():
+    """All-seed and predeclared founder/takeoff distributions appear side by side."""
+    cells = []
+    for seed in range(24):
+        if seed < 8:
+            cells.append(_cell(
+                seed, founders=15, onsets=200, infections=900,
+                during=250, p31=400, wave_pos=20,
+            ))
+        elif seed < 12:
+            cells.append(_cell(
+                seed, founders=12, onsets=5, infections=120,
+                during=160, p31=30, wave_pos=0,
+            ))
+        else:
+            cells.append(_cell(
+                seed, founders=0, onsets=0, infections=0,
+                during=0, p31=0, wave_pos=0,
+            ))
+    row = _reduce(cells)
+    rep = row["representativeness"]
+    sbs = rep["side_by_side_distributions"]
+    pops = sbs["populations"]
+    assert rep["adopted_interpretation"] is None
+    assert rep["production_choice"] == "pending_owner_approval"
+    assert sbs["status"] == "diagnostic_before_rule_adoption"
+    assert sbs["rule_adopted"] is False
+    assert pops["all"]["kind"] == "all_seeds"
+    assert pops["all"]["n"] == 24
+    assert pops["all"]["share_of_row"] == pytest.approx(1.0)
+    assert pops["founder"]["kind"] == "predeclared_conditional"
+    assert pops["founder"]["n"] == 12
+    assert pops["founder"]["share_of_row"] == pytest.approx(0.5)
+    assert pops["takeoff"]["kind"] == "predeclared_conditional"
+    assert pops["takeoff"]["n"] == 8
+    assert pops["takeoff"]["share_of_row"] == pytest.approx(8 / 24)
+
+    inf_side = sbs["metrics_side_by_side"]["infections_total"]
+    assert inf_side["all"]["zero_count"] == 12
+    assert inf_side["all"]["median"] == pytest.approx(60.0)
+    assert inf_side["all"]["mean"] == pytest.approx((8 * 900 + 4 * 120) / 24)
+    assert inf_side["founder"]["zero_count"] == 0
+    assert inf_side["founder"]["min"] == pytest.approx(120.0)
+    assert inf_side["founder"]["median"] == pytest.approx(900.0)
+    assert inf_side["founder"]["mean"] == pytest.approx(
+        (8 * 900 + 4 * 120) / 12,
+    )
+    assert inf_side["takeoff"]["min"] == pytest.approx(900.0)
+    assert inf_side["takeoff"]["median"] == pytest.approx(900.0)
+    assert inf_side["takeoff"]["median_to_mean_ratio"] == pytest.approx(1.0)
+
+    p31_side = sbs["metrics_side_by_side"]["day_31_campaign_positives"]
+    assert p31_side["all"]["zero_count"] == 12
+    assert p31_side["all"]["median"] == pytest.approx(15.0)
+    assert p31_side["founder"]["median"] == pytest.approx(400.0)
+    assert p31_side["takeoff"]["median"] == pytest.approx(400.0)
+
+
+def test_h5_attack_band_removed_without_replacement_and_scoring_remains_blocked():
+    """The 712-960 H5 band does not enter future selection and no band replaces it."""
     readout = _load_readout()
     targets = json.loads(
         (_REPO / "data/observation/covid_fit_targets.json").read_text(
@@ -364,29 +443,149 @@ def test_attack_selector_uses_the_h5_band_and_names_the_removal_site():
     assert h5["split_role"] == "held_out"
     assert h5["values"]["admissible_band"] == [712, 960]
     assert _CONTRACT["attack_infections_band"] == [712, 960]
+
     flag = readout.attack_selector_h5_dependency(_CONTRACT)
-    assert flag["same_band_as_h5"] is True
-    assert flag["h5_admissible_band"] == [712, 960]
-    assert flag["attack_infections_band"] == [712, 960]
-    assert flag["independent_validation"] is False
+    assert flag["status"] == "removed_from_selection"
+    assert flag["removed_from_selection"] is True
+    assert flag["band_used_in_selection"] is None
     assert flag["substitute_band"] is None
+    assert flag["frozen_design_attack_infections_band"] == [712, 960]
+    assert flag["h5_admissible_band"] == [712, 960]
+    assert flag["same_band_as_h5"] is True
+    assert flag["h5_remains_held_out"] is True
     assert flag["h5_remains_post_hoc"] is True
+    assert flag["independent_validation"] is False
     assert "_class_legs" in flag["removal_site"]
-    assert flag["historical_observation_mapping"]["status"] == (
-        "unchanged_pending_devin_crosswalk"
-    )
     assert flag["historical_observation_mapping"]["path"] == (
         "data/observation/covid_fit_targets.json"
     )
-    row = _reduce([_cell(seed) for seed in range(24)])
-    assert row["h5_attack_dependency"]["removal_site"] == flag["removal_site"]
-    assert row["legs"]["attack"]["band"] == [712, 960]
-    assert row["decisions_before_scoring"] == list(
+
+    for infections in (50, 711, 712, 850, 960, 961, 2500, 3524):
+        row = _reduce([_cell(seed, infections=infections) for seed in range(24)])
+        assert "attack" not in row["legs"]
+        assert "attack" not in row["scored_legs"]
+        assert "attack" not in row["passing_legs"]
+        assert "attack" not in row["failing_legs"]
+        assert row["failing_legs"] == []
+        assert row["saturated"] is False
+        assert row["consistent"] is True
+        assert row["row_may_be_scored"] is False
+        assert row["h5_attack_dependency"]["removed_from_selection"] is True
+        assert row["h5_attack_dependency"]["substitute_band"] is None
+
+    saturated_row = _reduce([_cell(seed, infections=3525) for seed in range(24)])
+    assert saturated_row["saturated"] is True
+    assert saturated_row["consistent"] is False
+
+    # Future contract omitting attack_infections_band reduces cleanly.
+    future_contract = {
+        key: value for key, value in _CONTRACT.items()
+        if key != "attack_infections_band"
+    }
+    by_seed = {seed: _cell(seed, infections=2000) for seed in range(24)}
+    future_row = readout._theta_row(
+        1e9, by_seed, future_contract, 24, readout.scoring_profile("DP-UNION-03"),
+    )
+    assert future_row["failing_legs"] == []
+    assert future_row["row_may_be_scored"] is False
+    assert future_row["h5_attack_dependency"]["band_used_in_selection"] is None
+    assert future_row["h5_attack_dependency"]["substitute_band"] is None
+
+    joint = readout._joint([future_row])
+    assert joint["consistent_thetas"] == []
+    assert "attack" not in joint["leg_pass_thetas"]
+    assert "t3" not in joint["leg_pass_thetas"]
+    assert "onboard_table" not in joint["leg_pass_thetas"]
+    assert all(values == [] for values in joint["leg_pass_thetas"].values())
+    assert joint["split_verdict"] is False
+
+
+def test_historical_positive_count_comparison_is_diagnostic_and_keeps_channels_separate():
+    """634/691 comparisons stay diagnostic and never merge passive into campaign."""
+    expected_sides = {
+        0: "below",
+        150: "below",
+        634: "compatible",
+        1500: "above",
+    }
+    for p31, expected_side in expected_sides.items():
+        row = _reduce([
+            _cell(seed, p31=p31, wave_pos=1) for seed in range(24)
+        ])
+        assert "t3" not in row["legs"]
+        assert "onboard_table" not in row["legs"]
+        assert "t3" not in row["scored_legs"]
+        assert "onboard_table" not in row["scored_legs"]
+        assert row["failing_legs"] == []
+        assert row["consistent"] is True
+        assert row["row_may_be_scored"] is False
+
+        diag = row["reported_only"]["historical_positive_count_diagnostics"]
+        assert diag["status"] == "diagnostic_only"
+        assert diag["diagnostic_only"] is True
+        assert diag["enters_selection"] is False
+        assert diag["enters_consistent"] is False
+        assert diag["channel"] == "campaign_only"
+        assert diag["passive_merged"] is False
+        assert diag["blocked_until_matched"] == [
+            "reporting_dates", "population", "testing_channels",
+        ]
+        founder_t3 = diag["by_population"]["founder"]["t3_campaign_only"]
+        assert founder_t3["median"] == p31
+        assert founder_t3["side"] == expected_side
+
+    # High passive/total confirmations must NOT be merged into campaign P31/P34.
+    high_passive = _reduce([
+        _cell(seed, p31=150, wave_pos=1, conf=1104, reach=1200)
+        for seed in range(24)
+    ])
+    diag = high_passive["reported_only"]["historical_positive_count_diagnostics"]
+    founder_diag = diag["by_population"]["founder"]
+    assert founder_diag["t3_campaign_only"]["median"] == 150
+    assert founder_diag["t3_campaign_only"]["side"] == "below"
+    assert founder_diag["onboard_table_campaign_only"]["median"] == 151
+    assert founder_diag["onboard_table_campaign_only"]["side"] == "below"
+    assert founder_diag["lab_confirmed_total_separate"]["median"] == (
+        pytest.approx(1104.0)
+    )
+    proxy = high_passive["representativeness"]["positive_count_proxy"]
+    assert proxy["channel"] == "campaign_only"
+    assert proxy["passive_merged"] is False
+    assert proxy["in_band_count"] == 0
+
+
+def test_cli_main_keeps_production_scoring_block_and_h5_removal_on_dp_union_02(
+    tmp_path,
+):
+    readout = _load_readout()
+    cells_dir = tmp_path / "cells"
+    cells_dir.mkdir()
+    for seed in _DESIGN["seed_values"]:
+        payload = _cell(seed, infections=2000, p31=150, wave_pos=1, conf=1104, reach=1200)
+        payload["design_id"] = _DESIGN["design_id"]
+        (cells_dir / f"cell_{seed}.json").write_text(
+            json.dumps(payload), encoding="utf-8",
+        )
+    out_path = tmp_path / "readout.json"
+    rc = readout.main([
+        "--cells-dir", str(cells_dir),
+        "--design", "picard_framework/runs/covid_dp_union_02_design.json",
+        "--out", str(out_path),
+    ])
+    assert rc == 0
+    written = json.loads(out_path.read_text(encoding="utf-8"))
+    assert written["row_may_be_scored"] is False
+    assert written["scored_legs"] == [
+        "timing_ignition", "timing_before_share", "during", "capture",
+    ]
+    assert written["h5_attack_dependency"]["removed_from_selection"] is True
+    assert written["h5_attack_dependency"]["substitute_band"] is None
+    assert written["historical_positive_count_status"] == (
+        "diagnostic_only_campaign_channel_separate"
+    )
+    assert written["decisions_before_any_row_is_scored"] == list(
         readout.DECISIONS_BEFORE_ANY_ROW_IS_SCORED
     )
-    assert row["row_may_be_scored"] is False
-    assert row["consistent"] is True
-    joint = readout._joint([row])
-    assert joint["consistent_thetas"] == []
-    assert joint["leg_pass_thetas"]["attack"] == []
-    assert joint["split_verdict"] is False
+    assert len(written["rows"]) == 1
+    assert written["rows"][0]["row_may_be_scored"] is False
+    assert "side_by_side_distributions" in written["rows"][0]["representativeness"]
