@@ -481,6 +481,25 @@ class TestSeedPatchGrammar:
             self._patch({"bogus_key": 1})
 
 
+def test_ring_burn_seed_patch_null_departure_clears_the_dependent_hour():
+    from tools.covid_seed_ring_burn import _merge_seed_patch
+
+    seed = {
+        "departure_day": 5.0,
+        "departure_hour_of_day": 0.0,
+        "infection_age_days": 6.8,
+    }
+    _merge_seed_patch(seed, {
+        "onset_day": None,
+        "departure_day": None,
+        "infection_age_days": 0.0,
+    })
+
+    assert "departure_day" not in seed
+    assert "departure_hour_of_day" not in seed
+    assert seed["infection_age_days"] == pytest.approx(0.0)
+
+
 class TestMainEndToEnd:
     def test_dir_readout_writes_md(self, tmp_path, capsys):
         for seed in range(20200205, 20200210):

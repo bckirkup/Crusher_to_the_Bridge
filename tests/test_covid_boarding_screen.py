@@ -906,6 +906,22 @@ def test_seed_patch_null_removes_the_field():
     assert seed["departure_day"] == pytest.approx(5.0)
 
 
+def test_seed_patch_null_departure_removes_the_dependent_hour():
+    design = _arm_design([
+        {"arm_id": "B0_declared", "overrides": {}},
+        {
+            "arm_id": "B2_no_departure",
+            "overrides": {"seed_patch": {"departure_day": None}},
+        },
+    ])
+    cell = next(
+        c for c in enumerate_cells(design) if c.arm_id == "B2_no_departure"
+    )
+    seed = _generic_seed(prepare_cell_run_spec(design, cell))
+    assert "departure_day" not in seed
+    assert "departure_hour_of_day" not in seed
+
+
 @pytest.mark.parametrize("patch", [
     {"bogus_field": 1},
     {"count": 0},

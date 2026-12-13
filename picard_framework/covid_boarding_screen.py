@@ -859,6 +859,10 @@ def _apply_seed_patch(raw: dict[str, Any], patch: Any) -> None:
             continue
         _validate_seed_patch_value(key, value)
         seed[key] = int(value) if key == "count" else value
+    if "departure_day" in patch and patch["departure_day"] is None:
+        # Departure hour only qualifies a departure day; disabling the day
+        # disables the departure state atomically.
+        seed.pop("departure_hour_of_day", None)
     seeds[0] = seed
 
 
