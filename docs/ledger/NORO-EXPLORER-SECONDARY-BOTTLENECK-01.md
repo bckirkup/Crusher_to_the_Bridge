@@ -42,12 +42,14 @@ with `report_epoch is None`), which silently dropped non-sick-call (e.g.,
 seeds). Under the population-consistent compact-archive bound
 (`onsets_excluding_declared_by_role["passenger"] - reported_common_source_food_passenger`),
 the upper bounds are **`12, 22, 14, 20, 13`** for `8152, 8164, 8165, 8175, 8181`:
-food-mediated passenger cases are archive-proven necessary for **`3/5`**
-evaluable seeds (`8152`, `8165`, `8181`, with `8181` directly probed at `9`
-non-food passenger clinical cases) and **unresolved by the compact archive** for
-seeds **`8164` (`22 ≥ 20`)** and **`8175` (`20 ≥ 20`)**. The defensible
-conclusion is that the timing match does not validate the historical source
-explanation, not that all five evaluable runs are proven to require food.
+in **`3/5`** realized evaluable runs (`8152`, `8165`, `8181`, with `8181`
+directly probed at `9` non-food passenger clinical cases), fewer than `20`
+scored passenger onsets could be non-food-attributed, while seeds **`8164`
+(`22 ≥ 20`)** and **`8175` (`20 ≥ 20`)** remain **unresolved by the compact
+archive**. This is an accounting result about the runs that happened — not
+counterfactual evidence of what would happen with food transmission disabled.
+The defensible conclusion is that the timing match does not validate the
+historical source explanation, not that all five evaluable runs required food.
 The original `NORO-EXPLORER-POSTHAND-01` scores and the two exact-replay probes
 (`8181`, `8182`) remain unchanged.
 
@@ -306,7 +308,7 @@ and `hand_donor_mode: shedders_only`.
 | post-dose mechanistic infection blocker | Not supported: 10 vs 9.334 and 286 vs 283.488 acquisitions. | measured for two seeds |
 | upstream hand-carrier blocker | Real and large in mass/encounter count in Explorer; causal secondary-case contribution unmeasured here. Prior `NORO-CARRIER-DISTRIBUTE-01` measured carrier redeposit/donor arms firing on the classic discrete-solver stack without crossing the ignition gate, so a generic carrier-arm rerun is not the smallest discriminating Explorer diagnostic. | measured gate, hypothesis for Explorer effect size |
 | clinical-presentation conversion | Large and exactly consistent with the frozen Hill curve: expected 4.377 vs 4 observed in 8182; 149.914 vs 149 in 8181. Reporting loss is much smaller. | measured |
-| food-lot/target mismatch | Primary explanation of evaluable realizations (amended 2026-12-12): all 5 evaluable seeds are food-positive (`0/79` food-zero seeds evaluable); passenger reported evaluable cases are `200` supply-chain (`common_source_food`) vs `19` aboard; under the population-consistent compact-archive bound (`12, 22, 14, 20, 13`), food necessity is proven for `3/5` (`8152`, `8165`, `8181`) and unresolved for `8164`/`8175`. | measured (3/5 proven; 2/5 archive-unresolved) |
+| food-lot/target mismatch | Primary explanation of evaluable realizations (amended 2026-12-12): all 5 evaluable seeds are food-positive (`0/79` food-zero seeds evaluable); passenger reported evaluable cases are `200` supply-chain (`common_source_food`) vs `19` aboard; under the population-consistent compact-archive bound (`12, 22, 14, 20, 13`), fewer than `20` scored passenger onsets could be non-food-attributed in `3/5` realized runs (`8152`, `8165`, `8181`) while `8164`/`8175` remain unresolved (realized-run accounting, not a food-off counterfactual). | measured (3/5 < 20 realized-run bound; 2/5 unresolved) |
 | food extent alone | Not sufficient: 16/21 food-positive seeds remain non-evaluable; seed 8159 is crew-targeted. | measured |
 
 ## Open-ledger impact
@@ -330,17 +332,19 @@ new AWS array or full Explorer-tier rerun occurred.
 
 ## Smallest discriminating next diagnostic
 
-No additional replay of seeds `8164` or `8175` is needed to establish the
-validation-scope finding (amended 2026-12-12): although the compact archive
-cannot prove food necessity for `8164` (consistent upper bound `22`) or `8175`
-(`20`), food necessity is already proven on `3/5` evaluable seeds (`8152`,
-`8165`, `8181`), `200/242` cumulative passenger reports in the qualifying runs
-are tagged `common_source_food`, and `0/79` food-zero seeds qualify — so the
-timing match does not validate the historical source explanation regardless of
-how the unresolved onsets in `8164` and `8175` break down. If provisioned-food
-amplification is ruled out of target, the discriminating artifact is therefore
-the validation criteria / scoring contract itself, not another transmission
-rerun.
+No additional replay of seeds `8164` or `8175` is needed to close this
+reconciliation (amended 2026-12-12): under the population-consistent
+compact-archive bound (`12, 22, 14, 20, 13` against the threshold of `20`),
+fewer than `20` scored passenger onsets could be non-food-attributed in `3/5`
+realized evaluable runs (`8152`, `8165`, `8181`), while `8164` (`22`) and
+`8175` (`20`) remain unresolved. That bound is an accounting result about the
+realized runs rather than a food-off counterfactual, and together with
+`200/242` qualifying passenger reports tagged `common_source_food` and `0/79`
+food-zero seeds qualifying, it already establishes that the timing match does
+not validate the historical source explanation regardless of how the unresolved
+onsets in `8164` and `8175` break down. If provisioned-food amplification is
+ruled out of target, the discriminating artifact is therefore the validation
+criteria / scoring contract itself, not another transmission rerun.
 
 A carrier-gate counterfactual is a separate mechanistic question, not the
 smallest test of the Explorer target mismatch. If it is ever run, it must be
