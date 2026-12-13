@@ -75,7 +75,15 @@ campaign specimens on selecting-tier `symptomatic_or_contact` even after
 broader screening opens; those specimens split 3,967 first / 11,348 retest
 across the seeds; early-burn timing remains independent of the testing
 comparison, with 91.6-99.4% of non-seeded acquisitions before the index's
-day-5 departure; no Θ row is scored.
+day-5 departure; no Θ row is scored. On 2026-12-13 the shared reducer
+(`campaigns/covid/dp_union_01/readout.py`) removed the 712–960 H5-derived
+attack band from future selection without inventing a replacement, kept the
+production scoring block (`row_may_be_scored: false`) in place, added
+side-by-side all-seed and predeclared conditional (`founder`, `takeoff`)
+distributions for representativeness before adopting a rule, and kept the
+634/691 historical positive-count comparison diagnostic (campaign-only;
+passive and campaign counts are never merged) until reporting dates,
+population, and testing channels can be matched.
 
 **`COVID-PRESHED-GATE-01` (ledger entry): the first post-shape source-law
 correction is the owner-approved presymptomatic-gate and seed-clock fix.** The
