@@ -1,0 +1,49 @@
+{
+ "design": "picard_framework/runs/covid_dp_replay_01_design.json",
+ "arm": "replay_niid",
+ "seed": 20200205,
+ "seeded_agent_id": 1826,
+ "seeded_pathogens_before_clearing": [
+  "sars_cov2_resp"
+ ],
+ "seed_epoch": 0,
+ "departure_epoch": 120,
+ "epochs": 408,
+ "first_epoch": 0,
+ "last_epoch": 407,
+ "trace_start": "2020-01-20 00:00",
+ "trace_end_interval_start": "2020-02-05 23:00",
+ "presence_state_spans": {
+  "not_yet_boarded": [],
+  "aboard": [
+   "0-57",
+   "61-119"
+  ],
+  "temporarily_ashore": [
+   "58-60"
+  ],
+  "permanently_departed": [
+   "120-407"
+  ]
+ },
+ "epoch391": {
+  "epoch": 391,
+  "interval_start": "2020-02-05 07:00",
+  "zero_based_elapsed_day": 16,
+  "hour_of_day": 7,
+  "itinerary_voyage_day": 17,
+  "itinerary_day_type": "sea_day",
+  "itinerary_port": "",
+  "in_embarkation_window": false,
+  "in_disembark_window": false,
+  "between_ashore_windows": false,
+  "in_reembark_window": false,
+  "index_location": "Departed",
+  "index_presence": "permanently_departed",
+  "quarantine_active": true,
+  "active_protocols": "SOP-017-DEDICATED",
+  "newly_activated_protocols": "SOP-017-DEDICATED"
+ },
+ "disease_dynamics": "disabled after initialization by clearing infection records and agent-level infection state before the first step; explicit-seed identity and departure_epoch retained",
+ "calendar_convention": "interval_start is a naive ship-calendar coordinate: scenario day_zero plus elapsed hours; no timezone or ship-clock adjustment is represented"
+}

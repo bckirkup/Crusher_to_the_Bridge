@@ -46,6 +46,7 @@ report 19 January. [Index-clock evidence](../ledger/DP-INDEX-CLOCK-EVIDENCE-01.m
 | Arm keys | `picard_framework/covid_boarding_screen.py` | `protocols_path`, `rhythm_overrides` (`catalog`, `port_day_onboard_midday_residual`, `exercise`, `passenger_disposition`); retimer covers hour fields |
 | DP protocols | `data/config/protocols_covid_dp_dedicated.json` | SOP-017-DEDICATED: confinement + crew exempt + DP work zones + staggered crew mess (seatings 4) |
 | Acceptance harness | `tools/dp_replay_acceptance.py` | no-transmission voyage (explicit_seeds emptied) → person-hour budgets, confinement witness, exercise telemetry |
+| Presence harness | `tools/dp_index_presence_check.py` | explicit-seed host retained, infection records and agent-level infection state cleared after initialization → hourly index aboard/ashore/departed trace beside itinerary and quarantine state |
 
 ### Declared approximations (epoch resolution)
 
