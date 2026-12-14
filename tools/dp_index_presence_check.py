@@ -19,6 +19,7 @@ import contextlib
 import csv
 import io
 import json
+import math
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -267,7 +268,7 @@ def _prepare(args: argparse.Namespace) -> tuple[Any, dict[str, Any]]:
 def run_check(args: argparse.Namespace) -> dict[str, Any]:
     design, raw = _prepare(args)
     sim = build_sim(raw)
-    if float(sim.clock.hours_per_epoch) != 1.0:
+    if not math.isclose(float(sim.clock.hours_per_epoch), 1.0):
         raise SystemExit(
             f"hourly presence trace requires hourly epochs, got {sim.clock.hours_per_epoch}",
         )
