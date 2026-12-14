@@ -13,7 +13,9 @@ from engines.infection_dynamics_bridge import (  # noqa: E402
     IllnessStatus,
     InfectionStatus,
 )
+from engines.sim_clock import HOURS, SimClock  # noqa: E402
 from tools.dp_index_presence_check import (  # noqa: E402
+    _activation_epoch,
     _clear_initial_infection_state,
     _presence_state,
     _scenario_day_zero,
@@ -155,3 +157,13 @@ def test_verify_schedule_activation_rejects_early_activation() -> None:
         assert "active before epoch" in str(exc)
     else:
         raise AssertionError("early quarantine activation was accepted")
+
+
+def test_activation_epoch_treats_missing_start_hour_as_whole_day() -> None:
+    clock = SimClock(1.0, HOURS)
+    assert _activation_epoch(
+        {"start_day": 16, "start_hour_of_day": None}, clock,
+    ) == 384
+    assert _activation_epoch(
+        {"start_day": 16, "start_hour_of_day": 7}, clock,
+    ) == 391

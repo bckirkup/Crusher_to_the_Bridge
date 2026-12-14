@@ -210,6 +210,14 @@ def _transition_epochs(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _activation_epoch(schedule_entry: dict[str, Any], clock: Any) -> int:
+    start_hour = schedule_entry.get("start_hour_of_day")
+    hour = 0.0 if start_hour is None else float(start_hour)
+    return int(round(clock.epochs_for_days(
+        int(schedule_entry["start_day"]) + hour / HOURS_PER_DAY,
+    )))
+
+
 def _verify_schedule_activation(
     rows: list[dict[str, Any]],
     activation_epoch: int,
@@ -313,10 +321,7 @@ def run_check(args: argparse.Namespace) -> dict[str, Any]:
     if len(rows) != sim.num_epochs:
         raise SystemExit(f"observer recorded {len(rows)} of {sim.num_epochs} epochs")
     schedule_entry = schedule_entries[0]
-    activation_epoch = int(round(sim.clock.epochs_for_days(
-        int(schedule_entry["start_day"])
-        + float(schedule_entry.get("start_hour_of_day", 0.0)) / HOURS_PER_DAY,
-    )))
+    activation_epoch = _activation_epoch(schedule_entry, sim.clock)
     _verify_schedule_activation(
         rows, activation_epoch, quarantine_protocol_id, day_zero,
     )
