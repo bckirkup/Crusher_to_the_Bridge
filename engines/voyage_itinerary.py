@@ -237,12 +237,17 @@ def _normalize_dining_multiplier(raw: Any) -> dict[str, float]:
     return dict.fromkeys(IDENTITY_DINING, scalar)
 
 
-def _in_window(epoch_of_day: int, window: list[int] | tuple[int, ...] | None) -> bool:
+def _in_window(epoch_of_day: int, window: list[float] | tuple[float, ...] | None) -> bool:
+    """Whether the epoch's starting hour lies in the half-open window.
+
+    A configured ``[start, end]`` means elapsed hours ``start`` through
+    ``end - 1``: the hour beginning exactly at ``end`` is outside the window.
+    """
     if not window or len(window) < 2:
         return False
-    start, end = int(window[0]), int(window[1])
+    start, end = float(window[0]), float(window[1])
     lo, hi = (start, end) if start <= end else (end, start)
-    return lo <= epoch_of_day <= hi
+    return lo <= epoch_of_day < hi
 
 
 def _day_entry_for(
@@ -261,10 +266,13 @@ def resolve_epoch_state(
     *,
     epoch_duration_hours: float | None = None,
 ) -> EpochState:
-    """Map a 1-indexed simulation epoch to voyage ``EpochState``.
+    """Map a zero-based elapsed-hour simulation epoch to voyage ``EpochState``.
 
-    When ``effects_enabled`` is false or the itinerary is empty, returns an
-    identity sea-day state (``effects_active=False``).
+    Epoch 0 is the interval beginning at voyage start. Itinerary
+    ``voyage_day`` remains the record's one-based calendar coordinate, so
+    epoch 23 is voyage day 1 hour 23 and epoch 24 is voyage day 2 hour 0 on
+    an hourly clock. When ``effects_enabled`` is false or the itinerary is
+    empty, returns an identity sea-day state (``effects_active=False``).
     """
     cfg = normalize_voyage_config(config or {})
     voyage = cfg.get("voyage") or {}
@@ -276,12 +284,13 @@ def resolve_epoch_state(
     if hours <= 0:
         hours = 1.0
     clock = SimClock(hours, HOURS)
-    epochs_per_day = max(1, int(round(clock.epochs_per_day)))
-    ep = max(1, int(epoch))
-    voyage_day = (ep - 1) // epochs_per_day + 1
-    # Retired legacy_epoch_day now follows the clock's 12:00 compatibility
-    # convention rather than the former modulo result of 0; this is deliberate.
-    epoch_of_day = clock.hour_of_day(ep - 1)
+    ep = int(epoch)
+    if ep < 0:
+        raise ValueError(
+            f"epoch must be a non-negative elapsed-hour index, got {epoch}",
+        )
+    voyage_day = clock.day_index(ep) + 1
+    epoch_of_day = clock.hour_of_day(ep)
 
     effects_enabled = bool(voyage.get("effects_enabled", False))
     itinerary = list(voyage.get("itinerary") or [])
@@ -406,9 +415,9 @@ def _between_ashore_windows(
     r_win = day_entry.get("reembark_window_hours_of_day") or []
     if len(d_win) < 2 or len(r_win) < 2:
         return False
-    d_end = max(int(d_win[0]), int(d_win[1]))
-    r_start = min(int(r_win[0]), int(r_win[1]))
-    return d_end < epoch_of_day < r_start
+    d_end = max(float(d_win[0]), float(d_win[1]))
+    r_start = min(float(r_win[0]), float(r_win[1]))
+    return d_end <= epoch_of_day < r_start
 
 
 def _embarkation_surge(

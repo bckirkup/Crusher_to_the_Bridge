@@ -751,24 +751,23 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 
 ## 3. Outstanding
 
-- **`DP-EARLY-TIMING-AUDIT-01` — the quarantine/testing calendar is verified,
-  but voyage-stage hour coordinates and index state remain unresolved
-  (`docs/ledger/DP-EARLY-TIMING-AUDIT-01.md`).** The read-only execution-image
-  audit at `40ac5302` finds identical union-arm onset/departure/quarantine
-  echoes across all 147 retained cell outputs, exact pilot/OBS physical
-  reconciliation, and exact campaign-row agreement with the committed testing
-  calendar source hash. It also finds
-  zero/one-based itinerary ambiguity, a one-hour resolver shift, separate
-  internal-engine departure and rhythm-ashore hour coordinates, pre-window
-  boarding exposure, departure before the declared Hong Kong window, and no
-  serialized seeded-host Kagoshima ashore state. Those defects are real, but
-  their cascade contribution is unmeasured: retained artifacts contain no
-  infector/generation edge, and plain `TransmissionEvent` serialization is
-  insufficient because `variant_surveillance` is off in these runs. No
-  correction is selected; the next evidence is a passive stream-neutral
-  contributor-attribution audit over epochs 0-119 plus seeded-host
-  aboard/ashore/departed state, not another population total. Greg Mortimer
-  and `covid.H5` were not used.
+- **`VOYAGE-ELAPSED-HOUR-01` — the boundary clock convention is corrected;
+  the Diamond Princess cascade contribution and direct attribution remain open
+  (`docs/ledger/VOYAGE-ELAPSED-HOUR-01.md`).** The correction retires the
+  zero/one-based itinerary ambiguity, the internal-versus-stamped engine shift,
+  inclusive voyage-window endpoints, rhythm endpoint disagreement, and hidden
+  fractional departure-hour arithmetic found by
+  `docs/ledger/DP-EARLY-TIMING-AUDIT-01.md`. It does not measure how much of the
+  early mismatch those defects caused, does not model the unobserved Kagoshima
+  excursion, and does not evidence the Hong Kong clock time: departure hour 0.0
+  on sourced 2020-01-25 remains a declared assumption. Boundary-specific joins
+  in pre-correction execution records are stale, but population totals are not
+  automatically void. Retained artifacts still contain no infector/generation
+  edge, and plain `TransmissionEvent` serialization is insufficient because
+  `variant_surveillance` is off in those runs. The next evidence remains a
+  passive stream-neutral contributor-attribution audit over epochs 0-119 plus
+  seeded-host aboard/ashore/departed state, not another population total. Greg
+  Mortimer and `covid.H5` were not used.
 - **DP high-theta reach starvation is measured as eligibility-dominated;
   the counterfactual expansion design is declared but unauthorized**
   (`docs/ledger/DP-UNION-02-REACH-01.md`,

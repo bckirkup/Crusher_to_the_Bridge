@@ -857,7 +857,7 @@
             "type": "number",
             "minimum": 0
           },
-          "description": "Hour-of-day interval in which embarkation occurs."
+          "description": "Half-open hour-of-day interval [start, end) in which embarkation occurs; the epoch beginning at end is outside the window."
         },
         "stateroom_available_epoch": {
           "type": "integer",
@@ -881,7 +881,7 @@
             "type": "number",
             "minimum": 0
           },
-          "description": "Hour-of-day interval in which disembarkation occurs."
+          "description": "Half-open hour-of-day interval [start, end) in which disembarkation occurs; the epoch beginning at end is outside the window."
         },
         "reembark_window_hours_of_day": {
           "type": "array",
@@ -891,7 +891,7 @@
             "type": "number",
             "minimum": 0
           },
-          "description": "Hour-of-day interval in which reembarkation occurs."
+          "description": "Half-open hour-of-day interval [start, end) in which reembarkation occurs; the epoch beginning at end is outside the window."
         },
         "shore_infection_probability_per_hour": {
           "type": "number",

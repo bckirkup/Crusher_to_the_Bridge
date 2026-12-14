@@ -106,6 +106,17 @@ def _infection_records(sim: Any, pathogen_id: str) -> dict[int, dict[str, Any]]:
     return out
 
 
+def _merge_seed_patch(seed_spec: dict[str, Any], seed_patch: dict[str, Any]) -> None:
+    """Apply the CLI seed patch; nulling the day clears its dependent hour."""
+    for key, value in seed_patch.items():
+        if value is None:
+            seed_spec.pop(key, None)
+        else:
+            seed_spec[key] = value
+    if "departure_day" in seed_patch and seed_patch["departure_day"] is None:
+        seed_spec.pop("departure_hour_of_day", None)
+
+
 def analyse_seed(
     design: Any,
     cell: Any,
@@ -124,11 +135,7 @@ def analyse_seed(
         seed_spec["infection_age_days"] = float(age_override)
     if seed_patch:
         seed_spec = _seed_spec(raw)
-        for key, value in seed_patch.items():
-            if value is None:
-                seed_spec.pop(key, None)
-            else:
-                seed_spec[key] = value
+        _merge_seed_patch(seed_spec, seed_patch)
     seed_spec = _seed_spec(raw)
     ledger = QuarantineAttributionLedger()
     near = NearFieldShareLedger()

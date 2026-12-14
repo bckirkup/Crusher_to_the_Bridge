@@ -49,7 +49,9 @@
             "role": "passenger",
             "epoch": 0,
             "infection_age_days": 6.8,
+            "departure_date": "2020-01-25",
             "departure_day": 5.0,
+            "departure_hour_of_day": 0.0,
             "onset_day": -1.0
           }
         ]
@@ -135,11 +137,18 @@
           "note": "With onset_day declared, the infection age no longer states an independent fact: it only fixes the implied incubation A + O = 5.8 d, which is exactly the sars_cov2_resp profile's own authored incubation median (incubation.median_days = 5.8, Wei et al. 2021 via docs/ctb_incubation_spec.md). It was chosen from the profile's natural-history distribution, not from any scored anchor — in particular not to reproduce the 22 January first secondary onset — and it remains a swept axis in the Θ campaign."
         },
         {
-          "field": "initiation.explicit_seeds[0].departure_day",
-          "value": "5.0 = 25 January 2020, the index case's permanent disembarkation at Hong Kong",
+          "field": "initiation.explicit_seeds[0].departure_date / departure_day",
+          "value": "2020-01-25 = zero-based elapsed departure_day 5, the index case's permanent disembarkation at Hong Kong",
           "source": "Yamagishi 2020, Eurosurveillance 25(23):2000272, DOI 10.2807/1560-7917.es.2020.25.23.2000272",
           "grade": "A",
           "note": "Results prose: the case 'disembarked the ship in Hong Kong on 25 January'; boarding was 20 January = day 0. Declared omission: the case's 22 January Kagoshima shore excursion (leaving and returning mid-voyage) is not modelled — departure is permanent once declared, and the excursion falls on the aboard side of it anyway."
+        },
+        {
+          "field": "initiation.explicit_seeds[0].departure_hour_of_day",
+          "value": "0.0 — DECLARED, not sourced",
+          "source": "∅",
+          "grade": "declared",
+          "note": "The dated record states 25 January 2020 but not the clock time of permanent disembarkation. Zero keeps the historical scenario behaviour (first elapsed hour of the sourced day) explicit instead of hiding the assumption inside fractional departure_day arithmetic; it is not evidence about the Hong Kong port-call hour."
         },
         {
           "field": "platform_id",
