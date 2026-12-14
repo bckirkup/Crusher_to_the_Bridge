@@ -764,10 +764,14 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   in pre-correction execution records are stale, but population totals are not
   automatically void. Retained artifacts still contain no infector/generation
   edge, and plain `TransmissionEvent` serialization is insufficient because
-  `variant_surveillance` is off in those runs. The next evidence remains a
-  passive stream-neutral contributor-attribution audit over epochs 0-119 plus
-  seeded-host aboard/ashore/departed state, not another population total. Greg
-  Mortimer and `covid.H5` were not used.
+  `variant_surveillance` is off in those runs. The seeded-host movement half of
+  the smallest evidence is now measured in
+  `docs/ledger/DP-INDEX-PRESENCE-01.md`: aboard epochs 0-57, stochastic ashore
+  realization epochs 58-60, aboard epochs 61-119, permanently departed from
+  epoch 120, and `SOP-017-DEDICATED` active at epoch 391. The next evidence
+  remains a passive stream-neutral contributor-attribution audit over epochs
+  0-119, not another population total. Greg Mortimer and `covid.H5` were not
+  used.
 - **DP high-theta reach starvation is measured as eligibility-dominated;
   the counterfactual expansion design is declared but unauthorized**
   (`docs/ledger/DP-UNION-02-REACH-01.md`,
