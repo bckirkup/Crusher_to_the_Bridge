@@ -758,9 +758,10 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   inclusive voyage-window endpoints, rhythm endpoint disagreement, and hidden
   fractional departure-hour arithmetic found by
   `docs/ledger/DP-EARLY-TIMING-AUDIT-01.md`. It does not measure how much of the
-  early mismatch those defects caused, does not model the unobserved Kagoshima
-  excursion, and does not evidence the Hong Kong clock time: departure hour 0.0
-  on sourced 2020-01-25 remains a declared assumption. Boundary-specific joins
+  early mismatch those defects caused, does not deterministically model the
+  documented index Kagoshima excursion, and does not evidence the Hong Kong
+  clock time: departure hour 0.0 on sourced 2020-01-25 remains a declared
+  assumption. Boundary-specific joins
   in pre-correction execution records are stale, but population totals are not
   automatically void. Retained artifacts still contain no infector/generation
   edge, and plain `TransmissionEvent` serialization is insufficient because
@@ -768,10 +769,15 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   the smallest evidence is now measured in
   `docs/ledger/DP-INDEX-PRESENCE-01.md`: aboard epochs 0-57, stochastic ashore
   realization epochs 58-60, aboard epochs 61-119, permanently departed from
-  epoch 120, and `SOP-017-DEDICATED` active at epoch 391. The next evidence
-  remains a passive stream-neutral contributor-attribution audit over epochs
-  0-119, not another population total. Greg Mortimer and `covid.H5` were not
-  used.
+  epoch 120, and `SOP-017-DEDICATED` active at epoch 391. The union-arm
+  presence measurement is now frozen in
+  `docs/ledger/DP-UNION-PRESENCE-01.md`: `SOP-017-DEDQUARTER` activates exactly
+  at epoch 391; across the 24 declared union seeds, 11 realize a date-compatible
+  stochastic Kagoshima ashore span and 13 do not, so the documented individual
+  excursion is not consistently represented even before its unsupported hours.
+  The next evidence remains a passive stream-neutral contributor-attribution
+  audit over epochs 0-119, not another population total. Greg Mortimer and
+  `covid.H5` were not used.
 - **DP high-theta reach starvation is measured as eligibility-dominated;
   the counterfactual expansion design is declared but unauthorized**
   (`docs/ledger/DP-UNION-02-REACH-01.md`,

@@ -141,7 +141,7 @@
           "value": "2020-01-25 = zero-based elapsed departure_day 5, the index case's permanent disembarkation at Hong Kong",
           "source": "Yamagishi 2020, Eurosurveillance 25(23):2000272, DOI 10.2807/1560-7917.es.2020.25.23.2000272",
           "grade": "A",
-          "note": "Results prose: the case 'disembarked the ship in Hong Kong on 25 January'; boarding was 20 January = day 0. Declared omission: the case's 22 January Kagoshima shore excursion (leaving and returning mid-voyage) is not modelled — departure is permanent once declared, and the excursion falls on the aboard side of it anyway."
+          "note": "Results prose: the case 'disembarked the ship in Hong Kong on 25 January'; boarding was 20 January = day 0. Declared omission: the case's 22 January Kagoshima shore excursion (leaving and returning mid-voyage) is not modelled as a deterministic individual event. Generic rhythm port-call participation can realize a temporary leave-and-return before the permanent departure; any such span is stochastic, not direct attribution."
         },
         {
           "field": "initiation.explicit_seeds[0].departure_hour_of_day",

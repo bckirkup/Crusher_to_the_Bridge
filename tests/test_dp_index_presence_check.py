@@ -17,9 +17,11 @@ from engines.sim_clock import HOURS, SimClock  # noqa: E402
 from tools.dp_index_presence_check import (  # noqa: E402
     _activation_epoch,
     _clear_initial_infection_state,
+    _prepare,
     _presence_state,
     _scenario_day_zero,
     _transition_epochs,
+    _validate_presence_stage_rows,
     _verify_schedule_activation,
 )
 
@@ -167,3 +169,66 @@ def test_activation_epoch_treats_missing_start_hour_as_whole_day() -> None:
     assert _activation_epoch(
         {"start_day": 16, "start_hour_of_day": 7}, clock,
     ) == 391
+
+
+def test_prepare_union_requires_and_uses_theta_coordinate() -> None:
+    base = SimpleNamespace(
+        design_path="picard_framework/runs/covid_dp_union_02_design.json",
+        arm="union_niid",
+        seed=20200208,
+        theta=None,
+        num_epochs=64,
+    )
+    try:
+        _prepare(base)
+    except SystemExit as exc:
+        assert "11 cells match" in str(exc)
+    else:
+        raise AssertionError("union cell resolved without a theta coordinate")
+
+    base.theta = 100000000.0
+    _design, raw = _prepare(base)
+    entry = raw["config_overrides"]["scenario_schedule"]["protocols"][0]
+    assert entry["protocol_id"] == "SOP-017-DEDQUARTER"
+    assert entry["start_day"] == 16
+    assert entry["start_hour_of_day"] == 7
+
+
+def test_union_movement_inputs_are_theta_invariant() -> None:
+    base = SimpleNamespace(
+        design_path="picard_framework/runs/covid_dp_union_02_design.json",
+        arm="union_niid",
+        seed=20200208,
+        theta=100000.0,
+        num_epochs=64,
+    )
+    keys = ("voyage", "scenario_schedule", "initiation")
+    _design, first = _prepare(base)
+    expected = {key: first["config_overrides"][key] for key in keys}
+    for theta in (
+        316000.0, 1000000.0, 3160000.0, 10000000.0, 31600000.0,
+        100000000.0, 316000000.0, 1000000000.0, 3160000000.0,
+        10000000000.0,
+    ):
+        base.theta = theta
+        _design, raw = _prepare(base)
+        assert {key: raw["config_overrides"][key] for key in keys} == expected
+
+
+def test_validate_presence_stage_rows_accepts_and_rejects_agreement() -> None:
+    valid = [{
+        "epoch": 59,
+        "index_presence": "temporarily_ashore",
+        "index_location": "Ashore",
+        "itinerary_day_type": "port_day",
+        "between_ashore_windows": True,
+    }]
+    _validate_presence_stage_rows(valid)
+
+    invalid = [dict(valid[0], between_ashore_windows=False)]
+    try:
+        _validate_presence_stage_rows(invalid)
+    except SystemExit as exc:
+        assert "ashore outside a port between-window" in str(exc)
+    else:
+        raise AssertionError("ashore/stage disagreement was accepted")
