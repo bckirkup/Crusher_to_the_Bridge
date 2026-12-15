@@ -430,7 +430,6 @@ def main() -> int:
     write_json(out_path, _csv_text(result["rows"]))
     summary_path = out_path.with_suffix(".summary.json")
     write_json(summary_path, json.dumps(result["summary"], indent=1) + "\n")
-    print(json.dumps(result["summary"], indent=1))
     return 0
 
 
