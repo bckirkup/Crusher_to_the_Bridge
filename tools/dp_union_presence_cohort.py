@@ -29,6 +29,7 @@ from tools.dp_replay_acceptance import resolve_arg_paths, write_json  # noqa: E4
 
 _MIN_KAGOSHIM_EPOCHS = 64
 _KAGOSHIM_OBSERVATION_COMPLETE_HOUR = 15
+_MAX_DECLARED_SEEDS = 1024
 
 _FIELDS = (
     "seed",
@@ -52,14 +53,25 @@ _FIELDS = (
 )
 
 
+def _bounded_seed_count(count: int, source: str) -> int:
+    count = int(count)
+    if not 0 <= count <= _MAX_DECLARED_SEEDS:
+        raise SystemExit(
+            f"{source} declares {count} seeds; expected at most {_MAX_DECLARED_SEEDS}",
+        )
+    return count
+
+
 def _declared_seeds(design_path: Path) -> list[int]:
     data = json.loads(design_path.read_text(encoding="utf-8"))
     values = data.get("seed_values")
     if values:
-        return [int(seed) for seed in values]
+        count = _bounded_seed_count(len(values), "seed_values")
+        return [int(seed) for seed in values[:count]]
+    count = _bounded_seed_count(int(data["seeds"]), "seeds")
     return [
         int(data["seed_base"]) + index
-        for index in range(int(data["seeds"]))
+        for index in range(count)
     ]
 
 

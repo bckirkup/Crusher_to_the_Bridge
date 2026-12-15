@@ -29,6 +29,14 @@ def test_declared_seeds_prefer_explicit_seed_values(tmp_path) -> None:
     }))
     assert _declared_seeds(design) == [20200208, 20200213]
 
+    design.write_text(json.dumps({"seed_base": 1, "seeds": 1025}), encoding="utf-8")
+    try:
+        _declared_seeds(design)
+    except SystemExit as exc:
+        assert "expected at most" in str(exc)
+    else:
+        raise AssertionError("unbounded generated seed count was accepted")
+
 
 def test_child_command_marks_short_trace_as_unverified() -> None:
     resolved_design = Path(REPO_ROOT) / "picard_framework/runs/covid_dp_union_02_design.json"
