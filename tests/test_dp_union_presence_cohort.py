@@ -31,8 +31,10 @@ def test_declared_seeds_prefer_explicit_seed_values(tmp_path) -> None:
 
 
 def test_child_command_marks_short_trace_as_unverified() -> None:
+    resolved_design = Path(REPO_ROOT) / "picard_framework/runs/covid_dp_union_02_design.json"
     args = SimpleNamespace(
-        design="design.json",
+        design="../picard_framework/runs/covid_dp_union_02_design.json",
+        design_path=resolved_design,
         arm="union_niid",
         theta=100000000.0,
         num_epochs=64,
@@ -40,6 +42,7 @@ def test_child_command_marks_short_trace_as_unverified() -> None:
     out = Path("/tmp/x.csv")
     command = _child_command(args, 20200208, out)
     assert "--no-activation-check" in command
+    assert command[command.index("--design") + 1] == str(resolved_design)
     assert command[command.index("--theta") + 1] == "100000000.0"
     assert command[command.index("--seed") + 1] == "20200208"
     assert command[command.index("--out") + 1] == str(out)

@@ -94,7 +94,7 @@ def _child_command(
     return [
         sys.executable,
         str(_REPO_ROOT / "tools/dp_index_presence_check.py"),
-        "--design", str(args.design),
+        "--design", str(args.design_path),
         "--arm", str(args.arm),
         "--theta", str(args.theta),
         "--seed", str(seed),
