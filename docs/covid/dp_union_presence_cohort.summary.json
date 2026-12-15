@@ -1,0 +1,117 @@
+{
+ "design": "picard_framework/runs/covid_dp_union_02_design.json",
+ "arm": "union_niid",
+ "theta": 100000000.0,
+ "num_epochs_per_seed": 64,
+ "activation_boundary": "not covered by this short census; verified only in the canonical 408-epoch trace",
+ "seed_count": 24,
+ "seeds": [
+  20200208,
+  20200213,
+  20200302,
+  20200320,
+  20200321,
+  20200323,
+  20200324,
+  20200412,
+  20200507,
+  20200509,
+  20200520,
+  20200525,
+  20200530,
+  20200610,
+  20200612,
+  20200621,
+  20200703,
+  20200713,
+  20200715,
+  20200721,
+  20200722,
+  20200724,
+  20200725,
+  20200727
+ ],
+ "kagoshima_ashore_span_realized_count": 11,
+ "kagoshima_ashore_span_absent_count": 13,
+ "kagoshima_ashore_span_realized_seeds": [
+  20200208,
+  20200324,
+  20200412,
+  20200525,
+  20200530,
+  20200703,
+  20200715,
+  20200721,
+  20200722,
+  20200724,
+  20200725
+ ],
+ "kagoshima_ashore_span_absent_seeds": [
+  20200213,
+  20200302,
+  20200320,
+  20200321,
+  20200323,
+  20200507,
+  20200509,
+  20200520,
+  20200610,
+  20200612,
+  20200621,
+  20200713,
+  20200727
+ ],
+ "seeded_agent_age_band_index": {
+  "65-74": [
+   20200208,
+   20200213,
+   20200530,
+   20200610,
+   20200612,
+   20200715,
+   20200721,
+   20200725
+  ],
+  "75+": [
+   20200302,
+   20200412,
+   20200509,
+   20200520,
+   20200722
+  ],
+  "50-64": [
+   20200320,
+   20200324,
+   20200507,
+   20200525,
+   20200703,
+   20200713,
+   20200724,
+   20200727
+  ],
+  "35-49": [
+   20200321,
+   20200323,
+   20200621
+  ]
+ },
+ "realized_temporarily_ashore_span_index": {
+  "59-60": [
+   20200208,
+   20200715,
+   20200724,
+   20200725
+  ],
+  "58-60": [
+   20200324,
+   20200412,
+   20200525,
+   20200530,
+   20200703,
+   20200721,
+   20200722
+  ]
+ },
+ "disease_dynamics": "disabled in every child run after initialization by clearing infection records and agent-level infection state before the first step",
+ "interpretation": "a realized ashore span is a seed-specific rhythm realization consistent with the documented excursion date; its hours are not sourced, and an absent span means that seed realization does not represent the documented index excursion"
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Diamond Princess index presence trace without disease dynamics.
 
-Runs the resolved ``replay_niid`` configuration long enough to cover the
+Runs a resolved Diamond Princess configuration long enough to cover the
 quarantine activation boundary, retains the explicit-seed host identity and
 permanent-departure coordinate, then clears initialization-time infection
 state before the first step. No infection transmission, progression, or
@@ -188,6 +188,29 @@ def _csv_text(rows: list[dict[str, Any]]) -> str:
     return buf.getvalue()
 
 
+def _validate_presence_stage_rows(rows: list[dict[str, Any]]) -> None:
+    """Require individual presence and the reported itinerary stage to agree."""
+    errors = []
+    for row in rows:
+        epoch = int(row["epoch"])
+        presence = str(row["index_presence"])
+        location = str(row["index_location"])
+        if presence == "temporarily_ashore" and not (
+            location == LOCATION_ASHORE
+            and row["itinerary_day_type"] == "port_day"
+            and bool(row["between_ashore_windows"])
+        ):
+            errors.append(f"{epoch}: ashore outside a port between-window")
+        if presence == "permanently_departed" and location != LOCATION_DEPARTED:
+            errors.append(f"{epoch}: departed presence without departed location")
+        if presence == "aboard" and location in (LOCATION_ASHORE, LOCATION_DEPARTED):
+            errors.append(f"{epoch}: aboard presence in {location}")
+    if errors:
+        raise SystemExit(
+            "presence/stage disagreement: " + "; ".join(errors[:5]),
+        )
+
+
 def _transition_epochs(rows: list[dict[str, Any]]) -> dict[str, Any]:
     by_state: dict[str, list[int]] = {state: [] for state in _PRESENCE_STATES}
     for row in rows:
@@ -251,14 +274,25 @@ def _verify_schedule_activation(
         )
 
 
+def _theta_matches(cell_theta: Any, requested_theta: float | None) -> bool:
+    if requested_theta is None:
+        return True
+    return math.isclose(float(cell_theta), float(requested_theta))
+
+
 def _prepare(args: argparse.Namespace) -> tuple[Any, dict[str, Any]]:
     design = load_design(str(args.design_path))
     matches = [
         c for c in enumerate_cells(design)
-        if c.arm_id == args.arm and c.seed == args.seed
+        if c.arm_id == args.arm
+        and c.seed == args.seed
+        and _theta_matches(c.theta, getattr(args, "theta", None))
     ]
     if len(matches) != 1:
-        raise SystemExit(f"{len(matches)} cells match arm={args.arm}")
+        raise SystemExit(
+            f"{len(matches)} cells match arm={args.arm} "
+            f"seed={args.seed} theta={getattr(args, 'theta', None)}",
+        )
     raw = prepare_cell_run_spec(
         design, matches[0], num_epochs=args.num_epochs, repo_root=str(_REPO_ROOT),
     )
@@ -321,17 +355,27 @@ def run_check(args: argparse.Namespace) -> dict[str, Any]:
     rows = ledger.rows
     if len(rows) != sim.num_epochs:
         raise SystemExit(f"observer recorded {len(rows)} of {sim.num_epochs} epochs")
+    _validate_presence_stage_rows(rows)
     schedule_entry = schedule_entries[0]
     activation_epoch = _activation_epoch(schedule_entry, sim.clock)
-    _verify_schedule_activation(
-        rows, activation_epoch, quarantine_protocol_id, day_zero,
-    )
+    activation_verified = False
+    if not getattr(args, "no_activation_check", False):
+        _verify_schedule_activation(
+            rows, activation_epoch, quarantine_protocol_id, day_zero,
+        )
+        activation_verified = True
     active391 = next((r for r in rows if r["epoch"] == 391), None)
+    activation_row = next((r for r in rows if r["epoch"] == activation_epoch), None)
     summary = {
         "design": str(args.design),
         "arm": args.arm,
         "seed": args.seed,
+        "theta": getattr(args, "theta", None),
         "seeded_agent_id": int(agent.agent_id),
+        "seeded_agent_role": str(getattr(agent, "role", "")),
+        "seeded_agent_class": str(getattr(agent, "agent_class", "")),
+        "seeded_agent_gender": str(getattr(agent, "gender", "")),
+        "seeded_agent_age_band": str(getattr(agent, "age_band", "")),
         "seeded_pathogens_before_clearing": seeded_pathogens,
         "seed_epoch": seed_epoch,
         "departure_epoch": agent.departure_epoch,
@@ -341,6 +385,9 @@ def run_check(args: argparse.Namespace) -> dict[str, Any]:
         "trace_start": rows[0]["interval_start"],
         "trace_end_interval_start": rows[-1]["interval_start"],
         "presence_state_spans": _transition_epochs(rows),
+        "activation_epoch": activation_epoch,
+        "activation_row": activation_row,
+        "activation_verified": activation_verified,
         "epoch391": active391,
         "disease_dynamics": (
             "disabled after initialization by clearing infection records and agent-level "
@@ -363,6 +410,14 @@ def main() -> int:
     )
     parser.add_argument("--arm", default="replay_niid")
     parser.add_argument("--seed", type=int, default=20200205)
+    parser.add_argument(
+        "--theta", type=float, default=None,
+        help="optional theta cell coordinate when the design sweeps theta",
+    )
+    parser.add_argument(
+        "--no-activation-check", action="store_true",
+        help="permit a short trace that does not cover the schedule boundary",
+    )
     parser.add_argument(
         "--num-epochs", type=int, default=408,
         help="epochs to simulate; 408 covers epochs 0-407 through 2020-02-05 23:00",
