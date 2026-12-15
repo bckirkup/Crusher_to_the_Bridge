@@ -27,6 +27,9 @@ if str(_REPO_ROOT) not in sys.path:
 
 from tools.dp_replay_acceptance import resolve_arg_paths, write_json  # noqa: E402
 
+_MIN_KAGOSHIM_EPOCHS = 64
+_KAGOSHIM_OBSERVATION_COMPLETE_HOUR = 15
+
 _FIELDS = (
     "seed",
     "seeded_agent_id",
@@ -58,6 +61,29 @@ def _declared_seeds(design_path: Path) -> list[int]:
         int(data["seed_base"]) + index
         for index in range(int(data["seeds"]))
     ]
+
+
+def _validate_requested_epochs(num_epochs: int) -> None:
+    if int(num_epochs) < _MIN_KAGOSHIM_EPOCHS:
+        raise SystemExit(
+            f"--num-epochs must be at least {_MIN_KAGOSHIM_EPOCHS}: shorter "
+            "traces cannot distinguish a confirmed Kagoshima absence from an "
+            "unobserved excursion opportunity",
+        )
+
+
+def _validate_kagoshima_coverage(rows: list[dict[str, str]]) -> None:
+    """Require the trace to reach the hour by which any DP span is visible."""
+    covered = any(
+        row["itinerary_port"] == "Kagoshima"
+        and int(float(row["hour_of_day"])) >= _KAGOSHIM_OBSERVATION_COMPLETE_HOUR
+        for row in rows
+    )
+    if not covered:
+        raise RuntimeError(
+            "presence trace ends before the Kagoshima observation-complete "
+            f"hour {_KAGOSHIM_OBSERVATION_COMPLETE_HOUR}: absence is unobserved",
+        )
 
 
 def _child_command(
@@ -149,6 +175,7 @@ def _run_one(
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     with out_path.open(newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
+    _validate_kagoshima_coverage(rows)
     return _summarize_rows(seed, summary, rows)
 
 
@@ -220,6 +247,7 @@ def main() -> int:
         "--out", default="docs/covid/dp_union_presence_cohort.csv",
     )
     args = parser.parse_args()
+    _validate_requested_epochs(args.num_epochs)
     args.design_path, out_path = resolve_arg_paths(args)
     seeds = _declared_seeds(args.design_path)
 

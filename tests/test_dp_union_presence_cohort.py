@@ -15,6 +15,8 @@ from tools.dp_union_presence_cohort import (  # noqa: E402
     _declared_seeds,
     _summarize_rows,
     _summary,
+    _validate_kagoshima_coverage,
+    _validate_requested_epochs,
 )
 
 
@@ -41,6 +43,29 @@ def test_child_command_marks_short_trace_as_unverified() -> None:
     assert command[command.index("--theta") + 1] == "100000000.0"
     assert command[command.index("--seed") + 1] == "20200208"
     assert command[command.index("--out") + 1] == str(out)
+
+
+def test_short_census_is_rejected_before_absence_can_be_misread() -> None:
+    try:
+        _validate_requested_epochs(48)
+    except SystemExit as exc:
+        assert "cannot distinguish" in str(exc)
+    else:
+        raise AssertionError("48-epoch Kagoshima census was accepted")
+
+    partial = [{
+        "itinerary_port": "Kagoshima",
+        "hour_of_day": "14",
+    }]
+    try:
+        _validate_kagoshima_coverage(partial)
+    except RuntimeError as exc:
+        assert "absence is unobserved" in str(exc)
+    else:
+        raise AssertionError("partial Kagoshima coverage was accepted")
+
+    complete = [dict(partial[0], hour_of_day="15")]
+    _validate_kagoshima_coverage(complete)
 
 
 def test_summarize_rows_marks_only_kagoshima_ashore_as_realized() -> None:
