@@ -47,6 +47,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
+from picard_framework.pathogen_overrides import deep_merge_dict
+
 from engines.py_contam_bridge import PATHOGEN_POOL_TRANSPORT_MODES
 from engines.transmission_core import CABIN_AIR_MODES, ROOM_AIR_MAP_ARMS
 from picard_framework.covid_fit_targets import FitTarget, FitTargets, load_fit_targets
@@ -445,9 +447,12 @@ def build_fit_run_spec(
     if room_air_map_arm is not None:
         _declare_room_air_map_arm(overrides, room_air_map_arm)
     profile = load_covid_profile(repo_root)
-    raw.setdefault("pathogen_overrides", {}).setdefault(
-        PATHOGEN_ID, {},
-    ).update(theta_profile_overrides(profile, theta))
+    pathogen_overrides = raw.setdefault("pathogen_overrides", {})
+    existing_override = pathogen_overrides.get(PATHOGEN_ID) or {}
+    pathogen_overrides[PATHOGEN_ID] = deep_merge_dict(
+        existing_override,
+        theta_profile_overrides(profile, theta),
+    )
     return raw
 
 

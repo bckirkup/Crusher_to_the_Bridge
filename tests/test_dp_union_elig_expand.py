@@ -269,7 +269,7 @@ def test_validation_harness_runs_four_independent_subprocesses(tmp_path, monkeyp
         "--artifact-name", "validation_t1e9_s20200208_c6i_report.json",
         "--num-epochs", "1",
     ])
-    assert rc == 0
+    assert rc == 1  # Fail-closed: empty '{}' stub artifacts fail downstream gates
     assert len(calls) == 4
     assert [call[call.index("--arm") + 1] for call in calls] == list(ARM_IDS)
     assert len({id(call) for call in calls}) == 4
@@ -458,7 +458,7 @@ def test_validation_audit_existing_does_not_run_workers(tmp_path, monkeypatch) -
         "--artifact-name", "audit_report.json",
         "--audit-existing",
     ])
-    assert rc == 0
+    assert rc == 1  # Fail-closed: empty '{}' stub artifacts fail downstream gates
     report = json.loads((tmp_path / "audit_report.json").read_text())
     assert report["audit_existing"] is True
     assert report["runs"] == []

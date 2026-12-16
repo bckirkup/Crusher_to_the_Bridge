@@ -653,7 +653,7 @@ def main(argv: list[str] | None = None) -> int:
         ),
     }
     _write_report(out_dir / args.artifact_name, report)
-    return 0
+    return 0 if report["all_gates_passed"] else 1
 
 
 if __name__ == "__main__":

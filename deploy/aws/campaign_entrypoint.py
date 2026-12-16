@@ -280,11 +280,11 @@ def main(argv: list[str] | None = None) -> int:
     missing = [str(path) for path in artifacts if not path.is_file()]
     if missing:
         raise SystemExit(f"worker did not produce {missing}")
+    # The completion marker (primary artifact) was absent before the worker ran,
+    # so upload every subsidiary artifact from this attempt unconditionally before
+    # writing the completion marker last (prevents mixed-attempt Spot retries).
     for path in artifacts:
         upload_key = f"{prefix}{args.block}/{path.name}"
-        if _already_uploaded(client, bucket, upload_key):
-            print(f"SKIP {upload_key} already uploaded")
-            continue
         client.upload_file(str(path), bucket, upload_key)
         print(f"UPLOADED {path} -> s3://{bucket}/{upload_key}")
     return 0

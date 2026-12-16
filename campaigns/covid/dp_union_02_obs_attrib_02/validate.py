@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     destination = Path(args.out) / args.artifact_name
     destination.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"WROTE {destination} equal={equal}")
-    return 0
+    return 0 if equal else 1
 
 
 if __name__ == "__main__":
