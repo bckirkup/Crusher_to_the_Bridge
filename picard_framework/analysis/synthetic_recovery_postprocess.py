@@ -335,13 +335,14 @@ def _fit_latent_numpy(
     a0 = float(data["a0"])
     beta_d = float(data["beta_d_fixed"])
     beta_as = float(data["beta_alpha_size_fixed"])
+    intercept_fixed = float(data.get("intercept_fixed", 0.0))
 
     def log_post(theta: Any) -> float:
-        dose_adj, alpha_c, intercept = float(theta[0]), float(theta[1]), float(theta[2])
+        dose_adj, alpha_c = float(theta[0]), float(theta[1])
         if not (0.2 <= alpha_c <= 1.5):
             return -1e300
         logit_p = (
-            intercept
+            intercept_fixed
             + beta_d * (d0 - dose_adj)
             + beta_as * (alpha_c - a0) * log_n_c
         )
@@ -349,13 +350,12 @@ def _fit_latent_numpy(
             _bernoulli_logit_lpmf(y, logit_p)
             + _normal_lpdf(dose_adj, d0, 1.5)
             + _normal_lpdf(alpha_c, a0, 0.35)
-            + _normal_lpdf(intercept, 0.0, 1.0)
         )
 
-    cols = ["dose_adj", "alpha_c", "intercept"]
+    cols = ["dose_adj", "alpha_c"]
     all_draws = []
     for c in range(chains):
-        init = np.array([d0, a0, 0.0], dtype=float)
+        init = np.array([d0, a0], dtype=float)
         arr, acc = _rw_mh(
             log_post,
             init,
@@ -363,8 +363,8 @@ def _fit_latent_numpy(
             n_sample=iter_sampling,
             step=0.06,
             seed=seed + c,
-            lower=np.array([-np.inf, 0.2, -np.inf]),
-            upper=np.array([np.inf, 1.5, np.inf]),
+            lower=np.array([-np.inf, 0.2]),
+            upper=np.array([np.inf, 1.5]),
         )
         print(
             f"  numpy MH latent {os.path.basename(out_dir)} "
@@ -635,6 +635,7 @@ class _LatentFitConfig:
     iter_sampling: int
     seed: int
     show_progress: bool
+    intercept_fixed: float = 0.0
 
 
 def _latent_posterior_fields(
@@ -673,6 +674,7 @@ def _fit_one_latent_vector(
         "a0": DEFAULT_A0,
         "beta_d_fixed": float(cfg.beta_d),
         "beta_alpha_size_fixed": float(cfg.beta_alpha_size),
+        "intercept_fixed": float(cfg.intercept_fixed),
     }
     fit_dir = os.path.join(cfg.out_root, vec)
     result = _fit_cmdstan(
@@ -719,6 +721,7 @@ def fit_latent_per_vector(
     iter_sampling: int,
     seed: int,
     show_progress: bool,
+    intercept_fixed: float = 0.0,
 ) -> list[dict[str, Any]]:
     cfg = _LatentFitConfig(
         stan_path=os.path.join(
@@ -732,6 +735,7 @@ def fit_latent_per_vector(
         iter_sampling=iter_sampling,
         seed=seed,
         show_progress=show_progress,
+        intercept_fixed=intercept_fixed,
     )
     by_vec: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
@@ -1242,6 +1246,14 @@ def run(
         if "beta_alpha" in d.columns:
             beta_alpha_size = float(d["beta_alpha"].median())
 
+    intercept_fixed = 0.0
+    if pooled.get("draws") is not None:
+        alpha_cols = [
+            c for c in pooled["draws"].columns if str(c).startswith("alpha_platform")
+        ]
+        if alpha_cols:
+            intercept_fixed = float(pooled["draws"][alpha_cols].to_numpy().mean())
+
     print("Fitting per-vector latent (dose, alpha) recovery…", flush=True)
     recovery = fit_latent_per_vector(
         rows,
@@ -1253,6 +1265,7 @@ def run(
         iter_sampling=iter_sampling,
         seed=seed + 100,
         show_progress=show_progress,
+        intercept_fixed=intercept_fixed,
     )
     write_csv(
         os.path.join(out, "latent_recovery.csv"),

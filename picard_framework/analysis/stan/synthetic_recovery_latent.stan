@@ -1,6 +1,7 @@
 // Per-vector latent recovery of (dose_adj, alpha_c).
-// No free platform FE (would absorb the dose shift). Size-centered log_n
-// identifies alpha_c via the interaction; dose shifts the shared intercept.
+// No free platform FE or free intercept (a free intercept is collinear with
+// beta_d_fixed * (d0 - dose_adj), creating a rank-1 nullspace; ADV-020).
+// Anchor the baseline log-odds via data-supplied `intercept_fixed` from Stage A.
 
 data {
   int<lower=1> N_runs;
@@ -10,22 +11,21 @@ data {
   real a0;
   real beta_d_fixed;
   real beta_alpha_size_fixed;
+  real intercept_fixed;
 }
 
 parameters {
   real dose_adj;
   real<lower=0.2, upper=1.5> alpha_c;
-  real intercept;
 }
 
 model {
   dose_adj ~ normal(d0, 1.5);
   alpha_c ~ normal(a0, 0.35);
-  intercept ~ normal(0, 1);
 
   for (r in 1:N_runs) {
     real logit_p =
-      intercept
+      intercept_fixed
       + beta_d_fixed * (d0 - dose_adj)
       + beta_alpha_size_fixed * (alpha_c - a0) * log_n_c[r];
     outbreak[r] ~ bernoulli_logit(logit_p);
