@@ -447,7 +447,18 @@ def test_reporting_cell_with_zero_outcomes_is_numeric_zero_and_fails() -> None:
         score_anchors.vsp_attack_rate_targets("pre"),
     )
     assert verdict["A8"] == "FAIL"
-    assert verdict["A9"] == "FAIL"
+    # With n=1, Clopper-Pearson 95% CI [0, 0.975] cannot reject a ~0.2% rate;
+    # at n=4000 zero postings statistically falsifies the MIDRS lower bound.
+    assert verdict["A9"] == "PASS"
+    large_zero_cell = score_anchors.summarise_cell(
+        [_row(reported_pax=0.0, reported_crew=0.0) for _ in range(4000)]
+    )
+    large_verdict, _ = score_anchors.verdicts(
+        "classic_cruise_1900",
+        large_zero_cell,
+        score_anchors.vsp_attack_rate_targets("pre"),
+    )
+    assert large_verdict["A9"] == "FAIL"
 
 
 def test_tiny_positive_reporting_probability_is_not_report_free() -> None:
