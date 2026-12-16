@@ -1002,7 +1002,10 @@ def _theta_row(
 ) -> dict[str, Any]:
     """Per-theta summary: the legs per class, edge flags, audits."""
     profile = profile or scoring_profile(None)
-    scored_legs = tuple(profile["scored_legs"])
+    scored_legs = tuple(
+        name for name in profile["scored_legs"]
+        if name != "attack" or "attack_infections_band" in contract
+    )
     seeds = sorted(by_seed)
     cells = [by_seed[seed] for seed in seeds]
     # ``infections_total`` already excludes the seeded index host.

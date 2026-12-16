@@ -442,16 +442,16 @@ def test_h5_attack_band_removed_without_replacement_and_scoring_remains_blocked(
     )
     assert h5["split_role"] == "held_out"
     assert h5["values"]["admissible_band"] == [712, 960]
-    assert _CONTRACT["attack_infections_band"] == [712, 960]
+    assert "attack_infections_band" not in _CONTRACT
 
     flag = readout.attack_selector_h5_dependency(_CONTRACT)
     assert flag["status"] == "removed_from_selection"
     assert flag["removed_from_selection"] is True
     assert flag["band_used_in_selection"] is None
     assert flag["substitute_band"] is None
-    assert flag["frozen_design_attack_infections_band"] == [712, 960]
+    assert flag["frozen_design_attack_infections_band"] is None
     assert flag["h5_admissible_band"] == [712, 960]
-    assert flag["same_band_as_h5"] is True
+    assert flag["same_band_as_h5"] is False
     assert flag["h5_remains_held_out"] is True
     assert flag["h5_remains_post_hoc"] is True
     assert flag["independent_validation"] is False
