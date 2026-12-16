@@ -31,6 +31,8 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
+
+from scipy.stats import beta as _beta_dist
 import zipfile
 from collections import defaultdict
 from pathlib import Path
@@ -476,6 +478,27 @@ def _cell_is_report_free(rows: list[dict[str, Any]]) -> bool:
     return not any(reporting)
 
 
+def passes_vsp_posting_rule(row: dict[str, Any]) -> bool:
+    """Whether a voyage crosses the CDC VSP >=3% passenger or crew posting rule."""
+    return (
+        row["reported_case_attack_rate_passenger"] >= A9_POSTING_THRESHOLD
+        or row["reported_case_attack_rate_crew"] >= A9_POSTING_THRESHOLD
+    )
+
+
+def clopper_pearson_ci(
+    k: int,
+    n: int,
+    alpha: float = 0.05,
+) -> tuple[float, float]:
+    """Exact two-sided (1 - alpha) Clopper-Pearson binomial confidence interval."""
+    if n <= 0 or k < 0 or k > n:
+        raise ValueError(f"invalid binomial counts k={k}, n={n}")
+    low = 0.0 if k == 0 else float(_beta_dist.ppf(alpha / 2.0, k, n - k + 1))
+    high = 1.0 if k == n else float(_beta_dist.ppf(1.0 - alpha / 2.0, k + 1, n - k))
+    return low, high
+
+
 def _a9_eligible_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Runs inside the MIDRS complement and voyage-length eligibility window."""
     return [
@@ -495,6 +518,8 @@ def _no_reporting_channels() -> dict[str, Any]:
         "A9_posted_eligible": 0,
         "A9_posted_passenger_channel": 0,
         "A9_flag_disagreements": 0,
+        "A9_ci95_low": None,
+        "A9_ci95_high": None,
     }
 
 
@@ -517,11 +542,7 @@ def _a8_a9_channels(
     crew_travel_days = sum(
         row["crew_complement"] * row["voyage_days"] for row in rows
     )
-    posted = [
-        row for row in eligible
-        if row["reported_case_attack_rate_passenger"] >= A9_POSTING_THRESHOLD
-        or row["reported_case_attack_rate_crew"] >= A9_POSTING_THRESHOLD
-    ]
+    posted = [row for row in eligible if passes_vsp_posting_rule(row)]
     # A9's two numerators are both counts of *passenger* outbreaks, and only
     # one of the 208 postings in ``vsp_outbreak_series.csv`` was carried by
     # crew alone, so the passenger channel is reported beside the or-rule
@@ -554,6 +575,14 @@ def _a8_a9_channels(
         ),
         "A9_posting_probability_passenger_channel": (
             len(posted_pax) / len(eligible) if eligible else None
+        ),
+        "A9_ci95_low": (
+            clopper_pearson_ci(len(posted), len(eligible))[0]
+            if eligible else None
+        ),
+        "A9_ci95_high": (
+            clopper_pearson_ci(len(posted), len(eligible))[1]
+            if eligible else None
         ),
     }
 
@@ -618,6 +647,21 @@ def summarise_cell(rows: list[dict[str, Any]]) -> dict[str, Any]:
     cell["A8_pax"] = cell["A8_pax_incidence"]
     cell["A8_crew"] = cell["A8_crew_incidence"]
     cell["A9"] = cell["A9_posting_probability"]
+    vsp_posted = [row for row in rows if passes_vsp_posting_rule(row)]
+    cell["n_vsp_posted"] = len(vsp_posted)
+    cell["A4_vsp_posted_reported_passenger"] = _median(
+        [row["reported_case_attack_rate_passenger"] for row in vsp_posted],
+    )
+    posted_a5 = [
+        row["A5_passenger_crew_ratio"]
+        for row in vsp_posted
+        if row["A5_passenger_crew_ratio"] is not None
+    ]
+    cell["A5_vsp_posted_passenger_crew_ratio__per_seed_median"] = _median(posted_a5)
+    cell["A5_vsp_posted_passenger_crew_ratio__n_defined"] = len(posted_a5)
+    cell["A5_vsp_posted_passenger_crew_ratio__n_undefined"] = (
+        len(vsp_posted) - len(posted_a5)
+    )
     if took_off:
         _add_conditional_medians(cell, took_off)
     return cell
@@ -627,12 +671,15 @@ A4_NO_TARGET = "n/a (insufficient VSP postings)"
 
 
 def _conditional_anchor_verdicts(cell: dict[str, Any]) -> dict[str, str]:
-    """PASS/FAIL for the take-off-conditional literature anchors."""
+    """PASS/FAIL for conditional literature anchors (A5 conditioned on VSP posting)."""
     out: dict[str, str] = {}
     for anchor, (low, high) in ANCHORS.items():
-        value = cell.get(anchor) if anchor == "A1_ever_ill_passenger" else (
-            cell.get(f"{anchor}__per_seed_median")
-        )
+        if anchor == "A1_ever_ill_passenger":
+            value = cell.get(anchor)
+        elif anchor == "A5_passenger_crew_ratio" and "n_vsp_posted" in cell:
+            value = cell.get("A5_vsp_posted_passenger_crew_ratio__per_seed_median")
+        else:
+            value = cell.get(f"{anchor}__per_seed_median")
         if value is None:
             out[anchor] = "n/a"
         else:
@@ -662,13 +709,18 @@ def _a4_verdict(
     cell: dict[str, Any],
     targets: dict[str, dict[str, float] | None],
 ) -> str:
-    """PASS/FAIL of the posted reported attack rate against the VSP IQR."""
+    """PASS/FAIL of the VSP-posted reported attack rate against the VSP IQR."""
     target = targets.get(hull)
     if target is None:
         return A4_NO_TARGET
-    reported = cell.get("reported_case_attack_rate_passenger")
-    if reported is None:
-        return "n/a"
+    if "n_vsp_posted" in cell:
+        reported = cell.get("A4_vsp_posted_reported_passenger")
+        if reported is None:
+            return "n/a (no VSP postings)"
+    else:
+        reported = cell.get("reported_case_attack_rate_passenger")
+        if reported is None:
+            return "n/a"
     return "PASS" if target["q1"] <= reported <= target["q3"] else "FAIL"
 
 
@@ -738,7 +790,7 @@ def _a9_verdict(
     cell: dict[str, Any],
     era: str,
 ) -> tuple[str, dict[str, float]]:
-    """A9 verdict plus its ratios against the investigated/posted interval."""
+    """A9 verdict via exact Clopper-Pearson 95% CI overlap with MIDRS interval."""
     target_a9 = a9_targets(era)
     if target_a9 is None:
         return "n/a (post arm has no MIDRS observation)", {}
@@ -746,11 +798,26 @@ def _a9_verdict(
     low, high = target_a9["fleet"]["interval"]
     if value is None or not isinstance(value, (int, float)):
         return "n/a (no eligible runs)", {}
+    target_low = low / 1000.0
+    target_high = high / 1000.0
+    eligible_runs = cell.get("A9_eligible_runs")
+    posted_eligible = cell.get("A9_posted_eligible")
+    if (
+        isinstance(eligible_runs, int)
+        and eligible_runs > 0
+        and isinstance(posted_eligible, int)
+    ):
+        ci_low, ci_high = clopper_pearson_ci(posted_eligible, eligible_runs)
+    else:
+        ci_low, ci_high = float(value), float(value)
     ratios = {
-        "A9_ratio_to_investigated": value / (low / 1000),
-        "A9_ratio_to_posted": value / (high / 1000),
+        "A9_ratio_to_investigated": value / target_low,
+        "A9_ratio_to_posted": value / target_high,
+        "A9_ci95_low": ci_low,
+        "A9_ci95_high": ci_high,
     }
-    return ("PASS" if low / 1000 <= value <= high / 1000 else "FAIL"), ratios
+    overlaps = ci_high >= target_low and ci_low <= target_high
+    return ("PASS" if overlaps else "FAIL"), ratios
 
 
 def verdicts(

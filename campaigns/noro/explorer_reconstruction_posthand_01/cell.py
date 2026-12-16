@@ -369,6 +369,13 @@ def introduction_witness(sim: Any, introduction: str) -> dict[str, Any]:
     }
 
 
+def compose_historical_observation_guard(spec: dict[str, Any]) -> None:
+    """Disable anachronistic wearables and diagnostic cascades on 2014 Explorer runs."""
+    overrides = spec.setdefault("config_overrides", {})
+    overrides.setdefault("wearable_monitoring", {"enabled": False})
+    overrides.setdefault("diagnostic_cascade", {"enabled": False})
+
+
 def run_cell(
     spec: dict[str, Any], manifest: dict[str, Any], tier: str,
     line_list_path: Path,
@@ -377,6 +384,7 @@ def run_cell(
     introduction = compose_introduction(spec, manifest, tier)
     complement, intended = compose_complement(spec, manifest, tier)
     arm = compose_arm(spec, manifest, tier)
+    compose_historical_observation_guard(spec)
     platform = manifest["tiers"][tier]["platform"]
     spec["run"]["sentinel_line_list"] = os.path.relpath(
         line_list_path, _REPO_ROOT,
@@ -386,6 +394,11 @@ def run_cell(
     with materialized_picard_spec(spec, _REPO_ROOT) as picard_spec:
         sim = ShipSimulation(picard_spec, display=False)
         sim.initialize()
+        if bool((sim.cfg.get("wearable_monitoring") or {}).get("enabled", False)):
+            raise SystemExit(
+                f"{tier}: historical Explorer reconstruction must keep "
+                "wearable_monitoring.enabled=False (ADV-042/ADV-043)",
+            )
         realized = realized_complement(sim)
         if realized != intended:
             raise SystemExit(
