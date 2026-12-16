@@ -82,11 +82,7 @@
     "ignition": {
       "mass": 50,
       "day_max": 9
-    },
-    "attack_infections_band": [
-      712,
-      960
-    ]
+    }
   },
   "arms": [
     {

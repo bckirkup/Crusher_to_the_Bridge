@@ -1,6 +1,6 @@
 # Crusher-to-the-Bridge — Agent Instructions
 
-> **Status:** Living. Start with the [root agent instructions](../AGENTS.md) for setup and scope; use the [docs map](README.md) to find subject guides.
+> **Status:** Pointer shim. **Authoritative governance, holdout registry, parameter-provenance rules, and validation commands live exclusively in [AGENTS.md](AGENTS.md)** (with subject guides indexed in [docs/AGENTS.md](docs/AGENTS.md) and [docs/README.md](docs/README.md)). Do not duplicate policy rules here.
 
 ## Which documents are authoritative
 

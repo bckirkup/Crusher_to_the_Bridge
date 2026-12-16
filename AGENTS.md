@@ -34,6 +34,31 @@ Sentinel analysis. The last documented official `S3776` count was 27, taken from
 a live Sonar scan on 2026-09-29 — update it only from a live Sonar scan. The
 ceiling only ever ratchets downward.
 
+## Authoritative Holdout Registry & Stage-0 Governance
+
+Held-out validation anchors MUST NEVER enter calibration targets, campaign
+`joint_contract` selection bands, or parameter-tuning sweeps:
+
+- **SARS-CoV-2 held-out anchors:** `covid.H5` (*Diamond Princess* total
+  infections `[712, 960]` in `data/observation/covid_fit_targets.json`),
+  *Greg Mortimer* `covid.H1`–`covid.H2`.
+- **Norovirus held-out anchors:** *Explorer of the Seas* external comparators
+  (*Isakbaeva 2005*, *Chimonas 2008*, *Wikswo 2011*) and *Park 2015* cabin-vs-
+  public surface gradients.
+
+Operational guardrails (Advisory Board Cycle 2):
+
+1. **Stage-0 Diagnostic Campaign Moratorium (`ADV-048`):** Do not launch new
+   `>10`-seed diagnostic campaigns until Stage-0 code blockers (`PR-01`–`PR-05`)
+   are merged and verified.
+2. **Delete Superseded Legacy Toggles:** When repairing a physical or
+   observation defect, remove superseded `"labelled pre-change baseline"`
+   toggles outright (rely on git history) rather than carrying combinatorial
+   legacy modes in `engines/transmission_core.py`.
+3. **Invariant Tests Over Brittle Goldens:** Assert physical bounds,
+   conservation laws, monotonicities, and data contracts rather than brittle
+   pinned numeric goldens tied to pre-fix simulation outputs.
+
 ## Validation
 
 ```bash
