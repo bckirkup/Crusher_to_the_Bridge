@@ -334,6 +334,7 @@ def _fit_latent_numpy(
     d0 = float(data["d0"])
     a0 = float(data["a0"])
     beta_d = float(data["beta_d_fixed"])
+    beta_am = float(data.get("beta_alpha_main_fixed", 0.0))
     beta_as = float(data["beta_alpha_size_fixed"])
     intercept_fixed = float(data.get("intercept_fixed", 0.0))
 
@@ -344,6 +345,7 @@ def _fit_latent_numpy(
         logit_p = (
             intercept_fixed
             + beta_d * (d0 - dose_adj)
+            + beta_am * (alpha_c - a0)
             + beta_as * (alpha_c - a0) * log_n_c
         )
         return (
@@ -636,6 +638,24 @@ class _LatentFitConfig:
     seed: int
     show_progress: bool
     intercept_fixed: float = 0.0
+    beta_alpha_main: float = 0.0
+
+
+def _stage_a_latent_anchors(pooled: dict[str, Any]) -> tuple[float, float]:
+    """Stage A mean platform intercept and density main-effect slope for latent recovery."""
+    draws = pooled.get("draws")
+    if draws is None:
+        return 0.0, 0.0
+    intercept = 0.0
+    alpha_cols = [
+        c for c in draws.columns if str(c).startswith("alpha_platform")
+    ]
+    if alpha_cols:
+        intercept = float(draws[alpha_cols].to_numpy().mean())
+    beta_main = 0.0
+    if "beta_alpha" in draws.columns:
+        beta_main = float(draws["beta_alpha"].median())
+    return intercept, beta_main
 
 
 def _latent_posterior_fields(
@@ -673,6 +693,7 @@ def _fit_one_latent_vector(
         "d0": DEFAULT_D0,
         "a0": DEFAULT_A0,
         "beta_d_fixed": float(cfg.beta_d),
+        "beta_alpha_main_fixed": float(cfg.beta_alpha_main),
         "beta_alpha_size_fixed": float(cfg.beta_alpha_size),
         "intercept_fixed": float(cfg.intercept_fixed),
     }
@@ -722,6 +743,7 @@ def fit_latent_per_vector(
     seed: int,
     show_progress: bool,
     intercept_fixed: float = 0.0,
+    beta_alpha_main: float = 0.0,
 ) -> list[dict[str, Any]]:
     cfg = _LatentFitConfig(
         stan_path=os.path.join(
@@ -736,6 +758,7 @@ def fit_latent_per_vector(
         seed=seed,
         show_progress=show_progress,
         intercept_fixed=intercept_fixed,
+        beta_alpha_main=beta_alpha_main,
     )
     by_vec: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
@@ -1008,7 +1031,8 @@ _METHOD_NOTES_LINES = [
     "1. Aggregates outbreak rate and mean AR by vector × platform (design step 1).",
     "2. Stage A: pooled Bernoulli hurdle with dose + alpha covariates.",
     "3. Stage B: pooled Beta-AR with the same covariates (severity / ridge signal).",
-    "4. Per-vector latent `(dose_adj, alpha_c)` recovery with slopes fixed from Stage A.",
+    "4. Per-vector latent `(dose_adj, alpha_c)` recovery: Stage A intercept + density",
+    "   main effect fixed; size interaction slope from Stage B when available.",
     "5. Plots ridge geometry and recovery intervals.",
     "",
     "Sampler: CmdStan when the local toolchain can compile; otherwise a NumPy",
@@ -1246,13 +1270,7 @@ def run(
         if "beta_alpha" in d.columns:
             beta_alpha_size = float(d["beta_alpha"].median())
 
-    intercept_fixed = 0.0
-    if pooled.get("draws") is not None:
-        alpha_cols = [
-            c for c in pooled["draws"].columns if str(c).startswith("alpha_platform")
-        ]
-        if alpha_cols:
-            intercept_fixed = float(pooled["draws"][alpha_cols].to_numpy().mean())
+    intercept_fixed, beta_alpha_main = _stage_a_latent_anchors(pooled)
 
     print("Fitting per-vector latent (dose, alpha) recovery…", flush=True)
     recovery = fit_latent_per_vector(
@@ -1266,6 +1284,7 @@ def run(
         seed=seed + 100,
         show_progress=show_progress,
         intercept_fixed=intercept_fixed,
+        beta_alpha_main=beta_alpha_main,
     )
     write_csv(
         os.path.join(out, "latent_recovery.csv"),
@@ -1302,7 +1321,9 @@ def run(
             "pooled_ar_engine": pooled_ar.get("engine"),
             "figures": fig_names,
             "beta_d_fixed_for_latent": beta_d,
+            "beta_alpha_main_fixed_for_latent": beta_alpha_main,
             "beta_alpha_size_fixed_for_latent": beta_alpha_size,
+            "intercept_fixed_for_latent": intercept_fixed,
         },
     )
     print(f"Done -> {out}/report.md", flush=True)
