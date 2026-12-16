@@ -12,6 +12,7 @@ from crusher_labs import load_config
 from picard_framework.catalog.registry import CatalogRegistry
 from picard_framework.pathogen_overrides import (
     apply_pathogen_overrides,
+    deep_merge_dict,
     load_pathogen_bundle,
 )
 from simulation_utils import asset_defaults
@@ -50,14 +51,8 @@ def merge_config_overrides(
     cfg: dict[str, Any],
     overrides: dict[str, Any],
 ) -> dict[str, Any]:
-    """Shallow-merge top-level override blocks into a loaded config dict."""
-    merged = dict(cfg)
-    for key, value in overrides.items():
-        if isinstance(value, dict) and isinstance(merged.get(key), dict):
-            merged[key] = {**merged[key], **value}
-        else:
-            merged[key] = value
-    return merged
+    """Recursively deep-merge override blocks into a loaded config dict."""
+    return deep_merge_dict(cfg, overrides)
 
 
 @dataclass(frozen=True)

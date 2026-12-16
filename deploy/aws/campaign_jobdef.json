@@ -62,6 +62,22 @@
       {
         "name": "PYTHONPATH",
         "value": "/app"
+      },
+      {
+        "name": "PYTHONHASHSEED",
+        "value": "1"
+      },
+      {
+        "name": "OPENBLAS_NUM_THREADS",
+        "value": "1"
+      },
+      {
+        "name": "OMP_NUM_THREADS",
+        "value": "1"
+      },
+      {
+        "name": "MKL_NUM_THREADS",
+        "value": "1"
       }
     ],
     "logConfiguration": {

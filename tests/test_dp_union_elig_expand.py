@@ -269,7 +269,7 @@ def test_validation_harness_runs_four_independent_subprocesses(tmp_path, monkeyp
         "--artifact-name", "validation_t1e9_s20200208_c6i_report.json",
         "--num-epochs", "1",
     ])
-    assert rc == 0
+    assert rc == 1  # Fail-closed: empty '{}' stub artifacts fail downstream gates
     assert len(calls) == 4
     assert [call[call.index("--arm") + 1] for call in calls] == list(ARM_IDS)
     assert len({id(call) for call in calls}) == 4
@@ -300,7 +300,7 @@ def test_validation_uploads_arm_artifacts_before_report_completion_marker(tmp_pa
         def upload_file(self, filename, bucket, key):
             uploads.append((Path(filename).name, bucket, key))
 
-    def fake_run(command, check):
+    def fake_run(command, check=False):
         out = Path(command[command.index("--out") + 1])
         report_name = command[command.index("--artifact-name") + 1]
         cpu = command[command.index("--cpu-family") + 1]
@@ -309,6 +309,9 @@ def test_validation_uploads_arm_artifacts_before_report_completion_marker(tmp_pa
         for arm in ARM_IDS:
             (out / f"validation_t1e9_s{seed}_{cpu}_{arm}.json").write_text("{}")
         (out / report_name).write_text("{}")
+        import subprocess
+
+        return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(entrypoint, "_s3_client", lambda: FakeS3())
     monkeypatch.setattr(entrypoint.subprocess, "run", fake_run)
@@ -458,7 +461,7 @@ def test_validation_audit_existing_does_not_run_workers(tmp_path, monkeypatch) -
         "--artifact-name", "audit_report.json",
         "--audit-existing",
     ])
-    assert rc == 0
+    assert rc == 1  # Fail-closed: empty '{}' stub artifacts fail downstream gates
     report = json.loads((tmp_path / "audit_report.json").read_text())
     assert report["audit_existing"] is True
     assert report["runs"] == []

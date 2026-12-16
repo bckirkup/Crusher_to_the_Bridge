@@ -92,6 +92,26 @@ def _already_uploaded(client: Any, bucket: str, key: str) -> bool:
     return True
 
 
+def _upload_paths(
+    client: Any,
+    bucket: str,
+    key_prefix: str,
+    paths: list[Path],
+) -> None:
+    """Upload existing local artifacts under ``key_prefix`` (trailing slash OK)."""
+    prefix = key_prefix if key_prefix.endswith("/") else f"{key_prefix}/"
+    for path in paths:
+        upload_key = f"{prefix}{path.name}"
+        client.upload_file(str(path), bucket, upload_key)
+        print(f"UPLOADED {path} -> s3://{bucket}/{upload_key}")
+
+
+def _failure_upload_prefix(block_prefix: str) -> str:
+    """Attempt-specific failure prefix; never the success completion key."""
+    attempt = os.environ.get("AWS_BATCH_JOB_ATTEMPT", "1").strip() or "1"
+    return f"{block_prefix}failed/attempt-{attempt}/"
+
+
 def _campaign_dir(name: str) -> Path:
     directory = (_REPO_ROOT / "campaigns" / name).resolve()
     if not directory.is_dir():
@@ -254,39 +274,50 @@ def main(argv: list[str] | None = None) -> int:
             command, artifact = built
     else:
         command, artifact = _default_argv(spec, block, seed, out_dir, args)
-    # Upload subsidiary artifacts before the primary completion marker. If a
-    # retry is interrupted mid-upload, the missing primary artifact still
-    # triggers the same frozen cell identity; already uploaded subsidiaries
-    # are skipped rather than overwritten.
+    # Upload subsidiaries before the primary completion marker. If a retry is
+    # interrupted mid-upload, the missing primary still triggers the same frozen
+    # cell identity. When the marker is absent, subsidiaries from this attempt
+    # are uploaded unconditionally (overwrite) so Spot retries cannot leave a
+    # mixed-attempt set under the success prefix.
     artifacts = [*extra_artifacts, artifact]
     if len({path.name for path in artifacts}) != len(artifacts):
         raise SystemExit("campaign entry hook returned duplicate artifact basenames")
 
     print(f"RUN {' '.join(command)}")
     if args.local:
-        subprocess.run(command, check=True)
+        result = subprocess.run(command, check=False)
         missing = [str(path) for path in artifacts if not path.is_file()]
+        if result.returncode != 0:
+            print(f"LOCAL FAIL {artifact} rc={result.returncode}")
+            return int(result.returncode)
         if missing:
             raise SystemExit(f"worker did not produce {missing}")
         print(f"LOCAL {artifact}")
         return 0
 
-    key = f"{prefix}{args.block}/{artifact.name}"
+    block_prefix = f"{prefix}{args.block}/"
+    key = f"{block_prefix}{artifact.name}"
     if _already_uploaded(client, bucket, key):
         print(f"SKIP {key} already uploaded")
         return 0
 
-    subprocess.run(command, check=True)
+    result = subprocess.run(command, check=False)
+    existing = [path for path in artifacts if path.is_file()]
     missing = [str(path) for path in artifacts if not path.is_file()]
+    if result.returncode != 0:
+        # Fail-closed validators write reports before exiting nonzero. Publish
+        # whatever exists under an attempt-specific failure prefix so operators
+        # keep gate evidence, but never write the success completion marker.
+        fail_prefix = _failure_upload_prefix(block_prefix)
+        _upload_paths(client, bucket, fail_prefix, existing)
+        if missing:
+            print(f"WARNING: worker failed and did not produce {missing}")
+        return int(result.returncode)
     if missing:
         raise SystemExit(f"worker did not produce {missing}")
-    for path in artifacts:
-        upload_key = f"{prefix}{args.block}/{path.name}"
-        if _already_uploaded(client, bucket, upload_key):
-            print(f"SKIP {upload_key} already uploaded")
-            continue
-        client.upload_file(str(path), bucket, upload_key)
-        print(f"UPLOADED {path} -> s3://{bucket}/{upload_key}")
+    # Completion marker was absent before the worker ran: upload every artifact
+    # from this attempt unconditionally before writing the marker last.
+    _upload_paths(client, bucket, block_prefix, artifacts)
     return 0
 
 

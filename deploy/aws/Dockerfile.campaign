@@ -24,17 +24,32 @@
 # be pullable — pass BASE_IMAGE to pin it):
 #   docker build -f deploy/aws/Dockerfile.campaign \
 #     --build-arg BASE_IMAGE=picard-campaign:<base-tag> \
-#     --build-arg ENGINE_GIT_SHA=$(git rev-parse HEAD) \
+#     --build-arg OVERLAY_GIT_SHA=$(git rev-parse HEAD) \
 #     -t <acct>.dkr.ecr.<region>.amazonaws.com/picard-campaign:<tag> .
 ARG BASE_IMAGE=picard-campaign
 FROM ${BASE_IMAGE}
 
-# Restamp the engine revision: the base image's ENGINE_GIT_SHA names ITS
-# build SHA; runs from this overlay must record THIS layer's source SHA
-# (pass --build-arg ENGINE_GIT_SHA=$(git rev-parse HEAD)).
-ARG ENGINE_GIT_SHA=unknown
-LABEL org.opencontainers.image.revision=${ENGINE_GIT_SHA}
-ENV ENGINE_GIT_SHA=${ENGINE_GIT_SHA}
+# Compare this overlay's source SHA against the base image's inherited
+# ENGINE_GIT_SHA ENV. A same-named ARG would shadow that ENV inside RUN and
+# make the check a no-op, so the overlay uses a distinct build-arg name.
+# Reject when the overlay SHA is known but the base SHA is missing/unknown
+# or mismatched (stale BASE_IMAGE).
+# (pass --build-arg OVERLAY_GIT_SHA=$(git rev-parse HEAD)).
+ARG OVERLAY_GIT_SHA=unknown
+RUN if [ "${OVERLAY_GIT_SHA}" != "unknown" ]; then \
+      if [ -z "${ENGINE_GIT_SHA}" ] || [ "${ENGINE_GIT_SHA}" = "unknown" ]; then \
+        echo "ERROR: base image ENGINE_GIT_SHA unavailable or unknown" >&2; exit 1; \
+      fi; \
+      if [ "${ENGINE_GIT_SHA}" != "${OVERLAY_GIT_SHA}" ]; then \
+        echo "ERROR: overlay SHA mismatch base=${ENGINE_GIT_SHA} overlay=${OVERLAY_GIT_SHA}" >&2; exit 1; \
+      fi; \
+    fi
+LABEL org.opencontainers.image.revision=${OVERLAY_GIT_SHA}
+ENV ENGINE_GIT_SHA=${OVERLAY_GIT_SHA} \
+    PYTHONHASHSEED=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1
 
 USER root
 COPY --chown=campaign:campaign deploy/aws/ ./deploy/aws/
