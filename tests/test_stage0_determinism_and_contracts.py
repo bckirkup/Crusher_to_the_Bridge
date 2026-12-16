@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 
 import picard_framework.covid_theta_fit as covid_theta_fit
@@ -96,6 +97,17 @@ def test_dockerfiles_and_jobdef_pin_determinism_env() -> None:
         assert env_map.get(key) == val, f"campaign_jobdef.json missing {key}={val}"
 
 
+def test_campaign_overlay_compares_distinct_overlay_sha_to_base_env() -> None:
+    """ADV-021: overlay must compare OVERLAY_GIT_SHA to inherited ENGINE_GIT_SHA ENV."""
+    text = (REPO / "deploy/aws/Dockerfile.campaign").read_text(encoding="utf-8")
+    assert "ARG OVERLAY_GIT_SHA=" in text
+    assert "BASE_ENGINE_SHA" not in text
+    # Same-named ARG would shadow the base ENV inside RUN.
+    assert "ARG ENGINE_GIT_SHA=" not in text
+    assert '"${ENGINE_GIT_SHA}" != "${OVERLAY_GIT_SHA}"' in text
+    assert "base image ENGINE_GIT_SHA unavailable" in text
+
+
 def test_campaign_entrypoint_overwrites_partial_subsidiary_artifacts_on_spot_retry(
     tmp_path: Path, monkeypatch,
 ) -> None:
@@ -124,7 +136,7 @@ def test_campaign_entrypoint_overwrites_partial_subsidiary_artifacts_on_spot_ret
         def upload_file(self, filename, bucket, key):
             uploads.append(Path(filename).name)
 
-    def fake_run(command, check):
+    def fake_run(command, check=False):
         out = Path(command[command.index("--out") + 1])
         report_name = command[command.index("--artifact-name") + 1]
         out.mkdir(parents=True, exist_ok=True)
@@ -136,6 +148,7 @@ def test_campaign_entrypoint_overwrites_partial_subsidiary_artifacts_on_spot_ret
         ):
             (out / f"validation_t1e9_s20200208_c6i_{arm}.json").write_text("{}")
         (out / report_name).write_text("{}")
+        return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(entrypoint, "_s3_client", lambda: FakeS3())
     monkeypatch.setattr(entrypoint.subprocess, "run", fake_run)
@@ -152,6 +165,57 @@ def test_campaign_entrypoint_overwrites_partial_subsidiary_artifacts_on_spot_ret
     assert "validation_t1e9_s20200208_c6i_record_control.json" in uploads
     assert uploads[-1] == "validation_t1e9_s20200208_c6i_report.json"
     assert len(uploads) == 5
+
+
+def test_campaign_entrypoint_uploads_failed_validation_report_under_failure_prefix(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    """ADV-046: nonzero validators still publish reports; never success completion key."""
+    module_path = REPO / "deploy/aws/campaign_entrypoint.py"
+    spec = importlib.util.spec_from_file_location("test_ep_fail_upload", module_path)
+    entrypoint = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(entrypoint)
+
+    uploads: list[tuple[str, str]] = []
+
+    class NotFound(Exception):
+        response = {"ResponseMetadata": {"HTTPStatusCode": 404}}
+
+    class FakeS3:
+        def head_object(self, Bucket, Key):
+            raise NotFound()
+
+        def upload_file(self, filename, bucket, key):
+            uploads.append((Path(filename).name, key))
+
+    def fake_run(command, check=False):
+        out = Path(command[command.index("--out") + 1])
+        report_name = command[command.index("--artifact-name") + 1]
+        out.mkdir(parents=True, exist_ok=True)
+        (out / report_name).write_text('{"artifacts_equal": false}')
+        return subprocess.CompletedProcess(command, 1)
+
+    monkeypatch.setenv("AWS_BATCH_JOB_ATTEMPT", "3")
+    monkeypatch.setattr(entrypoint, "_s3_client", lambda: FakeS3())
+    monkeypatch.setattr(entrypoint.subprocess, "run", fake_run)
+    rc = entrypoint.main([
+        "--campaign", "covid/dp_union_02_obs_attrib_02",
+        "--block", "validation_t1e7_c7i",
+        "--seeds", "20200208",
+        "--s3-prefix", "s3://bucket/campaign/covid_dp_union_02_obs_attrib_02/",
+        "--index", "0",
+        "--out", str(tmp_path),
+    ])
+    assert rc == 1
+    assert len(uploads) == 1
+    name, key = uploads[0]
+    assert name == "validation_t1e7_s20200208_c7i.json"
+    assert key == (
+        "campaign/covid_dp_union_02_obs_attrib_02/"
+        "validation_t1e7_c7i/failed/attempt-3/"
+        "validation_t1e7_s20200208_c7i.json"
+    )
 
 
 def test_obs_attrib_02_validator_fails_closed_on_mismatch(tmp_path: Path, monkeypatch) -> None:

@@ -300,7 +300,7 @@ def test_validation_uploads_arm_artifacts_before_report_completion_marker(tmp_pa
         def upload_file(self, filename, bucket, key):
             uploads.append((Path(filename).name, bucket, key))
 
-    def fake_run(command, check):
+    def fake_run(command, check=False):
         out = Path(command[command.index("--out") + 1])
         report_name = command[command.index("--artifact-name") + 1]
         cpu = command[command.index("--cpu-family") + 1]
@@ -309,6 +309,9 @@ def test_validation_uploads_arm_artifacts_before_report_completion_marker(tmp_pa
         for arm in ARM_IDS:
             (out / f"validation_t1e9_s{seed}_{cpu}_{arm}.json").write_text("{}")
         (out / report_name).write_text("{}")
+        import subprocess
+
+        return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(entrypoint, "_s3_client", lambda: FakeS3())
     monkeypatch.setattr(entrypoint.subprocess, "run", fake_run)
