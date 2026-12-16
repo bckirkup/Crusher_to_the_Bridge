@@ -47,8 +47,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
-from picard_framework.pathogen_overrides import deep_merge_dict
-
 from engines.py_contam_bridge import PATHOGEN_POOL_TRANSPORT_MODES
 from engines.transmission_core import CABIN_AIR_MODES, ROOM_AIR_MAP_ARMS
 from picard_framework.covid_fit_targets import FitTarget, FitTargets, load_fit_targets
@@ -57,6 +55,7 @@ from picard_framework.covid_hull_scenarios import (
     build_run_spec_dict,
     load_hull_scenarios,
 )
+from picard_framework.pathogen_overrides import deep_merge_dict
 from picard_framework.run_spec import PicardRunSpec
 from simulation_utils.paths import validated_open
 

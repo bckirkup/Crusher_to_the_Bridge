@@ -8,7 +8,6 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-
 from crusher_labs import load_config
 from picard_framework.catalog.registry import CatalogRegistry
 from picard_framework.pathogen_overrides import (
