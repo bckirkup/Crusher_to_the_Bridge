@@ -1,8 +1,8 @@
 # NORO-EXPLORER-PR10-DIAG-01
 **Date:** 2026-12-17
-**Branch:** `stage2/PR-10-carrier-relay-gii4-presentation-explorer-linkage`
-**Pathogens:** `norwalk_gi`
-**Status:** measured (bounded 10-seed local diagnostic on `explorer_seas_06`, 192h, `PYTHONHASHSEED=1`)
+**Commit:** #1494
+**Pathogens:** norwalk_gi
+**Status:** measured
 
 Bounded local diagnostic for Stage 2 PR-10 verifying the three structural fixes
 diagnosed in `NORO-EXPLORER-POSTHAND-01` and `NORO-EXPLORER-SECONDARY-BOTTLENECK-01`:

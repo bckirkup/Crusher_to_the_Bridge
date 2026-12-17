@@ -171,6 +171,8 @@ def _partner_rows(core: TransmissionCore, agents: list[KorkinAgent], epochs: int
         for a in agents:
             if a.agent_id in shedders:
                 a.hand_load_by_pathogen["_default"] = HAND_LOAD
+            else:
+                a.hand_load_by_pathogen.pop("_default", None)
     return rows
 
 

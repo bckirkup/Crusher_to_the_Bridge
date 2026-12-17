@@ -4917,6 +4917,8 @@ class TransmissionCore:
         strain_id = agent.strain_id_for(pathogen_id)
         if strain_id is not None:
             return strain_id
+        if pathogen_id not in agent.infections:
+            return None
         genotype = self._founder_genotype(pathogen_id)
         founder = self.strain_registry.mint(
             pathogen_id,
