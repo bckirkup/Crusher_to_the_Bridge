@@ -1,6 +1,8 @@
 // Phase-1b norovirus takeoff probability (Stage A / hurdle).
 // Bernoulli-logit on run-level takeoff vs fizzle
 // (outbreak_occurred := VSP onset while Δ²incidence >= 0; see epidemic_labels).
+// Identifiability (ADV-020): delta_surveillance carries a zero-sum constraint
+// so alpha_platform[p] - delta_surveillance[s] has no additive gauge invariance.
 
 data {
   int<lower=1> N_runs;
@@ -17,15 +19,27 @@ data {
 
 parameters {
   vector[P] alpha_platform;
-  real beta_d;                      // higher dose_adj => lower risk if beta_d > 0
-  vector[S] delta_surveillance;     // higher => lower outbreak prob
-  real<lower=0> eta_vsp;            // VSP-on compression of outbreak logit
+  real beta_d;                          // higher dose_adj => lower risk if beta_d > 0
+  vector[S - 1] delta_surveillance_raw; // S-1 free contrasts; zero-sum across S arms
+  real<lower=0> eta_vsp;                // VSP-on compression of outbreak logit
+}
+
+transformed parameters {
+  vector[S] delta_surveillance;
+  if (S == 1) {
+    delta_surveillance[1] = 0.0;
+  } else {
+    delta_surveillance[1:(S - 1)] = delta_surveillance_raw;
+    delta_surveillance[S] = -sum(delta_surveillance_raw);
+  }
 }
 
 model {
   alpha_platform ~ normal(0, 2);
   beta_d ~ normal(0, 1);
-  delta_surveillance ~ normal(0, 1);
+  if (S > 1) {
+    delta_surveillance ~ normal(0, 1);
+  }
   eta_vsp ~ normal(0, 1);
 
   for (r in 1:N_runs) {
