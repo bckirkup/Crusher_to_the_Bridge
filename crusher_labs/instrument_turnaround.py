@@ -20,6 +20,21 @@ from simulation_utils.paths import resolve_repo_path, validated_open
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Live observation instruments recognized by InstrumentTurnaroundRegistry and
+# tools/sanity_checker.py (single source of truth; eliminates TAT drift warnings).
+KNOWN_TURNAROUND_INSTRUMENTS: frozenset[str] = frozenset({
+    "continuous_air_sampler",
+    "targeted_surface_swab",
+    "clinical_rdt",
+    "clinical_multiplex_panel",
+    "clinical_impression",
+    "clinical_qpcr",
+    "clinical_microbiology",
+    "wastewater_sequencing",
+    "long_read_verification",
+    "clinical_strain_typing",
+})
+
 
 @dataclass(frozen=True)
 class TurnaroundSpec:

@@ -4,9 +4,13 @@
   "title": "Standing Operating Protocols",
   "description": "Stoplight-triggered SOPs for the Reactive Protocol Engine.",
   "type": "object",
-  "required": ["protocols"],
+  "required": [
+    "protocols"
+  ],
   "properties": {
-    "description": {"type": "string"},
+    "description": {
+      "type": "string"
+    },
     "protocols": {
       "type": "array",
       "items": {
@@ -17,15 +21,23 @@
   "$defs": {
     "Protocol": {
       "type": "object",
-      "required": ["protocol_id", "name", "trigger"],
+      "required": [
+        "protocol_id",
+        "name",
+        "trigger"
+      ],
       "properties": {
         "protocol_id": {
           "type": "string",
           "pattern": "^SOP-\\d{3,4}(-[A-Z]+)?$",
           "description": "Unique protocol identifier (e.g. 'SOP-001')"
         },
-        "name": {"type": "string"},
-        "description": {"type": "string"},
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
         "trigger": {
           "$ref": "#/$defs/Trigger"
         },
@@ -33,21 +45,59 @@
           "type": "object",
           "description": "Physics/behavior modifier keys applied while active",
           "properties": {
-            "hvac_filter_efficiency_override": {"type": "number", "minimum": 0, "maximum": 1},
-            "hvac_filter_type_label": {"type": "string"},
-            "surface_disinfection_log10_reduction": {"type": "number", "minimum": 0, "maximum": 10},
-            "ppe_transmission_reduction": {"type": "number", "minimum": 0, "maximum": 1},
-            "direct_contact_scalar": {"type": "number", "minimum": 0, "maximum": 1},
-            "droplet_scalar": {"type": "number", "minimum": 0, "maximum": 1},
-            "hvac_airborne_scalar": {"type": "number", "minimum": 0, "maximum": 1},
-            "fomite_scalar": {"type": "number", "minimum": 0, "maximum": 1},
-            "diagnostic_cadence_multiplier": {"type": "number", "minimum": 0},
+            "hvac_filter_efficiency_override": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "hvac_filter_type_label": {
+              "type": "string"
+            },
+            "surface_disinfection_log10_reduction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "ppe_transmission_reduction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "direct_contact_scalar": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "droplet_scalar": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "hvac_airborne_scalar": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "fomite_scalar": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "diagnostic_cadence_multiplier": {
+              "type": "number",
+              "minimum": 0
+            },
             "close_zones": {
               "type": "array",
-              "items": {"type": "string"},
+              "items": {
+                "type": "string"
+              },
               "description": "Zone IDs to close — MUST exist in spatial_layout.json"
             },
-            "zone_occupancy_cap": {"type": "integer", "minimum": 0},
+            "zone_occupancy_cap": {
+              "type": "integer",
+              "minimum": 0
+            },
             "confine_symptomatic_to_quarters": {
               "type": "boolean",
               "description": "When true, symptomatic agents are confined to quarters via FRED compliance check."
@@ -68,8 +118,25 @@
             },
             "restrict_movement_zones": {
               "type": "array",
-              "items": {"type": "string"},
+              "items": {
+                "type": "string"
+              },
               "description": "Zone IDs where movement is restricted but not closed entirely."
+            },
+            "close_zone_service_types": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "galley",
+                  "crew_mess",
+                  "buffet",
+                  "main_dining",
+                  "specialty_dining",
+                  "cafe"
+                ]
+              },
+              "description": "Semantic dining_service_type roles to close across any ship hull (e.g. ['galley', 'crew_mess']); resolved against the active hull layout without platform-specific zone ID hardcoding."
             }
           }
         },
@@ -81,7 +148,10 @@
         },
         "category": {
           "type": "string",
-          "enum": ["intervention", "surveillance"]
+          "enum": [
+            "intervention",
+            "surveillance"
+          ]
         },
         "activation_delay_hours": {
           "type": "integer",
@@ -91,11 +161,20 @@
         },
         "min_escalation_status": {
           "type": "string",
-          "enum": ["BASELINE", "ALERT", "SUSPECTED", "CONFIRMED", "LOCKDOWN"],
+          "enum": [
+            "BASELINE",
+            "ALERT",
+            "SUSPECTED",
+            "CONFIRMED",
+            "LOCKDOWN"
+          ],
           "description": "Minimum ship escalation status required before this SOP may activate."
         },
         "required_cascade_tier": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0,
           "description": "Minimum diagnostic-cascade tier that must be reached by enough agents."
         }
@@ -103,7 +182,10 @@
     },
     "Trigger": {
       "type": "object",
-      "required": ["instrument_class", "stoplight_level"],
+      "required": [
+        "instrument_class",
+        "stoplight_level"
+      ],
       "properties": {
         "instrument_class": {
           "type": "string",
@@ -123,7 +205,11 @@
         },
         "stoplight_level": {
           "type": "string",
-          "enum": ["GREEN", "AMBER", "RED"]
+          "enum": [
+            "GREEN",
+            "AMBER",
+            "RED"
+          ]
         },
         "min_zones_affected": {
           "type": "integer",
@@ -145,13 +231,22 @@
     "CostBlock": {
       "type": "object",
       "properties": {
-        "financial_usd": {"type": "number", "minimum": 0},
+        "financial_usd": {
+          "type": "number",
+          "minimum": 0
+        },
         "materials": {
           "type": "object",
-          "additionalProperties": {"type": "integer", "minimum": 0},
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
           "description": "Material item name → count consumed"
         },
-        "labor_person_hours": {"type": "number", "minimum": 0}
+        "labor_person_hours": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     }
   }

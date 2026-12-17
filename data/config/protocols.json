@@ -97,7 +97,7 @@
     },
     {
       "protocol_id": "SOP-004",
-      "name": "PPE Deployment \u2014 Standard",
+      "name": "PPE Deployment — Standard",
       "description": "Issue surgical masks and gloves when wastewater flags AMBER.",
       "trigger": {
         "instrument_class": "wastewater_sequencing_grid",
@@ -131,7 +131,7 @@
     },
     {
       "protocol_id": "SOP-005",
-      "name": "PPE Deployment \u2014 Full N95",
+      "name": "PPE Deployment — Full N95",
       "description": "Issue N95 respirators and face shields on RED wastewater or RED air alert.",
       "trigger": {
         "instrument_class": "wastewater_sequencing_grid",
@@ -210,11 +210,11 @@
         "min_agents_affected": 1
       },
       "modifiers": {
-        "close_zones": [
-          "Main_Galley_Aft",
-          "Crew_Mess_Main"
-        ],
-        "zone_occupancy_cap": 2
+        "zone_occupancy_cap": 2,
+        "close_zone_service_types": [
+          "galley",
+          "crew_mess"
+        ]
       },
       "costs_per_epoch": {
         "financial_usd": 500.0,
@@ -289,9 +289,9 @@
         "droplet_scalar": 0.1,
         "fomite_scalar": 0.2,
         "hvac_airborne_scalar": 0.7,
-        "close_zones": [
-          "Main_Galley_Aft",
-          "Crew_Mess_Main"
+        "close_zone_service_types": [
+          "galley",
+          "crew_mess"
         ]
       },
       "costs_per_epoch": {
@@ -490,7 +490,7 @@
     },
     {
       "protocol_id": "SOP-015",
-      "name": "Integrated Detection Escalation \u2014 Elevated",
+      "name": "Integrated Detection Escalation — Elevated",
       "description": "Escalation SOP integrating syndromic, wearable, environmental, and clinical detection modes. Activates when at least two modes simultaneously reach AMBER or worse.",
       "trigger": {
         "instrument_class": "detection_escalation",
@@ -522,7 +522,7 @@
     },
     {
       "protocol_id": "SOP-016",
-      "name": "Integrated Detection Escalation \u2014 Critical",
+      "name": "Integrated Detection Escalation — Critical",
       "description": "Critical escalation when at least two integrated detection modes reach RED simultaneously. Combines symptomatic confinement with standard PPE and outbreak-response surface disinfection.",
       "trigger": {
         "instrument_class": "detection_escalation",
@@ -915,7 +915,7 @@
         ],
         "crew_meal_service": {
           "mode": "capacity",
-          "occupancy_fraction": 0.10
+          "occupancy_fraction": 0.1
         }
       },
       "category": "intervention",

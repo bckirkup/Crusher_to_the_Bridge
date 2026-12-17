@@ -2580,7 +2580,9 @@ def _platform_id_from_cfg(cfg: dict[str, Any] | None) -> str:
 # other catalogued schedule is attached to it. The cap reads no catalog data —
 # its budget is the contact-architecture rate — so eligibility is the whole
 # dependency. Membership is by platform id and each addition is reviewed.
-_EXPOSURE_CAP_UNCATALOGUED_CRUISE_PLATFORMS = frozenset({"explorer_seas_06"})
+_EXPOSURE_CAP_UNCATALOGUED_CRUISE_PLATFORMS = frozenset(
+    {"explorer_seas_06", "diamond_princess", "greg_mortimer"}
+)
 
 
 def platform_in_exposure_cap_scope(platform_id: str) -> bool:

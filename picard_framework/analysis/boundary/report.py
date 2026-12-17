@@ -6,6 +6,13 @@ import os
 from typing import Any
 
 from picard_framework.analysis._io import allowed_roots, ensure_out_dir
+from simulation_utils.calibration_status import (
+    RESEARCH_ONLY_BANNER,
+    SYNTHETIC_FIXTURE_BANNER,
+    active_git_sha,
+    check_baseline_not_withdrawn,
+    extract_calibration_status,
+)
 from simulation_utils.paths import validated_open
 
 
@@ -18,20 +25,79 @@ def _fmt(x: Any, digits: int = 4) -> str:
         return str(x)
 
 
+def _fmt_interval(lo: Any, hi: Any, digits: int = 4) -> str:
+    if lo is None or hi is None:
+        return "—"
+    return f"{_fmt(lo, digits)}–{_fmt(hi, digits)}"
+
+
+def _assert_report_inputs_not_withdrawn(
+    rows: list[dict[str, Any]],
+    meta: dict[str, Any],
+    *,
+    allow_withdrawn: bool,
+) -> None:
+    check_baseline_not_withdrawn(
+        meta,
+        context="boundary report metadata",
+        allow_withdrawn=allow_withdrawn,
+    )
+    for row in rows:
+        sid = row.get("scenario_id", "<unnamed>")
+        check_baseline_not_withdrawn(
+            row,
+            context=f"boundary report scenario {sid}",
+            allow_withdrawn=allow_withdrawn,
+        )
+
+
+def _is_synthetic_run(meta: dict[str, Any], cal_status: str) -> bool:
+    surface_source = str(meta.get("surface_source") or "")
+    provenance = meta.get("provenance") if isinstance(meta.get("provenance"), dict) else {}
+    return (
+        surface_source.startswith("fixture:")
+        or cal_status == "synthetic_fixture"
+        or bool(provenance.get("synthetic_fixture"))
+    )
+
+
 def write_report(
     out_dir: str,
     rows: list[dict[str, Any]],
     *,
     meta: dict[str, Any] | None = None,
     figure_paths: list[str] | None = None,
+    allow_withdrawn: bool = False,
 ) -> str:
-    """Write report.md summarizing policy comparison."""
+    """Write report.md summarizing policy comparison.
+
+    Fails closed with :class:`WithdrawnBaselineError` if *meta* or any row in
+    *rows* references a withdrawn calibration/baseline (ADV-025). Always embeds
+    the ADV-049 research-only banner, active commit SHA, calibration status,
+    synthetic-fixture disclosure (when applicable), and Monte Carlo quantiles.
+    """
+    meta = meta or {}
+    _assert_report_inputs_not_withdrawn(rows, meta, allow_withdrawn=allow_withdrawn)
+
+    cal_status = extract_calibration_status(meta)
+    git_sha = str(meta.get("git_sha") or active_git_sha())
+    synthetic = _is_synthetic_run(meta, cal_status)
+
     out = ensure_out_dir(out_dir)
     path = os.path.join(out, "report.md")
-    meta = meta or {}
     lines: list[str] = [
         "# Pre-Boarding Wearable Decision Model Report",
         "",
+        f"> **{RESEARCH_ONLY_BANNER}**",
+        "",
+    ]
+    if synthetic:
+        lines.extend([
+            f"> **{SYNTHETIC_FIXTURE_BANNER}**",
+            "",
+        ])
+
+    lines.extend([
         "This ancillary analysis estimates ROI of voluntary pre-boarding wearable",
         "data sharing. Mid-voyage wearables add little once VSP response exists;",
         "pre-boarding value comes from preventing infectious introductions.",
@@ -42,36 +108,38 @@ def write_report(
         f"- Monte Carlo draws per scenario: {meta.get('n_mc', '—')}",
         f"- Seed: {meta.get('seed', '—')}",
         f"- Outbreak surface: `{meta.get('surface_source', '—')}`",
+        f"- Calibration status: `{cal_status}`",
+        f"- Active commit SHA: `{git_sha}`",
         "",
-        "## Policy comparison (selected columns)",
+        "## Policy comparison (means and Monte Carlo 5th–95th percentiles)",
         "",
-        "| scenario_id | policy | π_inf | E[K_board] | P(VSP) | E[cost] | VoI/pax |",
-        "|---|---|---:|---:|---:|---:|---:|",
-    ]
+        "| scenario_id | policy | π_inf | E[K_board] | P(VSP) | E[cost] | Cost p05–p95 | VoI/pax |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
+    ])
     for r in rows:
         lines.append(
-            "| {sid} | {pol} | {pi} | {kb} | {pv} | {cost} | {voi} |".format(
+            "| {sid} | {pol} | {pi} | {kb} | {pv} | {cost} | {qcost} | {voi} |".format(
                 sid=r.get("scenario_id"),
                 pol=r.get("policy"),
                 pi=_fmt(r.get("pi_inf")),
                 kb=_fmt(r.get("expected_K_board")),
                 pv=_fmt(r.get("expected_P_trigger")),
                 cost=_fmt(r.get("expected_total_cost"), 6),
+                qcost=_fmt_interval(r.get("total_cost_p05"), r.get("total_cost_p95"), 6),
                 voi=_fmt(r.get("value_of_information_per_pax")),
             )
         )
 
-    lines.extend(
-        [
-            "",
-            "## Interpretation",
-            "",
-            "- Compare **P2/P3/P4/P5** against **P0** on expected cost and P(VSP).",
-            "- Positive VoI per passenger indicates the policy beats no pre-boarding sharing.",
-            "- False-positive burden matters: see `false_positives_per_vsp_avoided`.",
-            "",
-        ]
-    )
+    lines.extend([
+        "",
+        "## Interpretation",
+        "",
+        "- Compare **P2/P3/P4/P5** against **P0** on expected cost and P(VSP).",
+        "- Positive VoI per passenger indicates the policy beats no pre-boarding sharing.",
+        "- False-positive burden matters: see `false_positives_per_vsp_avoided`.",
+        "- Uncertainty intervals show Monte Carlo 5th–95th percentiles (`total_cost_p05`–`total_cost_p95`).",
+        "",
+    ])
     if figure_paths:
         lines.append("## Figures")
         lines.append("")

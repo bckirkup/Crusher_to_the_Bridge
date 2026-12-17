@@ -45,6 +45,11 @@ from dashboard.theme import (
 )
 from dashboard.time_control import render_time_control
 from dashboard.transmission_viz import render_transmission_explorer
+from simulation_utils.calibration_status import (
+    RESEARCH_ONLY_BANNER,
+    WithdrawnBaselineError,
+    inspect_telemetry_calibration,
+)
 from simulation_utils.paths import load_validated_json
 
 
@@ -81,6 +86,22 @@ def _locked_platform_id(history: list) -> tuple[str, str]:
     if env_override:
         return env_override, "manual"
     return resolve_platform_id(history)
+
+
+def validate_dashboard_telemetry(
+    history: list[dict] | None,
+    notebook: dict | None = None,
+    *,
+    allow_withdrawn: bool = False,
+) -> dict:
+    """Inspect telemetry calibration metadata and fail closed on withdrawn baselines (ADV-025)."""
+    info = inspect_telemetry_calibration(history, notebook, repo_root=REPO_ROOT)
+    if info["withdrawn"] and not allow_withdrawn:
+        raise WithdrawnBaselineError(
+            f"Dashboard refusing to render withdrawn baseline telemetry ({info['reason']}). "
+            f"{RESEARCH_ONLY_BANNER}"
+        )
+    return info
 
 
 def main() -> None:
@@ -213,6 +234,17 @@ def main() -> None:
         f"<span style='color:{LCARS_PEACH};font-size:13px;'>"
         f"Locked deck plan: **{bundle.platform_id}** — {desc}</span>",
         unsafe_allow_html=True,
+    )
+
+    try:
+        cal_info = validate_dashboard_telemetry(history, notebook)
+    except WithdrawnBaselineError as exc:
+        st.error(str(exc))
+        return
+
+    st.warning(
+        f"{cal_info['notice']} "
+        f"[calibration_status={cal_info['calibration_status']} | commit={cal_info['git_sha']}]"
     )
 
     if retention_mode == "compact":

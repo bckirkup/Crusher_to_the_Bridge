@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from crusher_labs.protocol_engine import UnknownProtocolError
 from decision_engine.actions import ActionEnvelope
 from decision_engine.context import EpochDecisionContext
 from orchestrator_types import SimulationState
@@ -17,6 +18,22 @@ _ActionHandler = Callable[..., str]
 
 def _protocol_id_from_action(action: dict[str, Any]) -> str:
     return str(action.get("protocol_id") or action.get("sop_id") or "")
+
+
+def _check_valid_protocol_ids(
+    protocol_ids: list[str],
+    valid_protocol_ids: set[str] | frozenset[str] | None,
+    *,
+    action_kind: str,
+) -> None:
+    if valid_protocol_ids is None:
+        return
+    unknown = sorted(set(protocol_ids) - set(valid_protocol_ids))
+    if unknown:
+        raise UnknownProtocolError(
+            f"Action '{action_kind}' references unknown SOP protocol_id(s): "
+            f"{unknown}; valid IDs: {sorted(valid_protocol_ids)}"
+        )
 
 
 def _apply_surveillance_cadence(action: dict[str, Any], overrides: dict[str, Any]) -> None:
@@ -64,10 +81,18 @@ def _handle_noop(_action: dict[str, Any], **_: Any) -> str:
     return "noop"
 
 
-def _handle_authorize(action: dict[str, Any], *, ctx: EpochDecisionContext, **_: Any) -> str:
+def _handle_authorize(
+    action: dict[str, Any],
+    *,
+    ctx: EpochDecisionContext,
+    valid_protocol_ids: set[str] | frozenset[str] | None = None,
+    **_: Any,
+) -> str:
     ids = action.get("protocol_ids")
     if isinstance(ids, list):
-        ctx.authorized_sop_ids = [str(x) for x in ids]
+        parsed = [str(x) for x in ids]
+        _check_valid_protocol_ids(parsed, valid_protocol_ids, action_kind="authorize_sop_subset")
+        ctx.authorized_sop_ids = parsed
     return "authorize_sop_subset"
 
 
@@ -88,16 +113,30 @@ def _handle_instruction(action: dict[str, Any], *, ctx: EpochDecisionContext, **
     return "issue_crew_instruction"
 
 
-def _handle_activate(action: dict[str, Any], *, state: SimulationState, **_: Any) -> str:
+def _handle_activate(
+    action: dict[str, Any],
+    *,
+    state: SimulationState,
+    valid_protocol_ids: set[str] | frozenset[str] | None = None,
+    **_: Any,
+) -> str:
     pid = _protocol_id_from_action(action)
     if pid:
+        _check_valid_protocol_ids([pid], valid_protocol_ids, action_kind="activate_sop")
         state.forced_protocol_ids.add(pid)
     return f"activate:{pid}"
 
 
-def _handle_deactivate(action: dict[str, Any], *, state: SimulationState, **_: Any) -> str:
+def _handle_deactivate(
+    action: dict[str, Any],
+    *,
+    state: SimulationState,
+    valid_protocol_ids: set[str] | frozenset[str] | None = None,
+    **_: Any,
+) -> str:
     pid = _protocol_id_from_action(action)
     if pid:
+        _check_valid_protocol_ids([pid], valid_protocol_ids, action_kind="deactivate_sop")
         state.forced_protocol_ids.discard(pid)
     return f"deactivate:{pid}"
 
@@ -116,9 +155,16 @@ def _handle_verify(
     return f"verify:{zone}"
 
 
-def _handle_recommend(action: dict[str, Any], *, ctx: EpochDecisionContext, **_: Any) -> str:
+def _handle_recommend(
+    action: dict[str, Any],
+    *,
+    ctx: EpochDecisionContext,
+    valid_protocol_ids: set[str] | frozenset[str] | None = None,
+    **_: Any,
+) -> str:
     pid = _protocol_id_from_action(action)
     if pid:
+        _check_valid_protocol_ids([pid], valid_protocol_ids, action_kind="recommend_sop")
         ctx.sop_recommendations.append(pid)
     return f"recommend:{pid}"
 
@@ -166,6 +212,7 @@ def _dispatch_action(
     ctx: EpochDecisionContext | None,
     zones_ok: set[str],
     envelope: ActionEnvelope,
+    valid_protocol_ids: set[str] | frozenset[str] | None = None,
 ) -> str | None:
     kind = str(action.get("kind") or "")
     handler = _ACTION_HANDLERS.get(kind)
@@ -180,6 +227,7 @@ def _dispatch_action(
         ctx=ctx,
         zones_ok=zones_ok,
         envelope=envelope,
+        valid_protocol_ids=valid_protocol_ids,
     )
 
 
@@ -189,6 +237,7 @@ def apply_action_envelope(
     cfg: dict[str, Any],
     decision_ctx: EpochDecisionContext | None = None,
     valid_zones: set[str] | None = None,
+    valid_protocol_ids: set[str] | frozenset[str] | None = None,
 ) -> dict[str, Any]:
     """Merge envelope into simulation state and epoch-local overrides."""
     if envelope is None or not envelope.actions:
@@ -208,6 +257,7 @@ def apply_action_envelope(
                 ctx=decision_ctx,
                 zones_ok=zones_ok,
                 envelope=envelope,
+                valid_protocol_ids=valid_protocol_ids,
             )
             if label:
                 actor_log.append(label)

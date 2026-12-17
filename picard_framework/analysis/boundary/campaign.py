@@ -19,6 +19,11 @@ from picard_framework.analysis._io import (
 from picard_framework.analysis.boundary.costs import cost_params_from_mapping
 from picard_framework.analysis.boundary.decision_model import run_monte_carlo
 from picard_framework.analysis.boundary.posterior_lookup import OutbreakSurface
+from simulation_utils.calibration_status import (
+    WithdrawnBaselineError,
+    calibration_provenance_envelope,
+    check_baseline_not_withdrawn,
+)
 from simulation_utils.paths import validated_open
 
 
@@ -206,6 +211,16 @@ SUMMARY_FIELDS = [
     "false_positives_per_vsp_avoided",
     "cost_per_vsp_avoided",
     "value_of_information_per_pax",
+    "K_board_p05",
+    "K_board_p50",
+    "K_board_p95",
+    "P_trigger_p05",
+    "P_trigger_p50",
+    "P_trigger_p95",
+    "total_cost_p05",
+    "total_cost_p50",
+    "total_cost_p95",
+    "calibration_status",
 ]
 
 
@@ -219,11 +234,21 @@ def run_campaign(
     resume: bool = False,
 ) -> list[dict[str, Any]]:
     """Run all scenarios; write per-scenario summary.json and policy_comparison.csv."""
+    if surface.withdrawn:
+        raise WithdrawnBaselineError(
+            f"Refusing boundary campaign on withdrawn surface ({surface.source})"
+            + (f": {surface.withdrawn_reason}" if surface.withdrawn_reason else "")
+        )
+    scenario_list = list(scenarios)
+    for sc in scenario_list:
+        check_baseline_not_withdrawn(
+            sc,
+            context=f"boundary campaign scenario {sc.get('scenario_id', '<unnamed>')}",
+        )
     out = ensure_out_dir(out_dir)
     runs_dir = ensure_out_dir(os.path.join(out, "runs"))
     completed = _fresh_completed(out, resume)
 
-    scenario_list = list(scenarios)
     # Precompute P0 baselines within the batch for VoI / VSP-avoided metrics.
     baselines: dict[tuple[Any, ...], dict[str, Any]] = {}
     summaries = _resumed_summaries(scenario_list, runs_dir, completed, resume)
@@ -359,6 +384,10 @@ def _write_campaign_meta(
     seed: int,
     surface: OutbreakSurface,
 ) -> None:
+    provenance = calibration_provenance_envelope(
+        source=surface.source,
+        calibration_status=surface.calibration_status,
+    )
     write_json(
         os.path.join(out, "campaign_meta.json"),
         {
@@ -367,5 +396,8 @@ def _write_campaign_meta(
             "n_mc": n_mc,
             "seed": seed,
             "surface_source": surface.source,
+            "calibration_status": provenance["calibration_status"],
+            "git_sha": provenance["git_sha"],
+            "provenance": provenance,
         },
     )

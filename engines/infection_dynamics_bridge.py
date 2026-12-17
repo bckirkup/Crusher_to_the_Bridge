@@ -2657,6 +2657,7 @@ class KorkinShipEngine:
         # None and every branch below untouched — the labelled baseline.
         # Active SOP names are pushed per epoch by the orchestrating sim.
         self.active_sop_names: list[str] = []
+        self.active_sop_ids: list[str] = []
         self._rhythm: RhythmLayer | None = None
         self._seed = seed
 
@@ -3257,6 +3258,7 @@ class KorkinShipEngine:
                         if voyage_state is not None
                         else None
                     ),
+                    sop_ids=set(self.active_sop_ids),
                 )
         if voyage_state is None:
             return False

@@ -329,6 +329,10 @@ class StandingProtocol:
         return matching >= required_count
 
 
+class UnknownProtocolError(ValueError):
+    """Raised when a caller references an SOP protocol_id not in the active catalog."""
+
+
 class ProtocolEngine:
     """Evaluates standing protocols each epoch and tracks active state."""
 
@@ -434,8 +438,11 @@ class ProtocolEngine:
         - ``newly_activated`` (True if just turned on this epoch)
         """
         active_modifiers: list[dict[str, Any]] = []
-        forced = forced_protocol_ids or set()
+        forced = set(forced_protocol_ids) if forced_protocol_ids else set()
         authorized = set(authorized_sop_ids) if authorized_sop_ids is not None else None
+        self.validate_protocol_ids(forced, context="forced_protocol_ids")
+        if authorized is not None:
+            self.validate_protocol_ids(authorized, context="authorized_sop_ids")
 
         for protocol in self.protocols:
             pid = protocol.protocol_id
@@ -480,6 +487,27 @@ class ProtocolEngine:
 
         return active_modifiers
 
+    def known_protocol_ids(self) -> frozenset[str]:
+        """Return the exact set of protocol IDs loaded in this engine."""
+        return frozenset(p.protocol_id for p in self.protocols)
+
+    def validate_protocol_ids(
+        self,
+        protocol_ids: Any,
+        *,
+        context: str = "protocol reference",
+    ) -> None:
+        """Fail closed when *protocol_ids* contains any ID absent from the catalog."""
+        if not protocol_ids:
+            return
+        known = self.known_protocol_ids()
+        unknown = sorted({str(pid) for pid in protocol_ids} - known)
+        if unknown:
+            raise UnknownProtocolError(
+                f"Unknown SOP protocol_id(s) in {context}: {unknown}; "
+                f"valid IDs: {sorted(known)}"
+            )
+
     def get_active_protocols(self) -> list[str]:
         """Return IDs of currently active protocols."""
         return [pid for pid, active in self._active.items() if active]
@@ -488,7 +516,7 @@ class ProtocolEngine:
     def _merge_modifier_value(key: str, existing: Any, value: Any) -> Any:
         if isinstance(value, list):
             prev = existing if isinstance(existing, list) else [existing]
-            return list(set(prev + value))
+            return sorted(set(prev + value))
         if not isinstance(value, (int, float)):
             return value
         if "reduction" in key or "scalar" in key:
