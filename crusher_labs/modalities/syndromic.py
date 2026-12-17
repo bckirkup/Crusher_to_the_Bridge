@@ -745,7 +745,10 @@ class SyndromicSurveillance:
             key = (pathogen_id, aid)
             already_confirmed = key in self._lab_confirmed
             prior_negative = key in self._lab_sampled and not already_confirmed
-            assay_positive = self._assay_positive(model, infection)
+            acq_epoch = self._infection_acquisition_epochs.get(key)
+            assay_positive = self._assay_positive(
+                model, infection, epoch=epoch, acquisition_epoch=acq_epoch,
+            )
             self._lab_sampled[key] = int(epoch)
             drawn.append(aid)
             if assay_positive:
@@ -770,13 +773,16 @@ class SyndromicSurveillance:
         epoch: int,
         infection: dict[str, Any],
     ) -> int | None:
-        """Memoize active infections' absolute acquisition epoch for later echoes."""
-        if not self._specimen_provenance_enabled:
-            return None
+        """Memoize infections' absolute acquisition epoch for decoupled PCR clocks & provenance."""
         key = (str(pathogen_id), int(aid))
-        elapsed = infection.get("time_infected")
-        if str(infection.get("status") or "").upper() == "INFECTED" and elapsed is not None:
-            self._infection_acquisition_epochs[key] = int(epoch) - int(elapsed)
+        inf_epoch = infection.get("infection_epoch")
+        status = str(infection.get("status") or "").upper()
+        if inf_epoch is not None and status in {"INFECTED", "RECOVERED"}:
+            self._infection_acquisition_epochs[key] = int(inf_epoch)
+        else:
+            elapsed = infection.get("time_infected")
+            if status == "INFECTED" and elapsed is not None:
+                self._infection_acquisition_epochs[key] = int(epoch) - int(elapsed)
         return self._infection_acquisition_epochs.get(key)
 
     def _record_specimen_provenance(
@@ -948,31 +954,63 @@ class SyndromicSurveillance:
         self,
         model: dict[str, Any],
         infection: dict[str, Any],
+        *,
+        epoch: int | None = None,
+        acquisition_epoch: int | None = None,
     ) -> bool:
-        if infection.get("status") != "INFECTED":
-            return False
-        sensitivity = self._assay_sensitivity(model, infection)
-        return bool(self._molecular_rng.random() < sensitivity)
+        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002).
+
+        When a pathogen declares ``assay_sensitivity_by_time_since_infection``,
+        both ``INFECTED`` and ``RECOVERED`` hosts follow that elapsed-day RNA
+        detectability clock. Legacy scalar-sensitivity profiles without a curve
+        remain gated to active ``INFECTED`` status so recovered hosts do not
+        test positive indefinitely.
+        """
+        status = str(infection.get("status") or "").upper()
+        if status == "INFECTED" or (status == "RECOVERED" and model["sensitivity_by_day"]):
+            sensitivity = self._assay_sensitivity(
+                model, infection, epoch=epoch, acquisition_epoch=acquisition_epoch,
+            )
+            return bool(self._molecular_rng.random() < sensitivity)
+        return False
 
     def _assay_sensitivity(
         self,
         model: dict[str, Any],
         infection: dict[str, Any],
+        *,
+        epoch: int | None = None,
+        acquisition_epoch: int | None = None,
     ) -> float:
         """Detectability of this host's specimen on the day it is taken.
 
         A profile declaring ``assay_sensitivity_by_time_since_infection``
-        reads the day of infection the host is on, with the curve's last entry
-        held, so an early swab and a late one are different observations of
-        the same infection. Detectability is its own clock: a host past the
-        culture-positive window still tests positive at the curve's tail.
+        reads the elapsed day since infection (using ``epoch - acquisition_epoch``
+        when available so recovered hosts advance along the RNA detectability
+        clock rather than freezing at recovery). If ``detectable_duration_days``
+        is declared, sensitivity drops to 0 past that ceiling; otherwise the
+        curve's last entry is held.
         """
         curve = model["sensitivity_by_day"]
         if not curve:
             return float(model["sensitivity"])
-        # ``time_infected`` counts epochs, so the clock is where the two
-        # units meet, as ``days_post_infection`` reads it elsewhere.
-        day = self.clock.day_index(int(infection.get("time_infected") or 0))
+        status = str(infection.get("status") or "").upper()
+        recorded_elapsed = max(0, int(infection.get("time_infected") or 0))
+        acq = (
+            acquisition_epoch
+            if acquisition_epoch is not None
+            else infection.get("infection_epoch")
+        )
+        if status == "INFECTED":
+            elapsed_epochs = recorded_elapsed
+        elif epoch is not None and acq is not None:
+            elapsed_epochs = max(recorded_elapsed, int(epoch) - int(acq))
+        else:
+            elapsed_epochs = recorded_elapsed
+        day = self.clock.day_index(elapsed_epochs)
+        max_days = model.get("detectable_duration_days")
+        if max_days is not None and day > int(max_days):
+            return 0.0
         return float(curve[min(max(day, 0), len(curve) - 1)])
 
     @staticmethod
@@ -1017,6 +1055,7 @@ class SyndromicSurveillance:
                 else 0.0
             ),
             "sensitivity": float(observation.get("assay_sensitivity") or 1.0),
+            "detectable_duration_days": observation.get("detectable_duration_days"),
             "sensitivity_by_day": [
                 float(value) for value in (
                     observation.get("assay_sensitivity_by_time_since_infection")
@@ -1385,16 +1424,23 @@ class SyndromicSurveillance:
         retests = self._campaign_retests.get((pathogen_id, day)) or set()
         for aid in roster:
             agent = by_id.get(int(aid), {})
+            infection = (agent.get("pathogen_infections") or {}).get(
+                pathogen_id, {},
+            ) or {}
             onset_epoch = self._presentation_onset_epoch.get(int(aid))
+            ever_symp = onset_epoch is not None and int(onset_epoch) <= int(epoch)
+            currently_symp = (
+                str(infection.get("illness") or "").upper() == "SYMPTOMATIC"
+            )
             self._campaign_specimen_log.append({
                 "agent_id": int(aid),
                 "pathogen_id": str(pathogen_id),
                 "epoch": int(epoch),
                 "day": day,
                 "positive": int(aid) in positive,
-                "symptomatic_at_specimen": (
-                    onset_epoch is not None and int(onset_epoch) <= int(epoch)
-                ),
+                "symptomatic_at_specimen": ever_symp,
+                "ever_symptomatic_by_specimen": ever_symp,
+                "currently_symptomatic_at_specimen": currently_symp,
                 "role": "crew" if _agent_is_crew(agent) else "passenger",
                 "retest": int(aid) in retests,
                 "wave": wave,

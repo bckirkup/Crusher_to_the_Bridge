@@ -298,15 +298,19 @@ def _roster_host_day_state(
 
 
 def _active_infection(
-    agent: Mapping[str, Any], pathogen_id: str,
+    agent: Mapping[str, Any],
+    pathogen_id: str,
+    *,
+    include_recovered: bool = False,
 ) -> Mapping[str, Any] | None:
-    """The current infection for an aboard host, or no serialized row."""
+    """The current (or optionally recovered-detectable) infection for an aboard host."""
     if agent_is_departed(agent):
         return None
     infection = (agent.get("pathogen_infections") or {}).get(
         pathogen_id, {},
     ) or {}
-    if str(infection.get("status") or "").upper() != "INFECTED":
+    allowed = {"INFECTED", "RECOVERED"} if include_recovered else {"INFECTED"}
+    if str(infection.get("status") or "").upper() not in allowed:
         return None
     return infection
 
@@ -432,8 +436,13 @@ def roster_day_counters(
     }
     infected_ids = {
         aid for aid, agent in aboard.items()
-        if ((agent.get("pathogen_infections") or {}).get(pathogen_id) or {})
-        .get("status") == "INFECTED"
+        if str(((agent.get("pathogen_infections") or {}).get(pathogen_id) or {})
+        .get("status") or "").upper() == "INFECTED"
+    }
+    recovered_ids = {
+        aid for aid, agent in aboard.items()
+        if str(((agent.get("pathogen_infections") or {}).get(pathogen_id) or {})
+        .get("status") or "").upper() == "RECOVERED"
     }
     candidates = _union_nested(tier_members)
     confirmed = {int(aid) for aid in confirmed_ids} & candidates
@@ -466,11 +475,13 @@ def roster_day_counters(
     }
     if capacity_nonbinding:
         payload["capacity_nonbinding"] = True
+    payload["recovered_host_total"] = len(recovered_ids)
     for name in _DISPOSITIONS:
         for state, count in _split_infected(
             disjoint[name], infected_ids,
         ).items():
             payload[f"{name}_{state}"] = count
+        payload[f"{name}_recovered"] = len(disjoint[name] & recovered_ids)
         payload[f"{name}_total"] = len(disjoint[name])
 
     indication_reopened = _union_nested(indication_reopened_by_tier) & candidates
