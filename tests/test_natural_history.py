@@ -529,3 +529,69 @@ class TestAgeModeValidation:
 
         with pytest.raises(ValueError, match=mode_key):
             _validate_age_graded_terms("norwalk_gi", {mode_key: "bogus"})
+
+
+class TestNorwalkGII4PresentationAndSheddingContract:
+    """ADV-006 / ADV-011: norwalk_gi uses GII.4 clinical presentation & valid shedding."""
+
+    @pytest.mark.parametrize("bundle", ["active_profiles.json", "norwalk_only.json"])
+    def test_norwalk_gi_replaces_hill_with_gii4_presentation_kinetics(
+        self, bundle: str,
+    ) -> None:
+        import json
+
+        data = json.loads(
+            (Path(__file__).resolve().parent.parent / "data" / "pathogens" / bundle)
+            .read_text(encoding="utf-8"),
+        )
+        profile = next(
+            p for p in data["pathogens"] if p["pathogen_id"] == "norwalk_gi"
+        )
+        assert "illness_probability" not in profile
+        assert profile["symptomatic_fraction"] == pytest.approx(0.75)
+        assert "Frenck" in profile["symptomatic_fraction_notes"]
+        assert "Grade B" in profile["symptomatic_fraction_notes"]
+        assert profile["symptomatic_fraction_by_age_band"] == {
+            "0-4": 0.412,
+            "5-17": 0.412,
+            "child": 0.412,
+        }
+        assert "Baker" in profile["symptomatic_fraction_by_age_band_notes"]
+
+        low_dose = {"acquired_particles": 1.0}
+        high_dose = {"acquired_particles": 1.0e6}
+        assert natural_history.presentation_probability(
+            low_dose, profile, "adult",
+        ) == pytest.approx(0.75)
+        assert natural_history.presentation_probability(
+            high_dose, profile, "adult",
+        ) == pytest.approx(0.75)
+        assert natural_history.presentation_probability(
+            low_dose, profile, "senior",
+        ) == pytest.approx(0.75)
+        assert natural_history.presentation_probability(
+            low_dose, profile, "child",
+        ) == pytest.approx(0.412)
+        assert natural_history.presentation_probability(
+            low_dose, profile, "0-4",
+        ) == pytest.approx(0.412)
+
+    @pytest.mark.parametrize("bundle", ["active_profiles.json", "norwalk_only.json"])
+    def test_norwalk_gi_asymptomatic_shedding_never_exceeds_symptomatic(
+        self, bundle: str,
+    ) -> None:
+        import json
+
+        data = json.loads(
+            (Path(__file__).resolve().parent.parent / "data" / "pathogens" / bundle)
+            .read_text(encoding="utf-8"),
+        )
+        profile = next(
+            p for p in data["pathogens"] if p["pathogen_id"] == "norwalk_gi"
+        )
+        sym = profile["shedding_curve_log10"]
+        asym = profile["asymptomatic_shedding_log10"]
+        assert len(asym) == len(sym)
+        for day, (a_val, s_val) in enumerate(zip(asym, sym)):
+            assert a_val <= s_val, f"day {day}: asym {a_val} > sym {s_val}"
+        assert "ADV-011" in profile["asymptomatic_shedding_notes"]

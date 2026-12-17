@@ -288,7 +288,7 @@ Liveness values:
 | `transmission.flush_cabin_emission` | `absent` | `True` | `true` | `engines/transmission_core.py` | resolved-state | live; conditional: inactive while flush_aerosol_fraction = 0.0 |
 | `transmission.blackwater_plumbing` | `true` | `'BlackwaterHoldingTank'` | `true` | `engines/transmission_core.py` | resolved-state | live |
 | `transmission.hand_reservoir_mode` | `absent` | `'hygiene_cycle'` | `"hygiene_cycle"` | `engines/transmission_core.py` | resolved-state | live |
-| `transmission.hand_redeposit_mode` | `absent` | `'shedders_only'` | `"shedders_only"` | `engines/transmission_core.py` | resolved-state | live |
+| `transmission.hand_redeposit_mode` | `absent` | `'shedders_only'` | `"shedders_only"` | `engines/transmission_core.py` | resolved-state | historical pin; live checker remaps to `carriers` (ADV-038 fail-closed) |
 | `transmission.contamination_solver` | `absent` | `'continuous'` | `"continuous"` | `engines/transmission_core.py` | resolved-state | live |
 | `transmission.intra_epoch_causal_order` | `absent` | `'legacy'` | `"legacy"` | `engines/transmission_core.py` | resolved-state | live; conditional: inactive while contamination_solver = continuous |
 | `transmission.intra_epoch_substeps` | `absent` | `1` | `1` | `engines/transmission_core.py` | resolved-state | expected rejection (ValueError: intra_epoch_substeps > 1 requires); conditional: inactive while contamination_solver = continuous |

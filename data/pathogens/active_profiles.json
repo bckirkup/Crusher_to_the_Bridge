@@ -37,7 +37,7 @@
       ],
       "asymptomatic_shedding_log10": [
         7.75,
-        9.5,
+        9.0,
         10.5,
         10.0,
         9.0,
@@ -52,22 +52,21 @@
         7.75,
         7.75
       ],
+      "asymptomatic_shedding_notes": "Day-by-day asymptomatic stool shedding curve (log10 copies/g) aligned to shedding_curve_log10 with day-1 inversion repaired (ADV-011: index 1 lowered from 9.5 to 9.0 so asymptomatic_shedding_log10[d] <= shedding_curve_log10[d] for all days d). Non-positive asymptomatic-minus-symptomatic offset is corroborated for GII norovirus by Cornejo-Sanchez et al. 2023 (Sci Rep 13(1):1659, DOI 10.1038/s41598-023-28448-9; GII asymptomatic median Ct 25.16 vs symptomatic 23.74, p < 0.01; Grade B; origin Ab/R) and Barrabeig et al. 2010 (BMC Infect Dis 10:269, DOI 10.1186/1471-2334-10-269; GII asymptomatic mean 3.31e8 vs symptomatic 5.53e8 copies/g stool; Grade B; origin R), confirming asymptomatic shedding does not exceed symptomatic shedding on onset/early days while retaining the 0.5-2.0 log10 post-peak offset on days 2-14. Zero fitting to Explorer, VSP, or any attack-rate anchor.",
       "dose_adjustment": 7.57,
       "dose_response": {
         "model": "beta_poisson",
         "alpha": 0.111,
         "beta": 32.81
       },
-      "illness_probability": {
-        "eta": 0.508,
-        "gamma": 0.095,
-        "age_factor_by_age_band": {
-          "0-4": 0.51,
-          "5-17": 0.51,
-          "child": 0.51
-        },
-        "age_factor_by_age_band_notes": "Per-band multiplier on the dose-conditional Hill (the Teunis 2008 pair is the measured, dose-conditional quantity for this arm — provenance register class M — so age conditions it as a factor, not a replacement share). Sourced partition is child-vs-adult, the coarsest the literature defends: child factor 0.51 is the ratio of two kept-unpooled register regimes — pediatric community cohorts' symptomatic share of PCR-confirmed infections (Baker 2026 PREVAIL, Clin Infect Dis DOI 10.1093/cid/ciag033, ~one-third of 402 GI+GII infections in children <3 symptomatic; El-Heneidy 2022 ORChID, Pediatr Infect Dis J DOI 10.1097/inf.0000000000003667, 82/209 = 39.2%; Cannon 2026, Pediatrics DOI 10.1542/peds.2025-072461, ~two-thirds asymptomatic across enteric viruses on the same PREVAIL cohort — Grade B, community regime midpoint 0.365) over adult challenge cohorts' symptomatic share (Gray 1994 9/14, Atmar 2014 14/21, Newman 2016 19/26, Frenck 2012 GII.4 12/16, Rouphael 2022 GII.2 ~17/24 — challenge regime midpoint 0.71, interval [0.64, 0.78]). Ratio 0.365/0.71 = 0.51, Grade C as a cross-design adaptation — the register keeps the two regimes unpooled for the boarding split and this factor is their ratio, not a pooled value. Three declared caveats, not softened: (1) the child sources are 0-2y cohorts while the 'child'/'5-17' labels read 5-17 under the severity model's band convention — the fraction demonstrably RISES through childhood (never-symptomatic 71.1% in year 1 to 61.2% in year 2), so 0.51 likely understates presentation in the older half of the band; (2) no admissible design measures p(symptomatic|infection) in 65+, the register's own never_symptomatic row states so — senior, middle_aged, adult and young_adult therefore multiply 1.0 (unnamed bands) rather than reading an invented elderly split, and on a senior-skewed hull (Pavli mean 72.6) the pooled draw sits at the adult reference; (3) LTCF outbreak series (Parron 2021, Cardemil 2021, Inns 2019) report resident attack rates, not per-infection symptomatic shares — different denominator, not usable here. Not chosen against VSP, Park, or any scored anchor. HOST-AGE-02."
+      "symptomatic_fraction": 0.75,
+      "symptomatic_fraction_notes": "0.75 = adult clinical presentation probability given established GII.4 norovirus infection (dose-independent; replaces the GI.1 Teunis 2008 Hill illness_probability eta=0.508/gamma=0.095 bottleneck, ADV-006 / ADV-011). Primary anchor: Frenck et al. 2012 (J Infect Dis 206(9):1386-1393, DOI 10.1093/infdis/jis514; first GII.4 adult human challenge in healthy secretor-positive volunteers: 12/16 = 75.0% norovirus-associated illness among infected secretors, 4/16 = 25.0% asymptomatic; Grade B controlled human challenge in an analogous adult setting; origin Ab/R). Corroborated across 3 orders of magnitude of inoculum by Rouphael et al. 2022 (J Infect Dis, DOI 10.1093/infdis/jiac045; GII.2 adult challenge 1.2e4-1.2e7 GEC, 18/24 = 75.0% symptomatic among infected; Grade B; origin R/T1), sitting within the adult challenge interval [0.64, 0.78] (Atmar et al. 2014 GI.1 DOI 10.1093/infdis/jit620 14/21 = 67%; Newman et al. 2016 GI.1 DOI 10.1111/cei.12772 19/26 = 73%; Gray et al. 1994 GI.1 DOI 10.1128/jcm.32.12.3059-3063.1994 9/14 = 64%; Bernstein et al. 2014 GII.4 DOI 10.1093/infdis/jiu497). Dose-independence over established infections follows Atmar 2014 and Ge et al. 2023 (Emerg Infect Dis 29(7):1349-1356, DOI 10.3201/eid2907.230117, origin Ab/R); Teunis et al. 2020 (Epidemics 32:100401, DOI 10.1016/j.epidem.2020.100401) is excluded from point adoption because it incorporates outbreak-fitted data. Algebraically consistent with severity_model.base_probabilities[0] = 0.25 (1 - 0.75). Zero fitting to Explorer, VSP, Park, or any scored attack-rate anchor.",
+      "symptomatic_fraction_by_age_band": {
+        "0-4": 0.412,
+        "5-17": 0.412,
+        "child": 0.412
       },
+      "symptomatic_fraction_by_age_band_notes": "Pediatric GII.4 symptomatic presentation share given PCR-confirmed infection: 0.412 (21/51 symptomatic; 30/51 = 58.8% never-symptomatic) from Baker et al. 2026 PREVAIL adherent US birth cohort (<2y, GII.4 Sydney genotype specifically, Clin Infect Dis 82(6):e1365-e1374, DOI 10.1093/cid/ciag033, Table 2; Grade B for 0-4, Grade C transfer to 5-17/child labels; origin T2). Corroborated by El-Heneidy et al. 2022 ORChID Australian <2y birth cohort (82.8% GII; 82/209 = 39.2% symptomatic; Pediatr Infect Dis J, DOI 10.1097/inf.0000000000003667; Grade B; origin Ab). Adult and senior bands are unnamed and inherit symptomatic_fraction = 0.75 (no admissible 65+ per-infection symptomatic share exists; LTCF outbreak reports measure resident attack rates on a different denominator). Declared caveat: <2y cohorts likely understate presentation in older children (5-17), where symptomatic share rises with age. Zero fitting to Explorer, VSP, Park, or any scored attack-rate anchor (ADV-006 / ADV-011 / HOST-AGE-02).",
       "severity_model": {
         "states": [
           "asymptomatic",

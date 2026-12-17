@@ -56,6 +56,10 @@ from simulation_utils.paths import (  # noqa: E402
 from tools.diag.instrument_common import attr_patches, jsonable  # noqa: E402
 from tools.diag.json_io import validated_json_load  # noqa: E402
 from tools.noro_diag.dose_response import load_dose_response  # noqa: E402
+from tools.noro_diag.explorer_archive_linkage import (  # noqa: E402
+    FOOD_ROUTES,
+    compute_cabin_clustering,
+)
 from tools.noro_diag.per_host_dose_challenge import (  # noqa: E402
     Recorder,
     _route_attribution_from_acquisitions,
@@ -65,7 +69,6 @@ from tools.noro_diag.per_host_dose_challenge import (  # noqa: E402
 
 ROLES = ("passenger", "crew")
 NONFOOD_ROUTES = ("fomite", "caregiver", "emesis_aerosol", "direct_contact")
-FOOD_ROUTE = "common_source_food"
 HASH_SEED = "1"
 
 
@@ -107,11 +110,80 @@ def _report_delays(cases: list[dict[str, Any]]) -> dict[str, list[int]]:
     }
 
 
+def _optional_archive_json(
+    archive: zipfile.ZipFile, names: set[str], member: str,
+) -> dict[str, Any] | None:
+    if member not in names:
+        return None
+    return json.loads(archive.read(member))
+
+
+def _attach_compact_linkage(
+    row: dict[str, Any],
+    summary: dict[str, Any],
+    line_list: dict[str, Any],
+    onset_provenance: dict[str, Any] | None,
+    cabin_roster: dict[str, Any] | None,
+) -> None:
+    prov_summary = (
+        onset_provenance.get("summary")
+        if onset_provenance is not None
+        else summary.get("onset_provenance_summary")
+    )
+    if prov_summary is not None:
+        excl = prov_summary["excluding_declared_by_role"]["passenger"]
+        inc = prov_summary["incident_by_role"]["passenger"]
+        row["onset_provenance_present"] = True
+        row["exact_nonfood_passenger_onsets_excluding_declared"] = int(
+            excl["non_food"],
+        )
+        row["exact_nonfood_onboard_passenger_onsets"] = int(
+            excl["non_food_onboard"],
+        )
+        row["exact_nonfood_passenger_onsets_incident"] = int(inc["non_food"])
+        row["exact_food_passenger_onsets_excluding_declared"] = int(
+            excl["food"],
+        )
+        row["onsets_by_route_and_role"] = prov_summary["counts_by_role_and_route"]
+        row["nonfood_passenger_evaluable"] = int(excl["non_food"]) >= 20
+        row["nonfood_onboard_passenger_evaluable"] = (
+            int(excl["non_food_onboard"]) >= 20
+        )
+    if cabin_roster is not None:
+        row["cabin_roster_present"] = True
+        row["cabin_roster_agents"] = int(cabin_roster["n_agents"])
+        row["cabin_roster_cabins"] = int(cabin_roster["n_cabins"])
+        cases = (
+            onset_provenance["cases"]
+            if onset_provenance is not None
+            else (line_list.get("clinical_cases") or [])
+        )
+        declared_ids = set(
+            (summary.get("introduction") or {}).get("declared_seed_agent_ids") or (),
+        )
+        row["cabin_clustering"] = compute_cabin_clustering(
+            cabin_roster,
+            cases,
+            role="passenger",
+            declared_ids=declared_ids,
+        )
+    elif summary.get("cabin_clustering") is not None:
+        row["cabin_roster_present"] = False
+        row["cabin_clustering"] = summary["cabin_clustering"]
+
+
 def archive_seed_row(zip_path: Path) -> dict[str, Any]:
     """Extract the compact-archive cascade row for one seed."""
     with zipfile.ZipFile(zip_path) as archive:
+        names = set(archive.namelist())
         summary = json.loads(archive.read("summary.json"))
         line_list = json.loads(archive.read("sentinel_line_list.json"))
+        onset_provenance = _optional_archive_json(
+            archive, names, "onset_provenance.json",
+        )
+        cabin_roster = _optional_archive_json(
+            archive, names, "cabin_roster.json",
+        )
     block = summary["summary"]
     initiation = summary["introduction"]["initiation_manifest"]
     boarding = initiation["boarding"]["norwalk_gi"]
@@ -132,7 +204,7 @@ def archive_seed_row(zip_path: Path) -> dict[str, Any]:
     cases = line_list.get("clinical_cases") or []
     case_roles = _role_cases(cases)
     aboard = summary["onsets_by_day"]["excluding_declared_seeds"]
-    return {
+    row = {
         "seed": int(summary["seed"]),
         "run_id": summary["run_id"],
         "engine_git_sha": summary["engine_git_sha"],
@@ -145,7 +217,9 @@ def archive_seed_row(zip_path: Path) -> dict[str, Any]:
         },
         "onboard_acquisition_total": sum(routes.values()),
         "dominant_route_acquisitions_all_roles": routes,
-        "food_acquisitions": int(routes.get(FOOD_ROUTE, 0)),
+        "food_acquisitions": sum(
+            int(routes.get(route, 0)) for route in FOOD_ROUTES
+        ),
         "person_object_acquisitions": sum(
             int(routes.get(route, 0)) for route in NONFOOD_ROUTES
         ),
@@ -174,6 +248,8 @@ def archive_seed_row(zip_path: Path) -> dict[str, Any]:
         "reported_cases_by_channel": block.get("reported_cases_by_channel", {}),
         "protocols": summary.get("protocols", {}),
     }
+    _attach_compact_linkage(row, summary, line_list, onset_provenance, cabin_roster)
+    return row
 
 
 def passenger_nonfood_onset_upper_bound(row: dict[str, Any]) -> int:
@@ -194,7 +270,7 @@ def passenger_nonfood_onset_upper_bound(row: dict[str, Any]) -> int:
     """
     onsets = int(row["onsets_excluding_declared_by_role"]["passenger"])
     reported = row["reported_cases_by_dominant_route"].get("passenger") or {}
-    food_reported = int(reported.get(FOOD_ROUTE, 0))
+    food_reported = sum(int(reported.get(route, 0)) for route in FOOD_ROUTES)
     return max(0, onsets - food_reported)
 
 
@@ -257,15 +333,17 @@ def archive_aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     composition: Counter[str] = Counter()
     for row in rows:
         composition.update(row["boarding_composition"])
-    return {
+    out: dict[str, Any] = {
         "cells": len(rows),
         "evaluable_seeds": sorted(row["seed"] for row in evaluable),
         "route_acquisitions_all_roles": _sum_route(rows),
         "food_zero_cells": sum(row["food_acquisitions"] == 0 for row in rows),
         "food_positive_cells": len(food_positive),
-        "evaluable_food_positive": sum(row["food_acquisitions"] > 0 for row in evaluable),
+        "evaluable_food_positive": (
+            evaluable_food_pos := sum(row["food_acquisitions"] > 0 for row in evaluable)
+        ),
         "food_positive_evaluable_fraction": (
-            len(evaluable) / len(food_positive) if food_positive else None
+            evaluable_food_pos / len(food_positive) if food_positive else None
         ),
         "person_object_positive_non_evaluable_cells": sum(
             row["person_object_acquisitions"] > 0 for row in rows if not row["evaluable"]
@@ -312,6 +390,48 @@ def archive_aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
             for role in ROLES
         },
     }
+    prov_rows = [row for row in rows if row.get("onset_provenance_present")]
+    if prov_rows:
+        out["exact_nonfood_passenger_onsets_excluding_declared_by_seed"] = {
+            str(row["seed"]): int(row["exact_nonfood_passenger_onsets_excluding_declared"])
+            for row in prov_rows
+        }
+        out["exact_nonfood_onboard_passenger_onsets_by_seed"] = {
+            str(row["seed"]): int(row["exact_nonfood_onboard_passenger_onsets"])
+            for row in prov_rows
+        }
+        out["nonfood_passenger_evaluable_seeds"] = sorted(
+            row["seed"] for row in prov_rows if row.get("nonfood_passenger_evaluable")
+        )
+        out["food_zero_nonfood_evaluable_seeds"] = sorted(
+            row["seed"]
+            for row in prov_rows
+            if row["food_acquisitions"] == 0 and row.get("nonfood_passenger_evaluable")
+        )
+    roster_rows = [row for row in rows if row.get("cabin_clustering") is not None]
+    if roster_rows:
+        temporal_ors = [
+            float(row["cabin_clustering"]["full_voyage_temporal_multi_berth"]["odds_ratio"])
+            for row in roster_rows
+            if row["cabin_clustering"]["full_voyage_temporal_multi_berth"]["odds_ratio"] is not None
+        ]
+        day5_ors = [
+            float(row["cabin_clustering"]["day5_window_temporal_multi_berth"]["odds_ratio"])
+            for row in roster_rows
+            if row["cabin_clustering"]["day5_window_temporal_multi_berth"]["odds_ratio"] is not None
+        ]
+        sars = [
+            float(row["cabin_clustering"]["sar_and_multiplicity"]["cabinmate_sar_strict_temporal"])
+            for row in roster_rows
+            if row["cabin_clustering"]["sar_and_multiplicity"]["cabinmate_sar_strict_temporal"] is not None
+        ]
+        out["cabin_clustering_summary"] = {
+            "cells_with_cabin_clustering": len(roster_rows),
+            "full_voyage_temporal_or": _interval(temporal_ors),
+            "day5_window_temporal_or": _interval(day5_ors),
+            "cabinmate_sar_strict_temporal": _interval(sars),
+        }
+    return out
 
 
 def paired_archive_rows(
@@ -658,6 +778,9 @@ def run_one_probe(
             "cases": line_list.get("clinical_cases", []),
             "n_cases": len(line_list.get("clinical_cases", [])),
         },
+        "onset_provenance_summary": payload.get("onset_provenance_summary"),
+        "cabin_clustering": payload.get("cabin_clustering"),
+        "presentation_model": load_presentation_model(pathogen_id),
     })
     probe["fidelity"] = fidelity_block(probe, archive_reference(reference_root, seed))
     path = Path(resolve_child_path(str(out_dir), f"explorer_bottleneck_seed{seed}.json.gz"))
@@ -714,29 +837,48 @@ def _object_summaries(objects: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 
-def load_illness_probability(
+def load_presentation_model(
     pathogen_id: str,
     bundle: str = asset_defaults.DEFAULT_PATHOGEN_BUNDLE_ID,
-) -> tuple[float, float]:
-    """Return the frozen presentation Hill ``(eta, gamma)`` for one profile."""
+) -> dict[str, Any]:
+    """Return active presentation model spec (symptomatic_fraction or Hill)."""
     path = resolve_repo_path(
         str(REPO_ROOT), asset_defaults.pathogen_bundle_rel(bundle),
     )
     profile = load_pathogen_bundle(path).get(pathogen_id)
     if profile is None:
-        raise SystemExit(f"no profile with pathogen_id {pathogen_id!r} in bundle {bundle!r}")
+        raise SystemExit(
+            f"no profile with pathogen_id {pathogen_id!r} in bundle {bundle!r}",
+        )
+    if "symptomatic_fraction" in profile:
+        return {
+            "mode": "symptomatic_fraction",
+            "symptomatic_fraction": float(profile["symptomatic_fraction"]),
+            "symptomatic_fraction_by_age_band": dict(
+                profile.get("symptomatic_fraction_by_age_band") or {},
+            ),
+        }
     illness = profile["illness_probability"]
-    return float(illness["eta"]), float(illness["gamma"])
+    return {
+        "mode": "illness_probability_hill",
+        "eta": float(illness["eta"]),
+        "gamma": float(illness["gamma"]),
+    }
 
 
-def _presentation_hill_probability(dose: float, eta: float, gamma: float) -> float:
-    return 1.0 - math.pow(1.0 + eta * dose, -gamma)
+def _presentation_base_probability(
+    dose: float | None, model: dict[str, Any],
+) -> float:
+    if model["mode"] == "symptomatic_fraction":
+        return float(model["symptomatic_fraction"])
+    if dose is None:
+        return 0.0
+    return 1.0 - math.pow(1.0 + float(model["eta"]) * dose, -float(model["gamma"]))
 
 
 def _route_role_conversion(
     rows: list[dict[str, Any]],
-    eta: float,
-    gamma: float,
+    model: dict[str, Any],
 ) -> list[dict[str, Any]]:
     groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
@@ -756,9 +898,14 @@ def _route_role_conversion(
         clinical = sum(bool(row["became_clinical"]) for row in group)
         reported = sum(row.get("report_epoch") is not None for row in group)
         expected_clinical = sum(
-            _presentation_hill_probability(float(row["effective_dose"]), eta, gamma)
+            _presentation_base_probability(
+                float(row["effective_dose"])
+                if row.get("effective_dose") is not None else None,
+                model,
+            )
             for row in group
-            if row.get("effective_dose") is not None
+            if model["mode"] == "symptomatic_fraction"
+            or row.get("effective_dose") is not None
         )
         out.append({
             "route": route,
@@ -768,7 +915,7 @@ def _route_role_conversion(
             "reported": int(reported),
             "clinical_fraction": clinical / len(group),
             "reported_fraction": reported / len(group),
-            "hill_expected_clinical_base_curve": expected_clinical,
+            "expected_clinical_base_model": expected_clinical,
             "median_effective_dose_gec": (
                 statistics.median(effective) if effective else None
             ),
@@ -787,11 +934,34 @@ def probe_synthesis(path: Path) -> dict[str, Any]:
     reconciliation = probe["reconciliation"]
     joint = probe["joint"]
     hazard = float(reconciliation["sum_evaluated_hazard"])
-    eta, gamma = load_illness_probability("norwalk_gi")
+    embedded = probe.get("presentation_model")
+    if isinstance(embedded, dict) and embedded.get("mode"):
+        pres_model = dict(embedded)
+        model_source = "probe_embedded"
+        model_note = (
+            "presentation model recorded in the probe at capture time; "
+            "age-band and host-factor modifiers are not reapplied in this "
+            "scalar expectation"
+        )
+    else:
+        # Pre-change probes lack an embedded model; ledger expectations for
+        # those inventories stay in NORO-EXPLORER-SECONDARY-BOTTLENECK-01.
+        pres_model = load_presentation_model("norwalk_gi")
+        model_source = "active_profiles_fallback"
+        model_note = (
+            "probe has no embedded presentation_model; expectation uses "
+            "active_profiles.json (not a historical remapping). Age-band and "
+            "host-factor modifiers are not reapplied in this scalar expectation"
+        )
     expected_clinical = sum(
-        _presentation_hill_probability(float(row["effective_dose"]), eta, gamma)
+        _presentation_base_probability(
+            float(row["effective_dose"])
+            if row.get("effective_dose") is not None else None,
+            pres_model,
+        )
         for row in acquisitions
-        if row.get("effective_dose") is not None
+        if pres_model["mode"] == "symptomatic_fraction"
+        or row.get("effective_dose") is not None
     )
     return {
         "seed": int(probe["seed"]),
@@ -828,12 +998,12 @@ def probe_synthesis(path: Path) -> dict[str, Any]:
                 [row for row in acquisitions if row["report_epoch"] is not None],
                 "dominant_route", "role",
             ),
-            "by_route_role": _route_role_conversion(acquisitions, eta, gamma),
-            "hill_expected_clinical_base_curve": expected_clinical,
-            "hill_curve": {
-                "eta": eta,
-                "gamma": gamma,
-                "note": "base frozen dose-dependent curve; age-band and host-factor multipliers are not reapplied in this diagnostic expectation",
+            "by_route_role": _route_role_conversion(acquisitions, pres_model),
+            "expected_clinical_base_model": expected_clinical,
+            "presentation_model": {
+                **pres_model,
+                "source": model_source,
+                "note": model_note,
             },
             "clinical_fraction": (
                 sum(row["became_clinical"] for row in acquisitions) / len(acquisitions)

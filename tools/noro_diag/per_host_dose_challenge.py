@@ -3190,19 +3190,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--hand-redeposit-mode",
-        choices=("shedders_only", "carriers"), default=None,
-        help="CARRIER-DISTRIBUTE deposit arm: shedders_only (default-path "
-             "identity) or carriers (non-shedder hosts whose hand load "
-             "passes the pickup gate also deposit); the run aborts if "
-             "the engine resolves a different mode",
+        choices=("carriers",), default=None,
+        help="Active hand-carrier deposit mode (ADV-038: only 'carriers' "
+             "is supported; legacy 'shedders_only' is retired)",
     )
     parser.add_argument(
         "--hand-donor-mode",
-        choices=("shedders_only", "carriers"), default=None,
-        help="CARRIER-DISTRIBUTE donor arm: shedders_only (default-path "
-             "identity) or carriers (non-shedder hosts with gated hand "
-             "load join the direct-contact donor pool); the run aborts "
-             "if the engine resolves a different mode",
+        choices=("carriers",), default=None,
+        help="Active hand-carrier donor mode (ADV-038: only 'carriers' "
+             "is supported; legacy 'shedders_only' is retired)",
     )
     parser.add_argument(
         "--arm-tag", type=_identifier, default=None,

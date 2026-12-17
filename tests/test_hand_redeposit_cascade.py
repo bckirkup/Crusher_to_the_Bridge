@@ -122,12 +122,13 @@ def _sanitary_substeps_core() -> TransmissionCore:
     return core
 
 
-def test_redeposit_and_order_arms_default_to_legacy() -> None:
+def test_redeposit_defaults_to_carriers_and_order_defaults_to_legacy() -> None:
     core = _core()
-    assert core.hand_redeposit_mode == "shedders_only"
+    assert core.hand_redeposit_mode == "carriers"
+    assert core.hand_donor_mode == "carriers"
     assert core.intra_epoch_order == "legacy"
     carrier = _agent(hand_load=10.0)
-    assert core._get_hand_depositors([carrier], PATHOGEN) == []
+    assert core._get_hand_depositors([carrier], PATHOGEN) == [(carrier, 0.0)]
 
 
 def test_carrier_gate_requires_whole_copy_hand_load() -> None:
@@ -160,51 +161,51 @@ def test_carrier_redeposit_conserves_hand_to_surface_mass() -> None:
     assert pool_after >= 0.0
 
 
-def test_carrier_hand_replenish_matches_shedders_only_stream() -> None:
-    """``carriers`` isolates deposit eligibility, not hand maintenance."""
+def test_carrier_hand_replenish_is_identical_for_default_and_explicit_carriers() -> None:
+    """Default and explicit ``carriers`` run the exact same hand replenish stream."""
     profile = _profile(
         stool_events_per_day={"baseline": 1.0, "diarrhoeal": 1.0},
     )
-    shedders_carrier = _agent(hand_load=100.0)
-    carriers_carrier = _agent(hand_load=100.0)
-    shedders_only = _core(profile=profile, seed=11)
-    carriers = _core(
-        tx={"hand_redeposit_mode": "carriers"},
+    default_carrier = _agent(hand_load=100.0)
+    explicit_carrier = _agent(hand_load=100.0)
+    default_core = _core(profile=profile, seed=11)
+    explicit_core = _core(
+        tx={"hand_redeposit_mode": "carriers", "hand_donor_mode": "carriers"},
         profile=profile,
         seed=11,
     )
 
     for _ in range(24):
-        shedders_only._replenish_hand(
-            shedders_carrier, PATHOGEN, profile, ZONE,
+        default_core._replenish_hand(
+            default_carrier, PATHOGEN, profile, ZONE,
         )
-        carriers._replenish_hand(
-            carriers_carrier, PATHOGEN, profile, ZONE,
+        explicit_core._replenish_hand(
+            explicit_carrier, PATHOGEN, profile, ZONE,
         )
 
-    assert carriers_carrier.hand_load_by_pathogen[PATHOGEN] == pytest.approx(
-        shedders_carrier.hand_load_by_pathogen[PATHOGEN], rel=0.0, abs=0.0,
+    assert explicit_carrier.hand_load_by_pathogen[PATHOGEN] == pytest.approx(
+        default_carrier.hand_load_by_pathogen[PATHOGEN], rel=0.0, abs=0.0,
     )
-    assert carriers_carrier.hand_protected_load_by_pathogen == (
-        shedders_carrier.hand_protected_load_by_pathogen
+    assert explicit_carrier.hand_protected_load_by_pathogen == (
+        default_carrier.hand_protected_load_by_pathogen
     )
-    assert carriers_carrier.hand_protected_pending_by_pathogen == (
-        shedders_carrier.hand_protected_pending_by_pathogen
+    assert explicit_carrier.hand_protected_pending_by_pathogen == (
+        default_carrier.hand_protected_pending_by_pathogen
     )
-    assert carriers_carrier.hand_self_pool_by_pathogen == (
-        shedders_carrier.hand_self_pool_by_pathogen
+    assert explicit_carrier.hand_self_pool_by_pathogen == (
+        default_carrier.hand_self_pool_by_pathogen
     )
-    assert carriers_carrier.hand_carriage_propensity_by_pathogen == (
-        shedders_carrier.hand_carriage_propensity_by_pathogen
+    assert explicit_carrier.hand_carriage_propensity_by_pathogen == (
+        default_carrier.hand_carriage_propensity_by_pathogen
     )
-    assert carriers_carrier.hand_practice_by_pathogen == (
-        shedders_carrier.hand_practice_by_pathogen
+    assert explicit_carrier.hand_practice_by_pathogen == (
+        default_carrier.hand_practice_by_pathogen
     )
-    assert carriers_carrier.hand_wet_transfer_by_pathogen == (
-        shedders_carrier.hand_wet_transfer_by_pathogen
+    assert explicit_carrier.hand_wet_transfer_by_pathogen == (
+        default_carrier.hand_wet_transfer_by_pathogen
     )
-    assert carriers_carrier.hand_inactivation_rate_by_pathogen == (
-        shedders_carrier.hand_inactivation_rate_by_pathogen
+    assert explicit_carrier.hand_inactivation_rate_by_pathogen == (
+        default_carrier.hand_inactivation_rate_by_pathogen
     )
 
 
@@ -314,18 +315,17 @@ def test_ordered_fomite_defers_hygiene_until_food_pathway(
 
 
 def test_record_hand_strain_keeps_dominant_source_lineage() -> None:
-    carriers = _carriers_core()
-    legacy = _core()
+    core = _core()
     target = _agent()
     attr = attribution(
         StrainDoseLedger(),
         single_strain_mix("strainA", source_agent_id=7),
     )
 
-    legacy._record_hand_strain(target, PATHOGEN, attr)
+    core._record_hand_strain(target, PATHOGEN, None)
     assert PATHOGEN not in target.hand_strain_by_pathogen
 
-    carriers._record_hand_strain(target, PATHOGEN, attr)
+    core._record_hand_strain(target, PATHOGEN, attr)
     assert target.hand_strain_by_pathogen[PATHOGEN] == "strainA"
 
 
