@@ -11166,14 +11166,6 @@ class TransmissionCore:
             ventilation = self._aerosol_ventilation_factor(
                 self.compartment_parent(zone_name),
             )
-            source_attribution = attribution(
-                ledger,
-                self._shedder_mix(
-                    [(emitter, load) for emitter, load, _ in entries],
-                    pathogen_id,
-                ),
-            )
-            source_ids = [emitter.agent_id for emitter, _, _ in entries]
 
             breathing_m3_per_hour = (
                 self.inhaled_air_volume_m3_per_epoch / self.clock.hours_per_epoch

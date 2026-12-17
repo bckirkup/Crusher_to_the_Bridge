@@ -8,13 +8,13 @@ git tag ``pre-legacy-toggle-cleanup``.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from crusher_labs import build_modalities
 from crusher_labs.modalities.syndromic import SyndromicSurveillance
-from types import SimpleNamespace
-
 from engines.natural_history import (
     InfectionStatus,
     advance_infections,
@@ -22,11 +22,12 @@ from engines.natural_history import (
     severity_probabilities,
 )
 from engines.transmission_core import (
+    TransmissionCore,
+    _age_band_multiplier,
     _parse_blackwater_plumbing,
     _parse_cabin_air_mode,
     _parse_cabin_confined_fomite,
     _parse_cabin_cooccupancy,
-    TransmissionCore,
     _parse_contact_mode,
     _parse_droplet_emission_mode,
     _parse_droplet_field_split,
@@ -37,7 +38,6 @@ from engines.transmission_core import (
     _parse_near_field_air,
     _parse_room_air_removal,
     build_zone_air_exchange_map,
-    _age_band_multiplier,
 )
 
 TAG = "pre-legacy-toggle-cleanup"
@@ -69,6 +69,7 @@ def test_natural_history_presentation_draw_mode_daily_hazard_fails_closed() -> N
                 "status": InfectionStatus.INFECTED,
                 "pathogen_id": "p_test",
                 "infected_epoch": 0,
+                "time_infected": 0,
                 "acquired_particles": 10.0,
                 "incubation_days": 1.0,
                 "clearance_days": 5.0,
@@ -89,7 +90,17 @@ def test_natural_history_presentation_draw_mode_daily_hazard_fails_closed() -> N
     }
     rng = np.random.default_rng(0)
     with pytest.raises(ValueError, match=TAG):
-        advance_infections(agent, profiles, 24, rng)
+        advance_infections(agent, profiles, rng)
+
+
+def test_resolved_profile_presentation_draw_mode_fails_at_load() -> None:
+    """Retired draw mode must fail on resolved profiles even with no infections."""
+    from orchestrator_init import _validate_symptom_severity_profiles
+
+    with pytest.raises(ValueError, match=TAG):
+        _validate_symptom_severity_profiles({
+            "p_test": {"presentation_draw_mode": "daily_hazard"},
+        })
 
 
 # ---------------------------------------------------------------------------
