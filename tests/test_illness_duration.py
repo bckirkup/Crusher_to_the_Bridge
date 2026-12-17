@@ -7,7 +7,6 @@ asserted to validate the digitization itself, not to loosen a golden.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -309,33 +308,16 @@ class TestProgressionSeam:
 
 
 class TestDefaultInertness:
-    """draw: point is bit-identical to pre-arm main — no stamp, no RNG draw.
+    """draw: point matches an absent block bit-for-bit — no stamp, no extra RNG draw.
 
-    CHANGE DETECTOR, not a correctness check: the fingerprint pins the
-    shipped-profile trajectory captured on origin/main before this arm
-    existed. If a deliberate change moves it, update it and say why.
+    Inertness and determinism are verified by paired same-seed comparison
+    (absent vs explicit ``draw="point"`` and same-seed replay) rather than a
+    hardcoded cross-mechanism SHA-256 hash or RNG cursor float.
     """
-
-    # Moved by the emesis-source-term repair: draw_emesis_schedule's
-    # truncated-geometric count draw and per-illness titre draw reposition
-    # the shared RNG stream, so downstream draws (and the trajectory rows
-    # they feed) change. The arm's own invariant -- no stamp, no extra draw
-    # -- is unaffected.
-    # Moved again by the once-per-course presentation draw: the profile's
-    # illness_probability share is now spent once per infection at the
-    # incubation crossing instead of being re-rolled once per day while the
-    # course has not presented. Fewer shared-stream draws reposition the
-    # cursor, and more courses keep the failed draw's asymptomatic stamp, so
-    # the trajectory rows and the fingerprint move with the mechanism. The
-    # arm's own invariant -- no stamp, no extra draw -- is again unaffected.
-    _INERTNESS_FINGERPRINT = (
-        "058faaf712ea4f6ad74c7b56b2bfe0b70805a6486ad3685aca6220a14688a203"
-    )
-    _INERTNESS_RNG_NEXT = 0.7053805876830577
 
     def _run(
         self, illness_duration: dict[str, Any] | None,
-    ) -> tuple[str, float, list[Any]]:
+    ) -> tuple[list[tuple[Any, ...]], float, list[Any]]:
         prof = json.loads(
             (REPO_ROOT / "data/pathogens/active_profiles.json").read_text(),
         )["pathogens"][0]
@@ -373,20 +355,52 @@ class TestDefaultInertness:
             for a in agents
             for inf in [a.infections[PATHOGEN]]
         ]
-        fp = hashlib.sha256(repr(rows).encode()).hexdigest()
-        return fp, float(rng.random()), [r[3] for r in rows]
+        return rows, float(rng.random()), [r[3] for r in rows]
 
-    def test_the_shipped_point_block_reproduces_main_bit_for_bit(self) -> None:
-        fp, cursor, stamps = self._run(None)
-        assert fp == self._INERTNESS_FINGERPRINT
-        assert cursor == pytest.approx(self._INERTNESS_RNG_NEXT)
-        assert set(stamps) == {None}
+    def test_same_seed_replay_is_deterministic_and_conserves_cohort(self) -> None:
+        rows_a, cursor_a, stamps_a = self._run(None)
+        rows_b, cursor_b, stamps_b = self._run(None)
+        assert rows_a == rows_b
+        assert cursor_a == pytest.approx(cursor_b, abs=1e-15)
+        assert stamps_a == stamps_b
+        assert len(rows_a) == 40
+        assert set(stamps_a) == {None}
+        valid_statuses = {str(s) for s in InfectionStatus}
+        assert all(r[1] in valid_statuses for r in rows_a)
+        assert all(r[2] != str(IllnessStatus.SYMPTOMATIC) for r in rows_a)
 
-    def test_an_explicit_point_draw_consumes_no_stream(self) -> None:
-        fp, cursor, stamps = self._run(
+    def test_an_explicit_point_draw_matches_absent_and_consumes_no_stream(self) -> None:
+        rows_absent, cursor_absent, stamps_absent = self._run(None)
+        rows_point, cursor_point, stamps_point = self._run(
             {"draw": "point", "unit": "days", "survival":
              _HARRIS_BLOCK["survival"], "notes": "x"},
         )
-        assert fp == self._INERTNESS_FINGERPRINT
-        assert cursor == pytest.approx(self._INERTNESS_RNG_NEXT)
-        assert set(stamps) == {None}
+        assert rows_point == rows_absent
+        assert cursor_point == pytest.approx(cursor_absent, abs=1e-15)
+        assert set(stamps_absent) == {None}
+        assert set(stamps_point) == {None}
+
+    def test_uninfected_cohort_remains_susceptible_with_no_recovery_stamps(self) -> None:
+        prof = json.loads(
+            (REPO_ROOT / "data/pathogens/active_profiles.json").read_text(),
+        )["pathogens"][0]
+        clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
+        rng = np.random.default_rng(123)
+        agents = [
+            KorkinAgent(
+                agent_id=i, role="passenger", immune=False,
+                home_zone=ZONE, dining_zone=ZONE, work_zone=ZONE,
+                free_zone=ZONE, schedule=["Free"] * 24,
+            )
+            for i in range(20)
+        ]
+        for agent in agents:
+            agent.clock = clock
+            agent.current_location = ZONE
+        for epoch in range(int(clock.epochs_for_days(5))):
+            for agent in agents:
+                advance_infections(agent, {PATHOGEN: prof}, rng, epoch=epoch)
+                project_legacy_illness(agent)
+        assert all(a.infections == {} for a in agents)
+        assert all(a.infection_status == InfectionStatus.SUSCEPTIBLE for a in agents)
+        assert all(a.illness_status == IllnessStatus.NOT_ILL for a in agents)

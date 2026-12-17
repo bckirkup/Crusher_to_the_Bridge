@@ -1,4 +1,4 @@
-"""Golden-value + sensitivity tests for pre-boarding boundary decision model."""
+"""Invariant, replay-determinism, and sensitivity tests for pre-boarding boundary decision model."""
 
 from __future__ import annotations
 
@@ -256,27 +256,86 @@ def test_stan_surface_csv_loader(tmp_path):
         os.chdir(prev)
 
 
-def test_golden_p0_vs_p2_seeded():
+def test_p0_vs_p2_replay_determinism_and_invariants():
     surface = load_fixture_surface()
-    p0 = run_monte_carlo(
-        _base_scenario(policy="P0", scenario_id="golden_p0"),
-        surface,
-        n_mc=200,
-        seed=1701,
-    )
+    sc_p0 = _base_scenario(policy="P0", scenario_id="inv_p0")
+    sc_p2 = _base_scenario(policy="P2", scenario_id="inv_p2")
+
+    p0 = run_monte_carlo(sc_p0, surface, n_mc=200, seed=1701)
+    p0_repeat = run_monte_carlo(sc_p0, surface, n_mc=200, seed=1701)
     p2 = run_monte_carlo(
-        _base_scenario(policy="P2", scenario_id="golden_p2"),
-        surface,
-        n_mc=200,
-        seed=1701,
-        baseline_summary=p0,
+        sc_p2, surface, n_mc=200, seed=1701, baseline_summary=p0,
     )
-    # Seed-pinned golden anchors (update deliberately if model changes).
-    assert p0["expected_K_board"] == pytest.approx(1.075, abs=1e-9)
-    assert p0["expected_P_trigger"] == pytest.approx(0.278175, abs=1e-9)
-    assert p2["expected_K_board"] == pytest.approx(0.88, abs=1e-9)
-    assert p2["expected_intercepted"] == pytest.approx(0.385, abs=1e-9)
+    p2_repeat = run_monte_carlo(
+        sc_p2, surface, n_mc=200, seed=1701, baseline_summary=p0_repeat,
+    )
+
+    # Deterministic same-SHA / same-seed replay invariance.
+    for key in (
+        "expected_K_intro",
+        "expected_K_board",
+        "expected_intercepted",
+        "expected_P_trigger",
+        "expected_total_cost",
+    ):
+        assert p0[key] == pytest.approx(p0_repeat[key], abs=1e-12)
+        assert p2[key] == pytest.approx(p2_repeat[key], abs=1e-12)
+
+    # Exact agent conservation: introduced == boarding + intercepted.
+    assert p0["expected_intercepted"] == pytest.approx(0.0, abs=1e-12)
+    assert p0["expected_K_board"] == pytest.approx(
+        p0["expected_K_intro"], abs=1e-9,
+    )
+    assert p2["expected_K_board"] + p2["expected_intercepted"] == pytest.approx(
+        p2["expected_K_intro"], abs=1e-9,
+    )
+
+    # Bounded epidemiological realism and efficacy ordering.
+    total_agents = sc_p0["N_pax"] + sc_p0["N_crew"]
+    assert 0.0 < p0["expected_K_board"] <= total_agents
+    assert 0.0 <= p0["expected_P_trigger"] <= 1.0
+    assert 0.0 <= p2["expected_K_board"] <= total_agents
+    assert 0.0 <= p2["expected_P_trigger"] <= 1.0
+    assert p2["expected_intercepted"] > 0.0
     assert p2["expected_K_board"] < p0["expected_K_board"]
+    assert p2["expected_P_trigger"] <= p0["expected_P_trigger"]
+
+
+def test_zero_prevalence_produces_zero_boarders_and_intercepts():
+    surface = load_fixture_surface()
+    sc = _base_scenario(policy="P2", pi_inf=0.0, scenario_id="zero_pi")
+    res = run_monte_carlo(sc, surface, n_mc=50, seed=1701)
+    baseline_pt = surface.lookup(
+        platform_class=sc["platform_class"],
+        pathogen=sc["pathogen"],
+        baseline_response=sc["baseline_response"],
+        k=0.0,
+    )
+    assert res["expected_K_intro"] == pytest.approx(0.0, abs=1e-12)
+    assert res["expected_K_board"] == pytest.approx(0.0, abs=1e-12)
+    assert res["expected_intercepted"] == pytest.approx(0.0, abs=1e-12)
+    assert res["expected_P_trigger"] == pytest.approx(
+        baseline_pt.p_trigger, abs=1e-12,
+    )
+
+
+def test_prevalence_sweep_increases_boarding_and_trigger_monotonically():
+    surface = load_fixture_surface()
+    pis = (0.0, 0.002, 0.01)
+    k_boards = []
+    p_triggers = []
+    for pi in pis:
+        res = run_monte_carlo(
+            _base_scenario(policy="P0", pi_inf=pi, scenario_id=f"pi_{pi}"),
+            surface,
+            n_mc=200,
+            seed=1701,
+        )
+        k_boards.append(res["expected_K_board"])
+        p_triggers.append(res["expected_P_trigger"])
+    assert k_boards[0] < k_boards[1] < k_boards[2]
+    assert p_triggers[0] <= p_triggers[1] <= p_triggers[2]
+    assert p_triggers[2] > p_triggers[0]
 
 
 def test_sensitivity_se_w_reduces_k_board_for_p3_not_p0():

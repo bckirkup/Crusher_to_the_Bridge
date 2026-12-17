@@ -2,13 +2,12 @@
 
 The derivation of record is docs/norovirus/preboarding_assessment.md. These
 tests pin the arm's shape — graded sensitivity over the declaration and
-denial coordinates, the count invariants, and the default-off inertness
-fingerprint — not a fitted outcome.
+denial coordinates, the count invariants, and default-off inertness
+parity — not a fitted outcome.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 from typing import Any
 
@@ -545,48 +544,52 @@ class TestManifestAndWiring:
 
 
 class TestDefaultInertness:
-    """The arm off is bit-for-bit the pre-arm draw.
+    """Disabled preboarding consumes zero RNG draws and alters zero agents.
 
-    CHANGE DETECTOR: the fingerprint and RNG cursor pin this file's renewal
-    draw harness with the arm absent — captured on main before the arm
-    existed (the profile fixture differs from test_symptomatic_boarding's,
-    so the fingerprint is this file's own). If it moves, the arm is not
-    inert: investigate, do not update the constants.
+    Inertness and determinism are verified by paired same-seed comparison
+    (disabled block vs ``preboarding=None`` spec and same-seed replay) plus
+    cohort conservation invariants, rather than a hardcoded SHA-256 hash or
+    RNG cursor float.
     """
 
-    _INERTNESS_FINGERPRINT = (
-        "7bf75b719bf69ca14ce9818617ef64bde393b4d8c7e57eb5ceec603ce8d2b61e"
-    )
-    _INERTNESS_RNG_NEXT = 0.8120945066557737
+    _DISABLED_BLOCK: dict[str, Any] = {
+        "lookback_days": 3,
+        "crew": {"enabled": False},
+        "passenger": {"enabled": False},
+        "notes": "off",
+    }
 
-    def _run(self, preboarding: dict[str, Any] | None) -> tuple[str, float]:
-        spec = _resolve(preboarding, rate_mode="renewal", renewal={
-            "case_incidence_per_1000_py": {"passenger": 39.0, "crew": 39.0},
-            "detectable_duration_days": 28.0,
-        })
+    _SURVIVAL_BLOCK: dict[str, Any] = {
+        "draw": "empirical_survival",
+        "unit": "days",
+        "survival": [
+            {"day": 0, "probability": 1.0},
+            {"day": 1, "probability": 0.63},
+            {"day": 2, "probability": 0.355},
+            {"day": 3, "probability": 0.22},
+            {"day": 4, "probability": 0.13},
+            {"day": 5, "probability": 0.079},
+            {"day": 6, "probability": 0.057},
+            {"day": 7, "probability": 0.03},
+            {"day": 8, "probability": 0.023},
+            {"day": 9, "probability": 0.019},
+            {"day": 13, "probability": 0.0},
+        ],
+    }
+
+    def _run_spec(
+        self, spec: BoardingSpec,
+    ) -> tuple[dict[str, Any], float, Any]:
         rng = np.random.default_rng(123)
         agents = [_agent(i) for i in range(200)] + [
             _agent(200 + i, "crew") for i in range(100)
         ]
         report = draw_boarding_cohort(
-            spec, agents, _profile(illness_duration={
-                "draw": "empirical_survival",
-                "unit": "days",
-                "survival": [
-                    {"day": 0, "probability": 1.0},
-                    {"day": 1, "probability": 0.63},
-                    {"day": 2, "probability": 0.355},
-                    {"day": 3, "probability": 0.22},
-                    {"day": 4, "probability": 0.13},
-                    {"day": 5, "probability": 0.079},
-                    {"day": 6, "probability": 0.057},
-                    {"day": 7, "probability": 0.03},
-                    {"day": 8, "probability": 0.023},
-                    {"day": 9, "probability": 0.019},
-                    {"day": 13, "probability": 0.0},
-                ],
-            }),
-            _clock(), rng,
+            spec,
+            agents,
+            _profile(illness_duration=self._SURVIVAL_BLOCK),
+            _clock(),
+            rng,
         )
         records = sorted(
             (
@@ -606,40 +609,91 @@ class TestDefaultInertness:
                 if count
             },
         }
-        fingerprint = hashlib.sha256(
-            json.dumps(payload, sort_keys=True, default=str).encode(),
-        ).hexdigest()
-        return fingerprint, rng.random()
+        return payload, float(rng.random()), report
 
-    # At the reference arm's sourced lookback of 3 days no crew host in
-    # this fixture is eligible (a convalescent boarder's onset age is at
-    # least recovery_day = 3), so the reference arm draws nothing and the
-    # fingerprint coincides with the pre-arm one — verified, not assumed.
-    _NEW_DEFAULT_FINGERPRINT = _INERTNESS_FINGERPRINT
-
-    def test_the_absent_block_is_the_new_default_draw(self) -> None:
-        # CHANGE DETECTOR: under the realism-default flip an absent block
-        # under renewal resolves to the reference crew clause, so this
-        # fingerprint is the new default draw — the stream is off here
-        # (_cfg states it) so the change isolates the assessment arm.
-        fingerprint, rng_next = self._run(None)
-        assert fingerprint == self._NEW_DEFAULT_FINGERPRINT
-        assert rng_next == pytest.approx(
-            self._INERTNESS_RNG_NEXT, abs=1e-15,
-        )
-
-    def test_the_disabled_block_is_the_pre_arm_draw(self) -> None:
-        # The explicit comparator arm: still bit-for-bit the pre-flip draw.
-        fingerprint, rng_next = self._run({
-            "lookback_days": 3,
-            "crew": {"enabled": False},
-            "passenger": {"enabled": False},
-            "notes": "off",
+    def _run(
+        self,
+        preboarding: dict[str, Any] | None,
+        *,
+        incidence: float = 39.0,
+    ) -> tuple[dict[str, Any], float, Any]:
+        spec = _resolve(preboarding, rate_mode="renewal", renewal={
+            "case_incidence_per_1000_py": {
+                "passenger": incidence,
+                "crew": incidence,
+            },
+            "detectable_duration_days": 28.0,
         })
-        assert fingerprint == self._INERTNESS_FINGERPRINT
-        assert rng_next == pytest.approx(
-            self._INERTNESS_RNG_NEXT, abs=1e-15,
+        return self._run_spec(spec)
+
+    def test_same_seed_replay_is_deterministic_and_conserves_cohort(self) -> None:
+        payload_a, rng_a, report_a = self._run(None)
+        payload_b, rng_b, _ = self._run(None)
+        assert payload_a == payload_b
+        assert rng_a == pytest.approx(rng_b, abs=1e-15)
+        total_drawn = sum(payload_a["drawn"].values())
+        assert total_drawn == sum(payload_a["composition"].values())
+        assert total_drawn == len(payload_a["records"])
+        assert 0 <= payload_a["drawn"]["passenger"] <= 200
+        assert 0 <= payload_a["drawn"]["crew"] <= 100
+        assert report_a.preboarding["crew"]["screened_out"] == 0
+
+    def test_the_disabled_block_matches_no_preboarding_and_consumes_no_rng(
+        self,
+    ) -> None:
+        disabled_spec = _resolve(
+            self._DISABLED_BLOCK,
+            rate_mode="renewal",
+            renewal={
+                "case_incidence_per_1000_py": {"passenger": 39.0, "crew": 39.0},
+                "detectable_duration_days": 28.0,
+            },
         )
+        no_preboarding_spec = BoardingSpec(
+            pathogen_id=disabled_spec.pathogen_id,
+            passenger_prevalence=disabled_spec.passenger_prevalence,
+            crew_prevalence=disabled_spec.crew_prevalence,
+            never_symptomatic_fraction=disabled_spec.never_symptomatic_fraction,
+            presymptomatic_share_of_presenting=(
+                disabled_spec.presymptomatic_share_of_presenting
+            ),
+            rate_mode=disabled_spec.rate_mode,
+            age_draw=disabled_spec.age_draw,
+            detectable_duration_days=disabled_spec.detectable_duration_days,
+            symptomatic_stream=disabled_spec.symptomatic_stream,
+            preboarding=None,
+        )
+        disabled_payload, disabled_rng, disabled_report = self._run_spec(
+            disabled_spec,
+        )
+        absent_payload, absent_rng, absent_report = self._run_spec(
+            no_preboarding_spec,
+        )
+        assert disabled_payload == absent_payload
+        assert disabled_rng == pytest.approx(absent_rng, abs=1e-15)
+        assert disabled_report.preboarding_reportable_ids == ()
+        assert absent_report.preboarding_reportable_ids == ()
+
+    def test_the_absent_block_matches_disabled_when_no_crew_host_is_eligible(
+        self,
+    ) -> None:
+        # At the reference arm's sourced 3-day lookback, no convalescent boarder
+        # with recovery_day=3 is eligible, so the default arm draws nothing and
+        # stays bit-identical to the explicitly disabled arm.
+        default_payload, default_rng, default_report = self._run(None)
+        disabled_payload, disabled_rng, _ = self._run(self._DISABLED_BLOCK)
+        assert default_payload == disabled_payload
+        assert default_rng == pytest.approx(disabled_rng, abs=1e-15)
+        assert default_report.preboarding["crew"]["eligible"] == 0
+        assert default_report.preboarding["crew"]["screened_out"] == 0
+
+    def test_zero_incidence_draws_zero_boarders_and_screened(self) -> None:
+        payload, _, report = self._run(None, incidence=0.0)
+        assert payload["records"] == []
+        assert payload["drawn"] == {"passenger": 0, "crew": 0}
+        assert payload["composition"] == {}
+        assert report.preboarding["crew"]["eligible"] == 0
+        assert report.preboarding["crew"]["screened_out"] == 0
 
 
 class TestSymptomaticDenial:

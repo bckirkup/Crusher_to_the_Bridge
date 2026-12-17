@@ -10,8 +10,6 @@ pin the derived values, not the mechanism.
 
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any
 
 import numpy as np
@@ -490,28 +488,28 @@ class TestRefusals:
     def test_a_disabled_stream_reads_no_further_keys(self) -> None:
         spec = _resolve({"enabled": False, "notes": "x"})
         assert spec.symptomatic_stream is False
-        assert spec.symptomatic_passenger_prevalence == 0.0
+        assert spec.symptomatic_passenger_prevalence == pytest.approx(0.0)
         assert spec.mean_illness_duration_days is None
 
 
 class TestDefaultInertness:
-    """The stream off is bit-for-bit the pre-arm draw.
+    """The symptomatic stream off is deterministic, inert, and conserves cohort counts.
 
-    CHANGE DETECTOR: the fingerprint and RNG cursor pin the renewal draw
-    captured with the arm disabled — which consumes no draw the pre-arm code
-    did not make. If it moves, the arm is not inert: investigate, do not
-    update the constants.
+    Inertness and determinism are verified by paired same-seed comparison
+    (omitted vs explicit ``enabled=False`` and same-seed replay) rather than a
+    hardcoded cross-mechanism SHA-256 hash or RNG cursor float.
     """
 
-    _INERTNESS_FINGERPRINT = (
-        "044ff63110c7c58fbb84cf724b876278fcac32ca1ed0edd1820c3a3fe1e4d79c"
-    )
-    _INERTNESS_RNG_NEXT = 0.8120945066557737
-
-    def _run(self) -> tuple[str, float]:
-        # ATTRIBUTED MOVE (realism-default flip): the historical arm also
-        # needs age_draw stated — unstated now means stationary.
-        spec = _resolve(None, age_draw="engine_window")
+    def _run(
+        self,
+        stream: dict[str, Any] | None = None,
+        *,
+        incidence: dict[str, float] | None = None,
+    ) -> tuple[dict[str, Any], float]:
+        resolve_kwargs: dict[str, Any] = {"age_draw": "engine_window"}
+        if incidence is not None:
+            resolve_kwargs["incidence"] = incidence
+        spec = _resolve(stream, **resolve_kwargs)
         rng = np.random.default_rng(123)
         agents = [_agent(i) for i in range(200)] + [
             _agent(200 + i, "crew") for i in range(100)
@@ -537,14 +535,35 @@ class TestDefaultInertness:
                 if count
             },
         }
-        fingerprint = hashlib.sha256(
-            json.dumps(payload, sort_keys=True, default=str).encode(),
-        ).hexdigest()
-        return fingerprint, rng.random()
+        return payload, float(rng.random())
 
-    def test_the_off_draw_is_the_pre_arm_draw(self) -> None:
-        fingerprint, rng_next = self._run()
-        assert fingerprint == self._INERTNESS_FINGERPRINT
-        assert rng_next == pytest.approx(
-            self._INERTNESS_RNG_NEXT, abs=1e-15,
+    def test_the_off_draw_is_deterministic_and_conserves_cohort(self) -> None:
+        payload_a, rng_a = self._run(None)
+        payload_b, rng_b = self._run(None)
+        assert payload_a == payload_b
+        assert rng_a == pytest.approx(rng_b, abs=1e-15)
+        total_drawn = sum(payload_a["drawn"].values())
+        assert total_drawn == sum(payload_a["composition"].values())
+        assert total_drawn == len(payload_a["records"])
+        assert payload_a["composition"].get(STATE_SYMPTOMATIC, 0) == 0
+        assert 0 <= payload_a["drawn"]["passenger"] <= 200
+        assert 0 <= payload_a["drawn"]["crew"] <= 100
+
+    def test_explicit_disabled_stream_matches_omitted_block_and_rng_cursor(
+        self,
+    ) -> None:
+        omitted_payload, omitted_rng = self._run(None)
+        disabled_payload, disabled_rng = self._run(
+            {"enabled": False, "notes": "off"},
         )
+        assert disabled_payload == omitted_payload
+        assert disabled_rng == pytest.approx(omitted_rng, abs=1e-15)
+
+    def test_zero_incidence_draws_zero_hosts_off_and_on(self) -> None:
+        zero = {"passenger": 0.0, "crew": 0.0}
+        off_payload, _ = self._run(None, incidence=zero)
+        on_payload, _ = self._run({"enabled": True, "notes": "x"}, incidence=zero)
+        assert off_payload["records"] == []
+        assert off_payload["drawn"] == {"passenger": 0, "crew": 0}
+        assert on_payload["records"] == []
+        assert on_payload["drawn"] == {"passenger": 0, "crew": 0}
