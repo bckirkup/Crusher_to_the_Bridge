@@ -98,6 +98,10 @@ from orchestrator_types import (
 )
 from simulation_utils import asset_defaults
 from simulation_utils.paths import load_validated_json, resolve_repo_path
+from simulation_utils.platform_complement import (
+    allocate_nominal_agent_classes,
+    nominal_complement_from_layout,
+)
 from telemetry_buffer.agent_axes import (
     INFECTION_INFECTED,
     INFECTION_RECOVERED,
@@ -500,6 +504,38 @@ def load_vsp_trigger_rule(cfg: dict[str, Any]) -> str:
     return str(rule)
 
 
+def _resolve_nominal_role_allocation(
+    cfg: dict[str, Any],
+    num_agents: int,
+    passenger_frac: float,
+    agent_classes: list[dict[str, Any]] | None,
+) -> tuple[int, int, list[dict[str, Any]] | None]:
+    """Align passenger/crew counts and fractional agent classes to hull nominal_complement.
+
+    When the configured spatial layout declares ``nominal_complement`` and
+    ``num_agents == passengers + crew``, use the hull's declared ``(passengers,
+    crew)`` split instead of the generic 70/30 fallback so full-complement runs
+    (e.g. ``explorer_seas_06`` 3,245/1,183) cannot drift to 3,102/1,326.
+    Explicit ``count`` declarations in ``agent_classes`` always retain precedence.
+    """
+    layout = load_platform_layout_doc(cfg)
+    nominal = nominal_complement_from_layout(layout)
+    if nominal is not None and int(num_agents) == nominal[0] + nominal[1]:
+        num_passengers, num_crew = nominal
+        resolved_classes = (
+            allocate_nominal_agent_classes(
+                agent_classes, passengers=num_passengers, crew=num_crew,
+            )
+            if agent_classes
+            else agent_classes
+        )
+        return num_passengers, num_crew, resolved_classes
+
+    num_passengers = int(num_agents * passenger_frac)
+    num_crew = num_agents - num_passengers
+    return num_passengers, num_crew, agent_classes
+
+
 def initialize_ship_graph(cfg: dict[str, Any]) -> dict[str, Any]:
     """Build the ship graph from spatial layout JSON or inline config.
 
@@ -514,12 +550,14 @@ def initialize_ship_graph(cfg: dict[str, Any]) -> dict[str, Any]:
     spatial_zones = load_spatial_layout(cfg)
     zones = spatial_zones if spatial_zones else graph_cfg.get("zones", [])
 
-    agent_classes = graph_cfg.get("agent_classes")
+    num_passengers, _num_crew, agent_classes = _resolve_nominal_role_allocation(
+        cfg, num_agents, passenger_frac, graph_cfg.get("agent_classes"),
+    )
     gender_distribution = graph_cfg.get("gender_distribution")
 
     agent_roles: dict[int, str] = {}
     for aid in range(num_agents):
-        agent_roles[aid] = "passenger" if aid < int(num_agents * passenger_frac) else "crew"
+        agent_roles[aid] = "passenger" if aid < num_passengers else "crew"
 
     high_traffic = [z["name"] for z in zones if z.get("traffic") == "high"]
     zone_names = [z["name"] for z in zones]
@@ -794,8 +832,9 @@ def build_engine(
     num_agents = graph_cfg.get("num_agents", 20)
     roles_cfg = graph_cfg.get("agent_roles", {})
     passenger_frac = roles_cfg.get("passenger_fraction", 0.70)
-    num_passengers = int(num_agents * passenger_frac)
-    num_crew = num_agents - num_passengers
+    num_passengers, num_crew, agent_classes = _resolve_nominal_role_allocation(
+        cfg, num_agents, passenger_frac, graph_cfg.get("agent_classes"),
+    )
 
     spatial_zones = load_spatial_layout(cfg)
     zones = spatial_zones if spatial_zones else graph_cfg.get("zones", [])
@@ -816,8 +855,6 @@ def build_engine(
         }
         for z in zones
     ]
-
-    agent_classes = graph_cfg.get("agent_classes")
     gender_distribution = graph_cfg.get("gender_distribution")
 
     # An explicit ship_graph.immune_fraction sweeps pre-existing immunity;

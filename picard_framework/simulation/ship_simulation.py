@@ -686,6 +686,9 @@ class ShipSimulation:
             resource_costs_path=self.run_spec.resource_costs_path,
             logging_profile_path=self.run_spec.logging_profile_path,
         )
+        self.scenario_schedule.validate_against(
+            self.proto_ctx.protocol_engine.known_protocol_ids(),
+        )
         self.wearable_monitor, self.wearable_modality = init_wearable_monitors(
             self.engine, cfg, self.seed,
             chronic_wearable_offsets=chronic_wearable_offsets,
@@ -1116,6 +1119,11 @@ class ShipSimulation:
             cfg,
             decision_ctx=dr.decision_ctx if dr else None,
             valid_zones=set(self.zone_names),
+            valid_protocol_ids=(
+                self.proto_ctx.protocol_engine.known_protocol_ids()
+                if self.proto_ctx is not None
+                else None
+            ),
         )
         self.scenario_schedule.apply(epoch, self.clock, state.forced_protocol_ids)
         fred_agents = [
@@ -1189,9 +1197,12 @@ class ShipSimulation:
             active_ids |= self.scenario_schedule.protocol_ids_for_day(
                 self.clock.day_index(self.epoch),
             )
+            pe.validate_protocol_ids(active_ids, context="rhythm active SOP set")
+            ordered_ids = sorted(active_ids)
+            self.engine.active_sop_ids = ordered_ids
             self.engine.active_sop_names = [
-                name_by_id.get(pid, pid)
-                for pid in active_ids
+                name_by_id[pid]
+                for pid in ordered_ids
             ]
         self.engine.step()
         self._note_shore_introductions(
@@ -1750,8 +1761,19 @@ class ShipSimulation:
             return
         apply_hvac_modifiers(self.contam_engine, work.merged_mods)
         apply_transmission_modifiers(self.tx_core, work.merged_mods)
-        if "close_zones" in work.merged_mods:
-            apply_zone_closures(self.engine, work.merged_mods["close_zones"])
+        if (
+            "close_zones" in work.merged_mods
+            or "close_zone_service_types" in work.merged_mods
+        ):
+            resolved_closed = apply_zone_closures(
+                self.engine,
+                work.merged_mods.get("close_zones") or [],
+                close_zone_service_types=work.merged_mods.get(
+                    "close_zone_service_types",
+                ),
+            )
+            if resolved_closed:
+                work.merged_mods["close_zones"] = resolved_closed
 
     def _step_ship_function_capacity(
         self,

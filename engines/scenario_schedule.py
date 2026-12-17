@@ -14,7 +14,7 @@ the same schedule means the same wall-clock window at any epoch length.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -92,6 +92,16 @@ class ScenarioSchedule:
     @property
     def protocol_ids(self) -> frozenset[str]:
         return frozenset(entry.protocol_id for entry in self.entries)
+
+    def validate_against(self, valid_protocol_ids: Iterable[str]) -> None:
+        """Fail closed if any scheduled entry references an unknown protocol ID."""
+        valid = {str(pid) for pid in valid_protocol_ids}
+        unknown = sorted(self.protocol_ids - valid)
+        if unknown:
+            raise ValueError(
+                f"{CONFIG_KEY} references unknown SOP protocol_id(s): {unknown}; "
+                f"valid IDs: {sorted(valid)}"
+            )
 
     def active_protocol_ids(
         self,

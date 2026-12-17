@@ -20,7 +20,9 @@ inferred from the id.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from simulation_utils.paths import load_validated_json
 
@@ -118,3 +120,89 @@ def require_declared_total(platform_id: str, num_agents: int) -> int:
             "every per-complement quantity classless",
         )
     return declared
+
+
+def nominal_complement_from_layout(
+    layout: Mapping[str, Any] | None,
+) -> tuple[int, int] | None:
+    """Extract ``(passengers, crew)`` from a loaded spatial layout document, if declared."""
+    if not isinstance(layout, Mapping):
+        return None
+    complement = layout.get("nominal_complement")
+    if not isinstance(complement, Mapping):
+        return None
+    pax = complement.get("passengers")
+    crew = complement.get("crew")
+    if (
+        isinstance(pax, bool)
+        or isinstance(crew, bool)
+        or not isinstance(pax, int)
+        or not isinstance(crew, int)
+        or pax <= 0
+        or crew <= 0
+    ):
+        return None
+    return (pax, crew)
+
+
+def _largest_remainder_role_counts(
+    classes: list[dict[str, Any]],
+    role_total: int,
+) -> dict[str, int]:
+    """Divide ``role_total`` across same-role classes by fractional weight."""
+    weights = [float(cls.get("fraction", 0.0)) for cls in classes]
+    weight_sum = sum(weights)
+    if weight_sum <= 0.0:
+        equal = role_total / len(classes)
+        exact = [(cls["class_id"], equal) for cls in classes]
+    else:
+        exact = [
+            (cls["class_id"], role_total * w / weight_sum)
+            for cls, w in zip(classes, weights, strict=True)
+        ]
+    counts = {cid: int(val) for cid, val in exact}
+    short = role_total - sum(counts.values())
+    ranked = sorted(exact, key=lambda pair: -(pair[1] - int(pair[1])))
+    for cid, _ in ranked[:short]:
+        counts[cid] += 1
+    return counts
+
+
+def allocate_nominal_agent_classes(
+    agent_classes: list[dict[str, Any]],
+    *,
+    passengers: int,
+    crew: int,
+) -> list[dict[str, Any]]:
+    """Realize exact ``(passengers, crew)`` head counts across ``agent_classes``.
+
+    Classes that already declare explicit integer ``count`` values are returned
+    unchanged so historical campaign overrides (e.g. Diamond Princess
+    2,666 / 1,045) retain full precedence. Otherwise each role's nominal berth
+    count is apportioned among that role's classes via largest-remainder
+    rounding, preventing 70/30 default fraction drift (e.g. 3,102/1,326 vs.
+    3,245/1,183 on ``explorer_seas_06``, ADV-024).
+    """
+    if not agent_classes:
+        return []
+    if all(cls.get("count") is not None for cls in agent_classes):
+        return [dict(cls) for cls in agent_classes]
+
+    pax_classes = [c for c in agent_classes if c.get("role_group") == "passenger"]
+    crew_classes = [c for c in agent_classes if c.get("role_group") == "crew"]
+    if not pax_classes or not crew_classes:
+        return [dict(cls) for cls in agent_classes]
+
+    counts = {
+        **_largest_remainder_role_counts(pax_classes, int(passengers)),
+        **_largest_remainder_role_counts(crew_classes, int(crew)),
+    }
+    total = int(passengers) + int(crew)
+    return [
+        {
+            **cls,
+            "count": counts[cls["class_id"]],
+            "fraction": counts[cls["class_id"]] / total,
+        }
+        for cls in agent_classes
+    ]

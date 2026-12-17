@@ -1897,15 +1897,87 @@ def step_ppe_fatigue(
         })
 
 
+_DINING_SERVICE_NAME_TOKENS: dict[str, tuple[str, ...]] = {
+    "galley": ("galley",),
+    "crew_mess": ("mess",),
+    "buffet": ("buffet",),
+    "main_dining": ("dining", "mdr"),
+    "specialty_dining": ("specialty", "steakhouse", "bistro"),
+    "cafe": ("cafe", "coffee", "promenade"),
+}
+
+
+def _zone_matches_service_types(
+    zone: dict[str, Any],
+    service_types: set[str],
+    *,
+    has_annotations: bool,
+) -> bool:
+    z_dst = str(zone.get("dining_service_type") or "").strip().lower()
+    if z_dst:
+        return z_dst in service_types
+    if has_annotations or str(zone.get("type") or "") != "Dining":
+        return False
+    low = str(zone.get("name") or zone.get("id") or "").lower()
+    return any(
+        tok in low
+        for st in service_types
+        for tok in _DINING_SERVICE_NAME_TOKENS.get(st, ())
+    )
+
+
+def resolve_close_zones(
+    zones: list[dict[str, Any]],
+    *,
+    close_zones: list[str] | None = None,
+    close_zone_service_types: list[str] | None = None,
+) -> list[str]:
+    """Resolve explicit and semantic zone closures against the active ship zones.
+
+    Explicit ``close_zones`` fail closed with :class:`ValueError` if any named
+    zone is absent from *zones* (eliminating silent no-op closures).
+    ``close_zone_service_types`` matches zones by ``dining_service_type``, with
+    a deterministic Dining-zone name-token fallback for unannotated hulls.
+    """
+    zone_names = {str(z.get("name") or z.get("id") or "") for z in zones}
+    explicit = [str(z) for z in (close_zones or [])]
+    unknown = sorted(set(explicit) - zone_names)
+    if unknown:
+        raise ValueError(
+            f"Protocol close_zones references unknown zone(s) {unknown} not present "
+            f"in active hull ({len(zone_names)} zones)"
+        )
+
+    resolved: set[str] = set(explicit)
+    service_types = {str(st).strip().lower() for st in (close_zone_service_types or []) if st}
+    if not service_types:
+        return sorted(resolved)
+
+    has_annotations = any(bool(z.get("dining_service_type")) for z in zones)
+    for z in zones:
+        if _zone_matches_service_types(z, service_types, has_annotations=has_annotations):
+            resolved.add(str(z.get("name") or z.get("id") or ""))
+
+    return sorted(resolved)
+
+
 def apply_zone_closures(
     engine: KorkinShipEngine,
     closed_zones: list[str],
-) -> None:
-    """SOP-009: relocate agents from closed zones to their home zones."""
-    closed_set = set(closed_zones)
+    *,
+    close_zone_service_types: list[str] | None = None,
+) -> list[str]:
+    """SOP-007/SOP-009: resolve closed zones and relocate agents to home zones."""
+    resolved = resolve_close_zones(
+        getattr(engine, "zones", []) or [],
+        close_zones=closed_zones,
+        close_zone_service_types=close_zone_service_types,
+    )
+    closed_set = set(resolved)
     for agent in engine.agents:
         if agent.current_location in closed_set:
             agent.current_location = agent.home_zone
+    return resolved
 
 
 # ── Cost accounting ──────────────────────────────────────────────────────

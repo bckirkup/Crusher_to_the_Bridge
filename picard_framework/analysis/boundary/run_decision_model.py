@@ -131,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         lookup=lookup,
         stan_fit_dir=stan_fit,
         fixture_path=fixture,
+        allow_fixture_fallback=smoke,
     )
 
     out_dir = ensure_out_dir(args.out)

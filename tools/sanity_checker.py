@@ -1740,25 +1740,43 @@ def _check_adjacency_endpoints(
                 )
 
 
+_VALID_CLOSE_ZONE_SERVICE_TYPES: frozenset[str] = frozenset({
+    "galley",
+    "crew_mess",
+    "buffet",
+    "main_dining",
+    "specialty_dining",
+    "cafe",
+})
+
+
 def _check_protocol_close_zones(
     protocols: ProtocolsConfig,
     valid_zones: set[str],
     report: Report,
 ) -> None:
-    """Ensure protocol close_zones modifiers reference existing zones."""
+    """Ensure protocol close_zones and close_zone_service_types modifiers are valid."""
     for proto in protocols.protocols:
         close_zones = proto.modifiers.get("close_zones", [])
         if isinstance(close_zones, list):
             for zone in close_zones:
                 if zone not in valid_zones:
-                    # Shared protocols.json follows the config.yaml default
-                    # platform; other platforms may omit these zone IDs.
                     report.warn(
                         _PROTOCOLS_JSON,
                         "GRAPH_REF",
                         f"{proto.protocol_id}.modifiers.close_zones references "
                         f"'{zone}' not found in spatial_layout.json zones: "
                         f"{valid_zones}",
+                    )
+        service_types = proto.modifiers.get("close_zone_service_types", [])
+        if isinstance(service_types, list):
+            for st in service_types:
+                if str(st).strip().lower() not in _VALID_CLOSE_ZONE_SERVICE_TYPES:
+                    report.error(
+                        _PROTOCOLS_JSON,
+                        "GRAPH_REF",
+                        f"{proto.protocol_id}.modifiers.close_zone_service_types "
+                        f"has unknown dining service type '{st}'",
                     )
 
 
@@ -2092,6 +2110,29 @@ def _load_json(path: str) -> dict[str, Any] | None:
         return None
     with validated_open(path, allowed_roots=(_REPO_ROOT,), encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def _load_required_json(
+    path: str,
+    report: Report,
+    label: str,
+) -> tuple[dict[str, Any] | None, bool]:
+    """Load a required JSON config at *path*. Returns ``(data, existed)``.
+
+    Records a FILE error in *report* when a present file cannot be read or
+    parsed, instead of crashing with an unhandled exception.
+    """
+    if not os.path.isfile(path):
+        return None, False
+    try:
+        data = _load_json(path)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        report.error(label, "FILE", f"Failed to read JSON {path}: {exc}")
+        return None, True
+    if not isinstance(data, dict):
+        report.error(label, "FILE", f"JSON root must be an object: {path}")
+        return None, True
+    return data, True
 
 
 def _parse_model(
@@ -3197,16 +3238,9 @@ def _check_instrument_turnaround(cfg: dict[str, Any], report: Report) -> None:
     if not isinstance(instruments, dict):
         report.error(config_path, "TAT", "instruments must be an object")
         return
-    known = {
-        "continuous_air_sampler",
-        "targeted_surface_swab",
-        "clinical_rdt",
-        "clinical_qpcr",
-        "clinical_microbiology",
-        "wastewater_sequencing",
-        "long_read_verification",
-        "clinical_strain_typing",
-    }
+    from crusher_labs.instrument_turnaround import KNOWN_TURNAROUND_INSTRUMENTS
+
+    known = KNOWN_TURNAROUND_INSTRUMENTS
     for key, block in instruments.items():
         if key not in known:
             report.warn(
@@ -4298,28 +4332,35 @@ def _load_and_parse_inputs(
     report: Report,
 ) -> _LoadedInputs | None:
     """Load and pydantic-parse all config files; None when nothing was found."""
-    # Load files
-    spatial_data = _load_json(os.path.join(platform_dir, _SPATIAL_LAYOUT_JSON))
-    airflow_data = _load_json(os.path.join(platform_dir, _AIR_FLOW_PATHS_JSON))
-    protocols_data = _load_json(os.path.join(config_dir, _PROTOCOLS_JSON))
-    pathogen_data = _load_json(pathogen_file)
-    resource_data = _load_json(os.path.join(config_dir, _RESOURCE_COSTS_JSON))
-
-    files_found = {
-        _SPATIAL_LAYOUT_JSON: spatial_data is not None,
-        _AIR_FLOW_PATHS_JSON: airflow_data is not None,
-        _PROTOCOLS_JSON: protocols_data is not None,
-        pathogen_label: pathogen_data is not None,
-        _RESOURCE_COSTS_JSON: resource_data is not None,
-    }
-
-    for fname, found in files_found.items():
-        icon = f"{_GREEN}OK{_RESET}" if found else f"{_YELLOW}MISSING{_RESET}"
+    # Load files (fail closed when any required configuration file is missing or malformed)
+    file_specs = (
+        (_SPATIAL_LAYOUT_JSON, os.path.join(platform_dir, _SPATIAL_LAYOUT_JSON)),
+        (_AIR_FLOW_PATHS_JSON, os.path.join(platform_dir, _AIR_FLOW_PATHS_JSON)),
+        (_PROTOCOLS_JSON, os.path.join(config_dir, _PROTOCOLS_JSON)),
+        (pathogen_label, pathogen_file),
+        (_RESOURCE_COSTS_JSON, os.path.join(config_dir, _RESOURCE_COSTS_JSON)),
+    )
+    loaded: dict[str, dict[str, Any] | None] = {}
+    for fname, fpath in file_specs:
+        data, existed = _load_required_json(fpath, report=report, label=fname)
+        loaded[fname] = data
+        if data is not None:
+            icon = f"{_GREEN}OK{_RESET}"
+        elif existed:
+            icon = f"{_RED}INVALID{_RESET}"
+        else:
+            icon = f"{_RED}MISSING{_RESET}"
+            report.error(fname, "FILE", f"Required configuration file not found: {fpath}")
         print(f"  [{icon}] {fname}")
     print()
 
-    if not any(files_found.values()):
-        report.error("(all)", "FILE", "No configuration files found.")
+    spatial_data = loaded[_SPATIAL_LAYOUT_JSON]
+    airflow_data = loaded[_AIR_FLOW_PATHS_JSON]
+    protocols_data = loaded[_PROTOCOLS_JSON]
+    pathogen_data = loaded[pathogen_label]
+    resource_data = loaded[_RESOURCE_COSTS_JSON]
+
+    if not any(v is not None for v in loaded.values()):
         return None
 
     # Parse with pydantic
@@ -4473,7 +4514,13 @@ def main() -> None:
     )
     args = parser.parse_args()
     if args.from_config:
-        r = paths_from_run_config(_REPO_ROOT, args.config_yaml)
+        try:
+            r = paths_from_run_config(_REPO_ROOT, args.config_yaml)
+        except Exception as exc:
+            report = Report()
+            report.error(args.config_yaml, "CONFIG", f"Failed to load run config: {exc}")
+            print_report(report)
+            sys.exit(1)
         print(f"  Paths from {args.config_yaml}\n")
         report = run_checks(
             r["config_dir"], r["platform_dir"],

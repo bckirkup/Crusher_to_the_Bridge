@@ -476,6 +476,7 @@ class RhythmLayer:
         sop_names: set[str],
         voyage_day: int,
         excursion_window: tuple[int, int] | None = None,
+        sop_ids: set[str] | None = None,
     ) -> None:
         """Deal every agent's itinerary for one ship day (spec §4.1).
 
@@ -493,32 +494,51 @@ class RhythmLayer:
         template = self.catalog.get("baseline_day_templates", {}).get(day_type)
         if not template:
             return
-        effects = self._active_sop_effects(sop_names)
+        variant = self._active_sop_variant(sop_names, sop_ids=sop_ids)
+        effects = dict(variant.get("effects", {}))
         events = template.get("events", [])
         self.embarkation_covered = day_type == "embarkation" and any(
             e.get("event_class") == "embarkation_flow" for e in events
         )
         for event in events:
             self._deal_event(event, agents, effects)
-        variant = self._active_sop_variant(sop_names)
         for event in variant.get("additional_events") or []:
             self._deal_event(dict(event), agents, {})
         exercise = self._merged_exercise(variant)
         if exercise is not None:
             self._deal_exercise(agents, exercise, voyage_day)
 
-    def _active_sop_variant(self, sop_names: set[str]) -> dict[str, Any]:
-        """The most severe SOP variant whose triggers are active (§4.6)."""
+    def _active_sop_variant(
+        self,
+        sop_names: set[str],
+        *,
+        sop_ids: set[str] | None = None,
+    ) -> dict[str, Any]:
+        """The most severe SOP variant whose triggers are active (§4.6).
+
+        Matches by stable ``trigger_protocol_ids`` first (against *sop_ids*
+        and *sop_names* so callers passing protocol IDs directly work), falling
+        back to legacy ``trigger_sop_names`` for unit fixtures.
+        """
         variants = self.catalog.get("sop_variants", {})
+        active_ids = (set(sop_ids) if sop_ids else set()) | set(sop_names)
         picked: dict[str, Any] = {}
         for variant in variants.values():
-            triggers = set(variant.get("trigger_sop_names", []))
-            if triggers & sop_names:
+            id_triggers = set(variant.get("trigger_protocol_ids", []))
+            name_triggers = set(variant.get("trigger_sop_names", []))
+            if (id_triggers & active_ids) or (name_triggers & sop_names):
                 picked = variant
         return picked
 
-    def _active_sop_effects(self, sop_names: set[str]) -> dict[str, str]:
-        return dict(self._active_sop_variant(sop_names).get("effects", {}))
+    def _active_sop_effects(
+        self,
+        sop_names: set[str],
+        *,
+        sop_ids: set[str] | None = None,
+    ) -> dict[str, str]:
+        return dict(
+            self._active_sop_variant(sop_names, sop_ids=sop_ids).get("effects", {}),
+        )
 
     def _merged_exercise(
         self, variant: dict[str, Any]

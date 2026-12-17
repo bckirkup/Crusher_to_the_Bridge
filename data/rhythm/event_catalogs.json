@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "task_id": "SHIP-RHYTHM-01",
   "status": "spec-stage catalog: transcribed daily-program timetables plus notional reconstructions; not yet wired into the engine",
-  "description": "Schedule-conditioned shipboard event catalogs. Documented templates are transcribed from real daily-program documents (Princess Patter, Holland America THE DAILY, NCL Freestyle Daily, Silversea Chronicles class) archived as public PDFs \u2014 Tr-class primary sources. Templates whose day type is not covered by a document for that ship class are marked class 'notional' and carry an explicit construction_rule. Naval platforms (destroyer_baseline, fletcher_class_destroyer, legend_class_nsc, san_antonio_class_lpd) and legacy cruise hulls (messy_cruise_500, expedition_cruise_300) are out of scope for SHIP-RHYTHM-01.",
+  "description": "Schedule-conditioned shipboard event catalogs. Documented templates are transcribed from real daily-program documents (Princess Patter, Holland America THE DAILY, NCL Freestyle Daily, Silversea Chronicles class) archived as public PDFs — Tr-class primary sources. Templates whose day type is not covered by a document for that ship class are marked class 'notional' and carry an explicit construction_rule. Naval platforms (destroyer_baseline, fletcher_class_destroyer, legend_class_nsc, san_antonio_class_lpd) and legacy cruise hulls (messy_cruise_500, expedition_cruise_300) are out of scope for SHIP-RHYTHM-01.",
   "conventions": {
     "time_format": "HH:MM 24-hour ship-local time; windows crossing midnight wrap (e.g. ['21:00','01:00'])",
     "window_semantics": "[start, end] inclusive start, exclusive end. An event's participants occupy its venue(s) for the stated occupancy_share of the window, then egress on the stated egress_mode.",
@@ -894,7 +894,7 @@
               "egress_mode": "rolling",
               "source": {
                 "document_id": "ncl_escape_freestyle_2023-11-10",
-                "evidence": "Garden Cafe buffet lunch 11:00-16:00 on embarkation day \u2014 the documented embark-day lunch venue while cabins are readied"
+                "evidence": "Garden Cafe buffet lunch 11:00-16:00 on embarkation day — the documented embark-day lunch venue while cabins are readied"
               }
             },
             {
@@ -1040,7 +1040,11 @@
             "queue_event": "unchanged",
             "meal_seating": "unchanged",
             "cleaning_rotation": "frequency_multiplier 1.5"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-003",
+            "SOP-006"
+          ]
         },
         "outbreak_level": {
           "trigger_sop_names": [
@@ -1056,7 +1060,12 @@
             "port_call": "cancelled",
             "queue_event": "cancelled",
             "cleaning_rotation": "unchanged"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-010",
+            "SOP-007",
+            "SOP-011"
+          ]
         },
         "confinement": {
           "trigger_sop_names": [
@@ -1068,7 +1077,27 @@
             "meal_seating": "delivered_to_cabin",
             "cleaning_rotation": "essential_only",
             "watch_turnover": "unchanged"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-009",
+            "SOP-017",
+            "SOP-017-ALLHANDS",
+            "SOP-017-ENGMED",
+            "SOP-017-ESSENTIAL",
+            "SOP-017-NARROW",
+            "SOP-017-WIDE",
+            "SOP-017-QUARTER",
+            "SOP-017-HALF",
+            "SOP-017-THREEQ",
+            "SOP-017-MESSBOX",
+            "SOP-017-QUARTERMB",
+            "SOP-017-MESSSTAG",
+            "SOP-017-MESSCAP",
+            "SOP-017-BERTHCOH",
+            "SOP-017-BERTHRZ",
+            "SOP-017-PODSHFT",
+            "SOP-017-BERTHPODS"
+          ]
         }
       }
     },
@@ -1736,7 +1765,11 @@
             "open_venue": "capacity_multiplier 0.75",
             "scheduled_activity": "capacity_multiplier 0.75",
             "cleaning_rotation": "frequency_multiplier 1.5"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-003",
+            "SOP-006"
+          ]
         },
         "outbreak_level": {
           "trigger_sop_names": [
@@ -1750,7 +1783,12 @@
             "scheduled_activity": "cancelled",
             "open_venue": "capacity_multiplier 0.4",
             "port_call": "cancelled"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-010",
+            "SOP-007",
+            "SOP-011"
+          ]
         },
         "confinement": {
           "trigger_sop_names": [
@@ -1762,7 +1800,27 @@
             "meal_seating": "delivered_to_cabin",
             "cleaning_rotation": "essential_only",
             "watch_turnover": "unchanged"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-009",
+            "SOP-017",
+            "SOP-017-ALLHANDS",
+            "SOP-017-ENGMED",
+            "SOP-017-ESSENTIAL",
+            "SOP-017-NARROW",
+            "SOP-017-WIDE",
+            "SOP-017-QUARTER",
+            "SOP-017-HALF",
+            "SOP-017-THREEQ",
+            "SOP-017-MESSBOX",
+            "SOP-017-QUARTERMB",
+            "SOP-017-MESSSTAG",
+            "SOP-017-MESSCAP",
+            "SOP-017-BERTHCOH",
+            "SOP-017-BERTHRZ",
+            "SOP-017-PODSHFT",
+            "SOP-017-BERTHPODS"
+          ]
         }
       }
     },
@@ -2444,7 +2502,11 @@
             "open_venue": "capacity_multiplier 0.75",
             "scheduled_activity": "capacity_multiplier 0.75",
             "cleaning_rotation": "frequency_multiplier 1.5"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-003",
+            "SOP-006"
+          ]
         },
         "outbreak_level": {
           "trigger_sop_names": [
@@ -2458,7 +2520,12 @@
             "scheduled_activity": "cancelled",
             "open_venue": "capacity_multiplier 0.4",
             "port_call": "cancelled"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-010",
+            "SOP-007",
+            "SOP-011"
+          ]
         },
         "confinement": {
           "trigger_sop_names": [
@@ -2470,7 +2537,27 @@
             "meal_seating": "delivered_to_cabin",
             "cleaning_rotation": "essential_only",
             "watch_turnover": "unchanged"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-009",
+            "SOP-017",
+            "SOP-017-ALLHANDS",
+            "SOP-017-ENGMED",
+            "SOP-017-ESSENTIAL",
+            "SOP-017-NARROW",
+            "SOP-017-WIDE",
+            "SOP-017-QUARTER",
+            "SOP-017-HALF",
+            "SOP-017-THREEQ",
+            "SOP-017-MESSBOX",
+            "SOP-017-QUARTERMB",
+            "SOP-017-MESSSTAG",
+            "SOP-017-MESSCAP",
+            "SOP-017-BERTHCOH",
+            "SOP-017-BERTHRZ",
+            "SOP-017-PODSHFT",
+            "SOP-017-BERTHPODS"
+          ]
         }
       }
     },
@@ -2782,7 +2869,7 @@
               "egress_mode": "windowed",
               "source": {
                 "document_id": "silversea_chronicles_2025-02-24",
-                "evidence": "overnight port call \u2014 gangway effectively open through the evening"
+                "evidence": "overnight port call — gangway effectively open through the evening"
               }
             },
             {
@@ -2972,7 +3059,11 @@
             "open_venue": "capacity_multiplier 0.75",
             "scheduled_activity": "capacity_multiplier 0.75",
             "cleaning_rotation": "frequency_multiplier 1.5"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-003",
+            "SOP-006"
+          ]
         },
         "outbreak_level": {
           "trigger_sop_names": [
@@ -2985,7 +3076,12 @@
             "scheduled_activity": "cancelled",
             "open_venue": "capacity_multiplier 0.4",
             "port_call": "cancelled"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-010",
+            "SOP-007",
+            "SOP-011"
+          ]
         },
         "confinement": {
           "trigger_sop_names": [
@@ -2997,7 +3093,27 @@
             "meal_seating": "delivered_to_cabin",
             "cleaning_rotation": "essential_only",
             "watch_turnover": "unchanged"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-009",
+            "SOP-017",
+            "SOP-017-ALLHANDS",
+            "SOP-017-ENGMED",
+            "SOP-017-ESSENTIAL",
+            "SOP-017-NARROW",
+            "SOP-017-WIDE",
+            "SOP-017-QUARTER",
+            "SOP-017-HALF",
+            "SOP-017-THREEQ",
+            "SOP-017-MESSBOX",
+            "SOP-017-QUARTERMB",
+            "SOP-017-MESSSTAG",
+            "SOP-017-MESSCAP",
+            "SOP-017-BERTHCOH",
+            "SOP-017-BERTHRZ",
+            "SOP-017-PODSHFT",
+            "SOP-017-BERTHPODS"
+          ]
         }
       }
     },
@@ -3337,7 +3453,11 @@
           "effects": {
             "open_venue": "capacity_multiplier 0.75",
             "cleaning_rotation": "frequency_multiplier 1.5"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-003",
+            "SOP-006"
+          ]
         },
         "outbreak_level": {
           "trigger_sop_names": [
@@ -3348,7 +3468,11 @@
             "scheduled_activity": "cancelled",
             "open_venue": "capacity_multiplier 0.4",
             "mess": "crew_served"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-010",
+            "SOP-007"
+          ]
         },
         "confinement": {
           "trigger_sop_names": [
@@ -3358,7 +3482,10 @@
             "all_passenger_events": "cancelled",
             "meal_seating": "delivered_to_cabin",
             "watch_turnover": "unchanged"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-009"
+          ]
         }
       }
     },
@@ -3602,7 +3729,11 @@
           "effects": {
             "open_venue": "capacity_multiplier 0.75",
             "cleaning_rotation": "frequency_multiplier 1.5"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-003",
+            "SOP-006"
+          ]
         },
         "outbreak_level": {
           "trigger_sop_names": [
@@ -3612,7 +3743,11 @@
           "effects": {
             "open_venue": "capacity_multiplier 0.4",
             "mess": "crew_served"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-010",
+            "SOP-007"
+          ]
         },
         "confinement": {
           "trigger_sop_names": [
@@ -3622,7 +3757,10 @@
             "all_crew_leisure_events": "cancelled",
             "meal_seating": "delivered_to_cabin",
             "watch_turnover": "unchanged"
-          }
+          },
+          "trigger_protocol_ids": [
+            "SOP-009"
+          ]
         }
       }
     },
@@ -3778,7 +3916,7 @@
               "seat_staggered": true
             }
           ],
-          "source": "dp_behavior_spec \u00a75 boarding-day realization"
+          "source": "dp_behavior_spec §5 boarding-day realization"
         },
         "port_day": {
           "class": "notional",
@@ -3975,7 +4113,7 @@
               "seat_staggered": true
             }
           ],
-          "source": "dp_behavior_spec \u00a74-5: declared 0.5 shore participation, 09:00-16:00 window clipped to port opportunity, 30-min return margin"
+          "source": "dp_behavior_spec §4-5: declared 0.5 shore participation, 09:00-16:00 window clipped to port opportunity, 30-min return margin"
         },
         "sea_day": {
           "class": "notional",
@@ -4411,13 +4549,13 @@
               "seat_staggered": true
             }
           ],
-          "source": "dp_behavior_spec \u00a75 24h budget: cabin 15, indoor 5.5, dining 2.25, transit 0.75, outdoor 0.5"
+          "source": "dp_behavior_spec §5 24h budget: cabin 15, indoor 5.5, dining 2.25, transit 0.75, outdoor 0.5"
         }
       },
       "catalog_status": "mixed",
       "documents": [
         "dp_behavior_spec_2026-11-22 (Kosmos evidence-to-behavior specification)",
-        "niid_2020_japanese_briefing (quarantine 07:00 5 Feb; cough onset correction 19\u219223 Jan)",
+        "niid_2020_japanese_briefing (quarantine 07:00 5 Feb; cough onset correction 19→23 Jan)",
         "walker_2021_australian_cohort (any-event and public-area participation observables)"
       ],
       "passenger_disposition": {
@@ -4435,7 +4573,7 @@
           "exercise_deck"
         ],
         "source": {
-          "document_id": "dp_behavior_spec \u00a75",
+          "document_id": "dp_behavior_spec §5",
           "evidence": "declared time-use shares realizing the 24h budget: cabin ~15h (incl. in-cabin sleep share), outdoor ~0.5h, dining ~2.25h on a sea day; persistent party-level cabin preference, per-epoch meal skip"
         }
       },
@@ -4458,7 +4596,7 @@
               "participation_fraction": 0.06,
               "source": {
                 "document_id": "dp_behavior_spec",
-                "evidence": "L=C*1+ceil(C/15)*15 min \u2248 23-45 labor per meal over 2h; declared ~63-crew route share"
+                "evidence": "L=C*1+ceil(C/15)*15 min ≈ 23-45 labor per meal over 2h; declared ~63-crew route share"
               },
               "venue_roles": [
                 "cabin_corridor"
@@ -4668,7 +4806,7 @@
               "17:30"
             ],
             "source": {
-              "document_id": "dp_behavior_spec \u00a76",
+              "document_id": "dp_behavior_spec §6",
               "evidence": "no exercise on first confined day; interior rollout 6 Feb 13:30, others 8 Feb 07:30; alternate-day, ~50% willingness, 60 of offered 90 min"
             },
             "transit_minutes": 10,
@@ -4676,6 +4814,10 @@
           },
           "trigger_sop_names": [
             "Diamond Princess Cabin Quarantine (2020-02-05)"
+          ],
+          "trigger_protocol_ids": [
+            "SOP-017-DEDICATED",
+            "SOP-017-DEDQUARTER"
           ]
         }
       },

@@ -21,6 +21,10 @@ from pydantic import BaseModel
 
 from api.jobs import JobManager, JobStateError
 from picard_framework.catalog.registry import CatalogRegistry
+from simulation_utils.calibration_status import (
+    WithdrawnBaselineError,
+    calibration_provenance_envelope,
+)
 from simulation_utils.paths import REPO_ROOT
 
 AUTH_TOKEN_ENV = "CRUSHER_API_TOKEN"
@@ -46,6 +50,7 @@ class JobStatusView(BaseModel):
     cancel_requested: bool
     error: str | None
     telemetry: dict[str, str]
+    provenance: dict[str, Any]
 
 
 class JobDetail(JobStatusView):
@@ -119,13 +124,18 @@ def create_app(
         )
 
     @app.get("/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
+    def health() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "provenance": calibration_provenance_envelope(repo_root=root),
+        }
 
     @app.get(f"/{_API_VERSION}/catalog", dependencies=[Depends(_require_bearer)])
     def catalog() -> dict[str, Any]:
         """List the platform and pathogen bundle IDs valid in run specs."""
-        return CatalogRegistry.from_repo(root).to_dict()
+        payload = CatalogRegistry.from_repo(root).to_dict()
+        payload["provenance"] = calibration_provenance_envelope(repo_root=root)
+        return payload
 
     @app.post(
         f"/{_API_VERSION}/runs",
@@ -140,7 +150,7 @@ def create_app(
         """Submit a Picard run spec (``schemas/picard_run_spec.schema.json``)."""
         try:
             record = jobs.submit(spec)
-        except (ValueError, KeyError, FileNotFoundError) as exc:
+        except (ValueError, KeyError, FileNotFoundError, WithdrawnBaselineError) as exc:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc),
             ) from exc

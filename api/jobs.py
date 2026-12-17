@@ -16,6 +16,10 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 
 from picard_framework import PicardRunSpec, ShipSimulation
+from simulation_utils.calibration_status import (
+    calibration_provenance_envelope,
+    check_baseline_not_withdrawn,
+)
 from simulation_utils.paths import validate_json_document
 
 PICARD_SPEC_SCHEMA = "picard_run_spec.schema.json"
@@ -52,6 +56,7 @@ class JobRecord:
     error: str = ""
     result: dict[str, Any] | None = None
     telemetry: dict[str, str] = field(default_factory=dict)
+    provenance: dict[str, Any] = field(default_factory=calibration_provenance_envelope)
 
     def to_status_dict(self) -> dict[str, Any]:
         """Status envelope without the result payload."""
@@ -66,6 +71,7 @@ class JobRecord:
             "cancel_requested": self.cancel_requested,
             "error": self.error or None,
             "telemetry": dict(self.telemetry),
+            "provenance": dict(self.provenance),
         }
 
     def to_detail_dict(self) -> dict[str, Any]:
@@ -109,6 +115,11 @@ class JobManager:
 
         Raises :class:`ValueError` for schema violations and unrunnable specs.
         """
+        check_baseline_not_withdrawn(spec, context="POST /v1/runs")
+        check_baseline_not_withdrawn(
+            spec.get("config_overrides") if isinstance(spec, dict) else None,
+            context="POST /v1/runs config_overrides",
+        )
         validate_json_document(spec, PICARD_SPEC_SCHEMA, source="POST /v1/runs")
         PicardRunSpec.from_picard_dict(self._repo_root, spec)
 
@@ -123,6 +134,7 @@ class JobManager:
             telemetry={
                 key: run_block[key] for key in _TELEMETRY_KEYS if run_block.get(key)
             },
+            provenance=calibration_provenance_envelope(repo_root=self._repo_root),
         )
         with self._lock:
             self._jobs[job_id] = record

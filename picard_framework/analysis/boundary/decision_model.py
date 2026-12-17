@@ -22,6 +22,11 @@ from picard_framework.analysis.boundary.screening import (
     run_screening,
     screening_params_from_scenario,
 )
+from simulation_utils.calibration_status import (
+    WithdrawnBaselineError,
+    calibration_provenance_envelope,
+    check_baseline_not_withdrawn,
+)
 
 
 def simulate_one_voyage(
@@ -99,6 +104,14 @@ def _mean(xs: list[float]) -> float:
     return float(sum(xs) / len(xs)) if xs else float("nan")
 
 
+def _quantiles(xs: list[float]) -> tuple[float, float, float]:
+    if not xs:
+        nan = float("nan")
+        return nan, nan, nan
+    q05, q50, q95 = np.quantile(np.asarray(xs, dtype=float), [0.05, 0.50, 0.95])
+    return float(q05), float(q50), float(q95)
+
+
 def run_monte_carlo(
     scenario: dict[str, Any],
     surface: OutbreakSurface,
@@ -108,6 +121,16 @@ def run_monte_carlo(
     baseline_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Aggregate ``n_mc`` voyage draws into a decision summary."""
+    if surface.withdrawn:
+        raise WithdrawnBaselineError(
+            f"Refusing Monte Carlo evaluation against withdrawn surface ({surface.source})"
+            + (f": {surface.withdrawn_reason}" if surface.withdrawn_reason else "")
+        )
+    check_baseline_not_withdrawn(
+        scenario,
+        context=f"boundary scenario {scenario.get('scenario_id', '<unnamed>')}",
+    )
+
     costs = cost_params_from_mapping(scenario.get("costs"))
     rng = np.random.default_rng(int(seed))
     buckets: dict[str, list[float]] = {
@@ -133,6 +156,15 @@ def run_monte_carlo(
 
     mean_fp = _mean(buckets["n_fp"])
     mean_tp = _mean(buckets["n_tp"])
+    cost_p05, cost_p50, cost_p95 = _quantiles(buckets["total_cost"])
+    kb_p05, kb_p50, kb_p95 = _quantiles(buckets["K_board"])
+    pv_p05, pv_p50, pv_p95 = _quantiles(buckets["P_trigger"])
+    ar_p05, ar_p50, ar_p95 = _quantiles(buckets["attack_rate"])
+    provenance = calibration_provenance_envelope(
+        source=surface.source,
+        calibration_status=surface.calibration_status,
+    )
+
     summary: dict[str, Any] = {
         "schema_version": "1.0",
         "scenario_id": scenario["scenario_id"],
@@ -142,13 +174,26 @@ def run_monte_carlo(
         "pi_inf": float(scenario["pi_inf"]),
         "n_mc": int(n_mc),
         "seed": int(seed),
+        "calibration_status": provenance["calibration_status"],
         "expected_intercepted": _mean(buckets["intercepted"]),
         "expected_K_intro": _mean(buckets["K_intro"]),
         "expected_K_board": _mean(buckets["K_board"]),
+        "K_board_p05": kb_p05,
+        "K_board_p50": kb_p50,
+        "K_board_p95": kb_p95,
         "expected_P_trigger": _mean(buckets["P_trigger"]),
+        "P_trigger_p05": pv_p05,
+        "P_trigger_p50": pv_p50,
+        "P_trigger_p95": pv_p95,
         "expected_P_accel": _mean(buckets["P_accel"]),
         "expected_attack_rate": _mean(buckets["attack_rate"]),
+        "attack_rate_p05": ar_p05,
+        "attack_rate_p50": ar_p50,
+        "attack_rate_p95": ar_p95,
         "expected_total_cost": _mean(buckets["total_cost"]),
+        "total_cost_p05": cost_p05,
+        "total_cost_p50": cost_p50,
+        "total_cost_p95": cost_p95,
         "expected_screening_cost": _mean(buckets["screening_cost"]),
         "expected_false_positive_cost": _mean(buckets["false_positive_cost"]),
         "expected_true_positive_cost": _mean(buckets["true_positive_cost"]),
@@ -161,6 +206,7 @@ def run_monte_carlo(
         "cost_per_vsp_avoided": None,
         "break_even_prevalence": None,
         "value_of_information_per_pax": None,
+        "provenance": provenance,
         "parameters": {
             "N_pax": scenario.get("N_pax"),
             "N_crew": scenario.get("N_crew"),
@@ -171,6 +217,7 @@ def run_monte_carlo(
             "cost_scenario": scenario.get("cost_scenario"),
             "baseline_response": scenario.get("baseline_response", "vsp"),
             "surface_source": surface.source,
+            "calibration_status": surface.calibration_status,
         },
     }
 
