@@ -2082,24 +2082,17 @@ HAND_RESIDUAL_MOUTHING_MODES = ("pickup_only", "per_epoch")
 DEFAULT_HAND_RESIDUAL_MOUTHING = "pickup_only"
 
 # NORO-HAND-CASCADE-01a: carrier redeposition and causal intra-epoch order.
-# ``carriers`` lets a non-shedder with a whole-copy hand load redeposit it;
-# hand maintenance stays on the shared replenish stream so the arm isolates
-# deposit eligibility rather than bundled carrier-carriage effects. ``ordered``
-# runs sanitary/emesis pickup before surface deposits and food before
-# end-of-epoch hygiene. The legacy arms stay the defaults until the
-# paired-seed witnesses say the repair earns the move; substeps are deferred.
-HAND_REDEPOSIT_MODES = ("shedders_only", "carriers")
-DEFAULT_HAND_REDEPOSIT_MODE = "shedders_only"
+# Sole active hand-transfer relay physics (ADV-038): non-shedders whose
+# accessible hand load passes the shipped ``pickup_gate_open`` gate redeposit
+# hand load to surfaces/food and join the direct-contact donor pool. Hand
+# maintenance stays on the shared replenish stream, and transfer debits read
+# hand load rather than shedding rate. Legacy ``shedders_only`` was retired
+# (see git tag pre-legacy-toggle-cleanup / stage1-complete).
+HAND_REDEPOSIT_MODES = ("carriers",)
+DEFAULT_HAND_REDEPOSIT_MODE = "carriers"
 
-# CARRIER-DISTRIBUTE (D3''): which hosts may donate hand load in direct
-# contact. ``shedders_only`` is the shipped arm -- the donor sampling pool
-# is the shedder list itself. ``carriers`` widens the pool to non-shedders
-# whose accessible hand load passes the shipped ``pickup_gate_open`` gate,
-# so retained mass can move hand->hand to fresh susceptibles. The transfer
-# debit reads the donor's hand load and never the shedding value, so the
-# shipped path moves carrier mass unchanged once a carrier is sampled.
-HAND_DONOR_MODES = ("shedders_only", "carriers")
-DEFAULT_HAND_DONOR_MODE = "shedders_only"
+HAND_DONOR_MODES = ("carriers",)
+DEFAULT_HAND_DONOR_MODE = "carriers"
 
 INTRA_EPOCH_ORDER_MODES = ("legacy", "ordered")
 DEFAULT_INTRA_EPOCH_ORDER = "legacy"
@@ -2181,8 +2174,9 @@ def _parse_hand_redeposit_mode(tx: dict[str, Any]) -> str:
     mode = str(tx.get("hand_redeposit_mode", DEFAULT_HAND_REDEPOSIT_MODE))
     if mode not in HAND_REDEPOSIT_MODES:
         raise ValueError(
-            "transmission.hand_redeposit_mode must be one of "
-            f"{HAND_REDEPOSIT_MODES}, got {mode!r}",
+            f"transmission.hand_redeposit_mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup / stage1-complete); "
+            "only 'carriers' is supported",
         )
     return mode
 
@@ -2191,8 +2185,9 @@ def _parse_hand_donor_mode(tx: dict[str, Any]) -> str:
     mode = str(tx.get("hand_donor_mode", DEFAULT_HAND_DONOR_MODE))
     if mode not in HAND_DONOR_MODES:
         raise ValueError(
-            "transmission.hand_donor_mode must be one of "
-            f"{HAND_DONOR_MODES}, got {mode!r}",
+            f"transmission.hand_donor_mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup / stage1-complete); "
+            "only 'carriers' is supported",
         )
     return mode
 
@@ -3237,10 +3232,10 @@ class _ContactUnitCtx:
     hallway: bool
     occupants: list[KorkinAgent]
     shedders: list[tuple[KorkinAgent, float]]
-    # The sampling pool contacts are drawn from: ``shedders`` itself under
-    # ``hand_donor_mode='shedders_only'``, shedders + loaded carriers under
-    # ``carriers``. Shedder-keyed values (``shedder_ids``,
-    # ``total_shedding``, ``zone_mix``) stay on the real shedder list.
+    # The sampling pool contacts are drawn from: shedders + loaded carriers
+    # under sole active ``carriers`` relay physics (ADV-038). Shedder-keyed
+    # values (``shedder_ids``, ``total_shedding``, ``zone_mix``) stay on the
+    # real shedder list.
     donors: list[tuple[KorkinAgent, float]]
     shedder_ids: list[int]
     total_shedding: float
@@ -5001,13 +4996,12 @@ class TransmissionCore:
             pathogen_id, self.pathogen_profiles.get(pathogen_id, {}),
         )
         if not shares:
-            strain_id = self._resident_strain_id(agent, pathogen_id)
-            if strain_id is None and self.hand_redeposit_mode == "carriers":
-                strain_id = (
-                    agent.hand_strain_by_pathogen.get(pathogen_id)
-                    or UNRESOLVED_STRAIN
-                )
-            return [] if strain_id is None else [(strain_id, emitted)]
+            strain_id = (
+                self._resident_strain_id(agent, pathogen_id)
+                or agent.hand_strain_by_pathogen.get(pathogen_id)
+                or UNRESOLVED_STRAIN
+            )
+            return [(strain_id, emitted)]
         return [(sid, emitted * share) for sid, share in shares.items()]
 
     def _emissions(
@@ -8386,7 +8380,7 @@ class TransmissionCore:
             pathogen_id, "internal_host_transfer_received", acquired,
         )
         self._hand_prov_note(target, pathogen_id, "acquired")
-        if self.hand_redeposit_mode == "carriers" and moved:
+        if moved:
             donor, _amount = max(moved, key=lambda item: item[1])
             strain_id = (
                 donor.hand_strain_by_pathogen.get(pathogen_id)
@@ -8744,20 +8738,12 @@ class TransmissionCore:
         """Unit dose for one target; also the partners actually contacted."""
         moved: list[tuple[KorkinAgent, float]] = []
         n_contacts = r0_draw
-        # A contact draw pairs the target with someone else; a self-sample
-        # wastes a contact slot that could have reached a real partner.
-        # Under ``carriers`` the target is dropped from the pool entirely
-        # (the arm is new behavior with no baseline to preserve). At defaults
-        # only carrier tuples (sv == 0.0) are removed, so a
-        # superinfection-susceptible shedder target keeps its shipped
-        # self-eligibility and the draw stream is unchanged.
+        # A contact draw pairs the target with someone else; exclude self
+        # from the direct-contact donor pool under sole active ``carriers``
+        # relay physics (ADV-038).
         donors = [
             donor for donor in ctx.donors
             if donor[0].agent_id != target.agent_id
-            or (
-                self.hand_donor_mode == DEFAULT_HAND_DONOR_MODE
-                and donor[1] > 0.0
-            )
         ]
         sampled_shedders = donors
         if ctx.use_partner:
@@ -12807,7 +12793,7 @@ class TransmissionCore:
         surface_attribution: DoseAttribution | None,
     ) -> None:
         """Remember the lineage of mass just added to a hand."""
-        if self.hand_redeposit_mode != "carriers" or surface_attribution is None:
+        if surface_attribution is None:
             return
         shares = surface_attribution.mix.shares
         if not shares:
@@ -14629,10 +14615,8 @@ class TransmissionCore:
         pathogen_id: str,
         profile: dict | None = None,
     ) -> list[tuple[KorkinAgent, float]]:
-        """Shedders, plus whole-copy hand carriers under ``carriers`` mode."""
+        """Shedders plus non-shedding whole-copy hand carriers (ADV-038)."""
         shedders = self._get_shedders(agents, pathogen_id, profile)
-        if self.hand_redeposit_mode != "carriers":
-            return shedders
         return shedders + self._loaded_carriers(
             agents, shedders, pathogen_id,
         )
@@ -14660,17 +14644,13 @@ class TransmissionCore:
         shedders: list[tuple[KorkinAgent, float]],
         pathogen_id: str,
     ) -> list[tuple[KorkinAgent, float]]:
-        """Direct-contact donor pool under ``hand_donor_mode``.
+        """Direct-contact donor pool: shedders plus gated loaded carriers.
 
-        ``shedders_only`` returns the shipped list itself. ``carriers``
-        widens the sampling pool to non-shedder occupants whose hand load
-        passes the same ``pickup_gate_open`` gate ``_get_hand_depositors``
-        uses, each contributing ``(agent, 0.0)`` -- the transfer debit in
-        ``_hand_contact_transfers`` reads the donor's hand load and never
-        the shedding value (CARRIER-DISTRIBUTE section 3).
+        Non-shedder occupants whose hand load passes ``pickup_gate_open`` join
+        the sampling pool as ``(agent, 0.0)`` -- the transfer debit in
+        ``_hand_contact_transfers`` reads the donor's hand load and never the
+        shedding value (ADV-038).
         """
-        if self.hand_donor_mode != "carriers":
-            return shedders
         return shedders + self._loaded_carriers(
             occupants, shedders, pathogen_id,
         )

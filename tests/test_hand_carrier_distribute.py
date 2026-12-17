@@ -102,36 +102,27 @@ def _shedders_of(
 # ── config resolution ────────────────────────────────────────────────
 
 
-def test_defaults_resolve_and_bad_arms_raise() -> None:
+def test_defaults_resolve_to_carriers_and_retired_modes_fail_closed() -> None:
     core = _core({})
-    assert core.hand_donor_mode == "shedders_only"
-    assert core.hand_redeposit_mode == "shedders_only"
+    assert core.hand_donor_mode == "carriers"
+    assert core.hand_redeposit_mode == "carriers"
     assert core.hand_carrier_activity == {}
 
     for tx in (
+        {"hand_donor_mode": "shedders_only"},
+        {"hand_redeposit_mode": "shedders_only"},
         {"hand_donor_mode": "nope"},
         {"hand_redeposit_mode": "nope"},
     ):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
             _core(tx)
 
 
 # ── donor pool membership ────────────────────────────────────────────
 
 
-def test_donor_pool_default_returns_the_shedder_list_itself() -> None:
+def test_donor_and_depositor_pools_admit_gated_carriers_by_default() -> None:
     core = _core({})
-    shedder = _agent(1, infected=True, hand_load=1.0e6)
-    carrier = _agent(2, hand_load=1.0e4)
-    occupants = [shedder, carrier]
-    shedders = _shedders_of(core, occupants)
-    donors = core._get_hand_donors(occupants, shedders, PATHOGEN)
-    assert donors is shedders
-    assert [agent.agent_id for agent, _ in donors] == [1]
-
-
-def test_donor_pool_widens_only_to_gated_loaded_carriers() -> None:
-    core = _core(DONOR_CARRIERS)
     shedder = _agent(1, infected=True, hand_load=1.0e6)
     carrier = _agent(2, hand_load=1.0e4)
     empty = _agent(3, hand_load=0.0)
@@ -139,35 +130,16 @@ def test_donor_pool_widens_only_to_gated_loaded_carriers() -> None:
     occupants = [shedder, carrier, empty, below_gate]
     shedders = _shedders_of(core, occupants)
     donors = core._get_hand_donors(occupants, shedders, PATHOGEN)
+    depositors = core._get_hand_depositors(
+        occupants, PATHOGEN, core.pathogen_profiles[PATHOGEN],
+    )
     assert [agent.agent_id for agent, _ in donors] == [1, 2]
+    assert [agent.agent_id for agent, _ in depositors] == [1, 2]
     # Carriers enter the pool with a zero shedding value -- the donation
     # debit reads their hand load, not this marker.
     assert dict((a.agent_id, sv) for a, sv in donors)[2] == pytest.approx(
         0.0, abs=0.0,
     )
-
-
-def test_donor_and_redeposit_selectors_are_independent() -> None:
-    donor_core = _core(DONOR_CARRIERS)
-    redeposit_core = _core(REDEPOSIT_CARRIERS)
-    shedder = _agent(1, infected=True, hand_load=1.0e6)
-    carrier = _agent(2, hand_load=1.0e4)
-    occupants = [shedder, carrier]
-    shedders = _shedders_of(donor_core, occupants)
-
-    # The donor arm leaves the deposit pool shedder-only...
-    assert [
-        a.agent_id for a, _ in donor_core._get_hand_depositors(
-            occupants, PATHOGEN, donor_core.pathogen_profiles[PATHOGEN],
-        )
-    ] == [1]
-    # ...and the deposit arm leaves the donor pool shedder-only.
-    assert [
-        a.agent_id
-        for a, _ in redeposit_core._get_hand_donors(
-            occupants, shedders, PATHOGEN,
-        )
-    ] == [1]
 
 
 def test_carrier_only_donor_pool_keeps_the_unit_alive() -> None:

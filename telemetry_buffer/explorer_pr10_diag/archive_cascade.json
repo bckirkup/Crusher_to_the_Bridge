@@ -1,0 +1,2903 @@
+{
+  "compact_archive_limitations": [
+    "no susceptible dose, effective dose, frailty, or per-epoch hazard is retained",
+    "no acquisition-level host role, epoch, route ledger, or clinical outcome join is retained",
+    "infections_by_dominant_route is pooled across passenger and crew",
+    "clinical line-list cases carry person, crew, onset and report epoch, but not acquisition route or import/onboard status",
+    "common-source lot minting, pan extent, object exhaustion, and pan-cohort witnesses are dropped",
+    "boarding composition is aggregate counts, not per-host state, although initially_infected_agent_ids is retained",
+    "confinement and protocol timing are aggregate witnesses, not per-exposure factors"
+  ],
+  "definitions": {
+    "evaluable": "at least 20 passenger and 5 crew onsets excluding only the five declared seeds",
+    "infection": "cumulative_ever_infected_* final count, imports included",
+    "onboard_acquisition_by_role": "final ever-infected minus initialized infectious boarders and five explicit passenger seeds",
+    "onset": "sentinel line-list clinical case onset_epoch; route and infection-import status are not retained per case",
+    "report": "cumulative true-positive reported cases; reported_cases_by_dominant_route is the only role x route route dimension retained",
+    "route_acquisition": "engine final infections_by_dominant_route; pooled over roles because compact archives retain no per-acquisition rows"
+  },
+  "post": {
+    "aggregate": {
+      "boarding_composition_totals": {
+        "cleared": 56,
+        "convalescent": 67,
+        "incubating": 0,
+        "never_symptomatic": 34,
+        "presymptomatic": 4,
+        "symptomatic": 11
+      },
+      "cabin_clustering_summary": {
+        "cabinmate_sar_strict_temporal": {
+          "median": 0.1045751633986928,
+          "n": 10,
+          "q05": 0.03,
+          "q95": 0.28532258064516103
+        },
+        "cells_with_cabin_clustering": 10,
+        "day5_window_temporal_or": {
+          "median": 30.072727272727274,
+          "n": 10,
+          "q05": 0.7134684537430532,
+          "q95": 699.5249999999992
+        },
+        "full_voyage_temporal_or": {
+          "median": 25.06458685306749,
+          "n": 10,
+          "q05": 0.955126321974148,
+          "q95": 699.5249999999992
+        }
+      },
+      "cells": 10,
+      "clinical_cases_per_seed": {
+        "median": 20.0,
+        "n": 10,
+        "q05": 9.9,
+        "q95": 166.39999999999992
+      },
+      "evaluable_food_positive": 3,
+      "evaluable_passenger_nonfood_onset_upper_bound_max": 67,
+      "evaluable_passenger_nonfood_onset_upper_bounds": {
+        "8164": 33,
+        "8175": 47,
+        "8181": 67,
+        "8182": 27
+      },
+      "evaluable_report_delay_epochs": {
+        "crew": {
+          "median": 5.5,
+          "n": 100,
+          "q05": 0.0,
+          "q95": 37.099999999999994
+        },
+        "passenger": {
+          "median": 13.0,
+          "n": 253,
+          "q05": 0.0,
+          "q95": 67.39999999999998
+        }
+      },
+      "evaluable_reported_channel_totals_by_role": {
+        "crew": {
+          "aboard": 97,
+          "boarding_import": 1
+        },
+        "passenger": {
+          "aboard": 74,
+          "boarding_import": 21,
+          "supply_chain": 149
+        }
+      },
+      "evaluable_reported_route_totals_by_role": {
+        "crew": {
+          "caregiver": 42,
+          "direct_contact": 10,
+          "emesis_aerosol": 8,
+          "fomite": 37,
+          "imported": 1
+        },
+        "passenger": {
+          "caregiver": 1,
+          "common_source_food": 149,
+          "direct_contact": 7,
+          "emesis_aerosol": 13,
+          "fomite": 53,
+          "imported": 21
+        }
+      },
+      "evaluable_seeds": [
+        8164,
+        8175,
+        8181,
+        8182
+      ],
+      "evaluable_unreported_fraction_per_seed": {
+        "median": 0.2564289888953828,
+        "n": 4,
+        "q05": 0.19905792331742636,
+        "q95": 0.3806409295352323
+      },
+      "exact_nonfood_onboard_passenger_onsets_by_seed": {
+        "8105": 3,
+        "8106": 13,
+        "8107": 2,
+        "8108": 2,
+        "8109": 2,
+        "8110": 7,
+        "8164": 19,
+        "8175": 34,
+        "8181": 30,
+        "8182": 24
+      },
+      "exact_nonfood_passenger_onsets_excluding_declared_by_seed": {
+        "8105": 5,
+        "8106": 13,
+        "8107": 4,
+        "8108": 2,
+        "8109": 3,
+        "8110": 9,
+        "8164": 20,
+        "8175": 35,
+        "8181": 30,
+        "8182": 27
+      },
+      "food_positive_cells": 3,
+      "food_positive_evaluable_fraction": 1.0,
+      "food_zero_cells": 7,
+      "food_zero_nonfood_evaluable_seeds": [
+        8182
+      ],
+      "infection_acquisition_ill_report_by_role": {
+        "crew": {
+          "ever_ill": 151,
+          "final_infections": 266,
+          "onboard_acquisitions": 237,
+          "reported": 109
+        },
+        "passenger": {
+          "ever_ill": 409,
+          "final_infections": 616,
+          "onboard_acquisitions": 479,
+          "reported": 293
+        }
+      },
+      "nonfood_passenger_evaluable_seeds": [
+        8164,
+        8175,
+        8181,
+        8182
+      ],
+      "person_object_non_evaluable_median": 8.5,
+      "person_object_positive_non_evaluable_cells": 6,
+      "report_delay_epochs": {
+        "crew": {
+          "median": 7.0,
+          "n": 113,
+          "q05": 0.0,
+          "q95": 47.39999999999995
+        },
+        "passenger": {
+          "median": 13.0,
+          "n": 302,
+          "q05": 0.0,
+          "q95": 65.79999999999995
+        }
+      },
+      "reported_channel_totals_by_role": {
+        "crew": {
+          "aboard": 106,
+          "boarding_import": 3
+        },
+        "passenger": {
+          "aboard": 90,
+          "boarding_import": 54,
+          "supply_chain": 149
+        }
+      },
+      "reported_route_totals_by_role": {
+        "crew": {
+          "caregiver": 47,
+          "direct_contact": 12,
+          "emesis_aerosol": 8,
+          "fomite": 39,
+          "imported": 3
+        },
+        "passenger": {
+          "caregiver": 1,
+          "common_source_food": 149,
+          "direct_contact": 9,
+          "emesis_aerosol": 15,
+          "fomite": 65,
+          "imported": 54
+        }
+      },
+      "route_acquisitions_all_roles": {
+        "caregiver": 89,
+        "common_source_food": 285,
+        "direct_contact": 57,
+        "emesis_aerosol": 39,
+        "fomite": 245,
+        "food": 1
+      },
+      "unreported_fraction_per_seed": {
+        "median": 0.2564289888953828,
+        "n": 10,
+        "q05": 0.1,
+        "q95": 0.4229782608695652
+      },
+      "unreported_total_by_role": {
+        "crew": 38,
+        "passenger": 107
+      }
+    },
+    "seeds": [
+      {
+        "boarding_composition": {
+          "cleared": 5,
+          "convalescent": 6,
+          "incubating": 0,
+          "never_symptomatic": 2,
+          "presymptomatic": 0,
+          "symptomatic": 2
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.1111111111111111,
+            "attack_rate_unexposed": 0.001260239445494644,
+            "case_exposed": 1,
+            "case_unexposed": 4,
+            "ci95_woolf": [
+              9.946550931891558,
+              986.611235738555
+            ],
+            "control_exposed": 8,
+            "control_unexposed": 3170,
+            "odds_ratio": 99.0625,
+            "odds_ratio_haldane": 124.33333333333333
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.1111111111111111,
+            "attack_rate_unexposed": 0.001260239445494644,
+            "case_exposed": 1,
+            "case_unexposed": 4,
+            "ci95_woolf": [
+              9.946550931891558,
+              986.611235738555
+            ],
+            "control_exposed": 8,
+            "control_unexposed": 3170,
+            "odds_ratio": 99.0625,
+            "odds_ratio_haldane": 124.33333333333333
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.1111111111111111,
+            "attack_rate_unexposed": 0.0012380068090374497,
+            "case_exposed": 1,
+            "case_unexposed": 4,
+            "ci95_woolf": [
+              10.125447732129702,
+              1004.3468874757141
+            ],
+            "control_exposed": 8,
+            "control_unexposed": 3227,
+            "odds_ratio": 100.84375,
+            "odds_ratio_haldane": 126.56862745098039
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.1111111111111111,
+            "attack_rate_unexposed": 0.001260239445494644,
+            "case_exposed": 1,
+            "case_unexposed": 4,
+            "ci95_woolf": [
+              9.946550931891558,
+              986.611235738555
+            ],
+            "control_exposed": 8,
+            "control_unexposed": 3170,
+            "odds_ratio": 99.0625,
+            "odds_ratio_haldane": 124.33333333333333
+          },
+          "multi_berth_cohort_size": 3188,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 1,
+            "affected_multi_berth_cabins": 9,
+            "cabinmate_sar_any_additional": 0.1111111111111111,
+            "cabinmate_sar_strict_temporal": 0.1111111111111111,
+            "co_cabin_at_risk_cabinmates": 9,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.2,
+            "multi_berth_cabins_total": 1594,
+            "multi_case_cabins": 1,
+            "multi_case_fraction_of_affected_cabins": 0.1111111111111111,
+            "strict_at_risk_cabinmates": 9,
+            "strict_secondary_cases": 1
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.1111111111111111,
+            "attack_rate_unexposed": 0.001260239445494644,
+            "case_exposed": 1,
+            "case_unexposed": 4,
+            "ci95_woolf": [
+              9.946550931891558,
+              986.611235738555
+            ],
+            "control_exposed": 8,
+            "control_unexposed": 3170,
+            "odds_ratio": 99.0625,
+            "odds_ratio_haldane": 124.33333333333333
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 1,
+            "affected_multi_berth_cabins": 9,
+            "cabinmate_sar_any_additional": 0.1111111111111111,
+            "cabinmate_sar_strict_temporal": 0.1111111111111111,
+            "co_cabin_at_risk_cabinmates": 9,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.2,
+            "multi_berth_cabins_total": 1594,
+            "multi_case_cabins": 1,
+            "multi_case_fraction_of_affected_cabins": 0.1111111111111111,
+            "strict_at_risk_cabinmates": 9,
+            "strict_secondary_cases": 1
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2149,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 3,
+          "passenger": 10
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 2,
+          "fomite": 5
+        },
+        "engine_git_sha": "96f860ab36eff4504641e5a389df30eca75adeb2-dirty",
+        "evaluable": false,
+        "ever_ill_by_role": {
+          "crew": 3,
+          "passenger": 10
+        },
+        "exact_food_passenger_onsets_excluding_declared": 0,
+        "exact_nonfood_onboard_passenger_onsets": 3,
+        "exact_nonfood_passenger_onsets_excluding_declared": 5,
+        "exact_nonfood_passenger_onsets_incident": 3,
+        "final_infection_by_role": {
+          "crew": 3,
+          "passenger": 19
+        },
+        "food_acquisitions": 0,
+        "initial_infected_by_role": {
+          "crew": 0,
+          "passenger": 15
+        },
+        "initial_infected_total": 15,
+        "nonfood_onboard_passenger_evaluable": false,
+        "nonfood_passenger_evaluable": false,
+        "onboard_acquisition_by_role": {
+          "crew": 3,
+          "passenger": 4
+        },
+        "onboard_acquisition_total": 7,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 2,
+            "fomite": 1
+          },
+          "passenger": {
+            "fomite": 3,
+            "imported": 7
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 3,
+          "passenger": 5
+        },
+        "person_object_acquisitions": 7,
+        "protocols": {
+          "active_epochs": {
+            "SOP-006": 19,
+            "SOP-015": 27,
+            "SOP-016": 6
+          },
+          "first_active_epoch": {
+            "SOP-006": 2,
+            "SOP-015": 1,
+            "SOP-016": 1
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            129,
+            2
+          ],
+          "passenger": [
+            28,
+            0,
+            35,
+            11,
+            1,
+            16,
+            8
+          ]
+        },
+        "reported_by_role": {
+          "crew": 1,
+          "passenger": 7
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 1,
+            "boarding_import": 0,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 0,
+            "boarding_import": 7,
+            "supply_chain": 0
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "fomite": 1
+          },
+          "passenger": {
+            "imported": 7
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8105",
+        "seed": 8105,
+        "unreported_clinical_by_role": {
+          "crew": 1,
+          "passenger": 3
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 11,
+          "convalescent": 12,
+          "incubating": 0,
+          "never_symptomatic": 5,
+          "presymptomatic": 0,
+          "symptomatic": 1
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.18181818181818182,
+            "attack_rate_unexposed": 0.001890359168241966,
+            "case_exposed": 2,
+            "case_unexposed": 6,
+            "ci95_woolf": [
+              20.824754637965807,
+              661.093556704489
+            ],
+            "control_exposed": 9,
+            "control_unexposed": 3168,
+            "odds_ratio": 117.33333333333333,
+            "odds_ratio_haldane": 128.27935222672065
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.17647058823529413,
+            "attack_rate_unexposed": 0.0031565656565656565,
+            "case_exposed": 3,
+            "case_unexposed": 10,
+            "ci95_woolf": [
+              16.806061448755393,
+              272.48634421940045
+            ],
+            "control_exposed": 14,
+            "control_unexposed": 3158,
+            "odds_ratio": 67.67142857142858,
+            "odds_ratio_haldane": 72.60919540229885
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.125,
+            "attack_rate_unexposed": 0.003411910669975186,
+            "case_exposed": 2,
+            "case_unexposed": 11,
+            "ci95_woolf": [
+              8.462804084796172,
+              205.743305860558
+            ],
+            "control_exposed": 14,
+            "control_unexposed": 3213,
+            "odds_ratio": 41.72727272727273,
+            "odds_ratio_haldane": 48.1784107946027
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.125,
+            "attack_rate_unexposed": 0.0034711265383401703,
+            "case_exposed": 2,
+            "case_unexposed": 11,
+            "ci95_woolf": [
+              8.317883878701457,
+              202.22272013612644
+            ],
+            "control_exposed": 14,
+            "control_unexposed": 3158,
+            "odds_ratio": 41.01298701298701,
+            "odds_ratio_haldane": 47.35382308845577
+          },
+          "multi_berth_cohort_size": 3190,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 2,
+            "affected_multi_berth_cabins": 16,
+            "cabinmate_sar_any_additional": 0.125,
+            "cabinmate_sar_strict_temporal": 0.125,
+            "co_cabin_at_risk_cabinmates": 16,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.2222222222222222,
+            "multi_berth_cabins_total": 1595,
+            "multi_case_cabins": 2,
+            "multi_case_fraction_of_affected_cabins": 0.125,
+            "strict_at_risk_cabinmates": 16,
+            "strict_secondary_cases": 2
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.125,
+            "attack_rate_unexposed": 0.0034711265383401703,
+            "case_exposed": 2,
+            "case_unexposed": 11,
+            "ci95_woolf": [
+              8.317883878701457,
+              202.22272013612644
+            ],
+            "control_exposed": 14,
+            "control_unexposed": 3158,
+            "odds_ratio": 41.01298701298701,
+            "odds_ratio_haldane": 47.35382308845577
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 2,
+            "affected_multi_berth_cabins": 16,
+            "cabinmate_sar_any_additional": 0.125,
+            "cabinmate_sar_strict_temporal": 0.125,
+            "co_cabin_at_risk_cabinmates": 16,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.2222222222222222,
+            "multi_berth_cabins_total": 1595,
+            "multi_case_cabins": 2,
+            "multi_case_fraction_of_affected_cabins": 0.125,
+            "strict_at_risk_cabinmates": 16,
+            "strict_secondary_cases": 2
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2147,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 7,
+          "passenger": 18
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 5,
+          "direct_contact": 8,
+          "emesis_aerosol": 1,
+          "fomite": 17
+        },
+        "engine_git_sha": "unknown",
+        "evaluable": false,
+        "ever_ill_by_role": {
+          "crew": 7,
+          "passenger": 18
+        },
+        "exact_food_passenger_onsets_excluding_declared": 0,
+        "exact_nonfood_onboard_passenger_onsets": 13,
+        "exact_nonfood_passenger_onsets_excluding_declared": 13,
+        "exact_nonfood_passenger_onsets_incident": 13,
+        "final_infection_by_role": {
+          "crew": 20,
+          "passenger": 34
+        },
+        "food_acquisitions": 0,
+        "initial_infected_by_role": {
+          "crew": 7,
+          "passenger": 16
+        },
+        "initial_infected_total": 23,
+        "nonfood_onboard_passenger_evaluable": false,
+        "nonfood_passenger_evaluable": false,
+        "onboard_acquisition_by_role": {
+          "crew": 13,
+          "passenger": 18
+        },
+        "onboard_acquisition_total": 31,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 3,
+            "direct_contact": 2,
+            "fomite": 1,
+            "imported": 1
+          },
+          "passenger": {
+            "direct_contact": 2,
+            "emesis_aerosol": 1,
+            "fomite": 10,
+            "imported": 5
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 7,
+          "passenger": 13
+        },
+        "person_object_acquisitions": 31,
+        "protocols": {
+          "active_epochs": {
+            "SOP-006": 18,
+            "SOP-015": 29,
+            "SOP-016": 2
+          },
+          "first_active_epoch": {
+            "SOP-006": 3,
+            "SOP-015": 3,
+            "SOP-016": 18
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            15,
+            42
+          ],
+          "passenger": [
+            2,
+            4,
+            11,
+            43,
+            10,
+            41,
+            16,
+            60,
+            20,
+            4,
+            35,
+            1
+          ]
+        },
+        "reported_by_role": {
+          "crew": 3,
+          "passenger": 12
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 2,
+            "boarding_import": 1,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 8,
+            "boarding_import": 4,
+            "supply_chain": 0
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "caregiver": 1,
+            "direct_contact": 1,
+            "imported": 1
+          },
+          "passenger": {
+            "direct_contact": 2,
+            "emesis_aerosol": 1,
+            "fomite": 5,
+            "imported": 4
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8106",
+        "seed": 8106,
+        "unreported_clinical_by_role": {
+          "crew": 5,
+          "passenger": 6
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 9,
+          "convalescent": 4,
+          "incubating": 0,
+          "never_symptomatic": 3,
+          "presymptomatic": 2,
+          "symptomatic": 0
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.4,
+            "attack_rate_unexposed": 0.0006309148264984228,
+            "case_exposed": 2,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              109.81576715388921,
+              10154.60738381325
+            ],
+            "control_exposed": 3,
+            "control_unexposed": 3168,
+            "odds_ratio": 1056.0,
+            "odds_ratio_haldane": 905.2857142857143
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.5,
+            "attack_rate_unexposed": 0.0003155569580309246,
+            "case_exposed": 3,
+            "case_unexposed": 1,
+            "ci95_woolf": [
+              252.22297772603264,
+              39791.077285993524
+            ],
+            "control_exposed": 3,
+            "control_unexposed": 3168,
+            "odds_ratio": 3168.0,
+            "odds_ratio_haldane": 2112.3333333333335
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.4,
+            "attack_rate_unexposed": 0.0006182380216383308,
+            "case_exposed": 2,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              112.0695351092692,
+              10362.900526999594
+            ],
+            "control_exposed": 3,
+            "control_unexposed": 3233,
+            "odds_ratio": 1077.6666666666667,
+            "odds_ratio_haldane": 923.8571428571429
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.4,
+            "attack_rate_unexposed": 0.0006309148264984228,
+            "case_exposed": 2,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              109.81576715388921,
+              10154.60738381325
+            ],
+            "control_exposed": 3,
+            "control_unexposed": 3168,
+            "odds_ratio": 1056.0,
+            "odds_ratio_haldane": 905.2857142857143
+          },
+          "multi_berth_cohort_size": 3178,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 2,
+            "affected_multi_berth_cabins": 5,
+            "cabinmate_sar_any_additional": 0.4,
+            "cabinmate_sar_strict_temporal": 0.4,
+            "co_cabin_at_risk_cabinmates": 5,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.5714285714285714,
+            "multi_berth_cabins_total": 1589,
+            "multi_case_cabins": 2,
+            "multi_case_fraction_of_affected_cabins": 0.4,
+            "strict_at_risk_cabinmates": 5,
+            "strict_secondary_cases": 2
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.4,
+            "attack_rate_unexposed": 0.0006309148264984228,
+            "case_exposed": 2,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              109.81576715388921,
+              10154.60738381325
+            ],
+            "control_exposed": 3,
+            "control_unexposed": 3168,
+            "odds_ratio": 1056.0,
+            "odds_ratio_haldane": 905.2857142857143
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 2,
+            "affected_multi_berth_cabins": 5,
+            "cabinmate_sar_any_additional": 0.4,
+            "cabinmate_sar_strict_temporal": 0.4,
+            "co_cabin_at_risk_cabinmates": 5,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.5714285714285714,
+            "multi_berth_cabins_total": 1589,
+            "multi_case_cabins": 2,
+            "multi_case_fraction_of_affected_cabins": 0.4,
+            "strict_at_risk_cabinmates": 5,
+            "strict_secondary_cases": 2
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2154,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 4,
+          "passenger": 9
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 4,
+          "direct_contact": 1,
+          "fomite": 4
+        },
+        "engine_git_sha": "unknown",
+        "evaluable": false,
+        "ever_ill_by_role": {
+          "crew": 4,
+          "passenger": 9
+        },
+        "exact_food_passenger_onsets_excluding_declared": 0,
+        "exact_nonfood_onboard_passenger_onsets": 2,
+        "exact_nonfood_passenger_onsets_excluding_declared": 4,
+        "exact_nonfood_passenger_onsets_incident": 2,
+        "final_infection_by_role": {
+          "crew": 7,
+          "passenger": 16
+        },
+        "food_acquisitions": 0,
+        "initial_infected_by_role": {
+          "crew": 2,
+          "passenger": 12
+        },
+        "initial_infected_total": 14,
+        "nonfood_onboard_passenger_evaluable": false,
+        "nonfood_passenger_evaluable": false,
+        "onboard_acquisition_by_role": {
+          "crew": 5,
+          "passenger": 4
+        },
+        "onboard_acquisition_total": 9,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 4
+          },
+          "passenger": {
+            "fomite": 2,
+            "imported": 7
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 4,
+          "passenger": 4
+        },
+        "person_object_acquisitions": 9,
+        "protocols": {
+          "active_epochs": {
+            "SOP-006": 18,
+            "SOP-015": 33,
+            "SOP-016": 2
+          },
+          "first_active_epoch": {
+            "SOP-006": 4,
+            "SOP-015": 4,
+            "SOP-016": 84
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            21,
+            54,
+            17
+          ],
+          "passenger": [
+            3,
+            10,
+            4,
+            7,
+            38,
+            62,
+            34
+          ]
+        },
+        "reported_by_role": {
+          "crew": 2,
+          "passenger": 7
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 2,
+            "boarding_import": 0,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 1,
+            "boarding_import": 6,
+            "supply_chain": 0
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "caregiver": 2
+          },
+          "passenger": {
+            "fomite": 1,
+            "imported": 6
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8107",
+        "seed": 8107,
+        "unreported_clinical_by_role": {
+          "crew": 1,
+          "passenger": 2
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 7,
+          "convalescent": 8,
+          "incubating": 0,
+          "never_symptomatic": 4,
+          "presymptomatic": 0,
+          "symptomatic": 1
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.0,
+            "attack_rate_unexposed": 0.000630119722747322,
+            "case_exposed": 0,
+            "case_unexposed": 2,
+            "ci95_woolf": null,
+            "control_exposed": 7,
+            "control_unexposed": 3172,
+            "odds_ratio": 0.0,
+            "odds_ratio_haldane": 84.6
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.0,
+            "attack_rate_unexposed": 0.000630119722747322,
+            "case_exposed": 0,
+            "case_unexposed": 2,
+            "ci95_woolf": null,
+            "control_exposed": 7,
+            "control_unexposed": 3172,
+            "odds_ratio": 0.0,
+            "odds_ratio_haldane": 84.6
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.0,
+            "attack_rate_unexposed": 0.0006186204763377668,
+            "case_exposed": 0,
+            "case_unexposed": 2,
+            "ci95_woolf": null,
+            "control_exposed": 7,
+            "control_unexposed": 3231,
+            "odds_ratio": 0.0,
+            "odds_ratio_haldane": 86.17333333333333
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.0,
+            "attack_rate_unexposed": 0.000630119722747322,
+            "case_exposed": 0,
+            "case_unexposed": 2,
+            "ci95_woolf": null,
+            "control_exposed": 7,
+            "control_unexposed": 3172,
+            "odds_ratio": 0.0,
+            "odds_ratio_haldane": 84.6
+          },
+          "multi_berth_cohort_size": 3186,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 0,
+            "affected_multi_berth_cabins": 7,
+            "cabinmate_sar_any_additional": 0.0,
+            "cabinmate_sar_strict_temporal": 0.0,
+            "co_cabin_at_risk_cabinmates": 7,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.0,
+            "multi_berth_cabins_total": 1593,
+            "multi_case_cabins": 0,
+            "multi_case_fraction_of_affected_cabins": 0.0,
+            "strict_at_risk_cabinmates": 7,
+            "strict_secondary_cases": 0
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.0,
+            "attack_rate_unexposed": 0.000630119722747322,
+            "case_exposed": 0,
+            "case_unexposed": 2,
+            "ci95_woolf": null,
+            "control_exposed": 7,
+            "control_unexposed": 3172,
+            "odds_ratio": 0.0,
+            "odds_ratio_haldane": 84.6
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 0,
+            "affected_multi_berth_cabins": 7,
+            "cabinmate_sar_any_additional": 0.0,
+            "cabinmate_sar_strict_temporal": 0.0,
+            "co_cabin_at_risk_cabinmates": 7,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.0,
+            "multi_berth_cabins_total": 1593,
+            "multi_case_cabins": 0,
+            "multi_case_fraction_of_affected_cabins": 0.0,
+            "strict_at_risk_cabinmates": 7,
+            "strict_secondary_cases": 0
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2150,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 4,
+          "passenger": 7
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 1,
+          "direct_contact": 1,
+          "fomite": 6
+        },
+        "engine_git_sha": "unknown",
+        "evaluable": false,
+        "ever_ill_by_role": {
+          "crew": 4,
+          "passenger": 7
+        },
+        "exact_food_passenger_onsets_excluding_declared": 0,
+        "exact_nonfood_onboard_passenger_onsets": 2,
+        "exact_nonfood_passenger_onsets_excluding_declared": 2,
+        "exact_nonfood_passenger_onsets_incident": 2,
+        "final_infection_by_role": {
+          "crew": 10,
+          "passenger": 16
+        },
+        "food_acquisitions": 0,
+        "initial_infected_by_role": {
+          "crew": 4,
+          "passenger": 14
+        },
+        "initial_infected_total": 18,
+        "nonfood_onboard_passenger_evaluable": false,
+        "nonfood_passenger_evaluable": false,
+        "onboard_acquisition_by_role": {
+          "crew": 6,
+          "passenger": 2
+        },
+        "onboard_acquisition_total": 8,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 1,
+            "direct_contact": 1,
+            "fomite": 1,
+            "imported": 1
+          },
+          "passenger": {
+            "fomite": 2,
+            "imported": 5
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 4,
+          "passenger": 2
+        },
+        "person_object_acquisitions": 8,
+        "protocols": {
+          "active_epochs": {
+            "SOP-006": 21,
+            "SOP-015": 27,
+            "SOP-016": 5
+          },
+          "first_active_epoch": {
+            "SOP-006": 4,
+            "SOP-015": 4,
+            "SOP-016": 4
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            21,
+            3,
+            12,
+            0
+          ],
+          "passenger": [
+            35,
+            91,
+            16,
+            3,
+            7,
+            40
+          ]
+        },
+        "reported_by_role": {
+          "crew": 3,
+          "passenger": 6
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 2,
+            "boarding_import": 1,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 1,
+            "boarding_import": 5,
+            "supply_chain": 0
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "direct_contact": 1,
+            "fomite": 1,
+            "imported": 1
+          },
+          "passenger": {
+            "fomite": 1,
+            "imported": 5
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8108",
+        "seed": 8108,
+        "unreported_clinical_by_role": {
+          "crew": 0,
+          "passenger": 1
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 2,
+          "convalescent": 7,
+          "incubating": 0,
+          "never_symptomatic": 4,
+          "presymptomatic": 1,
+          "symptomatic": 0
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.14285714285714285,
+            "attack_rate_unexposed": 0.0006313131313131314,
+            "case_exposed": 1,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              21.005308991497706,
+              3313.8302229190194
+            ],
+            "control_exposed": 6,
+            "control_unexposed": 3166,
+            "odds_ratio": 263.8333333333333,
+            "odds_ratio_haldane": 292.2923076923077
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.14285714285714285,
+            "attack_rate_unexposed": 0.0006313131313131314,
+            "case_exposed": 1,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              21.005308991497706,
+              3313.8302229190194
+            ],
+            "control_exposed": 6,
+            "control_unexposed": 3166,
+            "odds_ratio": 263.8333333333333,
+            "odds_ratio_haldane": 292.2923076923077
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.14285714285714285,
+            "attack_rate_unexposed": 0.0006186204763377668,
+            "case_exposed": 1,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              21.436664776164147,
+              3381.8489609731287
+            ],
+            "control_exposed": 6,
+            "control_unexposed": 3231,
+            "odds_ratio": 269.25,
+            "odds_ratio_haldane": 298.2923076923077
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.14285714285714285,
+            "attack_rate_unexposed": 0.0006313131313131314,
+            "case_exposed": 1,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              21.005308991497706,
+              3313.8302229190194
+            ],
+            "control_exposed": 6,
+            "control_unexposed": 3166,
+            "odds_ratio": 263.8333333333333,
+            "odds_ratio_haldane": 292.2923076923077
+          },
+          "multi_berth_cohort_size": 3180,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 1,
+            "affected_multi_berth_cabins": 7,
+            "cabinmate_sar_any_additional": 0.14285714285714285,
+            "cabinmate_sar_strict_temporal": 0.14285714285714285,
+            "co_cabin_at_risk_cabinmates": 7,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.25,
+            "multi_berth_cabins_total": 1590,
+            "multi_case_cabins": 1,
+            "multi_case_fraction_of_affected_cabins": 0.14285714285714285,
+            "strict_at_risk_cabinmates": 7,
+            "strict_secondary_cases": 1
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.14285714285714285,
+            "attack_rate_unexposed": 0.0006313131313131314,
+            "case_exposed": 1,
+            "case_unexposed": 2,
+            "ci95_woolf": [
+              21.005308991497706,
+              3313.8302229190194
+            ],
+            "control_exposed": 6,
+            "control_unexposed": 3166,
+            "odds_ratio": 263.8333333333333,
+            "odds_ratio_haldane": 292.2923076923077
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 1,
+            "affected_multi_berth_cabins": 7,
+            "cabinmate_sar_any_additional": 0.14285714285714285,
+            "cabinmate_sar_strict_temporal": 0.14285714285714285,
+            "co_cabin_at_risk_cabinmates": 7,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.25,
+            "multi_berth_cabins_total": 1590,
+            "multi_case_cabins": 1,
+            "multi_case_fraction_of_affected_cabins": 0.14285714285714285,
+            "strict_at_risk_cabinmates": 7,
+            "strict_secondary_cases": 1
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2152,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 1,
+          "passenger": 8
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 1,
+          "fomite": 3
+        },
+        "engine_git_sha": "unknown",
+        "evaluable": false,
+        "ever_ill_by_role": {
+          "crew": 1,
+          "passenger": 8
+        },
+        "exact_food_passenger_onsets_excluding_declared": 0,
+        "exact_nonfood_onboard_passenger_onsets": 2,
+        "exact_nonfood_passenger_onsets_excluding_declared": 3,
+        "exact_nonfood_passenger_onsets_incident": 2,
+        "final_infection_by_role": {
+          "crew": 4,
+          "passenger": 17
+        },
+        "food_acquisitions": 0,
+        "initial_infected_by_role": {
+          "crew": 3,
+          "passenger": 14
+        },
+        "initial_infected_total": 17,
+        "nonfood_onboard_passenger_evaluable": false,
+        "nonfood_passenger_evaluable": false,
+        "onboard_acquisition_by_role": {
+          "crew": 1,
+          "passenger": 3
+        },
+        "onboard_acquisition_total": 4,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 1
+          },
+          "passenger": {
+            "fomite": 2,
+            "imported": 6
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 1,
+          "passenger": 3
+        },
+        "person_object_acquisitions": 4,
+        "protocols": {
+          "active_epochs": {
+            "SOP-006": 12,
+            "SOP-015": 29,
+            "SOP-016": 7
+          },
+          "first_active_epoch": {
+            "SOP-006": 11,
+            "SOP-015": 2,
+            "SOP-016": 2
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            65
+          ],
+          "passenger": [
+            8,
+            10,
+            19,
+            1,
+            50,
+            33,
+            0
+          ]
+        },
+        "reported_by_role": {
+          "crew": 1,
+          "passenger": 7
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 1,
+            "boarding_import": 0,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 2,
+            "boarding_import": 5,
+            "supply_chain": 0
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "caregiver": 1
+          },
+          "passenger": {
+            "fomite": 2,
+            "imported": 5
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8109",
+        "seed": 8109,
+        "unreported_clinical_by_role": {
+          "crew": 0,
+          "passenger": 1
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 6,
+          "convalescent": 5,
+          "incubating": 0,
+          "never_symptomatic": 6,
+          "presymptomatic": 0,
+          "symptomatic": 2
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.08333333333333333,
+            "attack_rate_unexposed": 0.002207505518763797,
+            "case_exposed": 1,
+            "case_unexposed": 7,
+            "ci95_woolf": [
+              4.657493790815944,
+              362.52604635712316
+            ],
+            "control_exposed": 11,
+            "control_unexposed": 3164,
+            "odds_ratio": 41.09090909090909,
+            "odds_ratio_haldane": 55.03478260869565
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.08333333333333333,
+            "attack_rate_unexposed": 0.002207505518763797,
+            "case_exposed": 1,
+            "case_unexposed": 7,
+            "ci95_woolf": [
+              4.657493790815944,
+              362.52604635712316
+            ],
+            "control_exposed": 11,
+            "control_unexposed": 3164,
+            "odds_ratio": 41.09090909090909,
+            "odds_ratio_haldane": 55.03478260869565
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.08333333333333333,
+            "attack_rate_unexposed": 0.0024783147459727386,
+            "case_exposed": 1,
+            "case_unexposed": 8,
+            "ci95_woolf": [
+              4.213549914619954,
+              317.7592897270652
+            ],
+            "control_exposed": 11,
+            "control_unexposed": 3220,
+            "odds_ratio": 36.59090909090909,
+            "odds_ratio_haldane": 49.41943734015345
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.08333333333333333,
+            "attack_rate_unexposed": 0.002207505518763797,
+            "case_exposed": 1,
+            "case_unexposed": 7,
+            "ci95_woolf": [
+              4.657493790815944,
+              362.52604635712316
+            ],
+            "control_exposed": 11,
+            "control_unexposed": 3164,
+            "odds_ratio": 41.09090909090909,
+            "odds_ratio_haldane": 55.03478260869565
+          },
+          "multi_berth_cohort_size": 3188,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 1,
+            "affected_multi_berth_cabins": 12,
+            "cabinmate_sar_any_additional": 0.08333333333333333,
+            "cabinmate_sar_strict_temporal": 0.08333333333333333,
+            "co_cabin_at_risk_cabinmates": 12,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.15384615384615385,
+            "multi_berth_cabins_total": 1594,
+            "multi_case_cabins": 1,
+            "multi_case_fraction_of_affected_cabins": 0.08333333333333333,
+            "strict_at_risk_cabinmates": 12,
+            "strict_secondary_cases": 1
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.08333333333333333,
+            "attack_rate_unexposed": 0.002207505518763797,
+            "case_exposed": 1,
+            "case_unexposed": 7,
+            "ci95_woolf": [
+              4.657493790815944,
+              362.52604635712316
+            ],
+            "control_exposed": 11,
+            "control_unexposed": 3164,
+            "odds_ratio": 41.09090909090909,
+            "odds_ratio_haldane": 55.03478260869565
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 1,
+            "affected_multi_berth_cabins": 12,
+            "cabinmate_sar_any_additional": 0.08333333333333333,
+            "cabinmate_sar_strict_temporal": 0.08333333333333333,
+            "co_cabin_at_risk_cabinmates": 12,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.15384615384615385,
+            "multi_berth_cabins_total": 1594,
+            "multi_case_cabins": 1,
+            "multi_case_fraction_of_affected_cabins": 0.08333333333333333,
+            "strict_at_risk_cabinmates": 12,
+            "strict_secondary_cases": 1
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2148,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 1,
+          "passenger": 14
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 1,
+          "direct_contact": 1,
+          "emesis_aerosol": 2,
+          "fomite": 6
+        },
+        "engine_git_sha": "unknown",
+        "evaluable": false,
+        "ever_ill_by_role": {
+          "crew": 1,
+          "passenger": 14
+        },
+        "exact_food_passenger_onsets_excluding_declared": 0,
+        "exact_nonfood_onboard_passenger_onsets": 7,
+        "exact_nonfood_passenger_onsets_excluding_declared": 9,
+        "exact_nonfood_passenger_onsets_incident": 7,
+        "final_infection_by_role": {
+          "crew": 4,
+          "passenger": 24
+        },
+        "food_acquisitions": 0,
+        "initial_infected_by_role": {
+          "crew": 2,
+          "passenger": 16
+        },
+        "initial_infected_total": 18,
+        "nonfood_onboard_passenger_evaluable": false,
+        "nonfood_passenger_evaluable": false,
+        "onboard_acquisition_by_role": {
+          "crew": 2,
+          "passenger": 8
+        },
+        "onboard_acquisition_total": 10,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 1
+          },
+          "passenger": {
+            "emesis_aerosol": 2,
+            "fomite": 5,
+            "imported": 7
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 1,
+          "passenger": 9
+        },
+        "person_object_acquisitions": 10,
+        "protocols": {
+          "active_epochs": {
+            "SOP-006": 24,
+            "SOP-015": 32,
+            "SOP-016": 4
+          },
+          "first_active_epoch": {
+            "SOP-006": 3,
+            "SOP-015": 9,
+            "SOP-016": 9
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            20
+          ],
+          "passenger": [
+            16,
+            2,
+            33,
+            17,
+            17,
+            32,
+            66,
+            13,
+            24,
+            21
+          ]
+        },
+        "reported_by_role": {
+          "crew": 1,
+          "passenger": 10
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 1,
+            "boarding_import": 0,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 4,
+            "boarding_import": 6,
+            "supply_chain": 0
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "caregiver": 1
+          },
+          "passenger": {
+            "emesis_aerosol": 1,
+            "fomite": 3,
+            "imported": 6
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8110",
+        "seed": 8110,
+        "unreported_clinical_by_role": {
+          "crew": 0,
+          "passenger": 4
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 5,
+          "convalescent": 6,
+          "incubating": 0,
+          "never_symptomatic": 3,
+          "presymptomatic": 0,
+          "symptomatic": 1
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.07407407407407407,
+            "attack_rate_unexposed": 0.01568,
+            "case_exposed": 4,
+            "case_unexposed": 49,
+            "ci95_woolf": [
+              1.7454806282266926,
+              14.449254579509487
+            ],
+            "control_exposed": 50,
+            "control_unexposed": 3076,
+            "odds_ratio": 5.02204081632653,
+            "odds_ratio_haldane": 5.538253825382538
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.11940298507462686,
+            "attack_rate_unexposed": 0.017994858611825194,
+            "case_exposed": 8,
+            "case_unexposed": 56,
+            "ci95_woolf": [
+              3.3773855775940107,
+              16.211602704626998
+            ],
+            "control_exposed": 59,
+            "control_unexposed": 3056,
+            "odds_ratio": 7.399515738498789,
+            "odds_ratio_haldane": 7.7281921618204805
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.078125,
+            "attack_rate_unexposed": 0.01857682619647355,
+            "case_exposed": 5,
+            "case_unexposed": 59,
+            "ci95_woolf": [
+              1.7340182426912099,
+              11.559842168346735
+            ],
+            "control_exposed": 59,
+            "control_unexposed": 3117,
+            "odds_ratio": 4.477161735133582,
+            "odds_ratio_haldane": 4.843231410211144
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.078125,
+            "attack_rate_unexposed": 0.018940609951845908,
+            "case_exposed": 5,
+            "case_unexposed": 59,
+            "ci95_woolf": [
+              1.7000612881788375,
+              11.333761872764374
+            ],
+            "control_exposed": 59,
+            "control_unexposed": 3056,
+            "odds_ratio": 4.389543234702671,
+            "odds_ratio_haldane": 4.748464091518961
+          },
+          "multi_berth_cohort_size": 3184,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 2,
+            "affected_multi_berth_cabins": 23,
+            "cabinmate_sar_any_additional": 0.08695652173913043,
+            "cabinmate_sar_strict_temporal": 0.08695652173913043,
+            "co_cabin_at_risk_cabinmates": 23,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.16,
+            "multi_berth_cabins_total": 1592,
+            "multi_case_cabins": 2,
+            "multi_case_fraction_of_affected_cabins": 0.08695652173913043,
+            "strict_at_risk_cabinmates": 23,
+            "strict_secondary_cases": 2
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.08695652173913043,
+            "attack_rate_unexposed": 0.005703422053231939,
+            "case_exposed": 2,
+            "case_unexposed": 18,
+            "ci95_woolf": [
+              3.6219017510257654,
+              76.11068048033897
+            ],
+            "control_exposed": 21,
+            "control_unexposed": 3138,
+            "odds_ratio": 16.603174603174605,
+            "odds_ratio_haldane": 19.726587052168448
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 5,
+            "affected_multi_berth_cabins": 64,
+            "cabinmate_sar_any_additional": 0.078125,
+            "cabinmate_sar_strict_temporal": 0.078125,
+            "co_cabin_at_risk_cabinmates": 64,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.14492753623188406,
+            "multi_berth_cabins_total": 1592,
+            "multi_case_cabins": 5,
+            "multi_case_fraction_of_affected_cabins": 0.078125,
+            "strict_at_risk_cabinmates": 64,
+            "strict_secondary_cases": 5
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2150,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 23,
+          "passenger": 69
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 13,
+          "common_source_food": 56,
+          "direct_contact": 19,
+          "emesis_aerosol": 2,
+          "fomite": 40,
+          "food": 1
+        },
+        "engine_git_sha": "96f860ab36eff4504641e5a389df30eca75adeb2-dirty",
+        "evaluable": true,
+        "ever_ill_by_role": {
+          "crew": 23,
+          "passenger": 69
+        },
+        "exact_food_passenger_onsets_excluding_declared": 44,
+        "exact_nonfood_onboard_passenger_onsets": 19,
+        "exact_nonfood_passenger_onsets_excluding_declared": 20,
+        "exact_nonfood_passenger_onsets_incident": 19,
+        "final_infection_by_role": {
+          "crew": 53,
+          "passenger": 93
+        },
+        "food_acquisitions": 56,
+        "initial_infected_by_role": {
+          "crew": 4,
+          "passenger": 11
+        },
+        "initial_infected_total": 15,
+        "nonfood_onboard_passenger_evaluable": false,
+        "nonfood_passenger_evaluable": true,
+        "onboard_acquisition_by_role": {
+          "crew": 49,
+          "passenger": 82
+        },
+        "onboard_acquisition_total": 131,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 6,
+            "direct_contact": 7,
+            "fomite": 10
+          },
+          "passenger": {
+            "caregiver": 1,
+            "common_source_food": 44,
+            "direct_contact": 1,
+            "emesis_aerosol": 2,
+            "fomite": 15,
+            "imported": 6
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 23,
+          "passenger": 64
+        },
+        "person_object_acquisitions": 74,
+        "protocols": {
+          "active_epochs": {
+            "SOP-006": 38,
+            "SOP-015": 64,
+            "SOP-016": 15
+          },
+          "first_active_epoch": {
+            "SOP-006": 21,
+            "SOP-015": 10,
+            "SOP-016": 33
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            14,
+            66,
+            13,
+            20,
+            15,
+            12,
+            6,
+            3,
+            9,
+            1
+          ],
+          "passenger": [
+            20,
+            20,
+            0,
+            35,
+            67,
+            121,
+            70,
+            23,
+            1,
+            22,
+            0,
+            44,
+            6,
+            9,
+            9,
+            62,
+            6,
+            7,
+            1,
+            107,
+            1,
+            13,
+            20,
+            6,
+            32,
+            25,
+            39,
+            16,
+            18,
+            46,
+            1,
+            32,
+            9,
+            54,
+            104,
+            0,
+            4,
+            18,
+            13,
+            94,
+            8,
+            7,
+            7,
+            4,
+            14
+          ]
+        },
+        "reported_by_role": {
+          "crew": 9,
+          "passenger": 43
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 9,
+            "boarding_import": 0,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 7,
+            "boarding_import": 5,
+            "supply_chain": 31
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "caregiver": 4,
+            "direct_contact": 3,
+            "fomite": 2
+          },
+          "passenger": {
+            "caregiver": 1,
+            "common_source_food": 31,
+            "fomite": 6,
+            "imported": 5
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8164",
+        "seed": 8164,
+        "unreported_clinical_by_role": {
+          "crew": 13,
+          "passenger": 24
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 2,
+          "convalescent": 4,
+          "incubating": 0,
+          "never_symptomatic": 1,
+          "presymptomatic": 1,
+          "symptomatic": 1
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.09259259259259259,
+            "attack_rate_unexposed": 0.01568,
+            "case_exposed": 5,
+            "case_unexposed": 49,
+            "ci95_woolf": [
+              2.446649990854038,
+              16.770905262891336
+            ],
+            "control_exposed": 49,
+            "control_unexposed": 3076,
+            "odds_ratio": 6.4056643065389425,
+            "odds_ratio_haldane": 6.905723905723906
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.24285714285714285,
+            "attack_rate_unexposed": 0.01576069475715664,
+            "case_exposed": 17,
+            "case_unexposed": 49,
+            "ci95_woolf": [
+              10.830563960291729,
+              37.04637555299959
+            ],
+            "control_exposed": 53,
+            "control_unexposed": 3060,
+            "odds_ratio": 20.030804774740083,
+            "odds_ratio_haldane": 20.224204663457
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.14516129032258066,
+            "attack_rate_unexposed": 0.01825047199496539,
+            "case_exposed": 9,
+            "case_unexposed": 58,
+            "ci95_woolf": [
+              4.302666971685908,
+              19.39316746812053
+            ],
+            "control_exposed": 53,
+            "control_unexposed": 3120,
+            "odds_ratio": 9.134677944046844,
+            "odds_ratio_haldane": 9.471922677530154
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.14516129032258066,
+            "attack_rate_unexposed": 0.01828681424446583,
+            "case_exposed": 9,
+            "case_unexposed": 57,
+            "ci95_woolf": [
+              4.290577642654152,
+              19.369154166598264
+            ],
+            "control_exposed": 53,
+            "control_unexposed": 3060,
+            "odds_ratio": 9.116186693147965,
+            "odds_ratio_haldane": 9.451361235270216
+          },
+          "multi_berth_cohort_size": 3184,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 2,
+            "affected_multi_berth_cabins": 37,
+            "cabinmate_sar_any_additional": 0.05405405405405406,
+            "cabinmate_sar_strict_temporal": 0.05405405405405406,
+            "co_cabin_at_risk_cabinmates": 37,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.10256410256410256,
+            "multi_berth_cabins_total": 1592,
+            "multi_case_cabins": 2,
+            "multi_case_fraction_of_affected_cabins": 0.05405405405405406,
+            "strict_at_risk_cabinmates": 37,
+            "strict_secondary_cases": 2
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.05405405405405406,
+            "attack_rate_unexposed": 0.010184595798854232,
+            "case_exposed": 2,
+            "case_unexposed": 32,
+            "ci95_woolf": [
+              1.2808850181788527,
+              24.078785507301752
+            ],
+            "control_exposed": 35,
+            "control_unexposed": 3110,
+            "odds_ratio": 5.553571428571429,
+            "odds_ratio_haldane": 6.739978331527627
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 9,
+            "affected_multi_berth_cabins": 62,
+            "cabinmate_sar_any_additional": 0.14516129032258066,
+            "cabinmate_sar_strict_temporal": 0.14516129032258066,
+            "co_cabin_at_risk_cabinmates": 62,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.2535211267605634,
+            "multi_berth_cabins_total": 1592,
+            "multi_case_cabins": 9,
+            "multi_case_fraction_of_affected_cabins": 0.14516129032258066,
+            "strict_at_risk_cabinmates": 62,
+            "strict_secondary_cases": 9
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2150,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 46,
+          "passenger": 72
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 16,
+          "common_source_food": 45,
+          "direct_contact": 15,
+          "emesis_aerosol": 16,
+          "fomite": 59
+        },
+        "engine_git_sha": "96f860ab36eff4504641e5a389df30eca75adeb2-dirty",
+        "evaluable": true,
+        "ever_ill_by_role": {
+          "crew": 46,
+          "passenger": 72
+        },
+        "exact_food_passenger_onsets_excluding_declared": 32,
+        "exact_nonfood_onboard_passenger_onsets": 34,
+        "exact_nonfood_passenger_onsets_excluding_declared": 35,
+        "exact_nonfood_passenger_onsets_incident": 34,
+        "final_infection_by_role": {
+          "crew": 66,
+          "passenger": 97
+        },
+        "food_acquisitions": 45,
+        "initial_infected_by_role": {
+          "crew": 2,
+          "passenger": 10
+        },
+        "initial_infected_total": 12,
+        "nonfood_onboard_passenger_evaluable": true,
+        "nonfood_passenger_evaluable": true,
+        "onboard_acquisition_by_role": {
+          "crew": 64,
+          "passenger": 87
+        },
+        "onboard_acquisition_total": 151,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 13,
+            "direct_contact": 6,
+            "emesis_aerosol": 7,
+            "fomite": 19,
+            "imported": 1
+          },
+          "passenger": {
+            "common_source_food": 32,
+            "direct_contact": 5,
+            "emesis_aerosol": 6,
+            "fomite": 23,
+            "imported": 6
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 46,
+          "passenger": 67
+        },
+        "person_object_acquisitions": 106,
+        "protocols": {
+          "active_epochs": {
+            "SOP-003": 2,
+            "SOP-006": 63,
+            "SOP-007": 9,
+            "SOP-008": 9,
+            "SOP-010": 9,
+            "SOP-015": 92,
+            "SOP-016": 32
+          },
+          "first_active_epoch": {
+            "SOP-003": 190,
+            "SOP-006": 6,
+            "SOP-007": 164,
+            "SOP-008": 183,
+            "SOP-010": 183,
+            "SOP-015": 4,
+            "SOP-016": 17
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            8,
+            14,
+            5,
+            7,
+            32,
+            37,
+            9,
+            35,
+            52,
+            45,
+            21,
+            51,
+            11,
+            16,
+            14,
+            39,
+            13,
+            23,
+            3,
+            8,
+            15,
+            7,
+            15,
+            20,
+            20,
+            17,
+            3,
+            13,
+            11,
+            3,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "passenger": [
+            4,
+            5,
+            36,
+            3,
+            40,
+            4,
+            85,
+            4,
+            8,
+            30,
+            1,
+            22,
+            11,
+            3,
+            2,
+            6,
+            49,
+            125,
+            2,
+            24,
+            2,
+            52,
+            20,
+            36,
+            27,
+            0,
+            68,
+            5,
+            47,
+            1,
+            4,
+            5,
+            7,
+            11,
+            18,
+            6,
+            8,
+            46,
+            1,
+            1,
+            8,
+            16,
+            0,
+            23,
+            18,
+            9,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "reported_by_role": {
+          "crew": 37,
+          "passenger": 49
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 36,
+            "boarding_import": 1,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 25,
+            "boarding_import": 4,
+            "supply_chain": 20
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "caregiver": 9,
+            "direct_contact": 5,
+            "emesis_aerosol": 6,
+            "fomite": 16,
+            "imported": 1
+          },
+          "passenger": {
+            "common_source_food": 20,
+            "direct_contact": 3,
+            "emesis_aerosol": 5,
+            "fomite": 17,
+            "imported": 4
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8175",
+        "seed": 8175,
+        "unreported_clinical_by_role": {
+          "crew": 9,
+          "passenger": 21
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 6,
+          "convalescent": 9,
+          "incubating": 0,
+          "never_symptomatic": 1,
+          "presymptomatic": 0,
+          "symptomatic": 0
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.06993006993006994,
+            "attack_rate_unexposed": 0.045275590551181105,
+            "case_exposed": 10,
+            "case_unexposed": 138,
+            "ci95_woolf": [
+              0.8153972432488081,
+              3.082870517081158
+            ],
+            "control_exposed": 133,
+            "control_unexposed": 2910,
+            "odds_ratio": 1.5854854527623405,
+            "odds_ratio_haldane": 1.652821157668438
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.17857142857142858,
+            "attack_rate_unexposed": 0.04399603043334436,
+            "case_exposed": 30,
+            "case_unexposed": 133,
+            "ci95_woolf": [
+              3.0685832422893315,
+              7.271748185312902
+            ],
+            "control_exposed": 138,
+            "control_unexposed": 2890,
+            "odds_ratio": 4.723765936580582,
+            "odds_ratio_haldane": 4.7680606822699065
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.09803921568627451,
+            "attack_rate_unexposed": 0.04859086491739553,
+            "case_exposed": 15,
+            "case_unexposed": 150,
+            "ci95_woolf": [
+              1.218675349083779,
+              3.7167358249494797
+            ],
+            "control_exposed": 138,
+            "control_unexposed": 2937,
+            "odds_ratio": 2.128260869565217,
+            "odds_ratio_haldane": 2.1843553977715677
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.09803921568627451,
+            "attack_rate_unexposed": 0.048716260697827515,
+            "case_exposed": 15,
+            "case_unexposed": 148,
+            "ci95_woolf": [
+              1.214978061615477,
+              3.707901288885329
+            ],
+            "control_exposed": 138,
+            "control_unexposed": 2890,
+            "odds_ratio": 2.122502937720329,
+            "odds_ratio_haldane": 2.17835393647668
+          },
+          "multi_berth_cohort_size": 3196,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 1,
+            "affected_multi_berth_cabins": 33,
+            "cabinmate_sar_any_additional": 0.030303030303030304,
+            "cabinmate_sar_strict_temporal": 0.030303030303030304,
+            "co_cabin_at_risk_cabinmates": 33,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.058823529411764705,
+            "multi_berth_cabins_total": 1598,
+            "multi_case_cabins": 1,
+            "multi_case_fraction_of_affected_cabins": 0.030303030303030304,
+            "strict_at_risk_cabinmates": 33,
+            "strict_secondary_cases": 1
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.030303030303030304,
+            "attack_rate_unexposed": 0.008866371120962635,
+            "case_exposed": 1,
+            "case_unexposed": 28,
+            "ci95_woolf": [
+              0.4611740792974909,
+              26.461092220848084
+            ],
+            "control_exposed": 32,
+            "control_unexposed": 3130,
+            "odds_ratio": 3.4933035714285716,
+            "odds_ratio_haldane": 5.0696356275303645
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 15,
+            "affected_multi_berth_cabins": 153,
+            "cabinmate_sar_any_additional": 0.09803921568627451,
+            "cabinmate_sar_strict_temporal": 0.09803921568627451,
+            "co_cabin_at_risk_cabinmates": 153,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.17857142857142858,
+            "multi_berth_cabins_total": 1598,
+            "multi_case_cabins": 15,
+            "multi_case_fraction_of_affected_cabins": 0.09803921568627451,
+            "strict_at_risk_cabinmates": 153,
+            "strict_secondary_cases": 15
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2145,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 36,
+          "passenger": 170
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 35,
+          "common_source_food": 184,
+          "direct_contact": 3,
+          "emesis_aerosol": 9,
+          "fomite": 52
+        },
+        "engine_git_sha": "96f860ab36eff4504641e5a389df30eca75adeb2-dirty",
+        "evaluable": true,
+        "ever_ill_by_role": {
+          "crew": 36,
+          "passenger": 170
+        },
+        "exact_food_passenger_onsets_excluding_declared": 135,
+        "exact_nonfood_onboard_passenger_onsets": 30,
+        "exact_nonfood_passenger_onsets_excluding_declared": 30,
+        "exact_nonfood_passenger_onsets_incident": 30,
+        "final_infection_by_role": {
+          "crew": 55,
+          "passenger": 243
+        },
+        "food_acquisitions": 184,
+        "initial_infected_by_role": {
+          "crew": 2,
+          "passenger": 13
+        },
+        "initial_infected_total": 15,
+        "nonfood_onboard_passenger_evaluable": true,
+        "nonfood_passenger_evaluable": true,
+        "onboard_acquisition_by_role": {
+          "crew": 53,
+          "passenger": 230
+        },
+        "onboard_acquisition_total": 283,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 28,
+            "direct_contact": 1,
+            "emesis_aerosol": 1,
+            "fomite": 6
+          },
+          "passenger": {
+            "common_source_food": 135,
+            "emesis_aerosol": 7,
+            "fomite": 23,
+            "imported": 5
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 36,
+          "passenger": 165
+        },
+        "person_object_acquisitions": 99,
+        "protocols": {
+          "active_epochs": {
+            "SOP-003": 89,
+            "SOP-006": 131,
+            "SOP-007": 33,
+            "SOP-008": 93,
+            "SOP-010": 91,
+            "SOP-011": 66,
+            "SOP-015": 144,
+            "SOP-016": 127
+          },
+          "first_active_epoch": {
+            "SOP-003": 103,
+            "SOP-006": 17,
+            "SOP-007": 88,
+            "SOP-008": 87,
+            "SOP-010": 101,
+            "SOP-011": 126,
+            "SOP-015": 9,
+            "SOP-016": 55
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            16,
+            9,
+            4,
+            8,
+            6,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "passenger": [
+            17,
+            15,
+            8,
+            15,
+            32,
+            71,
+            16,
+            39,
+            36,
+            20,
+            5,
+            8,
+            42,
+            6,
+            78,
+            47,
+            30,
+            9,
+            3,
+            45,
+            9,
+            62,
+            46,
+            15,
+            4,
+            61,
+            18,
+            54,
+            15,
+            57,
+            11,
+            11,
+            30,
+            48,
+            87,
+            43,
+            4,
+            54,
+            55,
+            33,
+            31,
+            25,
+            20,
+            6,
+            13,
+            5,
+            31,
+            8,
+            1,
+            51,
+            1,
+            10,
+            45,
+            10,
+            4,
+            6,
+            33,
+            13,
+            13,
+            41,
+            30,
+            0,
+            5,
+            9,
+            13,
+            18,
+            44,
+            14,
+            107,
+            0,
+            38,
+            41,
+            40,
+            40,
+            21,
+            33,
+            34,
+            6,
+            37,
+            37,
+            35,
+            35,
+            34,
+            3,
+            8,
+            7,
+            34,
+            33,
+            31,
+            30,
+            1,
+            22,
+            5,
+            27,
+            5,
+            0,
+            14,
+            11,
+            21,
+            1,
+            19,
+            17,
+            20,
+            4,
+            16,
+            0,
+            10,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "reported_by_role": {
+          "crew": 34,
+          "passenger": 130
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 34,
+            "boarding_import": 0,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 28,
+            "boarding_import": 4,
+            "supply_chain": 98
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "caregiver": 26,
+            "direct_contact": 1,
+            "emesis_aerosol": 1,
+            "fomite": 6
+          },
+          "passenger": {
+            "common_source_food": 98,
+            "emesis_aerosol": 6,
+            "fomite": 22,
+            "imported": 4
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8181",
+        "seed": 8181,
+        "unreported_clinical_by_role": {
+          "crew": 2,
+          "passenger": 37
+        }
+      },
+      {
+        "boarding_composition": {
+          "cleared": 3,
+          "convalescent": 6,
+          "incubating": 0,
+          "never_symptomatic": 5,
+          "presymptomatic": 0,
+          "symptomatic": 3
+        },
+        "cabin_clustering": {
+          "cohort_size": 3245,
+          "day5_window_temporal_multi_berth": {
+            "attack_rate_exposed": 0.0625,
+            "attack_rate_unexposed": 0.003486529318541997,
+            "case_exposed": 1,
+            "case_unexposed": 11,
+            "ci95_woolf": [
+              2.312379602826413,
+              157.01388389499414
+            ],
+            "control_exposed": 15,
+            "control_unexposed": 3144,
+            "odds_ratio": 19.054545454545455,
+            "odds_ratio_haldane": 26.461430575035063
+          },
+          "day_5_max_day": 4,
+          "external_scoring_note": "Internal observability diagnostic only; Isakbaeva 2005 Cruise 1 Day-5 cabinmate OR=2.01 lacks published 2x2 counts and is unscored per docs/norovirus/noro_external_evaluation_spec_2026_12_12.md.",
+          "full_voyage_any_cabinmate_multi_berth": {
+            "attack_rate_exposed": 0.0967741935483871,
+            "attack_rate_unexposed": 0.007643312101910828,
+            "case_exposed": 3,
+            "case_unexposed": 24,
+            "ci95_woolf": [
+              3.9593770482849586,
+              48.87333779504411
+            ],
+            "control_exposed": 28,
+            "control_unexposed": 3116,
+            "odds_ratio": 13.910714285714286,
+            "odds_ratio_haldane": 15.62155388471178
+          },
+          "full_voyage_temporal_all_cohort": {
+            "attack_rate_exposed": 0.06666666666666667,
+            "attack_rate_unexposed": 0.00778816199376947,
+            "case_exposed": 2,
+            "case_unexposed": 25,
+            "ci95_woolf": [
+              2.0559331845762547,
+              40.27854631718872
+            ],
+            "control_exposed": 28,
+            "control_unexposed": 3185,
+            "odds_ratio": 9.1,
+            "odds_ratio_haldane": 10.958032335741313
+          },
+          "full_voyage_temporal_multi_berth": {
+            "attack_rate_exposed": 0.06666666666666667,
+            "attack_rate_unexposed": 0.00795924864692773,
+            "case_exposed": 2,
+            "case_unexposed": 25,
+            "ci95_woolf": [
+              2.0113752883437237,
+              39.40630361994265
+            ],
+            "control_exposed": 28,
+            "control_unexposed": 3116,
+            "odds_ratio": 8.902857142857142,
+            "odds_ratio_haldane": 10.720674234606124
+          },
+          "multi_berth_cohort_size": 3176,
+          "nonfood_only_sar_and_multiplicity": {
+            "additional_co_cabin_cases": 2,
+            "affected_multi_berth_cabins": 30,
+            "cabinmate_sar_any_additional": 0.06666666666666667,
+            "cabinmate_sar_strict_temporal": 0.06666666666666667,
+            "co_cabin_at_risk_cabinmates": 30,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.125,
+            "multi_berth_cabins_total": 1588,
+            "multi_case_cabins": 2,
+            "multi_case_fraction_of_affected_cabins": 0.06666666666666667,
+            "strict_at_risk_cabinmates": 30,
+            "strict_secondary_cases": 2
+          },
+          "nonfood_only_temporal_multi_berth": {
+            "attack_rate_exposed": 0.06666666666666667,
+            "attack_rate_unexposed": 0.00795924864692773,
+            "case_exposed": 2,
+            "case_unexposed": 25,
+            "ci95_woolf": [
+              2.0113752883437237,
+              39.40630361994265
+            ],
+            "control_exposed": 28,
+            "control_unexposed": 3116,
+            "odds_ratio": 8.902857142857142,
+            "odds_ratio_haldane": 10.720674234606124
+          },
+          "observability_status": "decidable_from_compact_archive",
+          "role": "passenger",
+          "sar_and_multiplicity": {
+            "additional_co_cabin_cases": 2,
+            "affected_multi_berth_cabins": 30,
+            "cabinmate_sar_any_additional": 0.06666666666666667,
+            "cabinmate_sar_strict_temporal": 0.06666666666666667,
+            "co_cabin_at_risk_cabinmates": 30,
+            "fraction_of_multi_berth_cases_in_multi_case_cabins": 0.125,
+            "multi_berth_cabins_total": 1588,
+            "multi_case_cabins": 2,
+            "multi_case_fraction_of_affected_cabins": 0.06666666666666667,
+            "strict_at_risk_cabinmates": 30,
+            "strict_secondary_cases": 2
+          },
+          "schema": "explorer_cabin_clustering/1.0"
+        },
+        "cabin_roster_agents": 4428,
+        "cabin_roster_cabins": 2154,
+        "cabin_roster_present": true,
+        "clinical_cases_by_role": {
+          "crew": 26,
+          "passenger": 32
+        },
+        "dominant_route_acquisitions_all_roles": {
+          "caregiver": 11,
+          "direct_contact": 9,
+          "emesis_aerosol": 9,
+          "fomite": 53
+        },
+        "engine_git_sha": "96f860ab36eff4504641e5a389df30eca75adeb2-dirty",
+        "evaluable": true,
+        "ever_ill_by_role": {
+          "crew": 26,
+          "passenger": 32
+        },
+        "exact_food_passenger_onsets_excluding_declared": 0,
+        "exact_nonfood_onboard_passenger_onsets": 24,
+        "exact_nonfood_passenger_onsets_excluding_declared": 27,
+        "exact_nonfood_passenger_onsets_incident": 24,
+        "final_infection_by_role": {
+          "crew": 44,
+          "passenger": 57
+        },
+        "food_acquisitions": 0,
+        "initial_infected_by_role": {
+          "crew": 3,
+          "passenger": 16
+        },
+        "initial_infected_total": 19,
+        "nonfood_onboard_passenger_evaluable": true,
+        "nonfood_passenger_evaluable": true,
+        "onboard_acquisition_by_role": {
+          "crew": 41,
+          "passenger": 41
+        },
+        "onboard_acquisition_total": 82,
+        "onset_provenance_present": true,
+        "onsets_by_route_and_role": {
+          "crew": {
+            "caregiver": 5,
+            "direct_contact": 2,
+            "emesis_aerosol": 1,
+            "fomite": 18
+          },
+          "passenger": {
+            "direct_contact": 5,
+            "emesis_aerosol": 4,
+            "fomite": 15,
+            "imported": 8
+          }
+        },
+        "onsets_excluding_declared_by_role": {
+          "crew": 26,
+          "passenger": 27
+        },
+        "person_object_acquisitions": 82,
+        "protocols": {
+          "active_epochs": {
+            "SOP-006": 32,
+            "SOP-015": 50,
+            "SOP-016": 4
+          },
+          "first_active_epoch": {
+            "SOP-006": 4,
+            "SOP-015": 4,
+            "SOP-016": 118
+          }
+        },
+        "report_delay_epochs_by_role": {
+          "crew": [
+            20,
+            29,
+            11,
+            17,
+            29,
+            27,
+            9,
+            4,
+            1,
+            1,
+            7,
+            0,
+            5,
+            29,
+            12,
+            2,
+            17,
+            10,
+            5
+          ],
+          "passenger": [
+            4,
+            10,
+            33,
+            42,
+            40,
+            8,
+            30,
+            38,
+            0,
+            36,
+            69,
+            5,
+            19,
+            20,
+            10,
+            22,
+            3,
+            3,
+            20,
+            1,
+            0,
+            19,
+            0,
+            4
+          ]
+        },
+        "reported_by_role": {
+          "crew": 18,
+          "passenger": 22
+        },
+        "reported_cases_by_channel": {
+          "crew": {
+            "aboard": 18,
+            "boarding_import": 0,
+            "supply_chain": 0
+          },
+          "passenger": {
+            "aboard": 14,
+            "boarding_import": 8,
+            "supply_chain": 0
+          }
+        },
+        "reported_cases_by_dominant_route": {
+          "crew": {
+            "caregiver": 3,
+            "direct_contact": 1,
+            "emesis_aerosol": 1,
+            "fomite": 13
+          },
+          "passenger": {
+            "direct_contact": 4,
+            "emesis_aerosol": 2,
+            "fomite": 8,
+            "imported": 8
+          }
+        },
+        "run_id": "fl_norovirus_explorer_seas_06_dose7p57_n4428_ep192_syndromic_comp65_s8182",
+        "seed": 8182,
+        "unreported_clinical_by_role": {
+          "crew": 7,
+          "passenger": 8
+        }
+      }
+    ]
+  },
+  "post_results": "local_10seed_compact_zips (explorer_seas_06, fl_exp_8d_recon_declared_five, PYTHONHASHSEED=1)",
+  "schema": "explorer_secondary_bottleneck_archive/1.0"
+}

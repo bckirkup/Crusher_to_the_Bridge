@@ -349,3 +349,195 @@ def test_probe_synthesis_extracts_hazard_routes_and_carrier_gate(tmp_path: Path)
     assert synthesis["clinical_conversion"]["clinical_fraction"] == pytest.approx(1.0)
     assert synthesis["route_epochs"]["fomite"]["first_epoch"] == 3
     assert synthesis["carrier_gate"]["direct_hand_donor"]["excluded_encounters"] == 2
+
+
+def test_archive_seed_row_reads_compact_cabin_roster_and_onset_provenance(
+    tmp_path: Path,
+) -> None:
+    """ADV-022: compact archives resolve exact non-food onsets and cabin clustering."""
+    summary = {
+        "seed": 8164,
+        "run_id": "run-8164",
+        "engine_git_sha": "sha",
+        "introduction": {
+            "declared_seed_agent_ids": [0],
+            "initiation_manifest": {
+                "seeds": [{"seeded": 1}],
+                "boarding": {
+                    "norwalk_gi": {
+                        "drawn_by_role": {"passenger": 0, "crew": 0},
+                        "composition": {"cleared": 0},
+                    },
+                },
+            },
+        },
+        "initially_infected_agent_ids": [0],
+        "summary": {
+            "cumulative_ever_infected_passenger": 5,
+            "cumulative_ever_infected_crew": 0,
+            "cumulative_ever_ill_passenger": 5,
+            "cumulative_ever_ill_crew": 0,
+            "cumulative_reported_cases_passenger": 3,
+            "cumulative_reported_cases_crew": 0,
+            "infections_by_dominant_route": {
+                "common_source_food": 2,
+                "fomite": 2,
+            },
+            "reported_cases_by_dominant_route": {
+                "passenger": {"common_source_food": 1, "fomite": 2},
+                "crew": {},
+            },
+            "reported_cases_by_channel": {"passenger": {}, "crew": {}},
+        },
+        "onsets_by_day": {
+            "excluding_declared_seeds": {
+                "passenger": [0, 2, 2],
+                "crew": [0, 0, 0],
+            },
+        },
+    }
+    line_list = {
+        "clinical_cases": [
+            {"person_id": "0", "crew": False, "onset_epoch": 0, "report_epoch": 1},
+            {"person_id": "1", "crew": False, "onset_epoch": 24, "report_epoch": 26},
+            {"person_id": "2", "crew": False, "onset_epoch": 26, "report_epoch": None},
+            {"person_id": "3", "crew": False, "onset_epoch": 48, "report_epoch": 50},
+            {"person_id": "4", "crew": False, "onset_epoch": 50, "report_epoch": 52},
+        ],
+    }
+    cabin_roster = {
+        "schema": "explorer_cabin_roster/1.0",
+        "n_agents": 8,
+        "n_cabins": 4,
+        "by_role": {"passenger": 8, "crew": 0},
+        "multi_berth_by_role": {"passenger": 8, "crew": 0},
+        "agents": [
+            {"person_id": "0", "role": "passenger", "home_zone": "Deck1", "cabin_id": "Deck1::cabin0", "cabin_size": 2, "cabin_mate_ids": ["1"]},
+            {"person_id": "1", "role": "passenger", "home_zone": "Deck1", "cabin_id": "Deck1::cabin0", "cabin_size": 2, "cabin_mate_ids": ["0"]},
+            {"person_id": "2", "role": "passenger", "home_zone": "Deck1", "cabin_id": "Deck1::cabin2", "cabin_size": 2, "cabin_mate_ids": ["3"]},
+            {"person_id": "3", "role": "passenger", "home_zone": "Deck1", "cabin_id": "Deck1::cabin2", "cabin_size": 2, "cabin_mate_ids": ["2"]},
+            {"person_id": "4", "role": "passenger", "home_zone": "Deck1", "cabin_id": "Deck1::cabin4", "cabin_size": 2, "cabin_mate_ids": ["5"]},
+            {"person_id": "5", "role": "passenger", "home_zone": "Deck1", "cabin_id": "Deck1::cabin4", "cabin_size": 2, "cabin_mate_ids": ["4"]},
+            {"person_id": "6", "role": "passenger", "home_zone": "Deck1", "cabin_id": "Deck1::cabin6", "cabin_size": 2, "cabin_mate_ids": ["7"]},
+            {"person_id": "7", "role": "passenger", "home_zone": "Deck1", "cabin_id": "Deck1::cabin6", "cabin_size": 2, "cabin_mate_ids": ["6"]},
+        ],
+    }
+    onset_provenance = {
+        "schema": "explorer_onset_provenance/1.0",
+        "summary": {
+            "n_cases": 5,
+            "counts_by_role_and_route": {
+                "passenger": {"imported": 1, "common_source_food": 2, "fomite": 2},
+                "crew": {},
+            },
+            "excluding_declared_by_role": {
+                "passenger": {
+                    "total": 4,
+                    "food": 2,
+                    "non_food": 2,
+                    "non_food_onboard": 2,
+                    "boarding_import_non_declared": 0,
+                },
+                "crew": {
+                    "total": 0,
+                    "food": 0,
+                    "non_food": 0,
+                    "non_food_onboard": 0,
+                    "boarding_import_non_declared": 0,
+                },
+            },
+            "incident_by_role": {
+                "passenger": {"total": 4, "food": 2, "non_food": 2},
+                "crew": {"total": 0, "food": 0, "non_food": 0},
+            },
+        },
+        "cases": [
+            {"person_id": "0", "role": "passenger", "cabin_id": "Deck1::cabin0", "onset_epoch": 0, "onset_day": 0, "dominant_route": "imported", "is_declared_seed": True, "is_initially_infected": True, "is_food": False},
+            {"person_id": "1", "role": "passenger", "cabin_id": "Deck1::cabin0", "onset_epoch": 24, "onset_day": 1, "dominant_route": "fomite", "is_declared_seed": False, "is_initially_infected": False, "is_food": False},
+            {"person_id": "2", "role": "passenger", "cabin_id": "Deck1::cabin2", "onset_epoch": 26, "onset_day": 1, "dominant_route": "common_source_food", "is_declared_seed": False, "is_initially_infected": False, "is_food": True},
+            {"person_id": "3", "role": "passenger", "cabin_id": "Deck1::cabin2", "onset_epoch": 48, "onset_day": 2, "dominant_route": "fomite", "is_declared_seed": False, "is_initially_infected": False, "is_food": False},
+            {"person_id": "4", "role": "passenger", "cabin_id": "Deck1::cabin4", "onset_epoch": 50, "onset_day": 2, "dominant_route": "common_source_food", "is_declared_seed": False, "is_initially_infected": False, "is_food": True},
+        ],
+    }
+
+    zip_path = tmp_path / "run-8164.zip"
+    with zipfile.ZipFile(zip_path, "w") as archive:
+        archive.writestr("summary.json", json.dumps(summary))
+        archive.writestr("sentinel_line_list.json", json.dumps(line_list))
+        archive.writestr("cabin_roster.json", json.dumps(cabin_roster))
+        archive.writestr("onset_provenance.json", json.dumps(onset_provenance))
+
+    row = archive_seed_row(zip_path)
+
+    # Upper bound is 4 - 1 = 3 (1 unreported food case stays in bound),
+    # while onset_provenance resolves the exact non-food count = 2.
+    assert passenger_nonfood_onset_upper_bound(row) == 3
+    assert row["onset_provenance_present"] is True
+    assert row["exact_nonfood_passenger_onsets_excluding_declared"] == 2
+    assert row["exact_nonfood_onboard_passenger_onsets"] == 2
+    assert row["exact_food_passenger_onsets_excluding_declared"] == 2
+    assert row["cabin_roster_present"] is True
+    assert row["cabin_roster_agents"] == 8
+    assert row["cabin_roster_cabins"] == 4
+
+    cc = row["cabin_clustering"]
+    assert cc["observability_status"] == "decidable_from_compact_archive"
+    # Temporal precedence (excluding declared seed 0 from outcome):
+    # Cases: 1 (mate 0 at t=0 <= 24 -> exposed), 2 (mate 3 at t=48 > 26 -> unexposed),
+    #        3 (mate 2 at t=26 <= 48 -> exposed), 4 (mate 5 non-case -> unexposed).
+    # Controls: 5 (mate 4 case -> exposed), 6,7 (unexposed).
+    temp = cc["full_voyage_temporal_multi_berth"]
+    assert temp["case_exposed"] == 2
+    assert temp["case_unexposed"] == 2
+    assert temp["control_exposed"] == 1
+    assert temp["control_unexposed"] == 2
+    assert temp["odds_ratio"] == pytest.approx(2.0)
+
+    # SAR across 3 affected multi-berth cabins:
+    # cabin0 (0->1: 1 secondary/1 at risk), cabin2 (2->3: 1/1), cabin4 (4: 0/1) => 2/3
+    sar = cc["sar_and_multiplicity"]
+    assert sar["affected_multi_berth_cabins"] == 3
+    assert sar["multi_case_cabins"] == 2
+    assert sar["cabinmate_sar_strict_temporal"] == pytest.approx(2.0 / 3.0)
+
+    # Aggregate propagates exact counts & cabin clustering summary
+    agg = archive_aggregate([row])
+    assert agg["exact_nonfood_passenger_onsets_excluding_declared_by_seed"] == {"8164": 2}
+    assert agg["cabin_clustering_summary"]["cells_with_cabin_clustering"] == 1
+
+
+def test_archive_aggregate_food_positive_evaluable_fraction_excludes_food_zero_evaluable() -> None:
+    """Food-zero evaluable seeds must not inflate food_positive_evaluable_fraction above 1.0."""
+    base_row = {
+        "evaluable": True,
+        "dominant_route_acquisitions_all_roles": {},
+        "onboard_acquisition_by_role": {"passenger": 25, "crew": 10},
+        "final_infection_by_role": {"passenger": 30, "crew": 10},
+        "ever_ill_by_role": {"passenger": 25, "crew": 8},
+        "reported_by_role": {"passenger": 20, "crew": 6},
+        "unreported_clinical_by_role": {"passenger": 5, "crew": 2},
+        "clinical_cases_by_role": {"passenger": 25, "crew": 8},
+        "report_delay_epochs_by_role": {"passenger": [4], "crew": [2]},
+        "reported_cases_by_channel": {"passenger": {"aboard": 20}, "crew": {"aboard": 6}},
+        "reported_cases_by_dominant_route": {"passenger": {"fomite": 20}, "crew": {"fomite": 6}},
+        "boarding_composition": {"symptomatic": 1},
+        "onsets_excluding_declared_by_role": {"passenger": 24, "crew": 8},
+        "exact_nonfood_onboard_passenger_onsets": 24,
+        "exact_nonfood_passenger_onsets_excluding_declared": 24,
+        "onset_provenance_present": True,
+        "nonfood_passenger_evaluable": True,
+        "person_object_acquisitions": 25,
+    }
+    food_zero_row = {**base_row, "seed": 8182, "food_acquisitions": 0}
+    food_pos_row = {
+        **base_row,
+        "seed": 8181,
+        "food_acquisitions": 100,
+        "dominant_route_acquisitions_all_roles": {"common_source_food": 100, "fomite": 25},
+    }
+    agg = archive_aggregate([food_zero_row, food_pos_row])
+    assert agg["evaluable_seeds"] == [8181, 8182]
+    assert agg["food_positive_cells"] == 1
+    assert agg["evaluable_food_positive"] == 1
+    assert agg["food_positive_evaluable_fraction"] == pytest.approx(1.0)
+    assert agg["food_zero_nonfood_evaluable_seeds"] == [8182]

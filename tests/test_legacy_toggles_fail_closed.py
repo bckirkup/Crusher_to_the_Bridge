@@ -32,6 +32,8 @@ from engines.transmission_core import (
     _parse_droplet_emission_mode,
     _parse_droplet_field_split,
     _parse_emesis_event_plume,
+    _parse_hand_donor_mode,
+    _parse_hand_redeposit_mode,
     _parse_hand_reservoir_mode,
     _parse_hand_surface_pickup_scope,
     _parse_isolated_quarters_deposits,
@@ -172,6 +174,8 @@ def test_syndromic_symptomatic_order_trigger_onset_fails_closed() -> None:
         (_parse_hand_reservoir_mode, {"hand_reservoir_mode": "wash_reuptake"}),
         (_parse_hand_reservoir_mode, {"hand_reservoir_mode": "spike_decay"}),
         (_parse_hand_surface_pickup_scope, {"hand_surface_pickup_scope": "challengeable_only"}),
+        (_parse_hand_redeposit_mode, {"hand_redeposit_mode": "shedders_only"}),
+        (_parse_hand_donor_mode, {"hand_donor_mode": "shedders_only"}),
         (_parse_contact_mode, {"contact_mode": "legacy"}),
     ],
 )

@@ -114,7 +114,7 @@ ROWS: tuple[tuple[str, Any, str, str], ...] = (
     ("transmission.blackwater_plumbing", False, TX, "tx.blackwater_tank?"),
     ("transmission.hand_reservoir_mode", "wash_reuptake", TX,
      "tx.hand_reservoir_mode"),
-    ("transmission.hand_redeposit_mode", "carriers", TX,
+    ("transmission.hand_redeposit_mode", "shedders_only", TX,
      "tx.hand_redeposit_mode"),
     ("transmission.contamination_solver", "discrete", TX,
      "tx.contamination_solver"),
@@ -234,6 +234,10 @@ EXPECTED_REJECTIONS: dict[str, tuple[str, str]] = {
         "pre-legacy-toggle-cleanup",
     ),
     "transmission.hand_reservoir_mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.hand_redeposit_mode": (
         "ValueError",
         "pre-legacy-toggle-cleanup",
     ),

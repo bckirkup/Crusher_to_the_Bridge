@@ -61,6 +61,11 @@ from tools.diag.instrument_common import (  # noqa: E402
 from tools.diag.json_io import validated_json_load  # noqa: E402
 from tools.diag.manifest_args import add_manifest_args, index_run  # noqa: E402
 from tools.diag.readout_common import write_run_zip  # noqa: E402
+from tools.noro_diag.explorer_archive_linkage import (  # noqa: E402
+    build_cabin_roster,
+    build_onset_provenance,
+    compute_cabin_clustering,
+)
 from tools.noro_diag.per_host_dose_challenge import (  # noqa: E402
     _attach_voyage_blocks,
 )
@@ -376,15 +381,74 @@ def compose_historical_observation_guard(spec: dict[str, Any]) -> None:
     overrides.setdefault("diagnostic_cascade", {"enabled": False})
 
 
-def run_cell(
+def compose_carrier_relay_guard(spec: dict[str, Any]) -> None:
+    """Promote retired shedders_only hand pins in legacy manifests to carriers (ADV-038)."""
+    overrides = spec.setdefault("config_overrides", {})
+    tx = dict(overrides.get("transmission") or {})
+    if tx.get("hand_redeposit_mode") == "shedders_only":
+        tx["hand_redeposit_mode"] = "carriers"
+    else:
+        tx.setdefault("hand_redeposit_mode", "carriers")
+    if tx.get("hand_donor_mode") == "shedders_only":
+        tx["hand_donor_mode"] = "carriers"
+    else:
+        tx.setdefault("hand_donor_mode", "carriers")
+    overrides["transmission"] = tx
+
+
+def _validate_initialized_cell(
+    sim: Any,
+    manifest: dict[str, Any],
+    tier: str,
+    platform: str,
+    arm: str,
+    complement: str,
+    intended: dict[str, int],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    if bool((sim.cfg.get("wearable_monitoring") or {}).get("enabled", False)):
+        raise SystemExit(
+            f"{tier}: historical Explorer reconstruction must keep "
+            "wearable_monitoring.enabled=False (ADV-042/ADV-043)",
+        )
+    if (
+        getattr(sim.tx_core, "hand_redeposit_mode", None) != "carriers"
+        or getattr(sim.tx_core, "hand_donor_mode", None) != "carriers"
+    ):
+        raise SystemExit(
+            f"{tier}: active carrier-relay physics required (ADV-038)",
+        )
+    realized = realized_complement(sim)
+    if realized != intended:
+        raise SystemExit(
+            f"{tier}: initialized complement {realized} is not the "
+            f"declared {intended} ({complement})",
+        )
+    state = effective_state(sim, platform)
+    state_mismatches = check_expected_state(manifest, tier, state)
+    if state_mismatches:
+        raise SystemExit(
+            f"{tier}: effective state is not the tier's declared "
+            f"state: {state_mismatches}",
+        )
+    declared_arm = arm_witness(manifest, arm, sim.cfg, state)
+    if declared_arm["mismatches"]:
+        raise SystemExit(
+            f"{tier}: arm {arm} did not resolve as declared: "
+            f"{declared_arm['mismatches']}",
+        )
+    return state, declared_arm
+
+
+def run_cell_with_artifacts(
     spec: dict[str, Any], manifest: dict[str, Any], tier: str,
     line_list_path: Path,
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Run one voyage; return (summary payload, line-list document)."""
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Run one voyage; return (summary, line_list, compact_linkage_artifacts)."""
     introduction = compose_introduction(spec, manifest, tier)
     complement, intended = compose_complement(spec, manifest, tier)
     arm = compose_arm(spec, manifest, tier)
     compose_historical_observation_guard(spec)
+    compose_carrier_relay_guard(spec)
     platform = manifest["tiers"][tier]["platform"]
     spec["run"]["sentinel_line_list"] = os.path.relpath(
         line_list_path, _REPO_ROOT,
@@ -394,31 +458,10 @@ def run_cell(
     with materialized_picard_spec(spec, _REPO_ROOT) as picard_spec:
         sim = ShipSimulation(picard_spec, display=False)
         sim.initialize()
-        if bool((sim.cfg.get("wearable_monitoring") or {}).get("enabled", False)):
-            raise SystemExit(
-                f"{tier}: historical Explorer reconstruction must keep "
-                "wearable_monitoring.enabled=False (ADV-042/ADV-043)",
-            )
-        realized = realized_complement(sim)
-        if realized != intended:
-            raise SystemExit(
-                f"{tier}: initialized complement {realized} is not the "
-                f"declared {intended} ({complement})",
-            )
+        state, declared_arm = _validate_initialized_cell(
+            sim, manifest, tier, platform, arm, complement, intended,
+        )
         prevalent_ids = initially_infected_agent_ids(sim)
-        state = effective_state(sim, platform)
-        state_mismatches = check_expected_state(manifest, tier, state)
-        if state_mismatches:
-            raise SystemExit(
-                f"{tier}: effective state is not the tier's declared "
-                f"state: {state_mismatches}",
-            )
-        declared_arm = arm_witness(manifest, arm, sim.cfg, state)
-        if declared_arm["mismatches"]:
-            raise SystemExit(
-                f"{tier}: arm {arm} did not resolve as declared: "
-                f"{declared_arm['mismatches']}",
-            )
         sim.epoch_observer = watch.observe
         started = time.perf_counter()
         result = sim.run()
@@ -434,6 +477,17 @@ def run_cell(
     clock = sim.engine.clock
     n_days = max(1, math.ceil(clock.days_elapsed(int(result.num_epochs))))
     witness = introduction_witness(sim, introduction)
+    declared_ids = set(witness["declared_seed_agent_ids"])
+    cabin_roster = build_cabin_roster(sim)
+    onset_provenance = build_onset_provenance(
+        sim, line_list, declared_ids, prevalent_ids, clock, n_days,
+    )
+    cabin_clustering = compute_cabin_clustering(
+        cabin_roster,
+        onset_provenance["cases"],
+        role="passenger",
+        declared_ids=declared_ids,
+    )
     n_keys, mismatches = block_mismatches(
         manifest["tiers"][tier]["config_overrides"], sim.cfg,
     )
@@ -460,9 +514,11 @@ def run_cell(
         "line_list_cases": len(line_list["clinical_cases"]),
         "onsets_by_day": onset_curves(
             line_list["clinical_cases"],
-            set(witness["declared_seed_agent_ids"]), clock, n_days,
+            declared_ids, clock, n_days,
             prevalent_ids,
         ),
+        "onset_provenance_summary": onset_provenance["summary"],
+        "cabin_clustering": cabin_clustering,
         "reporting_by_day": reporting_curves(
             payload["timeseries"], clock, n_days,
         ),
@@ -471,6 +527,21 @@ def run_cell(
             "active_epochs": dict(sorted(watch.active_epochs.items())),
         },
     })
+    artifacts = {
+        "cabin_roster": cabin_roster,
+        "onset_provenance": onset_provenance,
+    }
+    return payload, line_list, artifacts
+
+
+def run_cell(
+    spec: dict[str, Any], manifest: dict[str, Any], tier: str,
+    line_list_path: Path,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run one voyage; return (summary payload, line-list document)."""
+    payload, line_list, _artifacts = run_cell_with_artifacts(
+        spec, manifest, tier, line_list_path,
+    )
     return payload, line_list
 
 
@@ -513,11 +584,17 @@ def main(argv: list[str] | None = None) -> int:
         scratch = Path(resolve_child_path(
             str(out_dir), f"{args.tier}.{run_id}.line_list.json",
         ))
-        payload, line_list = run_cell(spec, manifest, args.tier, scratch)
+        payload, line_list, artifacts = run_cell_with_artifacts(
+            spec, manifest, args.tier, scratch,
+        )
         payload["run_id"] = run_id
         zip_path = write_run_zip(
             out_dir, args.tier, run_id, payload,
-            {"sentinel_line_list.json": json.dumps(line_list)},
+            {
+                "sentinel_line_list.json": json.dumps(line_list),
+                "cabin_roster.json": json.dumps(artifacts["cabin_roster"]),
+                "onset_provenance.json": json.dumps(artifacts["onset_provenance"]),
+            },
         )
         print(
             f"seed {payload['seed']}: line_list={payload['line_list_cases']} "
