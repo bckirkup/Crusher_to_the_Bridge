@@ -142,7 +142,7 @@ DROPLET_AEROSOL_FRACTION = 0.05
 # droplet aerosol, continuous arms keep DROPLET_AEROSOL_FRACTION. "shipped_uniform":
 # the pre-change behaviour, DROPLET_AEROSOL_FRACTION for every arm regardless of
 # mode — retained as a selectable baseline so the deletion is measured, not inherited.
-DROPLET_EMISSION_MODES = frozenset({"profile_conditioned", "shipped_uniform"})
+DROPLET_EMISSION_MODES = frozenset({"profile_conditioned"})
 DEFAULT_DROPLET_EMISSION_MODE = "profile_conditioned"
 
 # ICRP-style adult daily inhaled air volume, converted through SimClock.
@@ -490,7 +490,7 @@ EMESIS_DEPOSITION_AREA_M2 = 7.8
 # volume is the outer shell, not the whole footprint. The 15 min pulse is the
 # midpoint of a declared [5, 30] min pre-cleanup/avoidance window; tranche 58
 # found no measurement of that window.
-EMESIS_EVENT_PLUME_MODES = frozenset({"event_pulse", "compartment_average"})
+EMESIS_EVENT_PLUME_MODES = frozenset({"event_pulse"})
 DEFAULT_EMESIS_EVENT_PLUME_MODE = "event_pulse"
 DEFAULT_EMESIS_EVENT_PLUME_PULSE_MINUTES = 15.0
 EMESIS_EVENT_PLUME_BREATHING_HEIGHT_M = 1.5
@@ -716,14 +716,15 @@ def _age_band_multiplier(
     multiplies by 1.0 rather than reading a pooled value, because no
     population config in this repository states a numeric span for its named
     bands that a pooled fallback could be justified from.
-    ``susceptibility_age_mode: "flat"`` on the profile is the labelled
-    baseline: the map is ignored and every host multiplies 1.0 — the
-    behaviour before age structure shipped, matching the
-    ``presentation_age_mode``/``severity_age_mode`` convention. The default
-    ``"by_age_band"`` (and any unstated mode) applies the declared map.
+    ``"by_age_band"`` (or omitted) applies the declared map; retired
+    ``susceptibility_age_mode: "flat"`` fails closed with ValueError.
     """
-    if str((profile or {}).get("susceptibility_age_mode") or "") == "flat":
-        return 1.0
+    raw_age_mode = (profile or {}).get("susceptibility_age_mode")
+    if raw_age_mode is not None and raw_age_mode != "" and str(raw_age_mode) != "by_age_band":
+        raise ValueError(
+            f"susceptibility_age_mode={raw_age_mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'by_age_band' is supported",
+        )
     by_band = dose_response.get("susceptibility_by_age_band") or {}
     if not by_band:
         return 1.0
@@ -897,8 +898,6 @@ def surface_fraction_per_day(log10_per_day: float) -> float:
     """Convert a measured log10 reduction per day to the fractional daily loss the clock consumes."""
     return 1.0 - math.pow(10.0, -float(log10_per_day))
 
-# R0-calibrated contact pool (from Person.java avgR array) — legacy contact_mode
-AVG_R_POOL = [1, 2, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2]
 # Mean daily contacts, POLYMOD 8-country diary study (Mossong et al. 2008,
 # PLoS Med; 7,290 diaries, 97,904 contacts; a contact is skin-to-skin or a
 # two-way conversation of >= 3 words; distinct persons per day). Supersedes
@@ -1125,7 +1124,6 @@ DEFAULT_HETEROGENEOUS_SIGMA_BY_ZONE_TYPE: dict[str, float] = {
 DEFAULT_HETEROGENEOUS_SIGMA_SERVICE = 1.0  # Galley / service (high)
 DEFAULT_HETEROGENEOUS_SIGMA_DEFAULT = 0.75
 CONTACT_MODES = frozenset({
-    "legacy",
     "density_dependent",
     "heterogeneous_zone_dose",
     "per_partner_contact",
@@ -1252,7 +1250,7 @@ DEFAULT_CORRIDOR_DIRECT_CONTACT_FACTOR = 0.15
 # ciaa1180 — held-out anchors, never a fit target) is two people
 # alternating between co-asleep co-presence and separate whereabouts.
 DEFAULT_CABIN_COOCCUPANCY_MODE = "time_partitioned"
-CABIN_COOCCUPANCY_MODES = {"time_partitioned", "off"}
+CABIN_COOCCUPANCY_MODES = {"time_partitioned"}
 
 # Share of co-asleep co-presence inside the breathing zone: berths pushed
 # together or a shared bed put the mate's head in the plume for a large
@@ -1291,7 +1289,7 @@ DEFAULT_CABIN_ASLEEP_CONTACT_SHARE = 0.0
 # the ``off`` baseline, which keeps the blanket gate for paired-seed
 # attribution — stay bit-identical.
 DEFAULT_CABIN_CONFINED_FOMITE_MODE = "own_cabin"
-CABIN_CONFINED_FOMITE_MODES = {"own_cabin", "off"}
+CABIN_CONFINED_FOMITE_MODES = {"own_cabin"}
 
 # ── ISO-QUARTERS-01: emesis deposits from hosts held in isolation ─────────
 # ``_epoch_zone_occupants`` drops a host at ``Isolated_In_Quarters`` out of
@@ -1306,7 +1304,7 @@ CABIN_CONFINED_FOMITE_MODES = {"own_cabin", "off"}
 # patch is found where it was filed — on a compartmented hull the
 # parent-zone read it replaces only ever matched a pool no emit wrote to.
 DEFAULT_ISOLATED_QUARTERS_DEPOSITS_MODE = "deposits_only"
-ISOLATED_QUARTERS_DEPOSITS_MODES = {"deposits_only", "off"}
+ISOLATED_QUARTERS_DEPOSITS_MODES = {"deposits_only"}
 
 # Spawn-key for the isolated-quarters deposit stream: every draw the pass
 # makes runs on a dedicated stream seeded off the voyage entropy, so the
@@ -1324,13 +1322,13 @@ _ISOLATED_DEPOSIT_STREAM_KEY = 0x150A17
 # from the platform's air_flow_paths), plus a stateroom's own continuously
 # vented head. ``sealed`` is the labelled pre-change baseline.
 DEFAULT_ROOM_AIR_REMOVAL_MODE = "first_order"
-ROOM_AIR_REMOVAL_MODES = {"first_order", "sealed"}
+ROOM_AIR_REMOVAL_MODES = {"first_order"}
 # Which room-air exchange map the residence factor reads
 # (ROOM-AIR-PAIRED-VALIDATION-01, blocker B1). ``ambient_on`` is the shipped
 # map: declared AHU removal plus positive ``ambient_openings`` exchange.
 # ``ambient_off`` is the labelled pre-change baseline: the AHU-only map.
 DEFAULT_ROOM_AIR_MAP_ARM = "ambient_on"
-ROOM_AIR_MAP_ARMS = ("ambient_on", "ambient_off")
+ROOM_AIR_MAP_ARMS = ("ambient_on",)
 
 # Air-change rate for a zone the hull never put on an AHU branch: zero,
 # so such a zone keeps the sealed-box baseline rather than gaining an
@@ -1865,7 +1863,6 @@ _COMMON_SOURCE_LOT_VOYAGE_RATES = {
 # ``provisioned_source`` replaces the object-mode gate with one q_source draw
 # at the first lot-rate slot; ``off``/``independent`` ignore the mint model.
 _COMMON_SOURCE_LOT_MINT_VOYAGE_RATES = {
-    "fiat": _COMMON_SOURCE_LOT_VOYAGE_RATES,
     "provisioned_source": {
         "independent": ("lot_event_probability",),
         "object": ("q_source",),
@@ -1904,7 +1901,7 @@ _CS_SUPPLY_SOURCE_KINDS = frozenset({"independent", "provisioned_lot"})
 # not opt out. ``"fiat"`` is the labelled baseline mode; spelling it keeps
 # the pre-mechanism draw sequence verbatim. Mint model is only meaningful
 # under object-mode lot mints.
-COMMON_SOURCE_LOT_MINT_MODELS = frozenset({"fiat", "provisioned_source"})
+COMMON_SOURCE_LOT_MINT_MODELS = frozenset({"provisioned_source"})
 COMMON_SOURCE_LOT_MINT_MODEL_ABSENT = "provisioned_source"
 
 _PROVISIONING_SOURCES_REGISTRY_PATH = os.path.join(
@@ -2014,14 +2011,21 @@ def _nonspecific_protection(
 def _parse_contact_mode(tx: dict[str, Any]) -> str:
     mode = str(tx.get("contact_mode", DEFAULT_CONTACT_MODE))
     if mode not in CONTACT_MODES:
-        return DEFAULT_CONTACT_MODE
+        raise ValueError(
+            f"transmission.contact_mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); expected one of "
+            f"{sorted(CONTACT_MODES)}",
+        )
     return mode
 
 
 def _parse_droplet_emission_mode(tx: dict[str, Any]) -> str:
     mode = str(tx.get("droplet_emission_mode", DEFAULT_DROPLET_EMISSION_MODE))
     if mode not in DROPLET_EMISSION_MODES:
-        return DEFAULT_DROPLET_EMISSION_MODE
+        raise ValueError(
+            f"transmission.droplet_emission_mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'profile_conditioned' is supported",
+        )
     return mode
 
 
@@ -2036,7 +2040,7 @@ def _parse_droplet_emission_mode(tx: dict[str, Any]) -> str:
 # paths say it does. This is the well-mixed-pool archetype in
 # ``.agents/skills/model-parameter-provenance``; the mode ships on by default
 # and the pooled route remains available for paired measurement.
-CABIN_AIR_MODES = ("zone_pool", "cabin_compartment")
+CABIN_AIR_MODES = ("cabin_compartment",)
 DEFAULT_CABIN_AIR_MODE = "cabin_compartment"
 
 SANITARY_VISIT_MODES = ("none", "dwell_weighted")
@@ -2050,7 +2054,7 @@ DEFAULT_SANITARY_VISIT_MODE = "none"
 # labelled NORO-HAND-RESERVOIR-01 baseline (deterministic post-event wash,
 # all-occupant pickup), and ``spike_decay`` the labelled pre-repair baseline;
 # both reproduce their shipped behaviour bit-identically on matched seeds.
-HAND_RESERVOIR_MODES = ("hygiene_cycle", "wash_reuptake", "spike_decay")
+HAND_RESERVOIR_MODES = ("hygiene_cycle",)
 DEFAULT_HAND_RESERVOIR_MODE = "hygiene_cycle"
 
 # NORO-HAND-RECONTACT-01: whether surface/mouth contact mass bookkeeping in
@@ -2061,7 +2065,7 @@ DEFAULT_HAND_RESERVOIR_MODE = "hygiene_cycle"
 # pre-repair hygiene_cycle baseline. wash_reuptake keeps its historical
 # all-occupant reservoir semantics and spike_decay its challengeable-only
 # baseline semantics regardless of this key.
-HAND_SURFACE_PICKUP_SCOPES = ("all_hands", "challengeable_only")
+HAND_SURFACE_PICKUP_SCOPES = ("all_hands",)
 DEFAULT_HAND_SURFACE_PICKUP_SCOPE = "all_hands"
 
 # EXTERNAL-SEQUESTER (D2''): which loads may migrate into the wash-proof
@@ -2118,8 +2122,8 @@ def _parse_cabin_air_mode(tx: dict[str, Any]) -> str:
     mode = str(tx.get("cabin_air_mode", DEFAULT_CABIN_AIR_MODE))
     if mode not in CABIN_AIR_MODES:
         raise ValueError(
-            "transmission.cabin_air_mode must be one of "
-            f"{CABIN_AIR_MODES}, got {mode!r}",
+            f"transmission.cabin_air_mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'cabin_compartment' is supported",
         )
     return mode
 
@@ -2135,8 +2139,8 @@ def _parse_hand_reservoir_mode(tx: dict[str, Any]) -> str:
     mode = str(tx.get("hand_reservoir_mode", DEFAULT_HAND_RESERVOIR_MODE))
     if mode not in HAND_RESERVOIR_MODES:
         raise ValueError(
-            "transmission.hand_reservoir_mode must be one of "
-            f"{HAND_RESERVOIR_MODES}, got {mode!r}",
+            f"transmission.hand_reservoir_mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'hygiene_cycle' is supported",
         )
     return mode
 
@@ -2147,8 +2151,8 @@ def _parse_hand_surface_pickup_scope(tx: dict[str, Any]) -> str:
     ))
     if scope not in HAND_SURFACE_PICKUP_SCOPES:
         raise ValueError(
-            "transmission.hand_surface_pickup_scope must be one of "
-            f"{HAND_SURFACE_PICKUP_SCOPES}, got {scope!r}",
+            f"transmission.hand_surface_pickup_scope={scope!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'all_hands' is supported",
         )
     return scope
 
@@ -2321,20 +2325,17 @@ def _parse_flush_cabin_emission(tx: dict[str, Any]) -> bool:
     return bool(tx.get("flush_cabin_emission", True))
 
 
-def _parse_blackwater_plumbing(tx: dict[str, Any]) -> BlackwaterHoldingTank | None:
-    """Build the ship's blackwater holding tank, or ``None`` when off.
-
-    ``transmission.blackwater_plumbing`` defaults to ``true``; ``false``
-    is the labelled pre-change baseline (no holding tank — the
-    non-aerosolised bowl share and emesis ``non_touchable`` are dropped).
-    ``true`` takes the EPA 842-R-07-005 nominals, a dict overrides any of
-    the three ctor kwargs. The tank consumes no RNG, so the off arm stays
-    bit-identical to pre-change behaviour.
-    """
+def _parse_blackwater_plumbing(tx: dict[str, Any]) -> BlackwaterHoldingTank:
+    """Build the ship's blackwater holding tank (always active; dict overrides nominals)."""
     raw = tx.get("blackwater_plumbing", True)
     if raw is True:
         return BlackwaterHoldingTank()
     if isinstance(raw, dict):
+        if raw.get("enabled") is False:
+            raise ValueError(
+                "transmission.blackwater_plumbing.enabled=False is retired "
+                "(see git tag pre-legacy-toggle-cleanup); blackwater plumbing is always active",
+            )
         return BlackwaterHoldingTank(
             l_per_person_day=raw.get(
                 "l_per_person_day", BLACKWATER_L_PER_PERSON_DAY,
@@ -2347,7 +2348,10 @@ def _parse_blackwater_plumbing(tx: dict[str, Any]) -> BlackwaterHoldingTank | No
                 EMESIS_DRAIN_CAPTURE_FRACTION,
             ),
         )
-    return None
+    raise ValueError(
+        f"transmission.blackwater_plumbing={raw!r} is retired or unsupported "
+        "(see git tag pre-legacy-toggle-cleanup); pass True or an override mapping",
+    )
 
 
 def _parse_dining_party_share(tx: dict[str, Any]) -> float:
@@ -2402,9 +2406,10 @@ def _parse_near_field_air(tx: dict[str, Any]) -> NearFieldAir:
             f"{sorted(retired)}; use interzonal_airflow_m3_per_hour",
         )
     mode = str(block.get("mode", DEFAULT_NEAR_FIELD_MODE))
-    if mode not in {"two_box", "off"}:
+    if mode != "two_box":
         raise ValueError(
-            "transmission.near_field_air.mode must be 'two_box' or 'off'",
+            f"transmission.near_field_air.mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'two_box' is supported",
         )
     beta_raw = block.get(
         "interzonal_airflow_m3_per_hour",
@@ -2507,8 +2512,8 @@ def _parse_emesis_event_plume(tx: dict[str, Any]) -> EmesisEventPlume:
     mode = str(block.get("mode", DEFAULT_EMESIS_EVENT_PLUME_MODE))
     if mode not in EMESIS_EVENT_PLUME_MODES:
         raise ValueError(
-            "transmission.emesis_event_plume.mode must be 'event_pulse' or "
-            f"'compartment_average', got {mode!r}",
+            f"transmission.emesis_event_plume.mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'event_pulse' is supported",
         )
     return EmesisEventPlume(
         mode=mode,
@@ -2530,10 +2535,10 @@ def _parse_droplet_field_split(tx: dict[str, Any]) -> DropletFieldSplit:
     if not isinstance(block, dict):
         raise ValueError("transmission.droplet_field_split must be a mapping")
     mode = str(block.get("mode", DEFAULT_DROPLET_FIELD_SPLIT_MODE))
-    if mode not in {"partition", "off"}:
+    if mode != "partition":
         raise ValueError(
-            "transmission.droplet_field_split.mode must be 'partition' or "
-            f"'off', got {mode!r}",
+            f"transmission.droplet_field_split.mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'partition' is supported",
         )
     far = _droplet_split_fraction(
         block, "far_field_share", DEFAULT_DROPLET_FIELD_SPLIT_FAR_SHARE,
@@ -2741,8 +2746,8 @@ def _parse_cabin_cooccupancy(tx: dict[str, Any]) -> CabinCooccupancy:
     mode = str(block.get("mode", DEFAULT_CABIN_COOCCUPANCY_MODE))
     if mode not in CABIN_COOCCUPANCY_MODES:
         raise ValueError(
-            "transmission.cabin_cooccupancy.mode must be 'time_partitioned' "
-            f"or 'off', got {mode!r}",
+            f"transmission.cabin_cooccupancy.mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'time_partitioned' is supported",
         )
     absence_raw = block.get(
         "confined_absence_hours_per_day",
@@ -2783,8 +2788,8 @@ def _parse_cabin_confined_fomite(tx: dict[str, Any]) -> str:
     mode = str(block.get("mode", DEFAULT_CABIN_CONFINED_FOMITE_MODE))
     if mode not in CABIN_CONFINED_FOMITE_MODES:
         raise ValueError(
-            "transmission.cabin_confined_fomite.mode must be 'own_cabin' "
-            f"or 'off', got {mode!r}",
+            f"transmission.cabin_confined_fomite.mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'own_cabin' is supported",
         )
     return mode
 
@@ -2803,8 +2808,8 @@ def _parse_isolated_quarters_deposits(tx: dict[str, Any]) -> str:
     mode = str(block.get("mode", DEFAULT_ISOLATED_QUARTERS_DEPOSITS_MODE))
     if mode not in ISOLATED_QUARTERS_DEPOSITS_MODES:
         raise ValueError(
-            "transmission.isolated_quarters_deposits.mode must be "
-            f"'deposits_only' or 'off', got {mode!r}",
+            f"transmission.isolated_quarters_deposits.mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'deposits_only' is supported",
         )
     return mode
 
@@ -2846,8 +2851,8 @@ def _parse_room_air_removal(tx: dict[str, Any]) -> RoomAirRemoval:
     mode = str(block.get("mode", DEFAULT_ROOM_AIR_REMOVAL_MODE))
     if mode not in ROOM_AIR_REMOVAL_MODES:
         raise ValueError(
-            "transmission.room_air_removal.mode must be 'first_order' or "
-            f"'sealed', got {mode!r}",
+            f"transmission.room_air_removal.mode={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'first_order' is supported",
         )
     ach_raw = block.get(
         "default_ach_per_hour", DEFAULT_UNDECLARED_ACH_PER_HOUR,
@@ -2861,8 +2866,8 @@ def _parse_room_air_removal(tx: dict[str, Any]) -> RoomAirRemoval:
     map_arm = str(block.get("map_arm", DEFAULT_ROOM_AIR_MAP_ARM))
     if map_arm not in ROOM_AIR_MAP_ARMS:
         raise ValueError(
-            "transmission.room_air_removal.map_arm must be one of "
-            f"{ROOM_AIR_MAP_ARMS}, got {map_arm!r}",
+            f"transmission.room_air_removal.map_arm={map_arm!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'ambient_on' is supported",
         )
     return RoomAirRemoval(
         mode=mode, default_ach_per_hour=ach, map_arm=map_arm,
@@ -3268,7 +3273,6 @@ class _DropletUnitState:
     mix: EmissionMix | None
     emission_fraction: float
     pool_share: float
-    partition: bool
     near_field_on: bool
     in_compartment: bool
     # EXPO-CAP-01: the susceptibles the pooled far-field term may dose this
@@ -3795,13 +3799,15 @@ class TransmissionCore:
             == "independent"
             else "object"
         )
-        self._cs_lot_mint_model = (
-            "fiat"
-            if str(
-                cs.get("lot_mint_model", COMMON_SOURCE_LOT_MINT_MODEL_ABSENT),
-            ).strip().lower() == "fiat"
-            else "provisioned_source"
-        )
+        mint_raw = cs.get("lot_mint_model", COMMON_SOURCE_LOT_MINT_MODEL_ABSENT)
+        mint_norm = str(mint_raw).strip().lower()
+        if mint_norm != "provisioned_source":
+            raise ValueError(
+                f"transmission.common_source.lot_mint_model={mint_raw!r} is retired or "
+                "unsupported (see git tag pre-legacy-toggle-cleanup); "
+                "only 'provisioned_source' is supported",
+            )
+        self._cs_lot_mint_model = "provisioned_source"
         self._cs_handler_mode = (
             "independent"
             if str(cs.get("handler_mode", "object")).strip().lower()
@@ -3814,12 +3820,15 @@ class TransmissionCore:
             == "independent"
             else "object"
         )
-        self._cs_titre_mode = (
-            "background"
-            if str(cs.get("titre_draw_mode", "two_mode")).strip().lower()
-            == "background"
-            else "two_mode"
-        )
+        titre_raw = cs.get("titre_draw_mode", "two_mode")
+        titre_norm = str(titre_raw).strip().lower()
+        if titre_norm != "two_mode":
+            raise ValueError(
+                f"transmission.common_source.titre_draw_mode={titre_raw!r} is retired or "
+                "unsupported (see git tag pre-legacy-toggle-cleanup); "
+                "only 'two_mode' is supported",
+            )
+        self._cs_titre_mode = "two_mode"
         self._cs_lot_extent_mode = (
             "declared"
             if str(cs.get("lot_extent_mode", "emergent")).strip().lower()
@@ -3862,8 +3871,6 @@ class TransmissionCore:
         self._cs_ps_station_zone_weights = None
         self._cs_ps_venue_arm = None
         ps_q = None
-        if self._cs_lot_mint_model != "provisioned_source":
-            return ps_q
         registry = _provisioning_source_registry()
         self._cs_ps_source_id = str(
             ps.get("source_id")
@@ -4318,8 +4325,6 @@ class TransmissionCore:
         draw below consumes exactly one uniform, so the modes share one
         stream position per titre.
         """
-        if self._cs_titre_mode != "two_mode":
-            return "lot_titre_gec_per_g"
         if source_kind == "provisioned_lot":
             return "lot_titre_implicated_gec_per_g"
         return "lot_titre_background_gec_per_g"
@@ -4486,7 +4491,6 @@ class TransmissionCore:
                 ),
             )
             if entropy is not None
-            and self.isolated_quarters_deposits == "deposits_only"
             else None
         )
         # Berths per stateroom and per corridor block, from the cabin roster,
@@ -4511,16 +4515,6 @@ class TransmissionCore:
         self.contamination_solver = _parse_contamination_solver(tx)
         self.hand_sequester_fill = _parse_hand_sequester_fill(tx)
         self.hand_residual_mouthing = _parse_hand_residual_mouthing(tx)
-        if (
-            self.hand_sequester_fill != "stool_only"
-            and self.hand_reservoir_mode != "hygiene_cycle"
-        ):
-            warnings.warn(
-                "transmission.hand_sequester_fill only acts under "
-                "hand_reservoir_mode='hygiene_cycle' (resolved "
-                f"{self.hand_reservoir_mode!r}); the arm is inert here",
-                stacklevel=2,
-            )
         if (
             self.hand_residual_mouthing != "pickup_only"
             and self.contamination_solver == "continuous"
@@ -6413,8 +6407,7 @@ class TransmissionCore:
         cabin block, and the ship zone everywhere else.
         """
         if (
-            self.cabin_air_mode != "cabin_compartment"
-            or self.zone_types.get(zone_name) != "Cabin_Corridor"
+            self.zone_types.get(zone_name) != "Cabin_Corridor"
             or self._is_cabin_compartment(zone_name)
             or zone_name != agent.home_zone
         ):
@@ -6434,9 +6427,7 @@ class TransmissionCore:
         }
 
     def stateroom_air_shares_by_block(self) -> dict[str, dict[str, float]]:
-        """Every registered cabin block's stateroom shares (empty under zone_pool)."""
-        if self.cabin_air_mode != "cabin_compartment":
-            return {}
+        """Every registered cabin block's stateroom shares."""
         shares = {
             block: self.stateroom_air_shares(block)
             for block in sorted(self._block_berths)
@@ -6476,7 +6467,7 @@ class TransmissionCore:
         Cabin_Corridor's occupants are split into their staterooms, exactly
         as the direct-contact and fomite routes already split them.
         """
-        if self.cabin_air_mode != "cabin_compartment" or not self._cabin_berths:
+        if not self._cabin_berths:
             return zone_occupants
         return self._cabin_compartments(zone_occupants)
 
@@ -6607,8 +6598,7 @@ class TransmissionCore:
         whole gate under ``off``.
         """
         return (
-            self.cabin_confined_fomite == "own_cabin"
-            and self._cabin_confinement_active(agent)
+            self._cabin_confinement_active(agent)
             and self._is_cabin_compartment(unit_name)
         )
 
@@ -6649,8 +6639,6 @@ class TransmissionCore:
         ``shipped_uniform`` mode restores the pre-change uniform fraction for
         every arm so the deletion is measured against a matched baseline.
         """
-        if self.droplet_emission_mode == "shipped_uniform":
-            return DROPLET_AEROSOL_FRACTION
         if (profile or {}).get("airborne_emission_mode") == "emesis_conditioned":
             return 0.0
         return DROPLET_AEROSOL_FRACTION
@@ -6696,8 +6684,6 @@ class TransmissionCore:
         the shared convention, kept uniform across routes so every room
         dose moves on the same physics.
         """
-        if not self.room_air_removal.active:
-            return 1.0
         x = (
             self._unit_air_exchange_rate(unit_name)
             * self.clock.hours_per_epoch
@@ -6727,10 +6713,7 @@ class TransmissionCore:
         awake epochs — the DP confinement record's deck rotations and
         balcony air, a composite ~1 h/day (Grade C declared axis).
         """
-        if (
-            not self.cabin_cooccupancy.active
-            or not self._cabin_confinement_active(agent)
-        ):
+        if not self._cabin_confinement_active(agent):
             return 1.0
         if self._scheduled_activity(agent, epoch).split(":", 1)[0] == "Sleep":
             return 1.0
@@ -6782,8 +6765,6 @@ class TransmissionCore:
         partition subsumes the partner draw for the pair: a cabin mate
         drawn into the proximity set does not lift the weight above it.
         """
-        if not self.cabin_cooccupancy.active:
-            return 1.0
         share = (
             self.cabin_cooccupancy.sleep_plume_share
             if self._cabin_pair_asleep(shedder, target, epoch)
@@ -6872,7 +6853,7 @@ class TransmissionCore:
         if (
             proximity_ids is not None
             and shedder.agent_id in proximity_ids
-            and not (mate_pair and self.cabin_cooccupancy.active)
+            and not mate_pair
         ):
             weight = 1.0
         return weight
@@ -6913,8 +6894,7 @@ class TransmissionCore:
         numeric constant; the venue far-field pool is unchanged.
         """
         if (
-            not self.near_field_air.active
-            or resolve_dining_service_type({"name": zone_name})
+            resolve_dining_service_type({"name": zone_name})
             not in PER_MEAL_TABLE_DINING_SERVICE_TYPES
         ):
             return None
@@ -7023,8 +7003,6 @@ class TransmissionCore:
         share — so this gate is the second of two independent refusals rather
         than the only one. Its emesis-aerosol near field is a separate item.
         """
-        if not self.near_field_air.active:
-            return False
         return (profile or {}).get(
             "airborne_emission_mode",
         ) != "emesis_conditioned"
@@ -7134,8 +7112,6 @@ class TransmissionCore:
         if self.zone_types.get(target.current_location) != "Cabin_Corridor":
             return 1.0
         if shedder.agent_id in target.cabin_mate_ids:
-            if not self.cabin_cooccupancy.active:
-                return 1.0
             # Awake co-presence contacts at the full share; both asleep
             # the declared asleep share — zero shipped, hand-mediated
             # transfer needs a waking contact (CABIN-OCC-01).
@@ -8480,18 +8456,6 @@ class TransmissionCore:
         """Return r0_draw for direct contact under the active contact_mode."""
         if self.contact_mode in ("density_dependent", "heterogeneous_zone_dose"):
             return self._effective_contacts(n_occupants, target, epoch)
-        if self.contact_mode == "legacy":
-            base = int(self.rng.choice(AVG_R_POOL))
-            # Legacy mode: still scale by voyage contact multiplier when active
-            scaled = (
-                base
-                * self.clock.day_fraction_per_epoch
-                * float(self.voyage_contact_multiplier)
-            )
-            if self.clock.mode == LEGACY_EPOCH_DAY:
-                return max(0, int(round(scaled)))
-            whole = math.floor(scaled)
-            return max(0, whole + int(self.rng.random() < scaled - whole))
         mean = self.clock.amount_per_epoch(POLYMOD_CONTACTS_PER_DAY)
         mean *= float(self.voyage_contact_multiplier)
         return max(0, int(self.rng.poisson(mean)))
@@ -8850,9 +8814,8 @@ class TransmissionCore:
         # susceptibles through the partner-bounded plume alone. The mode
         # requires the near field — without it the spray has nowhere else to
         # go — so a ``near_field_air: off`` run keeps the whole pool.
-        partition = self.droplet_field_split.active and near_field_on
         pool_share = (
-            self.droplet_field_split.far_field_share if partition else 1.0
+            self.droplet_field_split.far_field_share if near_field_on else 1.0
         )
         total_aerosol = (
             sum(
@@ -8912,7 +8875,6 @@ class TransmissionCore:
             mix=mix,
             emission_fraction=emission_fraction,
             pool_share=pool_share,
-            partition=partition,
             near_field_on=near_field_on,
             in_compartment=in_compartment,
             pool_recipients=pool_recipients,
@@ -8992,24 +8954,15 @@ class TransmissionCore:
         """The near-field dose term, 0.0 when the near field is off."""
         if not st.near_field_on:
             return 0.0
-        proximity_ids = (
-            self._proximity_shedder_ids(
-                target, st.shedders, st.n_occupants,
-                st.unit_name, st.zone_name, st.epoch,
-            )
-            if st.partition else None
+        proximity_ids = self._proximity_shedder_ids(
+            target, st.shedders, st.n_occupants,
+            st.unit_name, st.zone_name, st.epoch,
         )
-        # Difference-of-concentrations form: against the unit's own
-        # volume, so it vanishes once the unit is the stateroom.
-        # Under the partition it is the near share's plume dose.
         return self._near_field_droplet_dose(
             st.zone_name, target, st.emitted_shedders, st.volume,
             target_factor, st.emission_fraction, st.epoch,
             proximity_ids=proximity_ids,
-            near_share=(
-                self.droplet_field_split.near_field_share
-                if st.partition else None
-            ),
+            near_share=self.droplet_field_split.near_field_share,
         )
 
     def _record_droplet_exposure(
@@ -9349,8 +9302,6 @@ class TransmissionCore:
         zone_pathogen_mass: dict[str, float],
     ) -> list[tuple[str, str, list[str]]]:
         """The (air unit, ship zone, source zones) triples dosed this epoch."""
-        if self.cabin_air_mode != "cabin_compartment":
-            return [(zone, zone, upstream[zone]) for zone in sorted(upstream)]
         blocks = set(upstream) | {
             zone for zone in zone_shedders if self._is_cabin_block(zone)
         }
@@ -9373,8 +9324,6 @@ class TransmissionCore:
         self,
         zone_shedders: dict[str, list[tuple[KorkinAgent, float]]],
     ) -> dict[str, list[tuple[KorkinAgent, float]]]:
-        if self.cabin_air_mode != "cabin_compartment":
-            return zone_shedders
         grouped: dict[str, list[tuple[KorkinAgent, float]]] = {}
         for unit, shedders in zone_shedders.items():
             grouped.setdefault(self.compartment_parent(unit), []).extend(shedders)
@@ -9905,152 +9854,43 @@ class TransmissionCore:
             agent, pathogen_id, profile,
         )
         if events_per_day is None:
-            if self.hand_reservoir_mode == "hygiene_cycle":
-                # Continuous-arm profiles still practise routine hygiene:
-                # non-bathroom washes suppress the relaxed accessible load
-                # (the protected compartment floors every wash),
-                # self-contact ticks reload from the own-environment pool,
-                # and every wash act marks the wet window. No stool events
-                # -- continuous shedding is the emission term.
-                practice = self._hand_practice(agent, pathogen_id)
-                protected, accessible = self._hand_protected_decay(
-                    agent, pathogen_id, current, practice,
-                )
-                self._hand_partition_add(
-                    pathogen_id, "sink_inactivation",
-                    accessible * (1.0 - survival),
-                )
-                self._hand_partition_add(
-                    pathogen_id, "source_relaxation",
-                    target * (1.0 - survival),
-                )
-                accessible = target + (accessible - target) * survival
-                accessible = self._hand_external_sequester(
-                    agent, pathogen_id, protected, accessible,
-                )
-                accessible, wet_seconds = self._hand_practice_epoch(
-                    agent, pathogen_id, profile, target, practice,
-                    accessible,
-                )
-                agent.hand_load_by_pathogen[pathogen_id] = (
-                    accessible + protected
-                )
-                agent.hand_protected_load_by_pathogen[pathogen_id] = (
-                    protected
-                )
-                self._set_hand_wet_factor(agent, pathogen_id, wet_seconds)
-                return
+            # Continuous-arm profiles still practise routine hygiene:
+            # non-bathroom washes suppress the relaxed accessible load
+            # (the protected compartment floors every wash),
+            # self-contact ticks reload from the own-environment pool,
+            # and every wash act marks the wet window.
+            practice = self._hand_practice(agent, pathogen_id)
+            protected, accessible = self._hand_protected_decay(
+                agent, pathogen_id, current, practice,
+            )
             self._hand_partition_add(
                 pathogen_id, "sink_inactivation",
-                current * (1.0 - survival),
+                accessible * (1.0 - survival),
             )
             self._hand_partition_add(
                 pathogen_id, "source_relaxation",
                 target * (1.0 - survival),
             )
-            relaxed = target + (current - target) * survival
-            agent.hand_load_by_pathogen[pathogen_id] = relaxed
+            accessible = target + (accessible - target) * survival
+            accessible = self._hand_external_sequester(
+                agent, pathogen_id, protected, accessible,
+            )
+            accessible, wet_seconds = self._hand_practice_epoch(
+                agent, pathogen_id, profile, target, practice,
+                accessible,
+            )
+            agent.hand_load_by_pathogen[pathogen_id] = (
+                accessible + protected
+            )
+            agent.hand_protected_load_by_pathogen[pathogen_id] = (
+                protected
+            )
+            self._set_hand_wet_factor(agent, pathogen_id, wet_seconds)
             return
-        if self.hand_reservoir_mode == "hygiene_cycle":
-            self._replenish_hand_hygiene_cycle(
-                agent, pathogen_id, profile, zone_name, target, current,
-                rate, survival, events_per_day,
-            )
-            return
-        if self.hand_reservoir_mode == "wash_reuptake":
-            self._replenish_hand_wash_reuptake(
-                agent, pathogen_id, profile, zone_name, target, current,
-                rate, survival, events_per_day,
-            )
-            return
-        # Thin the defecation rate by this host's carriage propensity here and
-        # not in _stool_event_rate_per_day: the accessor reports a physical
-        # quantity the profile declares (defecation frequency), while carriage
-        # is a separate mechanism conditioned on defecation. Bernoulli
-        # thinning of a Poisson rate is distributionally identical to gating
-        # each event, and doing it before both uses keeps the stationary-load
-        # initialisation consistent with the event stream.
-        events_per_day *= self._hand_carriage_propensity(agent, pathogen_id)
-        if pathogen_id not in agent.hand_load_by_pathogen:
-            current = self._stationary_hand_load(
-                target, rate, events_per_day,
-            )
-            self._hand_partition_add(
-                pathogen_id, "source_priming", current,
-            )
-        decayed = current * survival
-        self._hand_partition_add(
-            pathogen_id, "sink_inactivation", current - decayed,
+        self._replenish_hand_hygiene_cycle(
+            agent, pathogen_id, profile, zone_name, target, current,
+            rate, survival, events_per_day,
         )
-        if self._stool_event_occurs(events_per_day):
-            self._hand_partition_add(
-                pathogen_id, "source_stool_topup",
-                max(0.0, target - decayed),
-            )
-            decayed = max(decayed, target)
-            self._route_stool_event_venue(
-                agent, pathogen_id, profile, zone_name,
-            )
-        agent.hand_load_by_pathogen[pathogen_id] = decayed
-
-    def _replenish_hand_wash_reuptake(
-        self,
-        agent: KorkinAgent,
-        pathogen_id: str,
-        profile: dict | None,
-        zone_name: str | None,
-        target: float,
-        current: float,
-        inactivation_rate: float,
-        survival: float,
-        events_per_day: float,
-    ) -> None:
-        """Wash-reuptake arm of ``_replenish_hand`` (NORO-HAND-RESERVOIR-01).
-
-        A stool event is a bathroom visit: the hand contaminates only when
-        the host's carriage propensity fires, and every visit ends in a
-        wash of drawn per-act efficacy. Between visits the load decays at
-        the inactivation rate; the re-uptake half of the reservoir lives in
-        the shared surface->hand pickup path, which under this arm serves
-        every occupant.
-
-        A host first seen mid-illness starts at the stationary load of
-        its own propensity-thinned contamination stream suppressed by one
-        drawn wash -- the routine-sample analogue, where a host with a
-        tiny propensity effectively never carries.
-        """
-        if pathogen_id not in agent.hand_load_by_pathogen:
-            propensity = self._hand_carriage_propensity(agent, pathogen_id)
-            current = self._stationary_hand_load(
-                target, inactivation_rate,
-                events_per_day * propensity,
-            ) * math.pow(10.0, -self._hand_hygiene_efficacy(profile))
-            self._hand_partition_add(
-                pathogen_id, "source_priming", current,
-            )
-        decayed = current * survival
-        self._hand_partition_add(
-            pathogen_id, "sink_inactivation", current - decayed,
-        )
-        if self._stool_event_occurs(events_per_day):
-            propensity = self._hand_carriage_propensity(agent, pathogen_id)
-            if self.rng.random() < propensity:
-                self._hand_partition_add(
-                    pathogen_id, "source_stool_topup",
-                    max(0.0, target - decayed),
-                )
-                decayed = max(decayed, target)
-            stripped = decayed * math.pow(
-                10.0, -self._hand_hygiene_efficacy(profile),
-            )
-            self._hand_partition_add(
-                pathogen_id, "sink_wash_visit", decayed - stripped,
-            )
-            decayed = stripped
-            self._route_stool_event_venue(
-                agent, pathogen_id, profile, zone_name,
-            )
-        agent.hand_load_by_pathogen[pathogen_id] = decayed
 
     def _hand_practice(
         self,
@@ -10254,7 +10094,7 @@ class TransmissionCore:
         compartments. A deposit on any other unit belongs to someone
         else's environment and stays only in the shared surface pool.
         """
-        if self.hand_reservoir_mode != "hygiene_cycle" or deposit <= 0.0:
+        if deposit <= 0.0:
             return
         own = unit_name == agent.home_zone
         if not own and self._is_cabin_compartment(unit_name):
@@ -10447,14 +10287,13 @@ class TransmissionCore:
             return
         # Stool goes down the toilet whether or not it aerosolises: the
         # bowl deposit's non-aerosolised share always reaches the tank.
-        if self.blackwater_tank is not None:
-            bowl_copies = self._stool_bowl_copies(agent, pathogen_id, profile)
-            if bowl_copies is not None:
-                self.blackwater_tank.add_copies(
-                    pathogen_id,
-                    bowl_copies * (1.0 - self.flush_aerosol_fraction),
-                    "stool",
-                )
+        bowl_copies = self._stool_bowl_copies(agent, pathogen_id, profile)
+        if bowl_copies is not None:
+            self.blackwater_tank.add_copies(
+                pathogen_id,
+                bowl_copies * (1.0 - self.flush_aerosol_fraction),
+                "stool",
+            )
         if self.flush_aerosol_fraction <= 0.0:
             return
         if (
@@ -10982,16 +10821,15 @@ class TransmissionCore:
                 ))
                 self._routine_cleaning_accumulators.setdefault(zone_name, 0.0)
                 self._outbreak_cleaning_accumulators.setdefault(zone_name, 0.0)
-            if self.blackwater_tank is not None:
-                # The deposited share outside the high-touch footprint is
-                # cleaned up into the sewage stream at the declared
-                # capture fraction; ``pool_gain`` is untouched.
-                self.blackwater_tank.add_copies(
-                    pathogen_id,
-                    (surface_load - pool_gain)
-                    * self.blackwater_tank.emesis_drain_capture_fraction,
-                    "emesis",
-                )
+            # The deposited share outside the high-touch footprint is
+            # cleaned up into the sewage stream at the declared
+            # capture fraction; ``pool_gain`` is untouched.
+            self.blackwater_tank.add_copies(
+                pathogen_id,
+                (surface_load - pool_gain)
+                * self.blackwater_tank.emesis_drain_capture_fraction,
+                "emesis",
+            )
             pool_gain_total += pool_gain
         return pool_gain_total
 
@@ -11314,14 +11152,13 @@ class TransmissionCore:
                 continue
             occupants = units.get(zone_name, [])
             susceptible = self._get_susceptible(occupants, pathogen_id)
-            if self.emesis_event_plume.active:
-                extra = self._emesis_schedule_candidates(
-                    zone_name,
-                    entries,
-                    epoch,
-                    {agent.agent_id for agent in occupants},
-                )
-                susceptible += self._get_susceptible(extra, pathogen_id)
+            extra = self._emesis_schedule_candidates(
+                zone_name,
+                entries,
+                epoch,
+                {agent.agent_id for agent in occupants},
+            )
+            susceptible += self._get_susceptible(extra, pathogen_id)
             if not susceptible:
                 continue
             # A cabin compartment sits on its parent corridor's HVAC branch,
@@ -11329,51 +11166,11 @@ class TransmissionCore:
             ventilation = self._aerosol_ventilation_factor(
                 self.compartment_parent(zone_name),
             )
-            source_attribution = attribution(
-                ledger,
-                self._shedder_mix(
-                    [(emitter, load) for emitter, load, _ in entries],
-                    pathogen_id,
-                ),
-            )
-            source_ids = [emitter.agent_id for emitter, _, _ in entries]
-
-            if not self.emesis_event_plume.active:
-                volume = max(self._air_unit_volume(zone_name), 1.0)
-                concentration = mass / volume
-                residence = self._room_air_residence_factor(zone_name)
-                for target in susceptible:
-                    dose = (
-                        concentration
-                        * self.inhaled_air_volume_m3_per_epoch
-                        * ventilation
-                        * residence
-                        * self._cabin_presence_share(target, epoch)
-                    )
-                    dose = self._accumulate(
-                        target.agent_id, "emesis_aerosol", dose,
-                        agent_doses, agent_pathway_doses, source_attribution,
-                    )
-                    matrix.emesis_aerosol_exposures.append({
-                        "target_id": target.agent_id,
-                        "target_zone": zone_name,
-                        "source_zone": zone_name,
-                        "source_agent_ids": source_ids,
-                        "pathogen_id": pathogen_id,
-                        "dose": round(dose, 4),
-                        "airborne_mass": round(mass, 4),
-                        "concentration_per_m3": round(concentration, 6),
-                        "exposure_model": "compartment_average",
-                    })
-                continue
 
             breathing_m3_per_hour = (
                 self.inhaled_air_volume_m3_per_epoch / self.clock.hours_per_epoch
             )
-            removal_per_hour = (
-                self._unit_air_exchange_rate(zone_name)
-                if self.room_air_removal.active else 0.0
-            )
+            removal_per_hour = self._unit_air_exchange_rate(zone_name)
             for target in susceptible:
                 presence_share = self._cabin_presence_share(target, epoch)
                 for emitter, load, event_age in entries:
@@ -12108,25 +11905,15 @@ class TransmissionCore:
         emitted: list[tuple[KorkinAgent, float]],
         *,
         emission_fraction: float,
-        volume: float,
         inhaled: float,
         plume_weight: float,
-        partition: bool,
     ) -> float:
         near = 0.0
-        near_field = self.near_field_air
-        if not (near_field.active and plume_weight > 0.0):
+        if plume_weight <= 0.0:
             return near
-        if partition:
-            gain = self.droplet_field_split.near_field_share / max(
-                self.near_field_flushed_volume_m3_per_epoch, 1.0
-            )
-        else:
-            gain = (
-                1.0
-                / max(self.near_field_flushed_volume_m3_per_epoch, 1.0)
-                - 1.0 / max(volume, 1.0)
-            )
+        gain = self.droplet_field_split.near_field_share / max(
+            self.near_field_flushed_volume_m3_per_epoch, 1.0
+        )
         if gain <= 0.0:
             return near
         for shedder, shedding in emitted:
@@ -12191,10 +11978,7 @@ class TransmissionCore:
         residence = self._room_air_residence_factor(unit_name)
         emission_fraction = self._droplet_emission_fraction(profile)
         target_factor = self._confinement_factor(target)
-        partition = self.droplet_field_split.active and self.near_field_air.active
-        pool_share = (
-            self.droplet_field_split.far_field_share if partition else 1.0
-        )
+        pool_share = self.droplet_field_split.far_field_share
         inhaled = self.inhaled_air_volume_m3_per_epoch
         concentration = (
             sum(sv * emission_fraction for _, sv in emitted)
@@ -12225,10 +12009,8 @@ class TransmissionCore:
         near = self._caregiver_pair_near_field_dose(
             emitted,
             emission_fraction=emission_fraction,
-            volume=volume,
             inhaled=inhaled,
             plume_weight=plume_weight,
-            partition=partition,
         )
         return pool_term + addback + near
 
@@ -12413,11 +12195,7 @@ class TransmissionCore:
         # key the emit pass writes; ``off`` keeps the parent-zone read, the
         # labelled baseline the pools on a compartmented hull never matched.
         pools = self.emesis_patch_pools_by_pathogen.get(pathogen_id) or {}
-        unit = (
-            self._emesis_deposit_unit(host)
-            if self.isolated_quarters_deposits == "deposits_only"
-            else host.home_zone
-        )
+        unit = self._emesis_deposit_unit(host)
         patches = list(pools.get(unit, ())) if unit else []
         if not patches:
             return 0.0
@@ -12615,11 +12393,7 @@ class TransmissionCore:
             if host is None or cg is None:
                 continue
             copresence = self._cabin_pair_copresence(host, cg, epoch)
-            plume_base = (
-                self.cabin_cooccupancy.awake_plume_share
-                if self.cabin_cooccupancy.active
-                else 1.0
-            )
+            plume_base = self.cabin_cooccupancy.awake_plume_share
             dose = self._caregiver_pair_dose(
                 host,
                 cg,
@@ -12686,8 +12460,6 @@ class TransmissionCore:
         emits never reorder the shared stream, and a voyage with no
         isolated host is bit-identical to the baseline.
         """
-        if self.isolated_quarters_deposits != "deposits_only":
-            return
         isolated = [
             agent
             for agent in (getattr(self, "_agents_by_id", None) or {}).values()
@@ -14791,12 +14563,8 @@ class TransmissionCore:
         used every occupant; hygiene_cycle now does so by default, with the
         pre-repair challengeable-only arm available for paired attribution.
         """
-        if self.hand_reservoir_mode == "wash_reuptake" or (
-            self.hand_reservoir_mode == "hygiene_cycle"
-            and self.hand_surface_pickup_scope == "all_hands"
-        ):
-            return occupants
-        return self._get_susceptible(occupants, pathogen_id)
+        del pathogen_id
+        return occupants
 
     def _fomite_zone_pickup(
         self,
@@ -15563,31 +15331,7 @@ class TransmissionCore:
         ]
         if not zones:
             return
-        if self._cs_lot_mint_model == "provisioned_source":
-            self._cs_plan_provisioned_source_objects(zones, cells)
-            return
-        lot_factor = (
-            self._cs_posture if self._cs_lot_posture_coupling else 1.0
-        )
-        # Degenerate-config bound on the geometric tail: a forced
-        # extra_lot_probability of 1 must still terminate, and a voyage
-        # cannot carry more distinct provisioned lots than (zone,
-        # item-line) stations exist to bind them.
-        max_objects = len(zones) * len(COMMON_SOURCE_LOT_ITEM_LINES)
-        for pid, rates in self._cs_rates.items():
-            if self._cs_rng.random() >= rates[
-                "lot_object_probability"
-            ] * lot_factor:
-                continue
-            count = 1
-            while (
-                count < max_objects
-                and self._cs_rng.random()
-                < rates["extra_lot_probability"]
-            ):
-                count += 1
-            for _ in range(count):
-                self._cs_realize_lot_object(pid, cells, zones)
+        self._cs_plan_provisioned_source_objects(zones, cells)
 
     def _cs_station_census(
         self,
@@ -16153,11 +15897,7 @@ class TransmissionCore:
             )
         mix = self._cs_lot_mix(
             pathogen_id,
-            source_location=(
-                self._cs_ps_source_id
-                if self._cs_lot_mint_model == "provisioned_source"
-                else SHIP_LOCATION
-            ),
+            source_location=self._cs_ps_source_id,
         )
         self._cs_object_counter += 1
         self._cs_objects.setdefault(pathogen_id, []).append({
@@ -17943,7 +17683,8 @@ def build_zone_air_exchange_map(
     """
     if map_arm not in ROOM_AIR_MAP_ARMS:
         raise ValueError(
-            f"map_arm must be one of {ROOM_AIR_MAP_ARMS}, got {map_arm!r}",
+            f"map_arm={map_arm!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'ambient_on' is supported",
         )
     default_duty = float(airflow_paths.get("hvac_duty", 1.0))
     default_oa = float(airflow_paths.get("oa_fraction", 0.2))
@@ -17963,8 +17704,6 @@ def build_zone_air_exchange_map(
         zone_volumes,
         ambient_exchange_m3h,
     )
-    if map_arm == "ambient_off":
-        return rates
     for zone, opening_ach in opening_ach_by_zone.items():
         rates[zone] = rates.get(zone, 0.0) + opening_ach
     return rates

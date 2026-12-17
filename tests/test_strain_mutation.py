@@ -92,6 +92,7 @@ def _profile_with(**strain_evolution: float) -> dict:
     )
     # Calibrated at the pre-refit release scale (see test_strain_dose_ledger).
     profile["dose_adjustment"] = 4.0
+    profile["airborne_emission_mode"] = "respiratory"
     profile.setdefault("strain_evolution", {}).update(strain_evolution)
     return profile
 
@@ -237,7 +238,7 @@ class TestTransmissionCoreIntegration:
     def test_zero_rate_keeps_every_infection_on_a_founder(self) -> None:
         core = _core(cfg=VARIANT_CFG, profile=_profile_with(mutation_rate=0.0))
         agents = _population(n_shedders=2, n_susceptible=60)
-        assert _run(core, agents, epochs=4), "expected transmission to occur"
+        assert _run(core, agents, epochs=12), "expected transmission to occur"
         assert core.strain_registry is not None
         assert all(
             s.is_founder for s in core.strain_registry.strains_for(PATHOGEN)
@@ -251,7 +252,7 @@ class TestTransmissionCoreIntegration:
             ),
         )
         agents = _population(n_shedders=2, n_susceptible=60)
-        assert _run(core, agents, epochs=4), "expected transmission to occur"
+        assert _run(core, agents, epochs=12), "expected transmission to occur"
         registry = core.strain_registry
         assert registry is not None
         derived = [

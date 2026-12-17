@@ -340,27 +340,13 @@ def test_the_presentation_draw_runs_once_per_course(
     assert agent.infections["noro"]["illness"] == IllnessStatus.RECOVERED
 
 
-@pytest.mark.parametrize(
-    ("clock", "epochs", "expected_draws"),
-    [(HOURLY, 96, 4), (LEGACY_CLOCK, 4, 4), (SIX_HOURLY, 16, 4)],
-)
-def test_daily_hazard_baseline_keeps_the_per_day_draw(
-    clock: SimClock, epochs: int, expected_draws: int,
-) -> None:
-    """``daily_hazard`` is the labelled pre-share baseline: one draw per day.
-
-    The incubation day plus three symptomatic days before day-four clearance
-    provide four chances at symptoms whatever the epoch length, so a host who
-    declines every draw declines exactly four — the behaviour the
-    once-per-course default replaces.
-    """
+def test_daily_hazard_baseline_fails_closed() -> None:
+    """Retired ``daily_hazard`` presentation draw mode fails closed."""
     profile = {**NORO, "presentation_draw_mode": "daily_hazard"}
-    agent = _infected_agent(clock)
+    agent = _infected_agent(HOURLY)
     rng = _NeverIllRng()
-    for _ in range(epochs):
+    with pytest.raises(ValueError, match="presentation_draw_mode"):
         advance_infections(agent, {"noro": profile}, rng)
-    assert rng.draws == expected_draws
-    assert agent.infections["noro"]["illness"] == IllnessStatus.RECOVERED
 
 
 def test_shedding_curve_index_is_held_across_a_day() -> None:

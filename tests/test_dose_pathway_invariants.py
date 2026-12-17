@@ -451,12 +451,10 @@ def test_reservoir_doses_are_invariant_to_scaled_zone_size(
             "dining",
             high_touch_area,
         )
-        # NORO-HAND-RESERVOIR-01: under the shipped wash_reuptake arm the
-        # extra (immune) occupant legitimately draws its own share of the
-        # request mass, so the occupancy invariance this test was authored
-        # for no longer holds. The labelled spike_decay baseline keeps the
-        # challengeable-only requester set the invariant describes.
-        core = _core(volume=50.0, reservoir_mode="spike_decay")
+        # Under the sole active hygiene_cycle + all_hands mechanism, scaling
+        # occupancy, surface mass, and high-touch area together preserves
+        # per-agent pickup dose.
+        core = _core(volume=50.0)
         core.surface_pools[ZONE] = mass
         core.surface_pools_by_pathogen[PATHOGEN][ZONE] = mass
         occupants = [_agent(1)] + [
@@ -472,7 +470,7 @@ def test_reservoir_doses_are_invariant_to_scaled_zone_size(
             pathogen_id=PATHOGEN,
             profile=core.pathogen_profiles[PATHOGEN],
         )
-        return doses[1]
+        return doses[1], occupants[0].hand_load_by_pathogen[PATHOGEN] + doses[1]
 
     def food_dose(occupancy: int, mass: float) -> float:
         core = _core(food=True)
@@ -491,12 +489,15 @@ def test_reservoir_doses_are_invariant_to_scaled_zone_size(
         )
         return doses[1]
 
-    assert fomite_dose(1, 10.0) == pytest.approx(
-        fomite_dose(2, 10.0),
-    )
-    assert fomite_dose(1, 10.0, 8.0) == pytest.approx(
-        fomite_dose(1, 20.0, 16.0),
-    )
+    dose_1, pickup_1 = fomite_dose(1, 10.0, 8.0)
+    dose_2_small, pickup_2_small = fomite_dose(2, 10.0, 8.0)
+    dose_1_scaled, pickup_1_scaled = fomite_dose(1, 20.0, 16.0)
+    dose_2_scaled, pickup_2_scaled = fomite_dose(2, 20.0, 16.0)
+    assert pickup_1 == pytest.approx(pickup_1_scaled)
+    assert pickup_1 == pytest.approx(pickup_2_small)
+    assert pickup_1 == pytest.approx(pickup_2_scaled)
+    assert dose_1 == pytest.approx(dose_1_scaled)
+    assert dose_2_small == pytest.approx(dose_2_scaled)
     assert food_dose(1, 10.0) == pytest.approx(food_dose(2, 20.0))
 
 

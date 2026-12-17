@@ -116,8 +116,7 @@ def test_absent_cfg_runs_the_provisioned_grammar() -> None:
     registry default source and interval."""
     cfg_absent = _object_cfg()
     cfg_absent.pop("lot_mint_model", None)
-    cfg_absent.pop("lot_object_probability", None)
-    cfg_absent.pop("extra_lot_probability", None)
+    cfg_absent.pop("provisioned_source", None)
     core_absent = _core(cfg_cs=cfg_absent)
     core_ps = _core(cfg_cs=_ps_cfg(None))
     assert core_absent._cs_ps_source_id == SOURCE_ID
@@ -132,18 +131,10 @@ def test_absent_cfg_runs_the_provisioned_grammar() -> None:
         assert row["provisioned_source_id"] == SOURCE_ID
 
 
-def test_fiat_voyage_rates_replay_the_shipped_sequence() -> None:
-    """Gate 1 support: under fiat the voyage-rate draws are the v1
-    pair — lot_object_probability then extra_lot_probability — at the
-    first two stream positions, replayed verbatim on a twin stream."""
-    twin = _twin()
-    expected_gate = twin.uniform(0.001, 0.02)
-    expected_extra = twin.uniform(0.02, 0.25)
-    core = _core(cfg_cs=_fiat_cfg_interval_rates())
-    rates = core._cs_rates[PATHOGEN]
-    assert rates["lot_object_probability"] == pytest.approx(expected_gate)
-    assert rates["extra_lot_probability"] == pytest.approx(expected_extra)
-    assert "q_source" not in rates
+def test_fiat_lot_mint_model_fails_closed() -> None:
+    """Retired lot_mint_model='fiat' raises ValueError."""
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _core(cfg_cs=_object_cfg(lot_mint_model="fiat"))
 
 
 # ── Gate: the provisioned_source voyage draw ────────────────────────
@@ -284,12 +275,21 @@ def test_lot_rows_carry_provisioned_source_id() -> None:
         assert row["provisioned_source_id"] == SOURCE_ID
 
 
-def test_fiat_rows_carry_null_provisioned_source_id() -> None:
-    agents = [_diner(i) for i in range(1, 40)]
-    core = _core(cfg_cs=_object_cfg())
-    _, _, objects, _ = _step_objects(core, agents)
-    for row in objects:
-        assert row["provisioned_source_id"] is None
+def test_fiat_rejected_with_source_mix() -> None:
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _strain_core(
+            cs_overrides={
+                "lot_mint_model": "fiat",
+                "provisioned_source": {
+                    "source_id": SOURCE_ID,
+                    "genotype_distribution": {PATHOGEN: {"GII.6": 1.0}},
+                },
+            },
+            strain_evolution={
+                "genotypes": ["GII.4"],
+                "prior_genotype_distribution": {"GII.4": 1.0},
+            },
+        )
 
 
 def test_agent_objects_keep_null_provisioned_source_id() -> None:
@@ -466,23 +466,6 @@ def test_mix_unscoped_to_the_pathogen_falls_back_to_the_prior() -> None:
     assert set(_lot_genotypes(core)) == {"GII.4", "GII.2"}
 
 
-def test_fiat_ignores_the_source_mix() -> None:
-    """The fiat grammar never resolves a source, so a declared mix is
-    inert — lot strains draw the prior exactly as on main."""
-    core = _strain_core(
-        cs_overrides={
-            "lot_mint_model": "fiat",
-            "provisioned_source": {
-                "source_id": SOURCE_ID,
-                "genotype_distribution": {PATHOGEN: {"GII.6": 1.0}},
-            },
-        },
-        strain_evolution={
-            "genotypes": ["GII.4"],
-            "prior_genotype_distribution": {"GII.4": 1.0},
-        },
-    )
-    assert set(_lot_genotypes(core)) == {"GII.4"}
 
 
 # ── Phase-2 venue-pin counterfactual ───────────────────────────────

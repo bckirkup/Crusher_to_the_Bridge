@@ -200,14 +200,9 @@ class TestTransmissionGating:
             # surface pool of 0.44 GEC, below one genome copy, so its whole
             # fomite route ran on less than a virion. One log more puts the
             # pool above SURFACE_PICKUP_MIN_GEC and the route back in play.
-            pathogen_profiles={PATHOGEN: _profile(8.0)},
+            pathogen_profiles={PATHOGEN: _profile(9.0)},
             zone_types={ZONE: "Dining"},
             clock=_clock(),
-            # AERO-SPLIT-01: the partition dilutes the pool to far_field_share,
-            # which drops this one-shedder fixture below the infection
-            # threshold entirely; the departure gate is exercised on the
-            # labelled pre-change pool.
-            cfg={"transmission": {"droplet_field_split": {"mode": "off"}}},
         )
         core.initialize_zones([ZONE])
         return core
@@ -268,13 +263,9 @@ class TestGradedDeparture:
             zone_volumes={ZONE: 200.0},
             # NORO-GATE-FLOOR-01: see TestTransmissionGating — the shipped
             # shedding level leaves this fixture's pool sub-copy.
-            pathogen_profiles={PATHOGEN: _profile(8.0)},
+            pathogen_profiles={PATHOGEN: _profile(9.0)},
             zone_types={ZONE: "Dining"},
             clock=_clock(),
-            # AERO-SPLIT-01: see TestTransmissionGating — the partition
-            # dilutes this fixture's pool below threshold; the ordered
-            # departure sweep stays meaningful on the pre-change pool.
-            cfg={"transmission": {"droplet_field_split": {"mode": "off"}}},
         )
         core.initialize_zones([ZONE])
         total = 0

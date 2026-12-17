@@ -16,7 +16,7 @@ checker = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(checker)
 
 _REJECTED = "transmission.contact_mode"
-_PLAIN = "transmission.cabin_air_mode"
+_PLAIN = "transmission.sanitary_visit_mode"
 
 
 def _leaf(path: str) -> object:
@@ -64,7 +64,7 @@ def test_declared_rejection_that_does_not_occur_fails(monkeypatch):
 def test_flip_that_moves_or_leaves_state(monkeypatch):
     assert _classify(monkeypatch, _PLAIN, None) == "live"
     monkeypatch.setattr(checker, "probe", lambda *_a, **_k: "pinned")
-    block = {"transmission": {"cabin_air_mode": "pinned"}}
+    block = {"transmission": {"sanitary_visit_mode": "pinned"}}
     assert checker.flip_moves_state(
         block, _leaf(_PLAIN), "alt", "pinned", {},
     ) == "DEAD"

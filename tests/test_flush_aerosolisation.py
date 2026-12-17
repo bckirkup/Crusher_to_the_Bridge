@@ -73,9 +73,6 @@ def _core(
         tx["flush_aerosol_fraction"] = fraction
     if cabin_emission is not None:
         tx["flush_cabin_emission"] = cabin_emission
-    # ROOM-AIR-01 baseline: these cases pin the flush venue formulas, not
-    # the cabin compartment's bathroom-exhaust residence factor.
-    tx["room_air_removal"] = "sealed"
     core = TransmissionCore(
         rng=np.random.default_rng(seed),
         zone_volumes={HEAD: 30.0, THEATER: 4000.0, CABIN_ZONE: 800.0},
@@ -436,6 +433,7 @@ def test_cabin_venue_doses_compartment_occupants_whole_epoch() -> None:
     # so the unit falls back to the declared block volume (AERO-CABIN-02).
     expected = (
         mass / 800.0 * core.inhaled_air_volume_m3_per_epoch
+        * core._room_air_residence_factor(COMPARTMENT)
     )
     assert agent_doses[2] == pytest.approx(expected, rel=1e-6)
     # The shedder itself is not susceptible and takes no dose.
@@ -481,11 +479,15 @@ def test_cabin_dose_scales_with_berth_share_of_block() -> None:
     matrix, agent_doses = _pathway(
         core, {CABIN_ZONE: two + four + [shedder]},
     )
-    # V_2berth = 800 x 2/6, V_4berth = 800 x 4/6 -> dose2 = 2 x dose4.
-    assert agent_doses[1] == pytest.approx(2.0 * agent_doses[3], rel=1e-9)
+    # V_2berth = 800 x 2/6, V_4berth = 800 x 4/6; each cabin applies its
+    # first-order room-air residence factor (which depends on cabin volume
+    # when bathroom exhaust is volumetric).
+    r2 = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin1")
+    r4 = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin3")
+    assert agent_doses[1] / r2 == pytest.approx(2.0 * agent_doses[3] / r4, rel=1e-9)
     # And it is the berth share, not the retired 100 m3 fallback.
     expected = (
-        mass / (800.0 * 2 / 6) * core.inhaled_air_volume_m3_per_epoch
+        mass / (800.0 * 2 / 6) * core.inhaled_air_volume_m3_per_epoch * r2
     )
     assert agent_doses[1] == pytest.approx(expected, rel=1e-9)
 
@@ -504,7 +506,8 @@ def test_cabin_dose_scales_inversely_with_block_volume() -> None:
             f"{CABIN_ZONE}::cabin1": [(shedder, 1e6)],
         }
         _, agent_doses = _pathway(core, {CABIN_ZONE: [shedder, mate]})
-        doses.append(agent_doses[2])
+        res = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin1")
+        doses.append(agent_doses[2] / res)
     assert doses[0] == pytest.approx(2.0 * doses[1], rel=1e-9)
 
 
@@ -520,7 +523,7 @@ def test_unregistered_berthing_plan_falls_back_to_block_volume() -> None:
         COMPARTMENT: [(shedder, 1e6)],
     }
     _, agent_doses = _pathway(core, {CABIN_ZONE: [shedder, mate]})
-    expected = 1e6 / 800.0 * core.inhaled_air_volume_m3_per_epoch
+    expected = 1e6 / 800.0 * core.inhaled_air_volume_m3_per_epoch * core._room_air_residence_factor(COMPARTMENT)
     assert agent_doses[2] == pytest.approx(expected, rel=1e-9)
 
 

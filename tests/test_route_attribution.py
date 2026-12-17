@@ -147,14 +147,9 @@ class TestRouteAttribution:
         # Seed 10 keeps all three fiat imports aboard at epoch 0 and
         # reproduces the one fomite transmission event at 72 epochs.
         spec.random_seed = 10
-        # NORO-HAND-RESERVOIR-01: the shipped wash_reuptake arm widens the
-        # fomite requester set to every occupant, which reorders the shared
-        # RNG stream again and leaves this seed's fixture sterile. The
-        # spike_decay baseline is the mechanism seed 18 was re-tuned on and
-        # reproduces the one fomite transmission event.
-        spec.legacy_cfg.setdefault("transmission", {})[
-            "hand_reservoir_mode"
-        ] = "spike_decay"
+        # PR-06: hand_reservoir_mode="spike_decay" is retired; seed 10
+        # under sole active hygiene_cycle produces multiple secondary events.
+        spec.legacy_cfg.setdefault("transmission", {})
         # CAREGIVER-V1: the shipped caregiver roles fire in this window
         # (a steward cleanup response plus meal-token service deliveries
         # to confined hosts), re-rolling the shared stream and leaving the

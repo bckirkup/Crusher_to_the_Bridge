@@ -98,8 +98,7 @@ def _exposures(arm: str | None, mode: str) -> list:
         clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
         cfg={
             "transmission": {
-                "cabin_air_mode": "zone_pool",
-                "near_field_air": {"mode": "off"},
+                "droplet_field_split": {"far_field_share": 1.0},
                 "room_air_removal": removal,
             },
         },
@@ -117,25 +116,21 @@ def _exposures(arm: str | None, mode: str) -> list:
 def test_default_arm_is_the_shipped_map() -> None:
     assert DEFAULT_ROOM_AIR_MAP_ARM == "ambient_on"
     assert parse_room_air_map_arm(None) == "ambient_on"
-    assert parse_room_air_map_arm({"room_air_removal": "sealed"}) == "ambient_on"
+    assert parse_room_air_map_arm({"room_air_removal": "first_order"}) == "ambient_on"
     assert _map() == _map("ambient_on")
 
 
-def test_ambient_off_only_removes_opening_exchange() -> None:
-    on, off = _map("ambient_on"), _map("ambient_off")
-    assert off == {"Cabin": 2.0, ZONE: 3.0}
-    assert set(off) <= set(on)
-    assert all(on[zone] >= off[zone] for zone in off)
-    assert on["Cabin"] == off["Cabin"]
-    assert on[ZONE] - off[ZONE] == pytest.approx(100.0 / VOLUMES[ZONE])
+def test_ambient_off_fails_closed() -> None:
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _map("ambient_off")
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        parse_room_air_map_arm({"room_air_removal": {"map_arm": "ambient_off"}})
 
 
-def test_arm_difference_grows_with_opening_exchange() -> None:
-    off = [_map("ambient_off", q) for q in (0.0, 50.0, 200.0)]
+def test_exchange_map_grows_with_opening_exchange() -> None:
     on = [_map("ambient_on", q) for q in (0.0, 50.0, 200.0)]
-    assert off[0] == off[1] == off[2]
-    assert on[0] == off[0]
-    gaps = [on_map[ZONE] - off[0][ZONE] for on_map in on]
+    assert on[0] == {"Cabin": 2.0, ZONE: 3.0}
+    gaps = [on_map[ZONE] - on[0][ZONE] for on_map in on]
     assert gaps == sorted(gaps)
     assert gaps[0] == pytest.approx(0.0)
     assert gaps[2] > gaps[1] > 0.0
@@ -173,18 +168,9 @@ def test_default_arm_reproduces_itself_on_the_same_seed() -> None:
     assert undeclared == _exposures("ambient_on", "first_order")
 
 
-def test_arm_reaches_the_dose_only_through_first_order_removal() -> None:
-    on = _exposures("ambient_on", "first_order")[0]["dose"]
-    off = _exposures("ambient_off", "first_order")[0]["dose"]
-    assert 0.0 < on < off
-
-
-def test_sealed_mode_makes_the_arm_toggle_inert() -> None:
-    sealed_on = _exposures("ambient_on", "sealed")
-    sealed_off = _exposures("ambient_off", "sealed")
-    assert sealed_on
-    assert sealed_on == sealed_off
-    assert sealed_on[0]["dose"] > _exposures("ambient_off", "first_order")[0]["dose"]
+def test_retired_sealed_mode_fails_closed() -> None:
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _exposures("ambient_on", "sealed")
 
 
 def test_fit_spec_declares_the_arm_only_when_asked() -> None:
@@ -202,12 +188,12 @@ def test_fit_spec_declares_the_arm_only_when_asked() -> None:
         assert raw == base
 
 
-def test_declaring_the_arm_keeps_a_declared_sealed_mode() -> None:
-    for declared in ("sealed", {"mode": "sealed"}):
+def test_declaring_the_arm_keeps_a_declared_first_order_mode() -> None:
+    for declared in ("first_order", {"mode": "first_order"}):
         overrides = {"transmission": {"room_air_removal": declared}}
-        _declare_room_air_map_arm(overrides, "ambient_off")
+        _declare_room_air_map_arm(overrides, "ambient_on")
         assert overrides["transmission"]["room_air_removal"] == {
-            "mode": "sealed", "map_arm": "ambient_off",
+            "mode": "first_order", "map_arm": "ambient_on",
         }
 
 

@@ -62,7 +62,7 @@ def _core(
         rng=np.random.default_rng(42),
         zone_volumes={ZONE: VOLUME},
         zone_types={ZONE: "Cabin_Corridor"},
-        cfg={"transmission": {**tx, "cabin_air_mode": "zone_pool"}},
+        cfg={"transmission": tx},
         pathogen_profiles={"_default": profile} if profile is not None else None,
     )
     core.initialize_zones([ZONE])
@@ -73,7 +73,7 @@ def _run(
     profile: dict | None,
     mode: str | None = None,
     *,
-    cabin_mates: bool = False,
+    cabin_mates: bool = True,
     quarantined_ids: set[int] | None = None,
 ) -> tuple[float, float]:
     """Droplet dose on the target, and the zone's aerosol pool."""
@@ -96,13 +96,14 @@ class TestDeclaration:
         assert DEFAULT_DROPLET_EMISSION_MODE == "profile_conditioned"
         assert _core().droplet_emission_mode == "profile_conditioned"
 
-    def test_both_arms_are_selectable(self) -> None:
-        assert DROPLET_EMISSION_MODES == {"profile_conditioned", "shipped_uniform"}
-        for mode in sorted(DROPLET_EMISSION_MODES):
-            assert _core(mode).droplet_emission_mode == mode
+    def test_only_profile_conditioned_is_supported(self) -> None:
+        assert DROPLET_EMISSION_MODES == {"profile_conditioned"}
+        assert _core("profile_conditioned").droplet_emission_mode == "profile_conditioned"
 
-    def test_an_unknown_mode_falls_back_to_the_default(self) -> None:
-        assert _core("not_a_mode").droplet_emission_mode == DEFAULT_DROPLET_EMISSION_MODE
+    @pytest.mark.parametrize("bad_mode", ["shipped_uniform", "not_a_mode"])
+    def test_retired_or_unknown_mode_fails_closed(self, bad_mode: str) -> None:
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            _core(bad_mode)
 
 
 class TestTheResolvedFraction:
@@ -118,13 +119,6 @@ class TestTheResolvedFraction:
             DROPLET_AEROSOL_FRACTION,
         )
 
-    @pytest.mark.parametrize("profile", [EMESIS, CONTINUOUS, {}, None])
-    def test_the_shipped_arm_is_uniform_over_every_profile(
-        self, profile: dict | None,
-    ) -> None:
-        assert _core("shipped_uniform")._droplet_emission_fraction(
-            profile,
-        ) == pytest.approx(DROPLET_AEROSOL_FRACTION)
 
 
 class TestTheRouteIsSilencedForAnEmesisArm:
@@ -151,23 +145,18 @@ class TestTheRouteIsSilencedForAnEmesisArm:
         continuous, _ = _run(CONTINUOUS, cabin_mates=True, quarantined_ids={1})
         assert continuous > 0.0
 
-    def test_the_shipped_arm_recovers_the_deleted_dose(self) -> None:
-        deleted, deleted_pool = _run(EMESIS)
-        shipped, shipped_pool = _run(EMESIS, mode="shipped_uniform")
-        assert shipped > deleted == pytest.approx(0.0)
-        assert shipped_pool > deleted_pool == pytest.approx(0.0)
 
 
 class TestTheContinuousArmsAreUntouched:
     """The COVID/influenza inconsistency stays separately measurable."""
 
     @pytest.mark.parametrize("profile", [CONTINUOUS, {}, None])
-    def test_a_continuous_arm_reads_the_same_under_either_mode(
+    def test_a_continuous_arm_doses_under_profile_conditioned(
         self, profile: dict | None,
     ) -> None:
-        conditioned = _run(profile, mode="profile_conditioned")
-        shipped = _run(profile, mode="shipped_uniform")
-        assert conditioned == pytest.approx(shipped)
+        dose, pool = _run(profile, mode="profile_conditioned")
+        assert dose > 0.0
+        assert pool > 0.0
 
     def test_the_route_still_ignores_a_declared_emission_fraction(self) -> None:
         """Pinned as a known gap, not an endorsement: the droplet route does

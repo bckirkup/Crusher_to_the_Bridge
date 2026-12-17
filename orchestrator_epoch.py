@@ -281,12 +281,8 @@ def step_presenting_sign_detection(
     first observed sign; ``sign_order_due_epoch`` is that epoch plus
     the resolved clinic wait.
 
-    Draws nothing — the RNG stream is untouched, so the ``onset``
-    trigger arm reproduces the baseline trajectory seed-for-seed.
+    Draws nothing — the RNG stream is untouched.
     """
-    trigger = getattr(syndromic, "symptomatic_order_trigger", "onset")
-    if trigger != "presenting_sign":
-        return
     wait = int(getattr(syndromic, "clinic_wait_epochs", 0) or 0)
     sign_by_pathogen = (
         getattr(syndromic, "presenting_sign_by_pathogen", None) or {}
@@ -748,12 +744,7 @@ def _credit_event_aerosol(
         if parent not in masses:
             continue
         is_compartment = confinement_core._is_cabin_compartment(zone_name)
-        target = (
-            zone_name
-            if confinement_core.cabin_air_mode == "cabin_compartment"
-            and is_compartment
-            else parent
-        )
+        target = zone_name if is_compartment else parent
         if is_compartment:
             masses.setdefault(target, 0.0)
         masses[target] += mass

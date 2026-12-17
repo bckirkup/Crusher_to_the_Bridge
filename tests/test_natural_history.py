@@ -416,32 +416,15 @@ class TestFlatPresentationBaseline:
     default, so the mode only ever names the baseline.
     """
 
-    def test_flat_mode_ignores_the_band_map(self) -> None:
+    def test_flat_mode_fails_closed(self) -> None:
         profile = _profile(
             symptomatic_fraction=0.69,
             symptomatic_fraction_by_age_band={"5-17": 0.64},
             presentation_age_mode="flat",
         )
         inf: dict[str, Any] = {"acquired_particles": 1.0}
-        assert natural_history.presentation_probability(
-            inf, profile, "5-17",
-        ) == pytest.approx(0.69)
-
-    def test_flat_mode_ignores_the_factor_map(self) -> None:
-        profile = _profile(
-            symptomatic_fraction=None,
-            illness_probability={
-                "eta": 0.508,
-                "gamma": 0.095,
-                "age_factor_by_age_band": {"child": 0.5},
-            },
-            presentation_age_mode="flat",
-        )
-        inf: dict[str, Any] = {"acquired_particles": 100.0}
-        reference = 1.0 - (1.0 + 0.508 * 100.0) ** -0.095
-        assert natural_history.presentation_probability(
-            inf, profile, "child",
-        ) == pytest.approx(reference)
+        with pytest.raises(ValueError, match="presentation_age_mode"):
+            natural_history.presentation_probability(inf, profile, "5-17")
 
     def test_by_age_band_is_the_unstated_default(self) -> None:
         profile = _profile(
@@ -502,14 +485,13 @@ class TestFlatSeverityBaseline:
             severity, "", profile,
         ) == pytest.approx([0.2, 0.1, 0.5, 0.19, 0.01])
 
-    def test_flat_mode_reads_the_reference_for_a_named_band(self) -> None:
+    def test_flat_mode_fails_closed(self) -> None:
         profile = self._severity_profile(severity_age_mode="flat")
         severity = profile["severity_model"]
-        assert natural_history.severity_probabilities(
-            severity, "senior", profile,
-        ) == pytest.approx([0.2, 0.1, 0.5, 0.19, 0.01])
+        with pytest.raises(ValueError, match="severity_age_mode"):
+            natural_history.severity_probabilities(severity, "senior", profile)
 
-    def test_the_draw_honours_the_flat_mode(self) -> None:
+    def test_the_draw_uses_age_band_and_rejects_flat(self) -> None:
         rng = np.random.default_rng(7)
         profile = _profile(
             severity_model={
@@ -527,11 +509,8 @@ class TestFlatSeverityBaseline:
         assert drawn == {"severe_critical"}
 
         flat = dict(profile, severity_age_mode="flat")
-        drawn = {
+        with pytest.raises(ValueError, match="severity_age_mode"):
             natural_history.draw_symptom_severity(flat, rng, "senior")
-            for _ in range(20)
-        }
-        assert drawn == {"mild"}
 
 
 class TestAgeModeValidation:

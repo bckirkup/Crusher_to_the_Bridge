@@ -327,23 +327,19 @@ class TestSurfaceLineageMixture:
 
 
 class TestSurfaceReservoirIntegration:
-    def test_three_way_surface_composition_round_trips_through_pr4(self) -> None:
+    def test_three_way_surface_composition_round_trips_through_pr4(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        import engines.transmission_core as tx_mod
+        monkeypatch.setattr(tx_mod, "HAND_DRY_TRANSFER_MULTIPLIER_RANGE", (1.0, 1.0))
         profile = _profile()
         core = TransmissionCore(
             rng=np.random.default_rng(2),
             zone_volumes={ZONE: 60.0},
             pathogen_profiles={PATHOGEN: profile},
             zone_types=ZONE_TYPES,
-            # NORO-HAND-PRACTICE-01: hygiene_cycle's deposit-side drying
-            # blend shrinks the three deposits ~20x; two land below the
-            # registry's one-copy floor and the composition reduces to
-            # {GII.17}. This test exercises the strain-recovery round
-            # trip, not the hand arm, so it pins the wash_reuptake
-            # baseline (the move is attributed to the arm, not the seed:
-            # dry multiplier forced to 1.0 restores all three lineages).
             cfg={
                 "variant_surveillance": {"enabled": True},
-                "transmission": {"hand_reservoir_mode": "wash_reuptake"},
             },
         )
         core.initialize_zones(ZONES)

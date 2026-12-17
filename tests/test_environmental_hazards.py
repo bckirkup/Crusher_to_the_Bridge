@@ -167,10 +167,6 @@ def _core(profiles: dict) -> TransmissionCore:
         rng=np.random.default_rng(7),
         zone_volumes={ZONE: 100.0},
         zone_types={ZONE: "Free"},
-        cfg={"transmission": {
-            "cabin_air_mode": "zone_pool",
-            "near_field_air": {"mode": "off"},
-        }},
         pathogen_profiles=profiles,
     )
     core.initialize_zones([ZONE])

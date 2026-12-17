@@ -58,6 +58,7 @@ def _norwalk_profile() -> dict:
     )
     # Calibrated at the pre-refit release scale (see test_strain_dose_ledger).
     profile["dose_adjustment"] = 4.0
+    profile["airborne_emission_mode"] = "respiratory"
     return profile
 
 

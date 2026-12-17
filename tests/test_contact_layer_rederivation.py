@@ -6,9 +6,8 @@ import numpy as np
 import pytest
 
 from engines.infection_dynamics_bridge import KorkinAgent
-from engines.sim_clock import HOURS, LEGACY_EPOCH_DAY, SimClock
+from engines.sim_clock import HOURS, SimClock
 from engines.transmission_core import (
-    AVG_R_POOL,
     CREW_SERVICE_SURFACE_CONTACTS_PER_HOUR,
     POLYMOD_CONTACTS_PER_DAY,
     SURFACE_CONTACTS_PER_HOUR,
@@ -131,13 +130,9 @@ def test_default_contact_draws_match_polymod_and_are_timestep_invariant() -> Non
     )
 
 
-def test_legacy_contact_draws_remain_in_avg_r_pool() -> None:
-    core = TransmissionCore(
-        rng=np.random.default_rng(19),
-        clock=SimClock(epoch_duration_hours=24.0, mode=LEGACY_EPOCH_DAY),
-        cfg={"transmission": {"contact_mode": "legacy"}},
-    )
-    target = _agent(1, "Lounge")
-    draws = [core._draw_contact_multiplier(10, target, 0) for _ in range(1000)]
-
-    assert set(draws) <= set(AVG_R_POOL)
+def test_legacy_contact_mode_fails_closed() -> None:
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        TransmissionCore(
+            rng=np.random.default_rng(19),
+            cfg={"transmission": {"contact_mode": "legacy"}},
+        )

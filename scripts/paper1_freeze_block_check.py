@@ -191,7 +191,59 @@ ROWS: tuple[tuple[str, Any, str, str], ...] = (
 EXPECTED_REJECTIONS: dict[str, tuple[str, str]] = {
     "transmission.contact_mode": (
         "ValueError",
-        "activity_contacts requires contact_mode per_partner_contact",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.droplet_emission_mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.droplet_field_split.mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.near_field_air.mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.room_air_removal.mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.room_air_removal.map_arm": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.cabin_air_mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.cabin_cooccupancy.mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.cabin_confined_fomite.mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.isolated_quarters_deposits.mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.blackwater_plumbing": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.hand_reservoir_mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.common_source.lot_mint_model": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
+    ),
+    "transmission.common_source.titre_draw_mode": (
+        "ValueError",
+        "pre-legacy-toggle-cleanup",
     ),
     "transmission.intra_epoch_substeps": (
         "ValueError",

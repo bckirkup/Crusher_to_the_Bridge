@@ -1150,9 +1150,8 @@ def test_a_delivery_arm_cell_echoes_the_resolved_delivery_block():
 
 
 def test_a_hand_mode_arm_cell_echoes_the_resolved_hand_mode():
-    """Echo readout on hand-reservoir arms (COVID-HAND-AB-01): the
-    delivery block echoes the engine-resolved transmission
-    .hand_reservoir_mode so the arm is auditable from the payload."""
+    """Echo readout on hand-reservoir arms: active hygiene_cycle echoes
+    cleanly and retired spike_decay fails closed (PR-06)."""
 
     design = _arm_design([
         {"arm_id": "B0_baseline", "overrides": {}},
@@ -1167,12 +1166,12 @@ def test_a_hand_mode_arm_cell_echoes_the_resolved_hand_mode():
     ])
     cells = enumerate_cells(design)
     arm = next(c for c in cells if c.arm_id == "B1_hand")
-    delivery = echo_screen_cell(design, arm)["delivery"]
-    assert delivery["hand_reservoir_mode"] == "spike_decay"
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        echo_screen_cell(design, arm)
 
     base = next(c for c in cells if c.arm_id == "B0_baseline")
     base_delivery = echo_screen_cell(design, base)["delivery"]
-    # The baseline arm resolves the shipped default (hygiene_cycle).
+    # The baseline arm resolves the sole active mode (hygiene_cycle).
     assert base_delivery["hand_reservoir_mode"] == "hygiene_cycle"
 
 
@@ -1624,17 +1623,16 @@ def test_gm_cell_echoes_the_declared_hand_mode_and_seed_ring():
     base = next(c for c in cells if c.arm_id == "hygiene_cycle")
     arm = next(c for c in cells if c.arm_id == "spike_decay")
     base_payload = echo_screen_cell(design, base)
-    arm_payload = echo_screen_cell(design, arm)
     assert (
         base_payload["delivery"]["hand_reservoir_mode"] == "hygiene_cycle"
     )
-    assert arm_payload["delivery"]["hand_reservoir_mode"] == "spike_decay"
-    for payload in (base_payload, arm_payload):
-        spec = payload["seed_ring"]["seed_spec"]
-        assert spec["count"] == 1
-        assert spec["infection_age_days"] == pytest.approx(0.0)
-        assert spec["role"] == "passenger"
-        assert payload["aboard_total"] == 223
+    spec = base_payload["seed_ring"]["seed_spec"]
+    assert spec["count"] == 1
+    assert spec["infection_age_days"] == pytest.approx(0.0)
+    assert spec["role"] == "passenger"
+    assert base_payload["aboard_total"] == 223
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        echo_screen_cell(design, arm)
 
 
 # ---------------------------------------------------------------------------
@@ -1684,17 +1682,16 @@ def test_gm_v2_cell_echoes_the_declared_hand_mode_and_seed_ring():
     base = next(c for c in cells if c.arm_id == "hygiene_cycle")
     arm = next(c for c in cells if c.arm_id == "spike_decay")
     base_payload = echo_screen_cell(design, base)
-    arm_payload = echo_screen_cell(design, arm)
     assert (
         base_payload["delivery"]["hand_reservoir_mode"] == "hygiene_cycle"
     )
-    assert arm_payload["delivery"]["hand_reservoir_mode"] == "spike_decay"
-    for payload in (base_payload, arm_payload):
-        spec = payload["seed_ring"]["seed_spec"]
-        assert spec["count"] == 1
-        assert spec["infection_age_days"] == pytest.approx(0.0)
-        assert spec["role"] == "passenger"
-        assert payload["aboard_total"] == 223
+    spec = base_payload["seed_ring"]["seed_spec"]
+    assert spec["count"] == 1
+    assert spec["infection_age_days"] == pytest.approx(0.0)
+    assert spec["role"] == "passenger"
+    assert base_payload["aboard_total"] == 223
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        echo_screen_cell(design, arm)
 
 
 # ── FRAILTY-V1: continuous per-host frailty on the infection hazard ────────

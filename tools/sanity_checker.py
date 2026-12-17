@@ -498,7 +498,7 @@ class ObservationModel(BaseModel):
     assay_sensitivity: float | None = None
     assay_sensitivity_by_time_since_infection: Any | None = None
     episode_reporting_window_days: float
-    reporting_belief_scaling: Literal["none", "trust_medical"] = "none"
+    reporting_belief_scaling: Literal["none"] = "none"
 
     @model_validator(mode="after")
     def validate_vectors(self) -> "ObservationModel":
@@ -752,10 +752,26 @@ class PathogenProfile(BaseModel):
     @field_validator("presentation_draw_mode")
     @classmethod
     def presentation_draw_mode_enum(cls, v: str | None) -> str | None:
-        if v is not None and v not in {"once_per_course", "daily_hazard"}:
+        if v is not None and v != "once_per_course":
             raise ValueError(
-                "presentation_draw_mode must be 'once_per_course' or "
-                f"'daily_hazard', got {v!r}",
+                f"presentation_draw_mode={v!r} is retired or unsupported "
+                "(see git tag pre-legacy-toggle-cleanup); "
+                "only 'once_per_course' is supported",
+            )
+        return v
+
+    @field_validator(
+        "presentation_age_mode",
+        "severity_age_mode",
+        "susceptibility_age_mode",
+    )
+    @classmethod
+    def age_mode_enum(cls, v: str | None) -> str | None:
+        if v is not None and v != "by_age_band":
+            raise ValueError(
+                f"age mode {v!r} is retired or unsupported "
+                "(see git tag pre-legacy-toggle-cleanup); "
+                "only 'by_age_band' is supported",
             )
         return v
 
@@ -2760,8 +2776,9 @@ def _check_common_source(
     """Validate ``transmission.common_source`` — PROVISIONED-SOURCE-01
     (issue #1006).
 
-    ``lot_mint_model`` must be ``"fiat"`` or ``"provisioned_source"``
-    (absent resolves ``"provisioned_source"``, the shipped default);
+    ``lot_mint_model`` must be ``"provisioned_source"`` and
+    ``titre_draw_mode`` must be ``"two_mode"`` (retired legacy baselines
+    fail closed; see git tag ``pre-legacy-toggle-cleanup``).
     ``provisioned_source.source_id`` resolves against
     ``data/config/provisioning_sources.json`` (falling back to the
     registry's ``default_source``); ``q_source`` follows the
@@ -2782,11 +2799,18 @@ def _check_common_source(
         )
         return
     mint = str(cs.get("lot_mint_model", "provisioned_source"))
-    if mint not in ("fiat", "provisioned_source"):
+    if mint != "provisioned_source":
         report.error(
             _CONFIG_YAML, "CONFIG",
-            f"common_source.lot_mint_model {mint!r} must be one of "
-            "['fiat', 'provisioned_source']",
+            f"common_source.lot_mint_model {mint!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'provisioned_source' is supported",
+        )
+    titre_mode = str(cs.get("titre_draw_mode", "two_mode"))
+    if titre_mode != "two_mode":
+        report.error(
+            _CONFIG_YAML, "CONFIG",
+            f"common_source.titre_draw_mode {titre_mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'two_mode' is supported",
         )
     ps = cs.get("provisioned_source")
     if ps is None:
@@ -3903,12 +3927,13 @@ def _check_fred_behavior(cfg: dict[str, Any], report: Report) -> None:
     if qc is not None and isinstance(qc, (int, float)) and (qc < 0 or qc > 1):
         report.error(_CONFIG_YAML, "MATH_BOUND",
                      f"fred_behavior.quarantine_compliance = {qc} outside [0,1]")
-    delay = _config_value_with_retired_alias(
-        fred, "compliance_delay_hours", "compliance_delay_epochs",
-    )
-    if delay is not None and isinstance(delay, (int, float)) and delay < 0:
-        report.error(_CONFIG_YAML, "MATH_BOUND",
-                     f"fred_behavior.compliance_delay_hours = {delay} is negative")
+    for retired_key in ("compliance_delay_hours", "compliance_delay_epochs"):
+        if retired_key in fred:
+            report.error(
+                _CONFIG_YAML,
+                "RETIRED_CONFIG",
+                f"fred_behavior.{retired_key} is retired (see git tag pre-legacy-toggle-cleanup)",
+            )
     rf = fred.get("reluctant_fraction")
     if rf is not None and isinstance(rf, (int, float)) and (rf < 0 or rf > 1):
         report.error(_CONFIG_YAML, "MATH_BOUND",

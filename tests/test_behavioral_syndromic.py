@@ -556,36 +556,15 @@ class TestBehavioralSyndromic:
         )
         assert infection["symptom_severity"] == "mild"
 
-    def test_information_belief_mode_keeps_legacy_formula(self) -> None:
-        syn = SyndromicSurveillance(
-            sick_call_probability=0.7,
-            sick_call_severity_mode="information_belief",
-            background_noise_rate=0.0,
-            rng=np.random.default_rng(1),
-        )
-        truth = {
-            "epoch": 1,
-            "agents": [{
-                "agent_id": 1,
-                "infection_state": INFECTION_INFECTED,
-                "symptom_presentation": PRESENTATION_SYMPTOMATIC,
-                "compliance_status": COMPLIANCE_COMPLIANT,
-            }],
-        }
-        beliefs = {1: {"severity_belief": 0.1, "trust_medical": 0.2}}
-        expected = syn.clock.probability_per_epoch(
-            syn.effective_sick_call_probability(
-                0.7, severity_belief=0.1, trust_medical=0.2,
-            ),
-        )
-        observed = 0
-        for epoch in range(1, 10001):
-            result = syn.query_ground_truth(
-                {**truth, "epoch": epoch},
-                information_beliefs=beliefs,
+    def test_information_belief_mode_fails_closed(self) -> None:
+        rng = np.random.default_rng(1)
+        with pytest.raises(ValueError, match="sick_call_severity_mode"):
+            SyndromicSurveillance(
+                sick_call_probability=0.7,
+                sick_call_severity_mode="information_belief",
+                background_noise_rate=0.0,
+                rng=rng,
             )
-            observed += int(bool(result["sick_call_agents"]))
-        assert observed / 10000 == pytest.approx(expected, abs=0.015)
 
     def test_first_detection_event_persists_episode_metadata(self) -> None:
         syn = SyndromicSurveillance(
@@ -714,14 +693,7 @@ class TestBehavioralSyndromic:
         result = syn.query_ground_truth(truth, behavioral_overrides={2: "report_sick_call"})
         assert 2 in result["sick_call_agents"]
 
-    def test_belief_scaled_probability(self) -> None:
-        low = SyndromicSurveillance.effective_sick_call_probability(
-            0.7, severity_belief=0.1, trust_medical=0.2,
-        )
-        high = SyndromicSurveillance.effective_sick_call_probability(
-            0.7, severity_belief=0.9, trust_medical=0.9,
-        )
-        assert high > low
+
 
     def test_zero_background_noise_rate_suppresses_healthy_noise(self) -> None:
         """Config sensitivity: background_noise_rate=0 must silence noise categories."""

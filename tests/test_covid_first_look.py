@@ -144,13 +144,12 @@ def test_v5_design_uses_cabin_compartments_and_declares_770_cells():
     assert len(enumerate_cells(design)) == 220 + 550
 
 
-def test_v5c_design_uses_zone_pool_and_declares_210_cells():
-    design = load_design(
-        REPO_ROOT / "picard_framework" / "runs" / "covid_first_look_v5c_design.json",
+def test_v5c_design_uses_retired_zone_pool_and_fails_closed():
+    v5c_path = (
+        REPO_ROOT / "picard_framework" / "runs" / "covid_first_look_v5c_design.json"
     )
-    assert design.cabin_air_mode == "zone_pool"
-    assert design.grid == pytest.approx([1e7, 3.162277660168379e7, 1e8])
-    assert len(enumerate_cells(design)) == 60 + 150
+    with pytest.raises(ValueError, match="cabin_air_mode"):
+        load_design(v5c_path)
 
 
 @pytest.mark.parametrize(

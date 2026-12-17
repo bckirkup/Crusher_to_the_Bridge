@@ -51,7 +51,7 @@ def _noro_test_profile() -> dict:
 
 
 def _fomite_core(zone: str, mode: str | None) -> TransmissionCore:
-    tx: dict = {"cabin_air_mode": "zone_pool"}
+    tx: dict = {}
     if mode is not None:
         tx["cabin_confined_fomite"] = {"mode": mode}
     core = TransmissionCore(
@@ -91,8 +91,7 @@ def _droplet_doses(
         clock=clock,
         cfg={
             "transmission": {
-                "cabin_air_mode": "zone_pool",
-                "near_field_air": {"mode": "off"},
+                "droplet_field_split": {"far_field_share": 1.0},
             },
         },
     )
@@ -145,15 +144,7 @@ class TestCabinCorridorTransmission:
         assert result["B::cabin::1"] >= 100.0 * retained
         assert result["B::cabin::2"] / result["B::cabin::3"] == pytest.approx(0.5)
 
-    @pytest.mark.parametrize("cabin_air_mode, expected_compartment", [
-        ("cabin_compartment", True),
-        ("zone_pool", False),
-    ])
-    def test_airborne_deposit_key(
-        self,
-        cabin_air_mode: str,
-        expected_compartment: bool,
-    ) -> None:
+    def test_airborne_deposit_key(self) -> None:
         block = "PC_D6_P_M"
         public = "MainDining_L"
         agent = _agent(1, block)
@@ -161,11 +152,16 @@ class TestCabinCorridorTransmission:
             rng=np.random.default_rng(12),
             zone_volumes={block: 1200.0, public: 100.0},
             zone_types={block: "Cabin_Corridor", public: "Dining"},
-            cfg={"transmission": {"cabin_air_mode": cabin_air_mode}},
+            cfg={"transmission": {"cabin_air_mode": "cabin_compartment"}},
         )
         key = core.airborne_deposit_key(agent, block)
-        assert (key != block) == expected_compartment
+        assert key != block
         assert core.airborne_deposit_key(agent, public) == public
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            TransmissionCore(
+                rng=np.random.default_rng(12),
+                cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
+            )
 
     def test_cabin_compartment_hvac_targets_other_stateroom(self) -> None:
         block = "PC_D6_P_M"
@@ -266,19 +262,15 @@ class TestCabinCorridorTransmission:
         if cabin_mates:
             shedder.cabin_mate_ids = frozenset({2})
             target.cabin_mate_ids = frozenset({1})
+        shedder.current_activity = "Sleep"
+        target.current_activity = "Sleep"
         core = TransmissionCore(
             rng=np.random.default_rng(42),
             zone_volumes={zone: 1200.0},
             zone_types={zone: "Cabin_Corridor"},
             cfg={
                 "transmission": {
-                    "cabin_air_mode": "zone_pool",
-                    "near_field_air": {"mode": "off"},
-                    # Pre-CABIN-OCC-01/ROOM-AIR-01 baseline: these cases pin
-                    # the confinement factors, not the partition or the
-                    # ventilation residence factor.
-                    "cabin_cooccupancy": "off",
-                    "room_air_removal": "sealed",
+                    "droplet_field_split": {"far_field_share": 1.0},
                 },
             },
         )
@@ -353,7 +345,6 @@ class TestCabinCorridorTransmission:
                 zone_volumes={zone: 1200.0},
                 zone_types={zone: "Cabin_Corridor"},
                 confinement_isolation_factor=factor,
-                cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
             )
             core.initialize_zones([zone])
             matrix, _ = core.execute_transmission(
@@ -404,7 +395,6 @@ class TestCabinCorridorTransmission:
             corridor_direct_contact_factor=0.15,
             cfg={"transmission": {
                 "contact_mode": "density_dependent",
-                "cabin_air_mode": "zone_pool",
             }},
         )
         core.initialize_zones([zone])
@@ -442,10 +432,9 @@ class TestCabinCorridorTransmission:
             zone_volumes={zone: 200.0},
             zone_types={zone: "Room"},
             confinement_isolation_factor=0.05,
-            # Legacy AVG_R_POOL always draws ≥1; density Poisson can be 0 at n=2.
             cfg={"transmission": {
-                "contact_mode": "legacy",
-                "cabin_air_mode": "zone_pool",
+                "contact_mode": "density_dependent",
+                "density_dependent": {"base_contacts_per_day": 12.0},
             }},
         )
         core.initialize_zones([zone])
@@ -471,7 +460,6 @@ class TestCabinCorridorTransmission:
             rng=np.random.default_rng(0),
             zone_volumes={zone: 1200.0},
             zone_types={zone: "Cabin_Corridor"},
-            cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
         )
         core.initialize_zones([zone])
         core.surface_pools[zone] = 1000.0
@@ -532,19 +520,9 @@ class TestCabinCorridorTransmission:
             cabin, 0.0,
         ) == pytest.approx(0.0)
 
-    def test_confined_fomite_off_restores_the_blanket_gate(self) -> None:
-        zone = "PC_D6_P_M"
-        cabin = f"{zone}::cabin1"
-        shedder, mate = _cabin_pair(zone)
-        core = _fomite_core(zone, "off")
-        core.surface_pools_by_pathogen[NORO_TEST][cabin] = 1000.0
-        matrix, _ = core.execute_transmission(
-            epoch=1,
-            agents=[shedder, mate],
-            zone_pathogen_mass={zone: 0.0},
-            quarantined_ids={1, 2},
-        )
-        assert matrix.fomite_trailing_exposures == []
+    def test_confined_fomite_off_fails_closed(self) -> None:
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            _fomite_core("PC_D6_P_M", "off")
 
     def test_confined_shedder_loads_own_cabin_fittings(self) -> None:
         zone = "PC_D6_P_M"
@@ -561,20 +539,7 @@ class TestCabinCorridorTransmission:
             cabin, 0.0,
         ) > 0.0
 
-    def test_confined_shedder_deposits_nothing_under_off(self) -> None:
-        zone = "PC_D6_P_M"
-        cabin = f"{zone}::cabin1"
-        shedder, mate = _cabin_pair(zone)
-        core = _fomite_core(zone, "off")
-        core.execute_transmission(
-            epoch=1,
-            agents=[shedder, mate],
-            zone_pathogen_mass={zone: 0.0},
-            quarantined_ids={1},
-        )
-        pools = core.surface_pools_by_pathogen.get(NORO_TEST, {})
-        assert pools.get(cabin, 0.0) == pytest.approx(0.0)
-        assert pools.get(zone, 0.0) == pytest.approx(0.0)
+
 
     def test_balcony_ventilation_reduces_droplet_dose(self) -> None:
         zone = "PC_D7_S_A"
@@ -585,14 +550,12 @@ class TestCabinCorridorTransmission:
             zone_volumes={zone: 1200.0},
             zone_types={zone: "Cabin_Corridor"},
             zone_ventilation={zone: "interior_hvac"},
-            cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
         )
         core_balcony = TransmissionCore(
             rng=np.random.default_rng(7),
             zone_volumes={zone: 1200.0},
             zone_types={zone: "Cabin_Corridor"},
             zone_ventilation={zone: "balcony_partial"},
-            cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
         )
         for c in (core_interior, core_balcony):
             c.initialize_zones([zone])
@@ -604,14 +567,7 @@ class TestCabinCorridorTransmission:
         )
         assert m_bal.droplet_exposures[0]["dose"] < m_int.droplet_exposures[0]["dose"]
 
-    @pytest.mark.parametrize(
-        "cabin_air_mode",
-        ("zone_pool", "cabin_compartment"),
-    )
-    def test_quarantined_agent_hvac_dose_is_reduced_by_confinement(
-        self,
-        cabin_air_mode: str,
-    ) -> None:
+    def test_quarantined_agent_hvac_dose_is_reduced_by_confinement(self) -> None:
         source = "PC_D6_P_F"
         target_zone = "PC_D6_P_M"
         volumes = {source: 1200.0, target_zone: 1200.0}
@@ -623,23 +579,17 @@ class TestCabinCorridorTransmission:
             zone_volumes=volumes,
             zone_types=types,
             confinement_isolation_factor=0.05,
-            # Baseline modes: this case pins the confinement factor itself;
-            # the co-occupancy presence share would attenuate it further.
-            cfg={
-                "transmission": {
-                    "cabin_air_mode": cabin_air_mode,
-                    "cabin_cooccupancy": "off",
-                    "room_air_removal": "sealed",
-                },
-            },
+            cfg={"transmission": {"cabin_air_mode": "cabin_compartment"}},
         )
         core.initialize_zones(list(volumes))
+        confined = _agent(3, target_zone)
+        confined.current_activity = "Sleep"
         matrix, _ = core.execute_transmission(
             epoch=1,
             agents=[
                 _agent(1, source, infected=True),
                 _agent(2, target_zone),
-                _agent(3, target_zone),
+                confined,
             ],
             zone_pathogen_mass=mass,
             hvac_downstream_zones=downstream,
@@ -653,11 +603,8 @@ class TestCabinCorridorTransmission:
         confined_dose = doses[3]
         assert confined_dose == pytest.approx(free_dose * 0.05, abs=5e-5)
 
-    @pytest.mark.parametrize("cabin_air_mode", ("zone_pool", "cabin_compartment"))
-    def test_quarantined_hvac_target_outside_cabin_zone_is_unaffected(
-        self,
-        cabin_air_mode: str,
-    ) -> None:
+    def test_quarantined_hvac_target_outside_cabin_zone_is_unaffected(self) -> None:
+        cabin_air_mode = "cabin_compartment"
         source = "PC_D6_P_F"
         target_zone = "MainDining_L"
         volumes = {source: 1200.0, target_zone: 1200.0}
@@ -705,7 +652,6 @@ class TestCabinCorridorTransmission:
                     target_zone: "Cabin_Corridor",
                 },
                 confinement_isolation_factor=confinement_factor,
-                cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
             )
             core.initialize_zones(list(volumes))
             matrix, _ = core.execute_transmission(
@@ -731,7 +677,6 @@ class TestCabinCorridorTransmission:
             rng=np.random.default_rng(11),
             zone_volumes=volumes,
             zone_types={zone: "Cabin_Corridor" for zone in volumes},
-            cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
         )
         core.initialize_zones(list(volumes))
         sources = [
@@ -772,7 +717,6 @@ class TestCabinCorridorTransmission:
                 rng=np.random.default_rng(11),
                 zone_volumes=volumes,
                 zone_types={zone: "Cabin_Corridor" for zone in volumes},
-                cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
             )
             core.initialize_zones(list(volumes))
             sources = [
@@ -805,7 +749,6 @@ class TestCabinCorridorTransmission:
             rng=np.random.default_rng(11),
             zone_volumes=volumes,
             zone_types={zone: "Cabin_Corridor" for zone in volumes},
-            cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
         )
         core.initialize_zones(list(volumes))
         target = _agent(2, target_zone)
@@ -834,7 +777,6 @@ class TestCabinCorridorTransmission:
             rng=np.random.default_rng(11),
             zone_volumes=volumes,
             zone_types={zone: "Cabin_Corridor" for zone in volumes},
-            cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
         )
         core.initialize_zones(list(volumes))
         sources = [
@@ -879,10 +821,8 @@ class TestCabinCooccupancyPartition:
             zone_types={zone: "Cabin_Corridor"},
             cfg={
                 "transmission": {
-                    "cabin_air_mode": "zone_pool",
-                    "near_field_air": {"mode": "off"},
+                    "droplet_field_split": {"far_field_share": 1.0},
                     "cabin_cooccupancy": mode,
-                    "room_air_removal": "sealed",
                 },
             },
         )
@@ -895,28 +835,32 @@ class TestCabinCooccupancyPartition:
         )
         return matrix.droplet_exposures[0]["dose"]
 
-    def test_confined_awake_pair_dose_below_baseline(self) -> None:
+    def test_cabin_cooccupancy_off_fails_closed(self) -> None:
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            self._mate_droplet_dose(quarantined_ids={1, 2}, mode="off")
+
+    def test_confined_awake_pair_dose_below_asleep_full_copresence(self) -> None:
         """Awake confined mates lose the absence share of co-presence."""
-        off = self._mate_droplet_dose(quarantined_ids={1, 2}, mode="off")
-        on = self._mate_droplet_dose(quarantined_ids={1, 2})
-        assert 0.0 < on < off
+        full = self._mate_droplet_dose(quarantined_ids={1, 2}, activity="Sleep")
+        awake = self._mate_droplet_dose(quarantined_ids={1, 2})
+        assert 0.0 < awake < full
         # Both confined, both on the 24-token "home" (non-Sleep) schedule:
         # each carries presence 1 - 1/24, so the copresence floor is ~0.917.
-        assert on >= off * 0.8
+        assert awake >= full * 0.8
 
     def test_asleep_confined_pair_recovers_full_copresence(self) -> None:
-        """Both mates asleep are co-present for the whole epoch."""
-        off = self._mate_droplet_dose(quarantined_ids={1, 2}, mode="off")
-        on = self._mate_droplet_dose(
+        """Both mates asleep are co-present for the whole epoch (same as unconfined)."""
+        unconfined = self._mate_droplet_dose(quarantined_ids=set())
+        asleep = self._mate_droplet_dose(
             quarantined_ids={1, 2}, activity="Sleep",
         )
-        assert on == pytest.approx(off)
+        assert asleep == pytest.approx(unconfined)
 
     def test_unconfined_pair_presence_is_unity(self) -> None:
         """Free agents' location is resolved per epoch — no absence shave."""
-        off = self._mate_droplet_dose(quarantined_ids=set(), mode="off")
-        on = self._mate_droplet_dose(quarantined_ids=set())
-        assert on == pytest.approx(off)
+        awake = self._mate_droplet_dose(quarantined_ids=set())
+        asleep = self._mate_droplet_dose(quarantined_ids=set(), activity="Sleep")
+        assert awake == pytest.approx(asleep)
 
     def test_asleep_pair_contact_factor_is_asleep_share(self) -> None:
         zone = "PC_D6_P_F"
@@ -930,7 +874,6 @@ class TestCabinCooccupancyPartition:
             rng=np.random.default_rng(42),
             zone_volumes={zone: 1200.0},
             zone_types={zone: "Cabin_Corridor"},
-            cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
         )
         core.initialize_zones([zone])
         core._quarantined_ids = {1, 2}
@@ -958,8 +901,7 @@ class TestRoomAirRemoval:
             clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
             cfg={
                 "transmission": {
-                    "cabin_air_mode": "zone_pool",
-                    "near_field_air": {"mode": "off"},
+                    "droplet_field_split": {"far_field_share": 1.0},
                     "room_air_removal": mode,
                 },
             },
@@ -974,17 +916,18 @@ class TestRoomAirRemoval:
         return matrix.droplet_exposures[0]["dose"]
 
     def test_declared_ach_scales_dose_by_residence_factor(self) -> None:
-        sealed = self._dose_with_ach(3.0, mode="sealed")
+        zero_ach = self._dose_with_ach(0.0)
         vented = self._dose_with_ach(3.0)
         expected = -np.expm1(-3.0) / 3.0
         # Exposure records round dose to 4 decimals.
-        assert vented == pytest.approx(sealed * expected, abs=1e-3)
+        assert vented == pytest.approx(zero_ach * expected, abs=1e-3)
 
     def test_dose_decreases_monotonically_in_ach(self) -> None:
         doses = [self._dose_with_ach(a) for a in (0.0, 1.0, 3.0, 10.0)]
-        assert doses[0] == pytest.approx(self._dose_with_ach(0.0, "sealed"))
         assert all(d > 0.0 and np.isfinite(d) for d in doses)
         assert doses == sorted(doses, reverse=True)
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            self._dose_with_ach(3.0, mode="sealed")
 
     def test_build_zone_air_exchange_map_conventions(self) -> None:
         """ach x duty for AHU branches; duty-0 100%-OA branches exhaust at ach."""
@@ -1114,8 +1057,7 @@ class TestRoomAirRemoval:
             clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
             cfg={
                 "transmission": {
-                    "cabin_air_mode": "zone_pool",
-                    "near_field_air": {"mode": "off"},
+                    "droplet_field_split": {"far_field_share": 1.0},
                 },
             },
         )
@@ -1126,5 +1068,5 @@ class TestRoomAirRemoval:
             zone_pathogen_mass={zone: 0.0},
         )
         assert matrix.droplet_exposures[0]["dose"] == pytest.approx(
-            self._dose_with_ach(0.0, mode="sealed")
+            self._dose_with_ach(0.0)
         )

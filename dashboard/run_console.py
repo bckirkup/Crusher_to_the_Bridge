@@ -86,29 +86,11 @@ def _mechanism_override_form(
             "Sanitary visit mode",
             ["default", "none", "dwell_weighted"], key="ship_mech_sanitary",
         )
-        cabin_air = mc1.selectbox(
-            "Cabin air",
-            ["default", "cabin_compartment", "zone_pool"],
-            key="ship_mech_cabin_air",
-        )
         common_src = mc2.selectbox(
             "Common-source meals",
             ["default", "on", "off"], key="ship_mech_common_source",
         )
-        droplet = mc2.selectbox(
-            "Droplet field split",
-            ["default", "partition", "off"], key="ship_mech_droplet",
-        )
-        near_field = mc2.selectbox(
-            "Near-field air",
-            ["default", "two_box", "off"], key="ship_mech_nearfield",
-        )
-        hand = mc3.selectbox(
-            "Hand reservoir",
-            ["default", "hygiene_cycle", "wash_reuptake", "spike_decay"],
-            key="ship_mech_hand",
-        )
-        info = mc3.selectbox(
+        info = mc2.selectbox(
             "Info suppression",
             ["default", "on", "off"], key="ship_mech_info_suppression",
         )
@@ -122,16 +104,8 @@ def _mechanism_override_form(
             cfg.setdefault("rhythm", {})["enabled"] = rhythm == "on"
         if sanitary != "default":
             tx["sanitary_visit_mode"] = sanitary
-        if cabin_air != "default":
-            tx["cabin_air_mode"] = cabin_air
         if common_src != "default":
             tx.setdefault("common_source", {})["mode"] = common_src
-        if droplet != "default":
-            tx.setdefault("droplet_field_split", {})["mode"] = droplet
-        if near_field != "default":
-            tx.setdefault("near_field_air", {})["mode"] = near_field
-        if hand != "default":
-            tx["hand_reservoir_mode"] = hand
         if info != "default":
             cfg.setdefault("info_suppression", {})["enabled"] = info == "on"
         if not tx:

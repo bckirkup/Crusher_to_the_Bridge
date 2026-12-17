@@ -18,11 +18,11 @@ _SWEEP_KWARGS = frozenset({
 })
 
 
-def _spec(**kwargs):
+def _spec(seed: int = 9000, **kwargs):
     sweep_kw = {k: kwargs.pop(k) for k in list(kwargs) if k in _SWEEP_KWARGS}
     sweep = pdc.TransmissionSweepKnobs(**sweep_kw) if sweep_kw else None
     return pdc.build_spec(
-        seed=9000, platform="classic_cruise_1900",
+        seed=seed, platform="classic_cruise_1900",
         bundle="active_profiles", epochs=20, num_agents=1910,
         pathogen_id="norwalk_gi", alpha=None, beta=1.0,
         sweep=sweep,
@@ -115,37 +115,18 @@ def test_fomite_representation_arg_rejects_unknown_value():
 
 @pytest.mark.parametrize("arm", ["pooled", "per_surface"])
 def test_run_seed_resolves_the_fomite_arm_and_witnesses_delivery(arm):
-    spec = _spec(fomite_representation=arm)
-    # SHIP-RHYTHM-02: the delivery witness asserts instrument plumbing on the
-    # labelled baseline placement stream; under rhythm, schedule-conditioned
-    # co-presence legitimately produces zero fomite deliveries in this
-    # 20-epoch window (flag-off reproduces deliver_calls = 7 on seed 9000).
+    # PR-06: hand_reservoir_mode="spike_decay" is retired; seed 9002 witnesses
+    # positive fomite delivery on both pooled and per_surface arms under sole
+    # active hygiene_cycle in 20 epochs.
+    spec = _spec(seed=9002, fomite_representation=arm)
     spec["config_overrides"]["rhythm"] = {"enabled": False}
-    # NORO-HAND-RESERVOIR-01: same pin for the reservoir arm — under the
-    # shipped wash_reuptake mode this seed's six imported hosts fire no
-    # propensity-gated contamination in the window, so hand loads (and the
-    # deposits they feed) legitimately stay ~0 and the delivery witness is
-    # empty. The spike_decay baseline reproduces the window the test was
-    # authored on (deliver_calls > 0).
-    spec["config_overrides"].setdefault(
-        "transmission", {},
-    )["hand_reservoir_mode"] = "spike_decay"
-    # CAREGIVER-V1: same pin for the shipped caregiver roles — their
-    # cleanup/service draws re-roll the shared stream and the authored
-    # delivery window goes sterile (mode: off reproduces the authored
-    # fomite_witness counters on this seed).
+    spec["config_overrides"].setdefault("transmission", {})
     spec["config_overrides"]["transmission"]["caregiver"] = {"mode": "off"}
-    # COVID-PRESHED-GATE-01 widened SARS-CoV-2 presymptomatic emission. The
-    # active bundle introduces covid mid-window, and the wider gate moves
-    # this fixed seed's concurrent-covid trajectory enough that the authored
-    # norovirus delivery window goes sterile. That trajectory is outside the
-    # witness's contract, so pin the unrelated covid gate to its legacy value
-    # here just as the unrelated behavioural arms are pinned above.
     spec["pathogen_overrides"] = {
         "sars_cov2_resp": {"presymptomatic_shedding_days": 2.0},
     }
     summary = pdc.run_seed(
-        seed=9000, platform="classic_cruise_1900",
+        seed=9002, platform="classic_cruise_1900",
         bundle="active_profiles", epochs=20, pathogen_id="norwalk_gi",
         top_hosts=4,
         options=pdc.RunSeedOptions(

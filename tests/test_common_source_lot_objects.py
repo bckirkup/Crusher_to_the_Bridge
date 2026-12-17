@@ -31,16 +31,18 @@ from tests.test_common_source_events import (
 
 
 def _object_cfg(**overrides: object) -> dict:
-    """Armed object-mode cfg on the fiat mint grammar with the voyage
-    gated on. ``lot_mint_model: "fiat"`` is spelled out — these tests
-    pin the v1 Bernoulli-gate + geometric-tail draw sequence, which the
-    shipped provisioned_source default deliberately does not consume."""
+    """Armed object-mode cfg on the sole active provisioned_source grammar
+    configured to mint exactly one lot object by default."""
     cs: dict[str, object] = {
         "mode": "on",
         "lot_mode": "object",
-        "lot_mint_model": "fiat",
-        "lot_object_probability": 1.0,
-        "extra_lot_probability": 0.0,
+        "lot_mint_model": "provisioned_source",
+        "provisioned_source": {
+            "lot_layer_mode": "single_line_receipt",
+            "q_source_by_item_line": {
+                "shellfish": {"prevalence": 1.0, "implicated_share": 1.0},
+            },
+        },
         # Leg 1 pins the handler/diner arms on the v1 baseline spelling
         # — the object defaults would seed agent objects and the span
         # rates would replace these draws.
@@ -123,7 +125,7 @@ def test_mode_off_leaves_the_shared_stream_bit_identical() -> None:
 # ── Gate 2: the voyage count comes from the count knobs ───────────────
 
 def test_forced_zero_object_probability_provisions_nothing() -> None:
-    core = _core(cfg_cs=_object_cfg(**{"lot_object_probability": 0.0}))
+    core = _core(cfg_cs=_object_cfg(provisioned_source={"lot_layer_mode": "single_line_receipt", "q_source_by_item_line": {"shellfish": {"prevalence": 0.0}}}))
     events, _, objects, _ = _step_objects(
         core, [_diner(i) for i in range(1, 40)],
     )
@@ -142,10 +144,9 @@ def test_forced_one_object_probability_gives_exactly_one_object() -> None:
 
 
 def test_forced_extra_tail_provisions_more_than_one_object() -> None:
-    # extra_lot_probability = 1 → every extra Bernoulli lands until the
-    # degenerate-config cap (zones x item lines) stops the chain — the
-    # tail exists and terminates.
-    core = _core(cfg_cs=_object_cfg(**{"extra_lot_probability": 1.0}))
+    # full_station_census with q_source=1.0 mints every item line
+    # across the served Dining zone (up to 7 item lines).
+    core = _core(cfg_cs=_object_cfg(provisioned_source={"q_source": 1.0, "lot_layer_mode": "full_station_census"}))
     _step_objects(core, [_diner(i) for i in range(1, 40)])
     objects = core._cs_objects[PATHOGEN]
     assert len(objects) > 1
@@ -171,7 +172,7 @@ def test_the_count_knob_does_not_shape_the_pan_stream() -> None:
 # ── Gate 3: the object witness records what the spec requires ─────────
 
 def test_object_rows_carry_the_frozen_schema() -> None:
-    core = _core(cfg_cs=_object_cfg(**{"extra_lot_probability": 1.0}))
+    core = _core(cfg_cs=_object_cfg(provisioned_source={"q_source": 1.0, "lot_layer_mode": "full_station_census"}))
     _, _, objects, _ = _step_objects(
         core, [_diner(i) for i in range(1, 40)],
     )
@@ -229,7 +230,7 @@ def test_pan_count_emerges_from_extent_demand_and_cadence() -> None:
 
 def test_all_pans_of_an_object_share_its_one_contamination_state() -> None:
     core = _core(cfg_cs=_object_cfg(**{
-        "extra_lot_probability": 1.0,
+        "provisioned_source": {"q_source": 1.0, "lot_layer_mode": "full_station_census"},
         "item_take_share": 1.0,
         "lot_servings": 600.0,
         "pan_servings": 10,
@@ -356,7 +357,7 @@ def test_credited_dose_never_exceeds_the_lot_mass() -> None:
 
 def test_one_serving_per_agent_per_pan_but_pans_may_re_dose() -> None:
     core = _core(cfg_cs=_object_cfg(**{
-        "extra_lot_probability": 1.0,
+        "provisioned_source": {"q_source": 1.0, "lot_layer_mode": "full_station_census"},
         "item_take_share": 1.0,
         "lot_servings": 600.0,
         "pan_servings": 10,
@@ -430,15 +431,17 @@ def test_posture_is_bit_identical_across_the_object_path() -> None:
     assert low[0][0]["food_safety_posture"] == pytest.approx(0.1)
 
 
-def test_posture_coupling_scales_the_object_seed_draw_only() -> None:
-    # With the documented knob armed, posture multiplies the
-    # lot_object_probability draw — posture 0 gates the voyage closed.
+def test_posture_coupling_scales_the_independent_lot_draw_only() -> None:
+    # With lot_posture_coupling armed under independent lot_mode, posture 0
+    # gates the lot draw closed; under provisioned_source object mode,
+    # upstream boarding is independent of galley posture.
     core = _core(cfg_cs=_object_cfg(**{
+        "lot_mode": "independent",
+        "lot_event_probability": 1.0,
         "lot_posture_coupling": True,
     }), food_safety_posture=0.0)
-    _step_objects(core, [_diner(i) for i in range(1, 40)])
-    assert core._cs_objects.get(PATHOGEN, []) == []
-    assert core.common_source_telemetry["objects_provisioned_lot"] == 0
+    events, _, _, _ = _step_objects(core, [_diner(i) for i in range(1, 40)])
+    assert events == []
 
 
 # ── Gate 10: determinism ──────────────────────────────────────────────
@@ -446,7 +449,7 @@ def test_posture_coupling_scales_the_object_seed_draw_only() -> None:
 def test_the_same_seed_reproduces_the_same_objects_and_pans() -> None:
     def run():
         core = _core(cfg_cs=_object_cfg(**{
-            "extra_lot_probability": 0.5,
+            "provisioned_source": {"q_source": 0.5, "lot_layer_mode": "full_station_census"},
         }), seed=23)
         return _step_objects(
             core, [_diner(i) for i in range(1, 60)], epochs=72,

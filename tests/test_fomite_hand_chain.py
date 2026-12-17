@@ -137,25 +137,6 @@ def test_hygiene_cycle_infected_hand_picks_up_without_dose_bookkeeping() -> None
     assert matrix.fomite_trailing_exposures == []
 
 
-def test_challengeable_only_baseline_keeps_infected_hands_out_of_pickup() -> None:
-    core = _core(pickup_scope="challengeable_only")
-    infected = _agent(infected=True)
-    infected.hand_load_by_pathogen[PATHOGEN] = 0.0
-    core.surface_pools[ZONE] = 1.0e6
-    core.surface_pools_by_pathogen[PATHOGEN][ZONE] = 1.0e6
-    matrix = ContactTracingMatrix(epoch=0)
-    doses: dict[int, float] = {}
-
-    core._fomite_zone_pickup(
-        ZONE, [infected], 0, doses, matrix, None, PATHOGEN, None,
-    )
-
-    assert infected.hand_load_by_pathogen[PATHOGEN] == 0.0
-    assert core.surface_pools_by_pathogen[PATHOGEN][ZONE] == 1.0e6
-    assert doses == {}
-    assert matrix.fomite_trailing_exposures == []
-
-
 def test_hand_surface_pickup_scope_rejects_unknown_values() -> None:
     with pytest.raises(ValueError, match="hand_surface_pickup_scope"):
         _core(pickup_scope="everyone")
@@ -176,20 +157,6 @@ def test_continuous_flow_rates_include_infected_hands_by_default() -> None:
 
     assert pickup_rates[(infected.agent_id, ZONE)] > 0.0
     assert mouth_rates[infected.agent_id] > 0.0
-
-
-def test_continuous_flow_baseline_excludes_infected_hands() -> None:
-    core = _core(pickup_scope="challengeable_only")
-    infected = _agent(infected=True)
-    agents_by_id: dict[int, KorkinAgent] = {}
-    primary_unit: dict[int, str] = {}
-
-    pickup_rates = core._flow_surface_pickup_rates(
-        0, {ZONE: [infected]}, PATHOGEN, agents_by_id, primary_unit,
-    )
-
-    assert pickup_rates == {}
-    assert agents_by_id == {}
 
 
 def test_pickup_is_monotonic_in_shared_surface_touch_frequency(
@@ -250,49 +217,6 @@ def test_mouth_dose_is_monotonic_in_mouth_contact_frequency(
     assert values == sorted(values)
 
 
-def test_hand_relaxation_uses_sim_clock_hourly_rate() -> None:
-    # Continuous-arm deterministic relaxation, pinned to the wash_reuptake
-    # baseline: under hygiene_cycle the same path draws stochastic routine
-    # washes, so the one-call and two-call trajectories legitimately differ
-    # (NORO-HAND-PRACTICE-01).
-    hourly = _core(seed=23, reservoir_mode="wash_reuptake")
-    half_hour = _core(
-        seed=23, reservoir_mode="wash_reuptake",
-    )
-    hourly.clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
-    half_hour.clock = SimClock(epoch_duration_hours=0.5, mode=HOURS)
-    first = _agent(infected=True)
-    second = _agent(infected=True)
-    first.hand_load_by_pathogen[PATHOGEN] = 1.0
-    second.hand_load_by_pathogen[PATHOGEN] = 1.0
-    first.hand_inactivation_rate_by_pathogen[PATHOGEN] = 1.0
-    second.hand_inactivation_rate_by_pathogen[PATHOGEN] = 1.0
-    hourly._replenish_hand(first, PATHOGEN, _profile())
-    half_hour._replenish_hand(second, PATHOGEN, _profile())
-    half_hour._replenish_hand(second, PATHOGEN, _profile())
-    assert first.hand_load_by_pathogen[PATHOGEN] == pytest.approx(
-        second.hand_load_by_pathogen[PATHOGEN],
-    )
-
-
-def test_replenishment_reaches_the_liu_hand_target() -> None:
-    # Pinned to wash_reuptake: the continuous arm there relaxes
-    # deterministically to the target; hygiene_cycle washes sit the
-    # reservoir below it (NORO-HAND-PRACTICE-01).
-    core = _core(seed=29, reservoir_mode="wash_reuptake")
-    agent = _agent(infected=True)
-    profile = _profile(hand_inactivation_rate_per_hour=1.155)
-    target = agent.get_pathogen_hand_target(PATHOGEN, profile)
-
-    for _ in range(24):
-        core._replenish_hand(agent, PATHOGEN, profile)
-
-    assert agent.hand_load_by_pathogen[PATHOGEN] == pytest.approx(
-        target,
-        rel=0.02,
-    )
-
-
 def test_hand_target_is_the_liu_load_at_the_reference_peak() -> None:
     """The hand route's absolute level is Liu's measurement, not a free scale.
 
@@ -337,34 +261,6 @@ def test_a_peak_shift_moves_the_faecal_and_hand_routes_by_one_factor(
     )
     assert agent.get_pathogen_hand_target(PATHOGEN, shifted) == pytest.approx(
         agent.get_pathogen_hand_target(PATHOGEN, reference) * factor,
-    )
-
-
-def test_replenishment_is_invariant_to_one_hour_or_half_hour_epochs() -> None:
-    # Pinned to wash_reuptake for the same reason as the test above:
-    # stochastic practice is not invariant across clock grids, deterministic
-    # relaxation is (NORO-HAND-PRACTICE-01).
-    profile = _profile(hand_inactivation_rate_per_hour=1.155)
-    hourly = _core(seed=31, reservoir_mode="wash_reuptake")
-    half_hour = _core(seed=31, reservoir_mode="wash_reuptake")
-    hourly.clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
-    half_hour.clock = SimClock(epoch_duration_hours=0.5, mode=HOURS)
-    first = _agent(infected=True)
-    second = _agent(infected=True)
-
-    for _ in range(24):
-        hourly._replenish_hand(first, PATHOGEN, profile)
-    for _ in range(48):
-        half_hour._replenish_hand(second, PATHOGEN, profile)
-
-    assert first.hand_load_by_pathogen[PATHOGEN] == pytest.approx(
-        second.hand_load_by_pathogen[PATHOGEN],
-        rel=1e-9,
-    )
-    target = first.get_pathogen_hand_target(PATHOGEN, profile)
-    assert first.hand_load_by_pathogen[PATHOGEN] == pytest.approx(
-        target,
-        rel=0.02,
     )
 
 
@@ -632,3 +528,11 @@ def test_class_map_refusal_band_rejects_bad_arms(value: object) -> None:
             None,
             by_class={"cabin": value},  # type: ignore[dict-item]
         )
+
+
+def test_retired_hand_surface_pickup_scope_and_reservoir_modes_fail_closed() -> None:
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _core(pickup_scope="challengeable_only")
+    for mode in ("wash_reuptake", "spike_decay"):
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            _core(reservoir_mode=mode)

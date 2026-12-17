@@ -55,6 +55,7 @@ def _norwalk_profile() -> dict:
             **next(p for p in data["pathogens"] if p["pathogen_id"] == PATHOGEN),
             "dose_adjustment": 4.0,
             "symptom_onset_day": 0,
+            "airborne_emission_mode": "respiratory",
         },
     )
 

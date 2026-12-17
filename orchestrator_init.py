@@ -1649,17 +1649,27 @@ def _validate_age_band_probability_map(label: str, values: Any) -> None:
             )
 
 
+def _validate_profile_active_mode(
+    pathogen_id: str,
+    profile: dict[str, Any],
+    field: str,
+    active_value: str,
+) -> None:
+    mode = profile.get(field)
+    if mode is not None and str(mode) != active_value:
+        raise ValueError(
+            f"{pathogen_id}.{field}={mode!r} is retired or unsupported "
+            f"(see git tag pre-legacy-toggle-cleanup); "
+            f"only {active_value!r} is supported",
+        )
+
+
 def _validate_profile_age_mode(
     pathogen_id: str,
     profile: dict[str, Any],
     field: str,
 ) -> None:
-    mode = profile.get(field)
-    if mode is not None and str(mode) not in ("by_age_band", "flat"):
-        raise ValueError(
-            f"{pathogen_id}.{field} must be 'by_age_band' "
-            f"or 'flat', not {mode!r}",
-        )
+    _validate_profile_active_mode(pathogen_id, profile, field, "by_age_band")
 
 
 def _validate_age_graded_terms(pathogen_id: str, profile: dict[str, Any]) -> None:
@@ -1692,6 +1702,9 @@ def _validate_age_graded_terms(pathogen_id: str, profile: dict[str, Any]) -> Non
         "susceptibility_age_mode",
     ):
         _validate_profile_age_mode(pathogen_id, profile, field)
+    _validate_profile_active_mode(
+        pathogen_id, profile, "presentation_draw_mode", "once_per_course",
+    )
 
 
 def _validate_symptom_severity_profiles(

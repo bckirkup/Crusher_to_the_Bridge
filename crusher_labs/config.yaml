@@ -245,8 +245,8 @@ fred_behavior:
   # pathogen profile — norwalk_gi: first emesis) is orderable only once
   # that sign has been observed AND clinic_wait_hours has elapsed;
   # symptomatics that can never present the declared sign keep the
-  # onset-order channel. "onset": the labelled omniscient baseline —
-  # every symptomatic host is flagged at model-truth onset.
+  # onset-order channel. Retired baseline 'onset' fails closed
+  # (see git tag pre-legacy-toggle-cleanup).
   symptomatic_order_trigger: presenting_sign
   # Presenting-sign -> confinement-order clinic latency: the host stays
   # fully mobile (emits, contacts, moves) this many epochs between the
@@ -264,9 +264,7 @@ fred_behavior:
     crew: 0.85
     passenger_elderly: 0.70
     passenger_young: 0.45
-  # Deprecated: forced post-delay compliance removed (ignored if present)
-  # Deprecated legacy forced-compliance setting; retained only for compatibility.
-  # compliance_delay_hours: 24
+  # compliance_delay_hours / compliance_delay_epochs are retired and fail closed.
   healthy_noise_categories:           # background sick-call reasons for healthy agents
     - {reason: "seasickness",  probability_per_day: 0.0042, syndrome: "gastrointestinal"}
     - {reason: "fatigue",      probability_per_day: 0.0030, syndrome: "systemic_febrile"}
@@ -385,9 +383,8 @@ transmission:
   # docs/exposure_cap_spec.md.
   exposure_cap:
     enabled: true
-  # cabin_compartment is the default: short-range inhalation is resolved per
-  # stateroom. zone_pool is the labelled pre-change baseline for paired
-  # measurement.
+  # cabin_compartment is the sole active mode: short-range inhalation is
+  # resolved per stateroom (retired 'zone_pool' fails closed).
   cabin_air_mode: "cabin_compartment"
   # PROVISIONED-SOURCE-01, shipped ON: contaminated provisioned lots mint
   # off the derived station census (served Dining venues x the 7 item
@@ -397,14 +394,12 @@ transmission:
   # replacing the per-hull fiat rate ladder. source_id names the
   # provisioning-source covariate; q_source falls back to the registry
   # entry's declared interval (an explicit scalar|[lo,hi] would win).
-  # "provisioned_source" is also what an unmarked config resolves
-  # engine-side (the shipped default); lot_mint_model: "fiat" is the
-  # labelled baseline mode preserving the v1 draw sequence.
+  # "provisioned_source" is the sole active mode (retired "fiat" fails closed).
   common_source:
     lot_mint_model: "provisioned_source"
     provisioned_source:
       source_id: "generic_cruise_port"
-  contact_mode: "per_partner_contact"   # "legacy" | "density_dependent" | "heterogeneous_zone_dose" | "per_partner_contact"
+  contact_mode: "per_partner_contact"   # "density_dependent" | "heterogeneous_zone_dose" | "per_partner_contact"
   # Shared-head visit mechanism: "none" (default, bit-identical) or
   # "dwell_weighted" (Poisson visits resolved to the serving head, exposure
   # scaled by dwell share of the epoch, own `sanitary_visits` rng stream).
@@ -413,7 +408,7 @@ transmission:
   # (31.8 L/person/day, 62 h residence); a dict overrides
   # l_per_person_day / residence_hours / emesis_drain_capture_fraction.
   # The tank reads mass that is otherwise dropped and consumes no RNG.
-  # false is the labelled pre-change baseline (no holding tank).
+  # false is retired and fails closed.
   blackwater_plumbing: true
   # CONTACT-ARCH-01, switched on. Eight per-activity rates in distinct partners
   # per hour, from the sourced intervals in docs/contact_architecture_spec.md

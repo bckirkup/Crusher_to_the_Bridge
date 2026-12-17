@@ -1056,17 +1056,10 @@ class TestIsolatedQuartersDeposits:
         assert core.rng.bit_generator.state == state
         assert core._isolated_deposit_rng is not None
 
-    def test_off_mode_emits_nothing_and_spawns_no_stream(self) -> None:
-        """The labelled baseline: ``off`` is silent and draws nothing."""
-        core = _core(tx_extra={"isolated_quarters_deposits": "off"})
-        host = self._isolated_emitter(core)
-        core._agents_by_id = {1: host}
-        state = core.rng.bit_generator.state
-        core._isolated_quarters_deposits(1, PATHOGEN, _profile())
-        assert not core.emesis_patch_pools_by_pathogen.get(PATHOGEN)
-        assert core.rng.bit_generator.state == state
-        assert core._isolated_deposit_rng is None
-        assert not host.emesis_deposition_records_by_pathogen.get(PATHOGEN)
+    def test_off_mode_fails_closed(self) -> None:
+        """Retired baseline ``off`` fails closed with ValueError."""
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            _core(tx_extra={"isolated_quarters_deposits": "off"})
 
     def test_the_pass_doses_and_contacts_nothing_itself(self) -> None:
         """Deposit-only: the emit adds the isolated host to no pickup unit
@@ -1093,13 +1086,10 @@ class TestIsolatedQuartersDeposits:
 
     def test_mode_parses_default_string_mapping_and_rejects(self) -> None:
         assert _core().isolated_quarters_deposits == "deposits_only"
-        assert _core(
-            tx_extra={"isolated_quarters_deposits": "off"},
-        ).isolated_quarters_deposits == "off"
         assert _core(tx_extra={
             "isolated_quarters_deposits": {"mode": "deposits_only"},
         }).isolated_quarters_deposits == "deposits_only"
-        for bad in ({"mode": "bogus"}, 7):
+        for bad in ("off", {"mode": "off"}, {"mode": "bogus"}, 7):
             with pytest.raises(ValueError):
                 _core(tx_extra={"isolated_quarters_deposits": bad})
 
