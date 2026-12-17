@@ -1221,6 +1221,11 @@ class ShipSimulation:
             work.epoch,
             self.tx_core,
         )
+        excluded_crew = (
+            set(self.crew_exclusion.excluded_ids)
+            if self.crew_exclusion is not None
+            else set()
+        )
         tracing, tx_events = self.tx_core.execute_transmission(
             epoch=work.epoch,
             agents=self.engine.agents,
@@ -1230,6 +1235,7 @@ class ShipSimulation:
                 self.engine.multi_pathogen_mass if self.pathogen_profiles else None
             ),
             quarantined_ids=set(state.quarantined_ids),
+            excluded_crew_ids=excluded_crew,
         )
         work.tracing_matrix = tracing
         work.tx_events = tx_events
@@ -1614,6 +1620,11 @@ class ShipSimulation:
 
     def _step_escalation(self, work: _EpochWork) -> None:
         update_ever_infected_ids(work.agents, work.state.ever_infected_ids)
+        # Keep ground-truth ever_ill_ids telemetry populated while escalation
+        # reads strictly observable ever_reported_ids (ADV-015).
+        from orchestrator_init import update_ever_ill_ids
+
+        update_ever_ill_ids(work.agents, work.state.ever_ill_ids)
         n_confirmed = update_cumulative_confirmed_cases(
             work.clin_qpcr_results, work.clin_rdt_results,
             work.state.cumulative_confirmed_case_ids,
@@ -1622,7 +1633,7 @@ class ShipSimulation:
         new_status, new_pending, _rates = check_escalation(
             work.state.trigger_status, work.syn_result, work.pcr_result, work.cfg,
             agents=work.agents,
-            ever_ill_ids=work.state.ever_ill_ids,
+            ever_reported_ids=work.state.ever_reported_ids,
             cumulative_confirmed_cases=n_confirmed,
             epoch=work.epoch,
             escalation_pending=work.state.escalation_pending,
@@ -1650,6 +1661,7 @@ class ShipSimulation:
             syndromic_result=work.syn_result,
             long_read_results=work.long_read_results,
             cfg=work.cfg,
+            population_size=len(work.agents),
         )
 
     def _step_command(self, work: _EpochWork) -> None:
@@ -1931,6 +1943,7 @@ class ShipSimulation:
             work.epoch, work.agents, work.merged_mods, work.state.trigger_status,
             work.state, work.syndromic, active_mods=work.active_mods,
             run_seed=self.seed,
+            zone_types=self.zone_types,
         )
         counter_defs = self.graph_cfg.get("infection_counters", [])
         work.counter_results = compute_infection_counters(

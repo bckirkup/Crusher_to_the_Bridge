@@ -165,6 +165,18 @@ class CrewDutyExclusionTracker:
     def enabled(self) -> bool:
         return self.policy.enabled
 
+    def is_excluded(self, agent_id: int) -> bool:
+        """True while *agent_id* is actively held off duty under VSP exclusion."""
+        return agent_id in self.excluded_ids
+
+    def is_food_employee(self, agent_id: int) -> bool:
+        """True when *agent_id* belongs to the 48-hour food-employee roster."""
+        return agent_id in self.food_employee_ids
+
+    def active_excluded_ids(self) -> frozenset[int]:
+        """Immutable snapshot of crew IDs currently off duty."""
+        return frozenset(self.excluded_ids)
+
     def required_epochs(self, agent_id: int, clock: SimClock) -> int:
         """Symptom-free epochs the regulation asks of this crew member."""
         hours = self.policy.return_to_work_hours(
