@@ -68,3 +68,19 @@ def test_flip_that_moves_or_leaves_state(monkeypatch):
     assert checker.flip_moves_state(
         block, _leaf(_PLAIN), "alt", "pinned", {},
     ) == "DEAD"
+
+
+def test_adv038_remaps_historical_shedders_only_pin() -> None:
+    """Contract keeps shedders_only; checker initializes the remapped block."""
+    historical = {
+        "transmission": {
+            "hand_redeposit_mode": "shedders_only",
+            "hand_donor_mode": "shedders_only",
+            "contact_mode": "per_partner_contact",
+        },
+    }
+    remapped = checker.apply_adv038_carrier_relay(historical)
+    assert remapped["transmission"]["hand_redeposit_mode"] == "carriers"
+    assert remapped["transmission"]["hand_donor_mode"] == "carriers"
+    assert remapped["transmission"]["contact_mode"] == "per_partner_contact"
+    assert historical["transmission"]["hand_redeposit_mode"] == "shedders_only"

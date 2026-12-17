@@ -6,12 +6,17 @@ from pathlib import Path
 
 import pytest
 
+from tools.noro_diag.explorer_archive_linkage import (
+    FOOD_ROUTES,
+    _summarize_onset_rows,
+)
 from tools.noro_diag.explorer_secondary_bottleneck import (
     CarrierGateRecorder,
     archive_aggregate,
     archive_seed_row,
     paired_archive_rows,
     passenger_nonfood_onset_upper_bound,
+    probe_synthesis,
 )
 
 
@@ -33,7 +38,7 @@ def _archive_row(
         "onboard_acquisition_by_role": {"passenger": 0, "crew": 0},
         "onboard_acquisition_total": sum(routes.values()),
         "dominant_route_acquisitions_all_roles": routes,
-        "food_acquisitions": routes.get("common_source_food", 0),
+        "food_acquisitions": sum(routes.get(route, 0) for route in FOOD_ROUTES),
         "person_object_acquisitions": sum(
             routes.get(route, 0)
             for route in ("fomite", "caregiver", "emesis_aerosol", "direct_contact")
@@ -289,8 +294,6 @@ def test_carrier_gate_records_only_loaded_non_shedding_non_donors() -> None:
 def test_probe_synthesis_extracts_hazard_routes_and_carrier_gate(tmp_path: Path) -> None:
     import gzip
 
-    from tools.noro_diag.explorer_secondary_bottleneck import probe_synthesis
-
     probe = {
         "seed": 8182,
         "run_id": "run-8182",
@@ -541,3 +544,133 @@ def test_archive_aggregate_food_positive_evaluable_fraction_excludes_food_zero_e
     assert agg["evaluable_food_positive"] == 1
     assert agg["food_positive_evaluable_fraction"] == pytest.approx(1.0)
     assert agg["food_zero_nonfood_evaluable_seeds"] == [8182]
+
+
+def test_food_and_common_source_food_both_count_as_food_onsets() -> None:
+    """Engine ledgers use both food labels; exact food/non-food partition must not drift."""
+    assert "food" in FOOD_ROUTES and "common_source_food" in FOOD_ROUTES
+    rows = [
+        {
+            "role": "passenger",
+            "dominant_route": "food",
+            "onset_day": 1,
+            "is_declared_seed": False,
+            "is_initially_infected": False,
+            "is_food": True,
+        },
+        {
+            "role": "passenger",
+            "dominant_route": "common_source_food",
+            "onset_day": 1,
+            "is_declared_seed": False,
+            "is_initially_infected": False,
+            "is_food": True,
+        },
+        {
+            "role": "passenger",
+            "dominant_route": "fomite",
+            "onset_day": 2,
+            "is_declared_seed": False,
+            "is_initially_infected": False,
+            "is_food": False,
+        },
+    ]
+    summary = _summarize_onset_rows(rows, n_days=3)
+    excl = summary["excluding_declared_by_role"]["passenger"]
+    assert excl["food"] == 2
+    assert excl["non_food"] == 1
+    assert excl["non_food_onboard"] == 1
+
+
+def test_probe_synthesis_prefers_embedded_presentation_model(tmp_path: Path) -> None:
+    """New probes carry the model that produced them; synthesis must not substitute today."""
+    import gzip
+
+    probe = {
+        "seed": 8182,
+        "run_id": "run-8182",
+        "engine_git_sha": "sha",
+        "reconciliation": {
+            "sum_evaluated_hazard": 0.1,
+            "sum_credited_scaled_gec": 1.0,
+            "sum_dose_read_at_challenge_gec": 1.0,
+            "sum_effective_dose_evaluated_gec": 1.0,
+        },
+        "joint": {
+            "hosts_credited_any_dose": 1,
+            "hosts_with_evaluated_challenge": 1,
+            "hosts_credited_but_never_evaluated": 0,
+            "challenge_exit_reasons": {"evaluated": 1},
+        },
+        "naive_hazard": {},
+        "transmission": {
+            "route_attribution": {"recomputed": {"infections_by_dominant_route": {}}},
+        },
+        "acquisition_outcomes": [
+            {
+                "agent_id": 1,
+                "epoch": 1,
+                "dominant_route": "fomite",
+                "role": "passenger",
+                "became_clinical": False,
+                "report_epoch": None,
+                "effective_dose": 10.0,
+            },
+        ],
+        "carrier_gate": {},
+        "common_source": {"telemetry": {}, "object_log": [], "event_log": []},
+        "archive_shape": {},
+        "presentation_model": {
+            "mode": "symptomatic_fraction",
+            "symptomatic_fraction": 0.25,
+            "symptomatic_fraction_by_age_band": {},
+        },
+    }
+    path = tmp_path / "explorer_bottleneck_seed8182.json.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        json.dump(probe, handle)
+
+    synthesis = probe_synthesis(path)
+    model = synthesis["clinical_conversion"]["presentation_model"]
+    assert model["source"] == "probe_embedded"
+    assert model["symptomatic_fraction"] == pytest.approx(0.25)
+    assert synthesis["clinical_conversion"]["expected_clinical_base_model"] == pytest.approx(
+        0.25,
+    )
+
+
+def test_probe_synthesis_marks_legacy_fallback_when_model_absent(tmp_path: Path) -> None:
+    import gzip
+
+    probe = {
+        "seed": 8182,
+        "run_id": "run-8182",
+        "engine_git_sha": "sha",
+        "reconciliation": {
+            "sum_evaluated_hazard": 0.1,
+            "sum_credited_scaled_gec": 1.0,
+            "sum_dose_read_at_challenge_gec": 1.0,
+            "sum_effective_dose_evaluated_gec": 1.0,
+        },
+        "joint": {
+            "hosts_credited_any_dose": 1,
+            "hosts_with_evaluated_challenge": 1,
+            "hosts_credited_but_never_evaluated": 0,
+            "challenge_exit_reasons": {"evaluated": 1},
+        },
+        "naive_hazard": {},
+        "transmission": {
+            "route_attribution": {"recomputed": {"infections_by_dominant_route": {}}},
+        },
+        "acquisition_outcomes": [],
+        "carrier_gate": {},
+        "common_source": {"telemetry": {}, "object_log": [], "event_log": []},
+        "archive_shape": {},
+    }
+    path = tmp_path / "explorer_bottleneck_seed8182.json.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        json.dump(probe, handle)
+
+    synthesis = probe_synthesis(path)
+    model = synthesis["clinical_conversion"]["presentation_model"]
+    assert model["source"] == "active_profiles_fallback"

@@ -15,7 +15,9 @@ from engines.transmission_core import CABIN_COMPARTMENT_SEPARATOR
 from orchestrator_record import _reported_route_and_channel
 
 ROLES = ("passenger", "crew")
-FOOD_ROUTE = "common_source_food"
+# Engine ledgers use both labels for provisioned / plated food dose.
+FOOD_ROUTES = frozenset({"common_source_food", "food"})
+FOOD_ROUTE = "common_source_food"  # canonical provisioned-source label
 Z_95 = 1.959963984540054
 
 
@@ -152,7 +154,7 @@ def build_onset_provenance(
         )
         is_declared = pid in declared_ids
         is_initial = pid in prevalent_ids
-        is_food = dominant == FOOD_ROUTE
+        is_food = dominant in FOOD_ROUTES
         onset_epoch = int(case["onset_epoch"])
         onset_day = _day_index(clock, onset_epoch, n_days)
         rows.append({

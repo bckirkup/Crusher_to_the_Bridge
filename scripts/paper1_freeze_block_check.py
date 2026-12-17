@@ -343,6 +343,24 @@ def load_marked_json(contract: Path, marker: str) -> dict[str, Any]:
     return json.loads(match.group(1))
 
 
+def apply_adv038_carrier_relay(block: dict[str, Any]) -> dict[str, Any]:
+    """Remap retired ``shedders_only`` hand pins to ``carriers`` (ADV-038).
+
+    The freeze design contract retains the historical pin verbatim so Explorer
+    reconstruction manifests that embed it stay bit-identical. The live checker
+    initializes the supported remapped block; flipping back to ``shedders_only``
+    is the declared fail-closed rejection.
+    """
+    out = copy.deepcopy(block)
+    tx = dict(out.get("transmission") or {})
+    if tx.get("hand_redeposit_mode") == "shedders_only":
+        tx["hand_redeposit_mode"] = "carriers"
+    if tx.get("hand_donor_mode") == "shedders_only":
+        tx["hand_donor_mode"] = "carriers"
+    out["transmission"] = tx
+    return out
+
+
 def get_path(tree: Any, dotted: str) -> Any:
     node = tree
     for part in dotted.split("."):
@@ -793,7 +811,18 @@ def main() -> int:
     args = parser.parse_args()
 
     contract = REPO_ROOT / CONTRACT
-    block = load_marked_json(contract, BLOCK_MARKER)
+    historical = load_marked_json(contract, BLOCK_MARKER)
+    block = apply_adv038_carrier_relay(historical)
+    if (
+        get_path(historical, "transmission.hand_redeposit_mode")
+        != get_path(block, "transmission.hand_redeposit_mode")
+    ):
+        print(
+            "ADV-038: remapped transmission.hand_redeposit_mode "
+            f"{get_path(historical, 'transmission.hand_redeposit_mode')!r} "
+            f"-> {get_path(block, 'transmission.hand_redeposit_mode')!r} "
+            "for initialize()",
+        )
     population = load_marked_json(contract, POPULATION_MARKER)
     declared = {row[0] for row in ROWS}
     units = set(unit_paths(block))

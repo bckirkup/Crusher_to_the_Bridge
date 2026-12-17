@@ -30,6 +30,7 @@ Batch cells always run the tier's declared length.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -381,19 +382,35 @@ def compose_historical_observation_guard(spec: dict[str, Any]) -> None:
     overrides.setdefault("diagnostic_cascade", {"enabled": False})
 
 
+def _migrate_carrier_relay_transmission(tx: dict[str, Any]) -> dict[str, Any]:
+    """Promote retired shedders_only hand pins to carriers (ADV-038)."""
+    out = dict(tx)
+    if out.get("hand_redeposit_mode") == "shedders_only":
+        out["hand_redeposit_mode"] = "carriers"
+    else:
+        out.setdefault("hand_redeposit_mode", "carriers")
+    if out.get("hand_donor_mode") == "shedders_only":
+        out["hand_donor_mode"] = "carriers"
+    else:
+        out.setdefault("hand_donor_mode", "carriers")
+    return out
+
+
 def compose_carrier_relay_guard(spec: dict[str, Any]) -> None:
     """Promote retired shedders_only hand pins in legacy manifests to carriers (ADV-038)."""
     overrides = spec.setdefault("config_overrides", {})
-    tx = dict(overrides.get("transmission") or {})
-    if tx.get("hand_redeposit_mode") == "shedders_only":
-        tx["hand_redeposit_mode"] = "carriers"
-    else:
-        tx.setdefault("hand_redeposit_mode", "carriers")
-    if tx.get("hand_donor_mode") == "shedders_only":
-        tx["hand_donor_mode"] = "carriers"
-    else:
-        tx.setdefault("hand_donor_mode", "carriers")
-    overrides["transmission"] = tx
+    overrides["transmission"] = _migrate_carrier_relay_transmission(
+        dict(overrides.get("transmission") or {}),
+    )
+
+
+def effective_frozen_overrides(block: dict[str, Any]) -> dict[str, Any]:
+    """Pinned overrides after the same ADV-038 migration the worker applies."""
+    out = copy.deepcopy(block)
+    out["transmission"] = _migrate_carrier_relay_transmission(
+        dict(out.get("transmission") or {}),
+    )
+    return out
 
 
 def _validate_initialized_cell(
@@ -489,7 +506,8 @@ def run_cell_with_artifacts(
         declared_ids=declared_ids,
     )
     n_keys, mismatches = block_mismatches(
-        manifest["tiers"][tier]["config_overrides"], sim.cfg,
+        effective_frozen_overrides(manifest["tiers"][tier]["config_overrides"]),
+        sim.cfg,
     )
     payload.update({
         "campaign": manifest["campaign"],

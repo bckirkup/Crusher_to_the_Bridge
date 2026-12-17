@@ -57,6 +57,7 @@ from tools.diag.instrument_common import attr_patches, jsonable  # noqa: E402
 from tools.diag.json_io import validated_json_load  # noqa: E402
 from tools.noro_diag.dose_response import load_dose_response  # noqa: E402
 from tools.noro_diag.explorer_archive_linkage import (  # noqa: E402
+    FOOD_ROUTES,
     compute_cabin_clustering,
 )
 from tools.noro_diag.per_host_dose_challenge import (  # noqa: E402
@@ -68,7 +69,6 @@ from tools.noro_diag.per_host_dose_challenge import (  # noqa: E402
 
 ROLES = ("passenger", "crew")
 NONFOOD_ROUTES = ("fomite", "caregiver", "emesis_aerosol", "direct_contact")
-FOOD_ROUTE = "common_source_food"
 HASH_SEED = "1"
 
 
@@ -217,7 +217,9 @@ def archive_seed_row(zip_path: Path) -> dict[str, Any]:
         },
         "onboard_acquisition_total": sum(routes.values()),
         "dominant_route_acquisitions_all_roles": routes,
-        "food_acquisitions": int(routes.get(FOOD_ROUTE, 0)),
+        "food_acquisitions": sum(
+            int(routes.get(route, 0)) for route in FOOD_ROUTES
+        ),
         "person_object_acquisitions": sum(
             int(routes.get(route, 0)) for route in NONFOOD_ROUTES
         ),
@@ -268,7 +270,7 @@ def passenger_nonfood_onset_upper_bound(row: dict[str, Any]) -> int:
     """
     onsets = int(row["onsets_excluding_declared_by_role"]["passenger"])
     reported = row["reported_cases_by_dominant_route"].get("passenger") or {}
-    food_reported = int(reported.get(FOOD_ROUTE, 0))
+    food_reported = sum(int(reported.get(route, 0)) for route in FOOD_ROUTES)
     return max(0, onsets - food_reported)
 
 
@@ -778,6 +780,7 @@ def run_one_probe(
         },
         "onset_provenance_summary": payload.get("onset_provenance_summary"),
         "cabin_clustering": payload.get("cabin_clustering"),
+        "presentation_model": load_presentation_model(pathogen_id),
     })
     probe["fidelity"] = fidelity_block(probe, archive_reference(reference_root, seed))
     path = Path(resolve_child_path(str(out_dir), f"explorer_bottleneck_seed{seed}.json.gz"))
@@ -931,7 +934,25 @@ def probe_synthesis(path: Path) -> dict[str, Any]:
     reconciliation = probe["reconciliation"]
     joint = probe["joint"]
     hazard = float(reconciliation["sum_evaluated_hazard"])
-    pres_model = load_presentation_model("norwalk_gi")
+    embedded = probe.get("presentation_model")
+    if isinstance(embedded, dict) and embedded.get("mode"):
+        pres_model = dict(embedded)
+        model_source = "probe_embedded"
+        model_note = (
+            "presentation model recorded in the probe at capture time; "
+            "age-band and host-factor modifiers are not reapplied in this "
+            "scalar expectation"
+        )
+    else:
+        # Pre-change probes lack an embedded model; ledger expectations for
+        # those inventories stay in NORO-EXPLORER-SECONDARY-BOTTLENECK-01.
+        pres_model = load_presentation_model("norwalk_gi")
+        model_source = "active_profiles_fallback"
+        model_note = (
+            "probe has no embedded presentation_model; expectation uses "
+            "active_profiles.json (not a historical remapping). Age-band and "
+            "host-factor modifiers are not reapplied in this scalar expectation"
+        )
     expected_clinical = sum(
         _presentation_base_probability(
             float(row["effective_dose"])
@@ -981,7 +1002,8 @@ def probe_synthesis(path: Path) -> dict[str, Any]:
             "expected_clinical_base_model": expected_clinical,
             "presentation_model": {
                 **pres_model,
-                "note": "active base presentation model from active_profiles.json; age-band and host-factor modifiers are not reapplied in this scalar expectation",
+                "source": model_source,
+                "note": model_note,
             },
             "clinical_fraction": (
                 sum(row["became_clinical"] for row in acquisitions) / len(acquisitions)

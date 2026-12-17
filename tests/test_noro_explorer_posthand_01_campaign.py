@@ -96,3 +96,45 @@ def test_worker_composes_beside_the_frozen_block(
     count, missing = cell.block_mismatches(tier["config_overrides"], overrides)
     assert count > 0
     assert missing == []
+
+
+def test_carrier_relay_guard_promotes_shedders_only(
+    cell: types.ModuleType, manifest: dict,
+) -> None:
+    """ADV-038: legacy manifests pin shedders_only; the worker migrates them."""
+    tier_name = next(iter(manifest["tiers"]))
+    block = copy.deepcopy(manifest["tiers"][tier_name]["config_overrides"])
+    assert block["transmission"]["hand_redeposit_mode"] == "shedders_only"
+    spec = {"config_overrides": copy.deepcopy(block)}
+    cell.compose_carrier_relay_guard(spec)
+    tx = spec["config_overrides"]["transmission"]
+    assert tx["hand_redeposit_mode"] == "carriers"
+    assert tx["hand_donor_mode"] == "carriers"
+
+
+def test_effective_frozen_overrides_match_migrated_cfg(
+    cell: types.ModuleType, manifest: dict,
+) -> None:
+    """Frozen-block witness uses the same ADV-038 migration as the worker."""
+    tier_name = next(iter(manifest["tiers"]))
+    block = manifest["tiers"][tier_name]["config_overrides"]
+    effective = cell.effective_frozen_overrides(block)
+    assert effective["transmission"]["hand_redeposit_mode"] == "carriers"
+    assert effective["transmission"]["hand_donor_mode"] == "carriers"
+    # Unrelated pins are preserved verbatim.
+    assert effective["transmission"]["contact_mode"] == block["transmission"]["contact_mode"]
+    # Raw shipped pin is unchanged; only the witness view migrates.
+    assert block["transmission"]["hand_redeposit_mode"] == "shedders_only"
+    # A cfg that already resolved the migration must match the effective pin.
+    resolved = copy.deepcopy(effective)
+    n_keys, mismatches = cell.block_mismatches(effective, resolved)
+    assert n_keys > 0
+    assert mismatches == []
+    # Comparing the unmigrated shipped pin still surfaces the ADV-038 leaf.
+    _, raw_mismatches = cell.block_mismatches(block, resolved)
+    assert any(
+        item["key"] == "transmission.hand_redeposit_mode"
+        and item["pinned"] == "shedders_only"
+        and item["resolved"] == "carriers"
+        for item in raw_mismatches
+    )
