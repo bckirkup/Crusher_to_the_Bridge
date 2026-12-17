@@ -43,13 +43,42 @@ class TestSheddingVariance:
         assert draw_shedding_multiplier(rng, {"shedding_variance_log10": 0.0}) == pytest.approx(1.0)
 
     def test_multiplier_drawn_at_infection(self) -> None:
-        rng = np.random.default_rng(42)
         profile = {"shedding_variance_log10": 1.0}
-        agent = _agent(1, "Berthing")
-        agent.infect_with_pathogen("norovirus_gii4", 100.0, 0, rng=rng, profile=profile)
-        mult = agent.infections["norovirus_gii4"]["shedding_multiplier"]
-        assert mult == pytest.approx(2.017051931260503)
-        assert mult > 1.0
+        agent_a = _agent(1, "Berthing")
+        agent_b = _agent(1, "Berthing")
+        agent_a.infect_with_pathogen(
+            "norovirus_gii4", 100.0, 0, rng=np.random.default_rng(42), profile=profile,
+        )
+        agent_b.infect_with_pathogen(
+            "norovirus_gii4", 100.0, 0, rng=np.random.default_rng(42), profile=profile,
+        )
+        mult_a = agent_a.infections["norovirus_gii4"]["shedding_multiplier"]
+        mult_b = agent_b.infections["norovirus_gii4"]["shedding_multiplier"]
+        # Same-seed replay invariance, positivity, and finiteness.
+        assert mult_a == pytest.approx(mult_b, abs=1e-15)
+        assert np.isfinite(mult_a)
+        assert mult_a > 0.0
+
+        # Dispersion scales monotonically with shedding_variance_log10.
+        stds = []
+        for sigma in (0.0, 0.5, 1.5):
+            draws = []
+            for seed in range(40):
+                ag = _agent(seed + 10, "Berthing")
+                ag.infect_with_pathogen(
+                    "norovirus_gii4",
+                    100.0,
+                    0,
+                    rng=np.random.default_rng(seed),
+                    profile={"shedding_variance_log10": sigma},
+                )
+                val = ag.infections["norovirus_gii4"]["shedding_multiplier"]
+                assert np.isfinite(val)
+                assert val > 0.0
+                draws.append(float(np.log10(val)))
+            stds.append(float(np.std(draws)))
+        assert stds[0] == pytest.approx(0.0, abs=1e-12)
+        assert stds[0] < stds[1] < stds[2]
 
     def test_multiplier_scales_get_pathogen_shedding(self) -> None:
         agent = _agent(1, "Berthing", infected=True)

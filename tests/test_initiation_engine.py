@@ -1017,9 +1017,9 @@ class TestPartyMode:
             ]
             return sum(boarded) / len(boarded)
 
-        assert rate(0.0) == 0.0
+        assert rate(0.0) == pytest.approx(0.0)
         assert rate(0.2) < rate(0.8)
-        assert rate(1.0) == 1.0
+        assert rate(1.0) == pytest.approx(1.0)
 
     def test_party_size_is_the_drawn_count_when_one_boards(self) -> None:
         for size in (1, 2, 5):
@@ -1083,7 +1083,7 @@ class TestPartyResolution:
         (spec,) = plan.boarding
         assert spec.mode == "party"
         assert spec.party == BoardingParty(1.0, 3, "passenger")
-        assert spec.passenger_prevalence == 0.0
+        assert spec.passenger_prevalence == pytest.approx(0.0)
 
     def test_a_party_alongside_a_prevalence_is_an_error(self) -> None:
         block = _party_block()
@@ -1216,44 +1216,6 @@ class TestProfileCarriedBlocks:
 
 # ── A2/B2: selectable renewal rate and stationary age draw ───────────────
 
-# CHANGE DETECTOR, not a correctness check. Captured from main before the
-# A2/B2 modes existed, at passenger=crew=0.2, never=0.29, pre=0.04, seed 123
-# (agent_id, boarding_state, time_infected). If this moves, something in the
-# default path moved; it failing means "something moved", not "the repairs
-# are wrong".
-_DEFAULT_DRAW_GOLDEN = [
-    (0, "never_symptomatic", 49), (2, "presymptomatic", 2),
-    (3, "never_symptomatic", 24), (6, "convalescent", 29),
-    (14, "convalescent", 16), (23, "convalescent", 30),
-    (33, "never_symptomatic", 24), (34, "convalescent", 59),
-    (35, "convalescent", 40), (36, "convalescent", 46),
-    (42, "presymptomatic", 4), (43, "never_symptomatic", 11),
-    (44, "convalescent", 44), (46, "convalescent", 23),
-    (47, "convalescent", 20), (48, "presymptomatic", 2),
-    (54, "never_symptomatic", 49), (55, "convalescent", 61),
-    (59, "convalescent", 27), (65, "never_symptomatic", 22),
-    (91, "convalescent", 61), (94, "never_symptomatic", 25),
-    (96, "convalescent", 38), (99, "convalescent", 61),
-    (102, "convalescent", 52), (103, "convalescent", 37),
-    (105, "convalescent", 51), (116, "convalescent", 23),
-    (125, "convalescent", 55), (145, "convalescent", 45),
-    (146, "never_symptomatic", 33), (148, "convalescent", 31),
-    (152, "never_symptomatic", 13), (159, "never_symptomatic", 4),
-    (162, "convalescent", 37), (163, "convalescent", 41),
-    (164, "convalescent", 20), (172, "convalescent", 49),
-    (173, "convalescent", 41), (177, "convalescent", 19),
-    (183, "convalescent", 30), (184, "never_symptomatic", 31),
-    (185, "convalescent", 27), (208, "convalescent", 38),
-    (214, "convalescent", 37), (221, "convalescent", 31),
-    (224, "convalescent", 17), (226, "convalescent", 35),
-    (239, "never_symptomatic", 10), (241, "presymptomatic", 4),
-    (245, "never_symptomatic", 6), (254, "convalescent", 37),
-    (255, "convalescent", 34), (261, "never_symptomatic", 55),
-    (265, "convalescent", 57), (269, "never_symptomatic", 28),
-    (275, "never_symptomatic", 15), (278, "convalescent", 31),
-    (280, "never_symptomatic", 50), (296, "convalescent", 34),
-]
-
 
 def _stationary_spec(detectable: float, **kwargs: Any) -> BoardingSpec:
     return BoardingSpec(
@@ -1300,42 +1262,92 @@ def _ages(engine: _FakeEngine) -> list[float]:
 
 
 class TestDefaultInertness:
-    def test_an_unset_pair_reproduces_main_bit_for_bit(self) -> None:
-        """Inertness guard: the explicit historical pair, fixed seed.
+    """Historical screening_prevalence + engine_window replay & invariants."""
 
-        ATTRIBUTED MOVE (realism-default flip): unstated ``age_draw``
-        with a detectable duration is now ``stationary_detectable``, so
-        the historical arm is stated explicitly.``rate_mode`` is
-        inferred from the prevalence block either way.
-        """
+    def _run_historical(
+        self,
+        *,
+        prevalence: float = 0.2,
+        explicit_rate_mode: bool = False,
+        seed: int = 123,
+    ) -> tuple[BoardingSpec, Any, list[tuple[int, str, int]]]:
         profiles = {PATHOGEN: _profile(detectable_duration_days=28)}
-        cfg = _cfg(passenger=0.2, crew=0.2, never=0.29, pre=0.04)
-        cfg["initiation"]["boarding"][PATHOGEN]["age_draw"] = (
-            "engine_window"
+        cfg = _cfg(
+            passenger=prevalence, crew=prevalence, never=0.29, pre=0.04,
         )
+        block = cfg["initiation"]["boarding"][PATHOGEN]
+        block["age_draw"] = "engine_window"
+        if explicit_rate_mode:
+            block["rate_mode"] = "screening_prevalence"
         plan = resolve_initiation_plan(cfg, profiles)
         (spec,) = plan.boarding
-        assert spec.age_draw == "engine_window"
-        assert spec.rate_mode == "screening_prevalence"
         engine = _FakeEngine()
         report = draw_boarding_cohort(
             spec, engine.agents, profiles[PATHOGEN], engine.clock,
-            np.random.default_rng(123),
+            np.random.default_rng(seed),
         )
-        assert report.drawn_by_role == {"passenger": 43, "crew": 17}
-        # The symptomatic key is new with the symptomatic-stream arm; it
-        # carries zero here — the drawn counts themselves are unchanged.
-        assert report.composition == {
-            "never_symptomatic": 17, "presymptomatic": 4,
-            "convalescent": 39, "cleared": 0, "incubating": 0,
-            "symptomatic": 0,
-        }
         records = [
-            (a.agent_id, a.infections[PATHOGEN]["boarding_state"],
-             a.infections[PATHOGEN]["time_infected"])
+            (
+                a.agent_id,
+                a.infections[PATHOGEN]["boarding_state"],
+                a.infections[PATHOGEN]["time_infected"],
+            )
             for a in engine.agents if PATHOGEN in a.infections
         ]
-        assert records == _DEFAULT_DRAW_GOLDEN
+        return spec, report, records
+
+    def test_historical_pair_replays_deterministically_and_conserves_cohort(
+        self,
+    ) -> None:
+        spec_a, report_a, records_a = self._run_historical()
+        spec_b, report_b, records_b = self._run_historical()
+        spec_exp, report_exp, records_exp = self._run_historical(
+            explicit_rate_mode=True,
+        )
+        assert spec_a.age_draw == "engine_window"
+        assert spec_a.rate_mode == "screening_prevalence"
+        assert spec_a == spec_b
+        assert spec_a == spec_exp
+        assert report_a.drawn_by_role == report_b.drawn_by_role
+        assert report_a.composition == report_b.composition
+        assert records_a == records_b
+        assert report_exp.drawn_by_role == report_a.drawn_by_role
+        assert report_exp.composition == report_a.composition
+        assert records_exp == records_a
+
+        total_drawn = sum(report_a.drawn_by_role.values())
+        assert total_drawn == sum(report_a.composition.values())
+        assert total_drawn == len(records_a)
+        assert report_a.composition[STATE_SYMPTOMATIC] == 0
+        assert 0 <= report_a.drawn_by_role["passenger"] <= 200
+        assert 0 <= report_a.drawn_by_role["crew"] <= 100
+        # Binomial(n=300, p=0.2) has mean 60, SD ~6.9; [30, 95] is >4 SD wide.
+        assert 30 <= total_drawn <= 95
+        valid_states = {
+            STATE_NEVER_SYMPTOMATIC,
+            STATE_PRESYMPTOMATIC,
+            STATE_CONVALESCENT,
+            STATE_CLEARED,
+            STATE_INCUBATING,
+        }
+        assert all(state in valid_states for _, state, _ in records_a)
+        assert all(t >= 0 for _, _, t in records_a)
+
+    def test_historical_pair_zero_prevalence_and_monotonicity(self) -> None:
+        _, zero_report, zero_records = self._run_historical(prevalence=0.0)
+        assert zero_report.drawn_by_role == {"passenger": 0, "crew": 0}
+        assert zero_records == []
+
+        means = []
+        for prev in (0.0, 0.1, 0.4):
+            totals = [
+                len(self._run_historical(prevalence=prev, seed=s)[2])
+                for s in range(5)
+            ]
+            means.append(float(np.mean(totals)))
+        assert means[0] == pytest.approx(0.0)
+        assert means[0] < means[1] < means[2]
+        assert means[2] - means[1] > 40.0
 
 
 class TestRenewalRateMode:

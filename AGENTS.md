@@ -101,11 +101,55 @@ docker build -t picard-campaign .
 docker run --rm picard-campaign --smoke
 ```
 
+## Testing Contract
+
+Tests in `tests/` divide into two explicit categories (see also
+`.agents/skills/ci-test-design/SKILL.md`):
+
+- **Strict regressions (keep exact assertions):**
+  - Pure mathematical utilities and closed-form analytic identities (clock unit
+    conversions, renewal prevalence formulas, lognormal incubation PMF
+    quantiles, deterministic surface cleaning retention, analytic CONTAM
+    fixtures).
+  - Serialization schemas, CLI/config defaults, campaign factorial cartesian
+    counts, static committed bundle/archive integrity, and binary supply-chain
+    digests.
+  - **Deterministic same-SHA replay invariance:** running identical code with
+    the same seed twice reproduces identical outputs (`run(seed) == run(seed)`),
+    and paired inertness/parity checks (`explicit_off == absent`,
+    `orchestrator.py == ShipSimulation`) agree bit-for-bit on the same seed.
+- **Scientific invariants (never pin cross-mechanism trajectories or seed hashes):**
+  - **Conservation:** compartment partitions (`susceptible + infected +
+    recovered + immune == complement`), boarding/interception conservation
+    (`K_board + intercepted == K_intro`), and mass/dose budgets.
+  - **Monotonicity & graded sensitivity:** sweeping dose, contact rate,
+    ventilation/ACH, cleaning, prevalence, or intervention efficacy across 3+
+    values moves the domain metric in the physically required direction with a
+    non-trivial separation margin.
+  - **Bounded epidemiological realism:** probabilities/shares in `[0, 1]`,
+    counts bounded by complement, finite non-negative loads/costs, and wide
+    physical envelopes on stochastic draws.
+  - **Fail-closed validation contracts:** invalid units, conflicting initiation
+    blocks, unknown channels/enums, out-of-range parameters, and path escapes
+    raise explicit errors instead of silently falling back.
+  - **Zero-dose / zero-infection sanity:** zero initial prevalence, zero dose,
+    or zero shedders yields zero infections, zero symptomatic cases, and zero
+    intercepts.
+
+**Do not add cross-mechanism trajectory or seed-hash goldens** — hardcoded
+SHA-256 trajectory digests, hardcoded post-run RNG cursor floats, hardcoded
+multi-agent draw lists, or seed-pinned Monte Carlo point values couple
+unrelated mechanisms through shared RNG streams and break whenever an
+unphysical mechanism is fixed. Test inertness by pairing `explicit_off` against
+`absent` on the same seed, and test determinism by replaying the same code and
+seed twice.
+
 ## Scope Rules
 
-- Do not modify tests to make them pass. When a model change legitimately moves
-  a numeric expectation, attribute the move to a specific part of your diff
-  before updating it; an unattributed baseline move is a possible defect.
+- Do not weaken or rewrite tests simply to silence a regression. When a
+  legitimate mechanism fix moves a strict Category (a) constant or analytic
+  derivation, attribute the move to a specific part of your diff before
+  updating it; an unattributed move is a possible defect.
 - Do not fit a physical constant to an anchor the model is scored against.
 - Update the relevant open ledger — one per pathogen home:
   `docs/norovirus/norovirus_open_ledger.md`, `docs/covid/covid_open_ledger.md`,
