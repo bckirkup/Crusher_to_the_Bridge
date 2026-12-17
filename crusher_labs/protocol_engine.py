@@ -58,12 +58,23 @@ def _default_wearable_fleet_thresholds(
 
 def _default_detection_mode_thresholds(cfg: dict[str, Any] | None) -> dict[str, Any]:
     """Resolve integrated detection-mode thresholds from config."""
-    esc = (cfg or {}).get("escalation", {})
+    cfg_map = cfg or {}
+    esc = cfg_map.get("escalation", {})
     modes = esc.get("detection_modes", {})
     syndromic = modes.get("syndromic", {})
+    syn_cfg = cfg_map.get("syndromic", {})
+    amber_rate = syndromic.get("amber_sick_call_rate")
+    red_rate = syndromic.get("red_sick_call_rate")
+    bg_noise_raw = syn_cfg.get("background_noise_rate")
     return {
         "syndromic_amber": int(syndromic.get("amber_sick_call_count", 2)),
         "syndromic_red": int(syndromic.get("red_sick_call_count", 5)),
+        "syndromic_amber_rate": float(amber_rate) if amber_rate is not None else None,
+        "syndromic_red_rate": float(red_rate) if red_rate is not None else None,
+        "complement_normalized": bool(syndromic.get("complement_normalized", False)),
+        "background_noise_rate": (
+            float(bg_noise_raw) if bg_noise_raw is not None else None
+        ),
     }
 
 
@@ -95,11 +106,33 @@ def compute_wearable_stoplights(
     return agent_lights, {"fleet": fleet_level}
 
 
+def _expected_syndromic_noise(
+    mode_thresholds: dict[str, Any],
+    population_size: int | None,
+    cfg: dict[str, Any] | None,
+) -> float | None:
+    """Expected healthy noise sick calls per epoch when complement-normalized."""
+    if not mode_thresholds.get("complement_normalized"):
+        return None
+    if population_size is None or population_size <= 0:
+        return None
+    bg_rate = mode_thresholds.get("background_noise_rate")
+    if bg_rate is None or bg_rate <= 0.0:
+        return None
+    clock = SimClock.from_config(cfg or {})
+    per_epoch_prob = 1.0 - (1.0 - min(bg_rate, 0.999999)) ** (
+        1.0 / max(clock.epochs_per_day, 1.0)
+    )
+    return float(population_size) * per_epoch_prob
+
+
 def compute_detection_escalation_stoplights(
     base_lights: dict[str, dict[str, str]],
     syndromic_result: dict[str, Any] | None,
     wearable_result: dict[str, Any] | None,
     cfg: dict[str, Any] | None = None,
+    *,
+    population_size: int | None = None,
 ) -> dict[str, str]:
     """Integrate syndromic, wearable, environmental, and clinical detection modes.
 
@@ -109,11 +142,20 @@ def compute_detection_escalation_stoplights(
     mode_thresholds = _default_detection_mode_thresholds(cfg)
     modes: dict[str, str] = {}
 
-    sick_calls = int((syndromic_result or {}).get("sick_call_count", 0))
+    syn = syndromic_result or {}
+    sick_calls = int(syn.get("sick_call_count", 0))
+    pop = population_size
+    if pop is None:
+        raw_pop = syn.get("population_size", syn.get("total_agents"))
+        pop = int(raw_pop) if raw_pop is not None else None
     modes["syndromic"] = stoplight_from_sick_call_count(
         sick_calls,
         amber_threshold=mode_thresholds["syndromic_amber"],
         red_threshold=mode_thresholds["syndromic_red"],
+        population_size=pop,
+        amber_rate=mode_thresholds["syndromic_amber_rate"],
+        red_rate=mode_thresholds["syndromic_red_rate"],
+        expected_noise_count=_expected_syndromic_noise(mode_thresholds, pop, cfg),
     )
 
     agent_wearable, fleet_wearable = compute_wearable_stoplights(wearable_result, cfg)
@@ -156,6 +198,8 @@ def compute_stoplights(
     syndromic_result: dict[str, Any] | None = None,
     long_read_results: dict[str, dict[str, Any]] | None = None,
     cfg: dict[str, Any] | None = None,
+    *,
+    population_size: int | None = None,
 ) -> dict[str, dict[str, str]]:
     """Derive per-zone and per-agent stoplight levels from raw instrument results.
 
@@ -223,6 +267,7 @@ def compute_stoplights(
 
     lights[DETECTION_ESCALATION_INSTRUMENT] = compute_detection_escalation_stoplights(
         lights, syndromic_result, wearable_result, cfg,
+        population_size=population_size,
     )
 
     return lights
@@ -612,6 +657,147 @@ def apply_crew_meal_service(
     setter(block if isinstance(block, dict) else None)
 
 
+_SEMANTIC_ZONE_FUNCTION_TOKENS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "galley": (("galley",), ("galley", "kitchen", "pantry", "provision")),
+    "dining": (("dining",), ("dining", "buffet", "mess", "restaurant", "lido", "cafe", "bistro")),
+    "food_service": (("dining", "galley"), ("galley", "kitchen", "dining", "buffet", "mess", "restaurant", "lido")),
+    "crew_mess": (("dining",), ("crew_mess", "crewmess", "mess_hall", "crew_dining")),
+    "medical": (("medical",), ("medbay", "medical", "infirmary", "hospital", "clinic")),
+    "bridge": (("bridge",), ("bridge", "helm", "navigation")),
+    "engineering": (("engineering",), ("engine", "machinery", "mechanical", "propulsion", "ecr")),
+    "cabin": (("cabin_corridor", "cabin", "berthing"), ("cabin", "stateroom", "berthing", "quarters")),
+    "security": (("security",), ("security", "brig", "gangway")),
+}
+
+
+def _zone_matches_function(
+    zone_name: str,
+    zone_type: str,
+    meta: dict[str, Any],
+    func_key: str,
+) -> bool:
+    """True when one hull zone matches a semantic functional tag (ADV-018)."""
+    key = func_key.strip().lower()
+    explicit_fn = str(
+        meta.get("zone_function") or meta.get("function") or "",
+    ).strip().lower()
+    if explicit_fn and explicit_fn == key:
+        return True
+    tags = {str(t).strip().lower() for t in (meta.get("tags") or ())}
+    if key in tags:
+        return True
+    spec = _SEMANTIC_ZONE_FUNCTION_TOKENS.get(key)
+    if spec is None:
+        return False
+    types, name_tokens = spec
+    ztype = zone_type.strip().lower()
+    zname = zone_name.strip().lower()
+    return ztype in types or any(tok in zname for tok in name_tokens)
+
+
+def _match_zone_selector(
+    selector: str,
+    zone_names: list[str],
+    zone_type_map: dict[str, str],
+    zone_meta: dict[str, dict[str, Any]],
+) -> set[str]:
+    """Resolve one literal or semantic zone selector against hull metadata."""
+    text = str(selector).strip()
+    if not text:
+        return set()
+    lower = text.lower()
+    if lower.startswith("type:"):
+        target_type = text.split(":", 1)[1].strip().lower()
+        return {
+            name for name in zone_names
+            if zone_type_map.get(name, "").strip().lower() == target_type
+        }
+    if lower.startswith(("function:", "tag:")):
+        target_fn = text.split(":", 1)[1].strip().lower()
+        return {
+            name for name in zone_names
+            if _zone_matches_function(
+                name, zone_type_map.get(name, ""), zone_meta.get(name, {}), target_fn,
+            )
+        }
+    return {text} if text in zone_type_map else set()
+
+
+def resolve_exempt_work_zones(
+    zone_specs: Any,
+    zones: Any = None,
+    *,
+    zone_types: dict[str, str] | None = None,
+    extra_zone_types: Any = (),
+    extra_zone_functions: Any = (),
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Resolve literal and semantic work-zone exemptions against a hull (ADV-018).
+
+    Accepts literal zone IDs as well as ``type:<ZoneType>`` and
+    ``function:<category>`` / ``tag:<tag>`` selectors (plus dedicated
+    ``exempt_work_zone_types`` and ``exempt_work_zone_functions`` lists).
+    Returns ``(matched_zone_names, unmatched_selectors)``.
+    """
+    zone_meta: dict[str, dict[str, Any]] = {}
+    zone_type_map: dict[str, str] = {}
+    for entry in zones or ():
+        if isinstance(entry, dict):
+            raw_name = entry.get("name") or entry.get("id")
+            if raw_name:
+                name = str(raw_name)
+                zone_meta[name] = entry
+                zone_type_map[name] = str(entry.get("type", ""))
+        elif isinstance(entry, str) and entry:
+            zone_type_map.setdefault(entry, "")
+    for name, ztype in (zone_types or {}).items():
+        zone_type_map[str(name)] = str(ztype or "")
+
+    zone_names = sorted(zone_type_map)
+    all_specs: list[str] = [str(s) for s in (zone_specs or ()) if str(s).strip()]
+    all_specs.extend(
+        f"type:{str(t).strip()}" for t in (extra_zone_types or ()) if str(t).strip()
+    )
+    all_specs.extend(
+        f"function:{str(f).strip()}"
+        for f in (extra_zone_functions or ())
+        if str(f).strip()
+    )
+
+    matched: set[str] = set()
+    unmatched: set[str] = set()
+    for spec in all_specs:
+        hits = _match_zone_selector(spec, zone_names, zone_type_map, zone_meta)
+        if hits:
+            matched.update(hits)
+        else:
+            unmatched.add(spec)
+    return frozenset(matched), frozenset(unmatched)
+
+
+def _resolve_modifier_exempt_zones(
+    engine: Any,
+    mods: dict[str, Any],
+) -> frozenset[str]:
+    """Resolve work-zone exemptions from a merged modifier dict against *engine*."""
+    raw_zones = mods.get("exempt_work_zones") or ()
+    raw_types = mods.get("exempt_work_zone_types") or ()
+    raw_funcs = mods.get("exempt_work_zone_functions") or ()
+    engine_zones = getattr(engine, "zones", None)
+    has_semantic = bool(raw_types or raw_funcs) or any(
+        str(z).lower().startswith(("type:", "function:", "tag:"))
+        for z in raw_zones
+    )
+    if engine_zones and has_semantic:
+        resolved, _ = resolve_exempt_work_zones(
+            raw_zones,
+            engine_zones,
+            extra_zone_types=raw_types,
+            extra_zone_functions=raw_funcs,
+        )
+        return resolved
+    return frozenset(raw_zones)
+
+
 def apply_crew_berthing(
     engine: Any,
     transmission_core: Any,
@@ -639,7 +825,7 @@ def apply_crew_berthing(
     changed = setter(
         block if isinstance(block, dict) else None,
         exempt_classes=frozenset(mods.get("exempt_classes") or ()),
-        exempt_work_zones=frozenset(mods.get("exempt_work_zones") or ()),
+        exempt_work_zones=_resolve_modifier_exempt_zones(engine, mods),
     )
     if not changed or transmission_core is None:
         return
@@ -669,11 +855,14 @@ def apply_crew_work_cohorts(
     mods = merged_modifiers or {}
     block = mods.get("crew_work_cohorts")
     zones = block.get("zones") if isinstance(block, dict) else None
-    if zones is None:
-        zones = mods.get("exempt_work_zones") or ()
+    resolved_zones = (
+        _resolve_modifier_exempt_zones(engine, mods)
+        if zones is None
+        else frozenset(zones)
+    )
     setter(
         block if isinstance(block, dict) else None,
-        zones=frozenset(zones),
+        zones=resolved_zones,
     )
 
 

@@ -1476,32 +1476,65 @@ def _exempt_fraction_draw(
     return drawn
 
 
+def _resolved_order_work_zones(
+    agents: list[dict[str, Any]],
+    mods: dict[str, Any],
+    zone_types: dict[str, str] | None,
+) -> frozenset[str] | None:
+    """Resolve literal and semantic work-zone exemptions for one order (ADV-018)."""
+    raw_zones = mods.get("exempt_work_zones") or ()
+    raw_types = mods.get("exempt_work_zone_types") or ()
+    raw_funcs = mods.get("exempt_work_zone_functions") or ()
+    if not raw_zones and not raw_types and not raw_funcs:
+        return None
+    has_semantic = bool(raw_types or raw_funcs) or any(
+        str(z).lower().startswith(("type:", "function:", "tag:"))
+        for z in raw_zones
+    )
+    if not has_semantic:
+        return frozenset(str(z) for z in raw_zones)
+    from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+    inferred_zones = {
+        str(a.get(AGENT_WORK_ZONE))
+        for a in agents
+        if a.get(AGENT_WORK_ZONE)
+    }
+    merged_types = {name: "" for name in inferred_zones}
+    if zone_types:
+        merged_types.update(zone_types)
+    resolved, _unmatched = resolve_exempt_work_zones(
+        raw_zones,
+        zone_types=merged_types,
+        extra_zone_types=raw_types,
+        extra_zone_functions=raw_funcs,
+    )
+    return resolved
+
+
 def _order_exempt_ids(
     agents: list[dict[str, Any]],
     mods: dict[str, Any],
     state: SimulationState,
     order_key: str,
     run_seed: int | None,
+    zone_types: dict[str, str] | None = None,
 ) -> set[int] | None:
-    """Resolved exempt-id set for one confinement order (CW-02).
+    """Resolved exempt-id set for one confinement order (CW-02 / ADV-018).
 
-    Returns ``None`` when the order declares neither ``exempt_work_zones``
-    nor ``exempt_fraction`` — the caller then applies the legacy
-    class-membership gate. Base membership is the order's
-    ``exempt_classes``; ``exempt_work_zones`` keeps only agents posted to
-    a listed zone, and ``exempt_fraction`` keeps only agents drawn into
-    the order's sticky subset (agents in exempt classes the map does not
-    name keep full exemption). The draw is recorded on
-    ``state.exempt_fraction_draws`` so it never re-draws per epoch.
+    Returns ``None`` when the order declares neither work-zone selectors
+    (``exempt_work_zones``, ``exempt_work_zone_types``,
+    ``exempt_work_zone_functions``) nor ``exempt_fraction`` — the caller then
+    applies the legacy class-membership gate.
     """
-    essential = set(mods.get("exempt_work_zones") or ())
+    essential = _resolved_order_work_zones(agents, mods, zone_types)
     fractions = mods.get("exempt_fraction") or {}
-    if not essential and not fractions:
+    if essential is None and not fractions:
         return None
     exempt_classes = set(mods.get("exempt_classes", []))
     classes = {agent_id(a): a.get(AGENT_CLASS, "") for a in agents}
     ids = {aid for aid, cls in classes.items() if cls in exempt_classes}
-    if essential:
+    if essential is not None:
         zones = {agent_id(a): a.get(AGENT_WORK_ZONE) for a in agents}
         ids = {aid for aid in ids if zones.get(aid) in essential}
     if fractions:
@@ -1527,6 +1560,7 @@ def step_quarantine_confinement(
     syndromic: Any,
     active_mods: list[dict[str, Any]] | None = None,
     run_seed: int | None = None,
+    zone_types: dict[str, str] | None = None,
 ) -> None:
     """Apply quarantine confinement from escalation level and/or SOP orders.
 
@@ -1565,6 +1599,7 @@ def step_quarantine_confinement(
                 enforced=bool(mods.get("confinement_enforced", False)),
                 exempt_ids=_order_exempt_ids(
                     agents, mods, state, pid or "<order>", run_seed,
+                    zone_types=zone_types,
                 ),
             )
         return
@@ -1575,6 +1610,7 @@ def step_quarantine_confinement(
             enforced=False,
             exempt_ids=_order_exempt_ids(
                 agents, merged_mods, state, "<merged>", run_seed,
+                zone_types=zone_types,
             ),
         )
         return
@@ -1604,6 +1640,7 @@ def step_quarantine_confinement(
             include_cabin_contacts=include_contacts,
             exempt_ids=_order_exempt_ids(
                 agents, mods, state, pid or "<order>", run_seed,
+                zone_types=zone_types,
             ),
         )
     if status_driven:
@@ -1617,6 +1654,7 @@ def step_quarantine_confinement(
             include_cabin_contacts=include_contacts,
             exempt_ids=_order_exempt_ids(
                 agents, merged_mods, state, "<merged>", run_seed,
+                zone_types=zone_types,
             ),
         )
 

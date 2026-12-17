@@ -3862,17 +3862,64 @@ class TransmissionCore:
         self._cs_ss_lot_servings_multiplier = 1.0
         self._cs_ss_active = False
 
+    @staticmethod
+    def _coerce_positive_float(raw: Any) -> float | None:
+        """Convert *raw* to a finite positive float, or None."""
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            return None
+        return value if math.isfinite(value) and value > 0.0 else None
+
+    @classmethod
+    def _resolve_provisioned_station_pin(
+        cls,
+        raw_pin: Any,
+        declared_weights: Any,
+    ) -> tuple[list[str] | None, list[float] | None]:
+        """Deduplicate station-zone pins and validate parallel positive weights."""
+        if not isinstance(raw_pin, (list, tuple)):
+            return None, None
+        pin = [str(z).strip() for z in raw_pin if str(z).strip()]
+        if not pin:
+            return None, None
+        has_weights = (
+            isinstance(declared_weights, (list, tuple))
+            and len(declared_weights) == len(pin)
+        )
+        deduped: list[str] = []
+        weights: list[float] = []
+        weights_valid = has_weights
+        for i, zone_name in enumerate(pin):
+            if zone_name in deduped:
+                continue
+            deduped.append(zone_name)
+            if not weights_valid:
+                continue
+            weight = cls._coerce_positive_float(declared_weights[i])
+            if weight is None:
+                weights_valid = False
+            else:
+                weights.append(weight)
+        return deduped, (weights if weights_valid else None)
+
+    @staticmethod
+    def _normalize_provisioned_mode(
+        raw: Any,
+        valid_modes: Any,
+        default: str,
+    ) -> str:
+        """Normalize a provisioned-source mode string to a valid member."""
+        mode = str(raw or default).strip().lower()
+        return mode if mode in valid_modes else default
+
     def _resolve_provisioned_source_block(
         self,
         ps: dict[str, Any],
     ) -> Any:
         """PROVISIONED-SOURCE-01 registry resolution; returns resolved ``q_source``."""
-        self._cs_ps_source_id = None
         self._cs_ps_genotype_distribution = {}
-        self._cs_ps_station_zone_pin = None
-        self._cs_ps_station_zone_weights = None
         self._cs_ps_venue_arm = None
-        ps_q = None
         registry = _provisioning_source_registry()
         self._cs_ps_source_id = str(
             ps.get("source_id")
@@ -3891,61 +3938,27 @@ class TransmissionCore:
             ps_mix = entry.get("genotype_distribution")
         if isinstance(ps_mix, dict):
             self._cs_ps_genotype_distribution = ps_mix
-        pin = ps.get("station_zone_pin")
-        if isinstance(pin, (list, tuple)):
-            pin = [str(z).strip() for z in pin if str(z).strip()]
-            if pin:
-                # First-occurrence dedup; ``station_zone_pin_weights``
-                # (Phase-2 mixed_venue) is parallel to the declared
-                # pin, each zone keeping its first declared weight.
-                declared_weights = ps.get("station_zone_pin_weights")
-                deduped: list[str] = []
-                weights: list[Any] = []
-                for i, zone_name in enumerate(pin):
-                    if zone_name in deduped:
-                        continue
-                    deduped.append(zone_name)
-                    weight = None
-                    if (
-                        isinstance(declared_weights, (list, tuple))
-                        and i < len(declared_weights)
-                    ):
-                        try:
-                            weight = float(declared_weights[i])
-                        except (TypeError, ValueError):
-                            weight = None
-                    weights.append(weight)
-                self._cs_ps_station_zone_pin = deduped
-                if (
-                    isinstance(declared_weights, (list, tuple))
-                    and len(declared_weights) == len(pin)
-                    and all(
-                        isinstance(w, float)
-                        and math.isfinite(w) and w > 0
-                        for w in weights
-                    )
-                ):
-                    self._cs_ps_station_zone_weights = weights
-        arm = ps.get("source_venue_arm")
-        if arm is not None and str(arm).strip():
-            self._cs_ps_venue_arm = str(arm).strip()
-        layer = ps.get("lot_layer_mode")
-        self._cs_ps_lot_layer_mode = str(
-            layer or COMMON_SOURCE_LOT_LAYER_MODE_ABSENT,
-        ).strip().lower()
-        if self._cs_ps_lot_layer_mode not in COMMON_SOURCE_LOT_LAYER_MODES:
-            self._cs_ps_lot_layer_mode = COMMON_SOURCE_LOT_LAYER_MODE_ABSENT
-        prep = ps.get("preparation_survival_mode")
-        self._cs_ps_preparation_survival_mode = str(
-            prep or COMMON_SOURCE_PREPARATION_SURVIVAL_MODE_ABSENT,
-        ).strip().lower()
-        if (
-            self._cs_ps_preparation_survival_mode
-            not in COMMON_SOURCE_PREPARATION_SURVIVAL_MODES
-        ):
-            self._cs_ps_preparation_survival_mode = (
-                COMMON_SOURCE_PREPARATION_SURVIVAL_MODE_ABSENT
+        pin, weights = self._resolve_provisioned_station_pin(
+            ps.get("station_zone_pin"),
+            ps.get("station_zone_pin_weights"),
+        )
+        self._cs_ps_station_zone_pin = pin
+        self._cs_ps_station_zone_weights = weights
+        arm = str(ps.get("source_venue_arm") or "").strip()
+        if arm:
+            self._cs_ps_venue_arm = arm
+        self._cs_ps_lot_layer_mode = self._normalize_provisioned_mode(
+            ps.get("lot_layer_mode"),
+            COMMON_SOURCE_LOT_LAYER_MODES,
+            COMMON_SOURCE_LOT_LAYER_MODE_ABSENT,
+        )
+        self._cs_ps_preparation_survival_mode = (
+            self._normalize_provisioned_mode(
+                ps.get("preparation_survival_mode"),
+                COMMON_SOURCE_PREPARATION_SURVIVAL_MODES,
+                COMMON_SOURCE_PREPARATION_SURVIVAL_MODE_ABSENT,
             )
+        )
         q_by_line = ps.get("q_source_by_item_line")
         if q_by_line is None:
             q_by_line = entry.get("q_source_by_item_line")
@@ -4466,6 +4479,7 @@ class TransmissionCore:
             tuple[str, int], dict[int, tuple[int, frozenset[int]]]
         ] = {}
         self._quarantined_ids: set[int] = set()
+        self._excluded_crew_ids: set[int] = set()
         # Voyage layer contact scale (1.0 when effects disabled)
         self.voyage_contact_multiplier: float = 1.0
 
@@ -4834,17 +4848,19 @@ class TransmissionCore:
         zone_name: str,
         epoch: int,
     ) -> bool:
-        """True when *agent* is a food employee on shift in *zone_name*.
+        """True when *agent* is an on-duty food employee on shift in *zone_name*.
 
         Presence in a service zone is not the food-handler channel. Every crew
         member eats three times a day, ``CrewMess`` is a Dining zone on every
         hull, and dining zones are drawn across the whole Dining set, so a
         role-and-location test makes an engineer at lunch a galley worker. The
-        channel is a duty state: the zone is this agent's own work zone, and
-        the schedule has it working rather than eating or off watch.
+        channel is a duty state: the zone is this agent's own work zone, the
+        schedule has it working rather than eating or off watch, and the crew
+        member is not off duty under VSP duty exclusion or confinement.
         """
         return (
-            zone_name in self._service_zones
+            not self._is_duty_excluded(agent)
+            and zone_name in self._service_zones
             and is_food_employee(agent, self._service_zones)
             and getattr(agent, "work_zone", "") == zone_name
             and self._scheduled_activity(agent, epoch) == "Work"
@@ -6574,6 +6590,42 @@ class TransmissionCore:
     def _is_quarantined(self, agent: KorkinAgent) -> bool:
         return agent.agent_id in self._quarantined_ids
 
+    def _is_duty_excluded(self, agent: KorkinAgent) -> bool:
+        """True when a crew member is off duty via VSP exclusion or confinement."""
+        if getattr(agent, "role", "") != "crew":
+            return False
+        return (
+            agent.agent_id in self._excluded_crew_ids
+            or agent.agent_id in self._quarantined_ids
+            or getattr(agent, "current_location", "") == "Isolated_In_Quarters"
+        )
+
+    def _duty_excluded_zone_blocked(
+        self,
+        agent: KorkinAgent,
+        zone_name: str,
+    ) -> bool:
+        """True when an off-duty crew member may not deposit into *zone_name*."""
+        if not self._is_duty_excluded(agent):
+            return False
+        if not self._is_cabin_compartment(zone_name):
+            return True
+        own_unit = self._cabin_compartment_key(
+            getattr(agent, "home_zone", None), agent,
+        )
+        return zone_name != own_unit
+
+    def _surface_unit_blocked(
+        self, agent: KorkinAgent, unit_name: str,
+    ) -> bool:
+        """Return True when confinement or crew duty exclusion blocks *unit_name*."""
+        if (
+            self._cabin_confinement_active(agent)
+            and not self._cabin_fomite_scoped(agent, unit_name)
+        ):
+            return True
+        return self._duty_excluded_zone_blocked(agent, unit_name)
+
     def _cabin_confinement_active(self, agent: KorkinAgent) -> bool:
         """Cabin-corridor confinement rules apply only in Cabin_Corridor zones."""
         if agent.agent_id not in self._quarantined_ids:
@@ -7204,6 +7256,7 @@ class TransmissionCore:
         hvac_downstream_zones: dict[str, list[str]] | None = None,
         multi_pathogen_mass: dict[str, dict[str, float]] | None = None,
         quarantined_ids: set[int] | None = None,
+        excluded_crew_ids: set[int] | None = None,
     ) -> tuple[ContactTracingMatrix, list[TransmissionEvent]]:
         """Run all four transmission pathways for one epoch.
 
@@ -7233,6 +7286,7 @@ class TransmissionCore:
         matrix = ContactTracingMatrix(epoch=epoch)
         events: list[TransmissionEvent] = []
         self._quarantined_ids = set(quarantined_ids or ())
+        self._excluded_crew_ids = set(excluded_crew_ids or ())
         self._agents_by_id = {a.agent_id: a for a in agents}
         self.apply_within_host_mutations(agents)
         self.apply_recombination(agents)
@@ -7838,48 +7892,11 @@ class TransmissionCore:
             p_agent_pw, pathogen_id=pathogen_id, ledger=ledger,
         )
 
-        use_flow = person_to_person and self._use_contamination_flow(
-            pathogen_id, profile,
+        use_flow, use_substeps = self._run_post_hvac_p2p_pathways(
+            epoch, zone_occupants, p_agent_doses, p_agent_pw,
+            matrix, events, pathogen_id, profile, ledger,
+            person_to_person=person_to_person,
         )
-        use_substeps = (
-            self.intra_epoch_substeps > 1 and person_to_person and not use_flow
-        )
-        if person_to_person:
-            if use_flow:
-                self._pathway_contamination_flow(
-                    epoch, zone_occupants, p_agent_doses, matrix,
-                    p_agent_pw, pathogen_id, profile, ledger,
-                )
-                self._pathway_emesis_aerosol(
-                    epoch, zone_occupants, p_agent_doses, matrix,
-                    p_agent_pw, pathogen_id=pathogen_id, profile=profile,
-                    ledger=ledger,
-                )
-                self._pathway_flush_aerosol(
-                    epoch, zone_occupants, p_agent_doses, matrix,
-                    p_agent_pw, pathogen_id=pathogen_id,
-                    ledger=ledger,
-                )
-            elif use_substeps:
-                self._pathway_contamination_substeps(
-                    epoch, zone_occupants, p_agent_doses, matrix,
-                    p_agent_pw, pathogen_id, profile, ledger,
-                )
-                self._pathway_emesis_aerosol(
-                    epoch, zone_occupants, p_agent_doses, matrix,
-                    p_agent_pw, pathogen_id=pathogen_id, profile=profile,
-                    ledger=ledger,
-                )
-                self._pathway_flush_aerosol(
-                    epoch, zone_occupants, p_agent_doses, matrix,
-                    p_agent_pw, pathogen_id=pathogen_id,
-                    ledger=ledger,
-                )
-            else:
-                self._run_p2p_pathways_after_hvac(
-                    epoch, zone_occupants, p_agent_doses, p_agent_pw,
-                    matrix, events, pathogen_id, profile, ledger,
-                )
 
         self._run_supplemental_pathogen_pathways(
             epoch, zone_occupants, p_agent_doses, p_agent_pw,
@@ -7905,17 +7922,75 @@ class TransmissionCore:
         self._last_pathogen_route_doses[pathogen_id] = {
             aid: dict(pw) for aid, pw in p_agent_pw.items()
         }
-
-        for aid, pw in p_agent_pw.items():
-            merged = agent_pathway_doses.setdefault(aid, {})
-            for pw_name, pw_dose in pw.items():
-                key = f"{pw_name}:{pathogen_id}" if pathogen_id != "_default" else pw_name
-                merged[key] = merged.get(key, 0.0) + pw_dose
+        self._merge_pathogen_pathway_doses(
+            p_agent_pw, pathogen_id, agent_pathway_doses,
+        )
 
         self._merge_coop_class_doses(
             p_agent_coop, pathogen_id, agent_coop_doses,
             route_weights, npi, susceptibility,
         )
+
+    def _run_post_hvac_p2p_pathways(
+        self,
+        epoch: int,
+        zone_occupants: dict[str, list[KorkinAgent]],
+        p_agent_doses: dict[int, float],
+        p_agent_pw: dict[int, dict[str, float]],
+        matrix: ContactTracingMatrix,
+        events: list[TransmissionEvent],
+        pathogen_id: str,
+        profile: dict[str, Any],
+        ledger: StrainDoseLedger | None,
+        *,
+        person_to_person: bool,
+    ) -> tuple[bool, bool]:
+        """Dispatch post-HVAC person-to-person pathways (flow, substeps, or direct)."""
+        if not person_to_person:
+            return False, False
+        use_flow = self._use_contamination_flow(pathogen_id, profile)
+        use_substeps = self.intra_epoch_substeps > 1 and not use_flow
+        if not use_flow and not use_substeps:
+            self._run_p2p_pathways_after_hvac(
+                epoch, zone_occupants, p_agent_doses, p_agent_pw,
+                matrix, events, pathogen_id, profile, ledger,
+            )
+            return False, False
+        if use_flow:
+            self._pathway_contamination_flow(
+                epoch, zone_occupants, p_agent_doses, matrix,
+                p_agent_pw, pathogen_id, profile, ledger,
+            )
+        else:
+            self._pathway_contamination_substeps(
+                epoch, zone_occupants, p_agent_doses, matrix,
+                p_agent_pw, pathogen_id, profile, ledger,
+            )
+        self._pathway_emesis_aerosol(
+            epoch, zone_occupants, p_agent_doses, matrix,
+            p_agent_pw, pathogen_id=pathogen_id, profile=profile,
+            ledger=ledger,
+        )
+        self._pathway_flush_aerosol(
+            epoch, zone_occupants, p_agent_doses, matrix,
+            p_agent_pw, pathogen_id=pathogen_id,
+            ledger=ledger,
+        )
+        return use_flow, use_substeps
+
+    @staticmethod
+    def _merge_pathogen_pathway_doses(
+        p_agent_pw: dict[int, dict[str, float]],
+        pathogen_id: str,
+        agent_pathway_doses: dict[int, dict[str, float]],
+    ) -> None:
+        """Fold one pathogen's per-route doses into the cross-pathogen ledger."""
+        suffix = f":{pathogen_id}" if pathogen_id != "_default" else ""
+        for aid, pw in p_agent_pw.items():
+            merged = agent_pathway_doses.setdefault(aid, {})
+            for pw_name, pw_dose in pw.items():
+                key = f"{pw_name}{suffix}"
+                merged[key] = merged.get(key, 0.0) + pw_dose
 
     @staticmethod
     def _merge_coop_class_doses(
@@ -10684,6 +10759,79 @@ class TransmissionCore:
                 held.append(event_age)
         return fired, held
 
+    def _resolve_due_emesis_episodes(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        profile: dict,
+    ) -> tuple[list[float], list[float], tuple[Any, float] | None]:
+        """Partition scheduled emesis ages into episodes due now vs. deferred."""
+        post_prandial = getattr(agent, "_rhythm_post_prandial", None)
+        schedule = agent.emesis_episode_schedule_by_pathogen.get(
+            pathogen_id, [],
+        )
+        eligible = self._emesis_phase(agent, pathogen_id, profile)
+        if eligible is None:
+            if post_prandial is None or not schedule:
+                return [], list(schedule), None
+            return list(schedule), [], None
+        _, age = eligible
+        due, remaining = self._emesis_due_split(
+            [event_age for event_age in schedule if event_age <= age],
+            post_prandial,
+        )
+        remaining += [event_age for event_age in schedule if event_age > age]
+        return due, remaining, eligible
+
+    def _emesis_subepoch_fraction(
+        self,
+        eligible: tuple[Any, float] | None,
+        event_age: float,
+    ) -> float:
+        """Compute sub-epoch timestamp fraction for an emitted emesis episode."""
+        if eligible is None:
+            return 0.5
+        _, current_age_days = eligible
+        lag_epochs = self.clock.epochs_for_days(max(
+            0.0, current_age_days - float(event_age),
+        ))
+        event_fraction = 1.0 - lag_epochs
+        # A post-prandial deferral emits later than its drawn infection-age
+        # timestamp; the deferral carries no sub-epoch time, so use midpoint.
+        return event_fraction if 0.0 <= event_fraction <= 1.0 else 0.5
+
+    def _record_emesis_patch_and_drain(
+        self,
+        pathogen_id: str,
+        zone_name: str,
+        epoch: int,
+        surface_load: float,
+        pool_gain: float,
+        footprint_share: float,
+        high_touch_area_m2: float,
+    ) -> None:
+        """Register an emesis surface patch and credit sewage drain capture."""
+        if pool_gain > 0.0:
+            patch_pools = self.emesis_patch_pools_by_pathogen.setdefault(
+                pathogen_id, {},
+            )
+            patch_pools.setdefault(zone_name, []).append(EmesisPatch(
+                mass=pool_gain,
+                high_touch_area_m2=footprint_share * high_touch_area_m2,
+                occupant_share=footprint_share,
+                epoch=int(epoch),
+            ))
+            self._routine_cleaning_accumulators.setdefault(zone_name, 0.0)
+            self._outbreak_cleaning_accumulators.setdefault(zone_name, 0.0)
+        # The deposited share outside the high-touch footprint is cleaned up
+        # into the sewage stream at the declared capture fraction.
+        self.blackwater_tank.add_copies(
+            pathogen_id,
+            (surface_load - pool_gain)
+            * self.blackwater_tank.emesis_drain_capture_fraction,
+            "emesis",
+        )
+
     def _emit_emesis(
         self,
         agent: KorkinAgent,
@@ -10694,27 +10842,11 @@ class TransmissionCore:
         agent_doses: dict[int, float] | None = None,
         agent_pathway_doses: dict[int, dict[str, float]] | None = None,
     ) -> float:
-        post_prandial = getattr(agent, "_rhythm_post_prandial", None)
-        schedule = agent.emesis_episode_schedule_by_pathogen.get(
-            pathogen_id, [],
+        due, remaining, eligible = self._resolve_due_emesis_episodes(
+            agent, pathogen_id, profile,
         )
-        eligible = self._emesis_phase(agent, pathogen_id, profile)
-        if eligible is None:
-            if post_prandial is None or not schedule:
-                return 0.0
-            due = list(schedule)
-            remaining: list[float] = []
-        else:
-            _, age = eligible
-            due, remaining = self._emesis_due_split(
-                [event_age for event_age in schedule if event_age <= age],
-                post_prandial,
-            )
-            remaining += [
-                event_age for event_age in schedule if event_age > age
-            ]
-            if not due:
-                return 0.0
+        if not due:
+            return 0.0
         agent.emesis_episode_schedule_by_pathogen[pathogen_id] = remaining
         volume_low, volume_high = self._emesis_range(
             profile, "emesis_volume_ml_range", EMESIS_VOLUME_ML_RANGE,
@@ -10731,10 +10863,6 @@ class TransmissionCore:
         area = float(profile.get(
             "emesis_deposition_area_m2", EMESIS_DEPOSITION_AREA_M2,
         ))
-        # The touchable share of a bolus is the high-touch areal fraction of
-        # the room it lands in: the footprint, not the bolus area, bounds
-        # the denominator, so a room smaller than the footprint keeps the
-        # pre-change value (the bolus overflows the space).
         floor_area_m2 = self._zone_floor_area_m2(zone_name)
         high_touch_area_m2 = self._fomite_surface_area(zone_name)
         touchable_fraction = min(
@@ -10743,6 +10871,12 @@ class TransmissionCore:
         footprint_share = min(1.0, area / floor_area_m2)
         records = agent.emesis_deposition_records_by_pathogen.setdefault(
             pathogen_id, [],
+        )
+        pending = self.emesis_aerosol_pending_by_pathogen.setdefault(
+            pathogen_id, {},
+        )
+        emitted = self._emesis_aerosol_emitted_by_pathogen.setdefault(
+            pathogen_id, {},
         )
         pool_gain_total = 0.0
         for event_age in due:
@@ -10755,38 +10889,16 @@ class TransmissionCore:
             episode_load = volume * host_titre
             surface_load = episode_load * (1.0 - aerosol_fraction)
             aerosol_load = episode_load * aerosol_fraction
-            pending = self.emesis_aerosol_pending_by_pathogen.setdefault(
-                pathogen_id, {},
-            )
             pending[zone_name] = pending.get(zone_name, 0.0) + aerosol_load
-            emitted = self._emesis_aerosol_emitted_by_pathogen.setdefault(
-                pathogen_id, {},
+            event_fraction = self._emesis_subepoch_fraction(
+                eligible, event_age,
             )
-            if eligible is None:
-                event_fraction = 0.5
-            else:
-                _, current_age_days = eligible
-                lag_epochs = self.clock.epochs_for_days(max(
-                    0.0, current_age_days - float(event_age),
-                ))
-                event_fraction = 1.0 - lag_epochs
-                if not 0.0 <= event_fraction <= 1.0:
-                    # A post-prandial deferral emits later than its drawn
-                    # infection-age timestamp; the deferral carries no
-                    # sub-epoch time, so declare the epoch midpoint.
-                    event_fraction = 0.5
             emitted.setdefault(zone_name, []).append(
                 (agent, aerosol_load, event_fraction),
             )
             caregiver_contacted = self._caregiver_response(
-                agent,
-                pathogen_id,
-                epoch,
-                zone_name,
-                surface_load,
-                area,
-                agent_doses,
-                agent_pathway_doses,
+                agent, pathogen_id, epoch, zone_name, surface_load, area,
+                agent_doses, agent_pathway_doses,
             )
             pool_gain = max(
                 0.0,
@@ -10796,9 +10908,6 @@ class TransmissionCore:
                 "epoch": int(epoch),
                 "zone": zone_name,
                 "volume_ml": volume,
-                # The input, drawn once per illness -- not a derived
-                # diagnostic. Below-LOD illnesses carry the censored flag
-                # rather than a zero titre.
                 "titre_gec_per_ml": host_titre,
                 "censored_below_lod": bool(censored),
                 "episode_load": episode_load,
@@ -10809,28 +10918,9 @@ class TransmissionCore:
                 "touchable_fraction": touchable_fraction,
                 "caregiver_contacted": caregiver_contacted,
             })
-            if pool_gain > 0.0:
-                patch_pools = self.emesis_patch_pools_by_pathogen.setdefault(
-                    pathogen_id, {},
-                )
-                patch_pools.setdefault(zone_name, []).append(EmesisPatch(
-                    mass=pool_gain,
-                    high_touch_area_m2=(
-                        footprint_share * high_touch_area_m2
-                    ),
-                    occupant_share=footprint_share,
-                    epoch=int(epoch),
-                ))
-                self._routine_cleaning_accumulators.setdefault(zone_name, 0.0)
-                self._outbreak_cleaning_accumulators.setdefault(zone_name, 0.0)
-            # The deposited share outside the high-touch footprint is
-            # cleaned up into the sewage stream at the declared
-            # capture fraction; ``pool_gain`` is untouched.
-            self.blackwater_tank.add_copies(
-                pathogen_id,
-                (surface_load - pool_gain)
-                * self.blackwater_tank.emesis_drain_capture_fraction,
-                "emesis",
+            self._record_emesis_patch_and_drain(
+                pathogen_id, zone_name, epoch, surface_load, pool_gain,
+                footprint_share, high_touch_area_m2,
             )
             pool_gain_total += pool_gain
         return pool_gain_total
@@ -11026,6 +11116,42 @@ class TransmissionCore:
             return min(self.emesis_event_plume.adjacent_volume_m3, room_volume)
         return room_volume
 
+    def _emesis_candidate_eligible(
+        self,
+        agent: KorkinAgent,
+        epoch: int,
+        occupant_ids: set[int],
+    ) -> bool:
+        """Whether a non-occupant can qualify via rhythm-schedule overlap."""
+        if agent.agent_id in occupant_ids or agent.agent_id in self._cg_absorbed_ids:
+            return False
+        if getattr(agent, "_rhythm_confinement_overrode", False):
+            return False
+        if getattr(agent, "ashore", False) or agent.has_departed(epoch):
+            return False
+        return getattr(agent, "current_location", "") != "Isolated_In_Quarters"
+
+    def _emesis_candidate_overlaps_entries(
+        self,
+        schedule: Any,
+        agent: KorkinAgent,
+        zone_name: str,
+        entries: list[tuple[KorkinAgent, float, float | None]],
+        epoch: int,
+    ) -> bool:
+        """True if *agent*'s scheduled presence overlaps any emesis pulse."""
+        hour = self.clock.hour_of_day(epoch)
+        epoch_minutes = self.clock.hours_per_epoch * 60.0
+        pulse_minutes = self.emesis_event_plume.pulse_minutes
+        for _emitter, _load, event_fraction in entries:
+            offset = self._emesis_event_epoch_fraction(event_fraction) * epoch_minutes
+            windows = schedule.presence_overlap_window(
+                agent, zone_name, hour, offset, pulse_minutes,
+            )
+            if windows and any(exit_min > entry_min for entry_min, exit_min in windows):
+                return True
+        return False
+
     def _emesis_schedule_candidates(
         self,
         zone_name: str,
@@ -11037,45 +11163,19 @@ class TransmissionCore:
 
         This catches the pre-egress part of an exit hour and arrivals inside a
         short pulse. Confinement, ashore/departed state, and isolation still
-        refuse the booking. The epoch-occupant fallback is not licensed here:
-        a nonoccupant with no rhythm commitment is not a candidate, while a
-        later commitment in the pulse is exactly the evidence needed for an
-        arrival across the epoch boundary.
+        refuse the booking.
         """
         schedule = self._event_schedule
         if schedule is None or not hasattr(schedule, "presence_overlap_window"):
             return []
-        candidates: list[KorkinAgent] = []
-        for agent in getattr(self, "_agents_by_id", {}).values():
-            if agent.agent_id in occupant_ids:
-                continue
-            if getattr(agent, "_rhythm_confinement_overrode", False):
-                continue
-            if getattr(agent, "ashore", False) or agent.has_departed(epoch):
-                continue
-            if getattr(agent, "current_location", "") == "Isolated_In_Quarters":
-                continue
-            if agent.agent_id in self._cg_absorbed_ids:
-                # CAREGIVER-V1: the tending caregiver's hours are at the
-                # host's bedside — venue bookings they cancelled do not
-                # count as presence evidence.
-                continue
-            for _emitter, _load, event_fraction in entries:
-                fraction = self._emesis_event_epoch_fraction(event_fraction)
-                offset = fraction * self.clock.hours_per_epoch * 60.0
-                windows = schedule.presence_overlap_window(
-                    agent,
-                    zone_name,
-                    self.clock.hour_of_day(epoch),
-                    offset,
-                    self.emesis_event_plume.pulse_minutes,
-                )
-                if windows is None:
-                    continue
-                if any(exit_min > entry_min for entry_min, exit_min in windows):
-                    candidates.append(agent)
-                    break
-        return candidates
+        return [
+            agent
+            for agent in getattr(self, "_agents_by_id", {}).values()
+            if self._emesis_candidate_eligible(agent, epoch, occupant_ids)
+            and self._emesis_candidate_overlaps_entries(
+                schedule, agent, zone_name, entries, epoch,
+            )
+        ]
 
     @staticmethod
     def _first_order_exposure_hours(
@@ -11141,100 +11241,154 @@ class TransmissionCore:
         # parent zone below.
         units = self._cabin_compartments(zone_occupants)
         for zone_name, raw_entries in emitted.items():
-            entries: list[tuple[KorkinAgent, float, float | None]] = []
-            for entry in raw_entries:
-                if len(entry) == 3:
-                    emitter, load, event_age = entry
-                else:  # direct unit-test fixtures predate sub-epoch timestamps
-                    emitter, load = entry
-                    event_age = None
-                entries.append((emitter, load, event_age))
-            mass = sum(load for _, load, _ in entries)
-            if mass <= 0.0:
-                continue
-            occupants = units.get(zone_name, [])
-            susceptible = self._get_susceptible(occupants, pathogen_id)
-            extra = self._emesis_schedule_candidates(
-                zone_name,
-                entries,
-                epoch,
-                {agent.agent_id for agent in occupants},
-            )
-            susceptible += self._get_susceptible(extra, pathogen_id)
-            if not susceptible:
-                continue
-            # A cabin compartment sits on its parent corridor's HVAC branch,
-            # so ventilation resolves through the parent zone key.
-            ventilation = self._aerosol_ventilation_factor(
-                self.compartment_parent(zone_name),
+            self._dose_emesis_aerosol_zone(
+                zone_name, raw_entries, units, epoch, pathogen_id,
+                agent_doses, agent_pathway_doses, matrix, ledger,
             )
 
-            breathing_m3_per_hour = (
-                self.inhaled_air_volume_m3_per_epoch / self.clock.hours_per_epoch
+    @staticmethod
+    def _normalize_emesis_aerosol_entries(
+        raw_entries: list[tuple[Any, ...]],
+    ) -> list[tuple[KorkinAgent, float, float | None]]:
+        """Normalize legacy 2-tuple and timestamped 3-tuple emesis entries."""
+        entries: list[tuple[KorkinAgent, float, float | None]] = []
+        for entry in raw_entries:
+            if len(entry) == 3:
+                entries.append((entry[0], entry[1], entry[2]))
+            else:  # direct unit-test fixtures predate sub-epoch timestamps
+                entries.append((entry[0], entry[1], None))
+        return entries
+
+    def _dose_emesis_aerosol_zone(
+        self,
+        zone_name: str,
+        raw_entries: list[tuple[Any, ...]],
+        units: dict[str, list[KorkinAgent]],
+        epoch: int,
+        pathogen_id: str,
+        agent_doses: dict[int, float],
+        agent_pathway_doses: dict[int, dict[str, float]] | None,
+        matrix: ContactTracingMatrix,
+        ledger: StrainDoseLedger | None,
+    ) -> None:
+        """Apply single-zone emesis aerosol plume exposure to susceptible hosts."""
+        entries = self._normalize_emesis_aerosol_entries(raw_entries)
+        if sum(load for _, load, _ in entries) <= 0.0:
+            return
+        occupants = units.get(zone_name, [])
+        susceptible = self._get_susceptible(occupants, pathogen_id)
+        extra = self._emesis_schedule_candidates(
+            zone_name, entries, epoch, {agent.agent_id for agent in occupants},
+        )
+        susceptible += self._get_susceptible(extra, pathogen_id)
+        if not susceptible:
+            return
+        ventilation = self._aerosol_ventilation_factor(
+            self.compartment_parent(zone_name),
+        )
+        breathing_m3_per_hour = (
+            self.inhaled_air_volume_m3_per_epoch / self.clock.hours_per_epoch
+        )
+        removal_per_hour = self._unit_air_exchange_rate(zone_name)
+        for target in susceptible:
+            presence_share = self._cabin_presence_share(target, epoch)
+            for emitter, load, event_age in entries:
+                self._apply_emesis_aerosol_target_exposure(
+                    zone_name=zone_name,
+                    target=target,
+                    emitter=emitter,
+                    load=load,
+                    event_age=event_age,
+                    epoch=epoch,
+                    pathogen_id=pathogen_id,
+                    breathing_m3_per_hour=breathing_m3_per_hour,
+                    removal_per_hour=removal_per_hour,
+                    ventilation=ventilation,
+                    presence_share=presence_share,
+                    agent_doses=agent_doses,
+                    agent_pathway_doses=agent_pathway_doses,
+                    matrix=matrix,
+                    ledger=ledger,
+                )
+
+    def _apply_emesis_aerosol_target_exposure(
+        self,
+        *,
+        zone_name: str,
+        target: KorkinAgent,
+        emitter: KorkinAgent,
+        load: float,
+        event_age: float | None,
+        epoch: int,
+        pathogen_id: str,
+        breathing_m3_per_hour: float,
+        removal_per_hour: float,
+        ventilation: float,
+        presence_share: float,
+        agent_doses: dict[int, float],
+        agent_pathway_doses: dict[int, dict[str, float]] | None,
+        matrix: ContactTracingMatrix,
+        ledger: StrainDoseLedger | None,
+    ) -> None:
+        """Compute and record one (target, emesis_event) aerosol plume dose."""
+        distance_class = self._emesis_plume_distance_class(
+            zone_name, target, emitter, epoch,
+        )
+        receiving_volume = self._emesis_plume_receiving_volume(
+            zone_name, distance_class,
+        )
+        event_fraction = self._emesis_event_epoch_fraction(event_age)
+        windows = self._emesis_opportunity_windows(
+            target, zone_name, epoch, event_fraction,
+        )
+        exposure_hours = sum(
+            self._first_order_exposure_hours(
+                entry_min, exit_min, removal_per_hour,
             )
-            removal_per_hour = self._unit_air_exchange_rate(zone_name)
-            for target in susceptible:
-                presence_share = self._cabin_presence_share(target, epoch)
-                for emitter, load, event_age in entries:
-                    distance_class = self._emesis_plume_distance_class(
-                        zone_name, target, emitter, epoch,
-                    )
-                    receiving_volume = self._emesis_plume_receiving_volume(
-                        zone_name, distance_class,
-                    )
-                    event_fraction = self._emesis_event_epoch_fraction(event_age)
-                    windows = self._emesis_opportunity_windows(
-                        target, zone_name, epoch, event_fraction,
-                    )
-                    exposure_hours = sum(
-                        self._first_order_exposure_hours(
-                            entry_min, exit_min, removal_per_hour,
-                        )
-                        for entry_min, exit_min in windows
-                    )
-                    opportunity_minutes = sum(
-                        exit_min - entry_min for entry_min, exit_min in windows
-                    )
-                    concentration = load / receiving_volume
-                    dose = (
-                        concentration
-                        * breathing_m3_per_hour
-                        * exposure_hours
-                        * ventilation
-                        * presence_share
-                    )
-                    if dose <= 0.0:
-                        continue
-                    emitter_attribution = attribution(
-                        ledger,
-                        self._shedder_mix([(emitter, load)], pathogen_id),
-                    )
-                    dose = self._accumulate(
-                        target.agent_id, "emesis_aerosol", dose,
-                        agent_doses, agent_pathway_doses, emitter_attribution,
-                    )
-                    matrix.emesis_aerosol_exposures.append({
-                        "target_id": target.agent_id,
-                        "target_zone": zone_name,
-                        "source_zone": zone_name,
-                        "source_agent_ids": [emitter.agent_id],
-                        "pathogen_id": pathogen_id,
-                        "dose": round(dose, 4),
-                        "airborne_mass": round(load, 4),
-                        "concentration_per_m3": round(concentration, 6),
-                        "exposure_model": "event_pulse",
-                        "distance_class": distance_class,
-                        "receiving_volume_m3": round(receiving_volume, 4),
-                        "event_epoch_fraction": round(event_fraction, 4),
-                        "opportunity_windows": [
-                            [round(entry_min, 4), round(exit_min, 4)]
-                            for entry_min, exit_min in windows
-                        ],
-                        "opportunity_minutes": round(opportunity_minutes, 4),
-                        "removal_per_hour": round(removal_per_hour, 6),
-                        "exposure_hours": round(exposure_hours, 6),
-                        "presence_share": round(presence_share, 4),
-                    })
+            for entry_min, exit_min in windows
+        )
+        opportunity_minutes = sum(
+            exit_min - entry_min for entry_min, exit_min in windows
+        )
+        concentration = load / receiving_volume
+        dose = (
+            concentration
+            * breathing_m3_per_hour
+            * exposure_hours
+            * ventilation
+            * presence_share
+        )
+        if dose <= 0.0:
+            return
+        emitter_attribution = attribution(
+            ledger, self._shedder_mix([(emitter, load)], pathogen_id),
+        )
+        dose = self._accumulate(
+            target.agent_id, "emesis_aerosol", dose,
+            agent_doses, agent_pathway_doses, emitter_attribution,
+        )
+        matrix.emesis_aerosol_exposures.append({
+            "target_id": target.agent_id,
+            "target_zone": zone_name,
+            "source_zone": zone_name,
+            "source_agent_ids": [emitter.agent_id],
+            "pathogen_id": pathogen_id,
+            "dose": round(dose, 4),
+            "airborne_mass": round(load, 4),
+            "concentration_per_m3": round(concentration, 6),
+            "exposure_model": "event_pulse",
+            "distance_class": distance_class,
+            "receiving_volume_m3": round(receiving_volume, 4),
+            "event_epoch_fraction": round(event_fraction, 4),
+            "opportunity_windows": [
+                [round(entry_min, 4), round(exit_min, 4)]
+                for entry_min, exit_min in windows
+            ],
+            "opportunity_minutes": round(opportunity_minutes, 4),
+            "removal_per_hour": round(removal_per_hour, 6),
+            "exposure_hours": round(exposure_hours, 6),
+            "presence_share": round(presence_share, 4),
+        })
 
     def _sanitary_exhaust_ach(self, _venue: str) -> float:
         """Air changes per hour of a sanitary venue, from the provisioning
@@ -11480,9 +11634,10 @@ class TransmissionCore:
             self.sanitary_telemetry["flush_dose_delivered"] += dose
 
     def _responder_available(self, agent: KorkinAgent, epoch: int) -> bool:
-        """Aboard, unconfined, and able to physically reach the emitter."""
+        """Aboard, on duty, unconfined, and able to physically reach the emitter."""
         return (
             agent.agent_id not in self._quarantined_ids
+            and agent.agent_id not in self._excluded_crew_ids
             and not agent.has_departed(epoch)
             and not getattr(agent, "ashore", False)
             and agent.current_location
@@ -11555,15 +11710,40 @@ class TransmissionCore:
             * mult,
         ):
             return None
-        stewards = [
-            a
-            for a in by_id.values()
-            if a.role == "crew" and self._responder_available(a, epoch)
-        ]
-        if not stewards:
+        steward = self._draw_cleanup_steward(emitter, epoch)
+        if steward is None:
             return None
         self.caregiver_telemetry["steward_responses"] += 1
         self.caregiver_telemetry["cleanup_steward_responses"] += 1
+        return steward
+
+    def _draw_cleanup_steward(
+        self,
+        emitter: KorkinAgent,
+        epoch: int,
+    ) -> KorkinAgent | None:
+        """Select an available crew steward for R1 emesis cleanup.
+
+        Under ``service_responder_mode == "section"``, routes cleanup through
+        the same cabin-block steward binding and ``service_function_classes``
+        preference used by R3 confined meal delivery (ADV-015). Under
+        ``"uniform"``, preserves the uniform available-crew draw.
+        """
+        stewards = [
+            a
+            for a in self._agents_by_id.values()
+            if a.role == "crew" and self._responder_available(a, epoch)
+        ]
+        if self._cg_service.get("service_responder_mode") == "section":
+            classes = set(
+                self._cg_service.get("service_function_classes") or ()
+            )
+            if classes:
+                preferred = [a for a in stewards if a.agent_class in classes]
+                stewards = preferred or stewards
+            return self._service_section_steward_draw(emitter, epoch, stewards)
+        if not stewards:
+            return None
         return stewards[int(self.rng.integers(len(stewards)))]
 
     def _caregiver_response(
@@ -11700,29 +11880,41 @@ class TransmissionCore:
             self._maybe_designate(host, by_id, epoch)
         relocations: dict[int, str] = {}
         for (host_id, _pid), des in sorted(self._cg_designations.items()):
-            if des["refused"]:
-                continue
-            host = by_id.get(host_id)
-            if host is None or host.current_location != host.home_zone:
-                # The ward and the shore end the visit: tending only
-                # exists where the pair can share the cabin's air.
-                continue
-            awake = self._awake_epochs_per_day(host)
-            span = max(awake * self.clock.hours_per_epoch, 1e-9)
-            des["tending_epoch"] = self.rng.random() < min(
-                1.0, des["hours"] / span
+            self._activate_tending_designation(
+                host_id, des, by_id, relocations,
             )
-            if not des["tending_epoch"]:
-                continue
-            cg_id = des["caregiver_id"]
-            if cg_id in self._cg_tending_epoch:
-                continue  # one person, one bedside this epoch
-            self._cg_tending_epoch[cg_id] = (host_id, des["mult"])
-            self.caregiver_telemetry["tending_epochs"] += 1
-            if self.caregiver_budget_mode == "reallocate":
-                relocations[cg_id] = host.home_zone
-                self._cg_absorbed_ids.add(cg_id)
         return relocations
+
+    def _activate_tending_designation(
+        self,
+        host_id: int,
+        des: dict[str, Any],
+        by_id: dict[int, KorkinAgent],
+        relocations: dict[int, str],
+    ) -> None:
+        """Evaluate one active caregiver designation for tending this epoch."""
+        if des["refused"]:
+            return
+        host = by_id.get(host_id)
+        if host is None or host.current_location != host.home_zone:
+            # The ward and the shore end the visit: tending only exists where
+            # the pair can share the cabin's air.
+            return
+        awake = self._awake_epochs_per_day(host)
+        span = max(awake * self.clock.hours_per_epoch, 1e-9)
+        des["tending_epoch"] = self.rng.random() < min(
+            1.0, des["hours"] / span
+        )
+        if not des["tending_epoch"]:
+            return
+        cg_id = des["caregiver_id"]
+        if cg_id in self._cg_tending_epoch:
+            return  # one person, one bedside this epoch
+        self._cg_tending_epoch[cg_id] = (host_id, des["mult"])
+        self.caregiver_telemetry["tending_epochs"] += 1
+        if self.caregiver_budget_mode == "reallocate":
+            relocations[cg_id] = host.home_zone
+            self._cg_absorbed_ids.add(cg_id)
 
     @staticmethod
     def _care_eligible_course(inf: dict[str, Any]) -> bool:
@@ -12132,6 +12324,44 @@ class TransmissionCore:
         self.caregiver_telemetry["service_section_steward_draws"] += 1
         return pick
 
+    def cabin_block_for_agent(self, agent: KorkinAgent) -> int | None:
+        """Return the cabin-section ID for *agent*'s home stateroom, or None."""
+        self._build_service_sections()
+        unit = self._cabin_compartment_key(
+            getattr(agent, "home_zone", None), agent,
+        )
+        return self._service_section_by_unit.get(unit)
+
+    def assigned_steward_for_agent(
+        self,
+        agent: KorkinAgent,
+        epoch: int,
+    ) -> KorkinAgent | None:
+        """Return the currently bound available steward for *agent*'s block."""
+        sid = self.cabin_block_for_agent(agent)
+        if sid is None:
+            return None
+        bound_id = self._service_section_steward.get(sid)
+        if bound_id is None:
+            return None
+        bound = self._agents_by_id.get(bound_id)
+        if bound is None or not self._responder_available(bound, epoch):
+            return None
+        return bound
+
+    def steward_assigned_cabin_units(self, steward_id: int) -> list[str]:
+        """Return sorted cabin compartment units assigned to *steward_id*."""
+        section_ids = {
+            sid for sid, bound_id in self._service_section_steward.items()
+            if bound_id == steward_id
+        }
+        if not section_ids:
+            return []
+        return sorted(
+            unit for unit, sid in self._service_section_by_unit.items()
+            if sid in section_ids
+        )
+
     def _caregiver_service_dose(
         self,
         host: KorkinAgent,
@@ -12234,6 +12464,73 @@ class TransmissionCore:
         )
         return dose
 
+    def _is_confined_meal_host(
+        self,
+        host: KorkinAgent,
+        epoch: int,
+        hour: int,
+    ) -> bool:
+        """True when *host* is confined aboard and scheduled for a Meal token."""
+        confined = (
+            host.agent_id in self._quarantined_ids
+            or host.agent_id in self._excluded_crew_ids
+            or host.current_location == "Isolated_In_Quarters"
+        )
+        if not confined or host.has_departed(epoch):
+            return False
+        # Confined hosts hold no ``current_activity``, so read the raw schedule.
+        return host.scheduled_token(hour, host.phase_jitter).startswith("Meal")
+
+    def _deliver_confined_meal_service(
+        self,
+        host: KorkinAgent,
+        steward: KorkinAgent,
+        epoch: int,
+        pathogen_id: str,
+        profile: dict | None,
+        agent_doses: dict[int, float],
+        agent_pathway_doses: dict[int, dict[str, float]],
+    ) -> None:
+        """Execute one door-drop delivery between *steward* and *host*."""
+        self.caregiver_telemetry["service_deliveries"] += 1
+        self._service_stewards_by_host.setdefault(
+            host.agent_id, set(),
+        ).add(steward.agent_id)
+        factor = self._service_contact_factor()
+        dose = self._caregiver_service_dose(
+            host, steward, epoch, pathogen_id, profile,
+            contact_factor=factor,
+        )
+        self.caregiver_telemetry["service_dose_delivered"] += dose
+        if dose > 0.0 and steward in self._get_susceptible(
+            [steward], pathogen_id
+        ):
+            self.caregiver_telemetry["service_dose_credited"] += (
+                self._accumulate(
+                    steward.agent_id,
+                    "caregiver",
+                    dose,
+                    agent_doses,
+                    agent_pathway_doses,
+                )
+            )
+        self._credit_service_to_host(
+            host, steward, epoch, pathogen_id, profile,
+            agent_doses, agent_pathway_doses,
+            contact_factor=factor,
+        )
+        inf = (host.infections or {}).get(pathogen_id) or {}
+        if (
+            self._care_eligible_course(inf)
+            and host.caregiver_report_due_epoch is None
+            and self.rng.random() < self.rng.uniform(
+                *self._cg_service["report_probability"]
+            )
+        ):
+            host.caregiver_report_due_epoch = int(epoch)
+            self.caregiver_telemetry["service_reports"] += 1
+            self.caregiver_telemetry["caregiver_reports"] += 1
+
     def _caregiver_service_epoch(
         self,
         epoch: int,
@@ -12243,75 +12540,18 @@ class TransmissionCore:
         agent_doses: dict[int, float],
         agent_pathway_doses: dict[int, dict[str, float]],
     ) -> None:
-        """R3: a crew delivery per Meal token to each confined host.
-
-        The rhythm layer re-routes a confined host's Meal tokens to the
-        cabin and creates no crew contact — this is the role that closes
-        that gap (§2): one delivery per such token, the steward at the
-        door, the dose through the pathogen's own channels, the stamp at
-        the service report probability on a presenting case.
-        """
+        """R3: a crew delivery per Meal token to each confined host."""
         hour = self.clock.hour_of_day(epoch)
         for host in agents:
-            confined = (
-                host.agent_id in self._quarantined_ids
-                or host.current_location == "Isolated_In_Quarters"
-            )
-            # Confined hosts hold no ``current_activity`` — the placement
-            # branches return before the token is recorded — so the meal
-            # the SOP would re-route is read off the raw schedule.
-            if (
-                not confined
-                or host.has_departed(epoch)
-                or not host.scheduled_token(hour, host.phase_jitter)
-                .startswith("Meal")
-            ):
+            if not self._is_confined_meal_host(host, epoch, hour):
                 continue
             steward = self._draw_service_responder(epoch, host)
             if steward is None:
                 continue
-            self.caregiver_telemetry["service_deliveries"] += 1
-            self._service_stewards_by_host.setdefault(
-                host.agent_id, set(),
-            ).add(steward.agent_id)
-            # One door-drop, one realized contact discount — the same
-            # draw attenuates both dose directions of this delivery
-            # unless the host direction declares its own factor
-            # (MEAL-SVC-02), resolved inside ``_credit_service_to_host``.
-            factor = self._service_contact_factor()
-            dose = self._caregiver_service_dose(
-                host, steward, epoch, pathogen_id, profile,
-                contact_factor=factor,
-            )
-            self.caregiver_telemetry["service_dose_delivered"] += dose
-            if dose > 0.0 and steward in self._get_susceptible(
-                [steward], pathogen_id
-            ):
-                self.caregiver_telemetry["service_dose_credited"] += (
-                    self._accumulate(
-                        steward.agent_id,
-                        "caregiver",
-                        dose,
-                        agent_doses,
-                        agent_pathway_doses,
-                    )
-                )
-            self._credit_service_to_host(
+            self._deliver_confined_meal_service(
                 host, steward, epoch, pathogen_id, profile,
                 agent_doses, agent_pathway_doses,
-                contact_factor=factor,
             )
-            inf = (host.infections or {}).get(pathogen_id) or {}
-            if (
-                self._care_eligible_course(inf)
-                and host.caregiver_report_due_epoch is None
-                and self.rng.random() < self.rng.uniform(
-                    *self._cg_service["report_probability"]
-                )
-            ):
-                host.caregiver_report_due_epoch = int(epoch)
-                self.caregiver_telemetry["service_reports"] += 1
-                self.caregiver_telemetry["caregiver_reports"] += 1
 
     def _credit_service_to_host(
         self,
@@ -14037,10 +14277,7 @@ class TransmissionCore:
             for agent, _sv in deponents:
                 agents_by_id.setdefault(agent.agent_id, agent)
                 primary_unit.setdefault(agent.agent_id, unit_name)
-                if (
-                    self._cabin_confinement_active(agent)
-                    and not self._cabin_fomite_scoped(agent, unit_name)
-                ):
+                if self._surface_unit_blocked(agent, unit_name):
                     continue
                 rng = self._fomite_rng(agent, unit_name)
                 used_fraction = rng.uniform(*SURFACE_CONTACT_FRACTION_RANGE)
@@ -14078,10 +14315,7 @@ class TransmissionCore:
             for target in targets:
                 agents_by_id.setdefault(target.agent_id, target)
                 primary_unit.setdefault(target.agent_id, unit_name)
-                if (
-                    self._cabin_confinement_active(target)
-                    and not self._cabin_fomite_scoped(target, unit_name)
-                ):
+                if self._surface_unit_blocked(target, unit_name):
                     continue
                 rng = self._fomite_rng(target, unit_name)
                 hand_area, used_fraction, transfer = (
@@ -14099,6 +14333,69 @@ class TransmissionCore:
                 )
         return rates
 
+    def _flow_food_zone_deposits(
+        self,
+        zone_name: str,
+        occupants: list[KorkinAgent],
+        epoch: int,
+        hours: float,
+        pathogen_id: str,
+        profile: dict[str, Any],
+        fc: dict[str, Any],
+        deposits: dict[tuple[int, str], float],
+    ) -> None:
+        """Populate per-agent hand-to-food deposit rates for one dining zone."""
+        for agent, _sv in self._flow_hand_depositors(
+            occupants, pathogen_id, profile,
+        ):
+            if self._cabin_confinement_active(agent) or self._is_duty_excluded(agent):
+                continue
+            transfer = (
+                self.rng.uniform(*HAND_TO_FOOD_TRANSFER_FRACTION_RANGE)
+                * self._hand_deposit_factor(agent, pathogen_id)
+            )
+            contacts = (
+                self._food_hand_contacts(zone_name, agent, fc, epoch) / hours
+            )
+            deposits[(agent.agent_id, zone_name)] = contacts * transfer
+
+    def _flow_food_zone_edges(
+        self,
+        zone_name: str,
+        pool: float,
+        occupants: list[KorkinAgent],
+        epoch: int,
+        hours: float,
+        net_growth: float,
+        pathogen_id: str,
+        profile: dict[str, Any],
+        fc: dict[str, Any],
+        result: dict[str, Any],
+    ) -> None:
+        """Populate contamination-flow food coefficients for one zone."""
+        if pool <= 0.0 and not occupants:
+            return
+        result["zones"].append(zone_name)
+        result["zone_occupants"][zone_name] = occupants
+        result["growth"][zone_name] = net_growth
+        result["denominator"][zone_name] = float(max(1, len(occupants)))
+        if not occupants:
+            result["removal"][zone_name] = 0.0
+            return
+        fraction = min(
+            0.999999,
+            self._food_ingestion_per_epoch(fc)
+            * self._food_zone_multiplier(zone_name),
+        )
+        removal = -math.log1p(-fraction) / hours if fraction > 0.0 else 0.0
+        result["removal"][zone_name] = removal
+        for agent in self._get_susceptible(occupants, pathogen_id):
+            result["dose"][(agent.agent_id, zone_name)] = removal
+        self._flow_food_zone_deposits(
+            zone_name, occupants, epoch, hours, pathogen_id, profile, fc,
+            result["deposits"],
+        )
+
     def _flow_food_edges(
         self,
         epoch: int,
@@ -14108,10 +14405,9 @@ class TransmissionCore:
     ) -> dict[str, Any]:
         """Food-pool deposit, growth, removal, and dose-rate coefficients."""
         fc = (profile or {}).get("food_contamination", {})
-        empty_zones: dict[str, list[KorkinAgent]] = {}
         result: dict[str, Any] = {
             "zones": [],
-            "zone_occupants": empty_zones,
+            "zone_occupants": {},
             "deposits": {},
             "growth": {},
             "removal": {},
@@ -14123,48 +14419,12 @@ class TransmissionCore:
         food_pools = self.food_pools.get(pathogen_id, {})
         hours = self.clock.hours_per_epoch
         growth_factor, decay_factor = self._food_rate_factors(fc)
-        net_growth = math.log(
-            max(growth_factor * decay_factor, 1e-300),
-        ) / hours
+        net_growth = math.log(max(growth_factor * decay_factor, 1e-300)) / hours
         for zone_name, pool in food_pools.items():
-            occupants = zone_occupants.get(zone_name, [])
-            if pool <= 0.0 and not occupants:
-                continue
-            result["zones"].append(zone_name)
-            result["zone_occupants"][zone_name] = occupants
-            result["growth"][zone_name] = net_growth
-            n_occupants = max(1, len(occupants))
-            result["denominator"][zone_name] = float(n_occupants)
-            if not occupants:
-                result["removal"][zone_name] = 0.0
-                continue
-            fraction = min(
-                0.999999,
-                self._food_ingestion_per_epoch(fc)
-                * self._food_zone_multiplier(zone_name),
+            self._flow_food_zone_edges(
+                zone_name, pool, zone_occupants.get(zone_name, []),
+                epoch, hours, net_growth, pathogen_id, profile, fc, result,
             )
-            removal = (
-                -math.log1p(-fraction) / hours if fraction > 0.0 else 0.0
-            )
-            result["removal"][zone_name] = removal
-            for agent in self._get_susceptible(occupants, pathogen_id):
-                result["dose"][(agent.agent_id, zone_name)] = removal
-            for agent, _sv in self._flow_hand_depositors(
-                occupants, pathogen_id, profile,
-            ):
-                if self._cabin_confinement_active(agent):
-                    continue
-                transfer = (
-                    self.rng.uniform(*HAND_TO_FOOD_TRANSFER_FRACTION_RANGE)
-                    * self._hand_deposit_factor(agent, pathogen_id)
-                )
-                contacts = (
-                    self._food_hand_contacts(zone_name, agent, fc, epoch)
-                    / hours
-                )
-                result["deposits"][(agent.agent_id, zone_name)] = (
-                    contacts * transfer
-                )
         return result
 
     def _flow_mouth_rates(
@@ -14185,10 +14445,7 @@ class TransmissionCore:
                 [agent], pathogen_id,
             ):
                 continue
-            if (
-                self._cabin_confinement_active(agent)
-                and not self._cabin_fomite_scoped(agent, zone_name)
-            ):
+            if self._surface_unit_blocked(agent, zone_name):
                 continue
             rng = self._fomite_rng(agent, zone_name)
             used_fraction = rng.uniform(*MOUTH_CONTACT_FRACTION_RANGE)
@@ -14514,10 +14771,7 @@ class TransmissionCore:
         """Each shedder touches the unit's surfaces and loses the deposit."""
         deposits: list[tuple[KorkinAgent, float]] = []
         for agent, _sv in shedders:
-            if (
-                self._cabin_confinement_active(agent)
-                and not self._cabin_fomite_scoped(agent, zone_name)
-            ):
+            if self._surface_unit_blocked(agent, zone_name):
                 continue
             rng = self._fomite_rng(agent, zone_name)
             hand = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
@@ -15098,7 +15352,7 @@ class TransmissionCore:
         for agent, _sv in self._get_hand_depositors(
             occupants, pathogen_id, profile,
         ):
-            if self._cabin_confinement_active(agent):
+            if self._cabin_confinement_active(agent) or self._is_duty_excluded(agent):
                 continue
             hand = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
             if hand <= 0.0:
@@ -15643,113 +15897,143 @@ class TransmissionCore:
                 pending.append((row, receipt))
         return rows, pending
 
+    def _cs_plan_receipt_for_pathogen(
+        self,
+        pid: str,
+        rates: dict[str, Any],
+        mode: str,
+        venue_zones: list[str],
+    ) -> dict[str, Any]:
+        """Plan receipt rows and pending contaminated receipts for one pathogen."""
+        specs, scale = self._cs_receipt_line_specs(rates)
+        rows: list[dict[str, Any]] = []
+        pending: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        by_item: dict[str, int] = {}
+        by_prep: dict[str, int] = {}
+        for item in COMMON_SOURCE_LOT_ITEM_LINES:
+            line_rows, line_pending = self._cs_plan_receipt_line(
+                pid, item, specs.get(item, 0.0), mode, venue_zones, scale,
+            )
+            rows.extend(line_rows)
+            pending.extend(line_pending)
+            for row in line_rows:
+                if row["contamination"] == "none":
+                    continue
+                by_item[item] = by_item.get(item, 0) + 1
+                prep = row["preparation_class"]
+                by_prep[prep] = by_prep.get(prep, 0) + 1
+        return {
+            "pid": pid,
+            "rates": rates,
+            "specs": specs,
+            "scale": scale,
+            "rows": rows,
+            "pending": pending,
+            "by_item": by_item,
+            "by_prep": by_prep,
+            "n_lots": 0,
+        }
+
+    def _cs_build_provisioned_source_summary(
+        self,
+        plan: dict[str, Any],
+        bound: list[dict[str, Any]],
+        zones: list[str],
+        mode: str,
+        pin: list[str] | None,
+    ) -> dict[str, Any]:
+        """Build the provisioned-source telemetry summary for one pathogen."""
+        specs = plan["specs"]
+        q_equiv = (
+            sum(specs.values()) / len(COMMON_SOURCE_LOT_ITEM_LINES)
+            if specs else 0.0
+        )
+        return {
+            "source_id": self._cs_ps_source_id,
+            "q_source_drawn": plan["rates"].get("q_source"),
+            "q_source_equivalent": q_equiv,
+            "lot_layer_mode": mode,
+            "preparation_survival_mode": self._cs_ps_preparation_survival_mode,
+            "prevalence_scale": plan["scale"],
+            "receipts_per_item_line": (
+                self._cs_ps_receipts_per_item_line
+                if mode == "declared_receipts" else 1
+            ),
+            "n_stations": len(zones) * len(COMMON_SOURCE_LOT_ITEM_LINES),
+            "n_receipts": len(plan["rows"]),
+            "n_lots": plan["n_lots"],
+            "n_lots_placed": plan["n_lots"],
+            "n_contaminated": sum(plan["by_item"].values()),
+            "contaminated_by_item_line": plan["by_item"],
+            "contaminated_by_preparation_class": plan["by_prep"],
+            "station_zone_pin": list(pin) if pin else None,
+            "station_zone_pin_weights": (
+                list(self._cs_ps_station_zone_weights)
+                if self._cs_ps_station_zone_weights else None
+            ),
+            "source_venue_arm": self._cs_ps_venue_arm,
+            "actual_venues_used": sorted({
+                venue
+                for o in bound
+                for venue in (o.get("venues_served") or (o["zone"],))
+            }),
+        }
+
+    def _cs_realize_planned_receipts(
+        self,
+        plan: dict[str, Any],
+        cells: list[tuple[str, str, int]],
+        venue_zones: list[str],
+        zones: list[str],
+        mode: str,
+        pin: list[str] | None,
+    ) -> None:
+        """Realize lot objects for one pathogen's planned receipts and record metadata."""
+        pid = plan["pid"]
+        for row, receipt in plan["pending"]:
+            obj = self._cs_realize_lot_object(
+                pid, cells, venue_zones, receipt=receipt,
+            )
+            if obj is None:
+                continue
+            obj["lot_id"] = obj["object_id"]
+            row["lot_id"] = obj["object_id"]
+            row["quantity_servings"] = obj.get("quantity_servings")
+            row["quantity_g"] = obj.get("quantity_g")
+            plan["n_lots"] += 1
+        self._cs_receipt_log.extend(plan["rows"])
+        bound = self._cs_objects.get(pid, [])
+        self._cs_contaminated_stations[pid] = {
+            (venue, o["item_label"])
+            for o in bound
+            for venue in (o.get("venues_served") or (o["zone"],))
+        }
+        self._cs_provisioned_source[pid] = (
+            self._cs_build_provisioned_source_summary(
+                plan, bound, zones, mode, pin,
+            )
+        )
+
     def _cs_plan_receipt_objects(
         self,
         zones: list[str],
         cells: list[tuple[str, str, int]],
     ) -> None:
-        """Mint FOOD-SUPPLY-01 receipt/lot objects once the roster exists.
-
-        ``provisioned_source.station_zone_pin`` carries through as the
-        receipt venue universe: served Dining zones are filtered to the
-        pin set before the deterministic receipt partition, so contamination
-        draws stay seed-paired while venue allocation follows the pin.
-        """
+        """Mint FOOD-SUPPLY-01 receipt/lot objects once the roster exists."""
         mode = self._cs_ps_lot_layer_mode
         pin = self._cs_ps_station_zone_pin
-        venue_zones = zones
-        if pin:
-            pinned = set(pin)
-            venue_zones = [zone for zone in zones if zone in pinned]
-        planned: list[dict[str, Any]] = []
-        for pid, rates in self._cs_rates.items():
-            specs, scale = self._cs_receipt_line_specs(rates)
-            rows: list[dict[str, Any]] = []
-            pending: list[tuple[dict[str, Any], dict[str, Any]]] = []
-            by_item: dict[str, int] = {}
-            by_prep: dict[str, int] = {}
-            for item in COMMON_SOURCE_LOT_ITEM_LINES:
-                line_rows, line_pending = self._cs_plan_receipt_line(
-                    pid, item, specs.get(item, 0.0), mode,
-                    venue_zones, scale,
-                )
-                rows.extend(line_rows)
-                pending.extend(line_pending)
-                for row in line_rows:
-                    if row["contamination"] != "none":
-                        by_item[item] = by_item.get(item, 0) + 1
-                        prep = row["preparation_class"]
-                        by_prep[prep] = by_prep.get(prep, 0) + 1
-            planned.append({
-                "pid": pid,
-                "rates": rates,
-                "specs": specs,
-                "scale": scale,
-                "rows": rows,
-                "pending": pending,
-                "by_item": by_item,
-                "by_prep": by_prep,
-                "n_lots": 0,
-            })
+        pinned = set(pin) if pin else None
+        venue_zones = (
+            [zone for zone in zones if zone in pinned] if pinned else zones
+        )
+        planned = [
+            self._cs_plan_receipt_for_pathogen(pid, rates, mode, venue_zones)
+            for pid, rates in self._cs_rates.items()
+        ]
         for plan in planned:
-            pid = plan["pid"]
-            for row, receipt in plan["pending"]:
-                obj = self._cs_realize_lot_object(
-                    pid, cells, venue_zones, receipt=receipt,
-                )
-                if obj is None:
-                    continue
-                obj["lot_id"] = obj["object_id"]
-                row["lot_id"] = obj["object_id"]
-                row["quantity_servings"] = obj.get("quantity_servings")
-                row["quantity_g"] = obj.get("quantity_g")
-                plan["n_lots"] += 1
-            self._cs_receipt_log.extend(plan["rows"])
-            bound = self._cs_objects.get(pid, [])
-            self._cs_contaminated_stations[pid] = {
-                (venue, o["item_label"])
-                for o in bound
-                for venue in (o.get("venues_served") or (o["zone"],))
-            }
-            specs = plan["specs"]
-            q_equiv = (
-                sum(specs.values()) / len(COMMON_SOURCE_LOT_ITEM_LINES)
-                if specs else 0.0
+            self._cs_realize_planned_receipts(
+                plan, cells, venue_zones, zones, mode, pin,
             )
-            self._cs_provisioned_source[pid] = {
-                "source_id": self._cs_ps_source_id,
-                "q_source_drawn": plan["rates"].get("q_source"),
-                "q_source_equivalent": q_equiv,
-                "lot_layer_mode": mode,
-                "preparation_survival_mode": (
-                    self._cs_ps_preparation_survival_mode
-                ),
-                "prevalence_scale": plan["scale"],
-                "receipts_per_item_line": (
-                    self._cs_ps_receipts_per_item_line
-                    if mode == "declared_receipts" else 1
-                ),
-                "n_stations": (
-                    len(zones) * len(COMMON_SOURCE_LOT_ITEM_LINES)
-                ),
-                "n_receipts": len(plan["rows"]),
-                "n_lots": plan["n_lots"],
-                "n_lots_placed": plan["n_lots"],
-                "n_contaminated": sum(plan["by_item"].values()),
-                "contaminated_by_item_line": plan["by_item"],
-                "contaminated_by_preparation_class": plan["by_prep"],
-                "station_zone_pin": list(pin) if pin else None,
-                "station_zone_pin_weights": (
-                    list(self._cs_ps_station_zone_weights)
-                    if self._cs_ps_station_zone_weights else None
-                ),
-                "source_venue_arm": self._cs_ps_venue_arm,
-                "actual_venues_used": sorted({
-                    venue
-                    for o in bound
-                    for venue in (o.get("venues_served") or (o["zone"],))
-                }),
-            }
 
     def _cs_place_pinned_stations(
         self,
@@ -15799,56 +16083,35 @@ class TransmissionCore:
             for pick, (_zone, item) in zip(picks, contaminated)
         ]
 
-    def _cs_realize_lot_object(
+    def _cs_resolve_lot_station_and_pool(
         self,
-        pathogen_id: str,
-        cells: list[tuple[str, str, int]],
         zones: list[str],
-        station: tuple[str, str] | None = None,
-        receipt: dict[str, Any] | None = None,
-    ) -> dict[str, Any] | None:
-        """Draw one lot object's single realized contamination state.
-
-        Everything an object is — its (zone, item-line) station, its
-        start window, its extent, titre, take-share and strain mix — is
-        drawn here, once, and shared by every pan the object emits.
-        """
-        cs_block = (self.pathogen_profiles or {}).get(
-            pathogen_id, {},
-        ).get("common_source_events", {})
-        receipt_meta = receipt or {}
+        station: tuple[str, str] | None,
+        receipt: dict[str, Any] | None,
+    ) -> tuple[str, list[str]]:
+        """Resolve item label and candidate venue pool for a new lot object."""
         if receipt is not None:
-            item = receipt_meta["item_label"]
-            zone_pool = list(receipt_meta.get("venues_served") or zones)
-        elif station is None:
-            # Fiat grammar — zone then item, each a uniform pick: the
-            # first two draws the v1 object consumed, positions
-            # preserved verbatim.
+            return (
+                receipt["item_label"],
+                list(receipt.get("venues_served") or zones),
+            )
+        if station is None:
+            # Fiat grammar — zone then item, preserving v1 RNG draw order.
             zone = zones[int(self._cs_rng.integers(len(zones)))]
             item = COMMON_SOURCE_LOT_ITEM_LINES[
                 int(self._cs_rng.integers(len(COMMON_SOURCE_LOT_ITEM_LINES)))
             ]
-            zone_pool = [zone]
-        else:
-            # Provisioned-source grammar — the station bound at the
-            # census draw carries (zone, item) directly; no zone/item
-            # uniforms are consumed.
-            zone, item = station
-            zone_pool = [zone]
-        days = int(round(self._cs_draw(
-            "embarkation_lot_window_days", pathogen_id,
-        )))
-        zone_cells = [
-            cell for cell in cells
-            if cell[0] in zone_pool and cell[2] < days
-        ]
-        if not zone_cells:
-            # The lot provisioned to a venue that never serves it inside
-            # the embarkation span — it never enters service.
-            return None
-        zone, token, start_day = zone_cells[
-            int(self._cs_rng.integers(len(zone_cells)))
-        ]
+            return item, [zone]
+        zone, item = station
+        return item, [zone]
+
+    def _cs_draw_lot_servings_and_extent(
+        self,
+        pathogen_id: str,
+        cs_block: dict[str, Any],
+        receipt: dict[str, Any] | None,
+    ) -> tuple[int, int | None, float | None, float | None, int | None, int | None, np.random.Generator | None]:
+        """Draw lot servings, mass, extent windows, and optional redraw stream."""
         servings = max(1, int(round(self._cs_draw(
             "lot_servings", pathogen_id, cs_block,
         ))))
@@ -15857,62 +16120,98 @@ class TransmissionCore:
             rel_tol=0.0, abs_tol=1e-12,
         ):
             servings = max(
-                1,
-                int(round(
-                    servings * self._cs_ss_lot_servings_multiplier,
-                )),
+                1, int(round(servings * self._cs_ss_lot_servings_multiplier)),
             )
         quantity_servings = servings if receipt is not None else None
-        quantity_g = None
-        serving_mass_g = None
-        if receipt is not None:
-            serving_mass_g = self._cs_draw(
-                "serving_mass_g", pathogen_id, cs_block,
-            )
-            quantity_g = servings * serving_mass_g
+        serving_mass_g = (
+            self._cs_draw("serving_mass_g", pathogen_id, cs_block)
+            if receipt is not None else None
+        )
+        quantity_g = (
+            servings * serving_mass_g if serving_mass_g is not None else None
+        )
         extent_windows: int | None = None
         window_serving_cap: int | None = None
         if self._cs_lot_extent_mode == "declared":
-            # NORO-CS-EXTENT declared arm: the served-window count is
-            # minted from a declared interval and the minted servings
-            # are distributed uniformly over it — a per-window serving
-            # cap, the integer-division leftover folded into the last
-            # window's allotment. Titre and take-share mint exactly as
-            # emergent, so expected titre x servings dose is unchanged.
             extent_windows = max(1, int(round(self._cs_draw(
                 "lot_extent_windows", pathogen_id, cs_block,
             ))))
             window_serving_cap = servings // extent_windows
         redraw_rng: np.random.Generator | None = None
         if self._cs_lot_state_redraw == "per_window":
-            # NORO-CS-EXTENT redraw arm: the object's own stream
-            # partition — per-window re-mints draw here, never on the
-            # shared stream, so ``"per_object"`` stays bit-identical at
-            # shared seeds and the re-mint cadence is the object's, not
-            # the interleaving's. With no seed sequence to spawn from
-            # (entropy-less parent rng) it falls back to the shared
-            # stream — bit-identity is already unavailable there.
             redraw_rng = (
                 np.random.default_rng(self._cs_seed_seq.spawn(1)[0])
-                if self._cs_seed_seq is not None
-                else self._cs_rng
+                if self._cs_seed_seq is not None else self._cs_rng
             )
+        return (
+            servings, quantity_servings, quantity_g, serving_mass_g,
+            extent_windows, window_serving_cap, redraw_rng,
+        )
+
+    def _cs_attach_supply_structure_fields(
+        self,
+        row: dict[str, Any],
+        zone: str,
+        item: str,
+        station: tuple[str, str] | None,
+        receipt: dict[str, Any] | None,
+    ) -> None:
+        """Attach optional supply-structure telemetry fields to a lot object."""
+        if not self._cs_ss_active or (station is None and receipt is None):
+            return
+        row["servings_multiplier"] = self._cs_ss_lot_servings_multiplier
+        row["menu_mask"] = self._cs_ss_venue_menu_mask
+        row["menu_service_type"] = self._cs_supply_structure_service_type(zone)
+        row["source_cluster_id"] = (
+            self._cs_supply_structure_cluster_id(
+                self._cs_supply_structure_cluster_key(zone, item),
+            )
+            if station is not None else "independent"
+        )
+
+    def _cs_realize_lot_object(
+        self,
+        pathogen_id: str,
+        cells: list[tuple[str, str, int]],
+        zones: list[str],
+        station: tuple[str, str] | None = None,
+        receipt: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
+        """Draw one lot object's single realized contamination state."""
+        cs_block = (self.pathogen_profiles or {}).get(
+            pathogen_id, {},
+        ).get("common_source_events", {})
+        receipt_meta = receipt or {}
+        item, zone_pool = self._cs_resolve_lot_station_and_pool(
+            zones, station, receipt,
+        )
+        days = int(round(self._cs_draw(
+            "embarkation_lot_window_days", pathogen_id,
+        )))
+        zone_cells = [
+            cell for cell in cells
+            if cell[0] in zone_pool and cell[2] < days
+        ]
+        if not zone_cells:
+            return None
+        zone, token, start_day = zone_cells[
+            int(self._cs_rng.integers(len(zone_cells)))
+        ]
+        (
+            servings, quantity_servings, quantity_g, serving_mass_g,
+            extent_windows, window_serving_cap, redraw_rng,
+        ) = self._cs_draw_lot_servings_and_extent(pathogen_id, cs_block, receipt)
         mix = self._cs_lot_mix(
-            pathogen_id,
-            source_location=self._cs_ps_source_id,
+            pathogen_id, source_location=self._cs_ps_source_id,
         )
         self._cs_object_counter += 1
-        self._cs_objects.setdefault(pathogen_id, []).append({
+        row = {
             "object_id": f"cso-{pathogen_id}-{self._cs_object_counter}",
             "pathogen_id": pathogen_id,
             "source_kind": "provisioned_lot",
-            # PROVISIONED-SOURCE-01 object witness (contract §3): the
-            # provisioning-source id the station minted under; None on
-            # fiat-minted and agent objects.
             "provisioned_source_id": (
                 self._cs_ps_source_id
-                if station is not None or receipt is not None
-                else None
+                if station is not None or receipt is not None else None
             ),
             "zone": zone,
             "item_label": item,
@@ -15940,8 +16239,7 @@ class TransmissionCore:
             "lot_servings": servings,
             "servings_remaining": servings,
             "lot_titre_gec_per_g": self._cs_draw(
-                self._cs_titre_spec("provisioned_lot"),
-                pathogen_id, cs_block,
+                self._cs_titre_spec("provisioned_lot"), pathogen_id, cs_block,
             ),
             "take_share": self._cs_draw(
                 "item_take_share", pathogen_id, cs_block,
@@ -15950,9 +16248,7 @@ class TransmissionCore:
                 "lot_shelf_life_days", pathogen_id, cs_block,
             ))),
             "mix": mix,
-            "strain_id": (
-                mix.contributors[0][0] if mix is not None else None
-            ),
+            "strain_id": mix.contributors[0][0] if mix is not None else None,
             "extent_mode": self._cs_lot_extent_mode,
             "redraw": self._cs_lot_state_redraw,
             "extent_windows": extent_windows,
@@ -15963,22 +16259,13 @@ class TransmissionCore:
             "pan_serial": 0,
             "servings_served": 0,
             "dose_credited": 0.0,
-        })
-        if self._cs_ss_active and (station is not None or receipt is not None):
-            row = self._cs_objects[pathogen_id][-1]
-            row["servings_multiplier"] = self._cs_ss_lot_servings_multiplier
-            row["menu_mask"] = self._cs_ss_venue_menu_mask
-            row["menu_service_type"] = self._cs_supply_structure_service_type(
-                zone,
-            )
-            row["source_cluster_id"] = (
-                self._cs_supply_structure_cluster_id(
-                    self._cs_supply_structure_cluster_key(zone, item),
-                )
-                if station is not None else "independent"
-            )
+        }
+        self._cs_objects.setdefault(pathogen_id, []).append(row)
+        self._cs_attach_supply_structure_fields(
+            row, zone, item, station, receipt,
+        )
         self.common_source_telemetry["objects_provisioned_lot"] += 1
-        return self._cs_objects[pathogen_id][-1]
+        return row
 
     def _cs_served_windows(self) -> list[tuple[str, str, int]]:
         """(zone, meal token, day) cells a venue's cohort serves.

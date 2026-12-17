@@ -1277,6 +1277,47 @@ def _propose_alert_level(
     return trigger_status
 
 
+def _effective_alert_sick_call_threshold(
+    esc_cfg: dict[str, Any],
+    cfg: dict[str, Any],
+    population_size: int | None,
+    clock: SimClock | None = None,
+) -> int:
+    """Resolve ALERT sick-call threshold, optionally normalized by complement."""
+    from crusher_labs.stoplight import effective_sick_call_thresholds
+
+    base = int(
+        esc_cfg.get(
+            "alert_sick_call_threshold",
+            esc_cfg.get("syndromic_suspect_threshold", 3),
+        ),
+    )
+    alert_rate = esc_cfg.get("alert_sick_call_rate")
+    complement_norm = bool(esc_cfg.get("complement_normalized_alert", False))
+    expected_noise: float | None = None
+    if complement_norm and population_size is not None and population_size > 0:
+        bg_rate = float(cfg.get("syndromic", {}).get("background_noise_rate", 0.0))
+        if bg_rate > 0.0:
+            sim_clock = clock or SimClock.from_config(cfg)
+            per_epoch_prob = 1.0 - (1.0 - min(bg_rate, 0.999999)) ** (
+                1.0 / max(sim_clock.epochs_per_day, 1.0)
+            )
+            expected_noise = float(population_size) * per_epoch_prob
+    eff_alert, _ = effective_sick_call_thresholds(
+        amber_threshold=base,
+        red_threshold=base,
+        population_size=(
+            population_size
+            if (alert_rate is not None or complement_norm)
+            else None
+        ),
+        amber_rate=float(alert_rate) if alert_rate is not None else None,
+        red_rate=float(alert_rate) if alert_rate is not None else None,
+        expected_noise_count=expected_noise,
+    )
+    return eff_alert
+
+
 def propose_escalation_level(
     trigger_status: str,
     syndromic_result: dict[str, Any],
@@ -1285,6 +1326,8 @@ def propose_escalation_level(
     attack_rate: float = 0.0,
     cumulative_confirmed_cases: int = 0,
     respiratory_mode: bool = False,
+    population_size: int | None = None,
+    clock: SimClock | None = None,
 ) -> str:
     """Propose the highest escalation level justified by current signals.
 
@@ -1300,11 +1343,8 @@ def propose_escalation_level(
 
     esc_cfg = cfg.get("escalation", {})
     # Backward-compatible alias: syndromic_suspect_threshold → alert_sick_call_threshold
-    alert_threshold = int(
-        esc_cfg.get(
-            "alert_sick_call_threshold",
-            esc_cfg.get("syndromic_suspect_threshold", 3),
-        ),
+    alert_threshold = _effective_alert_sick_call_threshold(
+        esc_cfg, cfg, population_size, clock=clock,
     )
     suspect_ar, confirm_ar, alert_confirmed = _escalation_ar_thresholds(
         esc_cfg, respiratory_mode=respiratory_mode,
@@ -1415,6 +1455,46 @@ def apply_escalation_latency(
     )
 
 
+def _observable_escalation_rates(
+    agents: list[dict[str, Any]] | None,
+    syndromic_result: dict[str, Any],
+    cfg: dict[str, Any],
+    *,
+    ever_reported_ids: set[int] | None,
+    ever_ill_ids: set[int] | None,
+) -> tuple[dict[str, float], float]:
+    """Compute group case rates driving VSP escalation thresholds (ADV-015).
+
+    When *ever_reported_ids* is provided (non-omniscient standard), rates are
+    computed strictly from observable reported cases without reading latent
+    ``infection_state``. When ``escalation.non_omniscient`` is enabled without
+    a persistent set, only the current epoch's sick-call roster is read.
+    Legacy direct unit callers omitting *ever_reported_ids* retain the
+    ``ever_ill_ids`` fallback.
+    """
+    zero = {"overall": 0.0, "passenger": 0.0, "crew": 0.0, "max_group": 0.0}
+    if agents is None:
+        return zero, 0.0
+    if ever_reported_ids is not None:
+        rates = compute_group_rates_for_ids(agents, ever_reported_ids)
+        return rates, float(rates["max_group"])
+    if bool(cfg.get("escalation", {}).get("non_omniscient", False)):
+        reported_now = {
+            int(aid)
+            for aid in (
+                syndromic_result.get("sick_call_agents")
+                or syndromic_result.get("sick_call_ids")
+                or ()
+            )
+        }
+        rates = compute_group_rates_for_ids(agents, reported_now)
+        return rates, float(rates["max_group"])
+    ill_ids = ever_ill_ids if ever_ill_ids is not None else set()
+    update_ever_ill_ids(agents, ill_ids)
+    rates = compute_group_attack_rates(agents, ill_ids)
+    return rates, float(rates["max_group"])
+
+
 def check_escalation(
     trigger_status: str,
     syndromic_result: dict[str, Any],
@@ -1423,6 +1503,7 @@ def check_escalation(
     *,
     agents: list[dict[str, Any]] | None = None,
     ever_ill_ids: set[int] | None = None,
+    ever_reported_ids: set[int] | None = None,
     cumulative_confirmed_cases: int = 0,
     epoch: int = 0,
     escalation_pending: dict[str, Any] | None = None,
@@ -1431,26 +1512,23 @@ def check_escalation(
 ) -> tuple[str, dict[str, Any] | None, dict[str, float]]:
     """Evaluate escalation thresholds with optional decision latency.
 
-    Returns ``(effective_status, updated_pending, attack_rates)``.
+    Returns ``(effective_status, updated_pending, case_rates)``.
 
-    Attack-rate thresholds (CDC VSP-aligned) drive SUSPECTED / CONFIRMED /
-    LOCKDOWN. BASELINE → ALERT uses sick-call count (or respiratory confirmed
-    cases). Organizational decision latency is applied via *escalation_pending*.
-
-    *pcr_result* is retained for API compatibility; surface PCR no longer
-    alone promotes to CONFIRMED once attack-rate keys are in use.
+    CDC VSP 2%/3% escalation gates (SUSPECTED / CONFIRMED / LOCKDOWN) use
+    observable ``ever_reported_ids`` whenever supplied (ADV-015 non-omniscient
+    escalation). BASELINE → ALERT uses sick-call count (optionally
+    complement-normalized) or respiratory confirmed cases.
     """
-    del pcr_result  # API compat; AR + clinical confirms replace surface PCR gate
+    del pcr_result  # API compat; reported case rate + clinical confirms govern
 
-    ill_ids = ever_ill_ids if ever_ill_ids is not None else set()
-    if agents is not None:
-        update_ever_ill_ids(agents, ill_ids)
-        rates = compute_group_attack_rates(agents, ill_ids)
-        attack_rate = float(rates["max_group"])
-    else:
-        rates = {"overall": 0.0, "passenger": 0.0, "crew": 0.0, "max_group": 0.0}
-        attack_rate = 0.0
-
+    rates, attack_rate = _observable_escalation_rates(
+        agents,
+        syndromic_result,
+        cfg,
+        ever_reported_ids=ever_reported_ids,
+        ever_ill_ids=ever_ill_ids,
+    )
+    population_size = len(agents) if agents is not None else None
     proposed = propose_escalation_level(
         trigger_status,
         syndromic_result,
@@ -1458,6 +1536,8 @@ def check_escalation(
         attack_rate=attack_rate,
         cumulative_confirmed_cases=cumulative_confirmed_cases,
         respiratory_mode=respiratory_mode,
+        population_size=population_size,
+        clock=clock,
     )
     effective, pending = apply_escalation_latency(
         trigger_status, proposed, epoch, escalation_pending, cfg, clock=clock,

@@ -3643,6 +3643,16 @@ class KorkinShipEngine:
         unchanged pool-side cabin keeps its minimum-id member and so
         its compartment key (and its accumulated pool history).
         """
+        resolved_exempt_zones = exempt_work_zones
+        if exempt_work_zones and any(
+            str(z).lower().startswith(("type:", "function:", "tag:"))
+            for z in exempt_work_zones
+        ):
+            from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+            resolved_exempt_zones, _ = resolve_exempt_work_zones(
+                exempt_work_zones, self.zones,
+            )
         crew = [
             a for a in self.agents if str(getattr(a, "role", "")) == "crew"
         ]
@@ -3651,8 +3661,8 @@ class KorkinShipEngine:
             for a in crew
             if str(getattr(a, "agent_class", "")) in exempt_classes
             and (
-                not exempt_work_zones
-                or str(getattr(a, "work_zone", "")) in exempt_work_zones
+                not resolved_exempt_zones
+                or str(getattr(a, "work_zone", "")) in resolved_exempt_zones
             )
         }
         self._crew_berth_witness["working_count"] = len(working)
