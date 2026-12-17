@@ -56,11 +56,10 @@ def test_defaults_resolve_and_bad_arms_raise() -> None:
             _core(tx)
 
 
-def test_any_load_warns_under_non_hygiene_cycle() -> None:
-    # The fill only acts under the hygiene_cycle reservoir mode; under
-    # the other modes it is inert and must say so.
+def test_retired_hand_reservoir_modes_fail_closed() -> None:
+    # Retired hand reservoir baselines fail closed with ValueError.
     for mode in ("wash_reuptake", "spike_decay"):
-        with pytest.warns(UserWarning, match="hand_sequester_fill"):
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
             _core({"hand_reservoir_mode": mode, **ANY_LOAD})
 
     # The shipped default is hygiene_cycle: the arm's domain, no warning.

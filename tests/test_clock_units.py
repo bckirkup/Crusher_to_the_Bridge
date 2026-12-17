@@ -27,7 +27,6 @@ from orchestrator_types import ProtocolContext
     [
         ("activation_delay_hours", "activation_delay_epochs"),
         ("reluctant_delay_hours", "reluctant_delay_epochs"),
-        ("compliance_delay_hours", "compliance_delay_epochs"),
         ("detection_delay_hours", "detection_delay_epochs"),
         ("crew_screening_interval_hours", "crew_screening_interval_epochs"),
         ("alert_delay_hours", "alert_delay_epochs"),

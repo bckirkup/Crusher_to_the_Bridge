@@ -229,7 +229,7 @@ class TestPhiIsADesignArm:
             factor_set="expedition_sensitivity",
             platform="expedition_cruise_450",
             contact_class_exponent=phi,
-            near_field_mode="off",
+            near_field_mode="two_box",
         )
         units = [0.5] * len(design.factors)
         return build_run_spec(
@@ -242,7 +242,7 @@ class TestPhiIsADesignArm:
     def test_the_control_arm_is_the_pre_change_spec(self) -> None:
         assert self._spec(0.0)["config_overrides"]["transmission"] == {
             "near_field_air": {
-                "mode": "off",
+                "mode": "two_box",
                 "interzonal_airflow_m3_per_hour": 204.0,
                 "neighbour_table_ratio": 0.43,
             },

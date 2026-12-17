@@ -258,7 +258,7 @@ def test_the_run_spec_omits_cabin_air_override_by_default():
     assert "transmission" not in raw["config_overrides"]
 
 
-@pytest.mark.parametrize("mode", ["zone_pool", "cabin_compartment"])
+@pytest.mark.parametrize("mode", ["cabin_compartment"])
 def test_the_run_spec_declares_only_the_requested_cabin_air_mode(mode):
     raw = build_fit_run_spec(
         DIAMOND, 1e8, 7, num_epochs=24, cabin_air_mode=mode,
@@ -266,10 +266,11 @@ def test_the_run_spec_declares_only_the_requested_cabin_air_mode(mode):
     assert raw["config_overrides"]["transmission"] == {"cabin_air_mode": mode}
 
 
-def test_an_unknown_cabin_air_mode_is_refused():
+@pytest.mark.parametrize("bad_mode", ["invalid", "zone_pool"])
+def test_an_unknown_cabin_air_mode_is_refused(bad_mode):
     with pytest.raises(ValueError, match="cabin_air_mode"):
         build_fit_run_spec(
-            DIAMOND, 1e8, 7, num_epochs=24, cabin_air_mode="invalid",
+            DIAMOND, 1e8, 7, num_epochs=24, cabin_air_mode=bad_mode,
         )
 
 

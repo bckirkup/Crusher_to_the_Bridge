@@ -84,10 +84,7 @@ def _core(
     tx_overrides: dict | None = None,
     rhythm_layer: object | None = None,
 ) -> TransmissionCore:
-    tx = {
-        "droplet_emission_mode": "shipped_uniform",
-        "droplet_field_split": {"mode": "off"},
-    }
+    tx: dict = {}
     tx.update(tx_overrides or {})
     core = TransmissionCore(
         rng=np.random.default_rng(seed),
@@ -291,9 +288,11 @@ class TestInvariants:
         on = rows["on"]
         assert on.get("emesis_aerosol", 0.0) > 0.0
         assert "emesis_aerosol" not in off
-        assert on.get("droplet", 0.0) == pytest.approx(
-            off.get("droplet", 0.0), rel=1e-12,
-        )
+        # Under the sole active emesis_conditioned droplet mode, an emetic
+        # pathogen emits no continuous respiratory droplet dose, while the
+        # non-emetic profile uses the respiratory droplet channel.
+        assert on.get("droplet", 0.0) == pytest.approx(0.0)
+        assert off.get("droplet", 0.0) > 0.0
         assert on.get("hvac_airborne", 0.0) == pytest.approx(
             off.get("hvac_airborne", 0.0), rel=1e-12,
         )
@@ -385,12 +384,11 @@ class TestEventPulseExposure:
         assert row["opportunity_windows"] == [[5.0, 10.0]]
         assert row["exposure_hours"] == pytest.approx(5.0 / 60.0, rel=1e-4)
 
-    def test_compartment_average_is_the_labelled_baseline_arm(self) -> None:
-        _, row = self._single_dose(tx_overrides={
-            "emesis_event_plume": {"mode": "compartment_average"},
-        })
-        assert row["exposure_model"] == "compartment_average"
-        assert "distance_class" not in row
+    def test_compartment_average_fails_closed(self) -> None:
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            self._single_dose(tx_overrides={
+                "emesis_event_plume": {"mode": "compartment_average"},
+            })
 
     def test_coarse_table_distance_classes_order_by_receiving_volume(self) -> None:
         core = _core(_profile())

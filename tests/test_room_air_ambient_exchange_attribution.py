@@ -18,7 +18,7 @@ def test_residence_factor_boundaries() -> None:
     )
 
 
-def test_ambient_off_arm_uses_duty_and_duty0_extract() -> None:
+def test_hvac_only_map_uses_duty_and_duty0_extract() -> None:
     from engines.transmission_core import build_zone_air_exchange_map
 
     airflow = {
@@ -29,13 +29,13 @@ def test_ambient_off_arm_uses_duty_and_duty0_extract() -> None:
             {"ach": 8.0, "hvac_duty": 0.0, "oa_fraction": 1.0, "rooms": ["B"]},
         ],
     }
-    assert build_zone_air_exchange_map(airflow, map_arm="ambient_off") == {
+    assert build_zone_air_exchange_map(airflow) == {
         "A": 2.0,
         "B": 8.0,
     }
 
 
-def test_map_arms_split_ambient_exchange() -> None:
+def test_ambient_openings_add_to_hvac_exchange_and_ambient_off_fails_closed() -> None:
     from engines.transmission_core import build_zone_air_exchange_map
 
     airflow = {
@@ -52,11 +52,17 @@ def test_map_arms_split_ambient_exchange() -> None:
         ],
     }
     volumes = {"Cabin": 50.0, "Pool": 100.0}
-    off = build_zone_air_exchange_map(
-        airflow,
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        build_zone_air_exchange_map(
+            airflow,
+            zone_volumes=volumes,
+            ambient_exchange_m3h={},
+            map_arm="ambient_off",
+        )
+    hvac_only = build_zone_air_exchange_map(
+        {k: v for k, v in airflow.items() if k != "ambient_openings"},
         zone_volumes=volumes,
         ambient_exchange_m3h={},
-        map_arm="ambient_off",
     )
     on = build_zone_air_exchange_map(
         airflow,
@@ -64,7 +70,7 @@ def test_map_arms_split_ambient_exchange() -> None:
         ambient_exchange_m3h={},
         map_arm="ambient_on",
     )
-    assert off == {"Cabin": 2.0}
+    assert hvac_only == {"Cabin": 2.0}
     assert on == {"Cabin": 2.0, "Pool": pytest.approx(1.0)}
 
 

@@ -64,7 +64,6 @@ def _core(
     extra_tx: dict | None = None,
 ) -> TransmissionCore:
     tx = {
-        "cabin_air_mode": "zone_pool",
         "near_field_air": {
             "mode": mode,
             "interzonal_airflow_m3_per_hour": beta,
@@ -181,22 +180,30 @@ class TestTwoBoxRoute:
         values = []
         for beta in (60.0, 204.0, 1140.0):
             rows = _exposures(
-                # The excess-form sensitivity lives on the declared off
-                # baseline; under the partition the near term is the plume
-                # share, still 1/beta but on a different scale.
-                _core(volume=5000.0, beta=beta, split="off"),
+                _core(volume=5000.0, beta=beta),
                 _dining_agents(),
                 DINING,
             )
             values.append(_near(rows, 2))
-        assert values[0] > values[1] > values[2] >= 0.0
+        assert values[0] > values[1] > values[2] > 0.0
 
     def test_ring_ordering_and_ratio(self) -> None:
+        zero_rates = {
+            activity: {"passenger": 0.0, "crew": 0.0}
+            for activity in CONTACT_ACTIVITIES
+        }
         rows = _exposures(
-            # Same/adjacent/remote ring weights are the pre-partition rings;
-            # the partition's proximity ring is a draw, so a remote table can
-            # be sampled near. The declared rings stay pinned on the baseline.
-            _core(volume=5000.0, rho=0.43, split="off"),
+            _core(
+                volume=5000.0,
+                rho=0.43,
+                extra_tx={
+                    "contact_mode": "per_partner_contact",
+                    "activity_contacts": {
+                        "enabled": True,
+                        "rates_per_hour": zero_rates,
+                    },
+                },
+            ),
             _dining_agents(),
             DINING,
         )
@@ -207,40 +214,22 @@ class TestTwoBoxRoute:
         assert adjacent / same == pytest.approx(0.43, abs=1e-3)
         assert remote == pytest.approx(0.0)
 
-    def test_far_field_and_pools_are_conserved(self) -> None:
-        active_agents = _dining_agents()
-        off_agents = _dining_agents()
-        # Near-field on vs off on the off baseline: the partition is what
-        # partitions the pool, so with it off the near field adds dose and
-        # the pool is unchanged — the invariant this test was written for.
-        active = _core(volume=5000.0, split="off")
-        off = _core(volume=5000.0, mode="off", split="off")
-        active_rows = _exposures(active, active_agents, DINING)
-        off_rows = _exposures(off, off_agents, DINING)
-        assert active.aerosol_pools == off.aerosol_pools
-        assert active.aerosol_pools_by_pathogen == off.aerosol_pools_by_pathogen
-        for row in active_rows + off_rows:
+    def test_far_field_and_pools_are_finite_and_nonnegative(self) -> None:
+        active = _core(volume=5000.0, far_share=0.2)
+        full_far = _core(volume=5000.0, far_share=1.0)
+        active_rows = _exposures(active, _dining_agents(), DINING)
+        full_rows = _exposures(full_far, _dining_agents(), DINING)
+        assert active.aerosol_pools[DINING] == pytest.approx(
+            0.2 * full_far.aerosol_pools[DINING],
+        )
+        for row in active_rows + full_rows:
             assert np.isfinite(row["dose"])
             assert row["dose"] >= 0.0
-        for aid in (5, 6):
-            assert _dose(active_rows, aid) == pytest.approx(_dose(off_rows, aid))
-        assert all("near_field_dose" not in row for row in off_rows)
+        assert all(_near(full_rows, aid) == pytest.approx(0.0) for aid in (2, 3, 5, 6))
 
-    def test_gain_vanishes_when_cabin_is_smaller_than_flushed_volume(self) -> None:
-        rows = _exposures(
-            # The excess form's gain is 1/flushed - 1/volume and vanishes;
-            # the partition's plume share does not depend on room volume.
-            _core(
-                zone=CABIN,
-                zone_type="Cabin_Corridor",
-                volume=100.0,
-                beta=204.0,
-                split="off",
-            ),
-            _cabin_agents(),
-            CABIN,
-        )
-        assert _near(rows, 2) == pytest.approx(0.0)
+    def test_retired_near_field_off_fails_closed(self) -> None:
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            _core(volume=5000.0, mode="off")
 
 
 class TestFieldSplit:
@@ -283,40 +272,32 @@ class TestFieldSplit:
                 cfg={"transmission": {"droplet_field_split": block}},
             )
 
-    def test_off_keeps_the_full_share_in_the_pool(self) -> None:
-        # The off baseline's meaning is that the pool carries the whole
-        # continuous share — identical to partition at far_field_share 1.
-        off = _core(volume=5000.0, split="off")
-        full = _core(volume=5000.0, split="partition", far_share=1.0)
-        _exposures(off, _dining_agents(), DINING)
-        _exposures(full, _dining_agents(), DINING)
-        assert off.aerosol_pools == pytest.approx(full.aerosol_pools)
+    def test_retired_split_off_fails_closed(self) -> None:
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            _core(volume=5000.0, split="off")
 
-    def test_off_draws_no_proximity_ring(self) -> None:
-        # Remote tables are unreachable under the declared rings; only the
-        # partition's proximity draw could dose them near-field, so under
-        # off they never carry any.
+    def test_full_far_share_keeps_zero_near_dose(self) -> None:
         for seed in range(5):
             rows = _exposures(
-                _core(volume=5000.0, split="off", seed=seed),
+                _core(volume=5000.0, far_share=1.0, seed=seed),
                 _dining_agents(),
                 DINING,
             )
-            for aid in (5, 6):
+            for aid in (2, 3, 5, 6):
                 assert _near(rows, aid) == pytest.approx(0.0)
 
     def test_partition_pool_carries_only_the_far_share(self) -> None:
         on = _core(volume=5000.0, split="partition", far_share=0.2)
-        off = _core(volume=5000.0, split="off")
+        full = _core(volume=5000.0, split="partition", far_share=1.0)
         _exposures(on, _dining_agents(), DINING)
-        _exposures(off, _dining_agents(), DINING)
+        _exposures(full, _dining_agents(), DINING)
         assert on.aerosol_pools[DINING] == pytest.approx(
-            0.2 * off.aerosol_pools[DINING],
+            0.2 * full.aerosol_pools[DINING],
         )
 
     def test_non_partner_far_dose_scales_with_the_share(self) -> None:
-        off_rows = _exposures(
-            _core(volume=5000.0, split="off"), _dining_agents(), DINING,
+        full_rows = _exposures(
+            _core(volume=5000.0, far_share=1.0), _dining_agents(), DINING,
         )
         on_rows = _exposures(
             _core(volume=5000.0, split="partition", far_share=0.2),
@@ -327,9 +308,9 @@ class TestFieldSplit:
         for row in on_rows:
             if row.get("near_field_dose"):
                 continue
-            off_dose = _dose(off_rows, row["target_id"])
+            full_dose = _dose(full_rows, row["target_id"])
             # doses are recorded rounded to 4 decimals
-            assert row["dose"] == pytest.approx(0.2 * off_dose, abs=1e-4)
+            assert row["dose"] == pytest.approx(0.2 * full_dose, abs=1e-4)
             checked += 1
         assert checked > 0
 
@@ -351,17 +332,6 @@ class TestFieldSplit:
         rows = _exposures(core, _dining_agents(), DINING)
         for row in rows:
             assert row.get("near_field_dose", 0.0) > 0.0
-
-    def test_partition_needs_the_near_field(self) -> None:
-        # Without near_field_air there is no near share destination: an off
-        # near field keeps the whole pool, partition or not.
-        near_off = _core(
-            volume=5000.0, mode="off", split="partition", far_share=0.2,
-        )
-        both_off = _core(volume=5000.0, mode="off", split="off")
-        _exposures(near_off, _dining_agents(), DINING)
-        _exposures(both_off, _dining_agents(), DINING)
-        assert near_off.aerosol_pools == both_off.aerosol_pools
 
 
 class TestMealTables:

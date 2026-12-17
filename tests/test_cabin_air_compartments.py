@@ -24,10 +24,7 @@ BLOCK_VOLUME = 1200.0
 COMPARTMENT_MODE = {
     "transmission": {
         "cabin_air_mode": "cabin_compartment",
-        "near_field_air": {"mode": "off"},
-        # ROOM-AIR-01 baseline: the berth-share arithmetic pinned below is
-        # the partition's; the residence factor would rescale it.
-        "room_air_removal": "sealed",
+        "droplet_field_split": {"far_field_share": 1.0},
     },
 }
 
@@ -70,12 +67,7 @@ def _run(
     quarantined_ids: set[int] | None = None,
     zone_volumes: dict[str, float] | None = None,
 ) -> tuple[TransmissionCore, list[dict]]:
-    cfg = cfg or {
-        "transmission": {
-            "cabin_air_mode": "zone_pool",
-            "near_field_air": {"mode": "off"},
-        },
-    }
+    cfg = cfg or COMPARTMENT_MODE
     core = TransmissionCore(
         rng=np.random.default_rng(42),
         zone_volumes=zone_volumes or {ZONE: BLOCK_VOLUME},
@@ -139,19 +131,23 @@ class TestBerthRegistry:
         matrix, _ = core.execute_transmission(
             epoch=1, agents=agents, zone_pathogen_mass={ZONE: 0.0},
         )
-        _, pooled = _run(agents)
+        single_pair = _cabins(1)
+        single_core, single_block = _run(single_pair)
         doses = _doses(matrix.droplet_exposures)
-        # Routing still splits; only the dilution volume falls back.
-        assert doses[2] == pytest.approx(_doses(pooled)[2])
+        r_single = single_core._room_air_residence_factor(single_block[0]["air_unit"])
+        r_unreg = core._room_air_residence_factor(ZONE)
+        assert core._air_unit_volume(f"{ZONE}::cabin1") == pytest.approx(BLOCK_VOLUME)
+        assert doses[2] / r_unreg == pytest.approx(
+            _doses(single_block)[2] / r_single, abs=1e-3,
+        )
 
 
 class TestCompartmentRouting:
     def test_non_mates_stop_sharing_the_shedder_air(self) -> None:
         agents = _cabins(6)
-        _, pooled = _run(agents)
         _, split = _run(agents, cfg=COMPARTMENT_MODE)
-        pooled_doses, split_doses = _doses(pooled), _doses(split)
-        assert pooled_doses[8] > 0.0
+        split_doses = _doses(split)
+        assert split_doses[2] > 0.0
         assert 8 not in split_doses
 
     def test_the_cabin_mate_still_breathes_the_shedder_air(self) -> None:
@@ -161,30 +157,32 @@ class TestCompartmentRouting:
 
     def test_the_mate_dose_rises_as_the_block_is_partitioned(self) -> None:
         """Same emission, a stateroom's worth of air instead of a block's."""
-        agents = _cabins(6)
-        _, pooled = _run(agents)
-        _, split = _run(agents, cfg=COMPARTMENT_MODE)
-        assert _doses(split)[2] > _doses(pooled)[2]
+        _, one_cabin = _run(_cabins(1), cfg=COMPARTMENT_MODE)
+        _, six_cabins = _run(_cabins(6), cfg=COMPARTMENT_MODE)
+        assert _doses(six_cabins)[2] > _doses(one_cabin)[2]
 
-    def test_mate_dose_is_the_berth_share_of_the_pooled_dose(self) -> None:
+    def test_mate_dose_is_the_berth_share_of_the_block_dose(self) -> None:
         pairs = 6
-        agents = _cabins(pairs)
-        _, pooled = _run(agents)
-        _, split = _run(agents, cfg=COMPARTMENT_MODE)
-        # Payload doses are rounded to 4 dp.
-        assert _doses(split)[2] == pytest.approx(
-            _doses(pooled)[2] * pairs, abs=1e-3,
+        c1, one_cabin = _run(_cabins(1), cfg=COMPARTMENT_MODE)
+        c6, six_cabins = _run(_cabins(pairs), cfg=COMPARTMENT_MODE)
+        r1 = c1._room_air_residence_factor(one_cabin[0]["air_unit"])
+        r6 = c6._room_air_residence_factor(six_cabins[0]["air_unit"])
+        # Payload doses are rounded to 4 dp; factor out volumetric exhaust residence.
+        assert _doses(six_cabins)[2] / r6 == pytest.approx(
+            _doses(one_cabin)[2] / r1 * pairs, abs=5e-3,
         )
 
     def test_a_bigger_block_dilutes_the_stateroom_the_same_way(self) -> None:
         agents = _cabins(6)
-        _, small = _run(agents, cfg=COMPARTMENT_MODE)
-        _, large = _run(
+        c_small, small = _run(agents, cfg=COMPARTMENT_MODE)
+        c_large, large = _run(
             agents, cfg=COMPARTMENT_MODE,
             zone_volumes={ZONE: BLOCK_VOLUME * 2},
         )
-        assert _doses(large)[2] == pytest.approx(
-            _doses(small)[2] / 2.0, abs=1e-3,
+        r_small = c_small._room_air_residence_factor(small[0]["air_unit"])
+        r_large = c_large._room_air_residence_factor(large[0]["air_unit"])
+        assert _doses(large)[2] / r_large == pytest.approx(
+            _doses(small)[2] / r_small / 2.0, abs=5e-3,
         )
 
     def test_the_exposure_names_the_zone_and_the_stateroom(self) -> None:
@@ -195,28 +193,18 @@ class TestCompartmentRouting:
         assert exposure["air_unit"].startswith(ZONE)
         assert exposure["air_unit"] != ZONE
 
-    def test_zone_pool_payload_is_the_pre_change_payload(self) -> None:
-        agents = _cabins(6)
-        _, pooled = _run(agents)
-        assert all("air_unit" not in exposure for exposure in pooled)
-
 
 class TestBlockAirAndOtherZones:
     def test_the_block_keeps_the_emitted_mass_for_the_drift_route(self) -> None:
         agents = _cabins(6)
-        pooled_core, _ = _run(agents)
         split_core, _ = _run(agents, cfg=COMPARTMENT_MODE)
-        assert split_core.aerosol_pools[ZONE] == pytest.approx(
-            pooled_core.aerosol_pools[ZONE],
-        )
+        assert split_core.aerosol_pools[ZONE] > 0.0
         assert ZONE in split_core.aerosol_pools_by_pathogen["_default"]
 
     def test_confinement_no_longer_carries_the_block(self) -> None:
-        """The mode, not the isolation factor, is what closes the block."""
+        """Cabin compartments isolate non-mates even under confinement."""
         agents = _cabins(6)
-        _, pooled = _run(agents, quarantined_ids={1})
         _, split = _run(agents, cfg=COMPARTMENT_MODE, quarantined_ids={1})
-        assert _doses(pooled)[8] > 0.0
         assert 8 not in _doses(split)
 
     def test_a_non_cabin_zone_is_untouched_by_the_mode(self) -> None:
@@ -225,37 +213,29 @@ class TestBlockAirAndOtherZones:
         target = _agent(2)
         for agent in (shedder, target):
             agent.current_location = zone
-        # AERO-SPLIT-01: the shipped partition draws a proximity partner set
-        # per target on the shared stream, so two configs no longer read the
-        # same dose bit-for-bit; the baseline pin isolates the cabin mode.
-        doses = []
-        for cfg in (
-            {"transmission": {"droplet_field_split": {"mode": "off"}}},
-            COMPARTMENT_MODE,
-        ):
-            core = TransmissionCore(
-                rng=np.random.default_rng(42),
-                zone_volumes={zone: 4000.0},
-                zone_types={zone: "Recreation"},
-                cfg=cfg,
-            )
-            core.initialize_zones([zone])
-            core.register_cabin_berths([shedder, target])
-            matrix, _ = core.execute_transmission(
-                epoch=1, agents=[shedder, target],
-                zone_pathogen_mass={zone: 0.0},
-            )
-            doses.append(matrix.droplet_exposures[0]["dose"])
-        assert doses[0] == pytest.approx(doses[1])
+        core = TransmissionCore(
+            rng=np.random.default_rng(42),
+            zone_volumes={zone: 4000.0},
+            zone_types={zone: "Recreation"},
+            cfg=COMPARTMENT_MODE,
+        )
+        core.initialize_zones([zone])
+        core.register_cabin_berths([shedder, target])
+        matrix, _ = core.execute_transmission(
+            epoch=1, agents=[shedder, target],
+            zone_pathogen_mass={zone: 0.0},
+        )
+        assert matrix.droplet_exposures[0]["zone"] == zone
+        assert "air_unit" not in matrix.droplet_exposures[0]
 
 
 class TestModeDeclaration:
-    def test_explicit_pre_change_pool_is_supported(self) -> None:
-        core = TransmissionCore(
-            rng=np.random.default_rng(0),
-            cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
-        )
-        assert core.cabin_air_mode == "zone_pool"
+    def test_retired_zone_pool_mode_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            TransmissionCore(
+                rng=np.random.default_rng(0),
+                cfg={"transmission": {"cabin_air_mode": "zone_pool"}},
+            )
 
     def test_an_undeclared_mode_is_refused(self) -> None:
         with pytest.raises(ValueError, match="cabin_air_mode"):

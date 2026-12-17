@@ -700,8 +700,8 @@
         },
         "reporting_belief_scaling": {
           "type": "string",
-          "enum": ["none", "trust_medical"],
-          "description": "What the reporting_probability_by_severity_* vectors denote. \"none\" (default): each entry is realized reporting — reports per syndrome-eligible host, net of every reluctance mechanism, so the Layer-1 trust_medical multiplier does not stack on it (stacking double-counts reluctance; ledger NORO-CHANNEL-02). \"trust_medical\": the labelled pre-change composition — the vector is willingness-conditional and the 0.5 + 0.5 * trust_medical factor composes on top of the declared hazard."
+          "enum": ["none"],
+          "description": "Realized reporting mode: each reporting_probability_by_severity_* entry is net of every reluctance mechanism (ledger NORO-CHANNEL-02). The legacy 'trust_medical' stacking arm was retired in PR-06 (see git tag pre-legacy-toggle-cleanup)."
         },
         "onset_recording": {
           "type": "object",
@@ -1049,18 +1049,18 @@
         },
         "presentation_draw_mode": {
           "type": "string",
-          "enum": ["once_per_course", "daily_hazard"],
-          "description": "How the declared presentation probability (symptomatic_fraction or the illness_probability Hill pair) is spent over a course. 'once_per_course' (the default when absent) draws it exactly once, at the epoch crossing the host's drawn incubation, so the share of infections that never present is the constant itself — which is what the cited measurements state. 'daily_hazard' is the labelled baseline the pre-share code ran: the same constant redrawn once per day of natural history while the course has not presented, so only a product of daily failures stays asymptomatic and nearly every infection presents within days."
+          "enum": ["once_per_course"],
+          "description": "Single active presentation-draw mechanism: spends the declared presentation probability once at the epoch crossing incubation. Legacy 'daily_hazard' was retired in PR-06 (see git tag pre-legacy-toggle-cleanup)."
         },
         "presentation_age_mode": {
           "type": "string",
-          "enum": ["by_age_band", "flat"],
-          "description": "Whether the presentation draw applies its age terms. 'by_age_band' (the default when absent) applies symptomatic_fraction_by_age_band and illness_probability.age_factor_by_age_band. 'flat' is the labelled baseline ignoring both: every host reads the pooled share — the behaviour before age structure shipped (HOST-AGE-02)."
+          "enum": ["by_age_band"],
+          "description": "Single active age-graded presentation mode (HOST-AGE-02). Legacy 'flat' was retired in PR-06 (see git tag pre-legacy-toggle-cleanup)."
         },
         "severity_age_mode": {
           "type": "string",
-          "enum": ["by_age_band", "flat"],
-          "description": "Whether the severity draw applies its age term. 'by_age_band' (the default when absent) applies severity_model.base_probabilities_by_age_band. 'flat' is the labelled baseline: every band reads the pooled base_probabilities — the behaviour before the severity map was armed (HOST-AGE-03)."
+          "enum": ["by_age_band"],
+          "description": "Single active age-graded severity mode (HOST-AGE-03). Legacy 'flat' was retired in PR-06 (see git tag pre-legacy-toggle-cleanup)."
         },
         "severity_model": {"$ref": "#/$defs/SeverityModel"},
         "observation_model": {"$ref": "#/$defs/ObservationModel"},

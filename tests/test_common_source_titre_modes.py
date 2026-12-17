@@ -54,7 +54,7 @@ def _u(value: float, lo: float, hi: float) -> float:
 # ── Mode selection: the mint event picks the band ─────────────────────
 
 def test_two_mode_draws_lot_titres_inside_the_implicated_band() -> None:
-    core = _core(cfg_cs=_object_cfg(**{"extra_lot_probability": 1.0}))
+    core = _core(cfg_cs=_object_cfg(provisioned_source={"q_source": 1.0, "lot_layer_mode": "full_station_census"}))
     _step_objects(core, [_diner(i) for i in range(1, 40)])
     titres = _titres(core)
     assert len(titres) > 1
@@ -73,7 +73,7 @@ def test_the_bands_sit_inside_the_shipped_interval() -> None:
 
 
 def test_the_background_band_spec_is_confined_to_its_interval() -> None:
-    core = _core(cfg_cs=_object_cfg(**{"lot_object_probability": 0.0}))
+    core = _core(cfg_cs=_object_cfg(provisioned_source={"lot_layer_mode": "single_line_receipt", "q_source_by_item_line": {"shellfish": {"prevalence": 0.0}}}))
     draws = [
         core._cs_draw("lot_titre_background_gec_per_g", PATHOGEN)
         for _ in range(200)
@@ -93,15 +93,8 @@ def test_resolver_maps_draw_sites_to_their_denominator_band() -> None:
         two_mode._cs_titre_spec("ill_handler")
         == "lot_titre_background_gec_per_g"
     )
-    baseline = _core(cfg_cs=_object_cfg(titre_draw_mode="background"))
-    assert (
-        baseline._cs_titre_spec("provisioned_lot")
-        == "lot_titre_gec_per_g"
-    )
-    assert (
-        baseline._cs_titre_spec("ill_handler")
-        == "lot_titre_gec_per_g"
-    )
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _core(cfg_cs=_object_cfg(titre_draw_mode="background"))
 
 
 # ── The v1 independent path is an implicated mint too ─────────────────
@@ -131,49 +124,9 @@ def test_independent_lot_events_draw_the_implicated_band() -> None:
 
 # ── Baseline mode restores the pre-change draw ────────────────────────
 
-def test_baseline_restores_the_single_mode_band_and_stream_position() -> None:
-    # Same seed, same everything: the baseline must land the same
-    # uniform at the same stream position — only the band mapping
-    # changes. Titre-derived fields are the only allowed difference.
-    def run(mode: str) -> tuple[list[dict], list[dict], dict]:
-        core = _core(cfg_cs=_object_cfg(
-            **{"extra_lot_probability": 0.5,
-               "titre_draw_mode": mode},
-        ), seed=23)
-        events, _, objects, _ = _step_objects(
-            core, [_diner(i) for i in range(1, 60)], epochs=72,
-        )
-        return events, objects, _titres(core)
-
-    events_2m, objects_2m, titres_2m = run("two_mode")
-    events_bg, objects_bg, titres_bg = run("background")
-    assert len(titres_2m) == len(titres_bg) > 0
-    assert titres_2m != titres_bg
-    # Every background titre sits in the legacy band...
-    for titre in titres_bg:
-        assert LEGACY_BAND[0] <= titre <= LEGACY_BAND[1]
-    # ...and maps to the SAME quantile the implicated draw consumed —
-    # identical uniform, different interval: the pre-change draw.
-    for im, bg in zip(titres_2m, titres_bg, strict=True):
-        assert _u(im, *IMPLICATION) == pytest.approx(
-            _u(bg, *LEGACY_BAND), abs=1e-9,
-        )
-    # Nothing else moved: same objects, same pans, same takers.
-    def scrub_events(rows: list[dict]) -> list[dict]:
-        return [
-            {k: v for k, v in r.items()
-             if k not in {"lot_titre_gec_per_g", "pan_mass",
-                          "per_serving_dose"}}
-            for r in rows
-        ]
-    def scrub_objects(rows: list[dict]) -> list[dict]:
-        return [
-            {k: v for k, v in r.items()
-             if k not in {"lot_titre_gec_per_g", "dose_credited"}}
-            for r in rows
-        ]
-    assert scrub_events(events_2m) == scrub_events(events_bg)
-    assert scrub_objects(objects_2m) == scrub_objects(objects_bg)
+def test_background_titre_draw_mode_fails_closed() -> None:
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _core(cfg_cs=_object_cfg(titre_draw_mode="background"))
 
 
 def test_spec_overrides_route_through_the_resolved_band() -> None:
@@ -186,12 +139,8 @@ def test_spec_overrides_route_through_the_resolved_band() -> None:
     _step_objects(core_2m, [_diner(i) for i in range(1, 40)])
     assert _titres(core_2m) == [pytest.approx(4.0e3)]
 
-    core_bg = _core(cfg_cs=_object_cfg(
-        **{"titre_draw_mode": "background",
-           "lot_titre_gec_per_g": 7.77e2},
-    ))
-    _step_objects(core_bg, [_diner(i) for i in range(1, 40)])
-    assert _titres(core_bg) == [pytest.approx(7.77e2)]
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _core(cfg_cs=_object_cfg(titre_draw_mode="background", lot_titre_gec_per_g=7.77e2))
 
 
 def test_profile_block_overrides_the_implicated_band() -> None:
@@ -213,7 +162,7 @@ def test_profile_block_overrides_the_implicated_band() -> None:
 def test_the_same_seed_reproduces_the_same_titres() -> None:
     def run() -> list[float]:
         core = _core(cfg_cs=_object_cfg(
-            **{"extra_lot_probability": 0.5},
+            provisioned_source={"q_source": 0.5, "lot_layer_mode": "full_station_census"},
         ), seed=41)
         _step_objects(core, [_diner(i) for i in range(1, 60)], epochs=72)
         return _titres(core)
@@ -222,18 +171,17 @@ def test_the_same_seed_reproduces_the_same_titres() -> None:
     assert first == run()
 
 
-def test_unarmed_profiles_draw_nothing_under_either_titre_mode() -> None:
-    for mode in ("two_mode", "background"):
-        core = _core(
-            cfg_cs=_object_cfg(titre_draw_mode=mode),
-            profile=_profile(armed=False),
-        )
-        events, _, objects, _ = _step_objects(
-            core, [_diner(i) for i in range(1, 40)],
-        )
-        assert events == []
-        assert objects == []
-        assert core._cs_rng is None
+def test_unarmed_profiles_draw_nothing_under_two_mode() -> None:
+    core = _core(
+        cfg_cs=_object_cfg(titre_draw_mode="two_mode"),
+        profile=_profile(armed=False),
+    )
+    events, _, objects, _ = _step_objects(
+        core, [_diner(i) for i in range(1, 40)],
+    )
+    assert events == []
+    assert objects == []
+    assert core._cs_rng is None
 
 
 def test_handler_and_diner_objects_carry_no_titre() -> None:

@@ -159,13 +159,9 @@ class TestScanAgent:
 
 
 class TestScanStep:
-    def test_onset_trigger_is_noop(self) -> None:
-        state = SimulationState()
-        syn = _syn(0, trigger="onset")
-        agent = _agent(1, schedule=[1.0], records=[{"epoch": 3}])
-        step_presenting_sign_detection(5, _Engine([agent]), state, syn)
-        assert not state.sign_gated_ids
-        assert not state.presenting_sign_epoch
+    def test_onset_trigger_fails_closed(self) -> None:
+        with pytest.raises(ValueError, match="symptomatic_order_trigger"):
+            _syn(0, trigger="onset")
 
     def test_gated_then_due_at_sign_plus_wait(self) -> None:
         state = SimulationState()
@@ -224,9 +220,9 @@ class TestConfineGate:
         assert entry["action"] == "escort_order"
         assert entry["detection_channel"] == "onset"
 
-    def test_onset_trigger_ignores_gate(self) -> None:
+    def test_ungated_host_ordered_via_onset_channel(self) -> None:
         state = SimulationState()
-        syn = _syn(6, trigger="onset")
+        syn = _syn(6)
         confine_agents(10, [_symptomatic_dict(9)], state, syn, False)
         assert state.compliance_log[-1]["action"] == "escort_order"
         assert state.compliance_log[-1]["detection_channel"] == "onset"

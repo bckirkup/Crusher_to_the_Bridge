@@ -118,17 +118,19 @@ class TestDesign:
 
 class TestRepairArmKeys:
     def test_room_air_map_arm_writes_map_arm(self) -> None:
-        """Build-time argument — lands on
-        config_overrides.transmission.room_air_removal.map_arm."""
+        """Build-time argument — active ambient_on writes map_arm; retired
+        ambient_off fails closed (PR-06)."""
         from picard_framework.covid_theta_fit import (
             _declare_room_air_map_arm,
         )
         overrides = {"transmission": {}}
-        _declare_room_air_map_arm(overrides, "ambient_off")
+        _declare_room_air_map_arm(overrides, "ambient_on")
         assert (
             overrides["transmission"]["room_air_removal"]["map_arm"]
-            == "ambient_off"
+            == "ambient_on"
         )
+        with pytest.raises(ValueError, match="room_air_map_arm"):
+            _declare_room_air_map_arm({"transmission": {}}, "ambient_off")
 
     def test_room_air_map_arm_keeps_declared_mode(self) -> None:
         from picard_framework.covid_theta_fit import (
@@ -189,20 +191,32 @@ class TestRepairArmKeys:
         raw = json.loads(DP_DESIGN.read_text())
         base = raw["base_overrides"]
         profile = load_covid_profile(str(REPO_ROOT))
-        expect = {
+        from engines.transmission_core import _parse_near_field_air
+
+        active_expect = {
             "baseline": ({}, None, None),
-            "room_air_off": ({}, None, {"map_arm": "ambient_off"}),
-            "nearfield_off": ({}, "off", None),
             "pool_off": ({"pathogen_pool_transport": "none"}, None, None),
             "duty0_off": ({"duty0_terminal_mode": "sealed"}, None, None),
-            "all_off": (
-                {"pathogen_pool_transport": "none",
-                 "duty0_terminal_mode": "sealed"},
-                "off",
-                {"map_arm": "ambient_off"},
-            ),
         }
         for arm_id, cell in cells.items():
+            if arm_id in {"room_air_off", "all_off"}:
+                with pytest.raises(ValueError, match="room_air_map_arm"):
+                    prepare_cell_run_spec(
+                        design, cell, num_epochs=2, repo_root=str(REPO_ROOT),
+                    )
+                continue
+            if arm_id == "nearfield_off":
+                spec = prepare_cell_run_spec(
+                    design, cell, num_epochs=2, repo_root=str(REPO_ROOT),
+                )
+                apply_arm_overrides(
+                    spec, base, profile=profile, theta=cell.theta,
+                )
+                tx = spec["config_overrides"].get("transmission", {})
+                assert (tx.get("near_field_air") or {}).get("mode") == "off"
+                with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+                    _parse_near_field_air(tx)
+                continue
             spec = prepare_cell_run_spec(
                 design, cell, num_epochs=2, repo_root=str(REPO_ROOT),
             )
@@ -210,7 +224,7 @@ class TestRepairArmKeys:
                 spec, base, profile=profile, theta=cell.theta,
             )
             co = spec["config_overrides"]
-            hvac_exp, nf_exp, rar_exp = expect[arm_id]
+            hvac_exp, nf_exp, rar_exp = active_expect[arm_id]
             assert co.get("hvac", {}) == hvac_exp
             tx = co.get("transmission", {})
             nf = tx.get("near_field_air")

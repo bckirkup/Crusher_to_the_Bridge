@@ -1655,10 +1655,10 @@ def _validate_profile_age_mode(
     field: str,
 ) -> None:
     mode = profile.get(field)
-    if mode is not None and str(mode) not in ("by_age_band", "flat"):
+    if mode is not None and str(mode) != "by_age_band":
         raise ValueError(
-            f"{pathogen_id}.{field} must be 'by_age_band' "
-            f"or 'flat', not {mode!r}",
+            f"{pathogen_id}.{field}={mode!r} is retired or unsupported "
+            "(see git tag pre-legacy-toggle-cleanup); only 'by_age_band' is supported",
         )
 
 

@@ -233,27 +233,25 @@ def test_per_window_remints_draw_the_resolved_spec() -> None:
     # mint resolves — so every re-minted window titre lands the pin;
     # under ``"background"`` it draws the single-mode spec. A re-mint
     # that bypassed the resolver would leave these unpinned.
-    for mode, spec in (
-        ("two_mode", "lot_titre_implicated_gec_per_g"),
-        ("background", "lot_titre_gec_per_g"),
-    ):
-        core = _core(cfg_cs=_extent_cfg(**{
-            "titre_draw_mode": mode,
-            "lot_state_redraw": "per_window",
-            spec: 4.0e3,
-            "lot_servings": 600.0,
-            "item_take_share": [0.3, 0.7],
-            "pan_servings": 80,
-            "embarkation_lot_window_days": 1,
-            "lot_shelf_life_days": 4,
-        }))
-        events, _, _, _ = _step_objects(
-            core, [_diner(i) for i in range(1, 40)], epochs=120,
-        )
-        titres = _lot_titres(events)
-        assert len(titres) > 1
-        for titre in titres:
-            assert titre == pytest.approx(4.0e3)
+    core = _core(cfg_cs=_extent_cfg(**{
+        "titre_draw_mode": "two_mode",
+        "lot_state_redraw": "per_window",
+        "lot_titre_implicated_gec_per_g": 4.0e3,
+        "lot_servings": 600.0,
+        "item_take_share": [0.3, 0.7],
+        "pan_servings": 80,
+        "embarkation_lot_window_days": 1,
+        "lot_shelf_life_days": 4,
+    }))
+    events, _, _, _ = _step_objects(
+        core, [_diner(i) for i in range(1, 40)], epochs=120,
+    )
+    titres = _lot_titres(events)
+    assert len(titres) > 1
+    for titre in titres:
+        assert titre == pytest.approx(4.0e3)
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _core(cfg_cs=_extent_cfg(titre_draw_mode="background"))
 
 
 def test_per_window_remints_follow_the_resolved_band() -> None:
@@ -278,14 +276,11 @@ def test_per_window_remints_follow_the_resolved_band() -> None:
         return _lot_titres(events)
 
     implicated = run("two_mode")
-    legacy = run("background")
-    assert len(implicated) == len(legacy) > 1
-    for im, bg in zip(implicated, legacy, strict=True):
+    assert len(implicated) > 1
+    for im in implicated:
         assert IMPLICATION[0] <= im <= IMPLICATION[1]
-        assert LEGACY_BAND[0] <= bg <= LEGACY_BAND[1]
-        assert _u(im, *IMPLICATION) == pytest.approx(
-            _u(bg, *LEGACY_BAND), abs=1e-6,
-        )
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        run("background")
 
 
 # ── The baseline pair stays bit-identical ────────────────────────────

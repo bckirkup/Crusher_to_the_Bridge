@@ -249,10 +249,13 @@ def build_modalities(
         fred_cfg, "reluctant_delay_hours", "reluctant_delay_epochs",
         run_clock, default=48,
     )
-    compliance_delay = config_epochs_for_hours(
-        fred_cfg, "compliance_delay_hours", "compliance_delay_epochs",
-        run_clock, default=1,
-    )
+    for retired_key in ("compliance_delay_hours", "compliance_delay_epochs"):
+        if retired_key in fred_cfg:
+            raise ValueError(
+                f"fred_behavior.{retired_key} is retired "
+                "(see git tag pre-legacy-toggle-cleanup); "
+                "forced post-delay compliance was removed",
+            )
     # Order-to-admission escort latency (NORO-VENUE-02): shipped ON at the
     # declared expeditious bound (1 h); escort_delay_hours 0 is the
     # labelled instant-admission baseline.
@@ -296,7 +299,6 @@ def build_modalities(
             background_noise_rate=syn_cfg.get("background_noise_rate", 0.015),
             noise_categories=fred_cfg.get("healthy_noise_categories"),
             quarantine_compliance=fred_cfg.get("quarantine_compliance", 0.85),
-            compliance_delay_epochs=compliance_delay or 0,
             reluctant_fraction=fred_cfg.get("reluctant_fraction", 0.75),
             reluctant_delay_epochs=reluctant_delay or 0,
             escort_delay_epochs=escort_delay or 0,

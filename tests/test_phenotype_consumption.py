@@ -51,6 +51,7 @@ def _norwalk_profile() -> dict:
     merged = {
         **copy.deepcopy(profile),
         "symptom_onset_day": 0,
+        "airborne_emission_mode": "respiratory",
     }
     # ATTRIBUTED MOVE (realism-default flip): the profile now ships the
     # empirical illness-duration table as its default draw; these tests

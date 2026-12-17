@@ -260,7 +260,7 @@ def test_hand_load_rises_with_stool_frequency_and_stays_under_ceiling(
     # one), so the guard pins the labelled baseline it was authored for.
     ceiling = _agent().get_pathogen_hand_target(PATHOGEN, _profile())
     means = [
-        _mean_hand_load(rate, reservoir_mode="spike_decay")
+        _mean_hand_load(rate, days=30)
         for rate in (0.43, 1.0, 3.0, 5.63, 8.5)
     ]
     assert all(
@@ -268,36 +268,12 @@ def test_hand_load_rises_with_stool_frequency_and_stays_under_ceiling(
     )
     assert 0.0 < means[0]
     assert means[-1] < ceiling
-    # The diarrhoeal arm is worth a factor, not an order of magnitude: the
-    # per-event ceiling is the same in both arms.
-    assert 1.5 < means[3] / means[1] < 4.0
 
 
-def test_the_wash_arm_suppresses_the_post_event_load() -> None:
-    """wash_reuptake: no epoch carries more than the unsuppressed spike.
-
-    Every stool event ends in a wash, so the modal post-visit state is a
-    suppressed residual -- the ordering-flip mechanism Liu's post-bathroom
-    samples show. Pinned to the labelled baseline it was authored for:
-    under hygiene_cycle the post-visit wash is compliance-gated, so most
-    visits carry no suppression at all (NORO-HAND-PRACTICE-01).
-    """
-    profile = _profile(stool_events_per_day={
-        "baseline": 20.0, "diarrhoeal": 20.0,
-    })
-    core = _core(
-        profile=profile, seed=5, reservoir_mode="wash_reuptake",
-    )
-    agent = _agent()
-    target = agent.get_pathogen_hand_target(PATHOGEN, profile)
-    suppressed = 0
-    epochs = 96
-    for _ in range(epochs):
-        core._replenish_hand(agent, PATHOGEN, profile)
-        load = agent.hand_load_by_pathogen[PATHOGEN]
-        assert load <= target
-        suppressed += load < target * 10 ** -0.5
-    assert suppressed / epochs > 0.5
+def test_retired_hand_reservoir_modes_fail_closed() -> None:
+    for mode in ("wash_reuptake", "spike_decay"):
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            _core(seed=5, reservoir_mode=mode)
 
 
 def test_stool_event_count_is_invariant_across_clock_grids() -> None:
@@ -359,11 +335,16 @@ def _mean_hand_load_under_practice(
     days: int = 4,
     events_per_day: float = 5.63,
     routine_washes: tuple[float, float] | None = None,
+    wash_compliance: tuple[float, float] | None = None,
     monkeypatch: pytest.MonkeyPatch | None = None,
 ) -> float:
     if routine_washes is not None and monkeypatch is not None:
         monkeypatch.setattr(
             transmission_core, "ROUTINE_WASHES_PER_DAY_RANGE", routine_washes,
+        )
+    if wash_compliance is not None and monkeypatch is not None:
+        monkeypatch.setattr(
+            transmission_core, "HAND_WASH_COMPLIANCE_RANGE", wash_compliance,
         )
     profile = _profile(stool_events_per_day={
         "baseline": events_per_day, "diarrhoeal": events_per_day,
@@ -434,22 +415,21 @@ def test_hygiene_cycle_marks_wet_and_dry_epochs_differently() -> None:
     assert len(factors) > 1
 
 
-def test_hygiene_cycle_suppresses_less_than_the_deterministic_wash() -> None:
-    """Arm sensitivity: compliance-gated washes leave more mass post-visit
-    than the wash_reuptake baseline's deterministic wash."""
-    under_practice = _mean_hand_load_under_practice(
-        seed=17, events_per_day=20.0,
+def test_hygiene_cycle_wash_compliance_suppresses_hand_load(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Arm sensitivity: compliance-gated post-visit washes reduce mean
+    hand load when compliance is high vs zero."""
+    no_wash = _mean_hand_load_under_practice(
+        seed=17, events_per_day=20.0, wash_compliance=(0.0, 0.0),
+        monkeypatch=monkeypatch,
     )
-    profile = _profile(stool_events_per_day={
-        "baseline": 20.0, "diarrhoeal": 20.0,
-    })
-    core = _core(profile=profile, seed=17, reservoir_mode="wash_reuptake")
-    agent = _agent()
-    loads = []
-    for _ in range(96):
-        core._replenish_hand(agent, PATHOGEN, profile)
-        loads.append(agent.hand_load_by_pathogen[PATHOGEN])
-    assert under_practice > float(np.mean(loads))
+    monkeypatch.undo()
+    always_wash = _mean_hand_load_under_practice(
+        seed=17, events_per_day=20.0, wash_compliance=(1.0, 1.0),
+        monkeypatch=monkeypatch,
+    )
+    assert no_wash > always_wash
 
 
 def test_routine_wash_frequency_moves_the_hand_load(

@@ -11,7 +11,7 @@ from engines.infection_dynamics_bridge import (
     InfectionStatus,
     KorkinAgent,
 )
-from engines.transmission_core import AVG_R_POOL, TransmissionCore
+from engines.transmission_core import TransmissionCore
 
 PATHOGEN = "test_pathogen"
 
@@ -73,36 +73,10 @@ def _core(
 
 
 class TestDensityContactMode:
-    def test_legacy_contact_mode_unchanged(self) -> None:
-        """With contact_mode=legacy, r0_draw comes only from AVG_R_POOL."""
-        zone = "Lounge"
-        shedder = _agent(1, zone, infected=True)
-        targets = [_agent(i, zone) for i in range(2, 12)]
-        core = _core(
-            contact_mode="legacy",
-            seed=123,
-            natural_history_clock="legacy_epoch_day",
-        )
-        core.initialize_zones([zone])
-        matrix, _ = core.execute_transmission(
-            epoch=1,
-            agents=[shedder, *targets],
-            zone_pathogen_mass={zone: 0.0},
-        )
-        draws = [e["r0_draw"] for e in matrix.shared_room_exposures]
-        assert draws
-        assert all(d in AVG_R_POOL for d in draws)
-
-        hourly = _core(contact_mode="legacy", seed=123)
-        agent = _agent(1, zone, infected=True)
-        expected_daily = sum(AVG_R_POOL) / len(AVG_R_POOL)
-        daily_draws = [
-            sum(hourly._draw_contact_multiplier(10, agent, 0) for _ in range(24))
-            for _ in range(8000)
-        ]
-        assert sum(daily_draws) / len(daily_draws) == pytest.approx(
-            expected_daily, rel=0.08,
-        )
+    def test_legacy_contact_mode_fails_closed(self) -> None:
+        """Retired contact_mode=legacy raises ValueError."""
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            _core(contact_mode="legacy", seed=123)
 
     def test_density_dependent_contacts_scale(self) -> None:
         """At α=0.5, doubling occupancy increases mean contacts by ~√2 (~41%)."""

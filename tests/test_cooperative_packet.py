@@ -364,8 +364,7 @@ class TestArmHazard:
 
 class TestDropletClassBookkeeping:
     def _droplet_core(self, cabin_mode: bool) -> TransmissionCore:
-        cfg = {"transmission": {"cabin_air_mode": (
-            "cabin_compartment" if cabin_mode else "zone_pool")}}
+        cfg: dict = {}
         zone = "CC_Block" if cabin_mode else ZONE
         core = TransmissionCore(
             rng=np.random.default_rng(3),

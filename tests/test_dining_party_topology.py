@@ -123,7 +123,7 @@ def _core(share: float | None, seed: int = 11) -> TransmissionCore:
     # means move the stream and break the share-0 == partyless identity the
     # contact-draw tests assert. The off baseline keeps these tests on the
     # DINE-PARTY-01 semantics they pin.
-    tx: dict = {"droplet_field_split": {"mode": "off"}}
+    tx: dict = {}
     if share is not None:
         tx["dining_party_contact_share"] = share
     cfg = {"transmission": tx}
@@ -154,20 +154,22 @@ def _room(
 
 
 def _partner_rows(core: TransmissionCore, agents: list[KorkinAgent], epochs: int) -> list[dict]:
+    from engines.transmission_core import ContactTracingMatrix
     rows: list[dict] = []
     shedders = {a.agent_id for a in agents if a.is_infected}
+    by_zone: dict[str, list[KorkinAgent]] = {}
+    for a in agents:
+        by_zone.setdefault(a.current_location, []).append(a)
     for epoch in range(1, epochs + 1):
-        matrix, _ = core.execute_transmission(
-            epoch=epoch, agents=agents,
-            zone_pathogen_mass={MDR: 0.0, BUFFET: 0.0},
-            quarantined_ids=set(),
+        matrix = ContactTracingMatrix(epoch=epoch)
+        agent_doses: dict[int, float] = {}
+        core._pathway_direct_contact(
+            epoch, by_zone, agent_doses, matrix, set(),
+            None, pathogen_id="_default", profile=None, ledger=None,
         )
         rows.extend(matrix.shared_room_exposures)
         for a in agents:
-            if a.agent_id not in shedders:
-                a.infection_status = InfectionStatus.SUSCEPTIBLE
-                a.illness_status = IllnessStatus.NOT_ILL
-            else:
+            if a.agent_id in shedders:
                 a.hand_load_by_pathogen["_default"] = HAND_LOAD
     return rows
 

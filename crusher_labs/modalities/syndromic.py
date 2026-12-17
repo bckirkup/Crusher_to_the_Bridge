@@ -80,7 +80,7 @@ _ONSET_SPAWN_KEY = 7937
 # at model-truth onset (the labelled baseline); "presenting_sign" gates
 # on the pathogen profile's declared observable sign plus the clinic
 # wait. New triggers join here.
-_ORDER_TRIGGERS = frozenset({"onset", "presenting_sign"})
+_ORDER_TRIGGERS = frozenset({"presenting_sign"})
 
 
 def _molecular_stream(
@@ -132,14 +132,12 @@ class SyndromicParams:
     background_noise_rate: float = 0.015
     noise_categories: list[dict[str, Any]] | None = None
     quarantine_compliance: float = 0.85
-    compliance_delay_epochs: int = 1
     reluctant_fraction: float = 0.75
     reluctant_delay_epochs: int = 48
     compliance_by_class: dict[str, float] | None = None
     detection_delay_epochs: int = 0
     crew_screening_interval_epochs: int | None = None
     reluctant_delay_hours: float | None = None
-    compliance_delay_hours: float | None = None
     detection_delay_hours: float | None = None
     crew_screening_interval_hours: float | None = None
     # Order-to-admission escort latency: a compliant host stays mobile
@@ -153,13 +151,10 @@ class SyndromicParams:
     # fred_behavior.defiant_escalation_hours). 0 compels instantly.
     defiant_escalation_epochs: int = 24
     defiant_escalation_hours: float | None = None
-    # Detection trigger for symptomatic confinement orders
-    # (NORO-DETECT-01). "presenting_sign" gates the order on the first
-    # observed declared sign per pathogen profile
-    # (observation_model.presenting_sign) plus clinic_wait_epochs;
-    # symptomatics that can never present the declared sign keep the
-    # onset-order channel. "onset" is the labelled omniscient baseline.
-    symptomatic_order_trigger: str = "onset"
+    # Detection trigger for symptomatic confinement orders (NORO-DETECT-01).
+    # Only "presenting_sign" is active; non-sign pathogens automatically use
+    # the onset-order channel via empty presenting_sign_by_pathogen.
+    symptomatic_order_trigger: str = "presenting_sign"
     clinic_wait_epochs: int = 0
     clinic_wait_hours: float | None = None
     sick_call_severity_mode: str = "own_severity"
@@ -213,6 +208,12 @@ class SyndromicSurveillance:
         params: SyndromicParams | None = None,
         **overrides: Any,
     ) -> None:
+        for retired_key in ("compliance_delay_epochs", "compliance_delay_hours"):
+            if retired_key in overrides:
+                raise ValueError(
+                    f"{retired_key} is retired (see git tag pre-legacy-toggle-cleanup); "
+                    "forced post-delay compliance was removed",
+                )
         p = replace(params or SyndromicParams(), **overrides)
         self.sick_call_probability = p.sick_call_probability
         # Whether a host whose specimen came back negative may be swabbed
@@ -226,18 +227,30 @@ class SyndromicSurveillance:
         self.retest_negatives_on_sweep = bool(
             p.retest_negatives_on_sweep,
         )
-        self.sick_call_severity_mode = p.sick_call_severity_mode
+        if str(p.sick_call_severity_mode) != "own_severity":
+            raise ValueError(
+                f"sick_call_severity_mode={p.sick_call_severity_mode!r} is retired "
+                "(see git tag pre-legacy-toggle-cleanup); only 'own_severity' is supported",
+            )
+        self.sick_call_severity_mode = "own_severity"
         self.symptom_severity_profiles = dict(p.symptom_severity_profiles or {})
-        # Presenting-sign detection: which observation a symptomatic
-        # confinement order keys on. The sign map is the contract — the
-        # profile declares its observable sign and the order layer holds
-        # the observers, so a pathogen joins the channel by declaration,
-        # not by a noro-special-cased branch.
+        for pid, prof in self.symptom_severity_profiles.items():
+            obs = prof.get("observation_model")
+            if isinstance(obs, dict):
+                scaling = obs.get("reporting_belief_scaling")
+                if scaling is not None and str(scaling) != "none":
+                    raise ValueError(
+                        f"{pid}.observation_model.reporting_belief_scaling={scaling!r} "
+                        "is retired (see git tag pre-legacy-toggle-cleanup); "
+                        "only 'none' is supported",
+                    )
+        # Presenting-sign detection: the profile declares its observable sign
+        # and the order layer holds the observers.
         self.symptomatic_order_trigger = str(p.symptomatic_order_trigger)
         if self.symptomatic_order_trigger not in _ORDER_TRIGGERS:
             raise ValueError(
-                f"unknown symptomatic_order_trigger "
-                f"{self.symptomatic_order_trigger!r}; "
+                f"symptomatic_order_trigger={self.symptomatic_order_trigger!r} is "
+                "retired or unknown (see git tag pre-legacy-toggle-cleanup); "
                 f"expected one of {sorted(_ORDER_TRIGGERS)}",
             )
         self.presenting_sign_by_pathogen = {
@@ -318,11 +331,7 @@ class SyndromicSurveillance:
             else None
         )
         # Deprecated: forced post-delay compliance removed. Kept for config compat.
-        self.compliance_delay_epochs = (
-            self.clock.epochs_for_hours(p.compliance_delay_hours)
-            if p.compliance_delay_hours is not None
-            else p.compliance_delay_epochs
-        )
+
         self.reluctant_delay_epochs = (
             self.clock.epochs_for_hours(p.reluctant_delay_hours)
             if p.reluctant_delay_hours is not None
@@ -360,17 +369,6 @@ class SyndromicSurveillance:
             interval = int(crew_screening_interval_epochs)
             self.crew_screening_interval_epochs = interval if interval > 0 else None
 
-    @staticmethod
-    def effective_sick_call_probability(
-        base_probability: float,
-        severity_belief: float = 0.5,
-        trust_medical: float = 0.75,
-    ) -> float:
-        """Scale base sick-call rate by agent beliefs (Layer 1)."""
-        sev = max(0.1, min(1.0, float(severity_belief)))
-        trust = max(0.0, min(1.0, float(trust_medical)))
-        return base_probability * sev * (0.5 + 0.5 * trust)
-
     def _process_symptomatic_agent(
         self,
         aid: int,
@@ -399,27 +397,13 @@ class SyndromicSurveillance:
         if self.sick_call_probability <= 0.0:
             return
         inf = beliefs.get(aid, {})
-        if self.sick_call_severity_mode == "information_belief":
-            prob = self.effective_sick_call_probability(
-                self.sick_call_probability,
-                severity_belief=inf.get("severity_belief", 0.5),
-                trust_medical=inf.get("trust_medical", 0.75),
-            )
-        else:
-            prob = severity_hazards.get(aid, self.sick_call_probability)
-            # The declared reporting vectors are realized capture — reports
-            # per syndrome-eligible host, already net of every reluctance
-            # mechanism (the v2 elicitation constrains them to Wikswo
-            # 2011's measured ~0.60 of AGE cases, a denominator that
-            # contains hosts who chose not to report). The Layer-1 trust
-            # multiplier is the declared composition of the scalar channel;
-            # stacking it on a realized vector double-counts reluctance
-            # (ledger NORO-CHANNEL-02). A profile may restore that stacking
-            # by declaring its vectors willingness-conditional via
-            # observation_model.reporting_belief_scaling="trust_medical".
-            if aid not in unscaled_hazard_ids:
-                trust = max(0.0, min(1.0, float(inf.get("trust_medical", 0.75))))
-                prob *= 0.5 + 0.5 * trust
+        prob = severity_hazards.get(aid, self.sick_call_probability)
+        # Declared five-state reporting vectors are realized capture (net of
+        # reluctance, ledger NORO-CHANNEL-02); only the scalar fallback applies
+        # the Layer-1 trust_medical multiplier.
+        if aid not in unscaled_hazard_ids:
+            trust = max(0.0, min(1.0, float(inf.get("trust_medical", 0.75))))
+            prob *= 0.5 + 0.5 * trust
         agent_chronic = chronic_mods.get(aid, {})
         prob = min(1.0, prob + agent_chronic.get(
             "sick_call_probability_boost", 0.0,
@@ -575,9 +559,8 @@ class SyndromicSurveillance:
         if resolved is None:
             roster.severity_hazards[aid] = self.sick_call_probability
         else:
-            roster.severity_hazards[aid] = resolved[0]
-            if resolved[1] == "none":
-                roster.unscaled_hazard_ids.add(aid)
+            roster.severity_hazards[aid] = resolved
+            roster.unscaled_hazard_ids.add(aid)
         self._process_symptomatic_agent(
             aid, epoch, _observed_onset_epoch(agent, epoch),
             roster.overrides, roster.beliefs, roster.chronic_mods,
@@ -1517,40 +1500,30 @@ class SyndromicSurveillance:
         )
         if resolved is None:
             return self.sick_call_probability
-        return resolved[0]
+        return resolved
 
     def _declared_reporting_hazard(
         self,
         agent: dict[str, Any],
         *,
         outbreak_recognized: bool = False,
-    ) -> tuple[float, str] | None:
-        """The profile's five-state hazard and its belief-scaling semantics.
+    ) -> float | None:
+        """Return the profile's realized five-state reporting hazard, or None.
 
         Returns ``None`` when the host's pathogen declares no observation
-        model — the caller then falls back to the scalar channel, whose
-        declared composition includes the Layer-1 trust multiplier. A
-        declared vector is ``(hazard, "none")`` when the profile's
-        ``reporting_belief_scaling`` is ``"none"`` (the default: realized
-        reporting, net of reluctance) or ``(hazard, "trust_medical")``
-        when the vector is declared willingness-conditional and the
-        multiplier still composes on top.
+        model — the caller then falls back to the scalar channel.
         """
         infection = _symptomatic_infection(agent)
         if not infection:
             return None
         severity = str(infection.get("symptom_severity") or "")
         if severity == "asymptomatic":
-            return 0.0, "none"
+            return 0.0
         pathogen_id = self._infection_pathogen_id(agent, infection)
         profile = self.symptom_severity_profiles.get(pathogen_id, {})
         if "severity_model" not in profile:
             return None
-        model = self._severity_model(pathogen_id)
-        return (
-            self._five_state_hazard(pathogen_id, severity, outbreak_recognized),
-            (model or {}).get("belief_scaling", "none"),
-        )
+        return self._five_state_hazard(pathogen_id, severity, outbreak_recognized)
 
     @staticmethod
     def _infection_pathogen_id(
@@ -1611,9 +1584,6 @@ class SyndromicSurveillance:
             ),
             "window_days": float(
                 observation.get("episode_reporting_window_days", 1.0),
-            ),
-            "belief_scaling": str(
-                observation.get("reporting_belief_scaling", "none"),
             ),
         }
 

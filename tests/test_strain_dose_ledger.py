@@ -40,21 +40,9 @@ from engines.transmission_core import (  # noqa: E402
 
 VARIANT_CFG = {"variant_surveillance": {"enabled": True}}
 
-# These fixtures load the real norwalk_gi profile, whose emesis_conditioned
-# mode gives the droplet route a zero continuous emission share, and droplet is
-# the only route that transmits in them. They select the pre-change uniform arm
-# explicitly: what they measure is strain attribution, not the emission
-# definition. ATTRIBUTED MOVE: the droplet-emission deletion.
-SHIPPED_DROPLET = {"transmission": {"droplet_emission_mode": "shipped_uniform"}}
-
-
 def _with_shipped_droplet(cfg: dict | None) -> dict:
-    """Merge the shipped droplet arm into ``cfg`` without clobbering it."""
-    merged = copy.deepcopy(cfg) if cfg else {}
-    tx = dict(merged.get("transmission") or {})
-    tx.update(SHIPPED_DROPLET["transmission"])
-    merged["transmission"] = tx
-    return merged
+    """Return a deep copy of ``cfg`` (droplet_emission_mode is always profile_conditioned)."""
+    return copy.deepcopy(cfg) if cfg else {}
 
 
 ZONES = ["Cabin_A", "MainDining_L"]
@@ -72,6 +60,7 @@ def _norwalk_profile() -> dict:
     # produces no transmission events, which is the real post-#724
     # magnitude, not a fixture defect.
     profile["dose_adjustment"] = 4.0
+    profile["airborne_emission_mode"] = "respiratory"
     return profile
 
 
@@ -258,7 +247,7 @@ class TestStrainAttributionInTransmission:
     def test_shedders_get_founder_strains_and_events_name_a_parent(self) -> None:
         core = _core(cfg=VARIANT_CFG)
         agents = _population(n_shedders=2, n_susceptible=60)
-        digest = _run(core, agents, epochs=3)
+        digest = _run(core, agents, epochs=12)
         assert digest, "expected at least one infection to attribute"
         founders = {
             agent.strain_id_for("norwalk_gi") for agent in agents[:2]

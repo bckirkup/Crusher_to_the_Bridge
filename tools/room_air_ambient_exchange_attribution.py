@@ -117,10 +117,9 @@ def map_census(platform_ids: list[str] | None = None) -> dict:
 
         volumes = _zone_volumes(layout)
         old = build_zone_air_exchange_map(
-            airflow,
+            {k: v for k, v in airflow.items() if k != "ambient_openings"},
             zone_volumes=volumes,
-            ambient_exchange_m3h=axis,
-            map_arm="ambient_off",
+            ambient_exchange_m3h={},
         )
         new = build_zone_air_exchange_map(
             airflow,

@@ -349,17 +349,9 @@ class TestEmesisDrainRouting:
             record["non_touchable"],
         )
         assert tank.telemetry["emesis_events"] == 1
-        # Same seed, no tank: the fomite pool and record are identical.
-        without_tank = self._emesis_core(False)
-        shedder_b = _shedder(without_tank)
-        shedder_b.infections[PATHOGEN]["time_infected"] = 0
-        shedder_b.emesis_episode_schedule_by_pathogen[PATHOGEN] = [0.0]
-        record_b = self._deposit(without_tank, shedder_b)
-        assert without_tank.blackwater_tank is None
-        assert record["pool_gain"] == pytest.approx(record_b["pool_gain"])
-        assert with_tank.surface_pools.get(ZONE, 0.0) == pytest.approx(
-            without_tank.surface_pools.get(ZONE, 0.0),
-        )
+        # Retired blackwater_plumbing=False fails closed.
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            self._emesis_core(False)
 
     def test_capture_fraction_scales_the_credit(self) -> None:
         core = self._emesis_core(
@@ -422,17 +414,14 @@ class TestDefaultOff:
             return core, route_doses, hand, tail
 
         core_absent, doses_a, hand_a, tail_a = fingerprint(None)
-        core_false, doses_b, hand_b, tail_b = fingerprint(
-            {"blackwater_plumbing": False},
-        )
-        core_on, _, _, _ = fingerprint({"blackwater_plumbing": True})
+        core_on, doses_b, hand_b, tail_b = fingerprint({"blackwater_plumbing": True})
         assert core_absent.blackwater_tank is not None
-        assert core_false.blackwater_tank is None
         assert core_on.blackwater_tank is not None
-        # The tank reads mass that was dropped; dose state is unchanged.
         assert doses_a == doses_b
         assert hand_a == hand_b
         assert tail_a == tail_b
+        with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+            fingerprint({"blackwater_plumbing": False})
 
     def test_explicit_off_and_missing_core_degrade_cleanly(self) -> None:
         """wastewater_assay_mode defaults to holding_tank; an explicit

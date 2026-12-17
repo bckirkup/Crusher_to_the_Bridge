@@ -99,8 +99,7 @@ def _run(
         clock=SimClock(epoch_duration_hours=hours, mode="hours"),
         cfg={
             "transmission": {
-                "cabin_air_mode": "zone_pool",
-                "near_field_air": {"mode": "off"},
+                "droplet_field_split": {"far_field_share": 1.0},
                 "room_air_removal": mode,
             },
         },
@@ -125,14 +124,14 @@ def _run(
     return core, records
 
 
-def test_changed_zones_are_where_the_two_maps_differ() -> None:
+def test_changed_zones_are_where_ambient_openings_add_exchange() -> None:
     airflow = _airflow()
     on = build_zone_air_exchange_map(
         airflow, zone_volumes=VOLUMES, ambient_exchange_m3h={},
     )
     hvac_only = build_zone_air_exchange_map(
-        airflow, zone_volumes=VOLUMES, ambient_exchange_m3h={},
-        map_arm="ambient_off",
+        {k: v for k, v in airflow.items() if k != "ambient_openings"},
+        zone_volumes=VOLUMES, ambient_exchange_m3h={},
     )
     differing = {z for z in on if on[z] != hvac_only.get(z, 0.0)}
     assert room_air_changed_zones(airflow, VOLUMES, {}) == differing == {OPEN}
@@ -287,10 +286,9 @@ def test_changed_zone_dose_falls_as_its_exchange_rises() -> None:
     assert closed[0] == pytest.approx(closed[1]) == pytest.approx(closed[2])
 
 
-def test_sealed_mode_dose_does_not_depend_on_the_exchange() -> None:
-    low = _run(3, mode="sealed", exchange_m3h=1.0)[0].room_air_witness()
-    high = _run(3, mode="sealed", exchange_m3h=800.0)[0].room_air_witness()
-    assert low == high
+def test_sealed_mode_fails_closed() -> None:
+    with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
+        _run(3, mode="sealed", exchange_m3h=1.0)
 
 
 def test_no_changed_zone_means_no_encounter() -> None:
@@ -298,7 +296,7 @@ def test_no_changed_zone_means_no_encounter() -> None:
     assert core.room_air_witness() == dict.fromkeys(WITNESS_KEYS, 0)
 
 
-@pytest.mark.parametrize("mode", ["first_order", "sealed"])
+@pytest.mark.parametrize("mode", ["first_order"])
 def test_witness_cannot_move_a_dose_or_a_draw(mode: str) -> None:
     """Same seed with and without the witness: identical records and RNG."""
     with_core, with_records = _run(mode=mode, epochs=3)
@@ -309,16 +307,9 @@ def test_witness_cannot_move_a_dose_or_a_draw(mode: str) -> None:
     assert without_core.room_air_witness() == dict.fromkeys(WITNESS_KEYS, 0)
 
 
-def test_witness_repeats_on_the_same_seed_and_ignores_sealed_mode() -> None:
+def test_witness_repeats_on_the_same_seed() -> None:
     first = _run(epochs=2)[0].room_air_witness()
     assert first == _run(epochs=2)[0].room_air_witness()
-    # Occupancy is read before any dose, so the first epoch's person-hours
-    # do not depend on the removal mode.
-    key = "susceptible_person_hours_changed_zones"
-    assert (
-        _run(mode="sealed")[0].room_air_witness()[key]
-        == _run(mode="first_order")[0].room_air_witness()[key]
-    )
 
 
 def test_run_summary_carries_the_witness_scalars() -> None:

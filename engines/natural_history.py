@@ -229,16 +229,23 @@ def onset_day(
     return max(0.0, drawn + float(inf.get("strain_incubation_modifier", 0.0)))
 
 
-def _flat_presentation(profile: dict[str, Any]) -> bool:
-    """Whether the profile disables the presentation draw's age terms.
-
-    ``presentation_age_mode: "flat"`` is the labelled baseline: the share
-    constant ignores ``symptomatic_fraction_by_age_band`` and
-    ``illness_probability.age_factor_by_age_band``, so every host reads the
-    pooled value — the behaviour before age structure shipped. The default
-    ``"by_age_band"`` (and any unstated mode) applies the declared maps.
-    """
-    return str(profile.get("presentation_age_mode") or "") == "flat"
+def _require_active_profile_mode(
+    profile: dict[str, Any] | None,
+    key: str,
+    active_value: str,
+) -> None:
+    """Fail closed if a profile passes a retired or unknown legacy mode."""
+    if not profile:
+        return
+    raw = profile.get(key)
+    if raw is None or raw == "":
+        return
+    mode = str(raw)
+    if mode != active_value:
+        raise ValueError(
+            f"{key}={mode!r} is retired (see git tag pre-legacy-toggle-cleanup); "
+            f"only {active_value!r} is supported",
+        )
 
 
 def presentation_probability(
@@ -256,15 +263,13 @@ def presentation_probability(
     ``illness_probability`` keep the dose-conditional Hill form, which
     ``illness_probability.age_factor_by_age_band`` multiplies per band (a
     factor, not a replacement share — the Hill stays dose-conditional; a band
-    the map does not name multiplies 1.0). ``presentation_age_mode: "flat"``
-    ignores both maps.
+    the map does not name multiplies 1.0).
     """
-    flat = _flat_presentation(prof)
-    if not flat:
-        by_band = prof.get("symptomatic_fraction_by_age_band") or {}
-        band_value = by_band.get(age_band) if age_band else None
-        if band_value is not None:
-            return float(band_value)
+    _require_active_profile_mode(prof, "presentation_age_mode", "by_age_band")
+    by_band = prof.get("symptomatic_fraction_by_age_band") or {}
+    band_value = by_band.get(age_band) if age_band else None
+    if band_value is not None:
+        return float(band_value)
     fixed = prof.get("symptomatic_fraction")
     if fixed is not None:
         return float(fixed)
@@ -274,11 +279,10 @@ def presentation_probability(
     probability = 1.0 - math.pow(
         1.0 + eta_p * inf["acquired_particles"], -gamma_p
     )
-    if not flat:
-        factors = ill_params.get("age_factor_by_age_band") or {}
-        factor = factors.get(age_band) if age_band else None
-        if factor is not None:
-            probability *= float(factor)
+    factors = ill_params.get("age_factor_by_age_band") or {}
+    factor = factors.get(age_band) if age_band else None
+    if factor is not None:
+        probability *= float(factor)
     return probability
 
 
@@ -349,17 +353,6 @@ def host_age_band(agent: Any) -> str:
     return str(band or "")
 
 
-def _flat_severity(profile: dict[str, Any]) -> bool:
-    """Whether the profile disables the severity draw's age term.
-
-    ``severity_age_mode: "flat"`` is the labelled baseline: every host reads
-    the pooled ``base_probabilities`` vector — the behaviour before
-    ``base_probabilities_by_age_band`` shipped. The default ``"by_age_band"``
-    (and any unstated mode) applies the declared map.
-    """
-    return str(profile.get("severity_age_mode") or "") == "flat"
-
-
 def severity_probabilities(
     severity: dict[str, Any],
     age_band: str = "",
@@ -372,12 +365,11 @@ def severity_probabilities(
     reference vector a band the profile does not name reads: severity that
     spans orders of magnitude across age cannot be interpolated between two
     labels whose numeric spans the population configs never state.
-    ``severity_age_mode: "flat"`` on the profile skips the lookup, so a band
-    reads the reference vector even where the map names it.
     """
+    _require_active_profile_mode(profile, "severity_age_mode", "by_age_band")
     by_band = severity.get("base_probabilities_by_age_band") or {}
     vector = by_band.get(age_band) if age_band else None
-    if vector is None or _flat_severity(profile or {}):
+    if vector is None:
         vector = severity.get("base_probabilities") or []
     return [float(value) for value in vector]
 
@@ -397,8 +389,7 @@ def draw_symptom_severity(
     conditioned on the host's band; the renormalisation over the four
     symptomatic states is unchanged, so what the band moves is the case mix
     within presentation and not the probability of presenting.
-    ``severity_age_mode: "flat"`` is the labelled baseline that reads the
-    reference vector for every band.
+    Retired ``severity_age_mode: "flat"`` fails closed with ValueError.
     """
     severity = profile.get("severity_model", {})
     states = severity.get("states", [])
@@ -520,19 +511,6 @@ def advance_infections(
         )
 
 
-def _daily_presentation_hazard(profile: dict[str, Any]) -> bool:
-    """Whether the profile keeps the legacy per-day presentation hazard.
-
-    ``presentation_draw_mode: "daily_hazard"`` is the labelled baseline:
-    the share constant is redrawn once per day of natural history while the
-    course has not presented, so asymptomatic courses only survive the
-    product of daily failures. The default ``"once_per_course"`` (and any
-    unstated mode) spends the share exactly once, which is what the
-    declared ``symptomatic_fraction``/``illness_probability`` values state.
-    """
-    return str(profile.get("presentation_draw_mode") or "") == "daily_hazard"
-
-
 def _advance_one_infection(
     agent: Any,
     pid: str,
@@ -543,6 +521,9 @@ def _advance_one_infection(
     epoch: int,
 ) -> None:
     """Advance one host's one open infection: onset, severity, clearance."""
+    _require_active_profile_mode(
+        prof, "presentation_draw_mode", "once_per_course",
+    )
     clock = agent.clock
     if inf["time_infected"] is not None:
         inf["time_infected"] += 1
@@ -555,23 +536,14 @@ def _advance_one_infection(
     # value, and clearance_days reads the record ahead of the profile.
     illness_duration_days(inf, prof, rng)
     onset = onset_day(agent, pid, inf, prof, rng)
-    daily_hazard = _daily_presentation_hazard(prof)
     if (
         inf["illness"] == IllnessStatus.NOT_ILL
         and crossed_day_boundary(clock, epochs_infected, onset)
-        and (daily_hazard or not inf.get("presentation_drawn"))
+        and not inf.get("presentation_drawn")
     ):
-        # The declared presentation probability is a share of courses, so
-        # the default spends it once, at the epoch that crosses this host's
-        # own drawn incubation period — onset is not rounded up to a whole
-        # day. A course that fails its one draw never presents: the share
-        # constant is not a per-day hazard, and redraws would let nearly
-        # every infection present within days. ``daily_hazard`` keeps the
-        # labelled baseline, which redraws the share once per day of
-        # natural history so the chance does not depend on how finely
-        # time is cut.
-        if not daily_hazard:
-            inf["presentation_drawn"] = True
+        # The declared presentation probability is a share of courses, spent
+        # once at the epoch crossing this host's drawn incubation period.
+        inf["presentation_drawn"] = True
         draw_symptom_onset(agent, pid, inf, prof, rng, epoch)
     elif inf["illness"] == IllnessStatus.SYMPTOMATIC:
         _advance_severity(clock, inf, prof, epochs_infected)
