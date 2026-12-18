@@ -92,9 +92,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install uv
+      - name: Set up uv
         if: inputs.dry_run == false
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v6
+        with:
+          version: "0.7.9"
+          python-version: "3.11"
 
       - name: Sync dependencies
         if: inputs.dry_run == false

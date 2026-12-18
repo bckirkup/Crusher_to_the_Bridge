@@ -11,6 +11,7 @@ Requires the ``api`` install extra (``pip install .[api]``).
 from __future__ import annotations
 
 import argparse
+import hmac
 import os
 from contextlib import asynccontextmanager
 from typing import Any
@@ -65,7 +66,10 @@ def _require_bearer(request: Request) -> None:
     token = request.app.state.auth_token
     if not token:
         return
-    if request.headers.get("authorization", "") != f"Bearer {token}":
+    if not hmac.compare_digest(
+        request.headers.get("authorization", "").encode("utf-8"),
+        f"Bearer {token}".encode("utf-8"),
+    ):
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "missing or invalid bearer token",
         )
