@@ -286,13 +286,16 @@
         }
       },
       "route_efficiency_multipliers": {
-        "direct_contact": 0.35,
-        "droplet": 0.1,
-        "hvac_airborne": 0.05,
-        "fomite": 0.3,
-        "food_contamination": 0.2,
+        "direct_contact": 1.0,
+        "droplet": 0.2,
+        "hvac_airborne": 0.2,
+        "emesis_aerosol": 0.2,
+        "flush_aerosol": 0.2,
+        "fomite": 1.0,
+        "food_contamination": 1.0,
         "environmental_source": 0.0
       },
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer efficiencies replacing the retired unsourced Grade-C sum-to-1 vector (ADV-013 / NORO-FOMITE-FLUSH-PARK-01). Oral/GI routes (direct_contact, fomite, food_contamination) sit at reference 1.0 because ingestion transfers delivered dose directly to the GI dose-response portal (hand-to-mouth transfer is already accounted for upstream in the fomite chain). Inhaled aerosol/droplet routes (droplet, hvac_airborne, emesis_aerosol, flush_aerosol) use 0.20, the midpoint of the 10-30% probability that inhaled sub-micron/airborne norovirus particles deposit in the upper/conducting airways and are cleared by mucociliary transport to the swallowed GI portal (Alsved et al. 2019, Clin Infect Dis 70(10):2023-2028, DOI 10.1093/cid/ciz584; corroborated in Tan et al. 2024, Viruses 16(1):151, DOI 10.3390/v16010151; Grade B, Origin R). environmental_source is 0.0 (no environmental saprophytic growth portal for norovirus). Zero tuning to Park 2015, VSP, or Explorer.",
       "secretor_negative_fraction": 0.2,
       "secretor_negative_relative_susceptibility": 0.2,
       "nonsusceptible_mechanism": "fut2_partial",
@@ -890,13 +893,14 @@
         ]
       },
       "route_efficiency_multipliers": {
-        "direct_contact": 0.25,
-        "droplet": 0.3,
-        "hvac_airborne": 0.3,
-        "fomite": 0.1,
+        "direct_contact": 1.0,
+        "droplet": 1.0,
+        "hvac_airborne": 1.0,
+        "fomite": 1.0,
         "food_contamination": 0.0,
-        "environmental_source": 0.05
+        "environmental_source": 1.0
       },
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired unsourced Grade-C sum-to-1 vector (ADV-013 / NORO-FOMITE-FLUSH-PARK-01). Active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite, environmental_source) are set to identity 1.0 because no Grade A/B per-portal SARS-CoV-2 ID50 ratio exists to attenuate one route relative to another beyond each pathway's physical transport chain; food_contamination is 0.0 (not a foodborne respiratory portal).",
       "innate_nonsusceptible_fraction": 0.0,
       "nonsusceptible_mechanism": "none",
       "strain_evolution": {

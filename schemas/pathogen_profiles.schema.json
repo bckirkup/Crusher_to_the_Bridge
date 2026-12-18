@@ -947,6 +947,11 @@
           },
           "additionalProperties": false
         },
+        "route_efficiency_multipliers_notes": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Literature provenance and evidence grades for route_efficiency_multipliers (ADV-013)."
+        },
         "transmission_route_weights": {
           "type": "object",
           "description": "DEPRECATED alias for route_efficiency_multipliers, still honoured. The name invites reading these numbers as normalised shares, which they are not.",

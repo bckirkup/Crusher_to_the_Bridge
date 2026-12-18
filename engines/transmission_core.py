@@ -61,6 +61,8 @@ from engines.environmental_hazards import (
     cumulative_toxicity_spec,
 )
 from engines.fomite_surfaces import (
+    ITEM_AREA_M2,
+    ZONE_ITEM_SETS,
     ItemInstanceFomiteState,
     PerSurfaceFomiteState,
     UnitInventory,
@@ -670,6 +672,39 @@ FLUSH_STOOL_MASS_G = 107.0
 # Grade C. Origin: T2-3 (Johnson) / Sec (Boles back-calculation).
 FLUSH_AEROSOL_FRACTION_BOUNDS = (1e-9, 1e-3)
 DEFAULT_FLUSH_AEROSOL_FRACTION = 0.0  # off
+# Fraction of bowl viral copies deposited per 100 cm2 of adjacent toilet
+# fixture surface per flush (ADV-008 / NORO-FOMITE-FLUSH-PARK-01).
+# Measured quantity: MS2 coliphage PFU recovered per 100 cm2 of toilet seat
+# divided by seeded bowl PFU across single flushes.
+# Primary evidence span: Goforth et al. 2024 (Am J Infect Control 52(2):141-146,
+# DOI 10.1016/j.ajic.2023.11.020, Table 1) reports 10^-8.79 to 10^-5.18 on
+# home siphonic toilet seats (median ~10^-6.75, lid up/down indistinguishable)
+# and 10^-3.90 to 10^-3.65 on commercial lidless flushometer seats; Sassi et al.
+# 2018 (Am J Infect Control 46(5):507-511, DOI 10.1016/j.ajic.2017.11.005, via
+# Li et al. 2023 DOI 10.1021/acsestwater.2c00521) reports 3.4e5 PFU on seat from
+# 1e12 PFU bowl load (10^-6.47 per 100 cm2) and <1 PFU/100 cm2 at 1e6 PFU bowl
+# (<10^-6 bound).
+# Default value: 10^-6.985 (~1.035e-7 per 100 cm2), the un-tuned log10 midpoint
+# of Goforth 2024 Table 1's home/residential toilet seat span [-8.79, -5.18]
+# (closest low-volume analogue to EPA 842-R-07-005 1.14 L cruise vacuum toilets,
+# distinct from commercial flushometers). Zero tuning to Park 2015, VSP, or
+# Explorer; the full frozen span [10^-8.79, 10^-3.65] is swept in validation.
+# Grade B on MS2 surrogate PFU per 100 cm2 per flush; Grade C on MS2-to-
+# norovirus partition transfer and vacuum-toilet geometry. Origin: T1/R.
+FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2_BOUNDS = (
+    10.0 ** -8.79,
+    10.0 ** -3.65,
+)
+DEFAULT_FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2 = 10.0 ** -6.985
+# Reference swab area (100 cm2 = 0.01 m2) matching Goforth 2024 / Sassi 2018.
+FLUSH_SURFACE_REF_AREA_M2 = 0.01
+# Fixture classes receiving direct flush plume fallout (Abney et al. 2021,
+# DOI 10.1111/jam.15121; Park et al. 2015, DOI 10.1128/aem.01657-15 seat
+# 700 cm2; Gerba et al. 2025, DOI 10.3390/hygiene5030027 flush handle 10 cm2).
+FLUSH_SURFACE_TARGET_CLASSES: tuple[str, ...] = (
+    "toilet_seat",
+    "flush_actuator",
+)
 
 # Sweep axis over the declared HIGH_TOUCH_AREA_M2 / per-WC sanitary hardware
 # assumption, multiplied onto ``_fomite_surface_area``'s single choke point so
@@ -2253,6 +2288,40 @@ def _parse_flush_aerosol_fraction(tx: dict[str, Any]) -> float:
     return frac
 
 
+def _parse_flush_surface_deposition_fraction(tx: dict[str, Any]) -> float:
+    """Read the per-100-cm2 toilet-flush surface deposition fraction (ADV-008).
+
+    Absent resolves to ``DEFAULT_FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2``
+    (un-tuned log10 midpoint of Goforth 2024 Table 1 home toilet seat span).
+    Explicit ``0.0`` disables fixture-scoped flush surface deposition. Any
+    positive value must lie in
+    ``FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2_BOUNDS``.
+    """
+    raw = tx.get(
+        "flush_surface_deposition_fraction",
+        DEFAULT_FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2,
+    )
+    try:
+        frac = float(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "transmission.flush_surface_deposition_fraction must be numeric, "
+            f"got {raw!r}",
+        ) from exc
+    low, high = FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2_BOUNDS
+    if (
+        not math.isfinite(frac)
+        or frac < 0.0
+        or 0.0 < frac < low
+        or frac > high
+    ):
+        raise ValueError(
+            "transmission.flush_surface_deposition_fraction must be 0 (off) "
+            f"or finite in [{low}, {high}], got {raw!r}",
+        )
+    return frac
+
+
 def _coerce_high_touch_area_scale(raw: Any, key: str) -> float:
     """Validate one arm of the area sweep axis against the refusal band."""
     try:
@@ -3312,6 +3381,7 @@ class TransmissionCore:
         strain_registry: StrainRegistry | None = None,
         clock: SimClock | None = None,
         rhythm_layer: Any | None = None,
+        zone_capacities: dict[str, int] | None = None,
     ) -> None:
         self.rng = rng
         self._event_schedule = rhythm_layer
@@ -3326,6 +3396,10 @@ class TransmissionCore:
         self.zone_types = zone_types or {}
         self.zone_ventilation = zone_ventilation or {}
         self.zone_floor_areas = zone_floor_areas or {}
+        self.zone_capacities: dict[str, int] = {
+            str(k): int(v) for k, v in (zone_capacities or {}).items()
+            if int(v) > 0
+        }
         # Zone name -> air changes removed per hour (ach x hvac_duty from
         # the platform's air_flow_paths), the first-order removal rate the
         # ROOM-AIR-01 residence factor reads. Empty map + sealed mode is
@@ -4572,6 +4646,9 @@ class TransmissionCore:
         self._sanitary_stool_exposed: dict[str, set[int]] = {}
         self._sanitary_epoch_hours: float | None = None
         self.flush_aerosol_fraction = _parse_flush_aerosol_fraction(tx)
+        self.flush_surface_deposition_fraction = (
+            _parse_flush_surface_deposition_fraction(tx)
+        )
         self.flush_cabin_emission = _parse_flush_cabin_emission(tx)
         self.high_touch_area_scale = _parse_high_touch_area_scale(tx)
         self.high_touch_area_scale_by_zone_class = (
@@ -4594,11 +4671,6 @@ class TransmissionCore:
             raise ValueError(
                 "transmission.intra_epoch_substeps > 1 requires "
                 "transmission.intra_epoch_causal_order = 'ordered'",
-            )
-        if self.intra_epoch_substeps > 1 and self._per_surface is not None:
-            raise ValueError(
-                "transmission.intra_epoch_substeps > 1 currently supports "
-                "pooled fomite with no per_surface fomite arm",
             )
         self.fomite_representation = (
             self.per_surface_config.representation
@@ -4637,6 +4709,8 @@ class TransmissionCore:
             "flush_aerosol_emitted": 0.0,
             "flush_recipients": 0,
             "flush_dose_delivered": 0.0,
+            "flush_surface_events": 0,
+            "flush_surface_deposited": 0.0,
         }
 
     def _init_cleaning_config(self, tx: dict[str, Any]) -> None:
@@ -5302,6 +5376,56 @@ class TransmissionCore:
             )
             return
         self._per_surface.deposit(zone_name, pathogen_id, mass, inv)
+
+    def _deposit_surface_mass_to_classes(
+        self,
+        pathogen_id: str,
+        zone_name: str,
+        class_masses: dict[str, float],
+    ) -> float:
+        """Deposit fixture-scoped mass onto named item classes (ADV-008).
+
+        Under ``per_surface`` / ``item_instances`` the mass lands strictly on
+        the named fixture classes (e.g. ``toilet_seat``, ``flush_actuator``)
+        rather than diluting across the room's touch-share vector, while the
+        zone aggregate and cleanable mirrors stay conserved to exact precision.
+        Under explicit ``pooled`` mode the same total lands in the zone pool.
+        """
+        total_mass = sum(
+            float(m) for m in class_masses.values()
+            if math.isfinite(float(m)) and float(m) > 0.0
+        )
+        if total_mass <= 0.0:
+            return 0.0
+        if self._per_surface is None:
+            self._deposit_surface_mass(pathogen_id, zone_name, total_mass)
+            return total_mass
+        inv = self._per_surface_inventory(
+            zone_name, self._fomite_surface_area_pooled(zone_name),
+        )
+        deposited = self._per_surface.deposit_to_classes(
+            zone_name, pathogen_id, class_masses, inv,
+        )
+        if deposited <= 0.0:
+            return 0.0
+        cleanable_inc = sum(
+            float(m) * inv.coverage[c]
+            for c, m in class_masses.items()
+            if math.isfinite(float(m))
+            and float(m) > 0.0
+            and inv.counts.get(c, 0.0) > 0.0
+        )
+        self.surface_pools[zone_name] = (
+            self.surface_pools.get(zone_name, 0.0) + deposited
+        )
+        pools = self.surface_pools_by_pathogen.setdefault(pathogen_id, {})
+        pools[zone_name] = pools.get(zone_name, 0.0) + deposited
+        cleanable = self.surface_pools_cleanable_by_pathogen.setdefault(
+            pathogen_id, {},
+        )
+        cleanable[zone_name] = cleanable.get(zone_name, 0.0) + cleanable_inc
+        self._routine_cleaning_accumulators.setdefault(zone_name, 0.0)
+        return deposited
 
     def _scale_surface_mass(
         self,
@@ -9541,6 +9665,37 @@ class TransmissionCore:
             return pooled
         return self._per_surface_inventory(zone_name, pooled).total_area_m2
 
+    def _emesis_touchable_area_m2(self, zone_name: str) -> float:
+        """Touchable surface area intercepting projectile emesis in a zone.
+
+        Booth (2014, DOI 10.1177/1757177414545390) measured the 7.8 m2 splash
+        footprint in an empty chamber and explicitly noted that seated venues
+        (tables, chairs) intercept substantially more material than bare floors.
+        For seated zone classes (``dining``, ``crew_mess``, ``public``) whose
+        declared ``max_occupancy`` is provided by the spatial layout, add the
+        per-occupant furniture area from ``ZONE_ITEM_SETS[zone_class]
+        ["shared_per_occupant"]`` (table top + chair pan/back/arms or lounge
+        seating) to the fixed hardware area so emesis in a 400-seat dining room
+        is not 98.4% lost to an empty floor. Sparse rooms (e.g. engine room)
+        and tests without declared capacities retain the fixed hardware area.
+        """
+        base_area = self._fomite_surface_area(zone_name)
+        zone_class = self._fomite_zone_class(zone_name)
+        per_occ = ZONE_ITEM_SETS.get(zone_class, {}).get("shared_per_occupant")
+        capacity = self.zone_capacities.get(zone_name, 0)
+        if not per_occ or capacity <= 0:
+            return base_area
+        seating_per_seat = sum(
+            float(count) * ITEM_AREA_M2[item][0]
+            for item, count in per_occ.items()
+        )
+        return (
+            base_area
+            + capacity
+            * seating_per_seat
+            * self._high_touch_area_effective_scale(zone_class)
+        )
+
     def _per_surface_inventory(
         self,
         zone_name: str,
@@ -10350,22 +10505,32 @@ class TransmissionCore:
             flush_venue = zone_name
         if flush_venue is None:
             return
-        # Stool goes down the toilet whether or not it aerosolises: the
-        # bowl deposit's non-aerosolised share always reaches the tank.
+        # Strict 3-way bowl mass conservation (ADV-008):
+        #   aerosol_load + fixture_surface_deposited + blackwater == bowl_copies
         bowl_copies = self._stool_bowl_copies(agent, pathogen_id, profile)
-        if bowl_copies is not None:
-            self.blackwater_tank.add_copies(
-                pathogen_id,
-                bowl_copies * (1.0 - self.flush_aerosol_fraction),
-                "stool",
-            )
-        if self.flush_aerosol_fraction <= 0.0:
+        if bowl_copies is None:
             return
-        if (
+        aerosol_load = 0.0
+        if self.flush_aerosol_fraction > 0.0 and (
             self.zone_types.get(flush_venue) == "Sanitary"
             or self.flush_cabin_emission
         ):
-            self._emit_flush(agent, pathogen_id, profile, flush_venue)
+            aerosol_load = self._emit_flush(
+                agent, pathogen_id, profile, flush_venue,
+            )
+        remaining_frac = (
+            max(0.0, 1.0 - aerosol_load / bowl_copies)
+            if bowl_copies > 0.0
+            else 0.0
+        )
+        surface_deposited = self._emit_flush_surface(
+            agent, pathogen_id, flush_venue, bowl_copies, remaining_frac,
+        )
+        self.blackwater_tank.add_copies(
+            pathogen_id,
+            max(0.0, bowl_copies - aerosol_load - surface_deposited),
+            "stool",
+        )
 
     def _stationary_hand_load(
         self,
@@ -10852,7 +11017,7 @@ class TransmissionCore:
             "emesis_deposition_area_m2", EMESIS_DEPOSITION_AREA_M2,
         ))
         floor_area_m2 = self._zone_floor_area_m2(zone_name)
-        high_touch_area_m2 = self._fomite_surface_area(zone_name)
+        high_touch_area_m2 = self._emesis_touchable_area_m2(zone_name)
         touchable_fraction = min(
             1.0, high_touch_area_m2 / max(floor_area_m2, area),
         )
@@ -10967,6 +11132,63 @@ class TransmissionCore:
         self.sanitary_telemetry["flush_events"] += 1
         self.sanitary_telemetry["flush_aerosol_emitted"] += aerosol_load
         return aerosol_load
+
+    def _emit_flush_surface(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        venue: str,
+        bowl_copies: float,
+        max_fraction: float,
+    ) -> float:
+        """Deposit toilet-flush droplet fallout onto fixture surfaces (ADV-008).
+
+        Applies ``flush_surface_deposition_fraction`` (copies per 100 cm2 per
+        bowl copy; Goforth et al. 2024 Table 1 / Sassi et al. 2018) to one
+        flushed toilet's measured ``toilet_seat`` (700 cm2, Park 2015) and
+        ``flush_actuator`` (10 cm2, Gerba 2025) areas, capped by
+        ``max_fraction`` so ``aerosol + fixture_surface + blackwater ==
+        bowl_copies``. Consumes no RNG.
+        """
+        if (
+            self.flush_surface_deposition_fraction <= 0.0
+            or bowl_copies <= 0.0
+            or max_fraction <= 0.0
+        ):
+            return 0.0
+        zone_class = self._fomite_zone_class(venue)
+        shared_fixed = ZONE_ITEM_SETS.get(zone_class, {}).get(
+            "shared_fixed", {},
+        )
+        targets = [
+            cls for cls in FLUSH_SURFACE_TARGET_CLASSES if cls in shared_fixed
+        ]
+        if not targets:
+            return 0.0
+        raw_fracs = {
+            cls: (
+                self.flush_surface_deposition_fraction
+                * (ITEM_AREA_M2[cls][0] / FLUSH_SURFACE_REF_AREA_M2)
+            )
+            for cls in targets
+        }
+        total_frac = sum(raw_fracs.values())
+        if total_frac <= 0.0:
+            return 0.0
+        scale = min(1.0, max_fraction / total_frac)
+        class_masses = {
+            cls: bowl_copies * frac * scale for cls, frac in raw_fracs.items()
+        }
+        deposited = self._deposit_surface_mass_to_classes(
+            pathogen_id, venue, class_masses,
+        )
+        if deposited > 0.0:
+            self._credit_own_environment_pool(
+                agent, pathogen_id, venue, deposited,
+            )
+            self.sanitary_telemetry["flush_surface_events"] += 1
+            self.sanitary_telemetry["flush_surface_deposited"] += deposited
+        return deposited
 
     def _stool_bowl_copies(
         self,

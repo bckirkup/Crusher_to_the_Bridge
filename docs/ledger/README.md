@@ -214,6 +214,8 @@ New ledger entries should be registered here as they land; the filename remains 
 
 - [NORO-CONTACT-OPP-01](NORO-CONTACT-OPP-01.md) — closed as measured outcome-null on both expedition and classic hulls: selective social saturation was probe-dose-reaching but outcome-null at ship scale, cabin time-partitioning was outcome-null at whole-ship scale, and no further contact-architecture bracket is justified absent a new mechanism.
 
+- [NORO-FOMITE-FLUSH-PARK-01](NORO-FOMITE-FLUSH-PARK-01.md) — ADV-008/ADV-013 physical fomite & route-efficiency upgrade: `per_surface` becomes the default with O(1) unit indexing and un-tuned Goforth 2024 home-midpoint toilet-flush fixture deposition (`10^-6.985` per `100 cm²/flush` onto `toilet_seat` + `flush_actuator`, strict 3-way bowl conservation), occupancy-scaled per-seat emesis furniture interception cuts dining floor loss (`98.4% → 76.8%` in `MainDining_L`), Grade-C sum-to-1 `route_efficiency_multipliers` are replaced with cited portal efficiencies (`1.0` oral / `0.2` inhaled per Alsved 2019 & Tan 2024), strictly out-of-sample Park 2015 gradient reaches `224.7×` (inside empirical `100–300×` with zero tuning), and 6-seed `classic_cruise_1900` contact-opportunity smoke check confirms runtime parity (`264.9 s` vs `258.3 s`) and live fixture deposition.
+
 ## For drafting and analysis
 
 Anyone (human or agent) drafting a manuscript, report or analysis from this repository must draw from, in this order:

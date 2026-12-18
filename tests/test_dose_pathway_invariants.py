@@ -356,8 +356,7 @@ def test_fomite_delivery_is_conservative_and_intensive() -> None:
     import engines.transmission_core as transmission_core
 
     core = _core()
-    core.surface_pools[ZONE] = 10.0
-    core.surface_pools_by_pathogen[PATHOGEN][ZONE] = 10.0
+    core._deposit_surface_mass(PATHOGEN, ZONE, 10.0)
     target = _agent(1)
     doses: dict[int, float] = {}
     core._pathway_fomite(
@@ -455,8 +454,7 @@ def test_reservoir_doses_are_invariant_to_scaled_zone_size(
         # occupancy, surface mass, and high-touch area together preserves
         # per-agent pickup dose.
         core = _core(volume=50.0)
-        core.surface_pools[ZONE] = mass
-        core.surface_pools_by_pathogen[PATHOGEN][ZONE] = mass
+        core._deposit_surface_mass(PATHOGEN, ZONE, mass)
         occupants = [_agent(1)] + [
             _agent(index, immune=True) for index in range(2, occupancy + 1)
         ]
