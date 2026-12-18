@@ -54,6 +54,7 @@
       ],
       "asymptomatic_shedding_notes": "Day-by-day asymptomatic stool shedding curve (log10 copies/g) aligned to shedding_curve_log10 with day-1 inversion repaired (ADV-011: index 1 lowered from 9.5 to 9.0 so asymptomatic_shedding_log10[d] <= shedding_curve_log10[d] for all days d). Non-positive asymptomatic-minus-symptomatic offset is corroborated for GII norovirus by Cornejo-Sanchez et al. 2023 (Sci Rep 13(1):1659, DOI 10.1038/s41598-023-28448-9; GII asymptomatic median Ct 25.16 vs symptomatic 23.74, p < 0.01; Grade B; origin Ab/R) and Barrabeig et al. 2010 (BMC Infect Dis 10:269, DOI 10.1186/1471-2334-10-269; GII asymptomatic mean 3.31e8 vs symptomatic 5.53e8 copies/g stool; Grade B; origin R), confirming asymptomatic shedding does not exceed symptomatic shedding on onset/early days while retaining the 0.5-2.0 log10 post-peak offset on days 2-14. Zero fitting to Explorer, VSP, or any attack-rate anchor.",
       "dose_adjustment": 7.57,
+      "dose_adjustment_reference": 7.57,
       "dose_response": {
         "model": "beta_poisson",
         "alpha": 0.111,

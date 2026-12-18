@@ -2254,6 +2254,7 @@ class KorkinAgent:
                 "days_since_symptom_onset": self._symptom_days(inf),
                 "epochs_since_symptom_onset": self._symptom_onset_epochs(inf),
                 "symptom_severity": inf.get("symptom_severity", ""),
+                "recovery_day": inf.get("recovery_day"),
             }
 
         result = {

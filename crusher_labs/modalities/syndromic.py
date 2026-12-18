@@ -74,6 +74,7 @@ def _observed_onset_epoch(
 # hands out.
 _MOLECULAR_SPAWN_KEY = 7919
 _CAMPAIGN_SPAWN_KEY = 7927
+_ELIGIBILITY_SPAWN_KEY = 918273
 _ONSET_SPAWN_KEY = 7937
 
 # Symptomatic confinement-order triggers (NORO-DETECT-01): "onset" flags
@@ -310,6 +311,13 @@ class SyndromicSurveillance:
         # and parent streams.
         self._onset_rng = _molecular_stream(self.rng, _ONSET_SPAWN_KEY)
         self._onset_recording_decisions: dict[tuple[str, int], bool] = {}
+        # ADV-023: dedicated stream for one-time per-episode binary AGE
+        # syndrome case-definition eligibility draws.
+        self._eligibility_rng = _molecular_stream(
+            self.rng, _ELIGIBILITY_SPAWN_KEY,
+        )
+        self._age_eligibility_by_episode: dict[tuple[int, int], bool] = {}
+        self.ever_age_eligible_ids: set[int] = set()
 
         # None → built-in defaults; explicit [] disables background noise categories.
         if p.noise_categories is None:
@@ -384,6 +392,8 @@ class SyndromicSurveillance:
     ) -> None:
         if aid not in self._symptom_onset_epoch:
             self._symptom_onset_epoch[aid] = int(onset_epoch)
+        if aid in unscaled_hazard_ids and severity_hazards.get(aid, 0.0) <= 0.0:
+            return
         override = overrides.get(aid, "")
         if override == "hide_symptoms":
             return
@@ -399,15 +409,15 @@ class SyndromicSurveillance:
         inf = beliefs.get(aid, {})
         prob = severity_hazards.get(aid, self.sick_call_probability)
         # Declared five-state reporting vectors are realized capture (net of
-        # reluctance, ledger NORO-CHANNEL-02); only the scalar fallback applies
-        # the Layer-1 trust_medical multiplier.
+        # reluctance and chronic modifiers, ledger NORO-CHANNEL-02); only the
+        # scalar fallback applies Layer-1 trust_medical and chronic boosts.
         if aid not in unscaled_hazard_ids:
             trust = max(0.0, min(1.0, float(inf.get("trust_medical", 0.75))))
             prob *= 0.5 + 0.5 * trust
-        agent_chronic = chronic_mods.get(aid, {})
-        prob = min(1.0, prob + agent_chronic.get(
-            "sick_call_probability_boost", 0.0,
-        ))
+            agent_chronic = chronic_mods.get(aid, {})
+            prob = min(1.0, prob + agent_chronic.get(
+                "sick_call_probability_boost", 0.0,
+            ))
         prob = self.clock.probability_per_epoch(prob)
         if self.rng.random() < prob:
             sick_call_ids.append(aid)
@@ -509,6 +519,7 @@ class SyndromicSurveillance:
             **molecular,
             "onset_observations": onset_observations,
             "onset_observation_count": len(onset_observations),
+            "age_eligible_ids": sorted(self.ever_age_eligible_ids),
         }
 
     def _collect_sick_call_roster(
@@ -530,6 +541,8 @@ class SyndromicSurveillance:
                 self._presentation_onset_epoch[aid] = _observed_onset_epoch(
                     agent, epoch,
                 )
+            if presenting:
+                self._ensure_age_eligibility(aid, agent, epoch)
             if is_isolated:
                 continue
             if presenting and agent.get("caregiver_report_due_epoch") is not None:
@@ -554,7 +567,9 @@ class SyndromicSurveillance:
         roster: _SickCallRoster,
     ) -> None:
         resolved = self._declared_reporting_hazard(
-            agent, outbreak_recognized=roster.outbreak_recognized,
+            agent,
+            outbreak_recognized=roster.outbreak_recognized,
+            epoch=epoch,
         )
         if resolved is None:
             roster.severity_hazards[aid] = self.sick_call_probability
@@ -1502,16 +1517,83 @@ class SyndromicSurveillance:
             return self.sick_call_probability
         return resolved
 
+    def _episode_age_eligible(
+        self,
+        aid: int,
+        onset_epoch: int,
+        eligibility: float,
+    ) -> bool:
+        """Memoized one-time Bernoulli AGE-eligibility draw per episode."""
+        key = (int(aid), int(onset_epoch))
+        cached = self._age_eligibility_by_episode.get(key)
+        if cached is not None:
+            return cached
+        if eligibility <= 0.0:
+            eligible = False
+        elif eligibility >= 1.0:
+            eligible = True
+        else:
+            eligible = bool(self._eligibility_rng.random() < eligibility)
+        self._age_eligibility_by_episode[key] = eligible
+        if eligible:
+            self.ever_age_eligible_ids.add(int(aid))
+        return eligible
+
+    def _ensure_age_eligibility(
+        self,
+        aid: int,
+        agent: dict[str, Any],
+        epoch: int,
+    ) -> bool | None:
+        """Draw and record episode AGE eligibility for five-state profiles."""
+        infection = _symptomatic_infection(agent)
+        if not infection:
+            return None
+        severity = str(infection.get("symptom_severity") or "")
+        if severity == "asymptomatic":
+            return False
+        pathogen_id = self._infection_pathogen_id(agent, infection)
+        model = self._severity_model(pathogen_id)
+        if model is None or severity not in model["states"]:
+            return None
+        index = model["states"].index(severity)
+        onset = self._presentation_onset_epoch.get(
+            int(aid), _observed_onset_epoch(agent, epoch),
+        )
+        return self._episode_age_eligible(
+            aid, onset, float(model["eligibility"][index]),
+        )
+
+    def _effective_reporting_window_days(
+        self,
+        infection: dict[str, Any],
+        default_window_days: float,
+    ) -> float:
+        """Condition reporting window on realized illness duration when known."""
+        recovery_day = infection.get("recovery_day")
+        if recovery_day is None:
+            return default_window_days
+        duration_days = float(recovery_day)
+        if duration_days <= 0.0:
+            return default_window_days
+        epd = max(1.0, float(self.clock.epochs_per_day))
+        delay_days = float(self.detection_delay_epochs) / epd
+        return max(1.0 / epd, duration_days - delay_days)
+
     def _declared_reporting_hazard(
         self,
         agent: dict[str, Any],
         *,
         outbreak_recognized: bool = False,
+        epoch: int | None = None,
     ) -> float | None:
         """Return the profile's realized five-state reporting hazard, or None.
 
-        Returns ``None`` when the host's pathogen declares no observation
-        model — the caller then falls back to the scalar channel.
+        ADV-023: when the infection carries its realized ``recovery_day``,
+        episode AGE eligibility is drawn once per episode and the reporting
+        hazard for eligible hosts is conditioned on their realized duration
+        so realized capture equals ``eligibility * reporting`` across the
+        entire Harris 2019 duration tail.
         """
         infection = _symptomatic_infection(agent)
         if not infection:
@@ -1523,6 +1605,24 @@ class SyndromicSurveillance:
         profile = self.symptom_severity_profiles.get(pathogen_id, {})
         if "severity_model" not in profile:
             return None
+        recovery_day = infection.get("recovery_day")
+        if recovery_day is not None and float(recovery_day) > 0.0:
+            aid = int(agent["agent_id"])
+            ep = 0 if epoch is None else int(epoch)
+            eligible = self._ensure_age_eligibility(aid, agent, ep)
+            if eligible is False:
+                return 0.0
+            model = self._severity_model(pathogen_id)
+            window = self._effective_reporting_window_days(
+                infection, model["window_days"],
+            )
+            return self._five_state_hazard(
+                pathogen_id,
+                severity,
+                outbreak_recognized,
+                window_days=window,
+                include_eligibility=False,
+            )
         return self._five_state_hazard(pathogen_id, severity, outbreak_recognized)
 
     @staticmethod
@@ -1545,6 +1645,9 @@ class SyndromicSurveillance:
         pathogen_id: str,
         severity: str,
         outbreak_recognized: bool,
+        *,
+        window_days: float | None = None,
+        include_eligibility: bool = True,
     ) -> float:
         model = self._severity_model(pathogen_id)
         if model is None:
@@ -1557,12 +1660,17 @@ class SyndromicSurveillance:
                 f"state {severity!r}",
             )
         index = model["states"].index(severity)
-        eligibility = model["eligibility"][index]
         reporting = model["reporting_post" if outbreak_recognized else "reporting_pre"]
-        episode_probability = eligibility * reporting[index]
-        window = model["window_days"]
-        hazard = 1.0 - (1.0 - episode_probability) ** (1.0 / window)
-        return hazard
+        if include_eligibility:
+            episode_probability = model["eligibility"][index] * reporting[index]
+        else:
+            episode_probability = reporting[index]
+        window = model["window_days"] if window_days is None else float(window_days)
+        if episode_probability >= 1.0:
+            return 1.0
+        if episode_probability <= 0.0:
+            return 0.0
+        return 1.0 - (1.0 - episode_probability) ** (1.0 / window)
 
     def _severity_model(self, pathogen_id: str) -> dict[str, Any] | None:
         """Return normalized five-state observation vectors for a pathogen."""
