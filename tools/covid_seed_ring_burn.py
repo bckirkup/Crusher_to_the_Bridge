@@ -64,6 +64,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from collections import Counter
@@ -168,6 +169,11 @@ def _postrun_readout(
             float(profile.get("presymptomatic_shedding_days", 0.0)),
         ),
     ))
+    min_latent_epochs = int(math.ceil(
+        clock.epochs_for_days(
+            float(profile.get("min_latent_days", 0.0)),
+        ),
+    ))
     seeded_ids = set(
         getattr(sim.engine, "explicit_seed_agent_ids", None) or (),
     )
@@ -182,7 +188,7 @@ def _postrun_readout(
         for s in [
             earliest_shed_epoch(
                 inf, int(inf.get("infection_epoch") or 0), presymp_epochs,
-                clock,
+                clock, min_latent_epochs=min_latent_epochs,
             )
         ]
         if s is not None

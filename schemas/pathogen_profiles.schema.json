@@ -828,6 +828,16 @@
           "minLength": 1,
           "description": "Literature provenance or rationale for presymptomatic_shedding_days."
         },
+        "min_latent_days": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Minimum post-infection eclipse/latent duration in days before respiratory shedding can begin, regardless of how short an onset-aligned presymptomatic window sits. Absent or 0 means no post-infection eclipse floor."
+        },
+        "min_latent_days_notes": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Literature provenance or rationale for min_latent_days."
+        },
         "dose_adjustment": {
           "type": "number",
           "minimum": 0,
@@ -894,17 +904,6 @@
           "minimum": 0,
           "description": "σ of log-normal host shedding multiplier (0 = no variance)"
         },
-        "shedding_multiplier_mixture": {
-          "type": "object",
-          "required": ["high_emitter_fraction", "high_to_low_ratio", "notes"],
-          "properties": {
-            "high_emitter_fraction": {"type": "number", "minimum": 0, "maximum": 1},
-            "high_to_low_ratio": {"type": "number", "exclusiveMinimum": 0},
-            "notes": {"type": "string", "minLength": 1}
-          },
-          "additionalProperties": false,
-          "description": "Optional persistent two-class host emission mixture; the engine normalizes class multipliers to population mean one. Use only with explicit literature provenance."
-        },
         "emission_shape": {
           "type": "object",
           "required": ["model", "axis", "peak_positive_log10_copies_per_day", "daily", "notes"],
@@ -913,6 +912,17 @@
             "axis": {"type": "string", "minLength": 1},
             "source_family": {"type": "string"},
             "peak_positive_log10_copies_per_day": {"type": "number"},
+            "episodic_burst": {
+              "type": "object",
+              "required": ["burst_probability", "burst_to_baseline_ratio", "notes"],
+              "properties": {
+                "burst_probability": {"type": "number", "minimum": 0, "maximum": 1},
+                "burst_to_baseline_ratio": {"type": "number", "exclusiveMinimum": 0},
+                "notes": {"type": "string", "minLength": 1}
+              },
+              "additionalProperties": false,
+              "description": "Optional per-positive-day episodic burst multiplier normalized to mean 1.0 on each positive emission day."
+            },
             "daily": {
               "type": "array",
               "minItems": 1,

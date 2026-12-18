@@ -99,6 +99,37 @@ pilot have now run and are recorded in `docs/ledger/DP-UNION-02.md`; the four
 `_rest` seeds, all half-decade blocks, and every full 24-seed row remain
 unrun.
 
+**`COVID-LATENT-BURST-01` (ledger entry): post-infection eclipse floor and
+per-positive-day episodic burst correction on `sars_cov2_resp`.** Local
+stream-neutral 15-cell generation-edge replay (`5 frozen DP-UNION-02 seeds x
+theta in {1e6, 1e7, 1e8}`, days 0–15 = 384 epochs;
+`tools/diag/covid_dp_edge_replay.py`) proved that pre-day-5 burn (`38.1–81.0%`
+at post-PR-12 `theta = 1e8`, pooled `8,591 / 15,942 = 53.89%`) was driven by
+`gen >= 2` secondary cascades (`99.1%` of pre-day-5 acquisitions, reaching
+generations 8–10 in 5 days) rather than direct gen-1 index transmission
+(`0.9%`) or Kagoshima `epochs 59–60` ashore timing (`20200208` went ashore and
+still produced the highest burn, `81.0%`). Two unphysical source-law defects
+drove the cascade: (1) zero post-infection eclipse floor under
+`presymptomatic_shedding_days = 5.0` collapsed secondary generation intervals
+(`74.6% < 40 h`, median `22.0 h` at `1e8`), and (2) `shedding_multiplier_mixture`
+extrapolated Zhou et al. (2023)'s 3 burst timepoints (of 63 positive room-air
+samples) into permanent 19-day `7.74x` host supershedders. The fix adds
+`min_latent_days = 1.7` (~40 h throat first quantifiable qPCR, Killingley et
+al. 2022, DOI `10.1038/s41591-022-01780-9`, curated in
+`docs/covid/covid_shed_shape_library_01.json`), blocks un-incubated
+`ONSET_DAY` fallback, deletes `shedding_multiplier_mixture` (no legacy toggle),
+and replaces it with mean-normalized per-positive-day
+`emission_shape.episodic_burst` (`burst_probability = 3/63 = 0.047619`,
+`burst_to_baseline_ratio = 122.857143`, Zhou et al. 2023). On the same 5
+frozen seeds (preserving `24/24` `index_shedding_at_day0 = True` on the frozen
+cohort), pre-day-5 burn drops to `0.10–7.69%` (pooled `503 / 15,044 = 3.34%`,
+max gen `3`, median `dt = 55.0 h`, `0.0% < 41 h`) at `theta = 1e8` and
+`1.00–1.94%` (pooled `111 / 6,561 = 1.69%`, median `dt = 62.0 h`) at
+`theta = 1e7`. Prior pre-fix post-shape DP-UNION-02 pilot/canary/OBS-ATTRIB/
+ELIG-EXPAND timing figures are historical on the latent-floor and episodic-burst
+source-law channel; no Θ row is fitted, `covid.H5` remains held out forever,
+and Greg Mortimer remains untouched. See `docs/ledger/COVID-LATENT-BURST-01.md`.
+
 `DP-UNION-02-DESIGN-REVIEW-02` is the post-pilot structural review of the
 timing/observation window. It does not withdraw the pilot arithmetic: the
 synced artifacts reproduce the committed pilot readout exactly. It records

@@ -13,6 +13,8 @@ from engines.infection_dynamics_bridge import (
     InfectionStatus,
     KorkinAgent,
     draw_shedding_multiplier,
+    earliest_shed_epoch,
+    episodic_burst_multiplier,
 )
 from engines.natural_history import advance_infections
 from engines.sim_clock import HOURS, SimClock
@@ -76,7 +78,10 @@ def _shape_profile(probability: float, presymptomatic_days: float = 1.0) -> dict
 def _set_age(agent: KorkinAgent, days: float) -> None:
     infection = agent.infections[PATHOGEN]
     infection["incubation_days"] = 1.0
-    infection["time_infected"] = round(days * agent.clock.epochs_per_day)
+    epochs = round(days * agent.clock.epochs_per_day)
+    infection["time_infected"] = epochs
+    for resident in agent.resident_strains(PATHOGEN).values():
+        resident.time_infected = epochs
 
 
 class TestZeroInflatedDailyEmission:
@@ -257,29 +262,89 @@ class TestZeroInflatedDailyEmission:
         )
 
 
-class TestHighLowEmitterMixture:
-    def test_mixture_is_mean_normalized_and_two_valued(self) -> None:
-        profile = {
-            "shedding_multiplier_mixture": {
-                "high_emitter_fraction": 1.0 / 9.0,
-                "high_to_low_ratio": 49.142857,
+class TestEpisodicBurstAndLatentFloor:
+    def test_episodic_burst_is_mean_normalized_and_two_valued(self) -> None:
+        shape = {
+            "episodic_burst": {
+                "burst_probability": 3.0 / 63.0,
+                "burst_to_baseline_ratio": 122.857143,
             },
         }
         rng = np.random.default_rng(11)
         draws = np.array([
-            draw_shedding_multiplier(rng, profile) for _ in range(5000)
+            episodic_burst_multiplier(shape, float(rng.random()))
+            for _ in range(10000)
         ])
         unique = np.unique(draws)
 
         assert len(unique) == 2
-        assert max(unique) / min(unique) == pytest.approx(49.142857, rel=1e-6)
-        weighted_mean = (
-            (1.0 / 9.0) * max(unique) + (8.0 / 9.0) * min(unique)
-        )
+        assert max(unique) / min(unique) == pytest.approx(122.857143, rel=1e-6)
+        prob = 3.0 / 63.0
+        weighted_mean = prob * max(unique) + (1.0 - prob) * min(unique)
         assert weighted_mean == pytest.approx(1.0, rel=1e-9)
         assert float(np.mean(draws == max(unique))) == pytest.approx(
-            1.0 / 9.0, abs=0.02,
+            prob, abs=0.01,
         )
+
+    def test_persistent_host_multiplier_is_identity_under_emission_shape(self) -> None:
+        profile = _shape_profile(1.0)
+        rng = np.random.default_rng(17)
+        draws = [draw_shedding_multiplier(rng, profile) for _ in range(64)]
+        assert all(val == pytest.approx(1.0) for val in draws)
+
+    def test_min_latent_days_blocks_early_secondary_emission(self) -> None:
+        profile = _shape_profile(1.0, presymptomatic_days=5.0)
+        profile["min_latent_days"] = 1.7
+        agent = _agent(7, profile)
+        infection = agent.infections[PATHOGEN]
+        infection["incubation_days"] = 2.0
+
+        # 40 h = 1.6667 d < 1.7 d -> must remain silent despite being within
+        # the 5-day presymptomatic onset window.
+        infection["time_infected"] = 40
+        for resident in agent.resident_strains(PATHOGEN).values():
+            resident.time_infected = 40
+        assert agent.get_pathogen_shedding(PATHOGEN, profile) == pytest.approx(0.0)
+
+        # 41 h = 1.7083 d >= 1.7 d -> latent floor cleared, onset-relative day -1.
+        infection["time_infected"] = 41
+        for resident in agent.resident_strains(PATHOGEN).values():
+            resident.time_infected = 41
+        assert agent.get_pathogen_shedding(PATHOGEN, profile) > 0.0
+
+        bound = earliest_shed_epoch(
+            infection, infection_epoch=10, presymptomatic_epochs=120,
+            clock=agent.clock, min_latent_epochs=41,
+        )
+        assert bound == 51
+
+    def test_unincubated_host_with_incubation_model_does_not_emit(self) -> None:
+        profile = _shape_profile(1.0, presymptomatic_days=5.0)
+        profile["incubation"] = {"median_days": 5.8}
+        agent = _agent(7, profile)
+        infection = agent.infections[PATHOGEN]
+        infection.pop("incubation_days", None)
+        infection.pop("onset_time_infected", None)
+        infection["time_infected"] = 0
+
+        assert agent.get_pathogen_shedding(PATHOGEN, profile) == pytest.approx(0.0)
+
+    def test_episodic_burst_is_independent_across_onset_days(self) -> None:
+        profile = _shape_profile(1.0, presymptomatic_days=1.0)
+        profile["emission_shape"]["episodic_burst"] = {
+            "burst_probability": 0.5,
+            "burst_to_baseline_ratio": 10.0,
+        }
+        changed_state = 0
+        for seed in range(60):
+            agent = _agent(seed, profile)
+            _set_age(agent, 0.0)  # day -1
+            day_m1 = agent.get_pathogen_shedding(PATHOGEN, profile) / 0.5
+            _set_age(agent, 1.0)  # day 0
+            day_0 = agent.get_pathogen_shedding(PATHOGEN, profile) / 1.0
+            if not np.isclose(day_m1, day_0, rtol=1e-6):
+                changed_state += 1
+        assert changed_state > 10
 
 
 class TestShippedCovidShape:
@@ -302,7 +367,13 @@ class TestShippedCovidShape:
         )
 
         assert "shedding_variance_log10" not in profile
-        assert "shedding_multiplier_mixture" in profile
+        assert "shedding_multiplier_mixture" not in profile
+        assert profile["min_latent_days"] == pytest.approx(1.7)
+        burst = profile["emission_shape"]["episodic_burst"]
+        prob = burst["burst_probability"]
+        ratio = burst["burst_to_baseline_ratio"]
+        assert prob == pytest.approx(3.0 / 63.0, rel=1e-4)
+        assert ratio == pytest.approx((0.86 / 3.0) / (0.14 / 60.0), rel=1e-4)
         assert presymptomatic / sum(expected_mass) == pytest.approx(
             0.16803798, rel=1e-3,
         )

@@ -1638,6 +1638,9 @@ def _boarding_emission_positive(
     """Whether the seeded infection emitted at boarding, not later."""
     if incubation is None:
         return False
+    min_latent_days = float(profile.get("min_latent_days", 0.0))
+    if min_latent_days > 0.0 and age < min_latent_days:
+        return False
     presymptomatic = float(profile.get("presymptomatic_shedding_days", 0.0))
     onset_relative = age - float(incubation)
     if onset_relative < -presymptomatic:
@@ -2692,7 +2695,10 @@ def _crew_duty_block(sim: Any, raw: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _first_secondary_shed_epoch(
-    sim: Any, seeded: set[int], presymptomatic_epochs: int,
+    sim: Any,
+    seeded: set[int],
+    presymptomatic_epochs: int,
+    min_latent_epochs: int = 0,
 ) -> int | None:
     """Earliest epoch any non-seeded host could emit — the bound on clean
     seed attribution inside the aboard window."""
@@ -2706,6 +2712,7 @@ def _first_secondary_shed_epoch(
         epoch = earliest_shed_epoch(
             inf, int(inf.get("infection_epoch") or 0),
             presymptomatic_epochs, sim.clock,
+            min_latent_epochs=min_latent_epochs,
         )
         if epoch is not None:
             candidates.append(epoch)
@@ -2765,8 +2772,15 @@ def _seed_ring_block(
             float(profile.get("presymptomatic_shedding_days", 0.0)),
         ),
     ))
+    min_latent_days = float(profile.get("min_latent_days", 0.0))
+    min_latent_epochs = (
+        math.ceil(sim.clock.epochs_for_days(min_latent_days))
+        if min_latent_days > 0.0
+        else 0
+    )
     first_shed = _first_secondary_shed_epoch(
         sim, seeded, presymptomatic_epochs,
+        min_latent_epochs=min_latent_epochs,
     )
     aboard = [
         e for e in ledger.events
