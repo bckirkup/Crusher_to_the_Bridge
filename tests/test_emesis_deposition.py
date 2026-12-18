@@ -260,7 +260,10 @@ def test_emesis_schedule_is_cleared_on_reinfection_and_recovery() -> None:
 
 
 def test_fomite_route_weight_is_applied_once() -> None:
+    # Monkeypatches the pooled _fomite_pickup_request seam directly (ADV-008
+    # defaults to per_surface, which dispatches via _per_surface.pickup_requests).
     core = _core()
+    core._per_surface = None
     target = _agent(symptomatic=False)
     target.infections.clear()
     profile = _profile(

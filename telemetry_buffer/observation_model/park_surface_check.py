@@ -64,6 +64,30 @@ SCENARIO_LOUNGE_60 = "lounge, 60 shedder-hours/day"
 # half, and the two quantities were both spelled "cabin localization" until #12.
 EMESIS_IN_OWN_CABIN_SWEEP = (0.50, 0.80, 0.95, 0.99, 1.00)
 
+# Frozen un-tuned toilet-flush surface deposition anchors (copies per 100 cm2
+# per bowl copy) from Goforth et al. 2024 (AJIC 52(2):141-146, Table 1) and
+# Sassi et al. 2018 (AJIC 46(5):507-511 via Li et al. 2023). Zero tuning to
+# Park 2015: the engine default is the un-tuned log10 midpoint of Goforth 2024's
+# home/residential toilet seat span [-8.79, -5.18] = -6.985.
+FLUSH_SURFACE_SWEEP_POINTS: tuple[tuple[str, float], ...] = (
+    ("off (0.0)", 0.0),
+    ("Goforth 2024 home low (10^-8.79)", 10.0 ** -8.79),
+    (
+        "engine default: Goforth home log-mid (10^-6.985)",
+        tc.DEFAULT_FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2,
+    ),
+    ("Sassi 2018 1e12-bowl seat (10^-6.47)", 10.0 ** -6.47),
+    ("Goforth full-span log-mid (10^-6.22)", 10.0 ** -6.22),
+    ("Goforth 2024 home high (10^-5.18)", 10.0 ** -5.18),
+    ("Goforth 2024 flushometer high (10^-3.65)", 10.0 ** -3.65),
+)
+
+# Acute symptomatic shedding trajectory from norwalk_gi (dpi 0, 1, 2 log10
+# copies/g stool) and diarrhoeal stool frequency (5.63/day).
+NORWALK_ACUTE_SHEDDING_LOG10: tuple[float, ...] = (7.75, 9.0, 11.0)
+NORWALK_DIARRHOEAL_STOOLS_PER_DAY = 5.63
+
+
 
 def _mean_truncated_lognormal(meanlog: float, sdlog: float, n: int = 400000) -> float:
     rng = np.random.default_rng(11)
@@ -273,6 +297,353 @@ def episodes_per_illness_day() -> float:
     """
     low, high = tc.EMESIS_EPISODES_RANGE
     return 0.5 * (low + high) / EMETIC_WINDOW_DAYS
+
+
+def dynamic_flush_surface_gradient(
+    flush_fraction_per_100cm2: float,
+    exp_: dict[str, float],
+    *,
+    hours: int = 48,
+    surface_decay_log10_per_day: float = 0.124939,
+    cleaning: bool = True,
+) -> dict[str, float]:
+    """Deterministic multi-hour integration of a sick cabin vs public lounge.
+
+    Evaluates a single symptomatic norovirus shedder confined to a cabin
+    (22 h/day hand shedding + diarrhoeal flushes at ``NORWALK_DIARRHOEAL_STOOLS_PER_DAY``
+    on ``NORWALK_ACUTE_SHEDDING_LOG10`` over ``hours`` since onset) contrasted
+    against a public lounge (60 shedder-h/day, 60 susceptibles, no cabin
+    toilet). Reports both the ``toilet_seat`` fixture concentration (per 645 cm2
+    swab) and the pooled-equivalent cabin concentration so the ADV-008
+    per-surface non-dilution gain is directly visible. Zero tuning to Park 2015.
+    """
+    from engines.fomite_surfaces import ITEM_AREA_M2, ZONE_ITEM_SETS
+
+    seat_area_m2 = ITEM_AREA_M2["toilet_seat"][0]
+    cabin_total_m2 = tc.HIGH_TOUCH_AREA_M2["cabin"]
+    cabin_shared_raw = sum(
+        float(cnt) * ITEM_AREA_M2[cls][0]
+        for cls, cnt in ZONE_ITEM_SETS["cabin"]["shared_fixed"].items()
+    )
+    # Under shipped area_basis, per-class area scales proportionally so total
+    # area equals HIGH_TOUCH_AREA_M2["cabin"].
+    area_scale = cabin_total_m2 / cabin_shared_raw
+    seat_eff_m2 = seat_area_m2 * area_scale
+    seat_touch_share = seat_eff_m2 / cabin_total_m2
+
+    decay_per_h = tc.surface_fraction_per_day(surface_decay_log10_per_day) / 24.0  # clock-exempt: daily-to-hourly conversion
+    cab_contacts = tc.SURFACE_CONTACTS_PER_HOUR["cabin"]
+    pickup_per_h = (
+        cab_contacts
+        * exp_["s_h"]
+        * (exp_["hand_area_m2"] / seat_eff_m2)
+        * exp_["te_sh"]
+        * seat_touch_share
+    )
+    loss_seat_per_h = decay_per_h + pickup_per_h
+
+    clean_cov = tc.ROUTINE_CLEANING_COVERAGE if cleaning else 0.0
+    clean_kill = 10.0 ** -tc.ROUTINE_CLEANING_LOG10_REDUCTION
+
+    # Track cleanable and missed compartments on toilet_seat (per_surface)
+    # and on pooled cabin (if flush mass were diluted across cabin_total_m2).
+    seat_clean = 0.0
+    seat_miss = 0.0
+    pooled_clean = 0.0
+    pooled_miss = 0.0
+    hand_dep_cab_per_h = (
+        cab_contacts * exp_["s_h"] * exp_["te_sh"] * HAND_LOAD_COPIES
+        * (22.0 / 24.0)  # clock-exempt: 22h/24h confined share
+    )
+    stools_per_h = NORWALK_DIARRHOEAL_STOOLS_PER_DAY / 24.0  # clock-exempt: daily-to-hourly conversion
+    seat_frac_per_flush = (
+        flush_fraction_per_100cm2 * (seat_area_m2 / tc.FLUSH_SURFACE_REF_AREA_M2)
+    )
+    actuator_area_m2 = ITEM_AREA_M2["flush_actuator"][0]
+    total_fixture_frac = flush_fraction_per_100cm2 * (
+        (seat_area_m2 + actuator_area_m2) / tc.FLUSH_SURFACE_REF_AREA_M2
+    )
+
+    seat_trace: list[float] = []
+    pooled_trace: list[float] = []
+    for hr in range(1, hours + 1):
+        day_idx = min((hr - 1) // 24, len(NORWALK_ACUTE_SHEDDING_LOG10) - 1)  # clock-exempt: dpi bucket
+        bowl_copies = (
+            (10.0 ** NORWALK_ACUTE_SHEDDING_LOG10[day_idx])
+            * tc.FLUSH_STOOL_MASS_G
+        )
+        dep_seat = (
+            hand_dep_cab_per_h * seat_touch_share
+            + stools_per_h * bowl_copies * seat_frac_per_flush
+        )
+        dep_pooled = (
+            hand_dep_cab_per_h
+            + stools_per_h * bowl_copies * total_fixture_frac
+        )
+        surv = math.exp(-loss_seat_per_h)
+        seat_clean = seat_clean * surv + dep_seat * clean_cov
+        seat_miss = seat_miss * surv + dep_seat * (1.0 - clean_cov)
+        pooled_clean = pooled_clean * surv + dep_pooled * clean_cov
+        pooled_miss = pooled_miss * surv + dep_pooled * (1.0 - clean_cov)
+        if cleaning and hr % 24 == 0:  # clock-exempt: daily cleaning cadence
+            seat_clean *= clean_kill
+            pooled_clean *= clean_kill
+        seat_trace.append(seat_clean + seat_miss)
+        pooled_trace.append(pooled_clean + pooled_miss)
+
+    seat_mass = seat_trace[-1]
+    pooled_mass = pooled_trace[-1]
+    seat_mean_mass = sum(seat_trace) / len(seat_trace)
+    pooled_mean_mass = sum(pooled_trace) / len(pooled_trace)
+    seat_per_swab = (seat_mass / seat_eff_m2) * SWAB_AREA_M2
+    seat_mean_per_swab = (seat_mean_mass / seat_eff_m2) * SWAB_AREA_M2
+    pooled_per_swab = (pooled_mass / cabin_total_m2) * SWAB_AREA_M2
+    pooled_mean_per_swab = (pooled_mean_mass / cabin_total_m2) * SWAB_AREA_M2
+    public_pool = steady_state_pool(
+        "public", 60.0, 60.0, exp_, surface_decay_log10_per_day, cleaning=cleaning,
+    )
+    public_per_swab = concentration_per_swab(public_pool, "public")
+    return {
+        "seat_copies_per_swab": seat_per_swab,
+        "seat_mean_copies_per_swab": seat_mean_per_swab,
+        "pooled_cabin_copies_per_swab": pooled_per_swab,
+        "pooled_mean_copies_per_swab": pooled_mean_per_swab,
+        "public_copies_per_swab": public_per_swab,
+        "seat_to_public_gradient": seat_per_swab / public_per_swab,
+        "seat_mean_to_public_gradient": seat_mean_per_swab / public_per_swab,
+        "pooled_to_public_gradient": pooled_per_swab / public_per_swab,
+        "non_dilution_ratio": (
+            seat_per_swab / pooled_per_swab if pooled_per_swab > 0.0 else 0.0
+        ),
+    }
+
+
+def simulate_engine_park_gradient(
+    *,
+    fomite_representation: str = "per_surface",
+    flush_surface_deposition_fraction: float = (
+        tc.DEFAULT_FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2
+    ),
+    hours: int = 48,
+    seed: int = 2015,
+) -> dict[str, float]:
+    """Run TransmissionCore directly for a sick cabin vs public lounge.
+
+    Executes the actual engine (per-surface sub-pools, stool flush surface
+    deposition, hand deposition/pickup, decay, and Carling 2009 daily routine
+    cleaning) for ``hours`` hourly epochs with zero tuning to Park 2015.
+    """
+    import json
+
+    from engines.infection_dynamics_bridge import IllnessStatus, KorkinAgent
+    from engines.sim_clock import HOURS, SimClock
+
+    profiles_path = (
+        Path(__file__).resolve().parents[2]
+        / "data"
+        / "pathogens"
+        / "active_profiles.json"
+    )
+    raw_profiles = json.loads(profiles_path.read_text(encoding="utf-8"))
+    noro = next(
+        p for p in raw_profiles["pathogens"] if p["pathogen_id"] == "norwalk_gi"
+    )
+    # Disable emesis episodes here to isolate the hand + toilet-flush gradient
+    # cleanly from stochastic vomiting timing.
+    noro_no_emesis = dict(noro)
+    noro_no_emesis["airborne_emission_mode"] = "none"
+
+    cabin_zone = "Cabin_D5_01"
+    lounge_zone = "Public_Lounge"
+    core = tc.TransmissionCore(
+        rng=np.random.default_rng(seed),
+        zone_volumes={cabin_zone: 60.0, lounge_zone: 600.0},
+        zone_types={cabin_zone: "Cabin_Corridor", lounge_zone: "Free"},
+        pathogen_profiles={"norwalk_gi": noro_no_emesis},
+        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        cfg={
+            "transmission": {
+                "fomite_representation": fomite_representation,
+                "flush_surface_deposition_fraction": (
+                    flush_surface_deposition_fraction
+                ),
+                "cabin_partition": True,
+                "sanitary_visit_mode": "none",
+            },
+        },
+    )
+
+    def _make_agent(
+        aid: int, zone: str, home: str, mates: list[int], gender: str,
+    ) -> KorkinAgent:
+        ag = KorkinAgent(
+            aid, "passenger", False, home, zone, zone, zone,
+            ["Free"] * 24, agent_class="passenger", gender=gender,  # clock-exempt: 24-slot schedule fixture
+        )
+        ag.cabin_mate_ids = list(mates)
+        ag.clock = core.clock
+        return ag
+
+    def _infect(ag: KorkinAgent) -> None:
+        ag.infect_with_pathogen("norwalk_gi", 1.0, 0, time_infected=0)
+        ag.infections["norwalk_gi"]["onset_time_infected"] = 0
+        ag.infections["norwalk_gi"]["illness"] = IllnessStatus.SYMPTOMATIC
+        ag.emesis_episode_schedule_by_pathogen["norwalk_gi"] = []
+
+    # 1 sick passenger + 1 susceptible cabinmate confined in their stateroom.
+    sick = _make_agent(1, cabin_zone, cabin_zone, [2], "male")
+    _infect(sick)
+    mate = _make_agent(2, cabin_zone, cabin_zone, [1], "female")
+
+    # Public lounge: 3 passing symptomatic shedders (~72 shedder-h/day) + 60
+    # susceptibles touching the lounge surfaces.
+    lounge_agents: list[KorkinAgent] = []
+    shedders = [sick]
+    for idx in range(3):
+        sh = _make_agent(100 + idx, lounge_zone, "Other_Deck", [], "male")
+        _infect(sh)
+        lounge_agents.append(sh)
+        shedders.append(sh)
+    for idx in range(60):
+        lounge_agents.append(
+            _make_agent(200 + idx, lounge_zone, "Other_Deck", [], "female"),
+        )
+
+    zone_occ = {
+        cabin_zone: [sick, mate],
+        lounge_zone: lounge_agents,
+    }
+    cab_key = core._cabin_compartment_key(cabin_zone, sick)
+    seat_swab_trace: list[float] = []
+    pub_swab_trace: list[float] = []
+    for epoch in range(hours):
+        doses: dict[int, float] = {}
+        matrix = tc.ContactTracingMatrix(epoch=epoch)
+        core._pathway_fomite(
+            epoch, zone_occ, doses, matrix, [],
+            pathogen_id="norwalk_gi", profile=noro_no_emesis,
+        )
+        core._update_surface_pools(zone_occ)
+        core._update_prev_occupancy(zone_occ)
+        for sh in shedders:
+            sh.infections["norwalk_gi"]["time_infected"] += 1
+        p_mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(
+            lounge_zone, 0.0,
+        )
+        p_area = core._fomite_surface_area(lounge_zone)
+        pub_swab_trace.append(
+            (p_mass / p_area) * SWAB_AREA_M2 if p_area > 0.0 else 0.0,
+        )
+        if core._per_surface is not None:
+            d_now = core._per_surface.class_density_per_m2(cab_key, "norwalk_gi")
+            seat_swab_trace.append(d_now.get("toilet_seat", 0.0) * SWAB_AREA_M2)
+        else:
+            c_mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(
+                cab_key, 0.0,
+            )
+            c_area = core._fomite_surface_area(cab_key)
+            seat_swab_trace.append(
+                (c_mass / c_area) * SWAB_AREA_M2 if c_area > 0.0 else 0.0,
+            )
+
+    cab_key = core._cabin_compartment_key(cabin_zone, sick)
+    pub_mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(
+        lounge_zone, 0.0,
+    )
+    pub_area = core._fomite_surface_area(lounge_zone)
+    pub_swab = (pub_mass / pub_area) * SWAB_AREA_M2 if pub_area > 0.0 else 0.0
+
+    cab_mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(
+        cab_key, 0.0,
+    )
+    cab_area = core._fomite_surface_area(cab_key)
+    cab_mean_swab = (
+        (cab_mass / cab_area) * SWAB_AREA_M2 if cab_area > 0.0 else 0.0
+    )
+
+    if core._per_surface is not None:
+        dens = core._per_surface.class_density_per_m2(cab_key, "norwalk_gi")
+        seat_swab = dens.get("toilet_seat", 0.0) * SWAB_AREA_M2
+        actuator_swab = dens.get("flush_actuator", 0.0) * SWAB_AREA_M2
+    else:
+        seat_swab = cab_mean_swab
+        actuator_swab = cab_mean_swab
+
+    seat_mean_swab = (
+        sum(seat_swab_trace) / len(seat_swab_trace) if seat_swab_trace else 0.0
+    )
+    pub_mean_swab = (
+        sum(pub_swab_trace) / len(pub_swab_trace) if pub_swab_trace else 0.0
+    )
+    return {
+        "fomite_representation": fomite_representation,
+        "flush_surface_events": float(
+            core.sanitary_telemetry["flush_surface_events"],
+        ),
+        "flush_surface_deposited": float(
+            core.sanitary_telemetry["flush_surface_deposited"],
+        ),
+        "cabin_seat_copies_per_swab": seat_swab,
+        "cabin_seat_mean_copies_per_swab": seat_mean_swab,
+        "cabin_actuator_copies_per_swab": actuator_swab,
+        "cabin_mean_copies_per_swab": cab_mean_swab,
+        "public_copies_per_swab": pub_swab,
+        "public_mean_copies_per_swab": pub_mean_swab,
+        "seat_to_public_gradient": (
+            seat_swab / pub_swab if pub_swab > 0.0 else 0.0
+        ),
+        "seat_mean_to_public_gradient": (
+            seat_mean_swab / pub_mean_swab if pub_mean_swab > 0.0 else 0.0
+        ),
+        "cabin_mean_to_public_gradient": (
+            cab_mean_swab / pub_swab if pub_swab > 0.0 else 0.0
+        ),
+    }
+
+
+def _emit_flush_per_surface_section(
+    emit: Callable[..., None],
+    exp_: dict[str, float],
+) -> None:
+    """Report ADV-008 per-surface toilet-flush deposition against Park 2015."""
+    emit()
+    emit(
+        "ADV-008 per-surface toilet-flush fixture deposition "
+        "(48h acute dpi 0-1, Carling cleaning ON, zero tuning to Park 2015)",
+    )
+    emit("-" * 78)
+    emit(
+        f"{'flush deposition anchor':<48} | {'mean/swab':>9} | "
+        f"{'mean/pub':>9} | {'end/pub':>9} | {'non-dil':>7}",
+    )
+    for label, frac in FLUSH_SURFACE_SWEEP_POINTS:
+        row = dynamic_flush_surface_gradient(frac, exp_, hours=48, cleaning=True)
+        emit(
+            f"{label:<48} | {row['seat_mean_copies_per_swab']:>9.4g} | "
+            f"{row['seat_mean_to_public_gradient']:>8.4g}x | "
+            f"{row['seat_to_public_gradient']:>8.4g}x | "
+            f"{row['non_dilution_ratio']:>6.2f}x",
+        )
+    emit()
+    emit("Engine TransmissionCore verification (48h, un-tuned default 10^-6.985)")
+    emit("-" * 78)
+    for rep in ("pooled", "per_surface"):
+        sim = simulate_engine_park_gradient(
+            fomite_representation=rep,
+            flush_surface_deposition_fraction=(
+                tc.DEFAULT_FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2
+            ),
+            hours=48,
+            seed=2015,
+        )
+        emit(
+            f"  {rep:<12}: flush_events={int(sim['flush_surface_events'])}, "
+            f"seat={sim['cabin_seat_copies_per_swab']:.4g}/swab, "
+            f"cabin_mean={sim['cabin_mean_copies_per_swab']:.4g}/swab, "
+            f"public={sim['public_copies_per_swab']:.4g}/swab, "
+            f"mean_seat/public={sim['seat_mean_to_public_gradient']:.4g}x, "
+            f"end_seat/public={sim['seat_to_public_gradient']:.4g}x",
+        )
 
 
 def _emit_emesis_section(
@@ -489,6 +860,7 @@ def main() -> None:
     )
     emit()
     _emit_emesis_section(emit, exp_, results)
+    _emit_flush_per_surface_section(emit, exp_)
 
     out = Path(__file__).with_name("park_surface_check_out.txt")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")

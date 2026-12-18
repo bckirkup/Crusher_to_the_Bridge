@@ -3,14 +3,14 @@
 
 Per-item-class fomite surface bookkeeping (NORO-FOMITE-DISAGG-01).
 
-This is a labelled default-off arm implementing option B of
-``docs/proposals/fomite_surface_disaggregation_spec.md``: the pooled zone
-surface pool is disaggregated into per-item-class sub-pools sharing the
-unit's mass, each with its own area, touch share and cleaning coverage.
-The default ``pooled`` representation takes none of this code; the shipped
-run is bit-identical to the pre-change tree (identity per the spec's
-section 3.4: deposits, uniform decay/disinfection, cleaning and pickup all
-act on the pool, never re-associated per class).
+Implements option B of ``docs/proposals/fomite_surface_disaggregation_spec.md``:
+the zone surface pool is disaggregated into per-item-class sub-pools sharing
+the unit's mass, each with its own area, touch share and cleaning coverage.
+Under ADV-008 (``NORO-FOMITE-FLUSH-PARK-01``), ``per_surface`` is the default
+representation so fixture-scoped toilet-flush deposition (``toilet_seat``,
+``flush_actuator``) is not diluted over the full cabin/head hardware area.
+The legacy ``pooled`` representation remains explicitly selectable as a paired
+comparator.
 
 The item tables (``ITEM_AREA_M2``, ``ZONE_ITEM_SETS``) were moved here
 verbatim from ``tools/noro_diag/high_touch_area_envelope.py`` so the engine
@@ -34,7 +34,7 @@ _REPO_ROOT = os.path.realpath(
 )
 
 FOMITE_REPRESENTATIONS = ("pooled", "per_surface", "item_instances")
-DEFAULT_FOMITE_REPRESENTATION = "pooled"
+DEFAULT_FOMITE_REPRESENTATION = "per_surface"
 TOUCH_SHARE_MODES = ("areal", "declared")
 DEFAULT_TOUCH_SHARE_MODE = "areal"
 FOMITE_AREA_BASES = ("shipped", "derived")
@@ -408,11 +408,12 @@ def _check_declared_completeness(
 
 
 def parse_per_surface_config(tx: Mapping[str, Any]) -> PerSurfaceConfig | None:
-    """Resolve the fomite representation selector (NORO-FOMITE-DISAGG-01).
+    """Resolve the fomite representation selector (NORO-FOMITE-DISAGG-01 / ADV-008).
 
-    Absent or ``pooled`` returns ``None``: the engine then runs the shipped
-    pooled path and touches none of the per-surface state. Any other value
-    must name a representation in ``FOMITE_REPRESENTATIONS``.
+    Absent defaults to ``DEFAULT_FOMITE_REPRESENTATION`` (``per_surface``).
+    Explicit ``pooled`` returns ``None`` so the legacy pooled path remains
+    available as a paired comparator. Any other value must name a
+    representation in ``FOMITE_REPRESENTATIONS``.
     """
     rep = _validated_enum(
         tx, "fomite_representation",
@@ -509,6 +510,11 @@ class PerSurfaceFomiteState:
         self.mass: dict[tuple[str, str, str], float] = {}
         self.cleanable: dict[tuple[str, str, str], float] = {}
         self._inventory: dict[str, UnitInventory] = {}
+        self._unit_keys: dict[tuple[str, str], list[tuple[Any, ...]]] = {}
+
+    def _track_key(self, key: tuple[Any, ...]) -> None:
+        if key not in self.mass:
+            self._unit_keys.setdefault((key[0], key[1]), []).append(key)
 
     def register_unit(
         self,
@@ -520,7 +526,10 @@ class PerSurfaceFomiteState:
     ) -> UnitInventory:
         """Return the unit's item inventory, building it once."""
         inv = self._inventory.get(unit_key)
-        if inv is not None:
+        if inv is not None and (
+            self.cfg.area_basis != "shipped"
+            or inv.total_area_m2 == float(pooled_area_m2)
+        ):
             return inv
         counts = unit_item_counts(zone_class, self.cfg.item_reading, water_closets)
         raw = sum(n * ITEM_AREA_M2[c][0] for c, n in counts.items())
@@ -580,11 +589,46 @@ class PerSurfaceFomiteState:
         """Split one pooled deposit across classes by touch share."""
         for item_class, share in inv.touch_share.items():
             key = (unit_key, pathogen_id, item_class)
+            self._track_key(key)
             self.mass[key] = self.mass.get(key, 0.0) + mass * share
             self.cleanable[key] = (
                 self.cleanable.get(key, 0.0)
                 + mass * share * inv.coverage[item_class]
             )
+
+    def deposit_to_classes(
+        self,
+        unit_key: str,
+        pathogen_id: str,
+        class_masses: Mapping[str, float],
+        inv: UnitInventory,
+    ) -> float:
+        """Deposit targeted mass onto named item classes (zero RNG).
+
+        Used by fixture-scoped emitters such as toilet-flush surface
+        deposition (``toilet_seat``, ``flush_actuator``) so settled bowl
+        droplets land on the contaminated fixtures rather than diluting
+        across the entire room's touch-share vector. Returns total mass
+        actually deposited across enumerated classes.
+        """
+        deposited = 0.0
+        for item_class, mass in class_masses.items():
+            amount = float(mass)
+            if (
+                not math.isfinite(amount)
+                or amount <= 0.0
+                or inv.counts.get(item_class, 0.0) <= 0.0
+            ):
+                continue
+            key = (unit_key, pathogen_id, item_class)
+            self._track_key(key)
+            self.mass[key] = self.mass.get(key, 0.0) + amount
+            self.cleanable[key] = (
+                self.cleanable.get(key, 0.0)
+                + amount * inv.coverage[item_class]
+            )
+            deposited += amount
+        return deposited
 
     def scale(self, unit_key: str, pathogen_id: str, factor: float) -> None:
         """Apply one uniform retention to every class of (unit, pathogen)."""
@@ -639,6 +683,7 @@ class PerSurfaceFomiteState:
         """
         for item_class, delivered in delivered_by_class.items():
             key = (unit_key, pathogen_id, item_class)
+            self._track_key(key)
             old_mass = self.mass.get(key, 0.0)
             new_mass = max(0.0, old_mass - delivered)
             self.mass[key] = new_mass
@@ -718,11 +763,8 @@ class PerSurfaceFomiteState:
         self,
         unit_key: str,
         pathogen_id: str,
-    ) -> list[tuple[str, str, str]]:
-        return [
-            key for key in self.mass
-            if key[0] == unit_key and key[1] == pathogen_id
-        ]
+    ) -> list[tuple[Any, ...]]:
+        return self._unit_keys.get((unit_key, pathogen_id), [])
 
     def total(self, unit_key: str, pathogen_id: str) -> float:
         return sum(self.mass.get(key, 0.0) for key in self._keys(unit_key, pathogen_id))
@@ -856,12 +898,39 @@ class ItemInstanceFomiteState(PerSurfaceFomiteState):
                 continue
             for index, extent in self.slots(count):
                 key = (unit_key, pathogen_id, item_class, index)
+                self._track_key(key)
                 weight = share * extent / count
                 self.mass[key] = self.mass.get(key, 0.0) + mass * weight
                 self.cleanable[key] = (
                     self.cleanable.get(key, 0.0)
                     + mass * weight * inv.coverage[item_class]
                 )
+
+    def deposit_to_classes(
+        self,
+        unit_key: str,
+        pathogen_id: str,
+        class_masses: Mapping[str, float],
+        inv: UnitInventory,
+    ) -> float:
+        """Deposit targeted mass onto named item classes across their slots."""
+        deposited = 0.0
+        for item_class, mass in class_masses.items():
+            amount = float(mass)
+            count = inv.counts.get(item_class, 0.0)
+            if not math.isfinite(amount) or amount <= 0.0 or count <= 0.0:
+                continue
+            for index, extent in self.slots(count):
+                key = (unit_key, pathogen_id, item_class, index)
+                self._track_key(key)
+                share = extent / count
+                self.mass[key] = self.mass.get(key, 0.0) + amount * share
+                self.cleanable[key] = (
+                    self.cleanable.get(key, 0.0)
+                    + amount * share * inv.coverage[item_class]
+                )
+            deposited += amount
+        return deposited
 
     def deposit_instances(
         self,
@@ -885,6 +954,7 @@ class ItemInstanceFomiteState(PerSurfaceFomiteState):
         per_touch = mass / n_draws
         for _ in range(n_draws):
             key = self.sample_touch(inv, unit_key, pathogen_id, rng)
+            self._track_key(key)
             self.mass[key] = self.mass.get(key, 0.0) + per_touch
             self.cleanable[key] = (
                 self.cleanable.get(key, 0.0)
@@ -914,6 +984,7 @@ class ItemInstanceFomiteState(PerSurfaceFomiteState):
     ) -> None:
         """Remove delivered mass instance by instance (4-tuple keys)."""
         for key, amount in delivered.items():
+            self._track_key(key)
             old_mass = self.mass.get(key, 0.0)
             new_mass = max(0.0, old_mass - amount)
             self.mass[key] = new_mass

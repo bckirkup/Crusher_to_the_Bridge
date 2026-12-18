@@ -61,6 +61,7 @@ from engines.transmission_core import (  # noqa: E402
     COMMON_SOURCE_LOT_ITEM_LINES,
     HIGH_TOUCH_AREA_M2,
     HIGH_TOUCH_AREA_SCALE_BOUNDS,
+    _parse_flush_surface_deposition_fraction,
 )
 from picard_framework.simulation.role_checkpoints import (  # noqa: E402
     checkpoint_epoch_index,
@@ -611,6 +612,7 @@ class PathogenProfile(BaseModel):
     food_contamination: dict[str, Any] = {}
     environmental_contamination: dict[str, Any] = {}
     route_efficiency_multipliers: dict[str, float] = {}
+    route_efficiency_multipliers_notes: str | None = None
     transmission_route_weights: dict[str, float] = {}
     # Declared only to be refused (#25), so they take any shape: a profile
     # carrying one is rejected for existing, not for being malformed.
@@ -1842,8 +1844,8 @@ def _check_pathogen_route_efficiencies(p: Any, report: Report) -> None:
         return
     allowed = {
         "direct_contact", "droplet", "hvac_airborne",
-        "emesis_aerosol", "fomite", "food_contamination",
-        "environmental_source",
+        "emesis_aerosol", "flush_aerosol", "fomite",
+        "food_contamination", "environmental_source",
     }
     unknown = set(efficiencies) - allowed
     if unknown:
@@ -2426,6 +2428,7 @@ def _check_config_yaml(
     _check_surface_cleaning(cfg, report)
     _check_high_touch_area_scale(cfg, report)
     _check_fomite_representation(cfg, report)
+    _check_flush_surface_deposition(cfg, report)
     _check_ppe_fatigue(cfg, report)
     _check_common_source(cfg, report, layout)
     _check_role_checkpoints(cfg, report)
@@ -3014,6 +3017,17 @@ def _check_fomite_representation(cfg: dict[str, Any], report: Report) -> None:
         parse_per_surface_config(tx)
     except ValueError as exc:
         report.error(_CONFIG_YAML, "CONFIG", str(exc))
+
+
+def _check_flush_surface_deposition(cfg: dict[str, Any], report: Report) -> None:
+    """Validate transmission.flush_surface_deposition_fraction (ADV-008)."""
+    tx = cfg.get("transmission", {})
+    if not isinstance(tx, dict):
+        return
+    try:
+        _parse_flush_surface_deposition_fraction(tx)
+    except ValueError as exc:
+        report.error(_CONFIG_YAML, "MATH_BOUND", str(exc))
 
 
 def _check_high_touch_area_scale(cfg: dict[str, Any], report: Report) -> None:

@@ -38,21 +38,21 @@ Shedder-hour asymmetry required for a 100x gradient, holding the implemented con
 
 Emesis term as implemented
 ------------------------------------------------------------------------------
-  mean episode load        1.055e+07 copies
-  episodes per illness-day 0.6667
-  pool gain per episode    cabin 2.029e+06, public 8.115e+06 copies
+  mean episode load        5.01e+07 copies
+  episodes per illness-day 1.333
+  pool gain per episode    cabin 9.633e+06, public 3.853e+07 copies
 
-  single episode, cabin, immediately after: 8.723e+04 copies/swab
-  at Park's stated 1.2-36% swab recovery that reads as 1047-3.14e+04 copies/swab, against Park's observed 80-31217
+  single episode, cabin, immediately after: 4.142e+05 copies/swab
+  at Park's stated 1.2-36% swab recovery that reads as 4971-1.491e+05 copies/swab, against Park's observed 80-31217
 
-Time-averaged loading with emesis, swept over cabin localization f
+Time-averaged loading with emesis, swept over emesis-in-own-cabin fraction
 ------------------------------------------------------------------------------
-     f |  cabin copies/swab |  public copies/swab |  gradient | vs Park 100-300x
-  0.50 |          3.533e+04 |                9078 |    3.891x | out of range
-  0.80 |          5.405e+04 |                3852 |    14.03x | out of range
-  0.95 |          6.341e+04 |                1239 |    51.18x | out of range
-  0.99 |          6.591e+04 |               542.2 |    121.6x | IN RANGE
-  1.00 |          6.653e+04 |                 368 |    180.8x | IN RANGE
+in-cab |  cabin copies/swab |  public copies/swab |  gradient | vs Park 100-300x
+  0.50 |          3.005e+05 |           8.309e+04 |    3.617x | out of range
+  0.80 |          4.783e+05 |           3.346e+04 |     14.3x | out of range
+  0.95 |          5.672e+05 |                8640 |    65.65x | out of range
+  0.99 |          5.909e+05 |                2022 |    292.2x | IN RANGE
+  1.00 |          5.968e+05 |                 368 |     1622x | out of range
 
 f is the fraction of a host's vomiting episodes that occur in its own cabin.
 No study measures it. It is NOT a model parameter and the model does not use
@@ -60,3 +60,19 @@ it: emesis is deposited wherever the host is, which is f implied by the
 schedule rather than declared. This sweep exists to report how much of the
 gradient rests on an unmeasured behavioural quantity. Reading f off Park's
 gradient would be fitting, and is refused.
+
+ADV-008 per-surface toilet-flush fixture deposition (48h acute dpi 0-1, Carling cleaning ON, zero tuning to Park 2015)
+------------------------------------------------------------------------------
+flush deposition anchor                          | mean/swab |  mean/pub |   end/pub | non-dil
+off (0.0)                                        |      2235 |    6.073x |    7.386x |   1.00x
+Goforth 2024 home low (10^-8.79)                 |      3495 |    9.499x |    14.75x |   1.89x
+engine default: Goforth home log-mid (10^-6.985) | 8.269e+04 |    224.7x |    477.1x |  14.60x
+Sassi 2018 1e12-bowl seat (10^-6.47)             | 2.656e+05 |    721.8x |     1545x |  17.13x
+Goforth full-span log-mid (10^-6.22)             | 4.705e+05 |     1279x |     2742x |  17.73x
+Goforth 2024 home high (10^-5.18)                | 5.137e+06 | 1.396e+04x | 2.999e+04x |  18.49x
+Goforth 2024 flushometer high (10^-3.65)         |  1.74e+08 | 4.729e+05x | 1.016e+06x |  18.57x
+
+Engine TransmissionCore verification (48h, un-tuned default 10^-6.985)
+------------------------------------------------------------------------------
+  pooled      : flush_events=9, seat=4302/swab, cabin_mean=4302/swab, public=0.2345/swab, mean_seat/public=9581x, end_seat/public=1.835e+04x
+  per_surface : flush_events=9, seat=7.971e+04/swab, cabin_mean=4302/swab, public=0.2345/swab, mean_seat/public=1.778e+05x, end_seat/public=3.4e+05x

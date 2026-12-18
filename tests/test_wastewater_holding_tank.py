@@ -292,8 +292,9 @@ class TestStoolRouting:
     def test_bowl_deposit_conserves_across_air_and_tank(
         self, fraction: float,
     ) -> None:
-        """aerosol + blackwater == bowl copies at both f_aero extremes;
-        at 0.0 the tank still credits (the early-return regression)."""
+        """ADV-008 3-way bowl mass conservation: aerosol + fixture_surface +
+        blackwater == bowl copies at both f_aero extremes; at 0.0 the tank
+        and fixture surfaces still credit (the early-return regression)."""
         core = _core(fraction, blackwater=True, seed=7)
         shedder = _shedder(core)
         titre = shedder.get_pathogen_stool_titre_log10(
@@ -303,12 +304,15 @@ class TestStoolRouting:
         bowl = 10.0 ** titre * FLUSH_STOOL_MASS_G
         tank = core.blackwater_tank
         assert tank is not None
-        assert tank.copies_by_pathogen.get(PATHOGEN, 0.0) == pytest.approx(
-            bowl * (1.0 - fraction), rel=1e-9,
-        )
         aerosol = core.sanitary_telemetry["flush_aerosol_emitted"]
-        assert aerosol + tank.copies_by_pathogen[PATHOGEN] == pytest.approx(
-            bowl, rel=1e-9,
+        surface = core.sanitary_telemetry["flush_surface_deposited"]
+        assert surface > 0.0
+        assert tank.copies_by_pathogen.get(PATHOGEN, 0.0) == pytest.approx(
+            bowl - aerosol - surface, rel=1e-12,
+        )
+        assert (
+            aerosol + surface + tank.copies_by_pathogen[PATHOGEN]
+            == pytest.approx(bowl, rel=1e-12)
         )
         assert tank.telemetry["stool_events"] == 1
 

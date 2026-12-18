@@ -329,6 +329,16 @@ def _head_sex(zone_id: str) -> str:
     return sex
 
 
+def _zone_capacities(platform_layout: dict[str, Any]) -> dict[str, int]:
+    """Extract positive declared max_occupancy per zone id from layout."""
+    capacities: dict[str, int] = {}
+    for z in platform_layout.get("zones", []):
+        cap = z.get("max_occupancy")
+        if cap is not None and int(cap) > 0:
+            capacities[str(z["id"])] = int(cap)
+    return capacities
+
+
 def _sanitary_zone_map(
     platform_layout: dict[str, Any],
 ) -> dict[str, dict[str, str]]:
@@ -469,6 +479,7 @@ class ShipSimulation:
         # ``serves`` list. Head ids carry a _M/_F suffix; a single-fixture
         # block (e.g. the bridge head) serves as "any".
         sanitary_zone_map = _sanitary_zone_map(platform_layout)
+        zone_capacities = _zone_capacities(platform_layout)
         self.tx_core = self._build_transmission_core(
             platform_layout,
             zone_types=zone_types,
@@ -476,6 +487,7 @@ class ShipSimulation:
             zone_floor_areas=zone_floor_areas,
             sanitary_zone_map=sanitary_zone_map,
             food_zone_multipliers=food_zone_multipliers,
+            zone_capacities=zone_capacities,
         )
         self.tx_core.zone_air_exchange_per_hour = zone_air_exchange
         self.tx_core.room_air_changed_zones = changed_zones
@@ -497,6 +509,7 @@ class ShipSimulation:
         zone_floor_areas: dict[str, float],
         sanitary_zone_map: dict[str, Any],
         food_zone_multipliers: dict[str, float],
+        zone_capacities: dict[str, int] | None = None,
     ) -> TransmissionCore:
         tx_overrides = self.cfg.get("transmission", {}) or {}
         # FOOD-COMMON-SOURCE-01: the platform layout's VSP-conditioned
@@ -541,6 +554,7 @@ class ShipSimulation:
             food_zone_multipliers=food_zone_multipliers,
             clock=self.clock,
             rhythm_layer=getattr(self.engine, "_rhythm", None),
+            zone_capacities=zone_capacities,
         )
 
     def initialize(self) -> WorldState:

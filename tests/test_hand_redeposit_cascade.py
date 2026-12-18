@@ -401,14 +401,16 @@ def test_substeps_default_to_one_and_validate() -> None:
         },
     )
     assert sanitary_core.sanitary_visit_mode == "dwell_weighted"
-    with pytest.raises(ValueError, match="per_surface"):
-        _core(
-            tx={
-                "intra_epoch_causal_order": "ordered",
-                "intra_epoch_substeps": 2,
-                "fomite_representation": "per_surface",
-            },
-        )
+    # ADV-008: intra_epoch_substeps > 1 now supports per_surface directly.
+    per_surface_core = _core(
+        tx={
+            "intra_epoch_causal_order": "ordered",
+            "intra_epoch_substeps": 2,
+            "fomite_representation": "per_surface",
+        },
+    )
+    assert per_surface_core.fomite_representation == "per_surface"
+    assert per_surface_core.intra_epoch_substeps == 2
 
 
 def test_contamination_substeps_restore_clock_and_hygiene_count(

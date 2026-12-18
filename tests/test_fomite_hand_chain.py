@@ -122,8 +122,7 @@ def test_hygiene_cycle_infected_hand_picks_up_without_dose_bookkeeping() -> None
     core = _core()
     infected = _agent(infected=True)
     infected.hand_load_by_pathogen[PATHOGEN] = 0.0
-    core.surface_pools[ZONE] = 1.0e6
-    core.surface_pools_by_pathogen[PATHOGEN][ZONE] = 1.0e6
+    core._deposit_surface_mass(PATHOGEN, ZONE, 1.0e6)
     matrix = ContactTracingMatrix(epoch=0)
     doses: dict[int, float] = {}
 
@@ -282,10 +281,12 @@ def test_empty_fomite_step_is_a_no_op() -> None:
 def test_surface_pool_hand_pool_and_dose_do_not_create_mass(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Exercises the pooled _fomite_pickup_request monkeypatch seam (ADV-008
+    # defaults to per_surface, whose conservation is verified separately).
     core = _core()
+    core._per_surface = None
     target = _agent()
-    core.surface_pools[ZONE] = 100.0
-    core.surface_pools_by_pathogen[PATHOGEN][ZONE] = 100.0
+    core._deposit_surface_mass(PATHOGEN, ZONE, 100.0)
     monkeypatch.setattr(
         core, "_fomite_pickup_request",
         lambda _target, _zone, _pool, _epoch: 10.0,
@@ -314,9 +315,9 @@ def test_fomite_delivery_is_per_capita_invariant_to_occupancy() -> None:
     results = []
     for count in (1, 2, 4):
         core = _core(seed=11)
+        core._per_surface = None
         targets = [_agent(i) for i in range(count)]
-        core.surface_pools[ZONE] = 100.0
-        core.surface_pools_by_pathogen[PATHOGEN][ZONE] = 100.0
+        core._deposit_surface_mass(PATHOGEN, ZONE, 100.0)
         core._fomite_pickup_request = (
             lambda _target, _zone, _pool, _epoch: 1.0
         )
@@ -334,6 +335,7 @@ def test_fomite_delivery_is_per_capita_invariant_to_occupancy() -> None:
             profile=core.pathogen_profiles[PATHOGEN],
         )
         results.append(sum(doses.values()) / count)
+    assert results[0] > 0.0
     assert results[0] == pytest.approx(results[1])
     assert results[1] == pytest.approx(results[2])
 

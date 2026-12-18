@@ -480,7 +480,7 @@ def test_epoch_summary_exports_sanitary_activity_on_both_arms() -> None:
     for mode in ("none", "dwell_weighted"):
         core = _make_core(mode=mode, seed=7)
         if mode == "dwell_weighted":
-            core.surface_pools["HD_5T_M"] = 500.0
+            core._deposit_surface_mass("_default", "HD_5T_M", 500.0)
             core._sanitary_visits = {10: ["HD_5T_M"]}
             _run_exposure(
                 core,

@@ -1929,6 +1929,8 @@ gradient shortfall is therefore not a cleaning gap — it remains §4's sick-hos
 movement problem. Measured at the #355 head with
 `ROUTINE_CLEANING_COVERAGE=0.37`, 1.29 log10/pass, one pass/day.
 
+**Update (`NORO-FOMITE-FLUSH-PARK-01`, ADV-008):** Retiring pooled-only fomite dilution (`DEFAULT_FOMITE_REPRESENTATION = "per_surface"`) and adding un-tuned, fixture-scoped toilet-flush surface deposition (`10^-6.985` per `100 cm²/flush`, log10 midpoint of Goforth et al. 2024 Table 1 home siphonic span `[-8.79, -5.18]`, targeting `toilet_seat` + `flush_actuator` with strict 3-way bowl mass conservation) lifts the strictly out-of-sample 48 h acute cabin-seat vs public gradient under Carling cleaning from `11.2×` (pooled hand-only) to **`224.7×`** (`8.269e4` vs `368` copies/swab; `992–29,768` copies/swab at Park's `1.2–36%` swab recovery vs observed `80–31,217`; `14.60×` non-dilution in analytic check and `18.53×` in direct `TransmissionCore` paired check) — inside Park et al. (2015)'s empirical `100–300×` range with **zero tuning** to Park 2015. The historical `#351–#355` pooled hand-only table above is retained as the pre-ADV-008 comparator; all repository norovirus dose figures remain withdrawn pending refit.
+
 **The COVID discontinuity** is the better instrument, is now measured, and is
 not yet scored. It is a *difference*, so errors common to both arms cancel —
 which is what this effort needs, having spent its length finding errors that
@@ -4881,8 +4883,14 @@ moves; no campaign adopts the new interval until a spec says so.
 Live Grade C liabilities. Any of these could move the reported rate; the system
 is over-determined only *given* them. Full list in §10 of the history document.
 
-- Route weights (contact 0.35, fomite 0.30, food 0.20, droplet 0.10, HVAC 0.05)
-  — assumed, not traced to a source. **The largest single unsourced input.**
+- ~~Route weights (contact 0.35, fomite 0.30, food 0.20, droplet 0.10, HVAC 0.05)~~
+  — **replaced (`NORO-FOMITE-FLUSH-PARK-01`, ADV-013):** unsourced Grade-C sum-to-1
+  multipliers retired in `active_profiles.json` and `norwalk_only.json`; replaced with
+  independent physical portal efficiencies (`1.0` for oral/GI portals `direct_contact`,
+  `fomite`, `food_contamination`; `0.2` for inhaled-to-GI portals `droplet`,
+  `hvac_airborne`, `emesis_aerosol`, `flush_aerosol`, midpoint of Alsved et al. 2019 /
+  Tan et al. 2024 `10–30%` upper-airway mucociliary swallowing probability; `0.0` for
+  `environmental_source`).
 - `shedding_duration_days` = **15 days**, screened over **[12, 30]**, Grade B
   (Atmar 2008, Kirby 2014, Cheng 2021). The shipped value is a declared
   operational point, not fitted to a scored anchor; the field keeps the

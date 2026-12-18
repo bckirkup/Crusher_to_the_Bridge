@@ -36,7 +36,7 @@ from engines.transmission_core import (  # noqa: E402
 from tools.noro_diag import high_touch_area_envelope as htae  # noqa: E402
 
 PATHOGEN = "test_pathogen"
-POOLED: dict = {}
+POOLED: dict = {"fomite_representation": "pooled"}
 PER_SURFACE: dict = {"fomite_representation": "per_surface"}
 
 ZONES = {
@@ -254,13 +254,18 @@ def _emitter(zone: str) -> KorkinAgent:
 # ── selector identity ────────────────────────────────────────────────
 
 
-def test_selector_absent_and_pooled_are_bit_identical_including_rng() -> None:
+def test_selector_absent_and_per_surface_are_bit_identical_including_rng() -> None:
+    """ADV-008: absent fomite_representation resolves to per_surface;
+    explicit pooled remains selectable as the legacy comparator."""
     absent = _core({}, seed=11)
-    declared = _core({"fomite_representation": "pooled"}, seed=11)
-    assert absent._per_surface is None
-    assert declared._per_surface is None
-    assert absent.fomite_representation == "pooled"
-    assert declared.fomite_representation == "pooled"
+    declared = _core(PER_SURFACE, seed=11)
+    pooled = _core(POOLED, seed=11)
+    assert absent._per_surface is not None
+    assert declared._per_surface is not None
+    assert pooled._per_surface is None
+    assert absent.fomite_representation == "per_surface"
+    assert declared.fomite_representation == "per_surface"
+    assert pooled.fomite_representation == "pooled"
     hist_absent = _drive(absent, _population())
     hist_declared = _drive(declared, _population())
     for step_a, step_b in zip(hist_absent, hist_declared):
@@ -274,8 +279,11 @@ def test_selector_absent_and_pooled_are_bit_identical_including_rng() -> None:
 
 def test_identity_per_surface_areal_reproduces_pooled() -> None:
     # Cleaning cadence high enough to fire inside the six-epoch driver.
-    cleaning = {"surface_cleaning": {"routine": {"events_per_day": 24.0}}}
-    pooled = _core(dict(cleaning), seed=11)
+    cleaning = {
+        "surface_cleaning": {"routine": {"events_per_day": 24.0}},
+        "flush_surface_deposition_fraction": 0.0,
+    }
+    pooled = _core({**cleaning, **POOLED}, seed=11)
     arm = _core({**cleaning, **PER_SURFACE}, seed=11)
     assert arm.fomite_representation == "per_surface"
     # A light deposit against a crowded lounge forces at least one epoch

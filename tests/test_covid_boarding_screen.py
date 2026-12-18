@@ -1130,8 +1130,9 @@ def test_a_delivery_arm_cell_echoes_the_resolved_delivery_block():
     eff = delivery["route_efficiency_multipliers"]
     assert eff["droplet"] == pytest.approx(0.03)
     assert eff["hvac_airborne"] == pytest.approx(0.03)
-    assert eff["direct_contact"] == pytest.approx(0.25)
-    assert eff["fomite"] == pytest.approx(0.1)
+    # ADV-013: shipped SARS-CoV-2 active portals are identity 1.0 (no unsourced sum-to-1 shares).
+    assert eff["direct_contact"] == pytest.approx(1.0)
+    assert eff["fomite"] == pytest.approx(1.0)
     assert delivery["pathogen_pool_transport"] == "none"
     assert delivery["exposure_cap"] == {"include_fixed_rings": True}
     assert delivery["exposure_cap_active"] is True
@@ -1142,7 +1143,7 @@ def test_a_delivery_arm_cell_echoes_the_resolved_delivery_block():
     base_delivery = echo_screen_cell(design, base)["delivery"]
     assert base_delivery["airborne_half_life_hours"] == pytest.approx(1.1)
     assert base_delivery["route_efficiency_multipliers"]["droplet"] == (
-        pytest.approx(0.3)
+        pytest.approx(1.0)
     )
     assert base_delivery["pathogen_pool_transport"] == "airflow"
     assert base_delivery["exposure_cap"] == {}
