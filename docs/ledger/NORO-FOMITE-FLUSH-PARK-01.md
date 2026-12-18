@@ -1,9 +1,9 @@
 # NORO-FOMITE-FLUSH-PARK-01
 **Date:** 2026-12-17
-**Branch / Base:** `stage2/PR-11-fomite-flush-route-efficiency-park2015` (branched from `main` `655fb6504c`)
-**Pathogens:** `norwalk_gi`, `sars_cov2_resp` (route efficiency parameterisation)
+**Commit:** #1495
+**Pathogens:** norwalk_gi, sars_cov2_resp
 **Status:** measured
-**Measured at:** branch HEAD (re-stamp to merge SHA on main)
+**Measured at:** e10206f332
 
 Implements three literature-grounded physical upgrades and records two exit-gate benchmarks with **zero parameter tuning** to Park et al. (2015), VSP attack rates, Explorer, or A1–A9 anchors:
 
