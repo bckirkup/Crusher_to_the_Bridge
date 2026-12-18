@@ -1,6 +1,6 @@
 # NORO-STAGE2A-REFIT-VAL-01
 **Date:** 2026-12-18
-**Commit:** PR-12 (`stage2/pr-12-noro-fleet-refit-food-scaling-external-val`)
+**Commit:** #1496
 **Pathogens:** norwalk_gi
 **Status:** measured
 **Measured at:** b44974fbc2

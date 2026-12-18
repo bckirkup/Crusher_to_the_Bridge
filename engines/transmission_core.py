@@ -72,7 +72,6 @@ from engines.fomite_surfaces import (
 )
 from engines.hazard_sources import HazardSourceModel
 from engines.infection_dynamics_bridge import (
-    environmental_release_log10_per_day,
     ALPHA,
     BETA,
     DEFAULT_AIRBORNE_HALF_LIFE_HOURS,
@@ -85,6 +84,7 @@ from engines.infection_dynamics_bridge import (
     IllnessStatus,
     InfectionStatus,
     KorkinAgent,
+    environmental_release_log10_per_day,
     resolve_dining_service_type,
     seated_diners_in_booking_order,
 )
