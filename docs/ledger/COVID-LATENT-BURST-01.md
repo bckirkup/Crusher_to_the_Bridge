@@ -1,8 +1,9 @@
 # COVID-LATENT-BURST-01
 **Date:** 2026-12-18
-**Commit:** fbea90a
+**Commit:** #1497
 **Pathogens:** sars_cov2_resp
 **Status:** measured
+**Measured at:** 58593b029a
 
 Minimal literature-grounded source-law correction for the Diamond Princess pre-day-5 burn pathology diagnosed across the five frozen DP-UNION-02 seeds (`20200208`, `20200213`, `20200302`, `20200320`, `20200321`) at `theta in {1e6, 1e7, 1e8}`. Zero fitting to `covid.T1`, `covid.T3`, `covid.H5` (`[712, 960]` held out forever), or Greg Mortimer (`H1`/`H2`). The superseded persistent whole-course emitter mixture is deleted cleanly with no legacy toggle.
 
