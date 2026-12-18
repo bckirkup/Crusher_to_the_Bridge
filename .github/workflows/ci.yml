@@ -32,7 +32,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
@@ -96,12 +100,15 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Run zizmor
         run: |
-          for workflow in .github/workflows/ci.yml .github/workflows/picard-presidio.yml \
-                           .github/workflows/nightly.yml; do
+          for workflow in .github/workflows/*.yml; do
             uvx --no-build --from zizmor==1.29.0 zizmor --no-progress "$workflow"
           done
 
@@ -123,7 +130,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
@@ -155,7 +166,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
@@ -204,7 +219,11 @@ jobs:
         env:
           UV_FALLBACK_PYTHON: ${{ matrix.python-version }}
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "$UV_FALLBACK_PYTHON"
       - name: Install dependencies
@@ -253,7 +272,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.12"
       - name: Install dependencies
@@ -300,7 +323,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
@@ -347,7 +374,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
@@ -384,7 +415,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
@@ -435,7 +470,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
@@ -483,7 +522,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
@@ -533,7 +576,11 @@ jobs:
       - name: Set up uv (fallback installer)
         if: steps.setup_uv.outcome == 'failure'
         run: |
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          installer=$(mktemp)
+          trap 'rm -f "$installer"' EXIT
+          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
+          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
+          env UV_NO_MODIFY_PATH=1 sh "$installer"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv python install "3.11"
       - name: Install dependencies
