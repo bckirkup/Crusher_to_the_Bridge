@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -125,6 +126,7 @@ def test_five_state_ineligible_host_blocked_from_chronic_boost_and_override():
                 "base_probabilities": [0.25, 0.55, 0.19, 0.009, 0.001],
             },
             "observation_model": {
+                "system": "VSP_AGE",
                 "syndrome_case_eligibility_by_severity": [0.0, 0.0, 1.0, 1.0, 1.0],
                 "reporting_probability_by_severity": [0.0, 0.5, 0.5, 0.8, 0.9],
                 "reporting_belief_scaling": "none",
@@ -161,6 +163,48 @@ def test_five_state_ineligible_host_blocked_from_chronic_boost_and_override():
     )
     assert res["sick_call_agents"] == []
     assert res["age_eligible_ids"] == []
+
+
+def test_maari_respiratory_profile_does_not_enter_age_eligibility_tally() -> None:
+    """ADV-023: MAARI five-state hosts must not inflate the AGE denominator."""
+    flu = {
+        "severity_model": {
+            "states": ["asymptomatic", "subclinical", "mild", "moderate", "severe_critical"],
+            "base_probabilities": [0.2, 0.131, 0.459, 0.2, 0.01],
+        },
+        "observation_model": {
+            "system": "MAARI",
+            "syndrome_case_eligibility_by_severity": [0.0, 0.0, 1.0, 1.0, 1.0],
+            "reporting_probability_by_severity_pre_recognition": [0.0, 0.0, 0.5, 0.8, 1.0],
+            "reporting_probability_by_severity_post_recognition": [0.0, 0.0, 0.6, 0.9, 1.0],
+            "episode_reporting_window_days": 3.0,
+        },
+    }
+    syn = SyndromicSurveillance(
+        sick_call_probability=0.0,
+        background_noise_rate=0.0,
+        detection_delay_epochs=0,
+        symptom_severity_profiles={"influenza_a": flu},
+        rng=np.random.default_rng(11),
+    )
+    agent = {
+        "agent_id": 42,
+        "infection_state": INFECTION_INFECTED,
+        "symptom_presentation": PRESENTATION_SYMPTOMATIC,
+        "compliance_status": COMPLIANCE_COMPLIANT,
+        "pathogen_infections": {
+            "influenza_a": {
+                "pathogen_id": "influenza_a",
+                "illness": "SYMPTOMATIC",
+                "symptom_severity": "moderate",
+                "recovery_day": 3.0,
+                "epochs_since_symptom_onset": 0,
+            },
+        },
+    }
+    res = syn.query_ground_truth({"epoch": 0, "agents": [agent]})
+    assert res["age_eligible_ids"] == []
+    assert syn.ever_age_eligible_ids == set()
 
 
 def test_filter_declared_reporting_overrides_strips_only_five_state_agents():

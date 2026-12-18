@@ -10,6 +10,8 @@ import numpy as np
 import pytest
 
 from engines.infection_dynamics_bridge import (
+    IllnessStatus,
+    InfectionStatus,
     KorkinAgent,
     KorkinShipEngine,
 )
@@ -117,6 +119,23 @@ class TestKorkinAgentChronicDisease:
         agent.apply_chronic_disease("type2_diabetes", SAMPLE_PATHOGEN_MODIFIERS, 1.3)
         assert agent.get_chronic_recovery_day("norwalk_gi", 3) == 5
         assert agent.get_chronic_recovery_day("unknown", 3) == 4  # uses default
+
+    def test_schema_dict_exports_clearance_effective_recovery_day(self) -> None:
+        """AGE reporting windows must see chronic-extended symptom duration."""
+        agent = _make_agent()
+        agent.apply_chronic_disease("type2_diabetes", SAMPLE_PATHOGEN_MODIFIERS, 1.3)
+        agent.infections["norwalk_gi"] = {
+            "status": InfectionStatus.INFECTED,
+            "illness": IllnessStatus.SYMPTOMATIC,
+            "time_infected": 24,
+            "infection_epoch": 0,
+            "onset_time_infected": 12,
+            "symptom_severity": "mild",
+            "recovery_day": 3,
+        }
+        exported = agent.to_schema_dict()["pathogen_infections"]["norwalk_gi"]
+        assert exported["recovery_day_base"] == 3
+        assert exported["recovery_day"] == pytest.approx(5.0)
 
     def test_get_chronic_illness_boost(self) -> None:
         agent = _make_agent()

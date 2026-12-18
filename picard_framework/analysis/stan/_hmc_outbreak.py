@@ -398,10 +398,21 @@ def _split_chains(chains_arr: np.ndarray) -> np.ndarray:
 
 
 def _rank_normalize(chains_arr: np.ndarray) -> np.ndarray:
+    """Vehtari midrank transform: tied draws share the same average rank."""
     flat = chains_arr.ravel()
     order = np.argsort(flat, kind="mergesort")
-    ranks = np.empty_like(order, dtype=float)
-    ranks[order] = np.arange(1, flat.size + 1, dtype=float)
+    sorted_vals = flat[order]
+    ranks = np.empty(flat.size, dtype=float)
+    i = 0
+    n = flat.size
+    while i < n:
+        j = i + 1
+        while j < n and sorted_vals[j] == sorted_vals[i]:
+            j += 1
+        # 1-based average rank over the tied block [i, j).
+        avg = 0.5 * (i + 1 + j)
+        ranks[order[i:j]] = avg
+        i = j
     u = (ranks - 0.375) / (flat.size + 0.25)
     return ndtri(u).reshape(chains_arr.shape)
 
@@ -479,6 +490,9 @@ class HmcOutbreakFit:
         step_sizes: list[float],
         rank: int,
         condition_number: float,
+        *,
+        n_chains: int,
+        n_draws: int,
     ) -> None:
         self._variables = variables
         self.parameter_diagnostics = diagnostics
@@ -486,17 +500,27 @@ class HmcOutbreakFit:
         self.step_sizes = list(step_sizes)
         self.design_rank = int(rank)
         self.design_condition_number = float(condition_number)
+        self.n_chains = int(n_chains)
+        self.n_draws = int(n_draws)
 
     def stan_variables(self) -> dict[str, np.ndarray]:
         return self._variables
 
     def draws_pd(self) -> pd.DataFrame:
-        cols: dict[str, np.ndarray] = {}
-        for name in ("alpha_platform", "beta_d", "delta_surveillance", "eta_vsp", "vsp_compression"):
-            arr = self._variables[name]
+        """Flatten all Stan variables with explicit chain / draw indices."""
+        n = self.n_chains * self.n_draws
+        chain = np.repeat(np.arange(1, self.n_chains + 1), self.n_draws)
+        draw = np.tile(np.arange(1, self.n_draws + 1), self.n_chains)
+        cols: dict[str, np.ndarray] = {
+            "chain__": chain,
+            "draw__": draw,
+        }
+        for name, arr in self._variables.items():
             if arr.ndim == 1:
+                if arr.shape[0] != n:
+                    continue
                 cols[name] = arr
-            else:
+            elif arr.ndim == 2 and arr.shape[0] == n:
                 for j in range(arr.shape[1]):
                     cols[f"{name}[{j + 1}]"] = arr[:, j]
         return pd.DataFrame(cols)
@@ -605,4 +629,6 @@ def fit_outbreak_hmc(
         step_sizes=step_sizes,
         rank=rank,
         condition_number=cond,
+        n_chains=chains,
+        n_draws=iter_sampling,
     )

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import math
+
 import numpy as np
 import pytest
 
 from engines.transmission_core import TransmissionCore
 from picard_framework.analysis.stan._hmc_outbreak import (
+    _rank_normalize,
     build_outbreak_design,
     design_matrix_condition_number,
     fit_outbreak_hmc,
@@ -104,3 +106,28 @@ def test_hmc_outbreak_gradient_matches_finite_difference_and_recovers_parameters
     beta_stats = fit.parameter_diagnostics["beta_d"]
     assert beta_stats["q05"] < true_beta_d < beta_stats["q95"]
     assert beta_stats["mean"] > 0.8
+    draws = fit.draws_pd()
+    assert {"chain__", "draw__", "beta_d", "pred_outbreak_prob[1]"}.issubset(draws.columns)
+    assert set(draws["chain__"].unique()) == {1, 2, 3, 4}
+    assert len(draws) == 4 * 500
+
+
+def test_rank_normalize_averages_ties_and_is_chain_permutation_invariant() -> None:
+    """Rejected HMC moves create ties; midranks must not invent chain order."""
+    chains = np.array([
+        [0.0, 1.0, 0.0, 1.0],
+        [0.0, 0.0, 1.0, 1.0],
+        [1.0, 0.0, 1.0, 0.0],
+        [1.0, 1.0, 0.0, 0.0],
+    ], dtype=float)
+    z = _rank_normalize(chains)
+    # Equal values share the same normal score.
+    assert len(np.unique(np.round(z[chains == 0.0], 12))) == 1
+    assert len(np.unique(np.round(z[chains == 1.0], 12))) == 1
+    perm = chains[[3, 1, 0, 2], :]
+    z_perm = _rank_normalize(perm)
+    assert np.allclose(
+        np.sort(z.ravel()),
+        np.sort(z_perm.ravel()),
+        atol=1e-12,
+    )

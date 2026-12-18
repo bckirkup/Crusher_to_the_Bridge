@@ -1545,7 +1545,11 @@ class SyndromicSurveillance:
         agent: dict[str, Any],
         epoch: int,
     ) -> bool | None:
-        """Draw and record episode AGE eligibility for five-state profiles."""
+        """Draw and record episode AGE eligibility for AGE observation systems.
+
+        Respiratory (and other non-AGE) five-state profiles keep their own
+        reporting hazards, but must not enter the AGE eligibility tally.
+        """
         infection = _symptomatic_infection(agent)
         if not infection:
             return None
@@ -1555,6 +1559,8 @@ class SyndromicSurveillance:
         pathogen_id = self._infection_pathogen_id(agent, infection)
         model = self._severity_model(pathogen_id)
         if model is None or severity not in model["states"]:
+            return None
+        if not model.get("is_age_system"):
             return None
         index = model["states"].index(severity)
         onset = self._presentation_onset_epoch.get(
@@ -1606,13 +1612,18 @@ class SyndromicSurveillance:
         if "severity_model" not in profile:
             return None
         recovery_day = infection.get("recovery_day")
-        if recovery_day is not None and float(recovery_day) > 0.0:
+        model = self._severity_model(pathogen_id)
+        if (
+            recovery_day is not None
+            and float(recovery_day) > 0.0
+            and model is not None
+            and model.get("is_age_system")
+        ):
             aid = int(agent["agent_id"])
             ep = 0 if epoch is None else int(epoch)
             eligible = self._ensure_age_eligibility(aid, agent, ep)
             if eligible is False:
                 return 0.0
-            model = self._severity_model(pathogen_id)
             window = self._effective_reporting_window_days(
                 infection, model["window_days"],
             )
@@ -1679,6 +1690,7 @@ class SyndromicSurveillance:
         observation = profile.get("observation_model")
         if not isinstance(severity, dict) or not isinstance(observation, dict):
             return None
+        system = str(observation.get("system") or "")
         return {
             "states": list(severity.get("states", [])),
             "eligibility": list(
@@ -1691,8 +1703,14 @@ class SyndromicSurveillance:
                 observation.get("reporting_probability_by_severity_post_recognition", []),
             ),
             "window_days": float(
-                observation.get("episode_reporting_window_days", 1.0),
+                observation.get(
+                    "episode_reporting_window_days",
+                    observation.get("reporting_window_days", 1.0),
+                ),
             ),
+            "system": system,
+            # VSP_AGE (and any future *_AGE / AGE_* labels) feed the AGE tally.
+            "is_age_system": "AGE" in system.upper(),
         }
 
     def _check_background_noise(self, _aid: int) -> tuple[bool, str | None]:
