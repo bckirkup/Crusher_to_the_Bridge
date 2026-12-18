@@ -2309,6 +2309,7 @@ class KorkinAgent:
         # Multi-pathogen infection summary
         pathogen_states = {}
         for pid, inf in self.infections.items():
+            base_recovery_day = inf.get("recovery_day")
             pathogen_states[pid] = {
                 "pathogen_id": pid,
                 "status": inf["status"].name,
@@ -2322,7 +2323,12 @@ class KorkinAgent:
                 "days_since_symptom_onset": self._symptom_days(inf),
                 "epochs_since_symptom_onset": self._symptom_onset_epochs(inf),
                 "symptom_severity": inf.get("symptom_severity", ""),
-                "recovery_day": inf.get("recovery_day"),
+                # AGE reporting uses the same window as illness clearance.
+                "recovery_day_base": base_recovery_day,
+                "recovery_day": (
+                    None if base_recovery_day is None
+                    else self.get_chronic_recovery_day(pid, base_recovery_day)
+                ),
             }
 
         result = {
