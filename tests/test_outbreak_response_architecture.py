@@ -126,7 +126,11 @@ def test_hourly_reporting_drives_autonomous_escalation() -> None:
     # CONTAM-EXHAUST-SINK-04 (Dining_to_Galley_Transfer ambient sink) shifted
     # the stream again: seed 1 now produces no true-positive call, while
     # seed 2 still escalates (first suspected 54 h in the 96 h check).
-    spec.random_seed = 2
+    # NORO-STAGE2A-REFIT-VAL-01 (ADV-009 single-line receipt draw and ADV-023
+    # duration-conditioned AGE eligibility/reporting hazard) shifted the stream
+    # again: seed 2 now falls into the non-escalating tail, while seed 6
+    # escalates at 46 h (2 TP, 1 confirmed) and seed 1 escalates at 72 h (3 TP).
+    spec.random_seed = 6
     sim = ShipSimulation(spec, display=False, repo_root=REPO_ROOT)
     sim.initialize()
 

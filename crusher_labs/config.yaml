@@ -395,10 +395,18 @@ transmission:
   # provisioning-source covariate; q_source falls back to the registry
   # entry's declared interval (an explicit scalar|[lo,hi] would win).
   # "provisioned_source" is the sole active mode (retired "fiat" fails closed).
+  # ADV-009: centralized embarkation receipt provisioning (single_line_receipt +
+  # raw_rte_only + complement_scaled galley throughput + 0.10 Grade-C RT-qPCR-to-
+  # viable-service survival factor; Fitzpatrick 2022, Wales 2023, Bennett 2023,
+  # Oristo 2018, Kim 2024). Eliminates cross-hull station inflation and lot dilution.
   common_source:
     lot_mint_model: "provisioned_source"
     provisioned_source:
       source_id: "generic_cruise_port"
+      lot_layer_mode: "single_line_receipt"
+      preparation_survival_mode: "raw_rte_only"
+      lot_servings_scale_mode: "complement_scaled"
+      prevalence_scale: 0.10
   contact_mode: "per_partner_contact"   # "density_dependent" | "heterogeneous_zone_dose" | "per_partner_contact"
   # Shared-head visit mechanism: "none" (default, bit-identical) or
   # "dwell_weighted" (Poisson visits resolved to the serving head, exposure

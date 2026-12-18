@@ -44,6 +44,7 @@ def fit_model(
     d0: float = DEFAULT_D0,
     vsp_ref: float = DEFAULT_VSP_REF,
     show_progress: bool = True,
+    backend: str = "cmdstan",
 ) -> dict[str, Any]:
     """Compile/fit outbreak Bernoulli model and write posterior summaries."""
     analysis_dir = safe_path(analysis_dir)
@@ -72,7 +73,8 @@ def fit_model(
         flush=True,
     )
 
-    if not cmdstan_available():
+    use_hmc = backend == "hmc" or (backend == "auto" and not cmdstan_available())
+    if not use_hmc and not cmdstan_available():
         write_json(
             os.path.join(out, FIT_STATUS_FILENAME),
             {
@@ -83,32 +85,48 @@ def fit_model(
         print("CmdStan not available; wrote metadata only.", file=sys.stderr)
         return {"status": "skipped", "meta": meta}
 
-    from cmdstanpy import CmdStanModel
+    if use_hmc:
+        from picard_framework.analysis.stan._hmc_outbreak import fit_outbreak_hmc
 
-    stan_file = os.path.join(os.path.dirname(__file__), "norovirus_outbreak.stan")
-    try:
-        model = CmdStanModel(stan_file=stan_file)
         print(
-            f"[outbreak] Sampling: chains={chains} warmup={iter_warmup} "
-            f"sampling={iter_sampling} seed={seed} …",
+            f"[outbreak] Exact HMC/NUTS sampling: chains={chains} "
+            f"warmup={iter_warmup} sampling={iter_sampling} seed={seed} …",
             flush=True,
         )
-        fit = model.sample(
-            data=data,
+        fit = fit_outbreak_hmc(
+            data,
             chains=chains,
-            parallel_chains=chains,
-            iter_sampling=iter_sampling,
             iter_warmup=iter_warmup,
+            iter_sampling=iter_sampling,
             seed=seed,
-            show_progress=show_progress,
         )
-    except Exception as exc:
-        write_json(
-            os.path.join(out, FIT_STATUS_FILENAME),
-            {"status": "error", "reason": str(exc), "meta": meta},
-        )
-        print(f"[outbreak] fit failed: {exc}", file=sys.stderr)
-        return {"status": "error", "meta": meta, "error": str(exc)}
+    else:
+        from cmdstanpy import CmdStanModel
+
+        stan_file = os.path.join(os.path.dirname(__file__), "norovirus_outbreak.stan")
+        try:
+            model = CmdStanModel(stan_file=stan_file)
+            print(
+                f"[outbreak] Sampling: chains={chains} warmup={iter_warmup} "
+                f"sampling={iter_sampling} seed={seed} …",
+                flush=True,
+            )
+            fit = model.sample(
+                data=data,
+                chains=chains,
+                parallel_chains=chains,
+                iter_sampling=iter_sampling,
+                iter_warmup=iter_warmup,
+                seed=seed,
+                show_progress=show_progress,
+            )
+        except Exception as exc:
+            write_json(
+                os.path.join(out, FIT_STATUS_FILENAME),
+                {"status": "error", "reason": str(exc), "meta": meta},
+            )
+            print(f"[outbreak] fit failed: {exc}", file=sys.stderr)
+            return {"status": "error", "meta": meta, "error": str(exc)}
 
     draws_path = os.path.join(out, "draws.csv")
     try:
@@ -152,6 +170,12 @@ def main(argv: list[str] | None = None) -> int:
         action=argparse.BooleanOptionalAction,
         default=True,
     )
+    parser.add_argument(
+        "--backend",
+        choices=("cmdstan", "hmc", "auto"),
+        default="cmdstan",
+        help="Sampling backend (default: cmdstan)",
+    )
     args = parser.parse_args(argv)
 
     result = fit_model(
@@ -164,6 +188,7 @@ def main(argv: list[str] | None = None) -> int:
         d0=args.d0,
         vsp_ref=args.vsp_ref,
         show_progress=args.show_progress,
+        backend=args.backend,
     )
     print(json.dumps({"status": result.get("status"), "out": args.out}))
     return 0 if result.get("status") in {"ok", "skipped"} else 1

@@ -233,7 +233,6 @@ Headline findings (measured, this run):
 Report artifacts: `reports/hull_state_audit.md`,
 `reports/hull_state_audit.json`.
 
-||||||| 0a2e025a
 ## Second fleet run — 2026-10-16, dynamic checks (25 platforms, seed 42, 48 epochs)
 
 `tools/hull_dynamics_audit.py` over every bundle under `data/platforms/`.

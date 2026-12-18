@@ -2254,6 +2254,19 @@ class KorkinAgent:
                 "days_since_symptom_onset": self._symptom_days(inf),
                 "epochs_since_symptom_onset": self._symptom_onset_epochs(inf),
                 "symptom_severity": inf.get("symptom_severity", ""),
+                # Export the clearance-effective duration so AGE reporting
+                # windows match the days symptoms actually remain active
+                # under chronic recovery-day extensions (ADV-023).
+                "recovery_day": (
+                    None if inf.get("recovery_day") is None
+                    else float(inf["recovery_day"]) + float(
+                        self.chronic_pathogen_mods.get(
+                            pid,
+                            self.chronic_pathogen_mods.get("default", {}),
+                        ).get("recovery_day_extension", 0),
+                    )
+                ),
+                "recovery_day_base": inf.get("recovery_day"),
             }
 
         result = {

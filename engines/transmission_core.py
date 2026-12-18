@@ -84,6 +84,7 @@ from engines.infection_dynamics_bridge import (
     IllnessStatus,
     InfectionStatus,
     KorkinAgent,
+    environmental_release_log10_per_day,
     resolve_dining_service_type,
     seated_diners_in_booking_order,
 )
@@ -1653,6 +1654,11 @@ _PROVISIONED_SOURCE_FALLBACK_ID = "generic_cruise_port"
 # Log-uniform because provisioning sizes are multiplicative. ∅ per-lot
 # shipboard measurement. Grade C. Origin: declared.
 COMMON_SOURCE_LOT_SERVINGS_RANGE = (30.0, 600.0)
+# ADV-009: classic-cruise reference complement for hull-agnostic galley
+# throughput scaling of centralized embarkation receipts (median ~10% pax).
+COMMON_SOURCE_LOT_REFERENCE_COMPLEMENT = 1900.0
+COMMON_SOURCE_LOT_SERVINGS_SCALE_MODES = ("fixed", "complement_scaled")
+COMMON_SOURCE_LOT_SERVINGS_SCALE_MODE_ABSENT = "fixed"
 # The object's maximum live span in voyage days — fresh perishables hold
 # ~1-3 days refrigerated. Documentary; bounds the interval half of
 # (station, interval). Grade C. Origin: declared.
@@ -3925,6 +3931,9 @@ class TransmissionCore:
         self._cs_ps_q_by_item_line = None
         self._cs_ps_prevalence_scale = 1.0
         self._cs_ps_receipts_per_item_line = None
+        self._cs_ps_lot_servings_scale_mode = (
+            COMMON_SOURCE_LOT_SERVINGS_SCALE_MODE_ABSENT
+        )
         self._cs_ss_mode = SUPPLY_STRUCTURE_MODE_ABSENT
         self._cs_ss_source_cluster = SUPPLY_STRUCTURE_SOURCE_CLUSTER_ABSENT
         self._cs_ss_venue_menu_mask = SUPPLY_STRUCTURE_VENUE_MENU_MASK_ABSENT
@@ -4037,6 +4046,11 @@ class TransmissionCore:
         self._cs_ps_prevalence_scale = ps.get("prevalence_scale", 1.0)
         self._cs_ps_receipts_per_item_line = ps.get(
             "receipts_per_item_line",
+        )
+        self._cs_ps_lot_servings_scale_mode = self._normalize_provisioned_mode(
+            ps.get("lot_servings_scale_mode"),
+            COMMON_SOURCE_LOT_SERVINGS_SCALE_MODES,
+            COMMON_SOURCE_LOT_SERVINGS_SCALE_MODE_ABSENT,
         )
         self._resolve_supply_structure_block(ps.get("supply_structure"))
         return ps_q
@@ -6309,6 +6323,25 @@ class TransmissionCore:
         agent.frailty_multiplier[pathogen_id] = frailty
         return frailty
 
+    def _dose_adjustment_challenge_scale(self, pathogen_id: str) -> float:
+        """Recipient-boundary GEC->infectious-unit scale from dose_adjustment.
+
+        ADV-041: preserves upstream physical environmental/hand GEC masses
+        bit-identically (and is exactly 1.0 when dose_adjustment equals
+        dose_adjustment_reference or when no reference is declared), while
+        giving dose_adjustment monotonic leverage at the recipient boundary:
+        scale = 10^(dose_adjustment_reference - dose_adjustment).
+        """
+        profile = self.pathogen_profiles.get(pathogen_id, {})
+        ref = profile.get("dose_adjustment_reference")
+        if ref is None:
+            return 1.0
+        adj = environmental_release_log10_per_day(profile)
+        delta = float(ref) - float(adj)
+        if abs(delta) <= 1e-12:
+            return 1.0
+        return math.pow(10.0, delta)
+
     def _dose_response_hazard(
         self,
         agent: KorkinAgent,
@@ -7617,7 +7650,11 @@ class TransmissionCore:
         if protection >= 1.0:
             return
 
-        effective_dose = p_dose * (1.0 - protection)
+        effective_dose = (
+            p_dose
+            * (1.0 - protection)
+            * self._dose_adjustment_challenge_scale(pathogen_id)
+        )
         if resident:
             effective_dose *= self._superinfection_susceptibility(pathogen_id)
         if effective_dose <= 0.0:
@@ -16157,6 +16194,17 @@ class TransmissionCore:
             "q_source_drawn": plan["rates"].get("q_source"),
             "q_source_equivalent": q_equiv,
             "lot_layer_mode": mode,
+            "lot_servings_scale_mode": self._cs_ps_lot_servings_scale_mode,
+            "lot_servings_complement_factor": (
+                round(
+                    len(self._agents_by_id)
+                    / COMMON_SOURCE_LOT_REFERENCE_COMPLEMENT,
+                    6,
+                )
+                if self._cs_ps_lot_servings_scale_mode == "complement_scaled"
+                and self._agents_by_id
+                else 1.0
+            ),
             "preparation_survival_mode": self._cs_ps_preparation_survival_mode,
             "prevalence_scale": plan["scale"],
             "receipts_per_item_line": (
@@ -16319,6 +16367,16 @@ class TransmissionCore:
         servings = max(1, int(round(self._cs_draw(
             "lot_servings", pathogen_id, cs_block,
         ))))
+        if (
+            receipt is not None
+            and self._cs_ps_lot_servings_scale_mode == "complement_scaled"
+            and self._agents_by_id
+        ):
+            factor = (
+                len(self._agents_by_id)
+                / COMMON_SOURCE_LOT_REFERENCE_COMPLEMENT
+            )
+            servings = max(1, int(round(servings * factor)))
         if not math.isclose(
             self._cs_ss_lot_servings_multiplier, 1.0,
             rel_tol=0.0, abs_tol=1e-12,

@@ -275,6 +275,52 @@ def _override_factor(
     return float(tx_overrides.get(key, platform_layout.get(key, default)))
 
 
+_REPORTING_OVERRIDE_KINDS = frozenset({"report_sick_call", "hide_symptoms"})
+
+
+def _agent_uses_declared_reporting_model(
+    agent: dict[str, Any],
+    pathogen_profiles: dict[str, dict[str, Any]],
+) -> bool:
+    """Return True when an agent's active symptomatic pathogen declares a five-state observation model."""
+    for pid, inf in (agent.get("pathogen_infections") or {}).items():
+        if not isinstance(inf, dict):
+            continue
+        if str(inf.get("illness", "")).upper() != "SYMPTOMATIC":
+            continue
+        profile = pathogen_profiles.get(str(inf.get("pathogen_id") or pid), {})
+        if "severity_model" in profile and isinstance(profile.get("observation_model"), dict):
+            return True
+    return False
+
+
+def _filter_declared_reporting_overrides(
+    envelope: ActionEnvelope,
+    agents: list[dict[str, Any]],
+    pathogen_profiles: dict[str, dict[str, Any]],
+) -> ActionEnvelope:
+    """Strip ThresholdBeliefPolicy reporting overrides for declared five-state pathogens (NORO-CHANNEL-02 §5)."""
+    declared_ids = {
+        int(a["agent_id"])
+        for a in agents
+        if _agent_uses_declared_reporting_model(a, pathogen_profiles)
+    }
+    if not declared_ids:
+        return envelope
+    filtered_actions: dict[str, list[dict[str, Any]]] = {}
+    for actor_id, acts in envelope.actions.items():
+        kept = [
+            act for act in acts
+            if not (
+                act.get("kind") in _REPORTING_OVERRIDE_KINDS
+                and int(act.get("agent_id", -1)) in declared_ids
+            )
+        ]
+        if kept:
+            filtered_actions[actor_id] = kept
+    return ActionEnvelope(epoch=envelope.epoch, actions=filtered_actions)
+
+
 def _beliefs_from_information(information_state: dict[str, Any]) -> dict[int, dict[str, float]]:
     beliefs: dict[int, dict[str, float]] = {}
     agent_inf = information_state.get("agents", information_state)
@@ -1375,7 +1421,7 @@ class ShipSimulation:
         )
         if dr.stackelberg is None:
             return
-        pop_applied = apply_action_envelope(
+        pop_envelope = _filter_declared_reporting_overrides(
             dr.stackelberg.solve_population(
                 work.epoch,
                 {
@@ -1388,6 +1434,11 @@ class ShipSimulation:
                 work.information_state,
                 self.decision_experience,
             ),
+            work.agents,
+            self.pathogen_profiles,
+        )
+        pop_applied = apply_action_envelope(
+            pop_envelope,
             work.state,
             work.cfg,
             dr.decision_ctx,
@@ -1453,6 +1504,9 @@ class ShipSimulation:
             work.syn_result,
             work.state.ever_reported_ids,
             work.state.ever_reported_noise_ids,
+        )
+        work.state.ever_age_eligible_ids.update(
+            int(aid) for aid in work.syn_result.get("age_eligible_ids", ())
         )
         reported_rates = compute_group_rates_for_ids(
             work.agents, work.state.ever_reported_ids,

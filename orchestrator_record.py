@@ -181,6 +181,7 @@ def _summary_counts(
         for group in ("passenger", "crew")
     }
     ill_counts = {"passenger": 0, "crew": 0}
+    age_eligible_counts = {"passenger": 0, "crew": 0}
     infected_counts = {"passenger": 0, "crew": 0}
     group_totals = {"passenger": 0, "crew": 0}
     for agent in agents:
@@ -198,6 +199,8 @@ def _summary_counts(
             reported_by_channel[group][channel] += 1
         if aid in state.ever_ill_ids:
             ill_counts[group] += 1
+        if aid in state.ever_age_eligible_ids:
+            age_eligible_counts[group] += 1
         if aid in state.ever_infected_ids:
             infected_counts[group] += 1
     reported_rates = compute_group_rates_for_ids(
@@ -261,6 +264,9 @@ def _summary_counts(
         "cumulative_ever_ill": len(state.ever_ill_ids),
         "cumulative_ever_ill_passenger": ill_counts["passenger"],
         "cumulative_ever_ill_crew": ill_counts["crew"],
+        "cumulative_age_eligible": len(state.ever_age_eligible_ids),
+        "cumulative_age_eligible_passenger": age_eligible_counts["passenger"],
+        "cumulative_age_eligible_crew": age_eligible_counts["crew"],
         "passenger_complement": group_totals["passenger"],
         "crew_complement": group_totals["crew"],
         "reported_case_rate_passenger": round(reported_rates["passenger"], 6),

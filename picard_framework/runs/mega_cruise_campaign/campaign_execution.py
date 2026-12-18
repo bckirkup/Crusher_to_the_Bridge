@@ -57,6 +57,9 @@ from telemetry_buffer.fields import (  # noqa: E402
     RECORD_INFECTION_COUNTERS,
     RECORD_SUMMARY,
     SUMMARY_CREW_COMPLEMENT,
+    SUMMARY_CUMULATIVE_AGE_ELIGIBLE,
+    SUMMARY_CUMULATIVE_AGE_ELIGIBLE_CREW,
+    SUMMARY_CUMULATIVE_AGE_ELIGIBLE_PASSENGER,
     SUMMARY_CUMULATIVE_EVER_ILL,
     SUMMARY_CUMULATIVE_EVER_ILL_CREW,
     SUMMARY_CUMULATIVE_EVER_ILL_PASSENGER,
@@ -526,6 +529,13 @@ def extract_timeseries(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 SUMMARY_CUMULATIVE_EVER_ILL_PASSENGER, 0,
             ),
             "cumulative_ever_ill_crew": s.get(SUMMARY_CUMULATIVE_EVER_ILL_CREW, 0),
+            "cumulative_age_eligible": s.get(SUMMARY_CUMULATIVE_AGE_ELIGIBLE, 0),
+            "cumulative_age_eligible_passenger": s.get(
+                SUMMARY_CUMULATIVE_AGE_ELIGIBLE_PASSENGER, 0,
+            ),
+            "cumulative_age_eligible_crew": s.get(
+                SUMMARY_CUMULATIVE_AGE_ELIGIBLE_CREW, 0,
+            ),
             "cumulative_ever_infected": s.get(SUMMARY_CUMULATIVE_EVER_INFECTED, 0),
             "cumulative_ever_infected_passenger": s.get(
                 SUMMARY_CUMULATIVE_EVER_INFECTED_PASSENGER, 0,
