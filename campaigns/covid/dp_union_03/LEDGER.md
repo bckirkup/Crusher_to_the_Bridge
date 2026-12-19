@@ -65,6 +65,13 @@ observable and is not theta evidence.
 - Unique operating point: lexicographic founder-class tie-breaker using only
   `covid.T1` before-share error, then `covid.T3` median-P31 fold error, then
   lower theta.
+- Operational interpretation of the prompt's undefined canary
+  “non-degenerate” gate, fixed before the canary readout: apart from the 19
+  audit invariants, the 20 artifacts must not be bitwise identical after
+  removing execution provenance, and at least one cell must have nonzero
+  `seed_ring.aboard_window_acquisitions`. Positive-count, timing, capture,
+  extinction fraction, and consistency outcomes are scientific readout and
+  are not relabelled as machinery degeneracy.
 - `covid.T3`/`onboard_table` positive counts are scored campaign-only
   side-rule legs on the founder class: neither strictly-above nor
   strictly-below may reach 75% of class cells. Specimen counts remain
