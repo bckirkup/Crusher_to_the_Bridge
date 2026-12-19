@@ -303,6 +303,7 @@ class RhythmLayer:
         )
         self._pp_hours: dict[int, set[int]] = {}
         self._pp_by_meal: dict[tuple[int, int], set[int]] = {}
+        self._attended_meals: set[tuple[int, int]] = set()
         self._sleep_mid: dict[int, int] = {}
 
     def _init_passenger_disposition(self, cfg: dict[str, Any]) -> None:
@@ -518,6 +519,7 @@ class RhythmLayer:
         self._commitments = {}
         self._pp_hours = {}
         self._pp_by_meal = {}
+        self._attended_meals = set()
         self.meals_to_cabin = False
         self.embarkation_covered = False
         self._excursion_window = excursion_window
@@ -1333,6 +1335,12 @@ class RhythmLayer:
         self._pp_by_meal[(int(agent_id), id(commitment))] = hours
         self._pp_hours.setdefault(int(agent_id), set()).update(hours)
 
+    def note_meal_attended(self, agent: Any, hour: int) -> None:
+        """Record that *agent* attended the winning meal commitment at *hour*."""
+        commitment = self.winning_commitment_for_hour(agent, hour)
+        if commitment is not None and commitment.is_meal:
+            self._attended_meals.add((int(agent.agent_id), id(commitment)))
+
     def cancel_post_prandial(
         self,
         agent_id: int,
@@ -1341,9 +1349,13 @@ class RhythmLayer:
         """Remove a skipped meal's post-prandial window.
 
         Windows are keyed per meal because overlapping meals can share an
-        epoch; removing one must not erase a window still owed by another.
+        epoch; removing one must not erase a window still owed by another,
+        and withdrawing during a later epoch of an already-attended meal must
+        preserve the window earned by the attended epoch.
         """
         key = (int(agent_id), id(commitment))
+        if key in self._attended_meals:
+            return
         if self._pp_by_meal.pop(key, None) is None:
             return
         remaining: set[int] = set()

@@ -3321,10 +3321,10 @@ class KorkinShipEngine:
                 agent.dwell_epochs = 0
 
     def _withdrawal_day(self) -> int:
-        """The ship-day key ADV-014 memoizes its daily draw under."""
-        if self._rhythm is not None:
+        """The 1-based ship-day key ADV-014 memoizes its daily draw under."""
+        if self._rhythm is not None and int(self._rhythm.dealt_day) > 0:
             return int(self._rhythm.dealt_day)
-        return self.clock.day_index(self.epoch)
+        return self.clock.day_index(self.epoch) + 1
 
     def _cancel_withdrawn_meal(
         self,
@@ -3372,6 +3372,19 @@ class KorkinShipEngine:
             controller.note_redirect()
             self._cancel_withdrawn_meal(agent, hour, str(location))
         return home
+
+    def _finalize_ordinary_placement(
+        self,
+        agent: KorkinAgent,
+        hour: int,
+        location: str,
+    ) -> str:
+        """Resolve voluntary withdrawal before mess capacity, then note meal attendance."""
+        withdrawn_loc = self._apply_symptom_withdrawal(agent, hour, location)
+        final_loc = self._crew_meal_redirect(agent, withdrawn_loc)
+        if self._rhythm is not None and str(final_loc) != str(agent.home_zone):
+            self._rhythm.note_meal_attended(agent, hour)
+        return final_loc
 
     def _apply_withdrawal_ashore(self, agents: list[KorkinAgent]) -> None:
         """Keep voluntarily withdrawn hosts from going ashore today."""
@@ -3426,7 +3439,8 @@ class KorkinShipEngine:
                 rng=self.rng,
                 dining_catalog=self._dining_catalog,
             )
-        self._apply_withdrawal_ashore(self.agents)
+        if voyage_state.day_type == "port_day":
+            self._apply_withdrawal_ashore(self.agents)
         # The embarkation template's own flow/surge events replace the
         # legacy buffet surge draw when the rhythm layer dealt the day.
         return (
@@ -3589,9 +3603,8 @@ class KorkinShipEngine:
                 agent, hour, agent.current_activity,
             )
             if location is not None:
-                resolved = self._crew_meal_redirect(agent, location)
-                agent.current_location = self._apply_symptom_withdrawal(
-                    agent, hour, resolved,
+                agent.current_location = self._finalize_ordinary_placement(
+                    agent, hour, location,
                 )
                 return
         fallback = agent.get_location_for_hour(
@@ -3602,9 +3615,8 @@ class KorkinShipEngine:
             free_catalog=self._leisure_catalog,
             agent_behavior=behavior,
         )
-        resolved = self._crew_meal_redirect(agent, fallback)
-        agent.current_location = self._apply_symptom_withdrawal(
-            agent, hour, resolved,
+        agent.current_location = self._finalize_ordinary_placement(
+            agent, hour, fallback,
         )
 
     def set_crew_meal_directive(self, block: dict[str, Any] | None) -> None:

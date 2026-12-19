@@ -987,6 +987,197 @@ class TestAdv014SymptomDrivenCabinWithdrawal:
         assert not layer.is_post_prandial(agent.agent_id, 10)
         assert not layer.is_post_prandial(agent.agent_id, 11)
 
+    def test_withdrawal_preserves_final_disembarkation_but_suppresses_port_day(self) -> None:
+        """Voluntary withdrawal suppresses port-day shore leave, not final disembarkation."""
+        from engines.voyage_itinerary import EpochState, apply_ashore_and_embarkation
+
+        engine = _small_engine(seed=106)
+        engine.attach_symptom_withdrawal(_certain_withdrawal_config())
+        passenger = next(a for a in engine.agents if a.role == "passenger")
+        _make_symptomatic(passenger, "norwalk_gi", "moderate")
+
+        disembark_state = EpochState(
+            voyage_day=7,
+            day_type="disembarkation",
+            effects_active=True,
+            in_disembark_window=True,
+            onboard_fraction=0.0,
+            disembark_fraction=1.0,
+        )
+        engine._deal_and_ashore(disembark_state, 9, apply_ashore_and_embarkation)
+        assert passenger.ashore is True
+
+        passenger.ashore = False
+        port_state = EpochState(
+            voyage_day=3,
+            day_type="port_day",
+            effects_active=True,
+            in_disembark_window=True,
+            onboard_fraction=0.0,
+            disembark_fraction=1.0,
+            crew_shore_leave_fraction=1.0,
+        )
+        engine._deal_and_ashore(port_state, 10, apply_ashore_and_embarkation)
+        assert passenger.ashore is False
+
+    @pytest.mark.parametrize("use_rhythm", [False, True])
+    def test_withdrawn_crew_does_not_consume_mess_capacity_seat(
+        self, use_rhythm: bool,
+    ) -> None:
+        """A withdrawn crew member must not burn the last crew-mess seat."""
+        zones = [
+            {"name": "Crew_Berth", "type": "Room", "max_occupancy": 20},
+            {
+                "name": "Crew_Mess",
+                "type": "Dining",
+                "service_type": "crew_mess",
+                "max_occupancy": 10,
+                "meal_seatings": 1,
+            },
+            {"name": "Galley", "type": "Work", "max_occupancy": 20},
+            {"name": "Lido_Deck", "type": "Free", "max_occupancy": 20},
+        ]
+        engine = KorkinShipEngine(
+            num_passengers=0,
+            num_crew=2,
+            initial_infected=0,
+            zones=zones,
+            immune_ratio=0.0,
+            crew_immune_ratio=0.0,
+            vsp_isolation=False,
+            seed=107,
+            clock=SimClock(mode=HOURS),
+        )
+        engine.attach_symptom_withdrawal(_certain_withdrawal_config())
+        engine.set_crew_meal_directive({"mode": "capacity", "occupancy_fraction": 0.1})
+        assert engine._crew_mess_zone_caps["Crew_Mess"] == 1
+
+        first_crew, second_crew = engine.agents[0], engine.agents[1]
+        for crew in (first_crew, second_crew):
+            crew.home_zone = "Crew_Berth"
+            crew.dining_zone = "Crew_Mess"
+            crew.work_zone = "Galley"
+            crew.phase_jitter = 0.0
+            crew.schedule = ["Meal_Lunch"] * 24
+
+        if use_rhythm:
+            layer = RhythmLayer.from_platform(
+                "classic_cruise_1900",
+                _load_zones("classic_cruise_1900"),
+                seed=42,
+                clock=SimClock(mode=HOURS),
+                config={"enabled": True},
+                symptom_withdrawal=engine._symptom_withdrawal,
+            )
+            assert layer is not None
+            layer.dealt_day = 1
+            for crew in (first_crew, second_crew):
+                layer._commitments[crew.agent_id] = [
+                    _Commitment(
+                        priority=1,
+                        start_min=12 * 60,
+                        end_min=13 * 60,
+                        zone="Crew_Mess",
+                        event_id="crew-lunch",
+                        event_class="meal_seating",
+                        egress_min=None,
+                        corridor_zone=None,
+                        is_meal=True,
+                        port_span=None,
+                    ),
+                ]
+            engine._rhythm = layer
+
+        _make_symptomatic(first_crew, "norwalk_gi", "moderate")
+        engine._place_agent(first_crew, 12, {}, "Ashore", "Departed")
+        engine._place_agent(second_crew, 12, {}, "Ashore", "Departed")
+        assert str(first_crew.current_location) == "Crew_Berth"
+        assert str(second_crew.current_location) == "Crew_Mess"
+        assert engine._crew_meal_zone_counts["Crew_Mess"] == 1
+        assert engine._crew_meal_diverted == 0
+
+    def test_withdrawal_day_and_draw_match_with_or_without_rhythm(self) -> None:
+        """Matched seeds evaluate the same 1-based day key regardless of rhythm."""
+        with_rhythm = _small_engine(seed=42)
+        without_rhythm = _small_engine(seed=42)
+        with_rhythm.attach_symptom_withdrawal({"enabled": True})
+        without_rhythm.attach_symptom_withdrawal({"enabled": True})
+        with_rhythm.zones = _load_zones("classic_cruise_1900")
+        with_rhythm.attach_rhythm({"enabled": True}, "classic_cruise_1900")
+        assert with_rhythm._rhythm is not None
+        with_rhythm._rhythm.dealt_day = 1
+        without_rhythm.attach_rhythm({"enabled": False}, "classic_cruise_1900")
+
+        assert with_rhythm._withdrawal_day() == 1
+        assert without_rhythm._withdrawal_day() == 1
+        a_on = with_rhythm.agents[0]
+        a_off = without_rhythm.agents[0]
+        _make_symptomatic(a_on, COVID, "moderate")
+        _make_symptomatic(a_off, COVID, "moderate")
+        assert with_rhythm._symptom_withdrawal is not None
+        assert without_rhythm._symptom_withdrawal is not None
+        assert with_rhythm._symptom_withdrawal.is_withdrawn(
+            a_on, is_duty=False, day=with_rhythm._withdrawal_day(),
+        ) == without_rhythm._symptom_withdrawal.is_withdrawn(
+            a_off, is_duty=False, day=without_rhythm._withdrawal_day(),
+        )
+
+    def test_mid_meal_withdrawal_preserves_attended_meal_post_prandial_window(
+        self,
+    ) -> None:
+        """Withdrawing during a later epoch of an attended meal keeps its window."""
+        engine = _small_engine(seed=108)
+        engine.attach_symptom_withdrawal(_certain_withdrawal_config())
+        zones = _load_zones("classic_cruise_1900")
+        layer = RhythmLayer.from_platform(
+            "classic_cruise_1900",
+            zones,
+            seed=42,
+            clock=SimClock(mode=HOURS),
+            config={"enabled": True},
+            symptom_withdrawal=engine._symptom_withdrawal,
+        )
+        assert layer is not None
+        engine._rhythm = layer
+        layer.dealt_day = 1
+
+        partial_diner = engine.agents[0]
+        skipped_diner = engine.agents[1]
+        for host in (partial_diner, skipped_diner):
+            host.home_zone = "Cabin_1"
+            host.dining_zone = "Main_Dining"
+            lunch = _Commitment(
+                priority=1,
+                start_min=11 * 60 + 30,
+                end_min=12 * 60 + 30,
+                zone="Main_Dining",
+                event_id="multi-hour-lunch",
+                event_class="meal_seating",
+                egress_min=None,
+                corridor_zone=None,
+                is_meal=True,
+                port_span=None,
+            )
+            layer._commitments[host.agent_id] = [lunch]
+            layer._mark_post_prandial(host.agent_id, lunch)
+
+        # skipped_diner is already symptomatic before 11:00; partial_diner attends 11:00 first.
+        _make_symptomatic(skipped_diner, "norwalk_gi", "moderate")
+        engine._place_agent(partial_diner, 11, {}, "Ashore", "Departed")
+        engine._place_agent(skipped_diner, 11, {}, "Ashore", "Departed")
+        assert str(partial_diner.current_location) == "Main_Dining"
+        assert str(skipped_diner.current_location) == "Cabin_1"
+
+        # Now partial_diner becomes symptomatic before 12:00 and withdraws mid-meal.
+        _make_symptomatic(partial_diner, "norwalk_gi", "moderate")
+        engine._place_agent(partial_diner, 12, {}, "Ashore", "Departed")
+        assert str(partial_diner.current_location) == "Cabin_1"
+
+        assert layer.is_post_prandial(partial_diner.agent_id, 12)
+        assert layer.is_post_prandial(partial_diner.agent_id, 13)
+        assert not layer.is_post_prandial(skipped_diner.agent_id, 12)
+        assert not layer.is_post_prandial(skipped_diner.agent_id, 13)
+
     def test_invalid_withdrawal_config_raises(self) -> None:
         with pytest.raises(ValueError, match="probability_by_severity"):
             SymptomWithdrawal(
