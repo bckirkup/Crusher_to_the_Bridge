@@ -228,6 +228,53 @@ def load_cell_payloads(cells_dir: Path) -> list[dict[str, Any]]:
     return payloads
 
 
+def stream_neutrality_comparison(
+    instrumented: dict[str, Any], reference: dict[str, Any],
+) -> dict[str, Any]:
+    """Bitwise comparison of fields shared with the compact DP-UNION-03 cell."""
+    pairs = {
+        "observables": (
+            instrumented.get("payload_observables"), reference.get("observables"),
+        ),
+        "onset_curve": (
+            instrumented.get("payload_onset_curve"), reference.get("onset_curve"),
+        ),
+        "sanitary_activity": (
+            instrumented.get("payload_sanitary_activity"),
+            reference.get("sanitary_activity"),
+        ),
+    }
+    for key in (
+        "first_onset_day",
+        "index_onset_day",
+        "index_departed_epoch",
+        "infections_total",
+        "aboard_total",
+        "attack_rate",
+        "lab_confirmed_total",
+        "vsp_reported_case_fraction_max",
+    ):
+        pairs[key] = (instrumented.get(key), reference.get(key))
+    mismatches = sorted(
+        key for key, (left, right) in pairs.items() if left != right
+    )
+    return {
+        "all_shared_fields_bit_identical": not mismatches,
+        "mismatched_fields": mismatches,
+        "compared_fields": sorted(pairs),
+    }
+
+
+def load_reference_cells(reference_dir: Path) -> dict[int, dict[str, Any]]:
+    """Compact DP-UNION-03 artifacts keyed by their cell seed."""
+    refs = {}
+    for path in sorted(reference_dir.glob("cell_*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        seed = int((payload.get("cell") or {}).get("seed"))
+        refs[seed] = payload
+    return refs
+
+
 def pool_payloads(payloads: list[dict[str, Any]]) -> dict[str, Any]:
     """Pool the eight frozen cells and calculate both diagnostic halves."""
     curve, test_days = load_inputs()
@@ -281,12 +328,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--job-ids", default=None)
     parser.add_argument("--image-digest", default=None)
     parser.add_argument("--engine-sha", default=None)
+    parser.add_argument("--reference-cells-dir", default=None)
     args = parser.parse_args(argv)
 
     payloads = load_cell_payloads(Path(args.cells_dir))
     if not payloads:
         raise SystemExit(f"no instrumented cell payloads under {args.cells_dir}")
     result = pool_payloads(payloads)
+    if args.reference_cells_dir:
+        references = load_reference_cells(Path(args.reference_cells_dir))
+        comparisons = []
+        for payload in payloads:
+            seed = int(payload["cell"]["seed"])
+            if seed not in references:
+                continue
+            comparison = stream_neutrality_comparison(payload, references[seed])
+            comparison["seed"] = seed
+            comparisons.append(comparison)
+        result["stream_neutrality"] = {
+            "n_compared": len(comparisons),
+            "all_compared_bit_identical": bool(comparisons) and all(
+                row["all_shared_fields_bit_identical"] for row in comparisons
+            ),
+            "per_seed": comparisons,
+        }
     result["provenance"] = {
         "s3_prefix": args.s3_prefix,
         "job_ids": (

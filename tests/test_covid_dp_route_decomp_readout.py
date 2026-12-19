@@ -1,13 +1,28 @@
 """Coverage for the DP route-decomposition readout helpers."""
 
+import json
+
 from tools.covid_dp_route_decomp_readout import (
     accumulate_rows,
     classify_infection,
     dominant_lifetime_route,
     pool_payloads,
     role_of,
+    stream_neutrality_comparison,
     target_rows,
 )
+
+
+def test_passenger_id_boundary_matches_declared_role_classes() -> None:
+    scenarios = json.load(open("data/scenarios/covid_hull_scenarios.json"))
+    scenario = next(
+        row for row in scenarios["scenarios"]
+        if row["scenario_id"] == "diamond_princess_2020"
+    )
+    first_classes = scenario["role_classes"][:2]
+    assert first_classes[0]["role_group"] == "passenger"
+    assert first_classes[0]["count"] == 2666
+    assert first_classes[1]["role_group"] == "crew"
 
 
 def _row(**overrides):
@@ -95,3 +110,21 @@ def test_accumulate_and_pool_counts_categories() -> None:
     assert result["target_passenger_infections_median"] == 2
     assert result["pooled"]["category_counts"]["crew_mediated"] == 1
     assert "ideal_single_swab_expected_capture" in result["pooled"]["capture_ceiling"]
+
+
+def test_stream_neutrality_comparison_reports_mismatch() -> None:
+    instrumented = {
+        "payload_observables": {"a": 1},
+        "payload_onset_curve": [0, 1],
+        "payload_sanitary_activity": {"x": 2},
+        "infections_total": 3,
+    }
+    reference = {
+        "observables": {"a": 1},
+        "onset_curve": [0, 1],
+        "sanitary_activity": {"x": 2},
+        "infections_total": 4,
+    }
+    comparison = stream_neutrality_comparison(instrumented, reference)
+    assert comparison["all_shared_fields_bit_identical"] is False
+    assert comparison["mismatched_fields"] == ["infections_total"]

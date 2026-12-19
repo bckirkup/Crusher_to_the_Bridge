@@ -24,7 +24,10 @@ or score any held-out anchor.
 - Window: infection days `16..30` inclusive, matching the DP-UNION-03
   `during` leg. The user-facing phrase "post-Day-16" is read as that frozen
   quarantine window because the cited `during = 541.5` is that leg.
-- Target hosts: passengers. In the Diamond Princess role-class ordering the
+- Target hosts: passengers. The cited `during = 541.5` is the eight-cell
+  founder-class median of passenger+crew during-window infections, not a
+  passenger-only count; this diagnostic reports the passenger subset
+  explicitly. In the Diamond Princess role-class ordering the
   first 2,666 agent ids are passengers and ids `2666..3710` are crew; the
   readout validates that declaration against
   `data/scenarios/covid_hull_scenarios.json` rather than inferring it from
@@ -120,6 +123,15 @@ are called out separately if they matter to the interpretation.
 - No GM-BLIND-VAL-01 launch.
 - No use of strain attribution if enabling it would consume RNG or change a
   realization; this measurement uses the already read-only observer seam.
+
+## Execution indexing
+
+The legacy takeoff-attribution worker has no `arm_id` selector and filters
+`--seeds` before applying array indexes. The measurement therefore submits one
+non-array Batch job per founder seed, with `--seeds <seed>` and
+`--index-offset 1`: after filtering, position 0 is `replay_baseline` and
+position 1 is the target `union_niid` realization. This indexing rule was
+dry-run validated locally before submission; no simulation ran locally.
 
 ## Completion
 

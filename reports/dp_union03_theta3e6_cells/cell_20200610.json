@@ -1,0 +1,1578 @@
+{
+  "design_id": "covid-dp-union-03",
+  "sanitary_visit_mode": "dwell_weighted",
+  "cell": {
+    "index": 181,
+    "scenario_id": "diamond_princess_2020",
+    "theta": 3160000.0,
+    "infection_age_days": 6.8,
+    "imports": 1,
+    "seed": 20200610,
+    "arm_id": "union_niid",
+    "key": "screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200610_armunion_niid.json"
+  },
+  "observables": {
+    "scenario_id": "diamond_princess_2020",
+    "theta": 3160000.0,
+    "seed": 20200610,
+    "recorded_onsets": 551,
+    "onsets_before_split_day": 101,
+    "onsets_on_or_after_split_day": 450,
+    "passenger_onsets_before": 33,
+    "passenger_onsets_after": 160,
+    "crew_onsets_before": 34,
+    "crew_onsets_after": 154,
+    "campaign_specimens": 3696,
+    "campaign_positives": 989,
+    "campaign_asymptomatic_positives": 204,
+    "positive_share": 0.2675865800865801,
+    "asymptomatic_share": 0.20626895854398383
+  },
+  "onset_curve": {
+    "5": {
+      "passenger": 1,
+      "crew": 0
+    },
+    "7": {
+      "passenger": 1,
+      "crew": 0
+    },
+    "8": {
+      "passenger": 2,
+      "crew": 0
+    },
+    "9": {
+      "passenger": 0,
+      "crew": 1
+    },
+    "10": {
+      "passenger": 2,
+      "crew": 1
+    },
+    "11": {
+      "passenger": 3,
+      "crew": 0
+    },
+    "12": {
+      "passenger": 3,
+      "crew": 6
+    },
+    "13": {
+      "passenger": 8,
+      "crew": 5
+    },
+    "14": {
+      "passenger": 2,
+      "crew": 8
+    },
+    "15": {
+      "passenger": 15,
+      "crew": 13
+    },
+    "16": {
+      "passenger": 12,
+      "crew": 18
+    },
+    "17": {
+      "passenger": 14,
+      "crew": 24
+    },
+    "18": {
+      "passenger": 28,
+      "crew": 32
+    },
+    "19": {
+      "passenger": 25,
+      "crew": 27
+    },
+    "20": {
+      "passenger": 25,
+      "crew": 18
+    },
+    "21": {
+      "passenger": 27,
+      "crew": 21
+    },
+    "22": {
+      "passenger": 29,
+      "crew": 14
+    },
+    "23": {
+      "passenger": 19,
+      "crew": 19
+    },
+    "24": {
+      "passenger": 24,
+      "crew": 10
+    },
+    "25": {
+      "passenger": 14,
+      "crew": 11
+    },
+    "26": {
+      "passenger": 12,
+      "crew": 10
+    },
+    "27": {
+      "passenger": 7,
+      "crew": 4
+    },
+    "28": {
+      "passenger": 7,
+      "crew": 2
+    },
+    "29": {
+      "passenger": 2,
+      "crew": 7
+    },
+    "30": {
+      "passenger": 7,
+      "crew": 2
+    },
+    "31": {
+      "passenger": 0,
+      "crew": 2
+    },
+    "32": {
+      "passenger": 1,
+      "crew": 2
+    },
+    "33": {
+      "passenger": 2,
+      "crew": 2
+    }
+  },
+  "dated_onsets_by_age_band": {
+    "18-34": 122,
+    "35-49": 113,
+    "50-64": 122,
+    "65-74": 122,
+    "75+": 72
+  },
+  "first_onset_day": 5,
+  "sanitary_activity": {
+    "visits": 514277.0,
+    "person_seconds": 88637109.59990306,
+    "stool_visits": 0.0,
+    "unresolved": 8642.0,
+    "dose_delivered": 0.0,
+    "recipients": 0.0,
+    "flush_events": 0.0,
+    "flush_aerosol_emitted": 0.0,
+    "flush_recipients": 0.0,
+    "flush_dose_delivered": 0.0,
+    "flush_surface_events": 0.0,
+    "flush_surface_deposited": 0.0
+  },
+  "index_onset_day": 2.9999999999999996,
+  "index_shedding_at_day0": true,
+  "index_departed_epoch": 120,
+  "infections_total": 1687,
+  "aboard_total": 3711,
+  "attack_rate": 0.45459444893559686,
+  "infections_by_age_band": {
+    "0-4": 1,
+    "18-34": 351,
+    "35-49": 332,
+    "5-17": 1,
+    "50-64": 366,
+    "65-74": 385,
+    "75+": 251
+  },
+  "lab_confirmed_total": 1171,
+  "lab_confirmed_by_role": {
+    "passenger": 609,
+    "crew": 562
+  },
+  "onset_recording": {
+    "symptomatic_at_confirmation_required": true,
+    "report_probability": 0.56
+  },
+  "onset_eligibility_by_severity": [
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "recorded_onsets_by_severity": {
+    "mild": 486,
+    "moderate": 30,
+    "severe_critical": 35
+  },
+  "vsp_reported_case_fraction_max": 0.11482176360225141,
+  "seed_ring": {
+    "seeded_count": 1,
+    "seed_spec": {
+      "count": 1,
+      "onset_day": 3.0,
+      "infection_age_days": 2.8,
+      "departure_day": 5.0,
+      "departure_hour_of_day": 0.0,
+      "role": "passenger"
+    },
+    "seeded_hosts": [
+      {
+        "agent_id": 2395,
+        "role": "passenger",
+        "agent_class": "passenger_general",
+        "home_zone": "PC_D5_S_M",
+        "dining_zone": "Savoy",
+        "work_zone": "OasisBar",
+        "cabin_ring_size": 1,
+        "table_ring_size": 5
+      }
+    ],
+    "index_departure_epoch": 120,
+    "aboard_window_acquisitions": 40,
+    "aboard_window_clean_bound": 12,
+    "first_secondary_shed_epoch": 48,
+    "aboard_window_by_route": {
+      "droplet": 40
+    },
+    "aboard_window_by_day": {
+      "0": 4,
+      "1": 8,
+      "2": 9,
+      "3": 2,
+      "4": 17
+    },
+    "yield_per_seeded_host": 40.0
+  },
+  "specimen_channel": {
+    "retest_negatives_on_indication": true,
+    "retest_negatives_on_sweep": true,
+    "campaign_waves": [
+      "crew_wave"
+    ],
+    "campaign_specimens": 3696,
+    "campaign_specimen_retests": 585,
+    "campaign_specimens_by_wave": {
+      "crew_wave": 633
+    },
+    "campaign_confirmed": 989,
+    "campaign_confirmed_retests": 203,
+    "campaign_confirmed_by_wave": {
+      "crew_wave": 150
+    }
+  },
+  "arm_id": "union_niid",
+  "dose_response": {
+    "model": "beta_poisson",
+    "alpha": 0.18,
+    "beta": 58.0,
+    "susceptibility_by_age_band": {
+      "0-4": 0.06,
+      "5-17": 0.06,
+      "child": 0.06,
+      "18-24": 0.34,
+      "18-34": 0.34,
+      "young_adult": 0.34,
+      "25-34": 0.34,
+      "35-44": 0.57,
+      "35-49": 0.69,
+      "adult": 0.69,
+      "45-54": 0.69,
+      "50-64": 0.79,
+      "middle_aged": 0.79,
+      "55+": 1.0,
+      "65-74": 1.0,
+      "senior": 0.94,
+      "75+": 0.88
+    },
+    "susceptibility_by_age_band_notes": "Relative susceptibility multipliers by age decade, Ayoub 2020 (Global Epidemiology 1:100042, DOI 10.1016/j.gloepi.2020.100042), fitted decade ladder referenced to 60-69y = 1.00: <=19 0.06, 20s 0.34, 30s 0.57, 40s 0.69, 50s 0.79, 60s 1.00, 70s 0.94, 80+ 0.88. Grade B for the ladder's shape and direction; corroborated by Davies 2020 (Nat Med 10.1038/s41591-020-0962-9, under-20 ~0.5 of adult) and Viner 2020 (JAMA Pediatr 10.1001/jamapediatrics.2020.4573, pooled OR 0.56 child vs adult) whose child-end estimates sit ~3-8x above Ayoub's - the child end is the ladder's contested corner and a declared sweep axis, not an average taken across the three. Grade C for the band-to-decade mapping: each band reads the decade containing its midpoint, an open-ended band its lower bound plus five years, and child/young_adult/adult/middle_aged/senior read as 5-17/18-34/35-49/50-64/65+, the same convention severity_model.base_probabilities_by_age_band declares. The multiplier scales this host's persistent dose-response susceptibility and multiplies 1.0 on a band the map does not name. It is deliberately NOT renormalised to a population mean of 1.0: the ladder is an absolute relative scale pinned at the 60-69y reference, and on an elder-skewed hull the licensed direction raises effective susceptibility, which is recorded as a consequence rather than softened. Not chosen against Diamond Princess or any scored anchor.",
+    "susceptibility_scale": 1021382222.2222222
+  },
+  "exposure_cap_include_fixed_rings": null,
+  "exposure_cap_active": true,
+  "ship_graph_immune": {
+    "declared": {
+      "immune_fraction": 0.0,
+      "crew_immune_fraction": null
+    },
+    "resolved": {
+      "immune_ratio": 0.0,
+      "crew_immune_ratio": null
+    },
+    "realized": {
+      "by_role": {},
+      "complement_by_role": {
+        "passenger": 2666,
+        "crew": 1045
+      }
+    }
+  },
+  "acquisition_curve": {
+    "total_by_day": {
+      "0": 4,
+      "1": 8,
+      "2": 9,
+      "3": 2,
+      "4": 17,
+      "5": 6,
+      "6": 18,
+      "7": 10,
+      "8": 41,
+      "9": 27,
+      "10": 73,
+      "11": 78,
+      "12": 170,
+      "13": 142,
+      "14": 248,
+      "15": 245,
+      "16": 58,
+      "17": 58,
+      "18": 47,
+      "19": 59,
+      "20": 53,
+      "21": 51,
+      "22": 38,
+      "23": 24,
+      "24": 34,
+      "25": 39,
+      "26": 24,
+      "27": 18,
+      "28": 19,
+      "29": 16,
+      "30": 14,
+      "31": 22,
+      "32": 3,
+      "33": 8,
+      "34": 4
+    },
+    "confined_by_day": {
+      "16": 14,
+      "17": 38,
+      "18": 35,
+      "19": 45,
+      "20": 49,
+      "21": 49,
+      "22": 38,
+      "23": 23,
+      "24": 34,
+      "25": 37,
+      "26": 23,
+      "27": 17,
+      "28": 19,
+      "29": 16,
+      "30": 14,
+      "31": 22,
+      "32": 3,
+      "33": 8,
+      "34": 4
+    }
+  },
+  "susceptibility_draw": {
+    "n": 3710,
+    "mean": 2454209.7154599847,
+    "q05": 0.4473862010784426,
+    "q25": 3528.379470598614,
+    "q50": 172647.1093695894,
+    "q75": 1905199.176477523,
+    "q95": 12742476.457991125
+  },
+  "frailty_draw": {
+    "n": 0
+  },
+  "secretor_negative": {
+    "declared": {
+      "secretor_negative_fraction": null,
+      "secretor_negative_relative_susceptibility": null
+    },
+    "resolved": {
+      "secretor_negative_fraction": null,
+      "secretor_negative_relative_susceptibility": null,
+      "innate_nonsusceptible_fraction": 0.0
+    },
+    "realized": {
+      "agents": 3711,
+      "secretor_negative_drawn": 0,
+      "drawn_fraction": 0.0,
+      "zero_susceptibility": 0,
+      "zero_susceptibility_fraction": 0.0
+    }
+  },
+  "propensity_draw": {
+    "units_drawn": 2115,
+    "multiplier_q05": 0.2547708578567383,
+    "multiplier_median": 0.785378622704803,
+    "multiplier_q95": 2.4981835897638796
+  },
+  "infections_during_window": 552,
+  "during_window_by_role": {
+    "passenger": 318,
+    "crew": 234
+  },
+  "during_window_by_zone_class": {
+    "cabin": 355,
+    "corridor": 0,
+    "crew_mess": 58,
+    "galley": 25,
+    "other": 114
+  },
+  "during_window_by_route": {
+    "direct_contact": 0,
+    "droplet": 461,
+    "hvac_airborne": 80,
+    "emesis_aerosol": 0,
+    "flush_aerosol": 0,
+    "fomite": 0,
+    "food": 0,
+    "common_source_food": 0,
+    "environmental": 0,
+    "caregiver": 11,
+    "service_to_host": 0,
+    "unknown": 0
+  },
+  "during_window_by_age_band": {
+    "0-4": 1,
+    "18-34": 125,
+    "35-49": 101,
+    "5-17": 1,
+    "50-64": 114,
+    "65-74": 110,
+    "75+": 100
+  },
+  "confined_passenger_infections_during_window": 304,
+  "infections_before_quarantine": 1098,
+  "infections_during_quarantine": 552,
+  "infections_after_quarantine": 37,
+  "during_quarantine_by_role": {
+    "passenger": 318,
+    "crew": 234
+  },
+  "during_quarantine_by_zone_class": {
+    "cabin": 355,
+    "corridor": 0,
+    "crew_mess": 58,
+    "galley": 25,
+    "other": 114
+  },
+  "during_quarantine_by_route": {
+    "direct_contact": 0,
+    "droplet": 461,
+    "hvac_airborne": 80,
+    "emesis_aerosol": 0,
+    "flush_aerosol": 0,
+    "fomite": 0,
+    "food": 0,
+    "common_source_food": 0,
+    "environmental": 0,
+    "caregiver": 11,
+    "service_to_host": 0,
+    "unknown": 0
+  },
+  "during_quarantine_by_age_band": {
+    "0-4": 1,
+    "18-34": 125,
+    "35-49": 101,
+    "5-17": 1,
+    "50-64": 114,
+    "65-74": 110,
+    "75+": 100
+  },
+  "confined_passenger_infections_during_quarantine": 304,
+  "quarantine_witness": {
+    "protocol_id": "SOP-017-DEDQUARTER",
+    "protocol_ids": [
+      "SOP-017-DEDQUARTER"
+    ],
+    "window_days": [
+      16,
+      30
+    ],
+    "activated": true,
+    "activation_epoch": 391,
+    "confined_at_activation": 3467,
+    "exempt_classes": [
+      "crew_general"
+    ],
+    "invalid_reason": null
+  },
+  "crew_duty_exclusion": {
+    "enabled": true,
+    "resolved": {
+      "enabled": true,
+      "food_employee_symptom_free_hours": 48.0,
+      "nonfood_crew_symptom_free_hours": 24.0,
+      "compliance_fraction": 1.0,
+      "medical_clearance_delay_hours": 0.0
+    },
+    "excluded_hosts": 181,
+    "refused_events": 0,
+    "off_duty_at_end": 22
+  },
+  "crew_window": {
+    "exempt_work_zones": null,
+    "exempt_fraction": {
+      "crew_general": 0.25
+    },
+    "exempt_fraction_drawn": {
+      "SOP-017-DEDQUARTER": {
+        "crew_general": 261
+      }
+    },
+    "exempt_fraction_drawn_ids": {
+      "SOP-017-DEDQUARTER": {
+        "crew_general": [
+          2668,
+          2669,
+          2672,
+          2673,
+          2678,
+          2679,
+          2686,
+          2689,
+          2694,
+          2712,
+          2714,
+          2727,
+          2728,
+          2729,
+          2730,
+          2732,
+          2734,
+          2735,
+          2736,
+          2739,
+          2759,
+          2765,
+          2775,
+          2778,
+          2780,
+          2781,
+          2786,
+          2787,
+          2791,
+          2794,
+          2797,
+          2799,
+          2802,
+          2806,
+          2808,
+          2811,
+          2812,
+          2817,
+          2818,
+          2823,
+          2824,
+          2828,
+          2831,
+          2833,
+          2834,
+          2843,
+          2845,
+          2849,
+          2853,
+          2855,
+          2858,
+          2859,
+          2861,
+          2864,
+          2867,
+          2868,
+          2872,
+          2873,
+          2877,
+          2882,
+          2883,
+          2886,
+          2887,
+          2890,
+          2892,
+          2899,
+          2901,
+          2905,
+          2907,
+          2911,
+          2917,
+          2919,
+          2920,
+          2924,
+          2929,
+          2938,
+          2943,
+          2949,
+          2950,
+          2955,
+          2960,
+          2966,
+          2970,
+          2972,
+          2979,
+          2987,
+          2989,
+          2991,
+          2996,
+          2997,
+          3000,
+          3001,
+          3004,
+          3012,
+          3013,
+          3021,
+          3026,
+          3029,
+          3030,
+          3036,
+          3041,
+          3043,
+          3044,
+          3051,
+          3055,
+          3058,
+          3060,
+          3063,
+          3064,
+          3065,
+          3074,
+          3080,
+          3084,
+          3089,
+          3091,
+          3100,
+          3105,
+          3107,
+          3113,
+          3114,
+          3119,
+          3125,
+          3136,
+          3139,
+          3141,
+          3142,
+          3146,
+          3147,
+          3149,
+          3150,
+          3151,
+          3157,
+          3159,
+          3165,
+          3166,
+          3167,
+          3173,
+          3181,
+          3182,
+          3183,
+          3187,
+          3192,
+          3196,
+          3201,
+          3205,
+          3212,
+          3215,
+          3218,
+          3226,
+          3240,
+          3241,
+          3246,
+          3249,
+          3250,
+          3252,
+          3253,
+          3258,
+          3262,
+          3264,
+          3269,
+          3272,
+          3274,
+          3283,
+          3284,
+          3289,
+          3290,
+          3292,
+          3294,
+          3301,
+          3302,
+          3307,
+          3312,
+          3313,
+          3316,
+          3318,
+          3322,
+          3323,
+          3325,
+          3330,
+          3333,
+          3339,
+          3340,
+          3347,
+          3352,
+          3356,
+          3357,
+          3359,
+          3362,
+          3366,
+          3379,
+          3381,
+          3385,
+          3387,
+          3389,
+          3400,
+          3404,
+          3406,
+          3413,
+          3419,
+          3426,
+          3432,
+          3448,
+          3450,
+          3451,
+          3458,
+          3467,
+          3468,
+          3475,
+          3478,
+          3491,
+          3495,
+          3496,
+          3497,
+          3498,
+          3505,
+          3507,
+          3511,
+          3512,
+          3522,
+          3524,
+          3529,
+          3533,
+          3534,
+          3536,
+          3537,
+          3545,
+          3546,
+          3551,
+          3554,
+          3555,
+          3558,
+          3560,
+          3561,
+          3571,
+          3573,
+          3580,
+          3588,
+          3600,
+          3605,
+          3611,
+          3614,
+          3615,
+          3616,
+          3621,
+          3622,
+          3634,
+          3637,
+          3639,
+          3641,
+          3643,
+          3646,
+          3647,
+          3648,
+          3658,
+          3662,
+          3667,
+          3668,
+          3683,
+          3686,
+          3693,
+          3694
+        ]
+      }
+    },
+    "at_activation": {
+      "total_crew": 1045,
+      "confined_crew_count": 801,
+      "working_crew_count": 244,
+      "realized_exempt_share": 0.23349282296650717,
+      "working_crew_by_posted_zone": {
+        "Aerobics": 4,
+        "BeautySalon": 2,
+        "Bridge": 3,
+        "CalypsoBar": 7,
+        "CalypsoPool": 5,
+        "CaptainCircle": 2,
+        "CenterCourt": 2,
+        "ChurchillLounge": 6,
+        "Churrascaria": 3,
+        "ClubFusion": 2,
+        "CrewMess": 4,
+        "CrewMessOff": 3,
+        "Crooners": 5,
+        "Engine_Room": 3,
+        "ExplorersLounge": 2,
+        "Facets": 3,
+        "FineArts": 8,
+        "FitnessCenter": 4,
+        "GoodSpirits": 4,
+        "GrandCasino": 4,
+        "GrandPlaza": 1,
+        "GuestServices": 4,
+        "HorizonCourt": 3,
+        "HorizonTerrace": 3,
+        "International": 1,
+        "InternetCafe": 5,
+        "IzumiBath": 1,
+        "KaiSushi": 2,
+        "Laundry": 2,
+        "LotusSpa": 4,
+        "MainGalley": 8,
+        "MeridianBay": 4,
+        "MermaidTail": 7,
+        "NeptunePool": 5,
+        "OasisBar": 4,
+        "OceanFront": 2,
+        "OpenAirCinema": 6,
+        "OutriggerBar": 2,
+        "PacificMoon": 1,
+        "PhotoGallery": 5,
+        "PregoPizza": 3,
+        "PrincessTheater": 5,
+        "PromGalleria": 1,
+        "Sabatini": 7,
+        "SantaFe": 4,
+        "Savoy": 2,
+        "SelfLaundry": 3,
+        "ShoreExcursions": 2,
+        "Skywalkers": 4,
+        "SportsCourt": 5,
+        "SterlingSteak": 5,
+        "Stores": 2,
+        "Swirls": 3,
+        "TeenLounge": 6,
+        "TerracePool": 2,
+        "TheConservatory": 2,
+        "TheLibrary": 2,
+        "TheSanctuary": 6,
+        "Tradewinds": 9,
+        "TridentGrill": 7,
+        "Vivaldi": 5,
+        "WakeViewBar": 3,
+        "WeddingChapel": 3,
+        "WheelhouseBar": 5,
+        "YouthCenter": 2
+      }
+    },
+    "at_end": {
+      "total_crew": 1045,
+      "confined_crew_count": 1001,
+      "working_crew_count": 44,
+      "realized_exempt_share": 0.042105263157894736,
+      "working_crew_by_posted_zone": {
+        "Aerobics": 1,
+        "Bridge": 2,
+        "CalypsoBar": 1,
+        "CalypsoPool": 3,
+        "CenterCourt": 1,
+        "ChurchillLounge": 1,
+        "CrewMess": 2,
+        "ExplorersLounge": 1,
+        "FineArts": 4,
+        "FitnessCenter": 1,
+        "GrandCasino": 1,
+        "HorizonCourt": 1,
+        "InternetCafe": 1,
+        "KaiSushi": 1,
+        "MainGalley": 1,
+        "OasisBar": 1,
+        "OceanFront": 1,
+        "OpenAirCinema": 1,
+        "PacificMoon": 1,
+        "PregoPizza": 1,
+        "PrincessTheater": 2,
+        "Savoy": 2,
+        "SelfLaundry": 1,
+        "Stores": 2,
+        "TeenLounge": 2,
+        "TerracePool": 1,
+        "TheConservatory": 1,
+        "Tradewinds": 2,
+        "Vivaldi": 1,
+        "WeddingChapel": 1,
+        "WheelhouseBar": 1,
+        "YouthCenter": 1
+      }
+    },
+    "service_deliveries": 205230,
+    "service_direction": "responder",
+    "service_responder_mode": "uniform",
+    "service_dose_delivered": 0.009650945378848332,
+    "service_dose_credited": 0.005179981203963029,
+    "service_dose_to_host_delivered": 0.0,
+    "service_dose_to_host_credited": 0.0,
+    "service_section_steward_draws": 0,
+    "service_contact_factor": [
+      0.05,
+      0.3
+    ],
+    "service_contact_factor_to_host": [
+      0.05,
+      0.3
+    ],
+    "service_contact_factor_to_host_mode": "shared",
+    "service_host_factor_draws": {
+      "n": 0,
+      "mean": null,
+      "median": null,
+      "q05": null,
+      "q95": null,
+      "min": null,
+      "max": null
+    },
+    "service_stewards_per_confined_host": {
+      "n_hosts": 3667,
+      "median": 48.0,
+      "max": 83
+    },
+    "crew_meal_service": {
+      "mode": "staggered",
+      "params": {
+        "seatings": 4
+      },
+      "active_epochs": 353,
+      "diner_redirects": 0,
+      "staggered_rewrites": 784,
+      "schedules_held": 0
+    },
+    "crew_berthing": {
+      "mode": null,
+      "params": {},
+      "berths_held": 0,
+      "applied_epoch": null,
+      "restored_epoch": null,
+      "working_count": 0,
+      "confined_count": 0,
+      "pools_redealt": 0,
+      "cabins_formed": 0,
+      "single_occupancy": 0,
+      "keys_preserved": 0,
+      "mixed_status_cabins": 0,
+      "relocated_to_work_zones": 0,
+      "relocated_out": 0
+    },
+    "crew_work_cohorts": {
+      "mode": null,
+      "params": {},
+      "schedules_held": 0,
+      "applied_epoch": null,
+      "restored_epoch": null,
+      "agents_split": 0,
+      "work_hours_removed": 0
+    }
+  },
+  "delivery": {
+    "airborne_half_life_hours": 1.1,
+    "route_efficiency_multipliers": {
+      "direct_contact": 1.0,
+      "droplet": 1.0,
+      "hvac_airborne": 1.0,
+      "fomite": 1.0,
+      "food_contamination": 0.0,
+      "environmental_source": 1.0
+    },
+    "pathogen_pool_transport": "airflow",
+    "transport_engine": "native",
+    "transport_engine_resolved": "ContamTransportEngine",
+    "exposure_cap": {},
+    "exposure_cap_active": true,
+    "exposure_cap_include_fixed_rings_engine": false,
+    "room_air_removal": {
+      "mode": "first_order",
+      "map_arm": "ambient_on"
+    },
+    "near_field_air": {
+      "mode": "two_box",
+      "interzonal_airflow_m3_per_hour": 204.0,
+      "neighbour_table_ratio": 0.43
+    },
+    "duty0_terminal_mode": "extract",
+    "hand_reservoir_mode": "hygiene_cycle",
+    "presentation_draw_mode": "once_per_course",
+    "droplet_field_split": {
+      "declared": {},
+      "mode": "partition",
+      "far_field_share": 0.175,
+      "settled_share": 0.0,
+      "near_field_share": 0.825,
+      "active": true
+    },
+    "caregiver": {
+      "mode": "on",
+      "budget_mode": "reallocate",
+      "roles": {
+        "cleanup": {
+          "cleanup_contacts": [
+            9,
+            34
+          ],
+          "enabled": {
+            "norwalk_gi": true
+          },
+          "report_probability": [
+            0.2,
+            0.7
+          ],
+          "response_probability": [
+            0.4,
+            0.9
+          ],
+          "steward_fallback": true,
+          "steward_response_probability": [
+            0.6,
+            0.95
+          ]
+        },
+        "tending": {
+          "enabled": {
+            "sars_cov2_resp": true,
+            "influenza_a": true
+          },
+          "report_probability": [
+            0.3,
+            0.7
+          ],
+          "response_probability": [
+            0.5,
+            0.9
+          ],
+          "tending_copresence_multiplier": [
+            1.5,
+            3.0
+          ],
+          "tending_hours_per_day": [
+            2.0,
+            6.0
+          ]
+        },
+        "service": {
+          "contact_factor": [
+            0.05,
+            0.3
+          ],
+          "contact_factor_to_host": [
+            0.05,
+            0.3
+          ],
+          "contact_factor_to_host_mode": "shared",
+          "direction": "responder",
+          "enabled": {
+            "*": true
+          },
+          "report_probability": [
+            0.1,
+            0.4
+          ],
+          "service_episode_minutes": 5.0,
+          "service_function_classes": [],
+          "service_responder_mode": "uniform",
+          "service_section_cabins": [
+            10,
+            15
+          ],
+          "service_touches": [
+            1,
+            3
+          ]
+        }
+      },
+      "care_response_by_host_age_band": {
+        "child": 1.5,
+        "adult": 1.0,
+        "elderly": 1.25
+      },
+      "responder_draw_weight_by_band": {
+        "child": 0.0,
+        "adult": 1.0,
+        "elderly": 0.5
+      },
+      "responder_protection_factor": {
+        "family": 1.0,
+        "steward": [
+          0.3,
+          0.7
+        ]
+      }
+    },
+    "activity_contacts": {
+      "cabin": {
+        "passenger": 0.25,
+        "crew": 0.25
+      },
+      "corridor": {
+        "passenger": 0.25,
+        "crew": 0.25
+      },
+      "work_service": {
+        "passenger": 2.9,
+        "crew": 2.9
+      },
+      "work_other": {
+        "passenger": 0.5,
+        "crew": 0.5
+      },
+      "dining_table": {
+        "passenger": 2.0,
+        "crew": 2.0
+      },
+      "dining_venue": {
+        "passenger": 2.0,
+        "crew": 2.0
+      },
+      "leisure": {
+        "passenger": 1.0,
+        "crew": 1.0
+      },
+      "other": {
+        "passenger": 0.0,
+        "crew": 0.0
+      }
+    },
+    "participation_propensity": {
+      "mode": "party",
+      "distribution": "lognormal",
+      "cv": 0.8,
+      "applies_to_event_classes": [
+        "meal_seating",
+        "open_venue",
+        "port_call",
+        "scheduled_activity",
+        "show_performance"
+      ],
+      "age_band_mean": {
+        "0-4": 0.5,
+        "5-17": 0.9,
+        "18-34": 1.05,
+        "35-49": 1.1,
+        "50-64": 1.05,
+        "65-74": 0.95,
+        "75+": 0.8
+      }
+    },
+    "voyage": {
+      "effects_enabled": true,
+      "itinerary_day_types": {
+        "1": "embarkation",
+        "2": "sea_day",
+        "3": "port_day",
+        "4": "sea_day",
+        "5": "sea_day",
+        "6": "port_day",
+        "7": "sea_day",
+        "8": "port_day",
+        "9": "port_day",
+        "10": "sea_day",
+        "11": "sea_day",
+        "12": "port_day",
+        "13": "port_day",
+        "14": "sea_day",
+        "15": "sea_day",
+        "16": "sea_day",
+        "17": "sea_day"
+      },
+      "itinerary_contact_rate_multipliers": {},
+      "embarkation_contact_rate_multiplier": 1.2
+    }
+  },
+  "info_suppression": {
+    "recognition_epoch": null,
+    "armed_epoch": null,
+    "closed_zones_applied": [],
+    "closed_venue_ids_engine": [],
+    "self_isolated_count": 0
+  },
+  "platform_fidelity": {
+    "resolved_platform_id": "diamond_princess",
+    "scenario_declared_platform_id": "mega_cruise_5000",
+    "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+    "input_hashes": {
+      "run_spec_canonical_sha256": "fae547c9f2486eb43b2f65ef0f41faa7c310fd24a8cc75002052a9d1d577f828",
+      "design_sha256": "23812471bc778eda0286e9e9f85ee046c69c30d37f599b41de446a9bcd5cd0ec",
+      "scenario_record_sha256": "b05b587b1d6cb9367ecfb503b63af5a7a6dd5251df5e4c76f15e33754530904f",
+      "protocols_sha256": "05ff85f6f4e1d8a15e798a027752c82848fc6491f7cdcfca91d0c148206808ff",
+      "platform_spatial_layout_sha256": "1e53070aa103ae6ac2b07adb578e3f91d211f9224461738bc12f0d78b2313de3",
+      "platform_air_flow_sha256": "6a00157e62ee70cbb159499fda078599bdb4e15ea5a6bc119c353c7ebeed125a",
+      "pathogen_bundle_sha256": "2bf9481a7fd6c1a65735c646e16e6c082bd23d5e9afd0926dc310b9b2c0f9d78",
+      "agent_profile_bundle_sha256": "d570e1de374e33f6b58caefb8d0449ab73eee4bd7bcbd1f8ab7fba27a75a0c46"
+    },
+    "fired_protocol_ids": [
+      "SOP-017-DEDQUARTER"
+    ],
+    "close_zones_fired": [],
+    "close_zones_fired_flag": false
+  },
+  "dp_union": {
+    "smoke_num_epochs": null,
+    "theta": 3160000.0,
+    "arm_id": "union_niid",
+    "seed": 20200610,
+    "timing": {
+      "ignition_mass": 50,
+      "ignition_day": 6,
+      "infections_by_day": {
+        "0": 4,
+        "1": 8,
+        "2": 9,
+        "3": 2,
+        "4": 17,
+        "5": 6,
+        "6": 18,
+        "7": 10,
+        "8": 41,
+        "9": 27,
+        "10": 73,
+        "11": 78,
+        "12": 170,
+        "13": 142,
+        "14": 248,
+        "15": 245,
+        "16": 58,
+        "17": 58,
+        "18": 47,
+        "19": 59,
+        "20": 53,
+        "21": 51,
+        "22": 38,
+        "23": 24,
+        "24": 34,
+        "25": 39,
+        "26": 24,
+        "27": 18,
+        "28": 19,
+        "29": 16,
+        "30": 14,
+        "31": 22,
+        "32": 3,
+        "33": 8,
+        "34": 4
+      }
+    },
+    "t3": {
+      "through_day_index": 31,
+      "specimens_through_day": 3063,
+      "positives_through_day": 839,
+      "specimens_all": 3696,
+      "positives_all": 989,
+      "first_specimen_day": 16,
+      "last_specimen_day": 34,
+      "specimens_by_wave": {
+        "crew_wave": 633
+      },
+      "by_day": {
+        "16": {
+          "specimens": 31,
+          "positives": 15
+        },
+        "17": {
+          "specimens": 71,
+          "positives": 33
+        },
+        "18": {
+          "specimens": 171,
+          "positives": 79
+        },
+        "19": {
+          "specimens": 6,
+          "positives": 2
+        },
+        "20": {
+          "specimens": 57,
+          "positives": 22
+        },
+        "21": {
+          "specimens": 103,
+          "positives": 62
+        },
+        "23": {
+          "specimens": 53,
+          "positives": 28
+        },
+        "24": {
+          "specimens": 221,
+          "positives": 123
+        },
+        "26": {
+          "specimens": 217,
+          "positives": 115
+        },
+        "27": {
+          "specimens": 289,
+          "positives": 136
+        },
+        "28": {
+          "specimens": 504,
+          "positives": 120
+        },
+        "29": {
+          "specimens": 681,
+          "positives": 54
+        },
+        "30": {
+          "specimens": 607,
+          "positives": 36
+        },
+        "31": {
+          "specimens": 52,
+          "positives": 14
+        },
+        "34": {
+          "specimens": 633,
+          "positives": 150
+        }
+      }
+    },
+    "onboard_table": {
+      "through_day_index": 34,
+      "specimens_through_day": 3696,
+      "positives_through_day": 989,
+      "specimens_all": 3696,
+      "positives_all": 989,
+      "first_specimen_day": 16,
+      "last_specimen_day": 34,
+      "specimens_by_wave": {
+        "crew_wave": 633
+      },
+      "by_day": {
+        "16": {
+          "specimens": 31,
+          "positives": 15
+        },
+        "17": {
+          "specimens": 71,
+          "positives": 33
+        },
+        "18": {
+          "specimens": 171,
+          "positives": 79
+        },
+        "19": {
+          "specimens": 6,
+          "positives": 2
+        },
+        "20": {
+          "specimens": 57,
+          "positives": 22
+        },
+        "21": {
+          "specimens": 103,
+          "positives": 62
+        },
+        "23": {
+          "specimens": 53,
+          "positives": 28
+        },
+        "24": {
+          "specimens": 221,
+          "positives": 123
+        },
+        "26": {
+          "specimens": 217,
+          "positives": 115
+        },
+        "27": {
+          "specimens": 289,
+          "positives": 136
+        },
+        "28": {
+          "specimens": 504,
+          "positives": 120
+        },
+        "29": {
+          "specimens": 681,
+          "positives": 54
+        },
+        "30": {
+          "specimens": 607,
+          "positives": 36
+        },
+        "31": {
+          "specimens": 52,
+          "positives": 14
+        },
+        "34": {
+          "specimens": 633,
+          "positives": 150
+        }
+      }
+    },
+    "capture": {
+      "reachable_infection_day_max": 29,
+      "infections_funnel": 1688,
+      "confirmed_funnel": 1171,
+      "infections_reachable": 1637,
+      "confirmed_reachable": 1169,
+      "conditioned_capture": 0.7141111789859499
+    },
+    "training_diagnostics": {
+      "covid_t1": {
+        "recorded_onsets": 551,
+        "before_share": 0.18330308529945555
+      },
+      "covid_t2": {
+        "passenger_onsets_before": 33,
+        "passenger_onsets_after": 160,
+        "crew_onsets_before": 34,
+        "crew_onsets_after": 154,
+        "passenger_decrease": false,
+        "crew_persist": true,
+        "definitions": {
+          "passenger_decrease": "passenger_onsets_after < passenger_onsets_before",
+          "crew_persist": "crew_onsets_after > 0"
+        }
+      },
+      "covid_t4": {
+        "through_day_index": 31,
+        "positive_specimens": 839,
+        "ever_symptomatic_by_specimen": {
+          "symptomatic": 685,
+          "asymptomatic_share": 0.1835518474374255
+        },
+        "currently_symptomatic_at_specimen": {
+          "symptomatic": 616,
+          "asymptomatic_share": 0.265792610250298
+        }
+      },
+      "retest_churn": {
+        "pre_wave": {
+          "specimens": 3063,
+          "retests": 229,
+          "retest_share": 0.07476330395037545,
+          "positive_retests": 102
+        },
+        "days_23_31": {
+          "specimens": 2624,
+          "retests": 220,
+          "retest_share": 0.08384146341463415,
+          "positive_retests": 97
+        }
+      },
+      "non_soc_share": {
+        "available": true,
+        "soc_tier": "symptomatic_or_contact",
+        "pre_wave": {
+          "specimens": 3063,
+          "non_soc": 1408,
+          "non_soc_share": 0.4596800522363696
+        }
+      },
+      "pre_day5_burn": {
+        "through_day_index": 4,
+        "acquisitions": 40,
+        "voyage_acquisitions": 1687,
+        "share_of_voyage_acquisitions": 0.023710729104919975
+      },
+      "adv014_cabin_occupancy": {
+        "definition": {
+          "daytime_hours": "08:00 <= hour_of_day < 20:00",
+          "nighttime_hours": "hour_of_day >= 22:00 or hour_of_day < 06:00",
+          "at_cabin": "current_location == home_zone or current_location == Isolated_In_Quarters",
+          "denominator": "non-departed host-epochs in the bucket"
+        },
+        "withdrawal_telemetry": {
+          "symptomatic_host_days_evaluated": 10152,
+          "symptomatic_host_days_withdrawn": 5030,
+          "epochs_redirected_to_cabin": 619
+        },
+        "buckets": {
+          "crew_pre_quarantine_non_symptomatic_day": {
+            "host_epochs": 198883,
+            "cabin_host_epochs": 4441,
+            "cabin_share": 0.02232971143838337
+          },
+          "crew_pre_quarantine_non_symptomatic_night": {
+            "host_epochs": 132701,
+            "cabin_host_epochs": 68965,
+            "cabin_share": 0.5197021876248107
+          },
+          "crew_pre_quarantine_symptomatic_day": {
+            "host_epochs": 1757,
+            "cabin_host_epochs": 1678,
+            "cabin_share": 0.9550369948776323
+          },
+          "crew_pre_quarantine_symptomatic_night": {
+            "host_epochs": 1059,
+            "cabin_host_epochs": 1036,
+            "cabin_share": 0.9782813975448537
+          },
+          "crew_quarantine_non_symptomatic_day": {
+            "host_epochs": 145211,
+            "cabin_host_epochs": 105369,
+            "cabin_share": 0.7256268464510265
+          },
+          "crew_quarantine_non_symptomatic_night": {
+            "host_epochs": 96925,
+            "cabin_host_epochs": 85746,
+            "cabin_share": 0.8846633995357235
+          },
+          "crew_quarantine_symptomatic_day": {
+            "host_epochs": 42889,
+            "cabin_host_epochs": 38563,
+            "cabin_share": 0.8991349763342582
+          },
+          "crew_quarantine_symptomatic_night": {
+            "host_epochs": 28475,
+            "cabin_host_epochs": 27918,
+            "cabin_share": 0.9804389815627743
+          },
+          "passenger_pre_quarantine_non_symptomatic_day": {
+            "host_epochs": 507125,
+            "cabin_host_epochs": 225221,
+            "cabin_share": 0.44411338427409414
+          },
+          "passenger_pre_quarantine_non_symptomatic_night": {
+            "host_epochs": 338222,
+            "cabin_host_epochs": 275098,
+            "cabin_share": 0.8133651861794916
+          },
+          "passenger_pre_quarantine_symptomatic_day": {
+            "host_epochs": 4615,
+            "cabin_host_epochs": 4434,
+            "cabin_share": 0.9607800650054171
+          },
+          "passenger_pre_quarantine_symptomatic_night": {
+            "host_epochs": 2938,
+            "cabin_host_epochs": 2907,
+            "cabin_share": 0.9894486044928523
+          },
+          "passenger_quarantine_non_symptomatic_day": {
+            "host_epochs": 424573,
+            "cabin_host_epochs": 412650,
+            "cabin_share": 0.9719176678686586
+          },
+          "passenger_quarantine_non_symptomatic_night": {
+            "host_epochs": 283442,
+            "cabin_host_epochs": 281358,
+            "cabin_share": 0.9926475257724684
+          },
+          "passenger_quarantine_symptomatic_day": {
+            "host_epochs": 55127,
+            "cabin_host_epochs": 54187,
+            "cabin_share": 0.9829484644548043
+          },
+          "passenger_quarantine_symptomatic_night": {
+            "host_epochs": 36358,
+            "cabin_host_epochs": 36353,
+            "cabin_share": 0.9998624786841961
+          }
+        }
+      }
+    }
+  },
+  "execution_provenance": {
+    "engine_git_sha": "c6037d8c379fb5bff61edae1176fbbe83f17d597",
+    "campaign_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+    "campaign_image_digest": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+    "completed_at_utc": "2026-12-19T21:13:35.790741+00:00",
+    "entrypoint": {
+      "path": "deploy/aws/campaign_entrypoint.py",
+      "block_args_sha256": "4b612ef5b06d9d3d56d14247429fb8671ddd87701a8fc6952729692daea0f061"
+    },
+    "batch": {
+      "compute_environment": "picard-abm-campaign-spot",
+      "job_id": "13b7c7d7-262d-4813-b56b-8655c643bb78:13",
+      "job_name": null,
+      "job_queue": "picard-campaign-queue",
+      "job_attempt": "1",
+      "array_index": "13",
+      "array_size": "20"
+    }
+  }
+}
