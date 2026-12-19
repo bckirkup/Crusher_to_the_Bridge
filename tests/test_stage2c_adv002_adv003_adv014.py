@@ -92,6 +92,7 @@ def _agent_dict(
     illness: str = "ASYMPTOMATIC",
     severity: str = "asymptomatic",
     infection_epoch: int | None = None,
+    acquisition_epoch: int | None = None,
     time_infected: int | None = None,
     epochs_since_onset: int | None = None,
     episode: int | None = None,
@@ -104,6 +105,7 @@ def _agent_dict(
         "symptom_severity": severity,
         "time_infected": time_infected,
         "infection_epoch": infection_epoch,
+        "acquisition_epoch": acquisition_epoch,
         "episode": episode,
         "epochs_since_symptom_onset": epochs_since_onset,
     }
@@ -486,6 +488,47 @@ class TestAdv003OnsetRecordingAndSymptomStatus:
             ),
         ]
         surveillance.query_ground_truth({"agents": clinically_recovered, "epoch": 10})
+        record = surveillance.onset_observation_agent_records(COVID)[1]
+        assert record["onset_epoch"] == 2
+        assert record["symptom_severity"] == "moderate"
+
+    def test_clinical_recovery_first_observed_after_recovery_uses_onset_evidence(self) -> None:
+        """The exported same-episode onset age survives even without a prior memo."""
+        campaign = TestingCampaign(
+            campaign_id="adv003_late_clinical_recovery",
+            pathogen_id=COVID,
+            source="unit",
+            evidence_grade="n/a",
+            tiers={"all": EligibilityTier("all", "everyone")},
+            days=[CampaignDay(10, 1, ("all",))],
+        )
+        surveillance = SyndromicSurveillance(
+            sick_call_probability=0.0,
+            background_noise_rate=0.0,
+            noise_categories=[],
+            symptom_severity_profiles=_covid_profile(
+                sensitivity_by_day=[1.0] * 25,
+                onset_recording={
+                    "symptomatic_at_confirmation_required": True,
+                    "report_probability": 1.0,
+                },
+            ),
+            clock=SimClock(epoch_duration_hours=24.0, mode="hours"),
+            rng=np.random.default_rng(41),
+            testing_campaigns=[campaign],
+        )
+        recovered = _agent_dict(
+            1,
+            status="INFECTED",
+            illness="RECOVERED",
+            severity="moderate",
+            infection_epoch=0,
+            acquisition_epoch=0,
+            time_infected=10,
+            epochs_since_onset=8,
+            episode=1,
+        )
+        surveillance.query_ground_truth({"agents": [recovered], "epoch": 10})
         record = surveillance.onset_observation_agent_records(COVID)[1]
         assert record["onset_epoch"] == 2
         assert record["symptom_severity"] == "moderate"

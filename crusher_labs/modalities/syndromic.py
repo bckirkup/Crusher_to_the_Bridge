@@ -1443,6 +1443,13 @@ class SyndromicSurveillance:
             return int(pres["onset_epoch"]), str(
                 infection.get("symptom_severity") or pres.get("severity") or "",
             )
+        elapsed = infection.get("epochs_since_symptom_onset")
+        if elapsed is not None:
+            onset_epoch = int(current_epoch) - int(elapsed)
+            if self._onset_belongs_to_episode(
+                infection, onset_epoch, current_epoch,
+            ):
+                return onset_epoch, str(infection.get("symptom_severity") or "")
         fallback = self._presentation_onset_epoch.get(int(aid))
         if fallback is not None and self._onset_belongs_to_episode(
             infection, int(fallback), current_epoch,
