@@ -140,7 +140,7 @@ python3 presidio_runner.py \
 | [propensity_v1_spec.md](propensity_v1_spec.md) | Implemented — `PROPENSITY-V1`: persistent per-agent contact-propensity heterogeneity dealt by the rhythm layer (deal, payload echo, witnesses shipped); measurement stage is a later campaign |
 | [provisioned_source_01_design.md](provisioned_source_01_design.md) | Frozen design — `PROVISIONED-SOURCE-01`: provisioned_lot mints become a derived draw, objects-per-voyage = Binomial(N_lots, q_source) with N_lots the served-venue × item-line station census (21/35/63/70 on the cruise hulls) and hull-invariant upstream prevalence `q_source`; platform-neutral `provisioned_source` block + `source_id` port covariate (cruises first consumer), `lot_mint_model:"fiat"` the labelled bit-identical baseline; hull-free-q testable claim + mega expectation; ledger `docs/ledger/PROVISIONED-SOURCE-01.md` |
 | [food_supply_01_design.md](food_supply_01_design.md) | Frozen design — `FOOD-SUPPLY-01`: provisioning receipt/lot layer above the station census (per-item-line sourced prevalence, raw/RTE preparation eligibility, scale/stratum labels, shared-receipt modes); no engine change in the design PR and no default flip until witnesses/canary justify it |
-| [MATHEMATICAL_FIDELITY_AUDIT.md](MATHEMATICAL_FIDELITY_AUDIT.md) | Living audit — records what is *not* implemented (stratified SEIQR, crew schedule) |
+| [MATHEMATICAL_FIDELITY_AUDIT.md](MATHEMATICAL_FIDELITY_AUDIT.md) | Living audit — records fidelity verdicts vs Java/R sources (e.g., stratified SEIQR §1.14 not implemented; crew schedules §1.8c matched in PR #723) |
 
 ## Contam / HVAC
 
