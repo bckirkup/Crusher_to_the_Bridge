@@ -16,6 +16,8 @@ Read this before quoting any dose figure or anchor result.
 
 ## 1. Currently withdrawn
 
+**`STAGE2C-ADV002-ADV003-ADV014` (ledger entry): every pre-ADV-014 symptomatic-host location, contact, and outbreak measurement is historical on the voluntary cabin-withdrawal channel.** ADV-014 is default-on from the independent top-level `symptom_withdrawal` block and applies whether rhythm is enabled or not; the labelled pre-change baseline is `symptom_withdrawal.enabled: false`. The review-repaired implementation is not yet remeasured, so the Stage-2C decomposition remains diagnostic context rather than closure evidence.
+
 **`NORO-CS-PAN-MASS-01` (ledger entry): the zero-mass pan shares in
 `NORO-CS-OBJECT-VALIDATION-01` are withdrawn as exact-zero measurements.**
 They are counts of the six-decimal rounded event witness. The exact local

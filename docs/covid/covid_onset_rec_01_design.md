@@ -3,6 +3,19 @@
 Status: declared, pre-run. Criteria in this file are frozen before any
 cell runs; nothing below is altered after the surface is seen.
 
+**Post-ADV-003 implementation amendment (2026-12-19):** the active
+`sars_cov2_resp` profile now carries the onset-recording channel, so the
+channel is no longer default-off in the bundle. The frozen control's
+scientific meaning is unchanged: `boxed_declared` is the pre-channel boxed
+baseline. The campaign worker therefore writes an explicit
+`pathogen_overrides.sars_cov2_resp.observation_model.onset_recording: null`
+provenance pin onto that arm before execution. `None` is a deep-merge value
+that removes the inherited channel; it consumes no RNG and is a semantic
+no-op relative to the original pre-channel runtime. Read the frozen
+"default-off" and "resolved spec identical" statements below through this
+amendment: bit-identity remains behavioral, while the raw reconstructed
+specs both carry the same explicit null pin.
+
 ## Question
 
 The CREW-MESS-01 attribution leg resolved the crew-share comparator on

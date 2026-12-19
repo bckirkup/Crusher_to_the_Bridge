@@ -184,7 +184,9 @@ def test_prepared_spec_matches_parent_boxed_spec(
     """Spec-level bit-identity: boxed_declared resolves the parent arm's
     run spec exactly (num_epochs pinned so specs are comparable)."""
     from picard_framework.covid_boarding_screen import (
-        apply_arm_overrides, enumerate_cells, load_design,
+        apply_arm_overrides,
+        enumerate_cells,
+        load_design,
         prepare_cell_run_spec,
     )
     from picard_framework.covid_theta_fit import load_covid_profile
@@ -210,8 +212,90 @@ def test_prepared_spec_matches_parent_boxed_spec(
     spec_old = prepare_cell_run_spec(
         parent, old_cell, num_epochs=3, repo_root=str(REPO_ROOT),
     )
+    # Both sides explicitly pin the pre-ADV-003 observation baseline. That
+    # null patch is now part of the historical-control reconstruction because
+    # the active profile carries the period channel after ADV-003.
+    cell_mod.pin_pre_adv003_onset_baseline(spec_new)
+    cell_mod.pin_pre_adv003_onset_baseline(spec_old)
     # Cell-identity stamps differ (arm_id); compare the engine-facing spec.
     assert spec_new == spec_old
+
+
+def test_control_pin_nulls_active_profile_channel(
+    cell_mod: types.ModuleType,
+) -> None:
+    """The paired control resolves to no onset-recording channel at runtime."""
+    from picard_framework.covid_boarding_screen import (
+        apply_arm_overrides,
+        enumerate_cells,
+        load_design,
+        prepare_cell_run_spec,
+    )
+    from picard_framework.covid_theta_fit import load_covid_profile
+    from picard_framework.pathogen_overrides import apply_pathogen_overrides
+
+    design = load_design(str(DESIGN_PATH))
+    cell = next(
+        c for c in enumerate_cells(design)
+        if c.arm_id == "boxed_declared" and c.seed == 20200210
+    )
+    profile = load_covid_profile(str(REPO_ROOT))
+    spec = prepare_cell_run_spec(
+        design, cell, num_epochs=3, repo_root=str(REPO_ROOT),
+    )
+    apply_arm_overrides(
+        spec, cell_mod.base_overrides(), profile=profile, theta=cell.theta,
+    )
+    cell_mod.pin_pre_adv003_onset_baseline(spec)
+    resolved = apply_pathogen_overrides(
+        {"sars_cov2_resp": profile}, spec["pathogen_overrides"],
+    )
+    assert resolved["sars_cov2_resp"]["observation_model"]["onset_recording"] is None
+
+    import numpy as np
+
+    from crusher_labs.modalities.syndromic import SyndromicSurveillance
+    from engines.sim_clock import HOURS, SimClock
+
+    modality = SyndromicSurveillance(
+        symptom_severity_profiles=resolved,
+        clock=SimClock(mode=HOURS),
+        rng=np.random.default_rng(0),
+    )
+    assert modality.onset_recording_channel("sars_cov2_resp") is None
+
+
+def test_period_arm_keeps_declared_channel_after_base_merge(
+    cell_mod: types.ModuleType,
+) -> None:
+    """The paired treatment still resolves the frozen period channel."""
+    from picard_framework.covid_boarding_screen import (
+        apply_arm_overrides,
+        enumerate_cells,
+        load_design,
+        prepare_cell_run_spec,
+    )
+    from picard_framework.covid_theta_fit import load_covid_profile
+    from picard_framework.pathogen_overrides import apply_pathogen_overrides
+
+    design = load_design(str(DESIGN_PATH))
+    cell = next(
+        c for c in enumerate_cells(design)
+        if c.arm_id == "boxed_period" and c.seed == 20200210
+    )
+    profile = load_covid_profile(str(REPO_ROOT))
+    spec = prepare_cell_run_spec(
+        design, cell, num_epochs=3, repo_root=str(REPO_ROOT),
+    )
+    apply_arm_overrides(
+        spec, cell_mod.base_overrides(), profile=profile, theta=cell.theta,
+    )
+    resolved = apply_pathogen_overrides(
+        {"sars_cov2_resp": profile}, spec["pathogen_overrides"],
+    )
+    assert resolved["sars_cov2_resp"]["observation_model"]["onset_recording"] == (
+        CHANNEL_BLOCK
+    )
 
 
 # ---------------------------------------------------------------- readout

@@ -359,7 +359,9 @@ class TestEligibilityLadder:
             trace=trace,
         )
 
-        assert roster == [0, 1]
+        # ADV-002 two-pass allocation: unsampled host 1 runs in Pass 1 before
+        # prior-negative host 0 rolls into Pass 2 with remaining capacity.
+        assert roster == [1, 0]
         assert len(roster) == len(set(roster)) == 2
         assert trace["selected_tiers"] == {0: "symptomatic", 1: "rest"}
 
@@ -911,7 +913,9 @@ class TestSweepRetestsInsideTheModality:
         curve = [0.0]  # every assay draw is negative — day 0 burns 20
         surveillance = _surveillance(self._sweep_campaign(), curve=curve)
         surveillance.retest_negatives_on_sweep = True
-        ship = _ship(200, 0)
+        # 30 hosts, 20 tests/day: day 1 swabs the remaining 10 unsampled hosts
+        # in Pass 1, then spends the leftover 10 capacity on Pass-2 retests.
+        ship = _ship(30, 0)
         surveillance.query_ground_truth({"agents": ship, "epoch": 0})
         first = {
             e["agent_id"] for e in surveillance.campaign_specimen_log(PATHOGEN)
@@ -921,12 +925,12 @@ class TestSweepRetestsInsideTheModality:
         )["campaign_specimens_by_pathogen"][PATHOGEN]
         log = surveillance.campaign_specimen_log(PATHOGEN)
         retests = [e["agent_id"] for e in log if e["retest"]]
+        unsampled_after_day0 = {a["agent_id"] for a in ship} - first
 
-        # Reopened negatives compete with unsampled hosts for the day's
-        # capacity — some retests land, all inside the second roster.
         assert len(second) == 20
-        assert retests
-        assert set(retests) <= first & set(second)
+        assert unsampled_after_day0 <= set(second)
+        assert len(retests) == 10
+        assert set(retests) == first & set(second)
         assert all(not e["positive"] for e in log)
         assert all(e["wave"] == "" for e in log)
 

@@ -557,6 +557,52 @@ class TestingCampaign:
             return True
         return str(agent.get("age_band") or "") in tier.age_bands
 
+    def _evaluate_day_tiers(
+        self,
+        day: CampaignDay,
+        agents: Sequence[Mapping[str, Any]],
+        confirmed: set[int],
+        indication_reopened: set[int],
+        sweep_retests: set[int],
+    ) -> tuple[
+        dict[str, list[int]],
+        dict[str, set[int]],
+        dict[str, list[int]],
+        dict[str, list[int]],
+        dict[str, list[int]],
+    ]:
+        """Resolve per-tier membership and reopened negative pools once."""
+        tier_members: dict[str, list[int]] = {}
+        reopened_sets: dict[str, set[int]] = {}
+        reopened_by_tier: dict[str, list[int]] = {}
+        indication_by_tier: dict[str, list[int]] = {}
+        sweep_by_tier: dict[str, list[int]] = {}
+        for tier_id in day.tiers:
+            tier = self.tiers[tier_id]
+            reopened: set[int] = set()
+            if tier.rule in INDICATION_RULES:
+                reopened |= indication_reopened
+            if tier_id in day.retest_tiers:
+                reopened |= sweep_retests
+            eligible = self._tier_members(tier, agents, confirmed)
+            tier_members[tier_id] = eligible
+            eligible_set = set(eligible)
+            reopened_sets[tier_id] = eligible_set & reopened
+            reopened_by_tier[tier_id] = sorted(reopened_sets[tier_id])
+            if tier.rule in INDICATION_RULES:
+                indication_by_tier[tier_id] = sorted(
+                    eligible_set & indication_reopened,
+                )
+            if tier_id in day.retest_tiers:
+                sweep_by_tier[tier_id] = sorted(eligible_set & sweep_retests)
+        return (
+            tier_members,
+            reopened_sets,
+            reopened_by_tier,
+            indication_by_tier,
+            sweep_by_tier,
+        )
+
     def specimen_roster(
         self,
         agents: Sequence[Mapping[str, Any]],
@@ -565,63 +611,71 @@ class TestingCampaign:
         confirmed_ids: Iterable[int] = (),
         already_sampled: Iterable[int] = (),
         retest_on_indication: Iterable[int] = (),
+        retest_on_new_indication: Iterable[int] = (),
         retest_on_sweep: Iterable[int] = (),
         rng: np.random.Generator,
         trace: dict[str, Any] | None = None,
     ) -> list[int]:
         """Hosts this campaign takes a specimen from on *day_index*.
 
-        The day's capacity is spent down the ladder: every member of the
-        first tier before any member of the second, and nothing at all once
-        the published count is exhausted - which is the whole point, because
-        a campaign that runs out of tests on 8 February (6 of them) observes
-        a different outbreak from one that has 681.
+        ADV-002 two-pass allocation down the published eligibility ladder:
 
-        Order *within* a tier is a draw, not a rank: the record states which
-        groups were reached in which order and says nothing about who inside
-        a group went first, so imposing an order there would be an invented
-        number. Hosts already swabbed for this pathogen are skipped, so the
-        roster is without replacement across days - except the hosts in
-        ``retest_on_indication`` (an earlier specimen came back negative),
-        which an indication tier may reach again, and the hosts in
-        ``retest_on_sweep``, reachable again by any tier the day declares
-        in ``retest_tiers``: the record's serial-testing days re-sweep
-        hosts whose earlier specimen was negative.
+        * **Pass 1 (first-pass and new-indication priority):** walks every
+          active tier in ``day.tiers`` in published order, drawing never-
+          sampled hosts (and, on indication tiers, prior-negative hosts in
+          ``retest_on_new_indication`` whose clinical or contact indication
+          arose strictly after their last negative specimen). Repeat swabs of
+          hosts with unchanged prior-negative status cannot starve unsampled
+          hosts waiting in lower tiers.
+        * **Pass 2 (retest rollover with remaining capacity):** only when
+          capacity remains after Pass 1 exhausts all active tiers does the
+          ladder revisit prior-negative hosts reopened by
+          ``retest_on_indication`` (on indication tiers) or ``retest_on_sweep``
+          (on ``day.retest_tiers``).
 
-        A host is nominated at most once on a campaign day even when several
-        tiers or retest channels reach it. The published volume is therefore
-        read as a count of distinct specimens, not eligibility nominations: a
-        duplicate nomination collapses and the remaining capacity continues
-        down the ladder to another eligible host.
+        Order *within* a tier is a uniform draw, and every host is nominated
+        at most once per campaign day (COVID-ROSTER-UNIQUE-01).
         """
         day = self.day_for(day_index)
         if day is None or day.capacity <= 0:
             return []
         confirmed = {int(aid) for aid in confirmed_ids}
         initially_taken = {int(aid) for aid in already_sampled}
-        retestable = {int(aid) for aid in retest_on_indication}
-        sweep_retests = {int(aid) for aid in retest_on_sweep}
+        new_indication = {int(aid) for aid in retest_on_new_indication} - confirmed
+        indication_reopened = (
+            {int(aid) for aid in retest_on_indication} | new_indication
+        ) - confirmed
+        sweep_retests = {int(aid) for aid in retest_on_sweep} - confirmed
         nonbinding = self.capacity_nonbinding_on(day)
-        selection = _RosterSelection(initially_taken, None if nonbinding else day.capacity)
-        tier_members: dict[str, list[int]] = {}
-        reopened_by_tier: dict[str, list[int]] = {}
-        indication_reopened_by_tier: dict[str, list[int]] = {}
-        sweep_reopened_by_tier: dict[str, list[int]] = {}
+        selection = _RosterSelection(
+            initially_taken,
+            None if nonbinding else day.capacity,
+        )
+        (
+            tier_members,
+            reopened_sets,
+            reopened_by_tier,
+            indication_reopened_by_tier,
+            sweep_reopened_by_tier,
+        ) = self._evaluate_day_tiers(
+            day, agents, confirmed, indication_reopened, sweep_retests,
+        )
+        # Pass 1: never-sampled hosts across the full active ladder, plus
+        # genuinely new post-swab indications on indication tiers.
         for tier_id in day.tiers:
-            if selection.remaining == 0 and trace is None:
+            if selection.remaining == 0:
                 break
-            tier = self.tiers[tier_id]
-            eligible = self._tier_members(tier, agents, confirmed)
-            tier_members[tier_id] = list(eligible)
-            reopened = set()
-            if tier.rule in INDICATION_RULES:
-                reopened.update(retestable)
-                indication_reopened_by_tier[tier_id] = sorted(retestable.intersection(eligible))
-            if tier_id in day.retest_tiers:
-                reopened.update(sweep_retests)
-                sweep_reopened_by_tier[tier_id] = sorted(sweep_retests.intersection(eligible))
-            reopened_by_tier[tier_id] = sorted(reopened.intersection(eligible))
-            selection.select(tier_id, eligible, reopened, rng)
+            pass1_reopened = (
+                new_indication
+                if self.tiers[tier_id].rule in INDICATION_RULES
+                else set()
+            )
+            selection.select(tier_id, tier_members[tier_id], pass1_reopened, rng)
+        # Pass 2: spend only leftover capacity on reopened prior-negatives.
+        for tier_id in day.tiers:
+            if selection.remaining == 0:
+                break
+            selection.select(tier_id, tier_members[tier_id], reopened_sets[tier_id], rng)
         if trace is not None:
             trace.update({
                 "capacity": day.capacity,
