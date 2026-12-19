@@ -20,6 +20,19 @@ gated stage completes.
   `picard-covid-dp-union-03:1`, digest-pinned image below. It shares the
   pilot cell identity later reached by the theta-`1e7` first-five array, so
   the array child skips it rather than rerunning a second scientific cell.
+  It succeeded at 2026-12-19T20:32:14Z; the synced artifact passed the
+  fail-closed validator at one cell, all 19 audit invariants, exact input
+  design hash, engine SHA, digest, queue, and canonical block-args hash, and
+  its scientific payload was bit-identical to both preflight local smokes.
+- 2026-12-19T20:34Z — after that inspection, the frozen Stage-2A pilot was
+  submitted as six 5-child Spot arrays over the first five frozen seeds on
+  full-decade canary blocks. Parent IDs/revisions: `1e5`
+  `ed678de9-a78f-473e-81bc-826c9a1d9938`/`picard-covid-dp-union-03:2`, `1e6`
+  `37908c1c-a5a5-404d-a7ab-570507719a0b`/`:3`, `1e7`
+  `8a93e35f-d458-4e28-837e-77a5aafc49ae`/`:4`, `1e8`
+  `1dea588a-3034-4a27-ae07-a9316d9cfcc2`/`:5`, `1e9`
+  `70d3c72d-608e-403f-ad28-be64c6cf549e`/`:6`, `1e10`
+  `77f0ccd1-f13d-4bbb-a918-68d9f31a0c34`/`:7`.
 
 ## Matrix
 
