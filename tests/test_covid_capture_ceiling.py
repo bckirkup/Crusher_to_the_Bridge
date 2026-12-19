@@ -43,4 +43,6 @@ def test_summary_separates_single_and_serial_implications() -> None:
     assert payload["curve_max_sensitivity"] == pytest.approx(0.8)
     assert passenger["mean_ideal_single_swab_days_16_29"] < 0.8
     assert passenger["mean_ideal_serial_days_16_29"] > 0.8
+    assert passenger["latest_infection_day_reaching_dpi5"] == 26
+    assert payload["by_role"]["crew"]["latest_infection_day_reaching_dpi5"] == 29
     assert "single-swab" in payload["contract_implication"]

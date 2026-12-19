@@ -39,6 +39,8 @@
  "reachable_day_max": 29,
  "by_role": {
   "crew": {
+   "last_test_day": 34,
+   "latest_infection_day_reaching_dpi5": 29,
    "mean_ideal_single_swab_days_0_29": 0.7400333333333334,
    "mean_ideal_single_swab_days_16_29": 0.7649999999999999,
    "mean_ideal_serial_days_16_29": 0.9474661168896702,
@@ -61,6 +63,8 @@
    ]
   },
   "passenger": {
+   "last_test_day": 31,
+   "latest_infection_day_reaching_dpi5": 26,
    "mean_ideal_single_swab_days_0_29": 0.6852,
    "mean_ideal_single_swab_days_16_29": 0.6475,
    "mean_ideal_serial_days_16_29": 0.8355615023757768,

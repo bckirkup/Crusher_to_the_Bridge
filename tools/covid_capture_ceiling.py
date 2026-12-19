@@ -121,7 +121,7 @@ def ceiling_tables(
     out: dict[str, Any] = {}
     for role, days in sorted(test_days.items()):
         rows = []
-        for infection_day in range(day_max + 1):
+        for infection_day in range(REACHABLE_DAY_MAX + 1):
             single = single_swab_ceiling(curve, infection_day, days)
             serial = serial_roster_ceiling(curve, infection_day, days)
             rows.append({
@@ -148,7 +148,13 @@ def summarize(curve: list[float], test_days: dict[str, list[int]]) -> dict[str, 
     for role, rows in tables.items():
         during = [r for r in rows if 16 <= r["infection_day"] <= REACHABLE_DAY_MAX]
         all_rows = list(rows)
+        test_calendar = test_days[role]
         summary["by_role"][role] = {
+            "last_test_day": max(test_calendar),
+            "latest_infection_day_reaching_dpi5": max(
+                day for day in range(REACHABLE_DAY_MAX + 1)
+                if max(test_calendar) - day >= 5
+            ),
             "mean_ideal_single_swab_days_0_29": (
                 sum(r["single_swab"]["sensitivity"] for r in all_rows) / len(all_rows)
             ),
