@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""COVID-DP-ROUTE-DECOMP-01 pooled route/compartment readout.
+
+Reads the instrumented per-seed JSON objects written by the read-only
+COVID-TAKEOFF-ATTR-01 worker and applies the frozen classification in
+``docs/covid/covid_dp_route_decomp_01_design.md``. No simulation is rerun and
+no held-out anchor is read.
+
+Usage:
+    python3 tools/covid_dp_route_decomp_readout.py \
+        --cells-dir reports/dp_route_decomp_01/cells \
+        --out reports/dp_route_decomp_01/route_decomposition.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+from statistics import median
+from typing import Any
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from tools.covid_capture_ceiling import (  # noqa: E402
+    load_inputs,
+    serial_roster_ceiling,
+    single_swab_ceiling,
+)
+
+PASSENGER_COUNT = 2666
+WINDOW_DAYS = (16, 30)
+THETA = 3160000.0
+ARM_ID = "union_niid"
+CHANNELS = (
+    "cabin_mate_ring",
+    "dining_ring",
+    "near_field_plume",
+    "zone_pool",
+    "hvac_airborne",
+    "contact",
+    "other",
+)
+CATEGORIES = (
+    "crew_mediated",
+    "cabinmate",
+    "corridor_hvac_airborne",
+    "other_or_mixed",
+)
+
+
+def role_of(agent_id: int) -> str:
+    """Diamond Princess role-class ordering: passengers occupy ids 0..2665."""
+    return "passenger" if int(agent_id) < PASSENGER_COUNT else "crew"
+
+
+def _positive_items(mapping: dict[str, Any]) -> dict[str, float]:
+    return {
+        str(key).split(":", 1)[0]: float(value)
+        for key, value in (mapping or {}).items()
+        if float(value) > 0.0
+    }
+
+
+def dominant_lifetime_route(row: dict[str, Any]) -> str | None:
+    """Dominant acquired-particle route, mirroring QuarantineAttributionLedger."""
+    routes = _positive_items(row.get("lifetime_route") or {})
+    if not routes:
+        return None
+    return max(routes, key=routes.get)
+
+
+def dominant_channel(row: dict[str, Any]) -> str | None:
+    """Dominant positive post-efficiency instrumented channel."""
+    doses = {
+        key: float(value)
+        for key, value in (row.get("channel_dose_post") or {}).items()
+        if float(value) > 0.0
+    }
+    if not doses:
+        return None
+    return max(doses, key=doses.get)
+
+
+def source_role_shares(row: dict[str, Any]) -> dict[str, float]:
+    """Normalized shedder-credit mass by passenger/crew source role."""
+    shares = {"passenger": 0.0, "crew": 0.0}
+    for sid, share in (row.get("shedder_credit") or {}).items():
+        shares[role_of(int(sid))] += float(share)
+    return shares
+
+
+def classify_infection(row: dict[str, Any]) -> str:
+    """Frozen mutually exclusive route/compartment count classification."""
+    dominant_route = dominant_lifetime_route(row)
+    dominant = dominant_channel(row)
+    channel_shares = row.get("channel_shares") or {}
+    crew_share = source_role_shares(row)["crew"]
+    if dominant_route == "service_to_host" or crew_share >= 0.5:
+        return "crew_mediated"
+    if (
+        dominant_route == "caregiver"
+        or dominant == "cabin_mate_ring"
+        or float(channel_shares.get("cabin_mate_ring") or 0.0) >= 0.5
+    ):
+        return "cabinmate"
+    venue = str(row.get("venue") or "")
+    if (
+        dominant == "hvac_airborne"
+        or float(channel_shares.get("hvac_airborne") or 0.0) >= 0.5
+        or (dominant == "zone_pool" and venue.startswith("PC_D"))
+    ):
+        return "corridor_hvac_airborne"
+    return "other_or_mixed"
+
+
+def target_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Passenger infection rows inside the frozen during-quarantine window."""
+    cell = payload.get("cell") or {}
+    if cell.get("arm_id") != ARM_ID or abs(float(cell.get("theta", 0.0)) - THETA) > 1.0:
+        return []
+    lo, hi = WINDOW_DAYS
+    return [
+        row for row in payload.get("onsets") or []
+        if role_of(int(row["agent_id"])) == "passenger"
+        and lo <= int(row["day"]) <= hi
+    ]
+
+
+def _unit_class(row: dict[str, Any]) -> str:
+    unit = str(row.get("unit") or "")
+    venue = str(row.get("venue") or "")
+    if "::cabin" in unit:
+        return "cabin_compartment"
+    if venue.startswith("PC_D"):
+        return "passenger_cabin_corridor_parent"
+    if venue.startswith("CC_D"):
+        return "crew_corridor_parent"
+    if venue:
+        return "public_or_other_zone"
+    return "unrecorded_unit"
+
+
+def _add_count(counter: Counter, key: Any) -> None:
+    counter[str(key) if key is not None else "none"] += 1
+
+
+def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate target passenger rows without dropping mixed evidence."""
+    categories = Counter()
+    routes = Counter()
+    channels = Counter()
+    venues = Counter()
+    units = Counter()
+    channel_share_totals = Counter()
+    source_share_totals = Counter()
+    no_credit = 0
+    for row in rows:
+        categories[classify_infection(row)] += 1
+        _add_count(routes, dominant_lifetime_route(row))
+        _add_count(channels, dominant_channel(row))
+        _add_count(venues, row.get("venue"))
+        units[_unit_class(row)] += 1
+        channel_share_totals.update({
+            key: float(value)
+            for key, value in (row.get("channel_shares") or {}).items()
+        })
+        source_share_totals.update(source_role_shares(row))
+        if not row.get("shedder_credit"):
+            no_credit += 1
+    total = max(len(rows), 1)
+    return {
+        "target_passenger_infections": len(rows),
+        "category_counts": {key: categories.get(key, 0) for key in CATEGORIES},
+        "category_shares": {
+            key: categories.get(key, 0) / total for key in CATEGORIES
+        },
+        "dominant_lifetime_route_counts": dict(sorted(routes.items())),
+        "dominant_channel_counts": dict(sorted(channels.items())),
+        "mean_channel_shares": {
+            key: channel_share_totals.get(key, 0.0) / total for key in CHANNELS
+        },
+        "mean_shedder_credit_by_role": {
+            key: source_share_totals.get(key, 0.0) / total
+            for key in ("passenger", "crew")
+        },
+        "rows_without_shedder_credit": no_credit,
+        "venue_counts": dict(sorted(venues.items())),
+        "unit_class_counts": dict(sorted(units.items())),
+    }
+
+
+def capture_ceiling_for_rows(
+    rows: list[dict[str, Any]], curve: list[float], test_days: dict[str, list[int]],
+) -> dict[str, Any]:
+    """Realized-infection-day-weighted analytical capture expectations."""
+    reachable = [row for row in rows if int(row["day"]) <= 29]
+    if not reachable:
+        return {"reachable_rows": 0}
+    single = 0.0
+    serial = 0.0
+    for row in reachable:
+        role = role_of(int(row["agent_id"]))
+        day = int(row["day"])
+        single += single_swab_ceiling(
+            curve, day, test_days[role],
+        )["sensitivity"]
+        serial += serial_roster_ceiling(
+            curve, day, test_days[role],
+        )["capture_probability"]
+    return {
+        "reachable_rows": len(reachable),
+        "ideal_single_swab_expected_capture": single / len(reachable),
+        "ideal_serial_roster_expected_capture": serial / len(reachable),
+    }
+
+
+def load_cell_payloads(cells_dir: Path) -> list[dict[str, Any]]:
+    """Load instrumented worker JSON objects from one local directory."""
+    payloads = []
+    for path in sorted(cells_dir.glob("*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if "onsets" in payload and "cell" in payload:
+            payloads.append(payload)
+    return payloads
+
+
+def pool_payloads(payloads: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pool the eight frozen cells and calculate both diagnostic halves."""
+    curve, test_days = load_inputs()
+    per_seed = []
+    pooled_rows = []
+    all_rows = []
+    for payload in payloads:
+        rows = target_rows(payload)
+        cell = payload["cell"]
+        summary = accumulate_rows(rows)
+        summary["seed"] = int(cell["seed"])
+        summary["arm_id"] = cell.get("arm_id")
+        summary["theta"] = float(cell.get("theta", 0.0))
+        summary["capture_ceiling"] = capture_ceiling_for_rows(
+            list(payload.get("onsets") or []), curve, test_days,
+        )
+        per_seed.append(summary)
+        pooled_rows.extend(rows)
+        all_rows.extend(payload.get("onsets") or [])
+    pooled = accumulate_rows(pooled_rows)
+    pooled["capture_ceiling"] = capture_ceiling_for_rows(
+        all_rows, curve, test_days,
+    )
+    counts = [row["target_passenger_infections"] for row in per_seed]
+    return {
+        "diagnostic_id": "COVID-DP-ROUTE-DECOMP-01",
+        "window_days": list(WINDOW_DAYS),
+        "theta": THETA,
+        "arm_id": ARM_ID,
+        "n_cells": len(per_seed),
+        "seeds": sorted(row["seed"] for row in per_seed),
+        "target_passenger_infections_median": median(counts) if counts else None,
+        "pooled": pooled,
+        "per_seed": sorted(per_seed, key=lambda row: row["seed"]),
+        "instrument_quality": {
+            "droplet_unattributed_onsets_total": sum(
+                int((payload.get("summary") or {}).get("mechanism", {}).get(
+                    "droplet_unattributed_onsets", 0,
+                ))
+                for payload in payloads
+            ),
+        },
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cells-dir", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--s3-prefix", default=None)
+    parser.add_argument("--job-ids", default=None)
+    parser.add_argument("--image-digest", default=None)
+    parser.add_argument("--engine-sha", default=None)
+    args = parser.parse_args(argv)
+
+    payloads = load_cell_payloads(Path(args.cells_dir))
+    if not payloads:
+        raise SystemExit(f"no instrumented cell payloads under {args.cells_dir}")
+    result = pool_payloads(payloads)
+    result["provenance"] = {
+        "s3_prefix": args.s3_prefix,
+        "job_ids": (
+            [part for part in args.job_ids.split(",") if part]
+            if args.job_ids else []
+        ),
+        "image_digest": args.image_digest,
+        "engine_sha": args.engine_sha,
+    }
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    print(
+        f"wrote {out}: {result['pooled']['target_passenger_infections']} "
+        "target passenger infections",
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
