@@ -157,19 +157,25 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     units = Counter()
     category_units = defaultdict(Counter)
     category_venues = defaultdict(Counter)
+    category_channels = defaultdict(Counter)
+    category_days = defaultdict(Counter)
     channel_share_totals = Counter()
     source_share_totals = Counter()
     no_credit = 0
     for row in rows:
         category = classify_infection(row)
         categories[category] += 1
-        _add_count(routes, dominant_lifetime_route(row))
-        _add_count(channels, dominant_channel(row))
+        route = dominant_lifetime_route(row)
+        channel = dominant_channel(row)
+        _add_count(routes, route)
+        _add_count(channels, channel)
         _add_count(venues, row.get("venue"))
         unit_class = _unit_class(row)
         units[unit_class] += 1
         category_units[category][unit_class] += 1
         category_venues[category][str(row.get("venue") or "none")] += 1
+        category_channels[category][str(channel) if channel is not None else "none"] += 1
+        category_days[category][str(int(row["day"]))] += 1
         channel_share_totals.update({
             key: float(value)
             for key, value in (row.get("channel_shares") or {}).items()
@@ -202,6 +208,14 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         },
         "category_by_venue": {
             category: dict(sorted(category_venues[category].items()))
+            for category in CATEGORIES
+        },
+        "category_by_dominant_channel": {
+            category: dict(sorted(category_channels[category].items()))
+            for category in CATEGORIES
+        },
+        "category_by_day": {
+            category: dict(sorted(category_days[category].items(), key=lambda x: int(x[0])))
             for category in CATEGORIES
         },
     }
