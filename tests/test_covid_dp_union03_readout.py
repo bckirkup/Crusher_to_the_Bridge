@@ -145,6 +145,27 @@ def test_theta_selection_declares_no_admissible_without_a_consistent_row():
     assert selection["candidate_count"] == 0
 
 
+def test_theta_selection_never_locks_while_required_rows_are_incomplete():
+    def consistent_row(theta: float, n: int) -> dict:
+        return {
+            "theta": theta, "n": n, "consistent": True,
+            "legs": {"timing_before_share": {"median": 0.173}},
+            "reported_only": {"historical_positive_count_diagnostics": {
+                "by_population": {"founder": {"t3_campaign_only": {"median": 634}}},
+            }},
+        }
+
+    rows = [consistent_row(1e6, 24), consistent_row(3.16e6, 23)]
+    selection = READOUT.theta_selection(
+        rows, 24, CONTRACT, required_thetas=[1e6, 3.16e6, 1e7],
+    )
+    assert selection["status"] == "INCOMPLETE"
+    assert selection["theta_star"] is None
+    assert selection["candidate_count"] == 1
+    assert selection["missing_required_thetas"] == pytest.approx([1e7])
+    assert selection["incomplete_required_thetas"] == {"3160000.0": 23}
+
+
 def test_theta_selection_tolerates_an_empty_founder_diagnostic():
     rows = [{
         "theta": 1e6, "n": 24, "consistent": False,

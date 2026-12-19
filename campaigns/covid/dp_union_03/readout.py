@@ -374,6 +374,7 @@ def _founder_p31_median(row: dict[str, Any]) -> float | None:
 
 def theta_selection(
     rows: list[dict[str, Any]], expected_seeds: int, contract: dict[str, Any],
+    required_thetas: list[float] | None = None,
 ) -> dict[str, Any]:
     """Choose the unique operating point by the frozen lexicographic rule."""
     candidates = []
@@ -401,12 +402,41 @@ def theta_selection(
     )
     for rank, row in enumerate(candidates, start=1):
         row["rank"] = rank
-    status = "LOCKED" if candidates else "NO-ADMISSIBLE"
+    missing_required: list[float] = []
+    incomplete_required: dict[str, int] = {}
+    if required_thetas is not None:
+        for theta in required_thetas:
+            match = next(
+                (
+                    row for row in rows
+                    if math.isclose(float(row["theta"]), float(theta), rel_tol=1e-12)
+                ),
+                None,
+            )
+            if match is None:
+                missing_required.append(float(theta))
+                continue
+            n = int(match.get("n") or 0)
+            if n != expected_seeds:
+                incomplete_required[str(float(theta))] = n
+    required_complete = not missing_required and not incomplete_required
+    if required_thetas is not None and not required_complete:
+        status = "INCOMPLETE"
+        theta_star = None
+    else:
+        status = "LOCKED" if candidates else "NO-ADMISSIBLE"
+        theta_star = candidates[0]["theta"] if candidates else None
     return {
         "status": status,
-        "theta_star": candidates[0]["theta"] if candidates else None,
+        "theta_star": theta_star,
         "candidate_count": len(candidates),
         "ranked_candidates": candidates,
+        "required_thetas": (
+            [float(theta) for theta in required_thetas]
+            if required_thetas is not None else None
+        ),
+        "missing_required_thetas": missing_required,
+        "incomplete_required_thetas": incomplete_required,
         "rule_echo": contract.get("tie_breaker"),
         "uses_only_training_observables": True,
     }
@@ -462,7 +492,9 @@ def main(argv: list[str] | None = None) -> int:
         if any(math.isclose(row["theta"], t, rel_tol=1e-12) for t in scored)
     ]
     scored_rows = [row for row in complete if row in selection_rows]
-    selection = theta_selection(selection_rows, expected, contract)
+    selection = theta_selection(
+        selection_rows, expected, contract, required_thetas=scored,
+    )
     readout = {
         "task_id": design.get("task_id"),
         "design_id": design["design_id"],
