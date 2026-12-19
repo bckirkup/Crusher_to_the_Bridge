@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -155,15 +155,21 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     channels = Counter()
     venues = Counter()
     units = Counter()
+    category_units = defaultdict(Counter)
+    category_venues = defaultdict(Counter)
     channel_share_totals = Counter()
     source_share_totals = Counter()
     no_credit = 0
     for row in rows:
-        categories[classify_infection(row)] += 1
+        category = classify_infection(row)
+        categories[category] += 1
         _add_count(routes, dominant_lifetime_route(row))
         _add_count(channels, dominant_channel(row))
         _add_count(venues, row.get("venue"))
-        units[_unit_class(row)] += 1
+        unit_class = _unit_class(row)
+        units[unit_class] += 1
+        category_units[category][unit_class] += 1
+        category_venues[category][str(row.get("venue") or "none")] += 1
         channel_share_totals.update({
             key: float(value)
             for key, value in (row.get("channel_shares") or {}).items()
@@ -190,6 +196,14 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "rows_without_shedder_credit": no_credit,
         "venue_counts": dict(sorted(venues.items())),
         "unit_class_counts": dict(sorted(units.items())),
+        "category_by_unit_class": {
+            category: dict(sorted(category_units[category].items()))
+            for category in CATEGORIES
+        },
+        "category_by_venue": {
+            category: dict(sorted(category_venues[category].items()))
+            for category in CATEGORIES
+        },
     }
 
 
