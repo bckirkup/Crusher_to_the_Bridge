@@ -3320,22 +3320,14 @@ class KorkinShipEngine:
                 if voyage_state is not None
                 else self.clock.day_index(self.epoch) + 1
             )
-            day_type = (
-                str(getattr(voyage_state, "day_type", "") or "sea_day")
-                if voyage_state is not None
-                else "sea_day"
-            )
+            day_type = str(getattr(voyage_state, "day_type", "") or "sea_day")
             if rhythm.dealt_day != voyage_day:
                 rhythm.deal_day(
                     self.agents,
                     day_type,
                     set(self.active_sop_names),
                     voyage_day,
-                    excursion_window=(
-                        getattr(voyage_state, "excursion_window_minutes", None)
-                        if voyage_state is not None
-                        else None
-                    ),
+                    excursion_window=getattr(voyage_state, "excursion_window_minutes", None),
                     sop_ids=set(self.active_sop_ids),
                 )
         if voyage_state is None:
