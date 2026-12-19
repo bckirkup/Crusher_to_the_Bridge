@@ -117,48 +117,56 @@ class CascadeRecorder:
 
     def wrappers(self) -> dict[str, Any]:
         """Read-only wrappers installed on ``TransmissionCore``."""
-        rec = self
         cls = tc.TransmissionCore
-        orig_surface = cls._shedder_surface_deposits
-        orig_food = cls._food_deposits
-        orig_sanitary = cls._sanitary_venue_deposits
-        orig_record_strain = cls._record_hand_strain
+        return {
+            "_shedder_surface_deposits": self._surface_wrapper(cls._shedder_surface_deposits),
+            "_food_deposits": self._food_wrapper(cls._food_deposits),
+            "_sanitary_venue_deposits": self._sanitary_wrapper(cls._sanitary_venue_deposits),
+            "_record_hand_strain": self._strain_wrapper(cls._record_hand_strain),
+        }
+
+    def _carrier_loads(self, deponents: list, pathogen_id: str) -> dict[int, float]:
+        if pathogen_id != self.pathogen_id:
+            return {}
+        carriers = {
+            agent.agent_id: agent for agent, sv in deponents if float(sv) <= 0.0
+        }
+        return {
+            aid: float(agent.hand_load_by_pathogen.get(pathogen_id, 0.0))
+            for aid, agent in carriers.items()
+        }
+
+    @staticmethod
+    def _carrier_deposits(deposits: list, loads: dict[int, float]) -> list[float]:
+        return [float(mass) for agent, mass in deposits if agent.agent_id in loads]
+
+    def _surface_wrapper(self, orig_surface: Any) -> Any:
+        rec = self
 
         def shedder_surface_deposits(
             self: Any, zone_name: str, shedders: list, epoch: int,
             pathogen_id: str, profile: dict | None,
         ) -> list:
-            carrier_agents = (
-                {
-                    agent.agent_id: agent for agent, sv in shedders
-                    if float(sv) <= 0.0
-                }
-                if pathogen_id == rec.pathogen_id else {}
-            )
-            carrier_ids = set(carrier_agents)
-            if pathogen_id == rec.pathogen_id and carrier_ids:
-                loads = [
-                    float(agent.hand_load_by_pathogen.get(pathogen_id, 0.0))
-                    for agent in carrier_agents.values()
-                ]
+            loads = rec._carrier_loads(shedders, pathogen_id)
+            if loads:
                 rec.surface_carrier_candidates += len(loads)
-                rec.surface_carrier_hand_gec += sum(loads)
+                rec.surface_carrier_hand_gec += sum(loads.values())
                 rec.surface_carrier_max_hand_gec = max(
-                    rec.surface_carrier_max_hand_gec, max(loads),
+                    rec.surface_carrier_max_hand_gec, max(loads.values()),
                 )
             deposits = orig_surface(
                 self, zone_name, shedders, epoch, pathogen_id, profile,
             )
-            if carrier_ids:
-                carrier_deposits = [
-                    (agent, mass) for agent, mass in deposits
-                    if agent.agent_id in carrier_ids
-                ]
-                rec.surface_deposit_gec += sum(
-                    float(mass) for _agent, mass in carrier_deposits
-                )
-                rec.surface_deposit_calls += len(carrier_deposits)
+            if loads:
+                masses = rec._carrier_deposits(deposits, loads)
+                rec.surface_deposit_gec += sum(masses)
+                rec.surface_deposit_calls += len(masses)
             return deposits
+
+        return shedder_surface_deposits
+
+    def _food_wrapper(self, orig_food: Any) -> Any:
+        rec = self
 
         def food_deposits(
             self: Any, zone_name: str, occupants: list, pathogen_id: str,
@@ -167,66 +175,60 @@ class CascadeRecorder:
             deponents = self._get_hand_depositors(
                 occupants, pathogen_id, profile,
             )
-            carrier_agents = (
-                {
-                    agent.agent_id: agent for agent, sv in deponents
-                    if float(sv) <= 0.0
-                }
-                if pathogen_id == rec.pathogen_id else {}
-            )
-            carrier_ids = set(carrier_agents)
-            if pathogen_id == rec.pathogen_id and carrier_ids:
-                loads = [
-                    float(agent.hand_load_by_pathogen.get(pathogen_id, 0.0))
-                    for agent in carrier_agents.values()
-                ]
+            loads = rec._carrier_loads(deponents, pathogen_id)
+            if loads:
                 rec.food_carrier_candidates += len(loads)
-                rec.food_carrier_hand_gec += sum(loads)
+                rec.food_carrier_hand_gec += sum(loads.values())
                 rec.food_carrier_max_hand_gec = max(
-                    rec.food_carrier_max_hand_gec, max(loads),
+                    rec.food_carrier_max_hand_gec, max(loads.values()),
                 )
             deposits = orig_food(
                 self, zone_name, occupants, pathogen_id, profile,
                 food_cfg, epoch,
             )
-            if carrier_ids:
-                carrier_deposits = [
-                    (agent, mass) for agent, mass in deposits
-                    if agent.agent_id in carrier_ids
-                ]
-                rec.food_deposit_gec += sum(
-                    float(mass) for _agent, mass in carrier_deposits
-                )
-                rec.food_deposit_calls += len(carrier_deposits)
+            if loads:
+                masses = rec._carrier_deposits(deposits, loads)
+                rec.food_deposit_gec += sum(masses)
+                rec.food_deposit_calls += len(masses)
             return deposits
+
+        return food_deposits
+
+    def _sanitary_carriers(
+        self, core: Any, records: dict, agents: dict, pathogen_id: str, profile: dict | None,
+    ) -> tuple[set[int], dict[int, float]]:
+        carrier_ids: set[int] = set()
+        hand_before: dict[int, float] = {}
+        if pathogen_id != self.pathogen_id:
+            return carrier_ids, hand_before
+        for aid in {key[0] for key in records}:
+            agent = agents.get(aid)
+            if agent is None:
+                continue
+            deponents = core._get_hand_depositors([agent], pathogen_id, profile)
+            if deponents and float(deponents[0][1]) <= 0.0:
+                carrier_ids.add(aid)
+                hand_before[aid] = float(
+                    agent.hand_load_by_pathogen.get(pathogen_id, 0.0),
+                )
+        if hand_before:
+            self.sanitary_carrier_candidates += len(hand_before)
+            self.sanitary_carrier_hand_gec += sum(hand_before.values())
+            self.sanitary_carrier_max_hand_gec = max(
+                self.sanitary_carrier_max_hand_gec, max(hand_before.values()),
+            )
+        return carrier_ids, hand_before
+
+    def _sanitary_wrapper(self, orig_sanitary: Any) -> Any:
+        rec = self
 
         def sanitary_venue_deposits(
             self: Any, records: dict, agents: dict, epoch: int,
             pathogen_id: str, profile: dict | None,
         ) -> None:
-            carrier_ids: set[int] = set()
-            hand_before: dict[int, float] = {}
-            if pathogen_id == rec.pathogen_id:
-                for aid in {key[0] for key in records}:
-                    agent = agents.get(aid)
-                    if agent is None:
-                        continue
-                    deponents = self._get_hand_depositors(
-                        [agent], pathogen_id, profile,
-                    )
-                    if deponents and float(deponents[0][1]) <= 0.0:
-                        carrier_ids.add(aid)
-                        hand_before[aid] = float(
-                            agent.hand_load_by_pathogen.get(pathogen_id, 0.0),
-                        )
-            if pathogen_id == rec.pathogen_id:
-                loads = list(hand_before.values())
-                rec.sanitary_carrier_candidates += len(loads)
-                rec.sanitary_carrier_hand_gec += sum(loads)
-                if loads:
-                    rec.sanitary_carrier_max_hand_gec = max(
-                        rec.sanitary_carrier_max_hand_gec, max(loads),
-                    )
+            carrier_ids, hand_before = rec._sanitary_carriers(
+                self, records, agents, pathogen_id, profile,
+            )
             orig_sanitary(self, records, agents, epoch, pathogen_id, profile)
             for aid in carrier_ids:
                 agent = agents.get(aid)
@@ -239,6 +241,11 @@ class CascadeRecorder:
                 rec.sanitary_deposit_gec += deposit
                 if deposit > 0.0:
                     rec.sanitary_deposit_calls += 1
+
+        return sanitary_venue_deposits
+
+    def _strain_wrapper(self, orig_record_strain: Any) -> Any:
+        rec = self
 
         def record_hand_strain(
             self: Any, target: Any, pathogen_id: str,
@@ -262,12 +269,7 @@ class CascadeRecorder:
                     rec.hand_strain_records[strain_id] += 1
                     rec.hand_strain_pathogens[pathogen_id] += 1
 
-        return {
-            "_shedder_surface_deposits": shedder_surface_deposits,
-            "_food_deposits": food_deposits,
-            "_sanitary_venue_deposits": sanitary_venue_deposits,
-            "_record_hand_strain": record_hand_strain,
-        }
+        return record_hand_strain
 
     def as_dict(self) -> dict[str, Any]:
         return {

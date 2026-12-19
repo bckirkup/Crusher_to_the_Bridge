@@ -193,17 +193,7 @@ def main() -> int:
     }
     settled_contrast = _arm_contrast(settled["A0_declared"], settled["A2_pool_transport_off"])
 
-    parity = {}
-    if "native" in lanes:
-        for name, lane in lanes.items():
-            if name == "native":
-                continue
-            parity[name] = {
-                arm: _engine_parity(
-                    lanes["native"]["rows"][arm], lane["rows"][arm],
-                )
-                for arm in ARMS
-            }
+    parity = _parity_against_native(lanes)
 
     summary = {
         "theta": args.theta,
@@ -221,29 +211,7 @@ def main() -> int:
     print(json.dumps(summary, indent=2, default=str))
 
     if args.out_csv:
-        out_csv = Path(resolve_repo_path(str(repo_root), args.out_csv))
-        prepare_output_directory(
-            str(out_csv.parent), allowed_roots=(str(repo_root),),
-        )
-        fieldnames = (
-            ["engine_lane"] + SURFACE_COLUMNS + PROBE_EXTRA_COLUMNS
-        )
-        with validated_open(
-            str(out_csv), "w", allowed_roots=(str(repo_root),),
-            newline="", encoding="utf-8",
-        ) as fh:
-            writer = csv.DictWriter(
-                fh, fieldnames=fieldnames, extrasaction="ignore",
-            )
-            writer.writeheader()
-            for name, lane in lanes.items():
-                for arm, cells in cells_by_arm.items():
-                    rows = lane["rows"][arm]
-                    for cell in cells:
-                        if cell.seed in rows:
-                            writer.writerow(
-                                {"engine_lane": name, **rows[cell.seed]},
-                            )
+        _write_lane_csv(repo_root, args.out_csv, lanes, cells_by_arm)
     if args.out_json:
         out_json = Path(resolve_repo_path(str(repo_root), args.out_json))
         prepare_output_directory(
@@ -255,6 +223,49 @@ def main() -> int:
         ) as fh:
             json.dump(summary, fh, indent=2, default=str)
     return 0
+
+
+def _parity_against_native(lanes: dict) -> dict:
+    parity = {}
+    if "native" in lanes:
+        for name, lane in lanes.items():
+            if name == "native":
+                continue
+            parity[name] = {
+                arm: _engine_parity(
+                    lanes["native"]["rows"][arm], lane["rows"][arm],
+                )
+                for arm in ARMS
+            }
+    return parity
+
+
+def _write_lane_csv(
+    repo_root: Path, output: str, lanes: dict, cells_by_arm: dict[str, list],
+) -> None:
+    out_csv = Path(resolve_repo_path(str(repo_root), output))
+    prepare_output_directory(
+        str(out_csv.parent), allowed_roots=(str(repo_root),),
+    )
+    fieldnames = (
+        ["engine_lane"] + SURFACE_COLUMNS + PROBE_EXTRA_COLUMNS
+    )
+    with validated_open(
+        str(out_csv), "w", allowed_roots=(str(repo_root),),
+        newline="", encoding="utf-8",
+    ) as fh:
+        writer = csv.DictWriter(
+            fh, fieldnames=fieldnames, extrasaction="ignore",
+        )
+        writer.writeheader()
+        for name, lane in lanes.items():
+            for arm, cells in cells_by_arm.items():
+                rows = lane["rows"][arm]
+                for cell in cells:
+                    if cell.seed in rows:
+                        writer.writerow(
+                            {"engine_lane": name, **rows[cell.seed]},
+                        )
 
 
 if __name__ == "__main__":

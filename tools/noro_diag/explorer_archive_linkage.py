@@ -98,25 +98,14 @@ def _summarize_onset_rows(
         day = int(row["onset_day"])
         by_role_route[role][route] += 1
         if not row["is_declared_seed"]:
-            bucket = excl_decl[role]
-            bucket["total"] += 1
-            if row["is_food"]:
-                bucket["food"] += 1
-            else:
-                bucket["non_food"] += 1
-                nonfood_excl_daily[role][day] += 1
+            _count_onset(excl_decl[role], nonfood_excl_daily[role], day, row["is_food"])
+            if not row["is_food"]:
                 if row["is_initially_infected"]:
-                    bucket["boarding_import_non_declared"] += 1
+                    excl_decl[role]["boarding_import_non_declared"] += 1
                 else:
-                    bucket["non_food_onboard"] += 1
+                    excl_decl[role]["non_food_onboard"] += 1
         if not row["is_initially_infected"]:
-            inc = incident[role]
-            inc["total"] += 1
-            if row["is_food"]:
-                inc["food"] += 1
-            else:
-                inc["non_food"] += 1
-                nonfood_inc_daily[role][day] += 1
+            _count_onset(incident[role], nonfood_inc_daily[role], day, row["is_food"])
 
     return {
         "n_cases": len(rows),
@@ -128,6 +117,17 @@ def _summarize_onset_rows(
         "non_food_onsets_by_day_excluding_declared": nonfood_excl_daily,
         "non_food_onsets_by_day_incident": nonfood_inc_daily,
     }
+
+
+def _count_onset(
+    bucket: dict[str, int], nonfood_daily: list[int], day: int, is_food: bool,
+) -> None:
+    bucket["total"] += 1
+    if is_food:
+        bucket["food"] += 1
+    else:
+        bucket["non_food"] += 1
+        nonfood_daily[day] += 1
 
 
 def build_onset_provenance(
@@ -222,17 +222,9 @@ def _evaluate_exposure_window(
         is_case = case is not None and (
             max_day is None or int(case["onset_day"]) <= max_day
         )
-        mates = [
-            m for m in cases_by_cabin.get(agent["cabin_id"], ())
-            if m["person_id"] != pid
-            and (max_day is None or int(m["onset_day"]) <= max_day)
-        ]
-        if is_case and temporal_precedence and case is not None:
-            exposed = any(
-                int(m["onset_epoch"]) <= int(case["onset_epoch"]) for m in mates
-            )
-        else:
-            exposed = bool(mates)
+        exposed = _mate_exposure(
+            agent, cases_by_cabin, max_day, case if is_case else None, temporal_precedence,
+        )
         if is_case:
             if exposed:
                 a += 1
@@ -243,6 +235,23 @@ def _evaluate_exposure_window(
         else:
             d += 1
     return _two_by_two_metrics(a, b, c, d)
+
+
+def _mate_exposure(
+    agent: dict[str, Any], cases_by_cabin: dict[str, list[dict[str, Any]]],
+    max_day: int | None, case: dict[str, Any] | None, temporal_precedence: bool,
+) -> bool:
+    pid = agent["person_id"]
+    mates = [
+        m for m in cases_by_cabin.get(agent["cabin_id"], ())
+        if m["person_id"] != pid
+        and (max_day is None or int(m["onset_day"]) <= max_day)
+    ]
+    if temporal_precedence and case is not None:
+        return any(
+            int(m["onset_epoch"]) <= int(case["onset_epoch"]) for m in mates
+        )
+    return bool(mates)
 
 
 def _cabinmate_sar_and_multiplicity(

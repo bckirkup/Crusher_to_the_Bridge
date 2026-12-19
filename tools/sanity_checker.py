@@ -1770,16 +1770,20 @@ def _check_protocol_close_zones(
                         f"'{zone}' not found in spatial_layout.json zones: "
                         f"{valid_zones}",
                     )
-        service_types = proto.modifiers.get("close_zone_service_types", [])
-        if isinstance(service_types, list):
-            for st in service_types:
-                if str(st).strip().lower() not in _VALID_CLOSE_ZONE_SERVICE_TYPES:
-                    report.error(
-                        _PROTOCOLS_JSON,
-                        "GRAPH_REF",
-                        f"{proto.protocol_id}.modifiers.close_zone_service_types "
-                        f"has unknown dining service type '{st}'",
-                    )
+        _check_close_zone_service_types(proto, report)
+
+
+def _check_close_zone_service_types(proto: StandingProtocol, report: Report) -> None:
+    service_types = proto.modifiers.get("close_zone_service_types", [])
+    if isinstance(service_types, list):
+        for st in service_types:
+            if str(st).strip().lower() not in _VALID_CLOSE_ZONE_SERVICE_TYPES:
+                report.error(
+                    _PROTOCOLS_JSON,
+                    "GRAPH_REF",
+                    f"{proto.protocol_id}.modifiers.close_zone_service_types "
+                    f"has unknown dining service type '{st}'",
+                )
 
 
 def _check_zone_geometry(
@@ -2617,23 +2621,7 @@ def _check_food_supply_receipt_fields(
             "provisioned_source.preparation_survival_mode currently "
             "supports only 'raw_rte_only'",
         )
-    scale = ps.get("prevalence_scale", 1.0)
-    scale_vals = (
-        list(scale)
-        if isinstance(scale, (list, tuple)) and len(scale) == 2
-        else [scale]
-    )
-    scale_bad = (
-        not all(
-            isinstance(v, (int, float))
-            and not isinstance(v, bool)
-            and math.isfinite(float(v))
-            and float(v) >= 0.0
-            for v in scale_vals
-        )
-        or (len(scale_vals) == 2 and float(scale_vals[0]) > float(scale_vals[1]))
-    )
-    if scale_bad:
+    if not _valid_receipt_range(ps.get("prevalence_scale", 1.0), minimum=0.0):
         report.error(
             _CONFIG_YAML, "CONFIG",
             "provisioned_source.prevalence_scale must be a non-negative "
@@ -2647,32 +2635,30 @@ def _check_food_supply_receipt_fields(
                 "provisioned_source.receipts_per_item_line is required "
                 "for lot_layer_mode 'declared_receipts'",
             )
-        else:
-            count_vals = (
-                list(count)
-                if isinstance(count, (list, tuple)) and len(count) == 2
-                else [count]
+        elif not _valid_receipt_range(count, minimum=1.0):
+            report.error(
+                _CONFIG_YAML, "CONFIG",
+                "provisioned_source.receipts_per_item_line must be a "
+                "positive integer scalar or ordered [lo, hi] pair",
             )
-            count_bad = (
-                not all(
-                    isinstance(v, (int, float))
-                    and not isinstance(v, bool)
-                    and math.isfinite(float(v))
-                    and float(v) >= 1.0
-                    for v in count_vals
-                )
-                or (
-                    len(count_vals) == 2
-                    and float(count_vals[0]) > float(count_vals[1])
-                )
-            )
-            if count_bad:
-                report.error(
-                    _CONFIG_YAML, "CONFIG",
-                    "provisioned_source.receipts_per_item_line must be a "
-                    "positive integer scalar or ordered [lo, hi] pair",
-                )
-    q_by_line = ps.get("q_source_by_item_line")
+    _check_receipt_item_lines(ps.get("q_source_by_item_line"), report)
+
+
+def _valid_receipt_range(value: Any, *, minimum: float) -> bool:
+    pair = isinstance(value, (list, tuple)) and len(value) == 2
+    values = list(value) if pair else [value]
+    if not all(
+        isinstance(v, (int, float))
+        and not isinstance(v, bool)
+        and math.isfinite(float(v))
+        and float(v) >= minimum
+        for v in values
+    ):
+        return False
+    return not pair or float(values[0]) <= float(values[1])
+
+
+def _check_receipt_item_lines(q_by_line: Any, report: Report) -> None:
     if q_by_line is None:
         return
     if not isinstance(q_by_line, dict):
@@ -2751,6 +2737,21 @@ def _check_common_source_provisioned_arm(
     )
     _check_food_supply_receipt_fields(ps, report)
     pin = ps.get("station_zone_pin")
+    _check_station_zones(pin, layout, report)
+    _check_station_weights_and_arm(ps, pin, report)
+    _check_source_entry_genotypes(sources, report)
+    if layout is not None and not any(
+        z.type == "Dining" for z in layout.zones
+    ):
+        report.warn(
+            _CONFIG_YAML, "CONFIG",
+            "lot_mint_model 'provisioned_source' is armed but the "
+            "platform declares no Dining zones — the station census "
+            "resolves N_lots == 0 and no lot object ever mints",
+        )
+
+
+def _check_station_zones(pin: Any, layout: SpatialLayout | None, report: Report) -> None:
     if pin is not None:
         if not isinstance(pin, list) or any(
             not isinstance(z, str) or not z.strip() for z in pin
@@ -2771,6 +2772,11 @@ def _check_common_source_provisioned_arm(
                     "provisioned_source.station_zone_pin names "
                     f"non-Dining/unknown zones: {missing}",
                 )
+
+
+def _check_station_weights_and_arm(
+    ps: dict[str, Any], pin: Any, report: Report,
+) -> None:
     pin_weights = ps.get("station_zone_pin_weights")
     if pin_weights is not None:
         weight_bad = (
@@ -2799,16 +2805,6 @@ def _check_common_source_provisioned_arm(
             _CONFIG_YAML, "CONFIG",
             "provisioned_source.source_venue_arm must be a non-empty "
             "string when declared",
-        )
-    _check_source_entry_genotypes(sources, report)
-    if layout is not None and not any(
-        z.type == "Dining" for z in layout.zones
-    ):
-        report.warn(
-            _CONFIG_YAML, "CONFIG",
-            "lot_mint_model 'provisioned_source' is armed but the "
-            "platform declares no Dining zones — the station census "
-            "resolves N_lots == 0 and no lot object ever mints",
         )
 
 

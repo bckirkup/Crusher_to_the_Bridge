@@ -219,6 +219,15 @@ def _unconfirmed_host(
         _record_drain(out, f"{mode}_{state}", inf_day)
         return
     # Swabbed at least once while infected and every specimen missed.
+    _record_sensitivity_miss(
+        out, curve, aid, inf_day, spec_day, state, last_campaign_day, swabs_by_host,
+    )
+
+
+def _record_sensitivity_miss(
+    out: dict[str, Any], curve: list[float], aid: int, inf_day: int, spec_day: int,
+    state: str, last_campaign_day: int | None, swabs_by_host: dict[int, list[int]],
+) -> None:
     while_swabs = sorted(
         d for d in swabs_by_host.get(aid, []) if d >= inf_day
     )
@@ -259,16 +268,7 @@ def _decompose_cell(
 
     campaign_days = sorted({int(r["day"]) for r in log})
     last_campaign_day = campaign_days[-1] if campaign_days else None
-    campaign_pos_days: dict[int, set[int]] = {}
-    campaign_log_days: dict[int, set[int]] = {}
-    swabs_by_host: dict[int, list[int]] = {}
-    for r in log:
-        aid = int(r["agent_id"])
-        day = int(r["day"])
-        swabs_by_host.setdefault(aid, []).append(day)
-        campaign_log_days.setdefault(aid, set()).add(day)
-        if r.get("positive"):
-            campaign_pos_days.setdefault(aid, set()).add(day)
+    campaign_pos_days, campaign_log_days, swabs_by_host = _index_specimens(log)
 
     out_hosts = _new_hosts_block()
     capture_inf = 0
@@ -316,6 +316,22 @@ def _decompose_cell(
         "last_campaign_day": last_campaign_day,
         **out_hosts,
     }
+
+
+def _index_specimens(
+    log: list[dict[str, Any]],
+) -> tuple[dict[int, set[int]], dict[int, set[int]], dict[int, list[int]]]:
+    campaign_pos_days: dict[int, set[int]] = {}
+    campaign_log_days: dict[int, set[int]] = {}
+    swabs_by_host: dict[int, list[int]] = {}
+    for r in log:
+        aid = int(r["agent_id"])
+        day = int(r["day"])
+        swabs_by_host.setdefault(aid, []).append(day)
+        campaign_log_days.setdefault(aid, set()).add(day)
+        if r.get("positive"):
+            campaign_pos_days.setdefault(aid, set()).add(day)
+    return campaign_pos_days, campaign_log_days, swabs_by_host
 
 
 def _merge_hist(hists) -> dict[str, int]:

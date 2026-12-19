@@ -1074,72 +1074,83 @@ class _NetworkBuilder:
     def _add_cross_zone_paths(self) -> None:
         """Expansion to room×room pairs matches native ContamTransportEngine."""
         for link in self.cross_links:
-            from_token = str(link["from"])
-            to_token = str(link["to"])
-            if from_token == "ambient":
-                raise ValueError(
-                    "cross_zone_links endpoint 'ambient' cannot be a source"
-                )
-            from_rooms = self._endpoint_rooms(from_token)
-            flow = float(link.get("flow_rate_m3h", 50.0))
-            kind = str(link.get("path", "cross_zone"))
-            if to_token == "ambient":
-                self._add_ambient_sink_paths(link, from_rooms, flow, kind)
-                continue
-            to_rooms = self._endpoint_rooms(to_token)
-            n_pairs = len(from_rooms) * len(to_rooms)
-            pair_flow = flow / n_pairs if n_pairs > 0 else 0.0
-            if pair_flow <= 0.0:
-                continue
-            pairs = [
-                (fr, tr) for fr in from_rooms for tr in to_rooms if fr != tr
-            ]
-            if not pairs:
-                continue
-            semantics = cross_zone_link_semantics(link)
-            direction = str(semantics.get("direction") or "")
-            mechanism = str(semantics.get("mechanism") or "")
-            filtered = bool(semantics.get("filtered"))
-            ducted = bool(link.get("is_hvac_ducted", False))
-            if mechanism == "prescribed_flow":
-                elem = self._fan_elem(pair_flow)
-                sched_nr = 0
+            self._add_cross_zone_link(link)
+
+    def _add_cross_zone_link(self, link: Mapping[str, Any]) -> None:
+        from_token = str(link["from"])
+        to_token = str(link["to"])
+        if from_token == "ambient":
+            raise ValueError(
+                "cross_zone_links endpoint 'ambient' cannot be a source"
+            )
+        from_rooms = self._endpoint_rooms(from_token)
+        flow = float(link.get("flow_rate_m3h", 50.0))
+        kind = str(link.get("path", "cross_zone"))
+        if to_token == "ambient":
+            self._add_ambient_sink_paths(link, from_rooms, flow, kind)
+            return
+        to_rooms = self._endpoint_rooms(to_token)
+        n_pairs = len(from_rooms) * len(to_rooms)
+        pair_flow = flow / n_pairs if n_pairs > 0 else 0.0
+        if pair_flow <= 0.0:
+            return
+        pairs = [
+            (fr, tr) for fr in from_rooms for tr in to_rooms if fr != tr
+        ]
+        if not pairs:
+            return
+        semantics = cross_zone_link_semantics(link)
+        direction = str(semantics.get("direction") or "")
+        mechanism = str(semantics.get("mechanism") or "")
+        filtered = bool(semantics.get("filtered"))
+        ducted = bool(link.get("is_hvac_ducted", False))
+        elem, sched_nr = self._cross_zone_element(
+            kind, mechanism, direction, pair_flow, len(pairs),
+        )
+        # PRJ filter refs are only added when the declared filtered bit
+        # differs from the deprecated ducted alias; alias-equivalent
+        # links keep the historical path_map filtration channel so the
+        # S1-migrated tree stays export-identical (X2 proof).
+        filter_nr = (
+            self._cross_zone_filter_nr()
+            if filtered and filtered != ducted else 0
+        )
+        path_map_extra = (
+            {"filtered": filtered} if filtered != ducted else None
+        )
+        for fr, tr in pairs:
+            self._add_path(
+                self.zone_name_to_nr[fr], self.zone_name_to_nr[tr], elem,
+                from_name=fr, to_name=tr,
+                kind=kind,
+                is_hvac_ducted=ducted,
+                crusher_transfer=True,
+                fields=self.PathFields(
+                    sched_nr=sched_nr,
+                    filter_nr=filter_nr,
+                ),
+                path_map_extra=path_map_extra,
+            )
+
+    def _cross_zone_element(
+        self, kind: str, mechanism: str, direction: str, pair_flow: float, pair_count: int,
+    ) -> tuple[int, int]:
+        if mechanism == "prescribed_flow":
+            elem = self._fan_elem(pair_flow)
+            sched_nr = 0
+        else:
+            sched_nr = self._passive_cross_zone_schedule(kind)
+            if direction == "oneway":
+                elem = self._backdraft_elem_for_flow(pair_flow)
             else:
-                sched_nr = self._passive_cross_zone_schedule(kind)
-                if direction == "oneway":
-                    elem = self._backdraft_elem_for_flow(pair_flow)
-                else:
-                    area_m2 = self._declared_cross_zone_orifice_area_m2(
-                        kind, len(pairs),
-                    )
-                    if area_m2 is None:
-                        elem = self._orifice_elem_for_flow(pair_flow)
-                    else:
-                        elem = self._orifice_elem_for_area(area_m2, pair_flow)
-            # PRJ filter refs are only added when the declared filtered bit
-            # differs from the deprecated ducted alias; alias-equivalent
-            # links keep the historical path_map filtration channel so the
-            # S1-migrated tree stays export-identical (X2 proof).
-            filter_nr = (
-                self._cross_zone_filter_nr()
-                if filtered and filtered != ducted else 0
-            )
-            path_map_extra = (
-                {"filtered": filtered} if filtered != ducted else None
-            )
-            for fr, tr in pairs:
-                self._add_path(
-                    self.zone_name_to_nr[fr], self.zone_name_to_nr[tr], elem,
-                    from_name=fr, to_name=tr,
-                    kind=kind,
-                    is_hvac_ducted=ducted,
-                    crusher_transfer=True,
-                    fields=self.PathFields(
-                        sched_nr=sched_nr,
-                        filter_nr=filter_nr,
-                    ),
-                    path_map_extra=path_map_extra,
+                area_m2 = self._declared_cross_zone_orifice_area_m2(
+                    kind, pair_count,
                 )
+                if area_m2 is None:
+                    elem = self._orifice_elem_for_flow(pair_flow)
+                else:
+                    elem = self._orifice_elem_for_area(area_m2, pair_flow)
+        return elem, sched_nr
 
     # ── ambient openings ──────────────────────────────────────────────────
 
@@ -2479,10 +2490,6 @@ def prj_zone_aliases(
     """
     canon = list(canonical_zone_ids)
     canon_set = set(canon)
-    canon_index = {zid: i for i, zid in enumerate(canon)}
-    by_norm: dict[str, list[str]] = {}
-    for zid in canon:
-        by_norm.setdefault(normalize_prj_zone_name(zid), []).append(zid)
     declared = declared_aliases or {}
     claimed: set[str] = set()
     out: dict[str, str] = {}
@@ -2496,6 +2503,19 @@ def prj_zone_aliases(
         if name not in out and name in canon_set and name not in claimed:
             out[name] = name
             claimed.add(name)
+    _claim_normalized_zones(names, canon, claimed, out)
+    _claim_aligned_zones(names, canon, claimed, out)
+    for name in names:
+        out.setdefault(name, name)
+    return out
+
+
+def _claim_normalized_zones(
+    names: list[str], canon: list[str], claimed: set[str], out: dict[str, str],
+) -> None:
+    by_norm: dict[str, list[str]] = {}
+    for zid in canon:
+        by_norm.setdefault(normalize_prj_zone_name(zid), []).append(zid)
     for name in names:
         if name in out:
             continue
@@ -2504,6 +2524,12 @@ def prj_zone_aliases(
                 out[name] = zid
                 claimed.add(zid)
                 break
+
+
+def _claim_aligned_zones(
+    names: list[str], canon: list[str], claimed: set[str], out: dict[str, str],
+) -> None:
+    canon_index = {zid: i for i, zid in enumerate(canon)}
     if len(names) == len(canon) and all(
         canon_index[out[name]] == i
         for i, name in enumerate(names)
@@ -2513,9 +2539,6 @@ def prj_zone_aliases(
             if name not in out and canon[i] not in claimed:
                 out[name] = canon[i]
                 claimed.add(canon[i])
-    for name in names:
-        out.setdefault(name, name)
-    return out
 
 
 def _classify_path_kind(
@@ -2536,11 +2559,7 @@ def _classify_path_kind(
     if flag == _PATH_AHS_RECIRC:
         return "ahs_recirc"
     if flag == _PATH_AHS_TERMINAL:
-        if from_ph and not to_ph:
-            return "ahs_supply"
-        if to_ph and not from_ph:
-            return "ahs_return"
-        return "ahs_terminal"
+        return _ahs_terminal_kind(from_ph, to_ph)
     if is_fan and not from_ph and to_nr < 0:
         return "exhaust_sink"
     if is_ambient_opening and to_nr < 0:
@@ -2552,6 +2571,14 @@ def _classify_path_kind(
     if both_real:
         return "passageway"
     return "other"
+
+
+def _ahs_terminal_kind(from_ph: bool, to_ph: bool) -> str:
+    if from_ph and not to_ph:
+        return "ahs_supply"
+    if to_ph and not from_ph:
+        return "ahs_return"
+    return "ahs_terminal"
 
 
 def path_map_from_prj(
@@ -2602,14 +2629,6 @@ def path_map_from_prj(
         sections.get(_FLOW_ELEMENTS_SECTION, [])
     )
 
-    def _endpoint_name(nr: int) -> str:
-        if nr < 0:
-            return "ambient"
-        raw = zone_nr_to_id.get(nr, f"zone_{nr}")
-        if aliases is not None:
-            return aliases.get(raw, raw)
-        return raw
-
     path_map: list[dict[str, Any]] = []
     for ln in sections.get("flow paths", []):
         row = _parse_prj_path_row(ln)
@@ -2630,8 +2649,8 @@ def path_map_from_prj(
         is_sink = kind == "exhaust_sink"
         path_map.append({
             "path_nr": pnr,
-            "from_zone": _endpoint_name(from_nr),
-            "to_zone": _endpoint_name(to_nr),
+            "from_zone": _endpoint_name(from_nr, zone_nr_to_id, aliases),
+            "to_zone": _endpoint_name(to_nr, zone_nr_to_id, aliases),
             "is_hvac_ducted": (
                 kind.startswith("ahs_")
                 or kind in {"cross_zone", "exhaust_sink"}
@@ -2643,6 +2662,17 @@ def path_map_from_prj(
         })
 
     return sorted(path_map, key=lambda e: int(e["path_nr"]))
+
+
+def _endpoint_name(
+    nr: int, zone_nr_to_id: Mapping[int, str], aliases: Mapping[str, str] | None,
+) -> str:
+    if nr < 0:
+        return "ambient"
+    raw = zone_nr_to_id.get(nr, f"zone_{nr}")
+    if aliases is not None:
+        return aliases.get(raw, raw)
+    return raw
 
 
 # ── ContamW 3.4 simplify (authentic PRJ → JSON) ───────────────────────────
