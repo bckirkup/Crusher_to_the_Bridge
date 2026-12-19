@@ -133,6 +133,14 @@ def _encode_block_args(args: dict) -> str:
     return base64.urlsafe_b64encode(raw).decode("ascii")
 
 
+def _block_args_argv(spec: dict, block: dict) -> list[str]:
+    """Runtime block args only for campaigns built with the decoding entrypoint."""
+    block_args = block.get("args") or {}
+    if not block_args or not spec.get("runtime_block_args"):
+        return []
+    return ["--block-args-b64", _encode_block_args(block_args)]
+
+
 def _jobdef_name(spec: dict) -> str:
     return f"picard-{spec['name'].replace('_', '-')}"
 
@@ -195,9 +203,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         "--local",
         "--out", out_dir,
     ]
-    block_args = block.get("args") or {}
-    if block_args:
-        command += ["--block-args-b64", _encode_block_args(block_args)]
+    command += _block_args_argv(spec, block)
     print(f"+ {' '.join(command)}")
     return subprocess.run(command, cwd=_REPO_ROOT).returncode
 
@@ -444,9 +450,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
         command += ["--pathogen-id", spec["pathogen_id"]]
     if spec.get("epochs"):
         command += ["--epochs", str(spec["epochs"])]
-    block_args = block.get("args") or {}
-    if block_args:
-        command += ["--block-args-b64", _encode_block_args(block_args)]
+    command += _block_args_argv(spec, block)
 
     submit_json = {
         "jobName": job_name,

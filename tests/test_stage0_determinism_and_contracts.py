@@ -154,6 +154,22 @@ def test_campaign_block_args_roundtrip_without_comma_fragility() -> None:
     assert block["args"] == {"theta": None}
 
 
+def test_campaign_runtime_block_args_are_opt_in_for_legacy_images() -> None:
+    launcher = _load_campaign_launcher()
+    block = {"args": {"theta": 1e7}, "worker": "worker.py"}
+    legacy = launcher._block_args_argv({}, block)
+    current = launcher._block_args_argv({"runtime_block_args": True}, block)
+    assert legacy == []
+    assert current[:1] == ["--block-args-b64"]
+    assert json.loads(base64.urlsafe_b64decode(current[1])) == {"theta": 1e7}
+    for relative in (
+        "campaigns/covid/dp_union_03/campaign.json",
+        "campaigns/covid/gm_blind_val_01/campaign.json",
+    ):
+        spec = json.loads((REPO / relative).read_text(encoding="utf-8"))
+        assert spec["runtime_block_args"] is True
+
+
 def test_campaign_block_args_reject_null_and_malformed_payloads() -> None:
     launcher = _load_campaign_launcher()
     entrypoint = _load_campaign_entrypoint()

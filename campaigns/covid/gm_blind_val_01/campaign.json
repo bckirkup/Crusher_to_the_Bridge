@@ -12,6 +12,7 @@
   "image_tag": "gm-blind-val-01",
   "image_digest": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
   "engine_git_sha": "c6037d8c379fb5bff61edae1176fbbe83f17d597",
+  "runtime_block_args": true,
   "readout": "campaigns/covid/gm_blind_val_01/readout.py",
   "blocks": {
     "gm_primary": {
