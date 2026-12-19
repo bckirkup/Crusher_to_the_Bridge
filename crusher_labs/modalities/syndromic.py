@@ -34,6 +34,7 @@ import numpy as np
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
     InfectedRosterHostDayRequest,
+    SpecimenSource,
     assay_sensitivity_at_age,
     infected_roster_host_day_rows,
     roster_day_counters,
@@ -234,35 +235,7 @@ class SyndromicSurveillance:
                 "(see git tag pre-legacy-toggle-cleanup); only 'own_severity' is supported",
             )
         self.sick_call_severity_mode = "own_severity"
-        self.symptom_severity_profiles = dict(p.symptom_severity_profiles or {})
-        for pid, prof in self.symptom_severity_profiles.items():
-            obs = prof.get("observation_model")
-            if isinstance(obs, dict):
-                scaling = obs.get("reporting_belief_scaling")
-                if scaling is not None and str(scaling) != "none":
-                    raise ValueError(
-                        f"{pid}.observation_model.reporting_belief_scaling={scaling!r} "
-                        "is retired (see git tag pre-legacy-toggle-cleanup); "
-                        "only 'none' is supported",
-                    )
-        # Presenting-sign detection: the profile declares its observable sign
-        # and the order layer holds the observers.
-        self.symptomatic_order_trigger = str(p.symptomatic_order_trigger)
-        if self.symptomatic_order_trigger not in _ORDER_TRIGGERS:
-            raise ValueError(
-                f"symptomatic_order_trigger={self.symptomatic_order_trigger!r} is "
-                "retired or unknown (see git tag pre-legacy-toggle-cleanup); "
-                f"expected one of {sorted(_ORDER_TRIGGERS)}",
-            )
-        self.presenting_sign_by_pathogen = {
-            pid: sign
-            for pid, prof in self.symptom_severity_profiles.items()
-            if (
-                sign := (prof.get("observation_model") or {}).get(
-                    "presenting_sign",
-                )
-            )
-        }
+        self._init_observation_profiles(p.symptom_severity_profiles, p.symptomatic_order_trigger)
         self.clock = p.clock or SimClock()
         self.background_noise_rate = p.background_noise_rate
         self.quarantine_compliance = p.quarantine_compliance
@@ -328,6 +301,39 @@ class SyndromicSurveillance:
             ]
         else:
             self.noise_categories = list(p.noise_categories)
+
+    def _init_observation_profiles(
+        self, profiles: dict[str, dict[str, Any]] | None, order_trigger: str,
+    ) -> None:
+        self.symptom_severity_profiles = dict(profiles or {})
+        for pid, prof in self.symptom_severity_profiles.items():
+            obs = prof.get("observation_model")
+            if isinstance(obs, dict):
+                scaling = obs.get("reporting_belief_scaling")
+                if scaling is not None and str(scaling) != "none":
+                    raise ValueError(
+                        f"{pid}.observation_model.reporting_belief_scaling={scaling!r} "
+                        "is retired (see git tag pre-legacy-toggle-cleanup); "
+                        "only 'none' is supported",
+                    )
+        # Presenting-sign detection: the profile declares its observable sign
+        # and the order layer holds the observers.
+        self.symptomatic_order_trigger = str(order_trigger)
+        if self.symptomatic_order_trigger not in _ORDER_TRIGGERS:
+            raise ValueError(
+                f"symptomatic_order_trigger={self.symptomatic_order_trigger!r} is "
+                "retired or unknown (see git tag pre-legacy-toggle-cleanup); "
+                f"expected one of {sorted(_ORDER_TRIGGERS)}",
+            )
+        self.presenting_sign_by_pathogen = {
+            pid: sign
+            for pid, prof in self.symptom_severity_profiles.items()
+            if (
+                sign := (prof.get("observation_model") or {}).get(
+                    "presenting_sign",
+                )
+            )
+        }
 
     def _resolve_timing(self, p: "SyndromicParams") -> None:
         # First simulated day any specimen can be taken. ``None`` leaves the
@@ -734,11 +740,9 @@ class SyndromicSurveillance:
                 ),
             ):
                 continue
-            probability = self._specimen_probability(
-                model, infection, presented=aid in presenting,
-                scheduled=aid in scheduled,
-            )
-            if probability <= 0.0 or self._molecular_rng.random() >= probability:
+            if not self._draw_specimen(
+                model, infection, presented=aid in presenting, scheduled=aid in scheduled,
+            ):
                 continue
             key = (pathogen_id, aid)
             already_confirmed = key in self._lab_confirmed
@@ -763,6 +767,18 @@ class SyndromicSurveillance:
                 prior_negative=prior_negative,
             )
         return drawn, positive
+
+    def _draw_specimen(
+        self, model: dict[str, Any], infection: dict[str, Any],
+        *, presented: bool, scheduled: bool,
+    ) -> bool:
+        probability = self._specimen_probability(
+            model, infection, presented=presented,
+            scheduled=scheduled,
+        )
+        if probability <= 0.0 or self._molecular_rng.random() >= probability:
+            return False
+        return True
 
     def _track_infection_acquisition(
         self,
@@ -819,11 +835,13 @@ class SyndromicSurveillance:
             context, scheduled=scheduled, presented=presented,
         )
         self._specimen_provenance_log.append(specimen_tuple(
-            day=self.clock.day_index(int(epoch)),
-            channel=channel,
-            wave=str(context.get("wave") or ""),
-            tier=str(context.get("tier") or ""),
-            indication=indication,
+            source=SpecimenSource(
+                day=self.clock.day_index(int(epoch)),
+                channel=channel,
+                wave=str(context.get("wave") or ""),
+                tier=str(context.get("tier") or ""),
+                indication=indication,
+            ),
             host_id=aid,
             host_role="crew" if _agent_is_crew(agent) else "passenger",
             infection=infection,

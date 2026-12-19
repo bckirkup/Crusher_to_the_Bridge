@@ -495,22 +495,8 @@ class ProtocolEngine:
                 stoplights, cascade_context, trigger_status=trigger_status,
             )
             forced_on = pid in forced
-            eligible = triggered or forced_on
             was_active = self._active[pid]
-
-            if eligible and not forced_on:
-                if self._trigger_first_seen_epoch[pid] is None:
-                    self._trigger_first_seen_epoch[pid] = epoch
-                first_seen = self._trigger_first_seen_epoch[pid]
-                delay = max(0, int(protocol.activation_delay_epochs))
-                should_active = epoch >= int(first_seen) + delay
-            elif forced_on:
-                should_active = True
-            else:
-                self._trigger_first_seen_epoch[pid] = None
-                should_active = False
-
-            if should_active:
+            if self._activation_due(protocol, epoch, triggered, forced_on):
                 may_debit = self._may_debit_protocol(authorized, pid, forced_on)
                 active_modifiers.append(
                     self._activate_protocol(
@@ -531,6 +517,21 @@ class ProtocolEngine:
                 })
 
         return active_modifiers
+
+    def _activation_due(
+        self, protocol: StandingProtocol, epoch: int, triggered: bool, forced_on: bool,
+    ) -> bool:
+        """Forced activations bypass the timer without changing its state."""
+        if forced_on:
+            return True
+        pid = protocol.protocol_id
+        if not triggered:
+            self._trigger_first_seen_epoch[pid] = None
+            return False
+        if self._trigger_first_seen_epoch[pid] is None:
+            self._trigger_first_seen_epoch[pid] = epoch
+        first_seen = self._trigger_first_seen_epoch[pid]
+        return epoch >= int(first_seen) + max(0, int(protocol.activation_delay_epochs))
 
     def known_protocol_ids(self) -> frozenset[str]:
         """Return the exact set of protocol IDs loaded in this engine."""
@@ -738,19 +739,7 @@ def resolve_exempt_work_zones(
     ``exempt_work_zone_types`` and ``exempt_work_zone_functions`` lists).
     Returns ``(matched_zone_names, unmatched_selectors)``.
     """
-    zone_meta: dict[str, dict[str, Any]] = {}
-    zone_type_map: dict[str, str] = {}
-    for entry in zones or ():
-        if isinstance(entry, dict):
-            raw_name = entry.get("name") or entry.get("id")
-            if raw_name:
-                name = str(raw_name)
-                zone_meta[name] = entry
-                zone_type_map[name] = str(entry.get("type", ""))
-        elif isinstance(entry, str) and entry:
-            zone_type_map.setdefault(entry, "")
-    for name, ztype in (zone_types or {}).items():
-        zone_type_map[str(name)] = str(ztype or "")
+    zone_meta, zone_type_map = _index_work_zones(zones, zone_types)
 
     zone_names = sorted(zone_type_map)
     all_specs: list[str] = [str(s) for s in (zone_specs or ()) if str(s).strip()]
@@ -772,6 +761,25 @@ def resolve_exempt_work_zones(
         else:
             unmatched.add(spec)
     return frozenset(matched), frozenset(unmatched)
+
+
+def _index_work_zones(
+    zones: Any, zone_types: dict[str, str] | None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+    zone_meta: dict[str, dict[str, Any]] = {}
+    zone_type_map: dict[str, str] = {}
+    for entry in zones or ():
+        if isinstance(entry, dict):
+            raw_name = entry.get("name") or entry.get("id")
+            if raw_name:
+                name = str(raw_name)
+                zone_meta[name] = entry
+                zone_type_map[name] = str(entry.get("type", ""))
+        elif isinstance(entry, str) and entry:
+            zone_type_map.setdefault(entry, "")
+    for name, ztype in (zone_types or {}).items():
+        zone_type_map[str(name)] = str(ztype or "")
+    return zone_meta, zone_type_map
 
 
 def _resolve_modifier_exempt_zones(

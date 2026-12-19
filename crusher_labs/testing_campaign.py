@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -181,6 +181,37 @@ def _is_cabin_contact(
 ) -> bool:
     mates = agent.get("cabin_mate_ids") or ()
     return any(int(mate) in confirmed_ids for mate in mates)
+
+
+@dataclass
+class _RosterSelection:
+    """Today's ordered selections and their first nominating tiers."""
+
+    taken: set[int]
+    remaining: int | None
+    roster: list[int] = field(default_factory=list)
+    selected_tiers: dict[int, str] = field(default_factory=dict)
+
+    def select(
+        self, tier_id: str, eligible: list[int], reopened: set[int],
+        rng: np.random.Generator,
+    ) -> None:
+        if self.remaining == 0:
+            return
+        members = [
+            aid for aid in eligible
+            if aid not in self.selected_tiers
+            and (aid not in self.taken or aid in reopened)
+        ]
+        if not members:
+            return
+        positions = rng.permutation(len(members))[:self.remaining]
+        for position in positions:
+            aid = members[int(position)]
+            self.roster.append(aid)
+            self.selected_tiers[aid] = tier_id
+        if self.remaining is not None:
+            self.remaining -= len(positions)
 
 
 class TestingCampaign:
@@ -567,58 +598,30 @@ class TestingCampaign:
         if day is None or day.capacity <= 0:
             return []
         confirmed = {int(aid) for aid in confirmed_ids}
-        taken = {int(aid) for aid in already_sampled}
-        initially_taken = set(taken)
+        initially_taken = {int(aid) for aid in already_sampled}
         retestable = {int(aid) for aid in retest_on_indication}
         sweep_retests = {int(aid) for aid in retest_on_sweep}
-        roster: list[int] = []
-        nominated_today: set[int] = set()
         nonbinding = self.capacity_nonbinding_on(day)
-        remaining: int | None = None if nonbinding else day.capacity
+        selection = _RosterSelection(initially_taken, None if nonbinding else day.capacity)
         tier_members: dict[str, list[int]] = {}
         reopened_by_tier: dict[str, list[int]] = {}
         indication_reopened_by_tier: dict[str, list[int]] = {}
         sweep_reopened_by_tier: dict[str, list[int]] = {}
-        selected_tiers: dict[int, str] = {}
         for tier_id in day.tiers:
-            if remaining is not None and remaining <= 0 and trace is None:
+            if selection.remaining == 0 and trace is None:
                 break
             tier = self.tiers[tier_id]
-            reopened = set()
-            if tier.rule in INDICATION_RULES:
-                reopened |= retestable
-            if tier_id in day.retest_tiers:
-                reopened |= sweep_retests
             eligible = self._tier_members(tier, agents, confirmed)
             tier_members[tier_id] = list(eligible)
-            eligible_set = set(eligible)
-            reopened_by_tier[tier_id] = sorted(eligible_set & reopened)
+            reopened = set()
             if tier.rule in INDICATION_RULES:
-                indication_reopened_by_tier[tier_id] = sorted(
-                    eligible_set & retestable,
-                )
+                reopened.update(retestable)
+                indication_reopened_by_tier[tier_id] = sorted(retestable.intersection(eligible))
             if tier_id in day.retest_tiers:
-                sweep_reopened_by_tier[tier_id] = sorted(
-                    eligible_set & sweep_retests,
-                )
-            if remaining is None or remaining > 0:
-                members = [
-                    aid
-                    for aid in eligible
-                    if aid not in nominated_today
-                    and (aid not in taken or aid in reopened)
-                ]
-                if members:
-                    order = rng.permutation(len(members))
-                    positions = order if remaining is None else order[:remaining]
-                    for position in positions:
-                        aid = members[int(position)]
-                        roster.append(aid)
-                        selected_tiers[aid] = tier_id
-                        nominated_today.add(aid)
-                        taken.add(aid)
-                    if remaining is not None:
-                        remaining = day.capacity - len(roster)
+                reopened.update(sweep_retests)
+                sweep_reopened_by_tier[tier_id] = sorted(sweep_retests.intersection(eligible))
+            reopened_by_tier[tier_id] = sorted(reopened.intersection(eligible))
+            selection.select(tier_id, eligible, reopened, rng)
         if trace is not None:
             trace.update({
                 "capacity": day.capacity,
@@ -628,11 +631,11 @@ class TestingCampaign:
                 "reopened_by_tier": reopened_by_tier,
                 "indication_reopened_by_tier": indication_reopened_by_tier,
                 "sweep_reopened_by_tier": sweep_reopened_by_tier,
-                "selected_tiers": selected_tiers,
+                "selected_tiers": selection.selected_tiers,
             })
             if nonbinding:
                 trace["capacity_nonbinding"] = True
-        return roster
+        return selection.roster
 
 
 def load_campaigns(
