@@ -145,6 +145,17 @@ def test_theta_selection_declares_no_admissible_without_a_consistent_row():
     assert selection["candidate_count"] == 0
 
 
+def test_theta_selection_tolerates_an_empty_founder_diagnostic():
+    rows = [{
+        "theta": 1e6, "n": 24, "consistent": False,
+        "reported_only": {"historical_positive_count_diagnostics": {
+            "by_population": {"founder": {"t3_campaign_only": None}},
+        }},
+    }]
+    selection = READOUT.theta_selection(rows, 24, CONTRACT)
+    assert selection["status"] == "NO-ADMISSIBLE"
+
+
 def test_pilot_bracket_applies_the_frozen_decade_rule():
     lattice = DESIGN["thetas"]
     pilot = [

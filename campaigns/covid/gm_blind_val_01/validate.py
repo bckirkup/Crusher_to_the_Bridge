@@ -49,14 +49,34 @@ def _canonical_args_sha256(args: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def _validate_static(
     design_path: Path, campaign_path: Path, errors: list[str],
 ) -> tuple[dict[str, Any], dict[str, Any], float | None]:
     design = _load_json(design_path)
     campaign = _load_json(campaign_path)
-    locked = (design.get("theta_lock") or {}).get("theta")
+    lock_meta = design.get("theta_lock") or {}
+    locked = lock_meta.get("theta")
     if locked is None:
         errors.append("design theta_lock.theta is null")
+    elif lock_meta.get("status") != "locked":
+        errors.append("design theta_lock.status is not locked")
+    if locked is not None:
+        if not lock_meta.get("locked_from_training_readout"):
+            errors.append("design theta_lock missing training-readout provenance")
+        training_sha = lock_meta.get("training_readout_sha256")
+        if not isinstance(training_sha, str) or not re.fullmatch(
+            r"[0-9a-f]{64}", training_sha,
+        ):
+            errors.append("design theta_lock training readout sha256 missing or malformed")
+        input_sha = lock_meta.get("simulation_input_sha256")
+        if not isinstance(input_sha, str) or not re.fullmatch(
+            r"[0-9a-f]{64}", input_sha,
+        ):
+            errors.append("design theta_lock simulation input sha256 missing or malformed")
     digest = campaign.get("image_digest")
     if not isinstance(digest, str) or not _DIGEST_RE.match(digest):
         errors.append("campaign image_digest is not sha256:<64 hex>")
@@ -156,6 +176,7 @@ def _validate_one_side(
     readout: Any, cells_dir: Path, *, design_id: str, locked: float,
     imports: int, label: str, errors: list[str], expected_digest: str | None,
     expected_queue: str | None, expected_block_sha: str | None,
+    expected_design_sha: str | None = None,
     not_before: datetime | None = None, expected_engine_sha: str | None = None,
 ) -> dict[str, Any]:
     payloads, load_errors = readout._load_filtered_cells(
@@ -174,6 +195,11 @@ def _validate_one_side(
     for seed, failures in audit_failures.items():
         errors.append(f"{label} seed {seed}: audit failures {failures}")
     for seed, payload in payloads.items():
+        input_hashes = (payload.get("platform_fidelity") or {}).get("input_hashes") or {}
+        if input_hashes.get("design_sha256") != expected_design_sha:
+            errors.append(
+                f"{label} seed {seed}: payload input design sha256 does not match recorded pre-lock simulation input",
+            )
         _validate_execution_provenance(
             payload, seed, label, expected_digest, expected_queue,
             expected_block_sha, errors, not_before=not_before,
@@ -215,6 +241,9 @@ def validate(
             locked=float(locked), imports=1, label="primary", errors=errors,
             expected_digest=expected_digest, expected_queue=expected_queue,
             expected_block_sha=block_hashes["gm_primary"],
+            expected_design_sha=(design.get("theta_lock") or {}).get(
+                "simulation_input_sha256",
+            ),
             not_before=lock_time, expected_engine_sha=expected_engine_sha,
         )
         if imports3_cells_dir is not None:
@@ -225,12 +254,22 @@ def validate(
                 imports3_locked = (imports3_design.get("theta_lock") or {}).get("theta")
                 if imports3_locked != locked:
                     errors.append("imports3 design theta_lock does not match primary lock")
+                imports3_input_sha = (
+                    imports3_design.get("theta_lock") or {}
+                ).get("simulation_input_sha256")
+                if not isinstance(imports3_input_sha, str) or not re.fullmatch(
+                    r"[0-9a-f]{64}", imports3_input_sha,
+                ):
+                    errors.append(
+                        "imports3 theta_lock simulation input sha256 missing or malformed",
+                    )
                 sides["imports3_diagnostic"] = _validate_one_side(
                     readout, imports3_cells_dir,
                     design_id=imports3_design["design_id"], locked=float(locked),
                     imports=3, label="imports3", errors=errors,
                     expected_digest=expected_digest, expected_queue=expected_queue,
                     expected_block_sha=block_hashes["gm_imports3_diagnostic"],
+                    expected_design_sha=imports3_input_sha,
                     not_before=lock_time, expected_engine_sha=expected_engine_sha,
                 )
     return {

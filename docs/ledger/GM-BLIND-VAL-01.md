@@ -1,6 +1,6 @@
 # GM-BLIND-VAL-01
 **Date:** 2026-12-19
-**Commit:** pending pre-registration commit
+**Commit:** c3d50900
 **Pathogens:** sars_cov2_resp
 **Status:** declared
 

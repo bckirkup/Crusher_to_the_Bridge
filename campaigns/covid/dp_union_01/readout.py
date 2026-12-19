@@ -1014,11 +1014,25 @@ def _historical_positive_count_diagnostics(
             ),
             "lab_confirmed_total_separate": _distribution_summary(lab_total),
         }
+    positive_side_rules_scored = {"t3", "onboard_table"} <= set(
+        contract.get("scored_legs") or ()
+    )
+    selection_note = (
+        "t3/onboard_table positive-count side rules are scored as joint "
+        "legs; this block's median also supplies the frozen T3 tie-breaker "
+        "input, while passive/lab-confirmed diagnostics never enter selection"
+        if positive_side_rules_scored else
+        "every comparison in this block is diagnostic only and never enters selection"
+    )
     return {
-        "status": "diagnostic_only",
-        "diagnostic_only": True,
-        "enters_selection": False,
-        "enters_consistent": False,
+        "status": (
+            "positive_side_rules_scored_as_joint_legs"
+            if positive_side_rules_scored else "diagnostic_only"
+        ),
+        "diagnostic_only": not positive_side_rules_scored,
+        "enters_selection": positive_side_rules_scored,
+        "selection_entry": selection_note,
+        "enters_consistent": positive_side_rules_scored,
         "channel": "campaign_only",
         "passive_merged": False,
         "blocked_until_matched": [

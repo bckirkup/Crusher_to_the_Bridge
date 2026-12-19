@@ -56,13 +56,60 @@ def selection_theta(readout_path: Path) -> float:
     return float(theta)
 
 
-def _check_unlocked_or_same(current: Any, theta: float, label: str) -> None:
+def _check_unlocked_or_same(current: Any, theta: float, label: str) -> bool:
+    """False when unlocked, True at the same lock, die on a different one."""
     if current is None:
-        return
+        return False
     if float(current) != theta:
         raise SystemExit(
             f"{label} already locks theta {current}; refusing rewrite to {theta}",
         )
+    return True
+
+
+def _check_same_lock_provenance(
+    payload: dict[str, Any], input_sha: str, label: str,
+) -> None:
+    """A same-theta rerun may not silently move the lock to another readout."""
+    lock = payload.get("theta_lock") or {}
+    if lock.get("theta") is None:
+        return
+    existing = lock.get("training_readout_sha256")
+    if existing is not None and existing != input_sha:
+        raise SystemExit(
+            f"{label} is already locked from a different training readout; "
+            "refusing to move the lock provenance",
+        )
+
+
+def _existing_lock_time(
+    payloads: list[dict[str, Any]], theta: float,
+) -> datetime | None:
+    """The first preserved same-lock timestamp, when a rerun is idempotent."""
+    for payload in payloads:
+        lock = payload.get("theta_lock") or {}
+        if lock.get("theta") is None or float(lock["theta"]) != theta:
+            continue
+        raw = lock.get("locked_at_utc")
+        if not isinstance(raw, str):
+            continue
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if parsed.tzinfo is not None:
+            return parsed
+    return None
+
+
+def _simulation_input_sha(payload: dict[str, Any], path: Path, theta: float) -> str:
+    """Preserve the pre-lock machine-design hash across an idempotent rerun."""
+    lock = payload.get("theta_lock") or {}
+    if lock.get("theta") is not None and float(lock["theta"]) == theta:
+        existing = lock.get("simulation_input_sha256")
+        if isinstance(existing, str):
+            return existing
+    return _sha256(path)
 
 
 def lock_theta(
@@ -83,11 +130,16 @@ def lock_theta(
         _check_unlocked_or_same(
             (payload.get("theta_lock") or {}).get("theta"), selected, path.name,
         )
+        _check_same_lock_provenance(payload, input_sha, path.name)
     for block_name in ("gm_primary", "gm_imports3_diagnostic"):
         args = (campaign.get("blocks") or {}).get(block_name, {}).get("args", {})
         _check_unlocked_or_same(args.get("theta"), selected, block_name)
 
-    locked_at = datetime.now(timezone.utc)
+    design_input_sha = _simulation_input_sha(design, design_path, selected)
+    imports3_input_sha = _simulation_input_sha(imports3, imports3_path, selected)
+    locked_at = _existing_lock_time([design, imports3], selected)
+    if locked_at is None:
+        locked_at = datetime.now(timezone.utc)
     lock_meta = {
         "status": "locked",
         "theta": selected,
@@ -97,9 +149,13 @@ def lock_theta(
         "locked_at_utc": locked_at.isoformat(),
         "lock_rule": "written exactly once from DP-UNION-03 theta_selection; no fallback or retuning is permitted",
     }
-    design["theta_lock"] = dict(lock_meta)
+    design["theta_lock"] = {
+        **lock_meta,
+        "simulation_input_sha256": design_input_sha,
+    }
     imports3["theta_lock"] = {
         **lock_meta,
+        "simulation_input_sha256": imports3_input_sha,
         "diagnostic_role": "imports3 ignition-tail diagnostic only; never overrides primary",
     }
     for block_name in ("gm_primary", "gm_imports3_diagnostic"):
@@ -114,6 +170,8 @@ def lock_theta(
         "training_readout_sha256": input_sha,
         "design_sha256": _sha256(design_path),
         "imports3_design_sha256": _sha256(imports3_path),
+        "design_simulation_input_sha256": design_input_sha,
+        "imports3_simulation_input_sha256": imports3_input_sha,
         "campaign_sha256": _sha256(campaign_path),
         "locked_at_utc": locked_at.isoformat(),
         "no_heldout_evaluation_performed": True,

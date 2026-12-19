@@ -366,7 +366,8 @@ def _founder_p31_median(row: dict[str, Any]) -> float | None:
         .get("historical_positive_count_diagnostics", {})
         .get("by_population", {})
         .get("founder", {})
-        .get("t3_campaign_only", {})
+        .get("t3_campaign_only")
+        or {}
     )
     return diagnostics.get("median")
 
@@ -377,11 +378,11 @@ def theta_selection(
     """Choose the unique operating point by the frozen lexicographic rule."""
     candidates = []
     for row in rows:
-        before = (row.get("legs", {}).get("timing_before_share") or {}).get("median")
-        p31 = _founder_p31_median(row)
         complete = int(row.get("n") or 0) == expected_seeds
         if not complete or row.get("consistent") is not True:
             continue
+        before = (row.get("legs", {}).get("timing_before_share") or {}).get("median")
+        p31 = _founder_p31_median(row)
         if before is None or p31 is None:
             continue
         candidates.append({

@@ -53,6 +53,7 @@ def _readout(tmp_path: Path, status: str = "LOCKED") -> Path:
 
 def test_lock_writes_one_theta_to_designs_campaign_and_receipt(tmp_path):
     design, imports3, campaign = _copy_inputs(tmp_path)
+    prelock_input_sha = LOCK._sha256(design)
     receipt_path = tmp_path / "receipt.json"
     receipt = LOCK.lock_theta(
         _readout(tmp_path), design_path=design, imports3_path=imports3,
@@ -61,7 +62,11 @@ def test_lock_writes_one_theta_to_designs_campaign_and_receipt(tmp_path):
     assert receipt["theta_star"] == pytest.approx(3160000.0)
     assert receipt["no_heldout_evaluation_performed"] is True
     assert receipt_path.is_file()
-    assert json.loads(design.read_text())["theta_lock"]["theta"] == pytest.approx(3160000.0)
+    written_design = json.loads(design.read_text())
+    assert written_design["theta_lock"]["theta"] == pytest.approx(3160000.0)
+    assert written_design["theta_lock"]["simulation_input_sha256"] == prelock_input_sha
+    assert receipt["design_simulation_input_sha256"] == prelock_input_sha
+    assert receipt["design_sha256"] != prelock_input_sha
     assert json.loads(imports3.read_text())["theta_lock"]["theta"] == pytest.approx(3160000.0)
     written_campaign = json.loads(campaign.read_text())
     assert written_campaign["blocks"]["gm_primary"]["args"]["theta"] == pytest.approx(3160000.0)
@@ -92,3 +97,19 @@ def test_lock_refuses_no_admissible_and_mismatched_rewrite(tmp_path):
             other, design_path=design, imports3_path=imports3,
             campaign_path=campaign,
         )
+
+
+def test_same_lock_rerun_preserves_the_original_lock_timestamp(tmp_path):
+    design, imports3, campaign = _copy_inputs(tmp_path)
+    training = _readout(tmp_path)
+    first = LOCK.lock_theta(
+        training, design_path=design, imports3_path=imports3,
+        campaign_path=campaign,
+    )
+    first_design = design.read_text()
+    second = LOCK.lock_theta(
+        training, design_path=design, imports3_path=imports3,
+        campaign_path=campaign,
+    )
+    assert second["locked_at_utc"] == first["locked_at_utc"]
+    assert design.read_text() == first_design

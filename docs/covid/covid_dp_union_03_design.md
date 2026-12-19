@@ -52,7 +52,10 @@ A complete 24-seed row is training-consistent iff all six scored founder legs
 pass, the row is not dead, not saturated, and every audit invariant is clean:
 
 1. `timing_ignition`: median ignition day, where ignition is cumulative
-   aboard-window acquisitions reaching 50, is at most 9.
+   non-seeded shipboard acquisitions reaching 50, is at most 9. The measured
+   channel is `acquisition_curve.total_by_day` across the declared voyage,
+   not the shorter `seed_ring` pre-index-departure attribution window; the
+   latter is only the founder-class conditioning count.
 2. `timing_before_share` (`covid.T1`): median before-day-17 recorded-onset
    share lies in `0.173 ± 0.100`, closed interval `[0.073, 0.273]`. Median
    recorded onsets are also reported against the training record 197 and its

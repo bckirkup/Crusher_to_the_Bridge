@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import json
 import math
 import sys
@@ -74,6 +75,12 @@ def main(argv: list[str] | None = None) -> int:
             simulate_screen_cell, num_epochs=args.num_epochs,
         )
     payload = run_cell(design, cell, runner=runner)
+    design_file = _REPO_ROOT / args.design
+    fidelity = payload.setdefault("platform_fidelity", {})
+    input_hashes = fidelity.setdefault("input_hashes", {})
+    input_hashes["design_sha256"] = hashlib.sha256(
+        design_file.read_bytes(),
+    ).hexdigest()
     scenarios = load_hull_scenarios(repo_root=str(_REPO_ROOT)).scenarios
     payload["runtime_provenance"] = {
         "smoke_num_epochs": args.num_epochs,

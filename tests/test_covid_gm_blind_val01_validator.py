@@ -33,6 +33,9 @@ def _locked_files(tmp_path: Path, *, locked: float | None = 1e7) -> tuple[Path, 
     design["theta_lock"]["status"] = "locked" if locked is not None else "pre_registration_unlocked"
     if locked is not None:
         design["theta_lock"]["locked_at_utc"] = "2026-12-18T23:00:00+00:00"
+        design["theta_lock"]["locked_from_training_readout"] = "training.json"
+        design["theta_lock"]["training_readout_sha256"] = "e" * 64
+        design["theta_lock"]["simulation_input_sha256"] = VALIDATOR._sha256(DESIGN_PATH)
     campaign = json.loads(CAMPAIGN_PATH.read_text())
     campaign["image_digest"] = "sha256:" + "b" * 64
     campaign["engine_git_sha"] = "c" * 40
@@ -56,11 +59,15 @@ def _expected_block_args_sha(theta: float, imports: int) -> str:
     })
 
 
-def _write_primary(root: Path, seeds: list[int]) -> Path:
+def _write_primary(root: Path, seeds: list[int], design_path: Path) -> Path:
     cells = root / "cells"
     cells.mkdir()
+    design_sha = (json.loads(design_path.read_text())["theta_lock"])[
+        "simulation_input_sha256"
+    ]
     for seed in seeds:
         payload = FIXTURES.gm_payload(seed, 10, 12, theta=1e7)
+        payload["platform_fidelity"] = {"input_hashes": {"design_sha256": design_sha}}
         payload["execution_provenance"]["entrypoint"]["block_args_sha256"] = (
             _expected_block_args_sha(1e7, 1)
         )
@@ -70,7 +77,7 @@ def _write_primary(root: Path, seeds: list[int]) -> Path:
 
 def test_validator_accepts_complete_clean_primary_row(tmp_path):
     design, campaign = _locked_files(tmp_path)
-    cells = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS)
+    cells = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS, design)
     report = VALIDATOR.validate(cells, design, campaign)
     assert report["valid"] is True
     assert report["errors"] == []
@@ -79,7 +86,9 @@ def test_validator_accepts_complete_clean_primary_row(tmp_path):
 
 def test_validator_fails_closed_before_lock_or_on_missing_cells(tmp_path):
     design, campaign = _locked_files(tmp_path / "locked")
-    cells = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS[:-1])
+    cells = _write_primary(
+        tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS[:-1], design,
+    )
     missing_report = VALIDATOR.validate(cells, design, campaign)
     assert missing_report["valid"] is False
     assert any("missing seeds" in error for error in missing_report["errors"])
@@ -95,7 +104,7 @@ def test_validator_fails_closed_before_lock_or_on_missing_cells(tmp_path):
 
 def test_validator_checks_optional_imports3_lock_and_cells(tmp_path):
     design, campaign = _locked_files(tmp_path)
-    primary = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS)
+    primary = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS, design)
     imports3_dir = tmp_path / "imports3_cells"
     imports3_dir.mkdir()
     for seed in FIXTURES.READOUT.EXPECTED_GM_SEEDS:
@@ -109,8 +118,19 @@ def test_validator_checks_optional_imports3_lock_and_cells(tmp_path):
     raw = json.loads(
         (REPO / "picard_framework/runs/covid_gm_blind_val_01_imports3_design.json").read_text(),
     )
+    raw_input_sha = VALIDATOR._sha256(
+        REPO / "picard_framework/runs/covid_gm_blind_val_01_imports3_design.json",
+    )
     raw["theta_lock"]["theta"] = 1e7
+    raw["theta_lock"]["simulation_input_sha256"] = raw_input_sha
     imports3_design.write_text(json.dumps(raw))
+    imports3_sha = raw_input_sha
+    for seed in FIXTURES.READOUT.EXPECTED_GM_SEEDS:
+        payload = json.loads((imports3_dir / f"cell_{seed}.json").read_text())
+        payload["platform_fidelity"] = {
+            "input_hashes": {"design_sha256": imports3_sha},
+        }
+        (imports3_dir / f"cell_{seed}.json").write_text(json.dumps(payload))
     report = VALIDATOR.validate(
         primary, design, campaign,
         imports3_cells_dir=imports3_dir, imports3_design_path=imports3_design,
@@ -128,9 +148,21 @@ def test_validator_checks_optional_imports3_lock_and_cells(tmp_path):
     assert any("imports3 design theta_lock" in error for error in mismatch["errors"])
 
 
+def test_validator_flags_input_design_hash_mismatch(tmp_path):
+    design, campaign = _locked_files(tmp_path)
+    cells = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS, design)
+    first = FIXTURES.READOUT.EXPECTED_GM_SEEDS[0]
+    payload = json.loads((cells / f"cell_{first}.json").read_text())
+    payload["platform_fidelity"]["input_hashes"]["design_sha256"] = "0" * 64
+    (cells / f"cell_{first}.json").write_text(json.dumps(payload))
+    report = VALIDATOR.validate(cells, design, campaign)
+    assert report["valid"] is False
+    assert any("input design sha256" in error for error in report["errors"])
+
+
 def test_validator_flags_audit_failures(tmp_path):
     design, campaign = _locked_files(tmp_path)
-    cells = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS)
+    cells = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS, design)
     first = FIXTURES.READOUT.EXPECTED_GM_SEEDS[0]
     payload = json.loads((cells / f"cell_{first}.json").read_text())
     payload["runtime_provenance"]["full_declared_voyage"] = False
@@ -142,7 +174,7 @@ def test_validator_flags_audit_failures(tmp_path):
 
 def test_validator_flags_cells_completed_before_or_at_lock(tmp_path):
     design, campaign = _locked_files(tmp_path)
-    cells = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS)
+    cells = _write_primary(tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS, design)
     for path in cells.glob("cell_*.json"):
         payload = json.loads(path.read_text())
         payload["execution_provenance"]["completed_at_utc"] = (

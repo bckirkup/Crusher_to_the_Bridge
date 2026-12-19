@@ -46,7 +46,10 @@ blocker enforced by the launcher's scalar block-argument validation.
   the same metadata-only step and checked exactly by the validator.
 - Runtime block arguments are transported explicitly in the Batch container
   command through `--block-args-b64`, keeping the image frozen while allowing
-  exactly one post-calibration theta lock.
+  exactly one post-calibration theta lock. The artifact input-design hash is
+  checked against `theta_lock.simulation_input_sha256`, the pre-lock machine
+  input bytes recorded by the sanctioned lock writer; the post-lock design
+  file hash is separate receipt evidence.
 - Artifact provenance: the generic entrypoint adds source SHA, pinned image
   digest, Batch identity, canonical block-args hash, and completion timestamp
   to every JSON cell; the validator treats missing or mismatched provenance
