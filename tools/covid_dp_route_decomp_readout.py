@@ -159,6 +159,8 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     category_venues = defaultdict(Counter)
     category_channels = defaultdict(Counter)
     category_days = defaultdict(Counter)
+    category_confined = defaultdict(Counter)
+    confined = Counter()
     channel_share_totals = Counter()
     source_share_totals = Counter()
     no_credit = 0
@@ -176,6 +178,9 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         category_venues[category][str(row.get("venue") or "none")] += 1
         category_channels[category][str(channel) if channel is not None else "none"] += 1
         category_days[category][str(int(row["day"]))] += 1
+        confined_state = "confined" if row.get("confined") else "not_confined"
+        confined[confined_state] += 1
+        category_confined[category][confined_state] += 1
         channel_share_totals.update({
             key: float(value)
             for key, value in (row.get("channel_shares") or {}).items()
@@ -216,6 +221,11 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         },
         "category_by_day": {
             category: dict(sorted(category_days[category].items(), key=lambda x: int(x[0])))
+            for category in CATEGORIES
+        },
+        "confined_counts": dict(sorted(confined.items())),
+        "category_by_confined": {
+            category: dict(sorted(category_confined[category].items()))
             for category in CATEGORIES
         },
     }
