@@ -243,13 +243,61 @@ class RhythmLayer:
         self._excursion_window: tuple[int, int] | None = None
         self._exercise_day_zero: int | None = None
         self._exercise_willing_cache: dict[int, bool] = {}
+        self._init_passenger_disposition(cfg)
+        self.exercise_telemetry: dict[str, Any] = {
+            "days": [],
+            "invitations": 0,
+            "attendances": 0,
+            "declined": 0,
+        }
+
+        self._init_participation_propensity(cfg, seed)
+
+        self._zone_by_name = {str(z["name"]): z for z in zones}
+        self._zone_capacity = {
+            str(z["name"]): max(float(z.get("max_occupancy") or 100.0), 1.0)
+            for z in zones
+        }
+        self._type_zones: dict[str, list[str]] = {}
+        self._name_index: list[str] = list(self._zone_by_name)
+        for z in zones:
+            self._type_zones.setdefault(str(z.get("type") or ""), []).append(
+                str(z["name"])
+            )
+        self._corridor_zones = self._resolve_corridor_zones(catalog)
+
+        self.dealt_day: int = 0
+        self.day_type: str = ""
+        self.embarkation_covered: bool = False
+        self.meals_to_cabin: bool = False
+        self._commitments: dict[int, list[_Commitment]] = {}
+        self._dispo_outdoor = self._resolve_venue(
+            list(
+                (catalog.get("passenger_disposition") or {}).get(
+                    "outdoor_roles",
+                )
+                or ["exercise_deck"],
+            ),
+        )
+        self._dispo_indoor = self._resolve_venue(
+            list(
+                (catalog.get("passenger_disposition") or {}).get(
+                    "indoor_roles",
+                )
+                or ["piazza_promenade", "misc_indoor", "quiet_deck"],
+            ),
+        )
+        self._pp_hours: dict[int, set[int]] = {}
+        self._sleep_mid: dict[int, int] = {}
+
+    def _init_passenger_disposition(self, cfg: dict[str, Any]) -> None:
         # DP-REPLAY-ENVIRON-01 passenger disposition: declared time-use
         # shares for the uncommitted Free / Meal-token epochs the token
         # fallback would otherwise send to the fixed free_zone / dining.
         # Catalog block deep-merged under config_overrides.rhythm keys
         # ``passenger_disposition`` (arm-declared sensitivities).
         self._disposition: dict[str, Any] = {}
-        base_dispo = catalog.get("passenger_disposition") or {}
+        base_dispo = self.catalog.get("passenger_disposition") or {}
         override_dispo = cfg.get("passenger_disposition") or {}
         merged = dict(base_dispo)
         merged.update(override_dispo)
@@ -268,13 +316,8 @@ class RhythmLayer:
         self._dispo_home_cache: dict[int, bool] = {}
         self._dispo_outdoor: list[str] = []
         self._dispo_indoor: list[str] = []
-        self.exercise_telemetry: dict[str, Any] = {
-            "days": [],
-            "invitations": 0,
-            "attendances": 0,
-            "declined": 0,
-        }
 
+    def _init_participation_propensity(self, cfg: dict[str, Any], seed: int) -> None:
         # PROPENSITY-V1: the persistent contact-propensity block. The draw
         # lives on a dedicated spawn-keyed stream and is lazy — one draw
         # per unit the first time a discretionary event deals it — so the
@@ -315,43 +358,6 @@ class RhythmLayer:
         )
         self._propensity_cache: dict[int, float] = {}
         self._propensity_drawn: list[float] = []
-
-        self._zone_by_name = {str(z["name"]): z for z in zones}
-        self._zone_capacity = {
-            str(z["name"]): max(float(z.get("max_occupancy") or 100.0), 1.0)
-            for z in zones
-        }
-        self._type_zones: dict[str, list[str]] = {}
-        self._name_index: list[str] = list(self._zone_by_name)
-        for z in zones:
-            self._type_zones.setdefault(str(z.get("type") or ""), []).append(
-                str(z["name"])
-            )
-        self._corridor_zones = self._resolve_corridor_zones(catalog)
-
-        self.dealt_day: int = 0
-        self.day_type: str = ""
-        self.embarkation_covered: bool = False
-        self.meals_to_cabin: bool = False
-        self._commitments: dict[int, list[_Commitment]] = {}
-        self._dispo_outdoor = self._resolve_venue(
-            list(
-                (catalog.get("passenger_disposition") or {}).get(
-                    "outdoor_roles",
-                )
-                or ["exercise_deck"],
-            ),
-        )
-        self._dispo_indoor = self._resolve_venue(
-            list(
-                (catalog.get("passenger_disposition") or {}).get(
-                    "indoor_roles",
-                )
-                or ["piazza_promenade", "misc_indoor", "quiet_deck"],
-            ),
-        )
-        self._pp_hours: dict[int, set[int]] = {}
-        self._sleep_mid: dict[int, int] = {}
 
     # ── Construction ──────────────────────────────────────────────────
 
@@ -1360,6 +1366,9 @@ class RhythmLayer:
             and token.startswith("Meal")
         ):
             return agent.home_zone
+        return self._passenger_token_location(agent, token)
+
+    def _passenger_token_location(self, agent: Any, token: str) -> str | None:
         # DP-REPLAY-ENVIRON-01 passenger disposition: uncommitted Free and
         # Meal-token epochs carry the declared time-use shares — a
         # persistent cabin-preferring flag per travelling unit for Free

@@ -80,6 +80,7 @@ from engines.transmission_core import (
     DEFAULT_CONFINEMENT_ISOLATION_FACTOR,
     DEFAULT_CORRIDOR_DIRECT_CONTACT_FACTOR,
     TransmissionCore,
+    TransmissionRuntime,
     build_hvac_downstream_map,
     build_zone_air_exchange_map,
     parse_room_air_map_arm,
@@ -598,9 +599,11 @@ class ShipSimulation:
             ),
             cfg=self.cfg,
             food_zone_multipliers=food_zone_multipliers,
-            clock=self.clock,
-            rhythm_layer=getattr(self.engine, "_rhythm", None),
-            zone_capacities=zone_capacities,
+            runtime=TransmissionRuntime(
+                clock=self.clock,
+                rhythm_layer=getattr(self.engine, "_rhythm", None),
+                zone_capacities=zone_capacities,
+            ),
         )
 
     def initialize(self) -> WorldState:

@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 
-from engines.contamination_flow import integrate_hand_flow
+from engines.contamination_flow import HandFlowRates, integrate_hand_flow
+from engines.sim_clock import SimClock
 from engines.transmission_core import (
+    DEFAULT_CONFINEMENT_ISOLATION_FACTOR,
     DEFAULT_CONTAMINATION_SOLVER,
+    DEFAULT_CORRIDOR_DIRECT_CONTACT_FACTOR,
+    TransmissionCore,
+    TransmissionRuntime,
     _parse_contamination_solver,
 )
 
@@ -19,6 +25,45 @@ def test_contamination_solver_defaults_to_continuous() -> None:
     assert _parse_contamination_solver({"contamination_solver": "discrete"}) == "discrete"
     with pytest.raises(ValueError, match="contamination_solver"):
         _parse_contamination_solver({"contamination_solver": "bogus"})
+
+
+def test_runtime_preserves_positional_and_keyword_constructor_calls() -> None:
+    clock = SimClock(mode="hours")
+    schedule = object()
+    fields = dict(clock=clock, rhythm_layer=schedule, zone_capacities={"Zone": 2})
+    grouped = TransmissionCore(np.random.default_rng(7), runtime=TransmissionRuntime(**fields))
+    keyword = TransmissionCore(np.random.default_rng(7), **fields)
+    positional = TransmissionCore(
+        np.random.default_rng(7), None, None, None, None, None, None,
+        DEFAULT_CONFINEMENT_ISOLATION_FACTOR, DEFAULT_CORRIDOR_DIRECT_CONTACT_FACTOR,
+        None, None, None, clock, schedule, fields["zone_capacities"],
+    )
+    for core in (grouped, keyword, positional):
+        assert core.clock is clock
+        assert core._event_schedule is schedule
+        assert core.zone_capacities == fields["zone_capacities"]
+        assert core.rng.bit_generator.state == grouped.rng.bit_generator.state
+    with pytest.raises(TypeError, match="either runtime"):
+        TransmissionCore(np.random.default_rng(7), runtime=TransmissionRuntime(), clock=clock)
+
+
+def test_grouped_rates_preserve_individual_keyword_results() -> None:
+    inputs = dict(
+        hours=1.0, agent_ids=[1], surface_units=["Zone"], food_zones=[],
+        hand0={1: 1.0}, surface0={}, food0={},
+    )
+    fields = dict(
+        surface_deposit={(1, "Zone"): 0.5, (2, "Zone"): 1.0},
+        surface_pickup={(1, "Zone"): 0.1}, food_deposit={}, mouth_rate={},
+        food_growth_rate={}, food_removal_rate={}, food_dose_rate={},
+        food_dose_denominator={},
+    )
+    rates = HandFlowRates(**fields)
+    result = integrate_hand_flow(**inputs, rates=rates)
+    assert result == integrate_hand_flow(**inputs, **fields)
+    assert result.hand[1] + result.surface["Zone"] == pytest.approx(1.0)
+    with pytest.raises(TypeError, match="either rates"):
+        integrate_hand_flow(**inputs, rates=rates, mouth_rate={})
 
 
 def test_flow_conserves_mass_without_dose() -> None:
