@@ -22,7 +22,7 @@
       "type": "object",
       "properties": {
         "random_seed": { "type": "integer" },
-        "num_epochs": { "type": "integer", "minimum": 1 },
+        "num_epochs": { "type": "integer", "minimum": 1, "maximum": 8760 },
         "write_ground_truth": { "type": "boolean" },
         "history_retention": {
           "type": "string",
