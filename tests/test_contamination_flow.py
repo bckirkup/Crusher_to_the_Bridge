@@ -31,17 +31,21 @@ def test_runtime_preserves_positional_and_keyword_constructor_calls() -> None:
     clock = SimClock(mode="hours")
     schedule = object()
     fields = dict(clock=clock, rhythm_layer=schedule, zone_capacities={"Zone": 2})
-    grouped = TransmissionCore(np.random.default_rng(7), runtime=TransmissionRuntime(**fields))
-    keyword = TransmissionCore(np.random.default_rng(7), **fields)
+    food = {"Dining": 0.5}
+    grouped = TransmissionCore(
+        np.random.default_rng(7), food_zone_multipliers=food, runtime=TransmissionRuntime(**fields),
+    )
+    keyword = TransmissionCore(np.random.default_rng(7), food_zone_multipliers=food, **fields)
     positional = TransmissionCore(
         np.random.default_rng(7), None, None, None, None, None, None,
         DEFAULT_CONFINEMENT_ISOLATION_FACTOR, DEFAULT_CORRIDOR_DIRECT_CONTACT_FACTOR,
-        None, None, None, clock, schedule, fields["zone_capacities"],
+        None, food, None, clock, schedule, fields["zone_capacities"],
     )
     for core in (grouped, keyword, positional):
         assert core.clock is clock
         assert core._event_schedule is schedule
         assert core.zone_capacities == fields["zone_capacities"]
+        assert core.food_zone_multipliers == food
         assert core.rng.bit_generator.state == grouped.rng.bit_generator.state
     with pytest.raises(TypeError, match="either runtime"):
         TransmissionCore(np.random.default_rng(7), runtime=TransmissionRuntime(), clock=clock)
