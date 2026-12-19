@@ -88,11 +88,16 @@ def _percentile(values: list[float], q: float) -> float | None:
     return ordered[idx]
 
 
+def _ambient_axis(config_path: Path) -> dict:
+    from engines.py_contam_bridge import parse_ambient_exchange_axis
+
+    config = _read_json(config_path) if config_path.exists() else {}
+    hvac_cfg = config.get("hvac", {}) if isinstance(config, dict) else {}
+    return parse_ambient_exchange_axis(hvac_cfg if isinstance(hvac_cfg, dict) else {})
+
+
 def map_census(platform_ids: list[str] | None = None) -> dict:
-    from engines.py_contam_bridge import (
-        ambient_opening_records,
-        parse_ambient_exchange_axis,
-    )
+    from engines.py_contam_bridge import ambient_opening_records
 
     platforms_root = REPO_ROOT / "data" / "platforms"
     if platform_ids is None:
@@ -110,9 +115,7 @@ def map_census(platform_ids: list[str] | None = None) -> dict:
         if not records:
             continue
         layout = _read_json(layout_path) if layout_path.exists() else {}
-        config = _read_json(config_path) if config_path.exists() else {}
-        hvac_cfg = config.get("hvac", {}) if isinstance(config, dict) else {}
-        axis = parse_ambient_exchange_axis(hvac_cfg if isinstance(hvac_cfg, dict) else {})
+        axis = _ambient_axis(config_path)
         from engines.transmission_core import build_zone_air_exchange_map
 
         volumes = _zone_volumes(layout)
@@ -127,22 +130,7 @@ def map_census(platform_ids: list[str] | None = None) -> dict:
             ambient_exchange_m3h=axis,
             map_arm="ambient_on",
         )
-        for zone in sorted(set(old) | set(new)):
-            old_ach = float(old.get(zone, 0.0))
-            new_ach = float(new.get(zone, 0.0))
-            if abs(new_ach - old_ach) <= 1e-12:
-                continue
-            old_f = _residence_factor(old_ach)
-            new_f = _residence_factor(new_ach)
-            rows.append({
-                "platform": platform_id,
-                "zone": zone,
-                "ach_old": old_ach,
-                "ach_new": new_ach,
-                "factor_old": old_f,
-                "factor_new": new_f,
-                "factor_ratio": (old_f / new_f) if new_f > 0.0 else None,
-            })
+        rows.extend(_changed_zone_rows(platform_id, old, new))
     ratios = [row["factor_ratio"] for row in rows if row["factor_ratio"]]
     return {
         "platforms_with_ambient_openings": len(
@@ -155,6 +143,29 @@ def map_census(platform_ids: list[str] | None = None) -> dict:
         "factor_ratio_max": max(ratios) if ratios else None,
         "rows": rows,
     }
+
+
+def _changed_zone_rows(
+    platform_id: str, old: dict[str, float], new: dict[str, float],
+) -> list[dict]:
+    rows = []
+    for zone in sorted(set(old) | set(new)):
+        old_ach = float(old.get(zone, 0.0))
+        new_ach = float(new.get(zone, 0.0))
+        if abs(new_ach - old_ach) <= 1e-12:
+            continue
+        old_f = _residence_factor(old_ach)
+        new_f = _residence_factor(new_ach)
+        rows.append({
+            "platform": platform_id,
+            "zone": zone,
+            "ach_old": old_ach,
+            "ach_new": new_ach,
+            "factor_old": old_f,
+            "factor_new": new_f,
+            "factor_ratio": (old_f / new_f) if new_f > 0.0 else None,
+        })
+    return rows
 
 
 def _simulate_hull_with_map_mode(

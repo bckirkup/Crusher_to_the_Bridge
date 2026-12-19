@@ -99,6 +99,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -107,6 +108,7 @@ import time
 from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import dataclass, field, fields
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
@@ -859,30 +861,18 @@ def _wrap_fomite(core_cls: type, rec: Recorder) -> dict[str, Any]:
             (args, kwargs),
         )
 
-    def apply_flow(
-        self: Any,
-        pathogen_id: str,
-        profile: dict | None,
-        ledger: Any,
-        agent_doses: dict[int, float],
-        matrix: Any,
-        agent_pathway_doses: dict[int, dict[str, float]] | None,
-        result: Any,
-        agents_by_id: dict[int, Any],
-        primary_unit: dict[int, str],
-        primary_food_zone: dict[int, str],
-        surface0: dict[str, float],
-        food0: dict[str, float],
-        food_zone_occupants: dict[str, list[Any]],
-    ) -> None:
+    original_flow = originals["_apply_contamination_flow"]
+    flow_signature = inspect.signature(original_flow)
+
+    @wraps(original_flow)
+    def apply_flow(*args: Any, **kwargs: Any) -> None:
         """Witness the continuous solver's aggregate surface->hand flux."""
-        originals["_apply_contamination_flow"](
-            self, pathogen_id, profile, ledger, agent_doses, matrix,
-            agent_pathway_doses, result, agents_by_id, primary_unit,
-            primary_food_zone, surface0, food0, food_zone_occupants,
-        )
+        original_flow(*args, **kwargs)
         if rec.current_pathogen != rec.pathogen_id:
             return
+        inputs = flow_signature.bind(*args, **kwargs).arguments
+        result = inputs["result"]
+        surface0 = inputs["surface0"]
         # Mouth dose integrated inside the RK4 solve: the solver swallows
         # off the hand load itself, so it never reaches
         # ``_hand_to_mouth_dose`` and would otherwise be invisible.

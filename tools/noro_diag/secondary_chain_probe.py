@@ -138,65 +138,13 @@ def summarise_secondary_chain(payload: dict[str, Any]) -> dict[str, Any]:
     }
     windows = _cs_windows(events)
 
-    kind_counts: Counter[str] = Counter()
-    class_counts: Counter[str] = Counter()
-    unmatched = 0
     path_stats: dict[str, dict[str, float]] = defaultdict(_path_stats)
     sym_epochs_by_path: Counter[str] = Counter()
     sym_hosts_by_path: dict[str, set[int]] = defaultdict(set)
 
-    for row in acqs:
-        aid = int(row.get("agent_id"))
-        epoch = int(row.get("epoch") or 0)
-        dose = _f(row.get("dose_read"))
-        host = host_by_id.get(aid) or {}
-        for field in HOST_FIELDS:
-            row[f"host_{field}"] = host.get(field)
-
-        path = _pathway(row)
-        stats = path_stats[path]
-        stats["acquisitions"] += 1.0
-        stats["dose_read_gec"] += dose
-        stats["delivered_src_import_gec"] += _f(row.get("delivered_src_import_gec"))
-        stats["delivered_src_acquired_gec"] += _f(row.get("delivered_src_acquired_gec"))
-        stats["delivered_src_unknown_gec"] += _f(row.get("delivered_src_unknown_gec"))
-        sym_epochs = _f(host.get("symptomatic_epochs"))
-        if sym_epochs > 0.0:
-            sym_epochs_by_path[path] += sym_epochs
-            sym_hosts_by_path[path].add(aid)
-
-        if not str(row.get("dominant_pathway") or "").startswith(CS_PATHWAY):
-            continue
-        event = _cs_candidate(windows, aid, epoch, dose)
-        if event is None:
-            row["cs_match"] = "none"
-            unmatched += 1
-            kind_counts["unmatched"] += 1
-            continue
-
-        kind = str(event.get("source_kind") or "unknown")
-        source_agent_id = event.get("source_agent_id")
-        source_class = _source_class(kind, source_agent_id, host_by_id)
-        source_gen = None
-        if source_agent_id is not None:
-            source_gen = (host_by_id.get(int(source_agent_id)) or {}).get("gen")
-        obj = obj_by_id.get(str(event.get("object_id"))) or {}
-        row.update({
-            "cs_match": "window",
-            "cs_event_id": event.get("event_id"),
-            "cs_source_kind": kind,
-            "cs_source_class": source_class,
-            "cs_object_id": event.get("object_id"),
-            "cs_source_agent_id": source_agent_id,
-            "cs_source_agent_gen": source_gen,
-            "cs_per_serving_dose": event.get("per_serving_dose"),
-            "cs_zone": event.get("zone"),
-            "cs_meal": event.get("meal"),
-            "cs_object_source_kind": obj.get("source_kind"),
-            "cs_object_end_reason": obj.get("end_reason"),
-        })
-        kind_counts[kind] += 1
-        class_counts[source_class] += 1
+    kind_counts, class_counts, unmatched = _annotate_acquisitions(
+        acqs, host_by_id, windows, obj_by_id, path_stats, sym_epochs_by_path, sym_hosts_by_path,
+    )
 
     return {
         "ignited": bool(payload.get("ignited")),
@@ -229,6 +177,78 @@ def summarise_secondary_chain(payload: dict[str, Any]) -> dict[str, Any]:
         "acquisitions_detail": acqs,
         "wall_clock_s": (payload.get("meta") or {}).get("wall_clock_s"),
     }
+
+
+def _annotate_source(
+    row: dict[str, Any], event: dict[str, Any],
+    host_by_id: dict[int, dict[str, Any]], obj_by_id: dict[str, dict[str, Any]],
+) -> tuple[str, str]:
+    kind = str(event.get("source_kind") or "unknown")
+    source_agent_id = event.get("source_agent_id")
+    source_class = _source_class(kind, source_agent_id, host_by_id)
+    source_gen = None
+    if source_agent_id is not None:
+        source_gen = (host_by_id.get(int(source_agent_id)) or {}).get("gen")
+    obj = obj_by_id.get(str(event.get("object_id"))) or {}
+    row.update({
+        "cs_match": "window",
+        "cs_event_id": event.get("event_id"),
+        "cs_source_kind": kind,
+        "cs_source_class": source_class,
+        "cs_object_id": event.get("object_id"),
+        "cs_source_agent_id": source_agent_id,
+        "cs_source_agent_gen": source_gen,
+        "cs_per_serving_dose": event.get("per_serving_dose"),
+        "cs_zone": event.get("zone"),
+        "cs_meal": event.get("meal"),
+        "cs_object_source_kind": obj.get("source_kind"),
+        "cs_object_end_reason": obj.get("end_reason"),
+    })
+    return kind, source_class
+
+
+def _annotate_acquisitions(
+    acqs: list[dict[str, Any]], host_by_id: dict[int, dict[str, Any]],
+    windows: list[tuple[frozenset[int], int, int, dict[str, Any]]],
+    obj_by_id: dict[str, dict[str, Any]], path_stats: dict[str, dict[str, float]],
+    sym_epochs_by_path: Counter[str], sym_hosts_by_path: dict[str, set[int]],
+) -> tuple[Counter[str], Counter[str], int]:
+    kind_counts: Counter[str] = Counter()
+    class_counts: Counter[str] = Counter()
+    unmatched = 0
+    for row in acqs:
+        aid = int(row.get("agent_id"))
+        epoch = int(row.get("epoch") or 0)
+        dose = _f(row.get("dose_read"))
+        host = host_by_id.get(aid) or {}
+        for field in HOST_FIELDS:
+            row[f"host_{field}"] = host.get(field)
+
+        path = _pathway(row)
+        stats = path_stats[path]
+        stats["acquisitions"] += 1.0
+        stats["dose_read_gec"] += dose
+        stats["delivered_src_import_gec"] += _f(row.get("delivered_src_import_gec"))
+        stats["delivered_src_acquired_gec"] += _f(row.get("delivered_src_acquired_gec"))
+        stats["delivered_src_unknown_gec"] += _f(row.get("delivered_src_unknown_gec"))
+        sym_epochs = _f(host.get("symptomatic_epochs"))
+        if sym_epochs > 0.0:
+            sym_epochs_by_path[path] += sym_epochs
+            sym_hosts_by_path[path].add(aid)
+
+        if not str(row.get("dominant_pathway") or "").startswith(CS_PATHWAY):
+            continue
+        event = _cs_candidate(windows, aid, epoch, dose)
+        if event is None:
+            row["cs_match"] = "none"
+            unmatched += 1
+            kind_counts["unmatched"] += 1
+            continue
+
+        kind, source_class = _annotate_source(row, event, host_by_id, obj_by_id)
+        kind_counts[kind] += 1
+        class_counts[source_class] += 1
+    return kind_counts, class_counts, unmatched
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

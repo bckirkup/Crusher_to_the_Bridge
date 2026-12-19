@@ -234,19 +234,7 @@ def summarise_meal_secondary(payload: dict[str, Any], voyage: dict[str, Any]) ->
         return _bucket(epoch, cs_start, cs_end, first_q)
 
     acquisitions = payload.get("acquisitions") or []
-    acq_by_ep_agent: dict[tuple[int, int], list[str]] = defaultdict(list)
-    first_cs_epoch: dict[int, int] = {}
-    for row in acquisitions:
-        epoch = row.get("epoch")
-        agent_id = row.get("agent_id")
-        if epoch is None or agent_id is None:
-            continue
-        epoch_i = int(epoch)
-        agent_i = int(agent_id)
-        pathway = _pathway(row)
-        acq_by_ep_agent[(epoch_i, agent_i)].append(pathway)
-        if pathway == CS_PATHWAY:
-            first_cs_epoch[agent_i] = min(first_cs_epoch.get(agent_i, 10**9), epoch_i)
+    acq_by_ep_agent, first_cs_epoch = _index_acquisitions(acquisitions)
 
     pickups, pickup_acquired_dose = _pickup_summary(payload, bucket_of)
     contacts = _contact_summary(payload, first_cs_epoch, bucket_of)
@@ -272,6 +260,25 @@ def summarise_meal_secondary(payload: dict[str, Any], voyage: dict[str, Any]) ->
         "unit_acquired_mass": unit_mass,
         "food_acquired_rows": food_rows,
     }
+
+
+def _index_acquisitions(
+    acquisitions: list[dict[str, Any]],
+) -> tuple[dict[tuple[int, int], list[str]], dict[int, int]]:
+    acq_by_ep_agent: dict[tuple[int, int], list[str]] = defaultdict(list)
+    first_cs_epoch: dict[int, int] = {}
+    for row in acquisitions:
+        epoch = row.get("epoch")
+        agent_id = row.get("agent_id")
+        if epoch is None or agent_id is None:
+            continue
+        epoch_i = int(epoch)
+        agent_i = int(agent_id)
+        pathway = _pathway(row)
+        acq_by_ep_agent[(epoch_i, agent_i)].append(pathway)
+        if pathway == CS_PATHWAY:
+            first_cs_epoch[agent_i] = min(first_cs_epoch.get(agent_i, 10**9), epoch_i)
+    return acq_by_ep_agent, first_cs_epoch
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

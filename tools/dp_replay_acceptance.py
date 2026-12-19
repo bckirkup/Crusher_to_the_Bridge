@@ -108,20 +108,18 @@ class MovementLedger:
             self.hours.setdefault(key, {})[cls] = (
                 self.hours.setdefault(key, {}).get(cls, 0.0) + 1.0
             )
-            if role == "passenger":
-                day_ashore = self.ashore_by_day.setdefault(day, [0, 0])
-                if loc == _ASHORE:
-                    day_ashore[0] += 1
-                else:
-                    day_ashore[1] += 1
-                if loc != _ASHORE:
-                    aboard_pax += 1
-                    if loc == self.home_zones.get(agent.agent_id):
-                        confined += 1
-        if aboard_pax:
-            prev = self.home_fraction.get(epoch)
-            if prev is None:
-                self.home_fraction[epoch] = (confined, aboard_pax)
+            if role != "passenger":
+                continue
+            day_ashore = self.ashore_by_day.setdefault(day, [0, 0])
+            if loc == _ASHORE:
+                day_ashore[0] += 1
+                continue
+            day_ashore[1] += 1
+            aboard_pax += 1
+            if loc == self.home_zones.get(agent.agent_id):
+                confined += 1
+        if aboard_pax and self.home_fraction.get(epoch) is None:
+            self.home_fraction[epoch] = (confined, aboard_pax)
 
 
 def resolve_arg_paths(args) -> tuple[Path, Path | None]:

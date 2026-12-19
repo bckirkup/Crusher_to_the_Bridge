@@ -159,15 +159,24 @@ def _new_recorder() -> dict[str, Any]:
     }
 
 
-def install_wrappers(rec: dict[str, Any]) -> None:
+def _record_span_hosts(
+    bucket: dict[str, Any], agent: Any, infected: bool, shedding: bool,
+    structural: bool, eligible: bool,
+) -> None:
+    if infected:
+        bucket["ever_infected_ids"].add(agent.agent_id)
+    if shedding:
+        bucket["ever_shedding_ids"].add(agent.agent_id)
+    if structural:
+        bucket["ever_structural_ids"].add(agent.agent_id)
+    if structural and shedding:
+        bucket["ever_both_structural_shedding_ids"].add(agent.agent_id)
+    if eligible:
+        bucket["ever_eligible_ids"].add(agent.agent_id)
+
+
+def _span_wrapper(rec: dict[str, Any]) -> Any:
     orig_span_eligibility = TransmissionCore._cs_span_eligibility
-    orig_realize_agent_object = TransmissionCore._cs_realize_agent_object
-    orig_agent_object_serve = TransmissionCore._cs_agent_object_serve
-    orig_fire = TransmissionCore._cs_fire
-    orig_window_step = TransmissionCore._cs_window_step
-    orig_accumulate = TransmissionCore._accumulate
-    orig_hazard = TransmissionCore._dose_response_hazard
-    orig_infect = KorkinAgent.infect_with_pathogen
 
     def span_eligibility(self, agent, kind, epoch, pathogen_id, profile):
         station, eligible = orig_span_eligibility(
@@ -202,16 +211,7 @@ def install_wrappers(rec: dict[str, Any]) -> None:
             f"eligible={int(eligible)}"
         )
         bucket["combos"][combo] += 1
-        if infected:
-            bucket["ever_infected_ids"].add(agent.agent_id)
-        if shedding:
-            bucket["ever_shedding_ids"].add(agent.agent_id)
-        if structural:
-            bucket["ever_structural_ids"].add(agent.agent_id)
-        if structural and shedding:
-            bucket["ever_both_structural_shedding_ids"].add(agent.agent_id)
-        if eligible:
-            bucket["ever_eligible_ids"].add(agent.agent_id)
+        _record_span_hosts(bucket, agent, infected, shedding, structural, eligible)
         example_key = _eligibility_example_key(
             eligible=eligible, structural=structural, shedding=shedding,
         )
@@ -232,6 +232,19 @@ def install_wrappers(rec: dict[str, Any]) -> None:
             "eligible": eligible,
         })
         return station, eligible
+
+    return span_eligibility
+
+
+def install_wrappers(rec: dict[str, Any]) -> None:
+    span_eligibility = _span_wrapper(rec)
+    orig_realize_agent_object = TransmissionCore._cs_realize_agent_object
+    orig_agent_object_serve = TransmissionCore._cs_agent_object_serve
+    orig_fire = TransmissionCore._cs_fire
+    orig_window_step = TransmissionCore._cs_window_step
+    orig_accumulate = TransmissionCore._accumulate
+    orig_hazard = TransmissionCore._dose_response_hazard
+    orig_infect = KorkinAgent.infect_with_pathogen
 
     def realize_agent_object(self, agent, kind, station, epoch, pathogen_id):
         obj = orig_realize_agent_object(
