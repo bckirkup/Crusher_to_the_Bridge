@@ -207,7 +207,7 @@ def _boundary_run_spec_path(tmp_path: Path) -> str:
     return str(path)
 
 
-@pytest.fixture()
+@pytest.fixture
 def boundary_rows(tmp_path: Path) -> dict[int, dict]:
     spec = PicardRunSpec.from_picard_json(
         str(REPO_ROOT), _boundary_run_spec_path(tmp_path),

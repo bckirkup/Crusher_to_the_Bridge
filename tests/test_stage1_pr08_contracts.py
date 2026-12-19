@@ -230,13 +230,15 @@ def test_boundary_report_and_monte_carlo_fail_closed_and_emit_banners(
         calibration_status="withdrawn",
         withdrawn=True,
     )
+    scenario = _sample_scenario()
     with pytest.raises(WithdrawnBaselineError):
-        run_monte_carlo(_sample_scenario(), withdrawn_surface, n_mc=10, seed=7)
+        run_monte_carlo(scenario, withdrawn_surface, n_mc=10, seed=7)
+    campaign_dir = str(tmp_path / "c")
     with pytest.raises(WithdrawnBaselineError):
         run_campaign(
-            [_sample_scenario()],
+            [scenario],
             withdrawn_surface,
-            out_dir=str(tmp_path / "c"),
+            out_dir=campaign_dir,
             n_mc=10,
             seed=7,
         )
@@ -477,7 +479,8 @@ def test_rhythm_layer_matches_sop_variants_by_protocol_id() -> None:
     v_dedq = dp_rhythm._active_sop_variant(set(), sop_ids={"SOP-017-DEDQUARTER"})
     v_ded = dp_rhythm._active_sop_variant(set(), sop_ids={"SOP-017-DEDICATED"})
     assert v_dedq == v_ded
-    assert v_dedq.get("trigger_protocol_ids") and "SOP-017-DEDQUARTER" in v_dedq["trigger_protocol_ids"]
+    assert v_dedq.get("trigger_protocol_ids")
+    assert "SOP-017-DEDQUARTER" in v_dedq["trigger_protocol_ids"]
 
     exp_zones = load_spatial_layout(
         {"ship_graph": {"spatial_layout": "data/platforms/explorer_seas_06/spatial_layout.json"}}

@@ -1500,7 +1500,7 @@ def _resolved_order_work_zones(
         for a in agents
         if a.get(AGENT_WORK_ZONE)
     }
-    merged_types = {name: "" for name in inferred_zones}
+    merged_types = dict.fromkeys(inferred_zones, "")
     if zone_types:
         merged_types.update(zone_types)
     resolved, _unmatched = resolve_exempt_work_zones(
