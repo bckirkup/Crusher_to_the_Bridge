@@ -1251,6 +1251,39 @@ class RhythmLayer:
             participants.pop(drop)
         return participants
 
+    def _apply_passenger_ashore(self, agents: list[Any], hour: int) -> None:
+        """Resolve rhythm-owned passenger ashore marks for one port epoch."""
+        for agent in agents:
+            if getattr(agent, "role", "") == "passenger":
+                agent.ashore = (
+                    False
+                    if self._is_symptom_withdrawn(agent, is_duty=False)
+                    else self.ashore_now(agent.agent_id, hour)
+                )
+
+    @staticmethod
+    def _clear_crew_ashore(crew: list[Any]) -> None:
+        """Keep every crew member aboard for this epoch."""
+        for member in crew:
+            member.ashore = False
+
+    def _apply_crew_shore_leave(
+        self,
+        crew: list[Any],
+        leaving: list[Any],
+        epoch_state: Any,
+    ) -> None:
+        """Resolve the crew shore-leave stratum within a rhythm port day."""
+        if getattr(epoch_state, "in_disembark_window", False):
+            if leaving:
+                _match_ashore_target(
+                    leaving, epoch_state.crew_shore_leave_fraction, self.rng,
+                )
+            else:
+                self._clear_crew_ashore(crew)
+        elif not getattr(epoch_state, "between_ashore_windows", False):
+            self._clear_crew_ashore(crew)
+
     def apply_ashore(
         self,
         agents: list[Any],
@@ -1269,26 +1302,10 @@ class RhythmLayer:
             and getattr(epoch_state, "day_type", "") == "port_day"
         ):
             return False
-        for agent in agents:
-            if getattr(agent, "role", "") == "passenger":
-                agent.ashore = (
-                    False
-                    if self._is_symptom_withdrawn(agent, is_duty=False)
-                    else self.ashore_now(agent.agent_id, hour)
-                )
+        self._apply_passenger_ashore(agents, hour)
         crew = [a for a in agents if getattr(a, "role", "") == "crew"]
         leaving = crew_shore_leave_group(agents, epoch_state)
-        if getattr(epoch_state, "in_disembark_window", False):
-            if leaving:
-                _match_ashore_target(
-                    leaving, epoch_state.crew_shore_leave_fraction, self.rng,
-                )
-            else:
-                for member in crew:
-                    member.ashore = False
-        elif not getattr(epoch_state, "between_ashore_windows", False):
-            for member in crew:
-                member.ashore = False
+        self._apply_crew_shore_leave(crew, leaving, epoch_state)
         return True
 
     def _pick_corridor(self) -> str | None:
@@ -1416,6 +1433,48 @@ class RhythmLayer:
                 merged.append((lo, hi))
         return merged
 
+    def _minute_pulse_segments(
+        self,
+        agent: Any,
+        zone_name: str,
+        intervals: list[tuple[float, float, "_Commitment"]],
+        start: float,
+        home: str,
+    ) -> list[tuple[float, float]]:
+        """Resolve winner-owned minute occupancy into pulse-relative segments."""
+        raw: list[tuple[float, float]] = []
+        for lo, hi, winner in intervals:
+            is_duty = self._is_duty_commitment(agent, winner)
+            effective_zone = (
+                home
+                if self._is_symptom_withdrawn(agent, is_duty=is_duty)
+                else winner.zone
+            )
+            if effective_zone == zone_name:
+                raw.append((lo - start, hi - start))
+        return self._merge_pulse_segments(raw)
+
+    def _epoch_pulse_fallback(
+        self,
+        agent: Any,
+        zone_name: str,
+        hour: int,
+        commitments: list["_Commitment"],
+        home: str,
+    ) -> list[tuple[float, float]] | None:
+        """Resolve the epoch-level fallback when no minute winner intersects."""
+        epoch_winner = self.winning_commitment_for_hour(agent, hour)
+        if epoch_winner is not None:
+            is_duty = self._is_duty_commitment(agent, epoch_winner)
+            if self._is_symptom_withdrawn(agent, is_duty=is_duty):
+                return None if zone_name == home else []
+        same_zone_epoch_claim = any(
+            c.zone == zone_name and c.covers(hour) for c in commitments
+        )
+        if same_zone_epoch_claim:
+            return []
+        return None
+
     def presence_overlap_window(
         self,
         agent: Any,
@@ -1444,33 +1503,17 @@ class RhythmLayer:
         zone_name = str(zone_name)
         commitments = list(self._commitments.get(agent.agent_id, ()))
         home = str(getattr(agent, "home_zone", "") or "")
-        raw: list[tuple[float, float]] = []
         intervals = self._winner_intervals(commitments, start, end)
-        for lo, hi, winner in intervals:
-            is_duty = self._is_duty_commitment(agent, winner)
-            effective_zone = (
-                home
-                if self._is_symptom_withdrawn(agent, is_duty=is_duty)
-                else winner.zone
-            )
-            if effective_zone == zone_name:
-                raw.append((lo - start, hi - start))
-        segments = self._merge_pulse_segments(raw)
+        segments = self._minute_pulse_segments(
+            agent, zone_name, intervals, start, home,
+        )
         if segments:
             return segments
         if intervals:
             return []
-        epoch_winner = self.winning_commitment_for_hour(agent, hour)
-        if epoch_winner is not None:
-            is_duty = self._is_duty_commitment(agent, epoch_winner)
-            if self._is_symptom_withdrawn(agent, is_duty=is_duty):
-                return None if zone_name == home else []
-        same_zone_epoch_claim = any(
-            c.zone == zone_name and c.covers(hour) for c in commitments
+        return self._epoch_pulse_fallback(
+            agent, zone_name, hour, commitments, home,
         )
-        if same_zone_epoch_claim:
-            return []
-        return None
 
     def location_for(self, agent: Any, hour: int, token: str) -> str | None:
         """The agent's rhythm-owned zone this epoch, or None → token fallback.

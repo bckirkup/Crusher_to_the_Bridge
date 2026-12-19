@@ -102,30 +102,45 @@ class SymptomWithdrawal:
         return draw
 
     @staticmethod
+    def _infection_symptom_severity(infection: Any) -> str | None:
+        """Canonical symptomatic severity for one infection record."""
+        if not isinstance(infection, dict):
+            return None
+        illness = infection.get("illness")
+        ill_name = getattr(illness, "name", str(illness or "")).upper()
+        if ill_name != "SYMPTOMATIC":
+            return None
+        sev = str(infection.get("symptom_severity") or "mild").lower()
+        rank = SEVERITY_RANK.get(sev, SEVERITY_RANK["mild"])
+        if rank <= SEVERITY_RANK["asymptomatic"]:
+            return None
+        return sev if sev in SEVERITY_RANK else "mild"
+
+    @staticmethod
+    def _legacy_symptom_severity(agent: Any) -> str | None:
+        """Severity carried by the pre-per-pathogen aggregate symptom axes."""
+        if not getattr(agent, "is_symptomatic", False):
+            return None
+        sev = str(getattr(agent, "symptom_severity", "") or "mild").lower()
+        return sev if sev in SEVERITY_RANK else "mild"
+
+    @staticmethod
     def active_symptom_severity(agent: Any) -> str | None:
         """Worst active symptomatic severity across all pathogens, or None."""
         infections = getattr(agent, "infections", None)
-        best_sev: str | None = None
-        best_rank = 0
-        if isinstance(infections, dict) and infections:
-            for inf in infections.values():
-                if not isinstance(inf, dict):
-                    continue
-                illness = inf.get("illness")
-                ill_name = getattr(illness, "name", str(illness or "")).upper()
-                if ill_name != "SYMPTOMATIC":
-                    continue
-                sev = str(inf.get("symptom_severity") or "mild").lower()
-                rank = SEVERITY_RANK.get(sev, SEVERITY_RANK["mild"])
-                if rank > best_rank:
-                    best_rank = rank
-                    best_sev = sev if sev in SEVERITY_RANK else "mild"
-        if best_sev is not None:
-            return best_sev
-        if getattr(agent, "is_symptomatic", False):
-            sev = str(getattr(agent, "symptom_severity", "") or "mild").lower()
-            return sev if sev in SEVERITY_RANK else "mild"
-        return None
+        candidates = []
+        if isinstance(infections, dict):
+            candidates = [
+                severity
+                for severity in (
+                    SymptomWithdrawal._infection_symptom_severity(inf)
+                    for inf in infections.values()
+                )
+                if severity is not None
+            ]
+        if candidates:
+            return max(candidates, key=lambda sev: SEVERITY_RANK[sev])
+        return SymptomWithdrawal._legacy_symptom_severity(agent)
 
     def probability(self, agent: Any, *, is_duty: bool = False) -> float:
         """Daily cabin-withdrawal probability for a symptomatic host."""
