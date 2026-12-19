@@ -6,6 +6,7 @@ from tools.covid_dp_route_decomp_readout import (
     accumulate_rows,
     classify_infection,
     dominant_lifetime_route,
+    infection_age_at_campaign_day,
     pool_payloads,
     role_of,
     stream_neutrality_comparison,
@@ -23,6 +24,7 @@ def test_passenger_id_boundary_matches_declared_role_classes() -> None:
     assert first_classes[0]["role_group"] == "passenger"
     assert first_classes[0]["count"] == 2666
     assert first_classes[1]["role_group"] == "crew"
+    assert float(scenario["clock"]["epoch_duration_hours"]) == 1.0
 
 
 def _row(**overrides):
@@ -128,3 +130,10 @@ def test_stream_neutrality_comparison_reports_mismatch() -> None:
     comparison = stream_neutrality_comparison(instrumented, reference)
     assert comparison["all_shared_fields_bit_identical"] is False
     assert comparison["mismatched_fields"] == ["infections_total"]
+
+
+def test_infection_age_uses_zero_based_epoch_calendar() -> None:
+    assert infection_age_at_campaign_day(0, 0) == 0
+    assert infection_age_at_campaign_day(23, 1) == 0
+    assert infection_age_at_campaign_day(0, 1) == 1
+    assert infection_age_at_campaign_day(24, 0) is None

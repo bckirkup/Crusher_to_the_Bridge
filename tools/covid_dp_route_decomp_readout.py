@@ -193,6 +193,50 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def infection_age_at_campaign_day(
+    infection_epoch: int, test_day: int, epochs_per_day: int = 24,
+) -> int | None:
+    """Whole-day Kucirka age at the first epoch of a campaign day.
+
+    ShipSimulation's first step is epoch zero; biology runs before
+    surveillance in a step, so an infection in the first epoch of a test day
+    is age zero.
+    """
+    test_epoch = int(test_day) * int(epochs_per_day)
+    elapsed = test_epoch - int(infection_epoch)
+    if elapsed < 0:
+        return None
+    return elapsed // int(epochs_per_day)
+
+
+def exact_single_swab_ceiling(
+    row: dict[str, Any], curve: list[float], test_days: list[int],
+) -> float:
+    """Calendar/oracle single-swab ceiling using the row's infection epoch."""
+    from tools.covid_capture_ceiling import sensitivity
+
+    values = []
+    for day in test_days:
+        dpi = infection_age_at_campaign_day(int(row["epoch"]), day)
+        if dpi is not None:
+            values.append(sensitivity(curve, dpi))
+    return max(values, default=0.0)
+
+
+def exact_serial_roster_ceiling(
+    row: dict[str, Any], curve: list[float], test_days: list[int],
+) -> float:
+    """Ideal independent-assay serial capture using the row's infection epoch."""
+    from tools.covid_capture_ceiling import sensitivity
+
+    escape = 1.0
+    for day in test_days:
+        dpi = infection_age_at_campaign_day(int(row["epoch"]), day)
+        if dpi is not None:
+            escape *= 1.0 - sensitivity(curve, dpi)
+    return 1.0 - escape
+
+
 def capture_ceiling_for_rows(
     rows: list[dict[str, Any]], curve: list[float], test_days: dict[str, list[int]],
 ) -> dict[str, Any]:
@@ -202,19 +246,34 @@ def capture_ceiling_for_rows(
         return {"reachable_rows": 0}
     single = 0.0
     serial = 0.0
+    single_exact = 0.0
+    serial_exact = 0.0
     for row in reachable:
         role = role_of(int(row["agent_id"]))
         day = int(row["day"])
-        single += single_swab_ceiling(
-            curve, day, test_days[role],
-        )["sensitivity"]
-        serial += serial_roster_ceiling(
-            curve, day, test_days[role],
-        )["capture_probability"]
+        days = test_days[role]
+        single += single_swab_ceiling(curve, day, days)["sensitivity"]
+        serial += serial_roster_ceiling(curve, day, days)["capture_probability"]
+        if "epoch" in row:
+            single_exact += exact_single_swab_ceiling(row, curve, days)
+            serial_exact += exact_serial_roster_ceiling(row, curve, days)
+        else:
+            single_exact += single_swab_ceiling(curve, day, days)["sensitivity"]
+            serial_exact += serial_roster_ceiling(
+                curve, day, days,
+            )["capture_probability"]
+    count = len(reachable)
     return {
-        "reachable_rows": len(reachable),
-        "ideal_single_swab_expected_capture": single / len(reachable),
-        "ideal_serial_roster_expected_capture": serial / len(reachable),
+        "reachable_rows": count,
+        "ideal_single_swab_expected_capture": single_exact / count,
+        "ideal_serial_roster_expected_capture": serial_exact / count,
+        "ideal_single_swab_day_index_upper_mean": single / count,
+        "ideal_serial_roster_day_index_upper_mean": serial / count,
+        "scope": (
+            "non-seeded infection rows emitted by the read-only onset observer; "
+            "exact means use infection epochs, day-index upper means use integer "
+            "infection days and are optimistic within-day envelopes"
+        ),
     }
 
 
