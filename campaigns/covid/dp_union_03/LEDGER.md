@@ -41,6 +41,23 @@ gated stage completes.
   was then submitted on block `union_t3e6_canary`: parent
   `13b7c7d7-262d-4813-b56b-8655c643bb78`, job-definition revision
   `picard-covid-dp-union-03:8`.
+- 2026-12-19T21:14:33Z — all 20 canary children succeeded. The formal
+  validation/readout command then showed zero validator errors, all 20
+  scientific payloads distinct, 18/20 cells with nonzero aboard-window
+  acquisitions, founder-class mass 8/20, and a clean audit set; the frozen
+  machinery gate therefore passed. Ordering deviation recorded explicitly:
+  the first scored-grid submission was minted at 21:14:55Z, seconds before
+  that formal validation command completed. The scored grid had already been
+  fixed by the pilot, no outcome-dependent change was made, and the canary
+  gate passed independently; this deviation is disclosed rather than
+  rewritten. Scored-grid parent IDs/revisions: `1e6` first20
+  `6a00c894-cbb6-4ef1-a019-7d91769202d6`/`:9`, `1e6` rest
+  `3fe93d21-400a-4cc6-b669-2c694080ccc2`/`:10`, `3.16e6` rest
+  `40d5d514-5a6f-4f31-9645-508685a03ba3`/`:11`, `1e7` first20
+  `2b1374e7-c844-4960-aea1-5b546ab6e81e`/`:12`, `1e7` rest
+  `8d5e7d97-28d1-4e10-a77a-d0808ea8b9ff`/`:13`, `3.16e7` first20
+  `f32245b8-e929-445b-9fc8-cca1414d8839`/`:14`, `3.16e7` rest
+  `f1fa53b0-ea38-4cd9-9fe4-579f41c1777f`/`:15`.
 
 ## Matrix
 
