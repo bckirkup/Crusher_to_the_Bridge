@@ -543,6 +543,27 @@ norovirus at `dose_adjustment` 10.6, not a COVID fit.
 
 ## 2. Last measurement of record
 
+`DP-UNION-03-BLIND-VAL-01` is measured at
+`df5bb570a45a59f30c142d01c9127c55de80e236` (`docs/ledger/DP-UNION-03-BLIND-VAL-01.md`,
+canonical readout `docs/covid/covid_dp_union_03_readout.md`): the frozen
+post-ADV-002/ADV-003/ADV-014 Diamond Princess training calibration completes
+as **NO-ADMISSIBLE**, so GM-BLIND-VAL-01 closes without execution and no
+held-out `covid.H5`/`covid.H1`/`covid.H2` PASS/FAIL exists. Exactly 116 unique
+DP artifacts are valid and audit-clean (96 complete scored-grid cells plus 20
+non-scored pilot-only cells); ordered concatenated artifact SHA-256
+`b12c9e0275d1de287d42ec39ea0f26f4f534658ac82a1a68c255b3bef398c730`. Theta
+`1e6` has only 3/24 founder-class cells; theta `3.16e6` passes ignition,
+before-share, and T3 but fails during (`541.5`), capture (`0.710`), and
+onboard P34 (`923.5`); all eight founder cells at that nearest theta are above
+the during ceiling and below the capture floor, so these are not median-edge
+artifacts. Theta `1e7` fails before-share, during, capture, T3, and onboard;
+theta `3.16e7` fails before-share, capture, T3, and onboard. All 127 Batch
+child records succeeded in one attempt. Inference, kept separate from the
+measured rows: this is a composite-scaling conflict in which one theta cannot
+reconcile founder establishment, pre-quarantine growth, post-quarantine
+incidence, and specimen capture. No retune is permitted; the next step is a
+newly frozen model/contract diagnostic.
+
 `COVID-EMIT-LEVEL-01` (item #30 resolution, `7b7f0ea0`,
 `docs/ledger/COVID-EMIT-LEVEL-01.md`,
 `docs/literature/consensus_tranche_54_covid_emission_level.md`):
@@ -791,16 +812,14 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 
 ## 3. Outstanding
 
-- **`DP-UNION-03` and `GM-BLIND-VAL-01` are declared pre-registrations, not
-  measurements (`docs/ledger/DP-UNION-03.md`,
-  `docs/ledger/GM-BLIND-VAL-01.md`).** DP-UNION-03 freezes a training-only
-  Diamond Princess calibration on the post-ADV-002/ADV-003/ADV-014 tree, with
-  24/24 zero-epoch index-emission gate evidence, a strict held-out firewall,
-  report-only P31 representativeness, and a unique training-observable
-  tie-breaker. GM-BLIND-VAL-01 freezes the blind Greg Mortimer pass/fail
-  criteria while theta remains null and unsubmittable. No AWS Batch job has
-  been submitted for either campaign; no theta operating point or held-out
-  PASS/FAIL exists yet.
+- **Post-`DP-UNION-03` owner decision: choose the next newly frozen
+  model/contract diagnostic for the measured composite-scaling conflict
+  (`docs/ledger/DP-UNION-03-BLIND-VAL-01.md`).** Candidate seams named only as
+  investigation boundaries, not as conclusions, are founder-channel
+  participation, voyage-stage contact structure, intervention response, and
+  the capture/timing observation contract. Another theta sweep inside the
+  completed campaign is not an admissible next step, and GM remains closed
+  because no operating point exists.
 - **`VOYAGE-ELAPSED-HOUR-01` — the boundary clock convention is corrected;
   the Diamond Princess cascade contribution and direct attribution remain open
   (`docs/ledger/VOYAGE-ELAPSED-HOUR-01.md`).** The correction retires the

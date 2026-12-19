@@ -7,10 +7,15 @@ Declared 2026-12-19 before any DP-UNION-03 calibration AWS cell. Design doc
 
 ## State
 
-**Pre-registration in progress locally. Theta is null, no AWS Batch job has
-been submitted, and no object has been written to
-`campaign/covid_gm_blind_val_01/`.** Null theta is a deliberate submission
-blocker enforced by the launcher's scalar block-argument validation.
+**Closed without execution on 2026-12-19. Theta remains null, no AWS Batch
+job was submitted, and `campaign/covid_gm_blind_val_01/` remains empty.**
+DP-UNION-03 completed its frozen training grid as `NO-ADMISSIBLE`, so there
+is no unique operating point to lock. The sanctioned lock writer was invoked
+against `docs/covid/covid_dp_union_03_readout.json` as a negative control and
+refused with `training readout theta_selection status is 'NO-ADMISSIBLE'`;
+both GM machine designs and both campaign blocks still carry null theta.
+The audit record of non-execution is
+`docs/covid/covid_stage2b_blind_validation_readout.md` and `.json`.
 
 ## Matrix
 

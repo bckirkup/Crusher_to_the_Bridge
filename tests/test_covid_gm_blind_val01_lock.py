@@ -23,18 +23,37 @@ LOCK = _load_module(
 )
 
 
+def _write_unlocked_copy(destination: Path, source: Path) -> None:
+    """Copy a campaign input in its one-time pre-registration state.
+
+    The production files are intentionally mutable exactly once when the
+    measured DP operating point is locked. These unit tests must remain
+    independent of which side of that transition the working tree is on.
+    """
+    payload = json.loads(source.read_text())
+    if "theta_lock" in payload:
+        payload["theta_lock"] = {
+            "status": "pre_registration_unlocked",
+            "theta": None,
+        }
+    for block in (payload.get("blocks") or {}).values():
+        block["args"]["theta"] = None
+    destination.write_text(json.dumps(payload))
+
+
 def _copy_inputs(tmp_path: Path) -> tuple[Path, Path, Path]:
     design = tmp_path / "design.json"
     imports3 = tmp_path / "imports3.json"
     campaign = tmp_path / "campaign.json"
-    design.write_text(
-        (REPO / "picard_framework/runs/covid_gm_blind_val_01_design.json").read_text(),
+    _write_unlocked_copy(
+        design, REPO / "picard_framework/runs/covid_gm_blind_val_01_design.json",
     )
-    imports3.write_text(
-        (REPO / "picard_framework/runs/covid_gm_blind_val_01_imports3_design.json").read_text(),
+    _write_unlocked_copy(
+        imports3,
+        REPO / "picard_framework/runs/covid_gm_blind_val_01_imports3_design.json",
     )
-    campaign.write_text(
-        (REPO / "campaigns/covid/gm_blind_val_01/campaign.json").read_text(),
+    _write_unlocked_copy(
+        campaign, REPO / "campaigns/covid/gm_blind_val_01/campaign.json",
     )
     return design, imports3, campaign
 

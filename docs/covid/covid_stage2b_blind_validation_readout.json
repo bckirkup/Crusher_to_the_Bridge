@@ -1,0 +1,162 @@
+{
+  "report_type": "covid_stage2b_blind_validation_readout",
+  "status": "NOT_RUN_NO_ADMISSIBLE",
+  "measured_at": "df5bb570a45a59f30c142d01c9127c55de80e236",
+  "training_readout": "docs/covid/covid_dp_union_03_readout.json",
+  "training_readout_sha256": "afcb1e08cc8c81b2c3a8a4b6f49ce12addfe2269b732dbc802f6f10553c04542",
+  "training_theta_selection": {
+    "status": "NO-ADMISSIBLE",
+    "theta_star": null,
+    "candidate_count": 0,
+    "ranked_candidates": [],
+    "required_thetas": [
+      1000000.0,
+      3160000.0,
+      10000000.0,
+      31600000.0
+    ],
+    "missing_required_thetas": [],
+    "incomplete_required_thetas": {},
+    "rule_echo": {
+      "applies_to": "complete rows whose training-only consistent flag is true",
+      "population": "founder class",
+      "lexicographic": [
+        {
+          "order": 1,
+          "metric": "abs(timing_before_share median - 0.173)",
+          "direction": "minimize"
+        },
+        {
+          "order": 2,
+          "metric": "abs(log2(day-31 campaign-positive median / 634))",
+          "direction": "minimize"
+        },
+        {
+          "order": 3,
+          "metric": "theta",
+          "direction": "minimize"
+        }
+      ],
+      "uniqueness": "theta values are distinct, so the final lower-theta key always selects one row",
+      "firewall": "only training observables T1 before-share and T3 median P31 are used; no held-out observable is read"
+    },
+    "uses_only_training_observables": true
+  },
+  "theta_star": null,
+  "blind_evaluation_performed": false,
+  "reason": "DP-UNION-03 training-only selection returned NO-ADMISSIBLE, so no unique operating point exists to lock.",
+  "lock_writer_enforcement": {
+    "attempted_after_readout": true,
+    "result": "refused",
+    "stderr": "training readout theta_selection status is 'NO-ADMISSIBLE'"
+  },
+  "gm_campaign": {
+    "campaign": "campaigns/covid/gm_blind_val_01/campaign.json",
+    "theta": null,
+    "aws_jobs_submitted": 0,
+    "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_gm_blind_val_01/",
+    "s3_objects_written": 0
+  },
+  "held_out_verdicts": {
+    "covid_h5": {
+      "verdict": "NOT_EVALUATED",
+      "reason": "no locked theta"
+    },
+    "covid_h1": {
+      "verdict": "NOT_EVALUATED",
+      "reason": "no locked theta"
+    },
+    "covid_h2": {
+      "verdict": "NOT_EVALUATED",
+      "reason": "no locked theta"
+    },
+    "covid_h3": {
+      "verdict": "NOT_EVALUATED",
+      "reason": "no locked theta"
+    }
+  },
+  "firewall": "No held-out target was read, scored, inspected, or tuned against during calibration; because no lock exists, Phase 3 did not begin.",
+  "engine_git_sha": "c6037d8c379fb5bff61edae1176fbbe83f17d597",
+  "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+  "image_digest": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+  "dp_seed_values": [
+    20200208,
+    20200213,
+    20200302,
+    20200320,
+    20200321,
+    20200323,
+    20200324,
+    20200412,
+    20200507,
+    20200509,
+    20200520,
+    20200525,
+    20200530,
+    20200610,
+    20200612,
+    20200621,
+    20200703,
+    20200713,
+    20200715,
+    20200721,
+    20200722,
+    20200724,
+    20200725,
+    20200727
+  ],
+  "gm_seed_values": [
+    20200205,
+    20200206,
+    20200207,
+    20200208,
+    20200209,
+    20200210,
+    20200211,
+    20200212,
+    20200213,
+    20200214,
+    20200215,
+    20200216,
+    20200217,
+    20200218,
+    20200219,
+    20200220,
+    20200221,
+    20200222,
+    20200223,
+    20200224,
+    20200225,
+    20200226,
+    20200227,
+    20200228,
+    20200229,
+    20200230,
+    20200231,
+    20200232,
+    20200233,
+    20200234,
+    20200235,
+    20200236,
+    20200237,
+    20200238,
+    20200239,
+    20200240,
+    20200241,
+    20200242,
+    20200243,
+    20200244,
+    20200245,
+    20200246,
+    20200247,
+    20200248,
+    20200249,
+    20200250,
+    20200251,
+    20200252,
+    20200253,
+    20200254
+  ],
+  "job_definition_revisions": [],
+  "batch_job_ids": []
+}
