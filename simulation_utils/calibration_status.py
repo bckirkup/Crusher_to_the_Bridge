@@ -125,18 +125,24 @@ def extract_calibration_status(
     """Extract the most specific calibration status label from *record*."""
     if not isinstance(record, Mapping):
         return default
+    status = _direct_status(record)
+    if status is not None:
+        return status
+    for nested_key in _NESTED_KEYS:
+        nested = record.get(nested_key)
+        if isinstance(nested, Mapping):
+            status = _direct_status(nested)
+            if status is not None:
+                return status
+    return default
+
+
+def _direct_status(record: Mapping[str, Any]) -> str | None:
     for key in _STATUS_KEYS:
         val = record.get(key)
         if isinstance(val, str) and val.strip():
             return val.strip()
-    for nested_key in _NESTED_KEYS:
-        nested = record.get(nested_key)
-        if isinstance(nested, Mapping):
-            for key in _STATUS_KEYS:
-                val = nested.get(key)
-                if isinstance(val, str) and val.strip():
-                    return val.strip()
-    return default
+    return None
 
 
 def check_baseline_not_withdrawn(

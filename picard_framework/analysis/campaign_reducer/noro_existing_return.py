@@ -338,20 +338,7 @@ def _extract_complements_and_initial(
 
     init_ids = summary.get("initially_infected_agent_ids")
     init_total = len(init_ids) if isinstance(init_ids, list) else census.get("n_imports")
-    params = summary.get("parameters") if isinstance(summary.get("parameters"), dict) else {}
-    pathogen_id = _first_non_null(summary.get("pathogen"), params.get("pathogen_id"), params.get("pathogen"))
-    init_by_role, init_states = _boarding_fields(
-        init_manifest, pathogen_id=str(pathogen_id) if pathogen_id else None,
-    )
-    if init_by_role is None and (
-        je_curves.get("preboarding_declared_passenger") is not None
-        or je_curves.get("preboarding_declared_crew") is not None
-    ):
-        init_by_role = {
-            "passenger_preboarding_declared": je_curves.get("preboarding_declared_passenger"),
-            "crew_preboarding_declared": je_curves.get("preboarding_declared_crew"),
-            "scope": "preboarding_declared_only",
-        }
+    init_by_role, init_states = _initial_states_by_role(summary, init_manifest, je_curves)
 
     _set_field(
         values, prov, missing, "initial_infected_total", init_total,
@@ -370,6 +357,26 @@ def _extract_complements_and_initial(
     )
 
 
+def _initial_states_by_role(
+    summary: dict[str, Any], init_manifest: dict[str, Any], je_curves: dict[str, Any],
+) -> tuple[Any, Any]:
+    params = summary.get("parameters") if isinstance(summary.get("parameters"), dict) else {}
+    pathogen_id = _first_non_null(summary.get("pathogen"), params.get("pathogen_id"), params.get("pathogen"))
+    init_by_role, init_states = _boarding_fields(
+        init_manifest, pathogen_id=str(pathogen_id) if pathogen_id else None,
+    )
+    if init_by_role is None and (
+        je_curves.get("preboarding_declared_passenger") is not None
+        or je_curves.get("preboarding_declared_crew") is not None
+    ):
+        init_by_role = {
+            "passenger_preboarding_declared": je_curves.get("preboarding_declared_passenger"),
+            "crew_preboarding_declared": je_curves.get("preboarding_declared_crew"),
+            "scope": "preboarding_declared_only",
+        }
+    return init_by_role, init_states
+
+
 def _first_role_from_timeseries(series: list[dict[str, Any]]) -> dict[str, Any] | None:
     if not series:
         return None
@@ -383,6 +390,16 @@ def _first_role_from_timeseries(series: list[dict[str, Any]]) -> dict[str, Any] 
             pax_ep = int(ep)
         if crew_ep is None and (row.get("cumulative_reported_cases_crew") or 0) > 0:
             crew_ep = int(ep)
+    category = _first_report_category(pax_ep, crew_ep)
+    return {
+        "category": category,
+        "first_passenger_report_epoch": pax_ep,
+        "first_crew_report_epoch": crew_ep,
+        "source": "derived_from_timeseries",
+    }
+
+
+def _first_report_category(pax_ep: int | None, crew_ep: int | None) -> str:
     if pax_ep is None and crew_ep is None:
         category = "none"
     elif crew_ep is None or (pax_ep is not None and pax_ep < crew_ep):
@@ -391,12 +408,7 @@ def _first_role_from_timeseries(series: list[dict[str, Any]]) -> dict[str, Any] 
         category = "crew_first"
     else:
         category = "tie"
-    return {
-        "category": category,
-        "first_passenger_report_epoch": pax_ep,
-        "first_crew_report_epoch": crew_ep,
-        "source": "derived_from_timeseries",
-    }
+    return category
 
 
 def _final_role_category(rep_pax: Any, rep_crew: Any) -> str | None:

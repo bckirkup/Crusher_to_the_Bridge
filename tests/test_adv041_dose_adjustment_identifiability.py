@@ -9,12 +9,25 @@ import pytest
 
 from engines.transmission_core import TransmissionCore
 from picard_framework.analysis.stan._hmc_outbreak import (
+    _accept_subtree,
     _rank_normalize,
     build_outbreak_design,
     design_matrix_condition_number,
     fit_outbreak_hmc,
     log_posterior_and_grad,
 )
+
+
+def test_subtree_acceptance_preserves_draw_order_and_weight_monotonicity() -> None:
+    rng = np.random.default_rng(12)
+    control = np.random.default_rng(12)
+    assert not _accept_subtree({"valid": False}, 0.0, rng)
+    assert not _accept_subtree({"valid": True, "log_w": -math.inf}, 0.0, rng)
+    assert rng.bit_generator.state == control.bit_generator.state
+    for log_weight in (-3.0, -1.0, 0.0):
+        expected = control.random() < math.exp(log_weight)
+        assert _accept_subtree({"valid": True, "log_w": log_weight}, 0.0, rng) == expected
+    assert rng.bit_generator.state == control.bit_generator.state
 
 
 def test_dose_adjustment_challenge_scale_is_bit_identical_at_reference_and_monotonic() -> None:

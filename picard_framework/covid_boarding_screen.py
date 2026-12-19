@@ -209,49 +209,47 @@ def _validate_arms(arms: tuple[Mapping[str, Any], ...]) -> None:
             raise ValueError("every arm needs a non-empty string arm_id")
     if len(set(arm_ids)) != len(arm_ids):
         raise ValueError("arm_ids must be distinct")
-    if arms:
-        baseline_overrides = arms[0].get("overrides") or {}
-        if baseline_overrides:
-            # A counterfactual factorial may use the published operating
-            # point as its reference arm. That is valid only when every arm
-            # shares the same operating point exactly and differs solely in
-            # the two declared campaign intervention-mode keys.
-            mode_keys = {
-                "campaign_eligibility_mode", "campaign_capacity_mode",
-            }
+    if arms and arms[0].get("overrides"):
+        # A counterfactual factorial may use the published operating
+        # point as its reference arm. That is valid only when every arm
+        # shares the same operating point exactly and differs solely in
+        # the two declared campaign intervention-mode keys.
+        operating_points = {
+            _shared_operating_point(arm.get("overrides") or {})
+            for arm in arms
+        }
+        if len(operating_points) != 1:
+            raise ValueError(
+                "a non-empty reference arm requires every arm to share "
+                "the same operating-point overrides exactly apart from "
+                "campaign intervention modes",
+            )
+    for arm in arms:
+        unknown = set(arm.get("overrides") or {}) - ARM_OVERRIDE_KEYS
+        if unknown:
+            raise ValueError(
+                f"arm {arm.get('arm_id')!r} declares unknown override "
+                f"keys {sorted(unknown)}; allowed: "
+                f"{sorted(ARM_OVERRIDE_KEYS)}",
+            )
 
-            def _shared_operating_point(overrides: Mapping[str, Any]) -> str:
-                shared = json.loads(json.dumps(overrides))
-                observation = dict(shared.get("observation_overrides") or {})
-                if not mode_keys <= set(observation):
-                    raise ValueError(
-                        "a non-empty reference arm is valid only for a "
-                        "shared-operating-point factorial whose arms declare "
-                        "both campaign intervention-mode keys",
-                    )
-                for key in mode_keys:
-                    observation.pop(key, None)
-                shared["observation_overrides"] = observation
-                return json.dumps(shared, sort_keys=True, separators=(",", ":"))
 
-            operating_points = {
-                _shared_operating_point(arm.get("overrides") or {})
-                for arm in arms
-            }
-            if len(operating_points) != 1:
-                raise ValueError(
-                    "a non-empty reference arm requires every arm to share "
-                    "the same operating-point overrides exactly apart from "
-                    "campaign intervention modes",
-                )
-        for arm in arms:
-            unknown = set(arm.get("overrides") or {}) - ARM_OVERRIDE_KEYS
-            if unknown:
-                raise ValueError(
-                    f"arm {arm.get('arm_id')!r} declares unknown override "
-                    f"keys {sorted(unknown)}; allowed: "
-                    f"{sorted(ARM_OVERRIDE_KEYS)}",
-                )
+def _shared_operating_point(overrides: Mapping[str, Any]) -> str:
+    mode_keys = {
+        "campaign_eligibility_mode", "campaign_capacity_mode",
+    }
+    shared = json.loads(json.dumps(overrides))
+    observation = dict(shared.get("observation_overrides") or {})
+    if not mode_keys <= set(observation):
+        raise ValueError(
+            "a non-empty reference arm is valid only for a "
+            "shared-operating-point factorial whose arms declare "
+            "both campaign intervention-mode keys",
+        )
+    for key in mode_keys:
+        observation.pop(key, None)
+    shared["observation_overrides"] = observation
+    return json.dumps(shared, sort_keys=True, separators=(",", ":"))
 
 
 def _validate_explicit_seed_values(
@@ -800,21 +798,7 @@ def _validate_seed_patch_value(key: str, value: Any) -> None:
             )
         return
     if key == "placement":
-        if not isinstance(value, Mapping):
-            raise ValueError(
-                f"seed_patch.placement must be a mapping, got {value!r}",
-            )
-        unknown = set(value) - {"dining_service_type"}
-        if unknown:
-            raise ValueError(
-                f"seed_patch.placement keys {sorted(unknown)} are not "
-                "placement fields; allowed: ['dining_service_type']",
-            )
-        if not isinstance(value["dining_service_type"], str):
-            raise ValueError(
-                "seed_patch.placement.dining_service_type must be a "
-                f"string, got {value['dining_service_type']!r}",
-            )
+        _validate_seed_placement(value)
         return
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"seed_patch.{key} must be numeric, got {value!r}")
@@ -828,6 +812,24 @@ def _validate_seed_patch_value(key: str, value: Any) -> None:
     if key == "infection_age_days" and number < 0:
         raise ValueError(
             f"seed_patch.infection_age_days must be >= 0, got {value!r}",
+        )
+
+
+def _validate_seed_placement(value: Any) -> None:
+    if not isinstance(value, Mapping):
+        raise ValueError(
+            f"seed_patch.placement must be a mapping, got {value!r}",
+        )
+    unknown = set(value) - {"dining_service_type"}
+    if unknown:
+        raise ValueError(
+            f"seed_patch.placement keys {sorted(unknown)} are not "
+            "placement fields; allowed: ['dining_service_type']",
+        )
+    if not isinstance(value["dining_service_type"], str):
+        raise ValueError(
+            "seed_patch.placement.dining_service_type must be a "
+            f"string, got {value['dining_service_type']!r}",
         )
 
 
@@ -1051,28 +1053,7 @@ def _dispatch_arm_overrides(
     theta: float | None,
 ) -> None:
     """Apply declared override keys in the frozen arm order."""
-    if "platform_id" in overrides:
-        _apply_platform_id(raw, overrides["platform_id"])
-    if "protocols_path" in overrides:
-        _apply_protocols_path(raw, overrides["protocols_path"])
-    if "rhythm_overrides" in overrides:
-        _apply_rhythm_overrides(raw, overrides["rhythm_overrides"])
-    if "scheduled_protocol_window" in overrides:
-        _apply_scheduled_window(raw, overrides["scheduled_protocol_window"])
-    if "scheduled_protocol_id" in overrides:
-        _swap_scheduled_protocol(raw, str(overrides["scheduled_protocol_id"]))
-    if "crew_duty_exclusion" in overrides:
-        _apply_crew_duty_exclusion(raw, overrides["crew_duty_exclusion"])
-    if "infection_counters" in overrides:
-        _apply_infection_counters(raw, overrides["infection_counters"])
-    if "transmission_overrides" in overrides:
-        _apply_transmission_overrides(raw, overrides["transmission_overrides"])
-    if "near_field_air_mode" in overrides:
-        _apply_near_field_air_mode(raw, overrides["near_field_air_mode"])
-    if "duty0_terminal_mode" in overrides:
-        _apply_duty0_terminal_mode(raw, overrides["duty0_terminal_mode"])
-    if "transport_engine" in overrides:
-        _apply_transport_engine(raw, overrides["transport_engine"])
+    _apply_platform_and_protocol_overrides(raw, overrides)
     if "profile_route_efficiency_multipliers" in overrides:
         _apply_route_efficiencies(
             raw, overrides["profile_route_efficiency_multipliers"], profile,
@@ -1099,6 +1080,33 @@ def _dispatch_arm_overrides(
         _apply_observation_overrides(raw, overrides["observation_overrides"])
     if "voyage_overrides" in overrides:
         _apply_voyage_overrides(raw, overrides["voyage_overrides"])
+
+
+def _apply_platform_and_protocol_overrides(
+    raw: dict[str, Any], overrides: Mapping[str, Any],
+) -> None:
+    if "platform_id" in overrides:
+        _apply_platform_id(raw, overrides["platform_id"])
+    if "protocols_path" in overrides:
+        _apply_protocols_path(raw, overrides["protocols_path"])
+    if "rhythm_overrides" in overrides:
+        _apply_rhythm_overrides(raw, overrides["rhythm_overrides"])
+    if "scheduled_protocol_window" in overrides:
+        _apply_scheduled_window(raw, overrides["scheduled_protocol_window"])
+    if "scheduled_protocol_id" in overrides:
+        _swap_scheduled_protocol(raw, str(overrides["scheduled_protocol_id"]))
+    if "crew_duty_exclusion" in overrides:
+        _apply_crew_duty_exclusion(raw, overrides["crew_duty_exclusion"])
+    if "infection_counters" in overrides:
+        _apply_infection_counters(raw, overrides["infection_counters"])
+    if "transmission_overrides" in overrides:
+        _apply_transmission_overrides(raw, overrides["transmission_overrides"])
+    if "near_field_air_mode" in overrides:
+        _apply_near_field_air_mode(raw, overrides["near_field_air_mode"])
+    if "duty0_terminal_mode" in overrides:
+        _apply_duty0_terminal_mode(raw, overrides["duty0_terminal_mode"])
+    if "transport_engine" in overrides:
+        _apply_transport_engine(raw, overrides["transport_engine"])
 
 
 def apply_arm_overrides(
