@@ -420,6 +420,8 @@ def test_total_result_memory_budget_evicts_oldest_terminal_jobs(
         (ALLOW_UNAUTHENTICATED_ENV, "maybe"),
         (WORKERS_ENV, "0"),
         (MAX_REQUEST_BYTES_ENV, "not-an-int"),
+        (MAX_REQUEST_BYTES_ENV, "   "),
+        (MAX_EPOCHS_ENV, ""),
         (MAX_EPOCHS_ENV, "-10"),
     ],
 )
@@ -494,5 +496,136 @@ def test_duplicate_content_length_header_returns_400() -> None:
         )
         assert resp.status_code == 400
         assert "duplicate" in resp.json()["detail"].lower()
+
+
+def test_single_result_exceeding_total_budget_does_not_evict_prior_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payloads = [
+        {"num_epochs": 2, "final_trigger_status": "GREEN", "history": []},
+        {
+            "num_epochs": 2,
+            "final_trigger_status": "RED",
+            "history": [{"epoch": i, "blob": "z" * 200} for i in range(10)],
+        },
+    ]
+
+    def _sequenced_drive(self: JobManager, record: Any) -> None:
+        self._store_succeeded_result(record, payloads.pop(0))
+
+    monkeypatch.setattr(JobManager, "_drive_simulation", _sequenced_drive)
+    app = create_app(
+        repo_root=REPO_ROOT,
+        max_workers=1,
+        config=ApiConfig(
+            limits=JobLimits(
+                max_retained_jobs=10,
+                max_result_bytes=10_000,
+                max_total_result_bytes=512,
+            ),
+        ),
+    )
+    with TestClient(app) as client:
+        first_id = client.post("/v1/runs", json=_spec()).json()["job_id"]
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            if client.get(f"/v1/runs/{first_id}").json()["status"] == "succeeded":
+                break
+            time.sleep(0.02)
+
+        second_id = client.post("/v1/runs", json=_spec()).json()["job_id"]
+        deadline = time.monotonic() + 3.0
+        second_detail: dict[str, Any] = {}
+        while time.monotonic() < deadline:
+            second_detail = client.get(f"/v1/runs/{second_id}").json()
+            if second_detail["status"] == "succeeded":
+                break
+            time.sleep(0.02)
+
+        assert second_detail["status"] == "succeeded"
+        assert second_detail["result"]["history"] == []
+        assert second_detail["result"]["history_omitted"] is True
+        assert client.get(f"/v1/runs/{first_id}").status_code == 200
+        total_retained = sum(r.result_bytes for r in app.state.jobs.list())
+        assert total_retained <= 512
+
+
+def test_result_dropped_when_even_summary_exceeds_total_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def _drive(self: JobManager, record: Any) -> None:
+        self._store_succeeded_result(
+            record,
+            {"num_epochs": 2, "final_trigger_status": "GREEN", "history": [{"epoch": 0}]},
+        )
+
+    monkeypatch.setattr(JobManager, "_drive_simulation", _drive)
+    app = create_app(
+        repo_root=REPO_ROOT,
+        max_workers=1,
+        config=ApiConfig(
+            limits=JobLimits(max_result_bytes=1024, max_total_result_bytes=32),
+        ),
+    )
+    with TestClient(app) as client:
+        job_id = client.post("/v1/runs", json=_spec()).json()["job_id"]
+        deadline = time.monotonic() + 3.0
+        detail: dict[str, Any] = {}
+        while time.monotonic() < deadline:
+            detail = client.get(f"/v1/runs/{job_id}").json()
+            if detail["status"] == "succeeded":
+                break
+            time.sleep(0.02)
+
+        assert detail["status"] == "succeeded"
+        assert detail["result"] is None
+        assert f"api_jobs/{job_id}" in detail["telemetry"]["simulation_history"]
+
+
+def test_cancelling_queued_jobs_removes_them_from_queue_and_releases_specs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    release = threading.Event()
+    started = threading.Event()
+
+    def _blocked_drive(self: JobManager, record: Any) -> None:
+        started.set()
+        release.wait(timeout=5.0)
+        self._store_succeeded_result(
+            record,
+            {"num_epochs": record.num_epochs, "final_trigger_status": "GREEN", "history": []},
+        )
+
+    monkeypatch.setattr(JobManager, "_drive_simulation", _blocked_drive)
+    app = create_app(
+        repo_root=REPO_ROOT,
+        max_workers=1,
+        config=ApiConfig(limits=JobLimits(max_active_jobs=2, max_retained_jobs=3)),
+    )
+    with TestClient(app) as client:
+        first_id = client.post("/v1/runs", json=_spec()).json()["job_id"]
+        assert started.wait(timeout=2.0)
+
+        for _ in range(6):
+            queued = client.post("/v1/runs", json=_spec())
+            assert queued.status_code == 202
+            queued_id = queued.json()["job_id"]
+            cancelled = client.post(f"/v1/runs/{queued_id}/cancel")
+            assert cancelled.status_code == 202
+            assert cancelled.json()["status"] == "cancelled"
+            assert app.state.jobs.get(queued_id).spec == {}
+
+        assert len(app.state.jobs._queue) == 0
+        assert app.state.jobs._pool._work_queue.qsize() == 0
+        assert len(app.state.jobs.list()) <= 3
+
+        release.set()
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            if client.get(f"/v1/runs/{first_id}").json()["status"] == "succeeded":
+                break
+            time.sleep(0.02)
+        assert client.get(f"/v1/runs/{first_id}").json()["status"] == "succeeded"
+
 
 

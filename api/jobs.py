@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import uuid
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -106,6 +107,7 @@ class JobRecord:
     provenance: dict[str, Any] = field(default_factory=calibration_provenance_envelope)
     sequence: int = 0
     result_bytes: int = 0
+    dispatched: bool = False
 
     def to_status_dict(self) -> dict[str, Any]:
         """Status envelope without the result payload."""
@@ -176,8 +178,8 @@ def _json_byte_size(payload: dict[str, Any]) -> int:
 
 def _bound_result_payload(
     result: dict[str, Any], max_result_bytes: int,
-) -> tuple[dict[str, Any], int]:
-    """Keep full result when within budget; otherwise retain a compact summary."""
+) -> tuple[dict[str, Any] | None, int]:
+    """Keep full result when within budget; omit history or drop payload to stay in budget."""
     raw_bytes = _json_byte_size(result)
     if raw_bytes <= max_result_bytes:
         return result, raw_bytes
@@ -192,7 +194,10 @@ def _bound_result_payload(
             f"({max_result_bytes} bytes); inspect on-disk telemetry files"
         ),
     }
-    return bounded, _json_byte_size(bounded)
+    summary_bytes = _json_byte_size(bounded)
+    if summary_bytes <= max_result_bytes:
+        return bounded, summary_bytes
+    return None, 0
 
 
 class JobManager:
@@ -208,11 +213,15 @@ class JobManager:
         if isinstance(max_workers, bool) or not isinstance(max_workers, int) or max_workers < 1:
             raise ValueError(f"max_workers must be a positive integer, got {max_workers!r}")
         self._repo_root = repo_root
+        self._max_workers = max_workers
         self._limits = limits or JobLimits()
         self._pool = ThreadPoolExecutor(
             max_workers=max_workers, thread_name_prefix="crusher-api",
         )
         self._jobs: dict[str, JobRecord] = {}
+        self._queue: deque[JobRecord] = deque()
+        self._running_count = 0
+        self._shutdown = False
         self._next_seq = 0
         self._lock = threading.Lock()
 
@@ -256,16 +265,14 @@ class JobManager:
             provenance=calibration_provenance_envelope(repo_root=self._repo_root),
         )
         with self._lock:
+            if self._shutdown:
+                raise RuntimeError("cannot submit job after shutdown")
             self._reserve_slot_locked()
             self._next_seq += 1
             record.sequence = self._next_seq
             self._jobs[job_id] = record
-        try:
-            self._pool.submit(self._execute, record)
-        except Exception:
-            with self._lock:
-                self._jobs.pop(job_id, None)
-            raise
+            self._queue.append(record)
+            self._dispatch_locked()
         return record
 
     def get(self, job_id: str) -> JobRecord:
@@ -281,13 +288,15 @@ class JobManager:
         return sorted(jobs, key=lambda j: (j.created_at, j.sequence), reverse=True)
 
     def cancel(self, job_id: str) -> JobRecord:
-        """Request cancellation; queued jobs cancel immediately."""
+        """Request cancellation; queued jobs cancel and leave the queue immediately."""
         record = self.get(job_id)
         with self._lock:
             if record.status in TERMINAL_STATUSES:
                 raise JobStateError(f"job {job_id} already {record.status}")
             record.cancel_requested = True
-            if record.status == "queued":
+            if record.status == "queued" and not record.dispatched:
+                self._remove_from_queue_locked(record.job_id)
+                record.spec = {}
                 self._mark_finished(record, "cancelled")
         return record
 
@@ -305,7 +314,36 @@ class JobManager:
         return record
 
     def shutdown(self) -> None:
+        with self._lock:
+            self._shutdown = True
+            for pending in self._queue:
+                pending.spec = {}
+            self._queue.clear()
         self._pool.shutdown(wait=False, cancel_futures=True)
+
+    def _remove_from_queue_locked(self, job_id: str) -> None:
+        self._queue = deque(
+            pending for pending in self._queue if pending.job_id != job_id
+        )
+
+    def _dispatch_locked(self) -> None:
+        while (
+            not self._shutdown
+            and self._running_count < self._max_workers
+            and self._queue
+        ):
+            next_record = self._queue.popleft()
+            if next_record.cancel_requested or next_record.status in TERMINAL_STATUSES:
+                continue
+            next_record.dispatched = True
+            self._running_count += 1
+            try:
+                self._pool.submit(self._execute, next_record)
+            except Exception:
+                next_record.dispatched = False
+                self._running_count -= 1
+                self._jobs.pop(next_record.job_id, None)
+                raise
 
     def _terminal_oldest_locked(self, *, exclude_job_id: str = "") -> list[JobRecord]:
         terminal = [
@@ -357,9 +395,10 @@ class JobManager:
     def _store_succeeded_result(
         self, record: JobRecord, raw_result: dict[str, Any],
     ) -> None:
-        bounded, size_bytes = _bound_result_payload(
-            raw_result, self._limits.max_result_bytes,
+        effective_limit = min(
+            self._limits.max_result_bytes, self._limits.max_total_result_bytes,
         )
+        bounded, size_bytes = _bound_result_payload(raw_result, effective_limit)
         with self._lock:
             record.result = bounded
             record.result_bytes = size_bytes
@@ -367,19 +406,25 @@ class JobManager:
             self._enforce_total_result_budget_locked(keep_job_id=record.job_id)
 
     def _execute(self, record: JobRecord) -> None:
-        if record.cancel_requested:
-            with self._lock:
-                self._mark_finished(record, "cancelled")
-            return
-        with self._lock:
-            record.status = "running"
-            record.started_at = _utc_now()
         try:
-            self._drive_simulation(record)
-        except Exception as exc:  # noqa: BLE001 — job boundary: report, don't crash the pool
+            if record.cancel_requested:
+                with self._lock:
+                    self._mark_finished(record, "cancelled")
+                return
             with self._lock:
-                record.error = f"{type(exc).__name__}: {exc}"
-                self._mark_finished(record, "failed")
+                record.status = "running"
+                record.started_at = _utc_now()
+            try:
+                self._drive_simulation(record)
+            except Exception as exc:  # noqa: BLE001 — job boundary: report, don't crash the pool
+                with self._lock:
+                    record.error = f"{type(exc).__name__}: {exc}"
+                    self._mark_finished(record, "failed")
+        finally:
+            with self._lock:
+                record.spec = {}
+                self._running_count = max(0, self._running_count - 1)
+                self._dispatch_locked()
 
     def _drive_simulation(self, record: JobRecord) -> None:
         spec = PicardRunSpec.from_picard_dict(self._repo_root, record.spec)

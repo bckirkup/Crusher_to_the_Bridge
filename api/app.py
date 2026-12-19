@@ -56,6 +56,8 @@ DEFAULT_PORT = 8000
 DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024
 
 _API_VERSION = "v1"
+_HTTP_413_CONTENT_TOO_LARGE = 413
+_HTTP_422_UNPROCESSABLE_CONTENT = 422
 _TRUTHY_ENV = frozenset({"1", "true", "yes", "on"})
 _FALSY_ENV = frozenset({"", "0", "false", "no", "off"})
 
@@ -174,7 +176,7 @@ class _RequestSizeLimitMiddleware:
     def _too_large_response(self) -> JSONResponse:
         return JSONResponse(
             {"detail": f"request body exceeds limit of {self._max_bytes} bytes"},
-            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            status_code=_HTTP_413_CONTENT_TOO_LARGE,
         )
 
 
@@ -216,7 +218,7 @@ def _parse_positive_int(name: str, explicit: int | None, default: int) -> int:
         value = explicit
     else:
         raw = os.environ.get(name)
-        if raw is None or not raw.strip():
+        if raw is None:
             return default
         try:
             value = int(raw.strip())
@@ -340,7 +342,7 @@ def _register_routes(app: FastAPI, root: str) -> None:
             record = jobs.submit(spec)
         except (ValueError, KeyError, FileNotFoundError, WithdrawnBaselineError) as exc:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc),
+                _HTTP_422_UNPROCESSABLE_CONTENT, str(exc),
             ) from exc
         return JobAccepted(job_id=record.job_id, status=record.status)
 
