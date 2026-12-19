@@ -250,8 +250,9 @@ def test_per_window_remints_draw_the_resolved_spec() -> None:
     assert len(titres) > 1
     for titre in titres:
         assert titre == pytest.approx(4.0e3)
+    legacy_config = _extent_cfg(titre_draw_mode="background")
     with pytest.raises(ValueError, match="pre-legacy-toggle-cleanup"):
-        _core(cfg_cs=_extent_cfg(titre_draw_mode="background"))
+        _core(cfg_cs=legacy_config)
 
 
 def test_per_window_remints_follow_the_resolved_band() -> None:

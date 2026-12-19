@@ -392,7 +392,7 @@ def _run_single_chain(
 
 
 def _split_chains(chains_arr: np.ndarray) -> np.ndarray:
-    c, n = chains_arr.shape
+    _, n = chains_arr.shape
     half = n // 2
     return np.vstack([chains_arr[:, :half], chains_arr[:, half : 2 * half]])
 

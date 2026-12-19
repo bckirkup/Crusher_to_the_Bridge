@@ -548,7 +548,8 @@ def test_archive_aggregate_food_positive_evaluable_fraction_excludes_food_zero_e
 
 def test_food_and_common_source_food_both_count_as_food_onsets() -> None:
     """Engine ledgers use both food labels; exact food/non-food partition must not drift."""
-    assert "food" in FOOD_ROUTES and "common_source_food" in FOOD_ROUTES
+    assert "food" in FOOD_ROUTES
+    assert "common_source_food" in FOOD_ROUTES
     rows = [
         {
             "role": "passenger",

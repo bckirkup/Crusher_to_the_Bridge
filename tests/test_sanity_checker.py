@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -31,6 +32,7 @@ from tools.sanity_checker import (
     _check_preboarding_assessment,
     _check_symptomatic_stream,
     _check_wearable_monitoring,
+    _load_required_json,
     paths_from_run_config,
     run_checks,
 )
@@ -53,6 +55,25 @@ def test_default_destroyer_and_active_profiles() -> None:
         pathogen_file=os.path.join(REPO_ROOT, "data", "pathogens", "active_profiles.json"),
     )
     _assert_passed(report)
+
+
+def test_malformed_required_json_is_reported_as_present_but_invalid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("tools.sanity_checker._REPO_ROOT", str(tmp_path))
+    path = tmp_path / "protocols.json"
+    path.write_text('{"protocols":', encoding="utf-8")
+    report = Report()
+
+    data, existed = _load_required_json(str(path), report, path.name)
+
+    assert existed
+    assert data is None
+    assert not report.passed
+    error, = report.errors
+    assert error.file == path.name
+    assert error.rule == "FILE"
+    assert "line 1 column" in error.message
 
 
 def test_from_config_yaml_matches_orchestrator() -> None:

@@ -2128,7 +2128,7 @@ def _load_required_json(
         return None, False
     try:
         data = _load_json(path)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         report.error(label, "FILE", f"Failed to read JSON {path}: {exc}")
         return None, True
     if not isinstance(data, dict):

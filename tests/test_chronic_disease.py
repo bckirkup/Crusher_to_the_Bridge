@@ -467,6 +467,49 @@ class TestLivedExperienceChronicField:
 # ── Syndromic surveillance chronic behavioral mods ───────────────────────
 
 class TestSyndromicChronicMods:
+    @pytest.mark.parametrize("extension", [0, 1, 2])
+    def test_age_episode_probability_survives_clearance_extension(self, extension: int) -> None:
+        """Longer illness spreads the same reporting probability over more epochs."""
+        from crusher_labs.modalities.syndromic import SyndromicSurveillance
+        from engines.natural_history import clearance_days
+        from engines.sim_clock import SimClock
+
+        agent = _make_agent()
+        agent.clock = SimClock(mode="hours")
+        agent.apply_chronic_disease(
+            "test_condition", {"default": {"recovery_day_extension": extension}}, 1.0,
+        )
+        infection = {
+            "status": InfectionStatus.INFECTED,
+            "illness": IllnessStatus.SYMPTOMATIC,
+            "symptom_severity": "mild",
+            "time_infected": 6,
+            "onset_time_infected": 0,
+            "recovery_day": 3,
+        }
+        agent.infections["norwalk_gi"] = infection
+        episode_probability = 0.5
+        profile = {
+            "severity_model": {"states": ["mild"]},
+            "observation_model": {
+                "system": "VSP_AGE",
+                "syndrome_case_eligibility_by_severity": [1.0],
+                "reporting_probability_by_severity_pre_recognition": [episode_probability],
+            },
+        }
+        surveillance = SyndromicSurveillance(
+            symptom_severity_profiles={"norwalk_gi": profile},
+            detection_delay_hours=6.0,
+            clock=agent.clock,
+        )
+        clearance, _ = clearance_days(agent, "norwalk_gi", infection, profile, onset=0)
+        assert clearance == 3 + extension
+        daily = surveillance._declared_reporting_hazard(agent.to_schema_dict(), epoch=6)
+        assert daily is not None
+        per_epoch = agent.clock.probability_per_epoch(daily)
+        opportunities = clearance * agent.clock.epochs_per_day - surveillance.detection_delay_epochs
+        assert 1 - (1 - per_epoch) ** opportunities == pytest.approx(episode_probability)
+
     def test_sick_call_boost_increases_probability(self) -> None:
         from crusher_labs.modalities.syndromic import SyndromicSurveillance
         from telemetry_buffer.agent_axes import PRESENTATION_SYMPTOMATIC

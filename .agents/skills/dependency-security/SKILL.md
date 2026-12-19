@@ -9,10 +9,27 @@ Use this skill for Dependabot alert triage, `uv.lock` security updates, and
 CI/bootstrap supply-chain repairs. It complements `sonar-quality`, which owns
 the locked-installation rules.
 
+## Weekly review
+
+Every Monday, the repository maintainer reviews the **Weekly dependency
+audit** run (10:17 UTC) and checks open Dependabot alerts with the command
+below, even when the workflow passes. The workflow runs a read-only
+`uv audit --frozen --no-build` with uv 0.14.0. Dependabot has a separate
+advisory feed and can cover other manifests. Keep installs and lockfile
+changes on the project pin below.
+
+1. Check the workflow log for audit failures. Retry network or runner
+   failures via **Run workflow** to get a complete result.
+2. Review both sources by package, starting with critical and high alerts.
+   Open a focused repair PR for available fixes. Track unresolved advisories
+   in the repository's private security tooling and revisit them next week.
+3. After the dependency graph refreshes on `main`, repeat the query and
+   rerun the workflow. Verify each targeted advisory has cleared.
+
 ## Baseline audit
 
 ```bash
-gh api repos/bckirkup/Crusher_to_the_Bridge/dependabot/alerts --paginate \
+gh api 'repos/bckirkup/Crusher_to_the_Bridge/dependabot/alerts?state=open&per_page=100' --paginate \
   -q '.[] | select(.state=="open") | [.number,.security_advisory.severity,.dependency.package.name,.security_vulnerability.first_patched_version.identifier,.security_advisory.summary] | @tsv'
 ```
 
