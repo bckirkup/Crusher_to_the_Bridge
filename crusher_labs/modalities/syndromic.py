@@ -235,7 +235,7 @@ class SyndromicSurveillance:
                 "(see git tag pre-legacy-toggle-cleanup); only 'own_severity' is supported",
             )
         self.sick_call_severity_mode = "own_severity"
-        self._init_observation_profiles(p)
+        self._init_observation_profiles(p.symptom_severity_profiles, p.symptomatic_order_trigger)
         self.clock = p.clock or SimClock()
         self.background_noise_rate = p.background_noise_rate
         self.quarantine_compliance = p.quarantine_compliance
@@ -302,8 +302,10 @@ class SyndromicSurveillance:
         else:
             self.noise_categories = list(p.noise_categories)
 
-    def _init_observation_profiles(self, p: SyndromicParams) -> None:
-        self.symptom_severity_profiles = dict(p.symptom_severity_profiles or {})
+    def _init_observation_profiles(
+        self, profiles: dict[str, dict[str, Any]] | None, order_trigger: str,
+    ) -> None:
+        self.symptom_severity_profiles = dict(profiles or {})
         for pid, prof in self.symptom_severity_profiles.items():
             obs = prof.get("observation_model")
             if isinstance(obs, dict):
@@ -316,7 +318,7 @@ class SyndromicSurveillance:
                     )
         # Presenting-sign detection: the profile declares its observable sign
         # and the order layer holds the observers.
-        self.symptomatic_order_trigger = str(p.symptomatic_order_trigger)
+        self.symptomatic_order_trigger = str(order_trigger)
         if self.symptomatic_order_trigger not in _ORDER_TRIGGERS:
             raise ValueError(
                 f"symptomatic_order_trigger={self.symptomatic_order_trigger!r} is "
