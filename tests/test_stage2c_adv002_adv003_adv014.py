@@ -803,6 +803,20 @@ class TestAdv014SymptomDrivenCabinWithdrawal:
         assert engine._symptom_withdrawal is not None
         assert engine._symptom_withdrawal.telemetry["epochs_redirected_to_cabin"] >= 1
 
+    def test_withdrawal_suppresses_passenger_and_crew_shore_leave(self) -> None:
+        """Shore leave is off-duty leisure for crew as well as passengers."""
+        engine = _small_engine(seed=105)
+        engine.attach_symptom_withdrawal(_certain_withdrawal_config())
+        passenger = next(a for a in engine.agents if a.role == "passenger")
+        crew = next(a for a in engine.agents if a.role == "crew")
+        _make_symptomatic(passenger, "norwalk_gi", "moderate")
+        _make_symptomatic(crew, "norwalk_gi", "moderate")
+        passenger.ashore = True
+        crew.ashore = True
+        engine._apply_withdrawal_ashore(engine.agents)
+        assert passenger.ashore is False
+        assert crew.ashore is False
+
     def test_severity_monotonicity_and_crew_duty_presenteeism(self) -> None:
         controller = SymptomWithdrawal({}, seed=77)
         assert controller.resolved["probability_by_severity"] == (

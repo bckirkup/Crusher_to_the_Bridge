@@ -3374,14 +3374,12 @@ class KorkinShipEngine:
         return home
 
     def _apply_withdrawal_ashore(self, agents: list[KorkinAgent]) -> None:
-        """Keep voluntarily withdrawn passengers from going ashore today."""
+        """Keep voluntarily withdrawn hosts from going ashore today."""
         controller = self._symptom_withdrawal
         if controller is None or not controller.enabled:
             return
         day = self._withdrawal_day()
         for agent in agents:
-            if getattr(agent, "role", "") != "passenger":
-                continue
             if not getattr(agent, "ashore", False):
                 continue
             if controller.is_withdrawn(agent, is_duty=False, day=day):
