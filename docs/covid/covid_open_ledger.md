@@ -13,6 +13,13 @@ for shared mechanics is `docs/ledger/` (entries tagged `sars_cov2_resp` or
 Read this before quoting any Θ, attack-rate, onset-curve or route-share figure
 for the COVID arm.
 
+**PR-06 control-arm caveat:** historical entries below may describe a then-live
+“labelled baseline.” Several of those spellings now fail closed on current
+`main`; the executable/retired inventory is in
+[`docs/OPERATORS_MANUAL_SHIP.md`](../OPERATORS_MANUAL_SHIP.md#retired-pre-change-spellings). Treat those
+entries as measurements at their cited revisions, not as current configuration
+instructions.
+
 ---
 
 ## 1. Currently withdrawn
@@ -1081,8 +1088,8 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
   (`NORO-HAND-PRACTICE-01`, merged `d0466064`), then the wash-resistant
   protected compartment + own-environment pool under PR #811
   (`NORO-HAND-CARRIAGE-01`, merged `1c94de2d`; `hygiene_cycle` shipped
-  default-ON throughout, `wash_reuptake`/`spike_decay` labelled
-  baselines). The re-approach ladder: (1) `covid_hand_ab_v1` — the 60-cell
+  default-ON throughout, with `wash_reuptake`/`spike_decay` then-live
+  labelled baselines — both now retired and fail closed). The re-approach ladder: (1) `covid_hand_ab_v1` — the 60-cell
   canary, declared replay at Θ 2.37e11 × 3 arms (hygiene_cycle baseline,
   wash_reuptake = RESERVOIR-01 marginal, spike_decay = v13-era marginal)
   × 20 seeds @20200205, scored on per-seed recorded_onsets/infections_total

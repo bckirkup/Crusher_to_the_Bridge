@@ -2,15 +2,23 @@
 
 > **Status:** Living
 
-**Live status updated for R4.** What is currently withdrawn,
-what each anchor last measured and *when*, and what is outstanding.
+**Live status.** What is currently withdrawn, what each anchor last measured
+and *when*, and what is outstanding.
 
-`docs/norovirus/norovirus_model_history.md` is the permanent record of defects and
-corrections. This file is the volatile counterpart: it goes stale by design and
-must be updated whenever a model change lands. If the head commit below is not
-the current head, treat every number here as unverified.
+`docs/norovirus/norovirus_model_history.md` is the permanent early defect record
+through §9m; later defect and measurement records live one file each under
+`docs/ledger/`. This file is the volatile counterpart: it goes stale by design and
+must be updated whenever a model change lands. Measurements cite their own
+commit; check each one at that revision before quoting it for the current model.
 
 Read this before quoting any dose figure or anchor result.
+
+**PR-06 control-arm caveat:** historical entries below may describe a then-live
+“labelled baseline.” Several of those spellings now fail closed on current
+`main`; the executable/retired inventory is in
+[`docs/OPERATORS_MANUAL_SHIP.md`](../OPERATORS_MANUAL_SHIP.md#retired-pre-change-spellings). Treat those
+entries as measurements at their cited revisions, not as current configuration
+instructions.
 
 ---
 
@@ -4459,7 +4467,8 @@ change reported, not built. On the symptomatic-only lens the spirit cell
 reaches R = 0.78; whether Liu's challenge cohort is better matched by that
 lens is an open sampling-map question. The −7.14 bridge stays shipped; the
 within-study pairing (−3.5…−4.4) bounds the same row, flagged not resolved.
-`spike_decay` remains the labelled baseline gate. Design + verdict:
+At that measurement `spike_decay` remained the labelled baseline gate; the
+spelling is now retired and fails closed. Design + verdict:
 `docs/ledger/NORO-HAND-RESERVOIR-01.md`; dumps in S3
 `campaign/noro_hand_reservoir_01/`.
 
@@ -4474,8 +4483,8 @@ U(2, 8)/day at `propensity × logU(50, 6300)` GEC (Pickering 2011
 increments), and the deposit-side drying blend — post-wash wet window
 U(20, 90) s at full wet transfer against a dry multiplier U(0.005,
 0.08) — on every donor-hand deposit path. `wash_reuptake` and
-`spike_decay` stay as labelled baselines, bit-identical on matched
-seeds; the occupancy/ordering/never-positive figures above describe
+`spike_decay` stayed as labelled baselines at that measurement, bit-identical
+on matched seeds; both spellings are now retired and fail closed; the occupancy/ordering/never-positive figures above describe
 `wash_reuptake` and are **not transferable across this change** — every
 hand-scaled measurement taken before it re-reads against the new
 reservoir. **Verdict, measured on the frozen cells: `still_starved` a
@@ -4579,8 +4588,8 @@ is incomplete. The register had already declared the physical invariant —
 surface→hand transfer does not check infection state — but the implementation
 still excluded infected/non-challengeable hands from pickup. The repair adds
 no constant and changes no wash efficacy: `transmission.hand_surface_pickup_scope:
-all_hands` is default-ON, with `challengeable_only` the labelled pre-repair
-baseline. Ordinary fomite pools, sanitary venues, emesis patches, and the
+all_hands` became default-ON, with `challengeable_only` the then-live labelled
+pre-repair baseline; `challengeable_only` is now retired and fails closed. Ordinary fomite pools, sanitary venues, emesis patches, and the
 continuous-flow surface/mouth rates use the widened hand-carriage requester
 set; `_record_fomite_pickup` still books challenge dose only for susceptible
 targets. Paired local pan traces at `3d527e8c` (seeds 8105/8106, forced
@@ -4623,12 +4632,21 @@ measurement, so age scales it rather than replacing it. `child`/`5-17`/
 unpooled regimes (community cohorts sf ≈ 0.365 / adult challenge sf
 ≈ 0.71); every other band multiplies 1.0 because no admissible design
 measures p(sym|infection) in ≥65 — the same null that row records.
-`presentation_age_mode: "flat"` is the labelled baseline ignoring the
-term. Consequence, recorded: on a senior-skewed hull the pooled draw is
+At that implementation `presentation_age_mode: "flat"` was the labelled
+baseline ignoring the term; the spelling is now retired and fails closed. Consequence, recorded: on a senior-skewed hull the pooled draw is
 essentially unmoved (all non-child bands sit at ×1.0); the structure
 matters where children board. Open edges for a later stage: a 5–17 or
 ≥65 infection-denominator design would support a finer partition; the
 0.51 under-reads the `child` band's older half by construction.
+
+**Post-Stage-2-PR-10 amendment:** the Hill substrate described above is no
+longer the active profile. ADV-006/ADV-011 deleted the GI.1 dose-conditioned
+`illness_probability` pair and shipped GII clinical-presentation kinetics:
+`symptomatic_fraction: 0.75` for adult/senior hosts and
+`symptomatic_fraction_by_age_band` `{"0-4": 0.412, "5-17": 0.412,
+"child": 0.412}` on the current `norwalk_gi` arm. The measured repair is
+`docs/ledger/NORO-EXPLORER-PR10-DIAG-01.md`; read the original HOST-AGE-02
+passage as historical design evidence, not current profile state.
 
 **`HOST-AGE-03` arms the severity draw's age term on this arm —
 senior-only, the coarsest sourced partition, shipped default-ON**
@@ -4646,7 +4664,8 @@ source population is institutional (staff cases pooled in; ~9–11%
 background per Trivedi 2012; GII.4-dominant record on a partly
 GI-analog profile), and on a senior-heavy hull the pooled severe share
 rises well above the declared 0.001 — recorded consequence.
-`severity_age_mode: "flat"` is the labelled baseline. Open edges: a
+At that implementation `severity_age_mode: "flat"` was the labelled baseline;
+the spelling is now retired and fails closed. Open edges: a
 non-institutional per-case design would support a finer partition;
 the pooled Dirichlet prior is unchanged.
 
@@ -4832,8 +4851,9 @@ N_lots the served-venue × item-line station census (21/35/63/70 on
 exp/cls/spr/mega — derived from the platform venue tree, not
 configured) and q_source a hull-invariant upstream contamination
 prevalence resolved through the `provisioned_source` block's
-`source_id` port covariate. Ships default-ON; `lot_mint_model:
-"fiat"` is the labelled bit-identical baseline. The headline test is
+`source_id` port covariate. At that implementation it shipped default-ON with
+`lot_mint_model: "fiat"` as the labelled bit-identical baseline; `fiat` is now
+retired and fails closed. The headline test was
 the hull-free-q claim: station-N scales like the measured
 required-object scale, so one q (~3e-4, frozen prediction
 +0.59/+0.61/+0.68 pp) puts all three small hulls in-band — the fiat
@@ -4879,6 +4899,50 @@ documents one fleet-wide, multi-voyage lot). Record
 register §3.12 row; entry `docs/ledger/PROVISIONED-SOURCE-01.md`.
 Campaign manifests all pin `q_source` explicitly, so no measured cell
 moves; no campaign adopts the new interval until a spec says so.
+
+**Stage-2 PR-10/PR-12 current-state update (measured at the cited commits;
+no Explorer, VSP, Park, or A1–A9 tuning):** the current norovirus arm is not
+the pre-Stage-2 mechanism most older entries above measured.
+
+- **PR-10, `docs/ledger/NORO-EXPLORER-PR10-DIAG-01.md` (#1494):** carrier
+  relay is sole-active hand-transfer physics (`hand_redeposit_mode` and
+  `hand_donor_mode` `carriers`); the GI.1 Hill presentation block is deleted
+  in favour of the GII `symptomatic_fraction` age structure described in the
+  HOST-AGE-02 amendment above; day-1 asymptomatic shedding is repaired. In
+  the bounded 10-seed Explorer diagnostic, non-food onboard acquisitions rose
+  from `29` to `151` across seven food-zero seeds, and food-zero seed `8182`
+  produced `24` onboard incident non-food passenger clinical onsets (`27`
+  excluding declared seeds), restoring non-food secondary ignition in that
+  diagnostic population.
+- **PR-11 / `NORO-FOMITE-FLUSH-PARK-01` (#1495, measured at `e10206f332`):**
+  `per_surface` is the default fomite representation, fixture-scoped
+  toilet-flush deposition targets `toilet_seat` and `flush_actuator` at the
+  un-tuned Goforth log-midpoint, and unsourced sum-to-1 route multipliers are
+  replaced by independent physical portal efficiencies. The Park out-of-sample
+  cabin-seat/public gradient measured `224.7×`, inside the empirical
+  `100–300×` range, without tuning to Park.
+- **PR-12 / `docs/ledger/NORO-STAGE2A-REFIT-VAL-01.md` and the Stage-2A memo
+  (`b44974fbc2e58693acf12f49a5e06de4841db51b`):** provisioned food now boards
+  through hull-invariant receipts (`single_line_receipt`, `raw_rte_only`,
+  `complement_scaled`, `prevalence_scale: 0.10`) rather than per-station fiat
+  lot gates. Across the four cruise hulls the measured receipt boarding rate
+  was `17/10,000` identically and food-only posting was `0.486–1.488/1k`
+  voyages, inside the declared `[0.10, 2.00]/1k` band; mega food-involved
+  share measured `8.7%–11.6%` against the `<=32%` exit gate. Explorer seed
+  `8181` no longer receives the prior oversized `salad_leaf` rescue.
+- **External validation in the same Stage-2A measurement:** with provisioned
+  food off, Explorer non-food ignition measured `2/10` VSP postings at
+  `dose_adjustment = 7.57` and `10/10` at `6.57`; Isakbaeva Cruise 1's sole
+  scorable endpoint `84/2,318 = 3.62%` was bracketed by food `7.57`
+  (`3.06%` median) and matched at median by non-food `6.57` (`84.0`, `3.62%`).
+  These are cohort-level measurements, not a claim that every seed or route
+  distribution is externally calibrated.
+- **Residual measured caveats:** crew-channel amplification remains visible
+  (passenger/crew ratios compress below the VSP band at `6.57`), mega hull
+  dilution leaves few postings at that rung, and the Stage-2A outcomes predate
+  ADV-014 voluntary withdrawal. Treat them as mechanism validation at their
+  measured commits, not as current-ship closure of the dose refit.
+
 
 ## 5. Held fixed by assumption
 

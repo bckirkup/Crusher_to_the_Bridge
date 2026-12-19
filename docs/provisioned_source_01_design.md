@@ -7,6 +7,14 @@ a mechanism contract, not an evaluation design — the noro-driven eval
 is `docs/norovirus/noro_provisioned_source_01_sweep_design.md`;
 ledger entry `docs/ledger/PROVISIONED-SOURCE-01.md`.
 
+**Post-implementation amendment:** `lot_mint_model: provisioned_source` is now
+the sole active mint model. The frozen `"fiat"` baseline below is historical
+and fails closed in the current tree; ADV-009 additionally nests the receipt
+layer (`lot_layer_mode`, `preparation_survival_mode`, and
+`lot_servings_scale_mode`) inside `common_source.provisioned_source`. Current
+measured state is in
+`docs/norovirus/stage2a_noro_fleet_refit_and_external_validation_2026_12_17.md`.
+
 **Branch:** off `origin/main` at `f7bbec40` (merge of #1001,
 NORO-HULL-SCALE-01). Engine references below are line numbers at that
 SHA on `engines/transmission_core.py`.

@@ -4,9 +4,9 @@
 > dose applied aerosol-style dilution to physical contact. It created an
 > `n^(α−1)` per-capita dilution artifact, so per-capita exposure fell as hull
 > size increased. PR #329 replaced that path with per-partner contact draws,
-> now the default `transmission.contact_mode`. `density_dependent`,
-> `heterogeneous_zone_dose`, and `legacy` remain selectable historical or
-> sensitivity modes. Hull-specific dose adjustments are **not** the model's
+> now the default `transmission.contact_mode`. `density_dependent` and
+> `heterogeneous_zone_dose` remain selectable sensitivity modes. Post-PR-06,
+> `legacy` is retired and fails closed. Hull-specific dose adjustments are **not** the model's
 > answer to the hull gradient: one pathogen profile and one dose must serve all
 > hull classes.
 
@@ -36,13 +36,11 @@ density-dependent contacts: more people in a space → more close contacts per p
 In `crusher_labs/config.yaml`:
 ```yaml
 transmission:
-  contact_mode: "per_partner_contact"  # "per_partner_contact" | "density_dependent" | "heterogeneous_zone_dose" | "legacy"
-  droplet_emission_mode: "profile_conditioned"  # "profile_conditioned" | "shipped_uniform"
-  # profile_conditioned (default): an emesis_conditioned arm emits zero
-  #   continuous droplet aerosol; continuous arms keep DROPLET_AEROSOL_FRACTION.
-  # shipped_uniform: pre-change behaviour, DROPLET_AEROSOL_FRACTION on every
-  #   arm — selectable so the deletion is measured, not inherited.
-  # Legacy: fixed AVG_R_POOL draws (Korkin default, frequency-dependent)
+  contact_mode: "per_partner_contact"  # "per_partner_contact" | "density_dependent" | "heterogeneous_zone_dose"
+  droplet_emission_mode: "profile_conditioned"  # sole active mode
+  # profile_conditioned: an emesis_conditioned arm emits zero continuous
+  #   droplet aerosol; continuous arms keep DROPLET_AEROSOL_FRACTION.
+  # Retired `shipped_uniform` and contact `legacy` fail closed.
   # density_dependent: effective contacts scale with zone occupancy
 
   # Density-dependent parameters
@@ -183,12 +181,14 @@ Runs: 4 platforms × 3 dose_adj × 5 α × 2 immunity × 2 surveillance × 15 se
 
 ### Tests
 
-1. `test_legacy_contact_mode_unchanged`: with contact_mode="legacy", output matches
-   existing behavior exactly (r0_draw from AVG_R_POOL)
+1. Retired `contact_mode="legacy"` is refused with `ValueError` referencing
+   `pre-legacy-toggle-cleanup`; the pre-change fixed AVG_R_POOL path is archival
 2. `test_density_dependent_contacts_scale`: at α=0.5, doubling occupancy increases
    effective contacts by ~41%
-3. `test_density_dependent_alpha_zero_matches_legacy`: α=0.0 should produce identical
-   effective contacts as legacy mode (1.33 mean regardless of occupancy)
+3. `test_density_dependent_alpha_zero_matches_legacy`: α=0.0 produces mean
+   `base_contacts` (1.33) regardless of occupancy; the test name's "legacy"
+   refers to the legacy natural-history clock comparison, not the retired
+   contact mode
 4. `test_crew_multiplier_applies_in_dining`: crew agents in Dining zones get
    multiplied contacts; crew in cabins do not
 5. `test_max_contacts_cap`: contacts never exceed max_contacts even at high occupancy
@@ -196,11 +196,11 @@ Runs: 4 platforms × 3 dose_adj × 5 α × 2 immunity × 2 surveillance × 15 se
 
 ### Backward compatibility
 
-- Default contact_mode is **per_partner_contact** (new model); set
-  `contact_mode: legacy` to restore fixed AVG_R_POOL draws
-- Default droplet_emission_mode is **profile_conditioned**; set
-  `droplet_emission_mode: shipped_uniform` to restore the pre-deletion
-  uniform `DROPLET_AEROSOL_FRACTION` on every arm
+- Default contact_mode is **per_partner_contact**; active sensitivity modes
+  are `density_dependent` and `heterogeneous_zone_dose`. Retired
+  `contact_mode: legacy` fails closed.
+- Droplet emission mode is **profile_conditioned** as the sole active mode;
+  retired `droplet_emission_mode: shipped_uniform` fails closed.
 - The density_dependent config block is optional; missing keys fall back to defaults
 - Campaign manifests can override contact_mode / exponent per-tier via config_overrides
 
@@ -247,7 +247,7 @@ materially changes conclusions (realism vs overfitting).
 
 ## `CONTACT-SCALE-01`: class-directed scaling under `per_partner_contact`
 
-**Status: implemented, off by default** (`transmission.contact_class_exponent`,
+**Status: implemented as a declared swept axis** (`transmission.contact_class_exponent`,
 default `0.0`, which is the shipped model and the same code path).
 
 The default mode draws a host's contacts from POLYMOD 13.4/day and lets the zone
@@ -296,8 +296,8 @@ non-negative; partners distinct and present; weights normalised.
 
 ## `CONTACT-ARCH-01`: the draw derived from the schedule and the architecture
 
-**Status: implemented, off by default** (`transmission.activity_contacts`;
-absent or `enabled: false` is the uniform POLYMOD draw above on the same code
+**Status: implemented, on in the shipped cruise config** (`transmission.activity_contacts`;
+absent or `enabled: false` remains the uniform POLYMOD control on the same code
 path). Specified in [contact_architecture_spec.md](contact_architecture_spec.md)
 with the sourcing in
 [tranche 37](literature/consensus_tranche_37_contact_architecture.md).

@@ -12,6 +12,13 @@ readouts live in `docs/flu/`.
 Read this before quoting any SAR, presentation, or route-share figure for
 the flu arm.
 
+**PR-06 control-arm caveat:** historical entries below may describe a then-live
+“labelled baseline.” Several of those spellings now fail closed on current
+`main`; the executable/retired inventory is in
+[`docs/OPERATORS_MANUAL_SHIP.md`](../OPERATORS_MANUAL_SHIP.md#retired-pre-change-spellings). Treat those
+entries as measurements at their cited revisions, not as current configuration
+instructions.
+
 ---
 
 ## 1. Currently withdrawn

@@ -2,9 +2,12 @@
 
 > **Status:** Permanent record
 
-Dated record of every substantive change to the norovirus transmission,
+Dated record of substantive changes to the norovirus transmission,
 observation and measurement model during the common-dose fit effort, what each
-change moved quantitatively, and which campaigns it invalidated.
+change moved quantitatively, and which campaigns it invalidated. This document
+ends at §9m; later defect and measurement records are one file each under
+`docs/ledger/`, indexed in `docs/ledger/README.md`, so do not read this file as
+an exhaustive record of current-tree revisions.
 
 It exists because the credibility of any eventual fit rests on this record and
 not on the fit's goodness. The model has been wrong, repeatedly, in ways that

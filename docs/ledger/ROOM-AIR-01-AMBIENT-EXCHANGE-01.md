@@ -5,6 +5,11 @@
 **Status:** measured
 **Measured at:** 9661da333a6ad2fb8812ab1e509d9bb1cb5b7d41
 
+**Post-PR-06 amendment:** `transmission.room_air_removal.map_arm:
+ambient_off` is retired and fails closed. References to it below are the
+historical attribution arm, not a current-tree configuration; the sole active
+map arm is `ambient_on`.
+
 ## Scope
 
 Wires [ROOM-AIR-01](ROOM-AIR-01.md)'s room-air removal map to the declared

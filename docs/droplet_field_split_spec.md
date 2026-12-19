@@ -1,9 +1,8 @@
 # AERO-SPLIT-01: partition the droplet emission into near-field, far-field and settled shares
 
-> **Status:** **Implemented, on by default (`partition`)** — `transmission.droplet_field_split`
-> in `engines/transmission_core.py`; `mode: off` is the labelled pre-change
-> well-mixed baseline in which the whole continuous share still enters the zone
-> pool and no proximity draw exists. No constant is fitted: `far_field_share`
+> **Status:** **Implemented, sole active mode (`partition`)** — `transmission.droplet_field_split`
+> in `engines/transmission_core.py`; post-PR-06, `mode: off` is retired and
+> fails closed rather than serving as a selectable whole-pool baseline. No constant is fitted: `far_field_share`
 > ships the midpoint of a declared, grade-C interval and is meant to be swept,
 > never tuned to a scored record.
 
@@ -26,7 +25,7 @@ run as
 ```yaml
 transmission:
   droplet_field_split:
-    mode: partition        # partition | off
+    mode: partition        # sole active mode
     far_field_share: 0.175 # fraction of continuous emission reaching the zone pool
     settled_share: 0.0     # fraction deposited ballistically, never inhaled
 ```
@@ -40,20 +39,17 @@ field. A host outside every ring inhales only the pool share; a partner in a
 ring inhales the pool share **plus** the plume term, so the near field is a
 partition of the emitted mass, not an add-on over the whole emission.
 
-`mode: off` reproduces the pre-partition tree exactly: the pool carries the
-full continuous share and `_proximity_shedder_ids` is never drawn, so no new
-consumption lands on `engine.rng` and an `off` run is bit-identical to the
-pre-change code. The partition itself does draw on `engine.rng`, so an
-on-vs-off paired contrast is the intended physics plus the stream reordering
-the new draw induces (RNG-FRAILTY-STREAM-01 applies); the labelled baseline is
-what keeps the contrast honest.
+The original `mode: off` scaffolding reproduced the pre-partition tree while
+the mechanism was being measured. That spelling is now retired and fails
+closed; reproduce the whole-pool predecessor only from archival tag
+`pre-legacy-toggle-cleanup`. The partition itself draws on `engine.rng`, so
+historical on-vs-off paired contrasts carried both the intended physics and
+the stream reordering the new draw induced (RNG-FRAILTY-STREAM-01 applies).
 
-The partition requires the near field to carry the near share: with
-`near_field_air.mode: off` the spray has nowhere else to go, so such a run
-keeps the whole pool (the `near_field_on` guard folds the partition back to
-`pool_share = 1.0`) — the A5-style all-air-off bound is preserved verbatim.
-`emesis_conditioned` arms keep their refusal through `_near_field_admits` —
-the partition changes nothing about norovirus gating.
+Because `near_field_air.mode: two_box` is also the sole active mode, the
+near-field share always has its partner-bounded destination in the current
+tree. `emesis_conditioned` arms keep their refusal through
+`_near_field_admits` — the partition changes nothing about norovirus gating.
 
 ## 3. The partner bound
 
@@ -93,6 +89,6 @@ Every figure whose mechanism was the unbounded room pool — the Θ-1e9-plus
 voyage burns, the stage-2 ~17.7× onset overproduction, the day-0–2 public-zone
 event mass, all droplet route shares — is superseded pending remeasurement on
 the partition tree. Contact, fomite and cabin-mate addback channels are
-unchanged (the addback restores the pool-scale share only). The labelled `off`
-baseline and the probe `tools/covid_droplet_split_probe.py` carry the paired
-evidence.
+unchanged (the addback restores the pool-scale share only). The paired
+evidence was measured against the then-live `off` scaffolding; that arm is
+archival in the current tree.

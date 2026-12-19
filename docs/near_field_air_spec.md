@@ -1,8 +1,8 @@
 # AERO-NEAR-02: a near-field air compartment over the seating unit and the cabin
 
-> **Status:** **Implemented, on by default (two_box)** — `transmission.near_field_air`
-> in `engines/transmission_core.py`; `mode: off` is the labelled pre-change
-> well-mixed baseline. §§1–7 below are the
+> **Status:** **Implemented, sole active mode (`two_box`)** — `transmission.near_field_air`
+> in `engines/transmission_core.py`; post-PR-06, `mode: off` is retired and
+> fails closed rather than serving as a selectable baseline. §§1–7 below are the
 > requirement as sourced; **§10 records what landed and how it differs from
 > the requirement**. No constant is adopted and no value is fitted: the §6
 > sourcing tranche ([tranche 36](literature/consensus_tranche_36_near_field_air.md))
@@ -19,7 +19,7 @@ Per zone and epoch it sums the shedder's emission × a per-profile continuous
 emission share into one pool — `DROPLET_AEROSOL_FRACTION` (0.05) on a
 continuous arm, **0 on an `emesis_conditioned` arm** under the default
 `droplet_emission_mode: profile_conditioned` since the droplet-emission
-deletion; `shipped_uniform` restores 0.05 for every arm — divides by the
+deletion; the retired `shipped_uniform` spelling now fails closed — divides by the
 zone's declared `volume_m3`, and gives
 every susceptible in the room `concentration × inhaled_air_volume × vent_factor`
 (`engines/transmission_core.py`, `_pathway_droplet`). The dose is identical for
@@ -77,10 +77,9 @@ them:
   [tranche 36](literature/consensus_tranche_36_near_field_air.md) §2:
   31.25% at the immediate neighbouring tables against 0% remote, 45.45% inside
   the recirculating air-conditioning zone against 0% outside it.
-- **Influenza** (`influenza_a`, inactive; see
-  `proposals/influenza_arm_activation_plan.md`): same physics as SARS-CoV-2 with a
-  different emission spectrum; the arm must not activate onto a route that
-  cannot represent seating.
+- **Influenza** (`influenza_a`): same physics as SARS-CoV-2 with a
+  different emission spectrum; the active arm needs a route that can
+  represent seating.
 - **Norovirus** (`norwalk_gi`, `airborne_emission_mode: emesis_conditioned`):
   inhalation is episodic — the aerosol pool is fed only by vomiting events
   (`emesis_aerosol_fraction_range` 7.2e-7 to 2.67e-4 per episode). The unit
@@ -125,9 +124,10 @@ Chen "close-contact" formulations), per zone and epoch:
    dose summed over the room may rise relative to today only because
    occupants near the source breathe a higher concentration than the room
    average, never because more virus is emitted.
-4. **Off switch.** `transmission.near_field_air: off` (the default until the
-   sourcing tranche has run) must be bit-identical to the current tree,
-   checked by test on at least one hull for both arms.
+4. **Original off-switch requirement (now superseded).** The initial design
+   required `transmission.near_field_air: off` to remain bit-identical while
+   sourcing and measurement ran. That scaffolding was retired in PR-06; the
+   pre-change path is archival at `pre-legacy-toggle-cleanup`.
 5. **Pathogen-general.** The structure reads the arm's existing emission
    (`airborne_emission_fraction` or the emesis-conditioned pool) and adds no
    per-pathogen constant of its own.
@@ -225,8 +225,9 @@ anchor.
 
 ## 8. Tests the change must carry
 
-- `near_field_air: off` bit-identical to the pre-change tree (both arms).
-- Emission conservation: room-summed emitted mass unchanged by the switch.
+- Historical requirement, no longer executable: `near_field_air: off` was
+  bit-identical to the pre-change tree; retired `off` must now fail closed.
+- Emission conservation: room-summed emitted mass unchanged by the near-field partition.
 - Graded sensitivity: a table mate's inhaled dose rises monotonically with
   the near-field exchange parameter; a non-party diner's does not.
 - Cabin: two cabin mates' night dose is independent of the number of other
@@ -284,11 +285,15 @@ Four things worth reading twice, because they differ from a naïve reading of
 §4:
 
 1. **The far field is untouched by this change, and that is the conservation
-   statement.** "Untouched" is scoped to near-field on/off; the later
-   droplet-emission deletion zeroes the same far field for an
-   `emesis_conditioned` arm independently of this spec — such an arm now has
-   neither near nor far continuous field. The zone pool keeps the *whole*
-   emitted mass, as in the nested Nicas–Jones form
+   statement.** The original on/off contrast is now archival; in the current
+   sole-active tree the droplet-emission deletion zeroes the same far field for
+   an `emesis_conditioned` arm independently of this spec — such an arm has
+   neither near nor far continuous field. Under the later sole-active
+   AERO-SPLIT-01 partition, continuous emission is assigned to near/far/settled
+   shares at source, so the room pool no longer carries the whole emission;
+   the nested-drainage passage that follows describes the pre-split
+   architecture this mechanism originally layered onto. There, the zone pool
+   kept the *whole* emitted mass, as in the nested Nicas–Jones form
    where the near field sits inside the far field and drains into it; the near
    field is the *difference* of the two concentrations, so no emission is
    created, the drift route reads the same pool as before, and the room-summed
@@ -308,7 +313,8 @@ Four things worth reading twice, because they differ from a naïve reading of
    Marks 2000's by-table gradient remains its out-of-sample check.
 4. **Both magnitudes are swept, neither is chosen.** β and ρ are design fields
    of the bounded gate (`Design`, `build_run_spec`, `--near-field-*` on the gate
-   CLI and the Batch entrypoint), and `mode: off` is the labelled control arm.
+   CLI and the Batch entrypoint). The original `mode: off` control is archival
+   and now fails closed.
 
 ## 11. AERO-NEAR-02: β reparametrisation and per-meal tables
 

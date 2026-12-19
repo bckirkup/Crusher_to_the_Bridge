@@ -104,30 +104,40 @@ same random stream, and every downstream draw differs even where the mechanism
 is untouched. Distinguish the two causes in this order:
 
 1. **Is the diff stream-neutral?** If the change adds, removes or reorders any
-   `self.rng.*` call on a path both arms execute, it is not. A default-off
-   feature flag is the cheapest way to keep it neutral: the `off` arm must
-   consume exactly the draws it consumed before the diff. The repo's labelled
-   baselines exist for this (`cabin_air_mode: zone_pool`,
-   `droplet_emission_mode: shipped_uniform`,
-   `pathogen_pool_transport: none`, `near_field_air: off`) — each is "the
-   labelled pre-change baseline", kept so a contrast can be run against the
-   current engine rather than against an old commit.
+   `self.rng.*` call on a path both arms execute, it is not. While a mechanism
+   contrast is being measured, a temporary default-off feature flag is the
+   cheapest way to keep it neutral: the `off` arm must consume exactly the
+   draws it consumed before the diff.
 
-   **Default-off is scaffolding, not a resting state.** It exists to keep the
-   off arm bit-identical *while the contrast is measured*. Once the mechanism
-   is measured (or is additive and consumes no RNG), flip the default and keep
-   the `off` spelling as the labelled baseline — that is how `cabin_air_mode`,
-   `droplet_emission_mode`, `pathogen_pool_transport`, `near_field_air`,
-   `blackwater_plumbing`, `wastewater_assay_mode` and
-   `surface_swab_source`
-   all landed: default-on mechanism, selectable pre-change baseline.
-   Legitimate permanent-off gates are ablation arms,
-   sweep harnesses, and opt-in subsystems (e.g. `variant_surveillance`,
-   `long_read_sequencing`, `detection_sensitivity_sweep`) — and those should
-   say so at the gate. Anything else resting default-off is a finding: campaign
-   archives list every inert gate under `provenance_flags.gates_off`
-   (`docs/ledger/OVERRIDE-FLAGS-01.md`), so check whether a gate you are
-   touching has been flagged as a flip candidate.
+   **Default-off is scaffolding, not a resting state — and Stage-1 PR-06
+   deleted many of the old scaffolding spellings.** Once the mechanism is
+   measured, either retain the selector because it is a real scientific or
+   operational ablation, or delete the superseded pre-change spelling outright
+   under the root governance rule. Do not assume a historical “labelled
+   baseline” still parses. Retired examples now fail closed:
+   `cabin_air_mode: zone_pool`, `droplet_emission_mode: shipped_uniform`,
+   `near_field_air.mode: off`, `droplet_field_split.mode: off`,
+   `emesis_event_plume.mode: compartment_average`, `blackwater_plumbing: false`,
+   `hand_redeposit_mode: shedders_only`, `hand_donor_mode: shedders_only`,
+   `contact_mode: legacy`, and `common_source.lot_mint_model: fiat` (see
+   `tests/test_legacy_toggles_fail_closed.py` and archival tag
+   `pre-legacy-toggle-cleanup`). Examples that remain valid paired ablations
+   include `hvac.pathogen_pool_transport: none`,
+   `observation.wastewater_assay_mode: none`,
+   `observation.surface_swab_source: airborne_fraction`,
+   `hvac.duty0_terminal_mode: sealed`, `hvac.passive_link_mode: oneway`,
+   `rhythm.enabled: false`, `transmission.caregiver.mode: off`, and
+   `transmission.fomite_representation: pooled`.
+
+   For a deleted pre-change mode, do not “restore” it in the current tree.
+   Attribute against the archival commit/tag in a separate worktree, or accept
+   that the stream cannot be preserved and compare distributions as in step 4.
+   Legitimate permanent-off gates are ablation arms, sweep harnesses, and
+   opt-in subsystems (e.g. `variant_surveillance`, `long_read_sequencing`,
+   `detection_sensitivity_sweep`) — and those should say so at the gate.
+   Anything else resting default-off is a finding: campaign archives list every
+   inert gate under `provenance_flags.gates_off` (`docs/ledger/OVERRIDE-FLAGS-01.md`),
+   so check whether a gate you are touching has been flagged as a flip candidate.
 2. **Run the null contrast.** Run the new code with the feature *off* against
    the pre-change code on the same paired seeds. If those two differ, the diff
    disturbed the stream (or is not a no-op), and no arm contrast from it is

@@ -5,6 +5,12 @@ gates below are frozen before implementation; nothing here may be revised
 after it lands. Any scoring sweep of the declared bands or the `flat`
 baseline is a later stage with its own frozen admissibility.
 
+**Post-implementation amendment:** the age-structured severity machinery is
+active through `severity_model.base_probabilities_by_age_band`;
+`severity_age_mode: "flat"` is retired and fails closed. Read references to
+the pooled-vector baseline as frozen historical context rather than a current
+configuration arm.
+
 ## Grounding
 
 Benjamin's directive (2026-10-05), continuing the HOST-AGE line after the

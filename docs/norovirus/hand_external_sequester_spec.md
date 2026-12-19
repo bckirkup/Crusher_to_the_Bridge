@@ -7,8 +7,10 @@
 > No epidemiological constant is added, moved, re-sourced, or tuned:
 > every number quoted is either a repository constant read at its definition
 > site or a measurement quoted from its ledger entry with that entry's
-> `Measured at` SHA — and every dose figure in the repository remains void
-> pending the norovirus refit (`docs/norovirus/norovirus_open_ledger.md` §1).
+> `Measured at` SHA. Norovirus dose figures are revision-scoped: pre-refit
+> figures remain withdrawn, while the Stage-2A refit predates ADV-014 and
+> Stage-2C measurements remain open following the review repair
+> (`docs/norovirus/norovirus_open_ledger.md` §1).
 
 # EXTERNAL-SEQUESTER — hand-reservoir retention for acquired (non-stool) mass
 

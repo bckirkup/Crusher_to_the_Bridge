@@ -5,6 +5,14 @@ per entry in this directory. The filename is the entry's stable identifier:
 `<ID>.md`, where `<ID>` matches `^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$`. Examples
 include `AERO-CABIN-06.md`, `SWAB-01.md`, and `FLUSH-S2E.md`.
 
+**PR-06 control-arm caveat:** entries in this directory are measurements or
+frozen designs at their cited revisions. Several historical “labelled
+baseline” spellings now fail closed on current `main`; the executable/retired
+inventory is in
+[`docs/OPERATORS_MANUAL_SHIP.md`](../OPERATORS_MANUAL_SHIP.md#retired-pre-change-spellings).
+Do not treat a retired comparator named in an entry as a current configuration
+instruction.
+
 Every entry begins with this header:
 
 ```text

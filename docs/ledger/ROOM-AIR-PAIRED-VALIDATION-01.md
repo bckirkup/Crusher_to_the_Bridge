@@ -8,6 +8,10 @@ Frozen design: [`docs/covid/room_air_paired_validation_01_design.md`](../covid/r
 Design only. No cell has run, no campaign is registered or authorized, and
 nothing here may be quoted as a result.
 
+**Post-PR-06 amendment:** `ambient_off` and `room_air_removal.mode: sealed`
+now fail closed. The frozen contrast is archival design provenance, not a
+current campaign contract; it requires redesign before any execution.
+
 ## Declared
 
 - **Contrast:** `ambient_on` minus `ambient_off` room-air map, matched seeds,

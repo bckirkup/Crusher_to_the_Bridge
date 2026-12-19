@@ -183,9 +183,10 @@ share of shedding entering room air, alongside `contact_mode` (see
   `airborne_emission_fraction` on such an arm because the quantity has no
   commensurable numerator and denominator; continuous arms keep
   `DROPLET_AEROSOL_FRACTION`.
-- `shipped_uniform`: the pre-change arm — `DROPLET_AEROSOL_FRACTION` on every
-  arm regardless of mode — retained as an explicitly selectable baseline so
-  the deletion is measured on matched seeds, not inherited.
+- `shipped_uniform` (historical pre-change arm): `DROPLET_AEROSOL_FRACTION`
+  on every arm regardless of mode. The matched measurement ran while this
+  scaffolding existed; the spelling is now retired and fails closed, with the
+  pre-change path preserved only in archival tag `pre-legacy-toggle-cleanup`.
 
 ---
 

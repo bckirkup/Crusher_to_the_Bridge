@@ -49,23 +49,33 @@ ShipSimulation(spec).run()
 
 | Block | Role |
 |-------|------|
-| `transmission.contact_mode` | `per_partner_contact` (default): sampled partners' shedding, not a zone average; other modes are `density_dependent`, `heterogeneous_zone_dose`, and `legacy` — see `docs/density_contact_spec.md` |
-| `transmission.room_air_removal` | `first_order` default: room-pool inhalation uses `build_zone_air_exchange_map` ACH, including positive `ambient_openings` exchange/volume; `sealed` is the labelled baseline — see `docs/ledger/ROOM-AIR-01.md`. Run summaries carry `room_air_witness` (whole-hull scalars only: changed-zone count, susceptible person-hours and an unbounded proxy airborne dose share in those zones, not a bound on the room-pool share) — see `docs/ledger/ROOM-AIR-PAIRED-VALIDATION-01.md` |
-| `transmission.room_air_removal.map_arm` | `ambient_on` default (shipped map); `ambient_off` is the labelled AHU-only baseline with opening exchange not added. Recorded as `room_air_map_arm` in the run summary; inert under `mode: sealed` — see `docs/ledger/ROOM-AIR-PAIRED-VALIDATION-01.md` |
-| `transmission.emesis_event_plume.mode` | `event_pulse` default: event-moment emesis dose uses emission, receiving volume, sub-epoch time, first-order removal, recipient opportunity, and coarse local/adjacent/room classes; `compartment_average` is the labelled pre-change baseline. Recipient opportunity uses minute-level rhythm commitments when present; the full-pulse fallback is occupant-only, so a nonoccupant needs affirmative commitment evidence — see `docs/ledger/NORO-EMESIS-PLUME-01.md` and `docs/ledger/NORO-EMESIS-PLUME-FALLBACK-01.md` |
-| `transmission.fomite_representation` | `pooled` default; `per_surface` disaggregates mass into item classes (see `docs/ledger/NORO-FOMITE-DISAGG-01.md`); `item_instances` is the TOUCH-PATCH arm — deposits land on the discrete items each touch samples, pickups request at instance density (see `docs/norovirus/fomite_touch_patch_spec.md`) |
+| `transmission.contact_mode` | `per_partner_contact` (default): sampled partners' shedding, not a zone average; active alternates are `density_dependent` and `heterogeneous_zone_dose`; retired `legacy` fails closed — see `docs/density_contact_spec.md` |
+| `transmission.cabin_air_mode` | `cabin_compartment` sole active mode; retired `zone_pool` fails closed — see `docs/cabin_air_compartment_spec.md` |
+| `transmission.droplet_emission_mode` | `profile_conditioned` sole active mode; retired `shipped_uniform` fails closed |
+| `transmission.droplet_field_split.mode` | `partition` sole active mode; retired `off` fails closed — see `docs/droplet_field_split_spec.md` |
+| `transmission.near_field_air.mode` | `two_box` sole active mode; retired `off` fails closed — see `docs/near_field_air_spec.md` |
+| `transmission.room_air_removal` | `first_order` sole active mode: room-pool inhalation uses `build_zone_air_exchange_map` ACH, including positive `ambient_openings` exchange/volume; retired `sealed` fails closed — see `docs/ledger/ROOM-AIR-01.md`. Run summaries carry `room_air_witness` (whole-hull scalars only) — see `docs/ledger/ROOM-AIR-PAIRED-VALIDATION-01.md` |
+| `transmission.room_air_removal.map_arm` | `ambient_on` sole active map arm; retired `ambient_off` fails closed — see `docs/ledger/ROOM-AIR-PAIRED-VALIDATION-01.md` |
+| `transmission.emesis_event_plume.mode` | `event_pulse` sole active mode: event-moment emesis dose uses emission, receiving volume, sub-epoch time, first-order removal, recipient opportunity, and coarse local/adjacent/room classes; retired `compartment_average` fails closed — see `docs/ledger/NORO-EMESIS-PLUME-01.md` and `docs/ledger/NORO-EMESIS-PLUME-FALLBACK-01.md` |
+| `transmission.common_source.lot_mint_model` | `provisioned_source` sole active mint model; shipped provisioning nests `lot_layer_mode: single_line_receipt`, `preparation_survival_mode: raw_rte_only`, `lot_servings_scale_mode: complement_scaled`, `prevalence_scale: 0.10`; retired `fiat` fails closed — see `docs/norovirus/stage2a_noro_fleet_refit_and_external_validation_2026_12_17.md` |
+| `transmission.fomite_representation` | `per_surface` default (`ADV-008`); `pooled` remains the explicit paired comparator; `item_instances` is the TOUCH-PATCH arm — see `docs/ledger/NORO-FOMITE-FLUSH-PARK-01.md`, `docs/ledger/NORO-FOMITE-DISAGG-01.md`, and `docs/norovirus/fomite_touch_patch_spec.md` |
 | `transmission.hand_sequester_fill` | `stool_only` default; `any_load` is the EXTERNAL-SEQUESTER arm — acquired accessible mass may migrate into the wash-proof protected compartment, bounded by a per-(host, pathogen) capacity draw from the shipped `logU(50, 3200)` band (see `docs/norovirus/hand_external_sequester_spec.md`) |
 | `transmission.hand_residual_mouthing` | `pickup_only` default; `per_epoch` re-exposes residual susceptible hand load to the shipped contacts×f×e draw once per epoch (discrete solver only) — EXTERNAL-SEQUESTER arm (see `docs/norovirus/hand_external_sequester_spec.md`) |
-| `transmission.hand_redeposit_mode` | `carriers` sole active mode (`ADV-038`): loaded non-shedder occupants passing the pickup gate deposit hand load to surfaces and food; legacy `shedders_only` fails closed |
-| `transmission.hand_donor_mode` | `carriers` sole active mode (`ADV-038`): gate-passing loaded non-shedder carriers join the direct-contact donor pool under `contact_mode: per_partner_contact`; legacy `shedders_only` fails closed |
+| `transmission.hand_redeposit_mode` | `carriers` sole active mode (`ADV-038`): loaded non-shedder occupants passing the pickup gate deposit hand load to surfaces and food; retired `shedders_only` fails closed |
+| `transmission.hand_donor_mode` | `carriers` sole active mode (`ADV-038`): gate-passing loaded non-shedder carriers join the direct-contact donor pool under `contact_mode: per_partner_contact`; retired `shedders_only` fails closed |
+| `symptom_withdrawal` | Top-level engine-owned voluntary withdrawal (`ADV-014`), enabled in the shipped config; `rhythm.symptom_withdrawal` is retired. See skill `observation-testing-campaigns` |
 | `agent_behavior` | Dining/free rotation probabilities (default `0.0` for golden stability) — see `docs/multi_pathogen_model_changes_spec.md` |
 
 Pathogen profiles may include `route_efficiency_multipliers`,
 `environmental_faecal_release_log10_g_per_epoch` (−log10 environmental stool
 release; `dose_adjustment` is a deprecated alias), the canonical
 `secretor_negative_fraction` / `secretor_negative_relative_susceptibility` pair
-(`innate_nonsusceptible_fraction` is deprecated sterile immunity), and
-zone-scoped `environmental_contamination.source_zones`.
+(`innate_nonsusceptible_fraction` is deprecated sterile immunity), sourced
+`symptomatic_fraction` / `symptomatic_fraction_by_age_band` presentation
+structure, optional `observation_model.onset_recording`, and zone-scoped
+`environmental_contamination.source_zones`. The GI.1 norovirus
+`illness_probability` Hill pair was retired in Stage 2 in favour of the GII
+clinical-presentation fraction.
 
 ## Emitting a sentinel observation bundle from a real run
 

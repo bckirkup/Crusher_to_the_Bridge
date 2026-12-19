@@ -6,6 +6,14 @@
 > **Nothing here is a result and nothing here authorizes a run.** No
 > simulation, smoke, canary, AWS job, fit or constant change was made to
 > write it. The numbers in §9 are synthetic.
+>
+> **Post-PR-06 amendment:** the frozen `ambient_off` reference arm and the
+> `room_air_removal.mode: sealed` no-change control are retired in the current
+> tree and fail closed. This design therefore cannot be executed as written;
+> any respiratory attribution contrast must be redesigned against mechanisms
+> that remain selectable or against archival `pre-legacy-toggle-cleanup` in a
+> separate worktree. Treat the arm grammar below as historical provenance for
+> the design decision, not a runnable configuration.
 
 Settled inputs, not re-derived:
 [`CONTAM-PHASE3-BASELINE-01`](../ledger/CONTAM-PHASE3-BASELINE-01.md), its

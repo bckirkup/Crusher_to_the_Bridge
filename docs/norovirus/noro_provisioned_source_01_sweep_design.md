@@ -27,6 +27,13 @@ diverges by host) — replaced by the convention MINT-RATE-01
 adopted: minted-set identity + statistical parity. No arm, q value,
 seed list, or admissibility criterion changed.
 
+**Post-implementation amendment:** this frozen campaign design is historical.
+`common_source.lot_mint_model: fiat` is retired and fails closed in the current
+tree, so the `ship`/`mint` fiat bridge arms cannot be re-executed as written;
+their evidence remains tied to the archived implementation and the ledger
+readout. ADV-009's later receipt layer is nested under
+`common_source.provisioned_source` and documented in the Stage-2A memo.
+
 ## 1. What is being measured and why
 
 FOOD-SHAPES-01 measured that the mint gate is the only surviving margin

@@ -5,6 +5,11 @@
 as a description of current behaviour; that document remains the record of the
 pre-deletion engine. Ledger items 39, 40 and 41.
 
+**Post-PR-06 amendment:** the `shipped_uniform` comparator below is a measured
+historical arm at its cited image; the spelling is retired and fails closed in
+the current tree. The current-behaviour statement is the `deleted` /
+`profile_conditioned` arm, which is now the sole active mode.
+
 `hull_compounding_route_v1` re-run twice on **one** image
 (`droplet-emission-deletion-76c0c51`, job definition `picard-campaign:40`), the
 two arms differing only in `transmission.droplet_emission_mode`:

@@ -5,6 +5,15 @@ gates below are frozen before implementation; nothing here may be revised
 after it lands. Any scoring sweep of the declared bands or the `flat`
 baseline is a later stage with its own frozen admissibility.
 
+**Post-implementation amendment:** the age-structured presentation machinery is
+active through `symptomatic_fraction_by_age_band`; `presentation_age_mode:
+"flat"` and the older `presentation_draw_mode: "daily_hazard"` spelling are
+retired and fail closed. The GI.1 norovirus `illness_probability`
+Hill pair discussed below as the design-time substrate was itself retired in
+Stage-2 PR-10 in favour of GII clinical-presentation kinetics, so read the
+noro-specific Hill passages as frozen historical context rather than current
+profile state.
+
 ## Grounding
 
 Benjamin's directive (this session's prompt, 2026-10-05):

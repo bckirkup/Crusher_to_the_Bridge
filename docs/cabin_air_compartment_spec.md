@@ -1,10 +1,11 @@
 # AERO-CABIN-01: the stateroom is the air unit inside a cabin corridor
 
-> **Status:** **Implemented, off by default** —
-> `transmission.cabin_air_mode` in `engines/transmission_core.py`, with
-> `zone_pool` (the default, and an absent key) taking the pre-change
-> whole-corridor code path and `cabin_compartment` running the short-range
-> inhalation route on staterooms. **No constant is added, moved or fitted**: a
+> **Status:** **Implemented, sole active mode** —
+> `transmission.cabin_air_mode: cabin_compartment` in
+> `engines/transmission_core.py` runs the short-range inhalation route on
+> staterooms. Post-PR-06 amendment: the pre-change `zone_pool` spelling is
+> retired and fails closed; reproduce it only from archival tag
+> `pre-legacy-toggle-cleanup`, not by configuring the current tree. **No constant is added, moved or fitted**: a
 > stateroom's dilution volume is its berth share of the block volume the hull
 > already declares, so the partition conserves declared geometry and invents no
 > cabin volume. Filed pathogen-general; measurable only on a continuously
@@ -68,8 +69,8 @@ Four properties, each carried by a test in
    the pre-existing composition applied to a smaller unit, not a second dose.
 4. **Everything outside a cabin corridor is untouched.** Dining rooms,
    corridors of other types, crew work zones and unconfined behaviour take the
-   identical code path; a run with the default `zone_pool` writes the
-   pre-change exposure payload field-for-field.
+   identical code path. The historical `zone_pool` comparison is archival;
+   the current tree has no executable whole-corridor mode.
 
 ## 3. What it deliberately does not do
 
@@ -84,17 +85,15 @@ Four properties, each carried by a test in
 - **No cabin geometry is declared.** The partition uses the block's volume, so
   a hull whose `Cabin_Corridor` volume is itself wrong stays wrong; that is a
   platform declaration, not this change.
-- **Nothing is fitted.** The mode is off by default and measured against a
-  matched baseline before any campaign reads it, on the rule the sanitary zones
-  (`sanitary_visit_mode`), the near field (`retained_fraction`) and the droplet
-  deletion (`droplet_emission_mode`) each shipped under.
+- **Nothing is fitted.** The mechanism was measured against the then-live
+  matched baseline before adoption. After PR-06 the superseded baseline is
+  archival rather than a selectable current-tree arm.
 
 ## 4. Configuration
 
 ```yaml
 transmission:
-  cabin_air_mode: zone_pool   # default; the pre-change whole-corridor pool
-  # cabin_air_mode: cabin_compartment
+  cabin_air_mode: cabin_compartment   # sole active mode
 ```
 
 An undeclared value is a load error rather than a silent fallback.
@@ -123,5 +122,5 @@ invariants, goldens only as labelled change-detectors):
   partitioned, and scales as declared block volume changes;
 - the emitted mass credited to the parent zone is unchanged, so the drift route
   is untouched; confinement no longer carries the block;
-- a non-cabin zone is bit-identical under both modes; the default is the
-  pre-change pool; an undeclared mode raises.
+- retired `zone_pool` and every undeclared mode raise; the remaining tests
+  exercise the sole active `cabin_compartment` mode.

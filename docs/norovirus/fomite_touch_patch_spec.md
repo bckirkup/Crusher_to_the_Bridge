@@ -1,11 +1,16 @@
-> **Status:** Implemented (PR #1403, canary pending) as a selectable arm;
-> not adopted — the default `pooled` representation is unchanged and a run
-> without the block stays bit-identical to the pre-change engine. No constant
+> **Status:** Implemented (PR #1403) as a selectable arm and measured in
+> `docs/ledger/NORO-TOUCH-PATCH-01.md`; not adopted — and the representation
+> default has since moved under ADV-008.
+> In the current tree absent `fomite_representation` resolves to `per_surface`,
+> `pooled` remains the explicit paired comparator, and `item_instances` is the
+> discrete-item arm described here. A run without the block no longer means
+> `pooled`. No constant
 > is added, moved or re-sourced. Every
 > number quoted is either a repository constant read at its definition site or
 > a measurement quoted from its ledger entry with that entry's `Measured at`
-> SHA — and every dose figure in the repository remains void pending the
-> norovirus refit (`docs/norovirus/norovirus_open_ledger.md` §1).
+> SHA. Norovirus dose figures are revision-scoped: pre-refit figures remain
+> withdrawn, while the Stage-2A refit predates ADV-014 and Stage-2C
+> measurements remain open following the review repair (`docs/norovirus/norovirus_open_ledger.md` §1).
 
 # TOUCH-PATCH — item-instance touch encounters for ordinary fomite
 
@@ -116,8 +121,9 @@ different count, share or area, that is a declared-table revision under
 
 Selector: a third value of the existing representation knob,
 `transmission.fomite_representation: item_instances` (alongside `pooled`
-and `per_surface`; absent or `pooled` leaves every code path below
-untouched and bit-identical).
+and `per_surface`; absent resolves to `per_surface` under ADV-008, while
+`pooled` remains the explicit comparator). The item-instance code path is
+inert under the other two representations.
 
 ### 3.1 Item instances
 

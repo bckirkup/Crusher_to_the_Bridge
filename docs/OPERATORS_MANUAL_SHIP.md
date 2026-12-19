@@ -1,6 +1,6 @@
 # Crusher-to-the-Bridge — Ship Operator's Manual (Picard)
 
-> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. All pre-refit norovirus dose figures in this repository are withdrawn pending Stage-0 ruler and identifiability repairs; consult `docs/norovirus/norovirus_open_ledger.md` before citing any quantitative output.
+> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. All pre-refit norovirus dose figures in this repository are withdrawn. The measured Stage-2A fleet refit predates ADV-014 voluntary withdrawal, and Stage-2C measurements remain open following the review repair; consult `docs/norovirus/norovirus_open_ledger.md` before citing any quantitative output.
 
 
 > **Status:** Living ship operator's manual.
@@ -93,42 +93,114 @@ Key knobs in `crusher_labs/config.yaml` (overridable via Picard `config_override
 
 | Knob | Default | Notes |
 |------|---------|-------|
-| `transmission.contact_mode` | `per_partner_contact` | Each susceptible receives shedding from the specific partners sampled; alternates `density_dependent`, `heterogeneous_zone_dose`, `legacy` ([density_contact_spec.md](density_contact_spec.md)) |
-| `transmission.cabin_air_mode` | `cabin_compartment` | Short-range inhalation resolved per stateroom; `zone_pool` is the labelled pre-change baseline ([cabin_air_compartment_spec.md](cabin_air_compartment_spec.md)) |
-| `transmission.room_air_removal` | `first_order` | Room-pool inhalation doses the epoch-mean of a pool exchanging at the zone ACH from `build_zone_air_exchange_map`: HVAC `ach × hvac_duty` plus positive `ambient_openings.exchange_m3h / volume_m3` (zero-exchange records inert; null defers to `hvac.ambient_exchange_m3h`); `sealed` is the labelled pre-change baseline. Every run summary carries `room_air_witness`, whole-hull scalars only: the count of zones whose rate the openings change, susceptible person-hours in them, and airborne-pathway dose to hosts located in them as a share of all airborne-pathway dose, plus the caregiver-channel dose total (the share is an unbounded proxy for the room-pool share, not a bound on it; bookkeeping, no dose or draw reads it) |
-| `transmission.room_air_removal.map_arm` | `ambient_on` | Which exchange map the residence factor reads. `ambient_on` is the shipped map above; `ambient_off` is the labelled AHU-only baseline (openings still validated, their exchange not added). Echoed as `room_air_map_arm` in the run summary. Inert under `mode: sealed`. Paired-validation arm selector, not an operating recommendation ([ROOM-AIR-PAIRED-VALIDATION-01](ledger/ROOM-AIR-PAIRED-VALIDATION-01.md)) |
-| `transmission.droplet_emission_mode` | `profile_conditioned` | `shipped_uniform` restores the pre-deletion uniform droplet fraction as a selectable baseline |
-| `transmission.droplet_field_split.mode` | `partition` | Zone pool carries `far_field_share`; the rest reaches a partner-bounded proximity ring ([droplet_field_split_spec.md](droplet_field_split_spec.md)) |
-| `transmission.near_field_air.mode` | `two_box` | `off` is the labelled baseline ([near_field_air_spec.md](near_field_air_spec.md)) |
-| `transmission.emesis_event_plume.mode` | `event_pulse` | Event-moment emesis exposure decomposes emission, receiving volume, time, removal, recipient opportunity, and coarse local/adjacent/room classes; `compartment_average` is the labelled pre-change whole-epoch room-average baseline for reproducing earlier runs. Recipient opportunity uses minute-level rhythm commitments when present; the full-pulse fallback is occupant-only, so a nonoccupant needs affirmative commitment evidence ([NORO-EMESIS-PLUME-01](ledger/NORO-EMESIS-PLUME-01.md), [NORO-EMESIS-PLUME-FALLBACK-01](ledger/NORO-EMESIS-PLUME-FALLBACK-01.md)) |
+| `transmission.contact_mode` | `per_partner_contact` | Each susceptible receives shedding from the specific partners sampled; active alternates are `density_dependent` and `heterogeneous_zone_dose`; retired `legacy` fails closed ([density_contact_spec.md](density_contact_spec.md)) |
+| `transmission.cabin_air_mode` | `cabin_compartment` | Sole active mode: short-range inhalation is resolved per stateroom; retired `zone_pool` fails closed ([cabin_air_compartment_spec.md](cabin_air_compartment_spec.md)) |
+| `transmission.room_air_removal` | `first_order` | Sole active mode: room-pool inhalation doses the epoch mean of a pool exchanging at the zone ACH from `build_zone_air_exchange_map` — HVAC `ach × hvac_duty` plus positive `ambient_openings.exchange_m3h / volume_m3` (zero-exchange records inert; null defers to `hvac.ambient_exchange_m3h`); retired `sealed` fails closed. Every run summary carries `room_air_witness`, whole-hull scalars only: the count of zones whose rate the openings change, susceptible person-hours in them, and airborne-pathway dose to hosts located in them as a share of all airborne-pathway dose, plus the caregiver-channel dose total (bookkeeping only) |
+| `transmission.room_air_removal.map_arm` | `ambient_on` | Sole active exchange-map arm; retired `ambient_off` fails closed ([ROOM-AIR-PAIRED-VALIDATION-01](ledger/ROOM-AIR-PAIRED-VALIDATION-01.md)) |
+| `transmission.droplet_emission_mode` | `profile_conditioned` | Sole active mode: an `emesis_conditioned` arm has no continuous droplet emission; retired `shipped_uniform` fails closed |
+| `transmission.droplet_field_split.mode` | `partition` | Sole active mode: the zone pool carries `far_field_share`; the rest reaches a partner-bounded proximity ring or settled deposition; retired `off` fails closed ([droplet_field_split_spec.md](droplet_field_split_spec.md)) |
+| `transmission.near_field_air.mode` | `two_box` | Sole active mode, with β `interzonal_airflow_m3_per_hour` and ρ `neighbour_table_ratio` swept/declared rather than fitted; retired `off` fails closed ([near_field_air_spec.md](near_field_air_spec.md)) |
+| `transmission.emesis_event_plume.mode` | `event_pulse` | Sole active mode: event-moment emesis exposure decomposes emission, receiving volume, time, removal, recipient opportunity, and coarse local/adjacent/room classes; retired `compartment_average` fails closed ([NORO-EMESIS-PLUME-01](ledger/NORO-EMESIS-PLUME-01.md), [NORO-EMESIS-PLUME-FALLBACK-01](ledger/NORO-EMESIS-PLUME-FALLBACK-01.md)) |
 | `transmission.exposure_cap.enabled` | `true` | Per-shedder contact budget, catalogued cruise platforms plus `explorer_seas_06` only ([exposure_cap_spec.md](exposure_cap_spec.md)) |
-| `transmission.activity_contacts.enabled` | `true` | Schedule-conditioned contact draw ([contact_architecture_spec.md](contact_architecture_spec.md)) |
-| `transmission.fomite_representation` | `pooled` | `pooled` (default): one surface pool per unit; `per_surface` disaggregates mass into item classes (algebraically identical under `areal`+`shipped`, [NORO-FOMITE-DISAGG-01](ledger/NORO-FOMITE-DISAGG-01.md)); `item_instances` is the TOUCH-PATCH arm — deposits land on the discrete items each touch samples and pickups request at that instance's density ([fomite_touch_patch_spec.md](norovirus/fomite_touch_patch_spec.md)) |
+| `transmission.activity_contacts.enabled` | `true` | Schedule- and architecture-conditioned contact draw ([contact_architecture_spec.md](contact_architecture_spec.md)) |
+| `transmission.caregiver.mode` | `on` | CAREGIVER-V1 cleanup, tending, and cabin-service channels; explicit `off` remains the mechanism ablation ([caregiver_v1_spec.md](caregiver_v1_spec.md)) |
+| `transmission.common_source.lot_mint_model` | `provisioned_source` | Sole active mint model. Shipped provisioning uses nested `provisioned_source.lot_layer_mode: single_line_receipt`, `preparation_survival_mode: raw_rte_only`, `lot_servings_scale_mode: complement_scaled`, `prevalence_scale: 0.10`; retired `fiat` fails closed ([provisioned_source_01_design.md](provisioned_source_01_design.md), [Stage-2A memo](norovirus/stage2a_noro_fleet_refit_and_external_validation_2026_12_17.md)) |
+| `transmission.fomite_representation` | `per_surface` | Default per-item-class representation (`ADV-008`) so fixture-scoped toilet-flush deposition is not diluted over the full unit area; `pooled` remains an explicit paired comparator and `item_instances` is the discrete-item TOUCH-PATCH arm ([NORO-FOMITE-DISAGG-01](ledger/NORO-FOMITE-DISAGG-01.md), [fomite_touch_patch_spec.md](norovirus/fomite_touch_patch_spec.md)) |
+| `transmission.flush_surface_deposition_fraction` | `10^-6.985` per 100 cm² per flush | Fixture-scoped toilet-flush deposition to `toilet_seat` and `flush_actuator` at the un-tuned Goforth et al. (2024) log10 midpoint; explicit `0.0` disables that deposition channel ([NORO-FOMITE-FLUSH-PARK-01](ledger/NORO-FOMITE-FLUSH-PARK-01.md)) |
 | `transmission.hand_sequester_fill` | `stool_only` | `stool_only` (default): only stool-gated hand targets may fill the wash-proof protected compartment; `any_load` is the EXTERNAL-SEQUESTER arm — externally acquired accessible mass may migrate in, bounded by a per-(host, pathogen) capacity draw from the shipped `logU(50, 3200)` band ([hand_external_sequester_spec.md](norovirus/hand_external_sequester_spec.md)) |
 | `transmission.hand_residual_mouthing` | `pickup_only` | `pickup_only` (default): hand load is mouthed only at pickup events; `per_epoch` re-exposes residual susceptible hand load to the shipped contacts×f×e draw once per epoch (discrete solver only) — EXTERNAL-SEQUESTER arm ([hand_external_sequester_spec.md](norovirus/hand_external_sequester_spec.md)) |
-| `transmission.hand_surface_pickup_scope` | `all_hands` | `all_hands` (default): in the shipped `hygiene_cycle` reservoir, surface and mouth contact mass bookkeeping runs on every occupant's hand because surface→hand transfer is a physical act independent of infection state; dose accounting remains challengeable-only. `challengeable_only` is the labelled pre-RECONTACT hygiene_cycle baseline. `wash_reuptake` and `spike_decay` keep their historical reservoir-specific semantics ([NORO-HAND-RECONTACT-01](ledger/NORO-HAND-RECONTACT-01.md)) |
-| `transmission.hand_redeposit_mode` | `carriers` | Sole active mode (`ADV-038`): shedders plus non-shedder occupants whose accessible hand load passes the pickup gate deposit hand load to surfaces and food ([hand_carrier_distribute_spec.md](norovirus/hand_carrier_distribute_spec.md)); retired `shedders_only` fails closed with `ValueError` |
-| `transmission.hand_donor_mode` | `carriers` | Sole active mode (`ADV-038`): shedders plus gate-passing loaded non-shedder carriers enter the direct-contact donor pool — hand-to-hand debits read hand load, never the shedding value ([hand_carrier_distribute_spec.md](norovirus/hand_carrier_distribute_spec.md)); retired `shedders_only` fails closed with `ValueError` |
-| `transmission.blackwater_plumbing` | `true` | CSTR holding tank; `false` is the labelled baseline |
+| `transmission.hand_surface_pickup_scope` | `all_hands` | Sole active scope in the shipped `hygiene_cycle` reservoir: surface and mouth contact bookkeeping runs on every occupant's hand; retired `challengeable_only` fails closed |
+| `transmission.hand_redeposit_mode` | `carriers` | Sole active mode (`ADV-038`): shedders plus non-shedder occupants whose accessible hand load passes the pickup gate deposit hand load to surfaces and food ([hand_carrier_distribute_spec.md](norovirus/hand_carrier_distribute_spec.md)); retired `shedders_only` fails closed |
+| `transmission.hand_donor_mode` | `carriers` | Sole active mode (`ADV-038`): shedders plus gate-passing loaded non-shedder carriers enter the direct-contact donor pool — hand-to-hand debits read hand load, never the shedding value ([hand_carrier_distribute_spec.md](norovirus/hand_carrier_distribute_spec.md)); retired `shedders_only` fails closed |
+| `transmission.blackwater_plumbing` | `true` | Always active CSTR holding tank (`ADV-007`); retired `false` and `.enabled: false` fail closed |
 | `transmission.sanitary_visit_mode` | `none` | `dwell_weighted` resolves shared-head visits ([shared_sanitary_zones.md](shared_sanitary_zones.md)) |
-| `hvac.pathogen_pool_transport` | `airflow` | Per-pathogen pools move through the declared airflow network; `none` is the labelled baseline |
-| `hvac.duty0_terminal_mode` | `extract` | Duty-0 groups declared `oa_fraction` 1.0 (the `AHU_HD_*` sanitary branches) emit exhaust legs at `ach · V`; `sealed` is the labelled pre-CONTAM-DUTY0-01 baseline |
-| `hvac.passive_link_mode` | `bidirectional` | Passive (non-ducted) `cross_zone_links` emit both senses, matching their ContamX orifice; per-link `direction` overrides; `oneway` is the labelled pre-CONTAM-BIDIR-01 baseline |
-| `rhythm.enabled` | `true` | SHIP-RHYTHM daily program on catalogued platforms; `false` is the labelled baseline ([rhythm/rhythm_spec.md](rhythm/rhythm_spec.md)) |
-| `observation.surface_swab_source` | `surface_pool_density` | `airborne_fraction` is the labelled pre-change baseline |
-| `observation.wastewater_assay_mode` | `holding_tank` | Copies/L assay on the blackwater tank; `none` is the labelled baseline |
+| `hvac.pathogen_pool_transport` | `airflow` | Per-pathogen pools move through the declared airflow network; `none` remains the labelled pre-change ablation |
+| `hvac.duty0_terminal_mode` | `extract` | Duty-0 groups declared `oa_fraction` 1.0 emit exhaust legs at `ach · V`; `sealed` remains the labelled pre-CONTAM-DUTY0-01 ablation |
+| `hvac.passive_link_mode` | `bidirectional` | Passive (non-ducted) `cross_zone_links` emit both senses, matching their ContamX orifice; per-link `direction` overrides; `oneway` remains the labelled pre-CONTAM-BIDIR-01 ablation |
+| `rhythm.enabled` | `true` | SHIP-RHYTHM daily program on catalogued platforms; `false` remains the labelled ablation ([rhythm/rhythm_spec.md](rhythm/rhythm_spec.md)) |
+| `symptom_withdrawal.enabled` | `true` | Engine-owned voluntary symptom-driven cabin withdrawal, independent of the rhythm layer (`ADV-014`); see below |
+| `observation.surface_swab_source` | `surface_pool_density` | `airborne_fraction` remains the labelled pre-change ablation |
+| `observation.wastewater_assay_mode` | `holding_tank` | Copies/L assay on the blackwater tank; `none` remains the labelled pre-change ablation |
 | `agent_behavior.dining_rotation_probability` | `0.0` | Keep 0 for golden stability; raise in campaigns for venue mixing |
 | `agent_behavior.free_zone_rotation_probability` | `0.0` | Same pattern for Free zones; the underlying draw is capacity-weighted over passenger-accessible venues |
 | `voyage.effects_enabled` | `false` | Flag-gated port/embarkation effects; see [ship_operations_spec.md](ship_operations_spec.md) |
+
+### Retired pre-change spellings
+
+Stage-1 PR-06 removed superseded scaffolding modes rather than preserving them
+as combinatorial configuration states. The following spellings now raise
+`ValueError` with a pointer to archival tag `pre-legacy-toggle-cleanup`; they
+are not valid current-tree overrides:
+
+| Area | Retired spelling(s) | Current behaviour |
+|------|---------------------|-------------------|
+| Presentation draw | `presentation_draw_mode: daily_hazard` | Sole active `once_per_course` |
+| Presentation age structure | `presentation_age_mode: flat` | Only supported declaration `by_age_band` (mode may be omitted) |
+| Severity age structure | `severity_age_mode: flat` | Only supported declaration `by_age_band` (mode may be omitted) |
+| Dose-response age structure | `susceptibility_age_mode: flat` | Only supported declaration `by_age_band` (mode may be omitted) |
+| Syndromic sick-call severity | `sick_call_severity_mode: information_belief` | Sole active `own_severity` |
+| Syndromic forced compliance delay | `compliance_delay_epochs`, `compliance_delay_hours` | Keys removed; forced post-delay compliance deleted |
+| Reporting belief scaling | `observation_model.reporting_belief_scaling: trust_medical` | Sole active `none`; realized reporting vectors are already net of reluctance |
+| Symptomatic order trigger | `symptomatic_order_trigger: onset` | Sole active `presenting_sign` |
+| Contact mode | `transmission.contact_mode: legacy` | `per_partner_contact` default; `density_dependent` and `heterogeneous_zone_dose` remain sensitivity modes |
+| Droplet continuous emission | `transmission.droplet_emission_mode: shipped_uniform` | Sole active `profile_conditioned` |
+| Cabin air | `transmission.cabin_air_mode: zone_pool` | Sole active `cabin_compartment` |
+| Room-air removal | `transmission.room_air_removal.mode: sealed`, `transmission.room_air_removal.map_arm: ambient_off` | Sole active `first_order` / `ambient_on` |
+| Near field / droplet split | `transmission.near_field_air.mode: off`, `transmission.droplet_field_split.mode: off` | Sole active `two_box` / `partition` |
+| Cabin occupancy and deposits | `transmission.cabin_cooccupancy.mode: off`, `transmission.cabin_confined_fomite.mode: off`, `transmission.isolated_quarters_deposits.mode: off` | Sole active `time_partitioned`, `own_cabin`, and `deposits_only` |
+| Blackwater plumbing | `transmission.blackwater_plumbing: false` or `transmission.blackwater_plumbing.enabled: false` | Holding tank always active |
+| Hand reservoir | `transmission.hand_reservoir_mode: wash_reuptake` or `spike_decay` | Sole active `hygiene_cycle` |
+| Hand pickup scope | `transmission.hand_surface_pickup_scope: challengeable_only` | Sole active `all_hands` |
+| Hand carrier relay | `transmission.hand_redeposit_mode: shedders_only`, `transmission.hand_donor_mode: shedders_only` | Sole active `carriers` for both selectors |
+| Common-source minting/titre | `transmission.common_source.lot_mint_model: fiat`, `transmission.common_source.titre_draw_mode: background` | Sole active `provisioned_source` / `two_mode` |
+
+To reproduce a pre-change control, check out archival tag
+`pre-legacy-toggle-cleanup` in a separate worktree and compare distributions;
+do not patch these spellings back into the current tree.
+
+### Observation and voluntary-withdrawal behaviour
+
+- **Voluntary symptom withdrawal (`ADV-014`).** Declare the top-level
+  `symptom_withdrawal` block, never `rhythm.symptom_withdrawal` (the nested key
+  is a load error). When enabled, one memoized Bernoulli per host/day uses
+  `probability_by_severity` (`0/0.15/0.45/0.70/0.95` across the five severity
+  states in the shipped config). A withdrawn host is redirected to its home
+  cabin before mess-capacity resolution and transmission placement; port-day
+  shore excursions are cancelled. `crew_duty_presenteeism_factor: 0.50`
+  multiplies only subclinical/mild crew-duty withdrawals, so severe illness and
+  non-duty placement keep the full severity probability. The controller exposes
+  audit counters `symptomatic_host_days_evaluated`,
+  `symptomatic_host_days_withdrawn`, and `epochs_redirected_to_cabin`; the
+  current tree does not publish them as top-level `simulation_history` fields.
+- **Onset recording (`ADV-003`).** `sars_cov2_resp` declares
+  `observation_model.onset_recording` with
+  `symptomatic_at_confirmation_required: true` and `report_probability: 0.56`.
+  A confirmed host receives a dated onset only when its stored presentation
+  onset is no later than the confirming specimen and the date survives the
+  reporting/recall draw; otherwise the confirmed case has no dated onset. The
+  absence of the block preserves the older every-confirmed-symptomatic-onset
+  behaviour; the COVID boxed baseline now needs an explicit provenance pin
+  ([covid_onset_rec_01_design.md](covid/covid_onset_rec_01_design.md)).
+- **Specimen roster ladder (`ADV-002`).** `TestingCampaign.specimen_roster`
+  allocates campaign capacity in two passes. Pass 1 walks every active tier in
+  published order for never-sampled hosts plus prior-negative hosts whose new
+  clinical/contact indication arose strictly after their last negative swab;
+  pass 2 spends only leftover capacity on stale reopened prior-negative hosts
+  (`retest_on_indication` / `retest_on_sweep`). Within a tier selection is a
+  uniform draw and a host is nominated at most once per campaign day.
 
 Pathogen profiles (`data/pathogens/`): `route_efficiency_multipliers`
 (legacy `transmission_route_weights`; independent per-route dose
 multipliers, not shares), `environmental_faecal_release_log10_g_per_epoch`
 (legacy `dose_adjustment`), `secretor_negative_fraction` with
 `secretor_negative_relative_susceptibility` (legacy
-`innate_nonsusceptible_fraction`), `airborne_emission_fraction`, and
-optional `environmental_contamination.source_zones`. Dining zones may set
-`dining_service_type` and `food_contamination_multiplier` in `spatial_layout.json`.
+`innate_nonsusceptible_fraction`), `airborne_emission_fraction`, sourced
+`symptomatic_fraction` / `symptomatic_fraction_by_age_band` presentation
+structure (the GI.1 norovirus Hill pair was retired in Stage 2), optional
+`observation_model.onset_recording`, and optional
+`environmental_contamination.source_zones`. Dining zones may set
+`dining_service_type` and `food_contamination_multiplier` in
+`spatial_layout.json`.
 
 ### Voyage itinerary (ship operations)
 
