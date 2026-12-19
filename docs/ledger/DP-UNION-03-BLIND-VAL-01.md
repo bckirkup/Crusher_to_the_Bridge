@@ -54,9 +54,11 @@ Frozen row outcomes:
 
 **Measured pattern:** theta `3.16e6` is nearest on establishment and day-31
 positives but still overproduces during-window/onboard incidence and
-under-captures reachable infections. Higher theta increases founder mass but
-moves pre-quarantine share and positive-count side rules further high. Lower
-theta does not produce enough founder-class cells to score.
+under-captures reachable infections. Those nearest-row failures are not
+median-edge artifacts: all eight founder cells have during-window infections
+above 350 and conditioned capture below 0.8. Higher theta increases founder
+mass but moves pre-quarantine share and positive-count side rules further
+high. Lower theta does not produce enough founder-class cells to score.
 
 **Inference, not a new selection rule:** the empty admissible set is a
 composite-scaling conflict. The same theta moves founder establishment,
@@ -72,7 +74,7 @@ passive confirmations were never merged. The production positive-count
 representativeness proxy remained report-only.
 
 One procedural deviation is disclosed rather than hidden: the first
-scored-grid AWS submission was minted 22 seconds after the final canary child
+scored-grid AWS submission was minted 27 seconds after the final canary child
 succeeded but seconds before the formal canary validator command completed.
 The scored grid had already been fixed by the pilot, no outcome-dependent
 change was made, and the canary gate passed independently. No GM artifact or

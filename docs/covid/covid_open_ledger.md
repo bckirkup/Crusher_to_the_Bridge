@@ -554,8 +554,10 @@ non-scored pilot-only cells); ordered concatenated artifact SHA-256
 `b12c9e0275d1de287d42ec39ea0f26f4f534658ac82a1a68c255b3bef398c730`. Theta
 `1e6` has only 3/24 founder-class cells; theta `3.16e6` passes ignition,
 before-share, and T3 but fails during (`541.5`), capture (`0.710`), and
-onboard P34 (`923.5`); theta `1e7` fails before-share, during, capture, T3, and onboard; theta
-`3.16e7` fails before-share, capture, T3, and onboard. All 127 Batch
+onboard P34 (`923.5`); all eight founder cells at that nearest theta are above
+the during ceiling and below the capture floor, so these are not median-edge
+artifacts. Theta `1e7` fails before-share, during, capture, T3, and onboard;
+theta `3.16e7` fails before-share, capture, T3, and onboard. All 127 Batch
 child records succeeded in one attempt. Inference, kept separate from the
 measured rows: this is a composite-scaling conflict in which one theta cannot
 reconcile founder establishment, pre-quarantine growth, post-quarantine

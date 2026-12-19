@@ -37,7 +37,7 @@ Frozen bracket result: `READY_FOR_CANARY`; theta_lo `1e6`, theta_hi `1e7`, canar
 
 Canary theta `3.16e6`: `20` cells, `20` distinct scientific payloads after removing execution provenance, `18` cells with nonzero aboard-window acquisitions, non-degenerate `True`.
 
-Ordering deviation disclosed: the first scored-grid AWS submission was minted 22 seconds after the last canary child succeeded but seconds before the formal validator command completed. The scored grid had already been fixed by the pilot, no outcome-dependent change was made, and the canary gate passed independently. This is a disclosed procedural deviation, not a hidden re-ordering.
+Ordering deviation disclosed: the first scored-grid AWS submission was minted 27 seconds after the last canary child succeeded but seconds before the formal validator command completed. The scored grid had already been fixed by the pilot, no outcome-dependent change was made, and the canary gate passed independently. This is a disclosed procedural deviation, not a hidden re-ordering.
 
 ## Scored-grid rows
 
@@ -87,7 +87,7 @@ All cells ran on queue `picard-campaign-queue` / Spot compute environment `picar
 
 ## Stop state and next decision
 
-**Measured pattern.** Theta `1e6` produces only three founder-class cells and is therefore unscored even though its three-cell medians are descriptive. Theta `3.16e6` is the nearest row on establishment and day-31 positives — ignition day 6.5, before-share 0.176, and P31 772 all pass — but fails during-window mass (541.5), capture (0.710), and the day-34 onboard side rule (923.5, above). Theta `1e7` and `3.16e7` increase founder mass but move before-share and both positive-count side rules further high; at `3.16e7` the during median falls into band only after most incidence has already occurred before quarantine, while before-share is 0.494 and capture remains 0.652.
+**Measured pattern.** Theta `1e6` produces only three founder-class cells and is therefore unscored even though its three-cell medians are descriptive. Theta `3.16e6` is the nearest row on establishment and day-31 positives — ignition day 6.5, before-share 0.176, and P31 772 all pass — but fails during-window mass (541.5), capture (0.710), and the day-34 onboard side rule (923.5, above). Those nearest-row failures are not median-edge artifacts: all eight founder cells have during-window infections above 350 and conditioned capture below 0.8. Theta `1e7` and `3.16e7` increase founder mass but move before-share and both positive-count side rules further high; at `3.16e7` the during median falls into band only after most incidence has already occurred before quarantine, while before-share is 0.494 and capture remains 0.652.
 
 **Inference, not a new selection rule.** The empty admissible set is a composite-scaling conflict: the same theta moves founder establishment, pre-quarantine growth, post-quarantine mass, and specimen capture in directions that no lattice point reconciles. This readout does not diagnose which declared contact, intervention, or observation mechanism should change; that is the next model/contract investigation.
 
