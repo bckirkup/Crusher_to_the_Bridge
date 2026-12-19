@@ -199,54 +199,63 @@ class ContamXTransportEngine(ContamTransportEngine):
         """Real↔real Contam paths (adjacency, cross-zone fans) with SIM flow."""
         paths: list[ContamAirflowPath] = []
         for entry in ordered:
-            path_nr = int(entry["path_nr"])
-            from_zone = entry["from_zone"]
-            to_zone = entry["to_zone"]
-            is_ducted = bool(entry.get("is_hvac_ducted", False))
-            filtered = bool(entry.get("filtered", is_ducted))
-            kind = str(entry.get("kind", ""))
-            flow = path_flows_m3h.get(path_nr, 0.0)
-            is_sink = (
-                bool(entry.get("sink"))
-                or kind == "exhaust_sink"
-                or self._is_boundary_sink(entry, flow, known)
-            )
-            # AHS phantom paths and non-sink boundary openings are skipped
-            if not is_sink and (
-                kind.startswith("ahs_")
-                or kind == ENVELOPE_LEAK_KIND
-                or kind == AMBIENT_OPENING_KIND
-            ):
-                continue
-            if abs(flow) < _FLOW_EPSILON_M3H:
-                continue
-            if is_sink:
-                if flow <= 0.0 or from_zone not in known:
-                    continue
-                paths.append(ContamAirflowPath(
-                    path_id=f"contamx_{path_nr}_{from_zone}_{to_zone}",
-                    from_zone=from_zone,
-                    to_zone=to_zone,
-                    flow_rate_m3h=flow,
-                    path_type="contamx_path",
-                    is_hvac_ducted=is_ducted,
-                    filtered=False,
-                    sink=True,
-                ))
-                continue
-            src, dst = (from_zone, to_zone) if flow > 0 else (to_zone, from_zone)
-            if src not in known or dst not in known:
-                continue
-            paths.append(ContamAirflowPath(
-                path_id=f"contamx_{path_nr}_{src}_{dst}",
-                from_zone=src,
-                to_zone=dst,
-                flow_rate_m3h=abs(flow),
+            path = self._contamx_field_path(entry, path_flows_m3h, known)
+            if path is not None:
+                paths.append(path)
+        return paths
+
+    def _contamx_field_path(
+        self,
+        entry: dict[str, Any],
+        path_flows_m3h: dict[int, float],
+        known: set[str],
+    ) -> ContamAirflowPath | None:
+        path_nr = int(entry["path_nr"])
+        from_zone = entry["from_zone"]
+        to_zone = entry["to_zone"]
+        is_ducted = bool(entry.get("is_hvac_ducted", False))
+        filtered = bool(entry.get("filtered", is_ducted))
+        kind = str(entry.get("kind", ""))
+        flow = path_flows_m3h.get(path_nr, 0.0)
+        is_sink = (
+            bool(entry.get("sink"))
+            or kind == "exhaust_sink"
+            or self._is_boundary_sink(entry, flow, known)
+        )
+        # AHS phantom paths and non-sink boundary openings are skipped
+        if not is_sink and (
+            kind.startswith("ahs_")
+            or kind == ENVELOPE_LEAK_KIND
+            or kind == AMBIENT_OPENING_KIND
+        ):
+            return None
+        if abs(flow) < _FLOW_EPSILON_M3H:
+            return None
+        if is_sink:
+            if flow <= 0.0 or from_zone not in known:
+                return None
+            return ContamAirflowPath(
+                path_id=f"contamx_{path_nr}_{from_zone}_{to_zone}",
+                from_zone=from_zone,
+                to_zone=to_zone,
+                flow_rate_m3h=flow,
                 path_type="contamx_path",
                 is_hvac_ducted=is_ducted,
-                filtered=filtered,
-            ))
-        return paths
+                filtered=False,
+                sink=True,
+            )
+        src, dst = (from_zone, to_zone) if flow > 0 else (to_zone, from_zone)
+        if src not in known or dst not in known:
+            return None
+        return ContamAirflowPath(
+            path_id=f"contamx_{path_nr}_{src}_{dst}",
+            from_zone=src,
+            to_zone=dst,
+            flow_rate_m3h=abs(flow),
+            path_type="contamx_path",
+            is_hvac_ducted=is_ducted,
+            filtered=filtered,
+        )
 
     def _is_boundary_sink(
         self, entry: dict[str, Any], flow_m3h: float, known: set[str],

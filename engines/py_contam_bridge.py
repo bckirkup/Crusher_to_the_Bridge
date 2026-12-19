@@ -714,55 +714,60 @@ class ContamTransportEngine:
 
     def _build_cross_zone_paths(self, airflow: dict[str, Any]) -> None:
         for link in airflow.get("cross_zone_links", []):
-            from_rooms = self._get_zone_rooms(link["from"], airflow)
-            to_token = str(link["to"])
-            is_sink = to_token == AMBIENT_ZONE_ID
-            to_rooms = (
-                [] if is_sink else self._get_zone_rooms(to_token, airflow)
-            )
-            if not from_rooms or (not is_sink and not to_rooms):
-                continue
-            flow = link.get("flow_rate_m3h", 0)
-            path_name = link.get("path", f"{link['from']}_to_{link['to']}")
-            is_ducted = link.get("is_hvac_ducted", False)
-            filtered = cross_zone_link_filtered(link)
-            if is_sink:
-                pair_flow = flow / len(from_rooms) if from_rooms else 0
-                for fr in from_rooms:
-                    self.airflow_paths.append(ContamAirflowPath(
-                        path_id=(
-                            f"xzone_{path_name}_{fr}_{AMBIENT_ZONE_ID}"
-                        ),
-                        from_zone=fr,
-                        to_zone=AMBIENT_ZONE_ID,
-                        flow_rate_m3h=pair_flow,
-                        path_type="cross_zone",
-                        is_hvac_ducted=is_ducted,
-                        filtered=filtered,
-                        sink=True,
-                    ))
-                continue
-            n_pairs = len(from_rooms) * len(to_rooms)
-            pair_flow = flow / n_pairs if n_pairs > 0 else 0
-            bidirectional = cross_zone_link_bidirectional(
-                link, self.passive_link_mode,
-            )
-            room_pairs = [(fr, tr) for fr in from_rooms for tr in to_rooms]
-            if bidirectional:
-                room_pairs += [(tr, fr) for fr in from_rooms
-                               for tr in to_rooms]
-            for fr, tr in room_pairs:
-                if fr == tr:
-                    continue
+            self._add_cross_zone_link(link, airflow)
+
+    def _add_cross_zone_link(
+        self, link: dict[str, Any], airflow: dict[str, Any],
+    ) -> None:
+        from_rooms = self._get_zone_rooms(link["from"], airflow)
+        to_token = str(link["to"])
+        is_sink = to_token == AMBIENT_ZONE_ID
+        to_rooms = (
+            [] if is_sink else self._get_zone_rooms(to_token, airflow)
+        )
+        if not from_rooms or (not is_sink and not to_rooms):
+            return
+        flow = link.get("flow_rate_m3h", 0)
+        path_name = link.get("path", f"{link['from']}_to_{link['to']}")
+        is_ducted = link.get("is_hvac_ducted", False)
+        filtered = cross_zone_link_filtered(link)
+        if is_sink:
+            pair_flow = flow / len(from_rooms)
+            for fr in from_rooms:
                 self.airflow_paths.append(ContamAirflowPath(
-                    path_id=f"xzone_{path_name}_{fr}_{tr}",
+                    path_id=(
+                        f"xzone_{path_name}_{fr}_{AMBIENT_ZONE_ID}"
+                    ),
                     from_zone=fr,
-                    to_zone=tr,
+                    to_zone=AMBIENT_ZONE_ID,
                     flow_rate_m3h=pair_flow,
                     path_type="cross_zone",
                     is_hvac_ducted=is_ducted,
                     filtered=filtered,
+                    sink=True,
                 ))
+            return
+        n_pairs = len(from_rooms) * len(to_rooms)
+        pair_flow = flow / n_pairs
+        bidirectional = cross_zone_link_bidirectional(
+            link, self.passive_link_mode,
+        )
+        room_pairs = [(fr, tr) for fr in from_rooms for tr in to_rooms]
+        if bidirectional:
+            room_pairs += [(tr, fr) for fr in from_rooms
+                           for tr in to_rooms]
+        for fr, tr in room_pairs:
+            if fr == tr:
+                continue
+            self.airflow_paths.append(ContamAirflowPath(
+                path_id=f"xzone_{path_name}_{fr}_{tr}",
+                from_zone=fr,
+                to_zone=tr,
+                flow_rate_m3h=pair_flow,
+                path_type="cross_zone",
+                is_hvac_ducted=is_ducted,
+                filtered=filtered,
+            ))
 
     def _build_adjacency_paths(self, airflow: dict[str, Any]) -> None:
         passive_rates = {

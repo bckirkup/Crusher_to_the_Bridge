@@ -560,23 +560,9 @@ def _advance_one_infection(
         inf["illness"] = IllnessStatus.RECOVERED
         _clear_emesis_records(agent, pid)
     cleared: list[str] = []
-    # Co-resident lineages clear on their own clocks, so the pathogen-level
-    # infection stays open until the last one goes: a strain acquired on
-    # day four is still being shed when the primary infection would have
-    # ended. A lineage is carried for as long as it is shed, not only for
-    # as long as the host is ill.
-    clearance_by_strain = None
-    tracked_lineages = bool(agent.resident_strains(pid))
-    if prof.get("emission_shape"):
-        residents = agent.resident_strains(pid)
-        duration_after_onset = shedding_clearance_day - onset
-        clearance_by_strain = {}
-        for strain_id, resident in residents.items():
-            primary = resident.primary_course
-            strain_onset = onset if primary else agent._resident_virtual_incubation(
-                prof, resident,
-            )
-            clearance_by_strain[strain_id] = strain_onset + duration_after_onset
+    tracked_lineages, clearance_by_strain = _resident_clearance_days(
+        agent, pid, prof, onset, shedding_clearance_day,
+    )
     residents_left = agent.advance_resident_strains(
         pid, shedding_clearance_day, cleared,
         shedding_clearance_by_strain=clearance_by_strain,
@@ -606,6 +592,29 @@ def _advance_one_infection(
         agent.hand_sequester_capacity_by_pathogen.pop(pid, None)
         agent.hand_self_pool_by_pathogen.pop(pid, None)
         _clear_emesis_records(agent, pid)
+
+
+def _resident_clearance_days(
+    agent: Any, pid: str, prof: dict[str, Any], onset: float, shedding_clearance_day: float,
+) -> tuple[bool, dict[str, float] | None]:
+    # Co-resident lineages clear on their own clocks, so the pathogen-level
+    # infection stays open until the last one goes: a strain acquired on
+    # day four is still being shed when the primary infection would have
+    # ended. A lineage is carried for as long as it is shed, not only for
+    # as long as the host is ill.
+    clearance_by_strain = None
+    tracked_lineages = bool(agent.resident_strains(pid))
+    if prof.get("emission_shape"):
+        residents = agent.resident_strains(pid)
+        duration_after_onset = shedding_clearance_day - onset
+        clearance_by_strain = {}
+        for strain_id, resident in residents.items():
+            primary = resident.primary_course
+            strain_onset = onset if primary else agent._resident_virtual_incubation(
+                prof, resident,
+            )
+            clearance_by_strain[strain_id] = strain_onset + duration_after_onset
+    return tracked_lineages, clearance_by_strain
 
 
 def project_legacy_illness(agent: Any) -> None:

@@ -3254,6 +3254,9 @@ class KorkinShipEngine:
                 continue
             self._draw_fallback_onset(agent)
 
+        self._recover_fallback_agents()
+
+    def _recover_fallback_agents(self) -> None:
         for agent in self.agents:
             if agent.infections:
                 continue

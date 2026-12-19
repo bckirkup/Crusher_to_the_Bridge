@@ -48,7 +48,7 @@ from typing import Any
 import numpy as np
 
 from crusher_labs.clinical_presentation import resolve_phase
-from engines.contamination_flow import integrate_hand_flow
+from engines.contamination_flow import HandFlowRates, integrate_hand_flow
 from engines.cooperative_packet import (
     COOP_CLASSES,
     COOP_MODEL,
@@ -3352,6 +3352,23 @@ class _DropletUnitState:
     pool_recipients: frozenset[int] | None = None
 
 
+@dataclass(frozen=True)
+class TransmissionRuntime:
+    """Optional simulation services in their historical constructor order."""
+
+    strain_registry: StrainRegistry | None = None
+    clock: SimClock | None = None
+    rhythm_layer: Any | None = None
+    zone_capacities: dict[str, int] | None = None
+
+
+@dataclass(frozen=True)
+class _EmesisAirConditions:
+    breathing_m3_per_hour: float
+    removal_per_hour: float
+    ventilation: float
+
+
 class TransmissionCore:
     """Executes six transmission pathways per epoch.
 
@@ -3384,15 +3401,18 @@ class TransmissionCore:
         corridor_direct_contact_factor: float = DEFAULT_CORRIDOR_DIRECT_CONTACT_FACTOR,
         cfg: dict[str, Any] | None = None,
         food_zone_multipliers: dict[str, float] | None = None,
-        strain_registry: StrainRegistry | None = None,
-        clock: SimClock | None = None,
-        rhythm_layer: Any | None = None,
-        zone_capacities: dict[str, int] | None = None,
+        *runtime_args: Any,
+        runtime: TransmissionRuntime | None = None,
+        **runtime_fields: Any,
     ) -> None:
+        if runtime is None:
+            runtime = TransmissionRuntime(*runtime_args, **runtime_fields)
+        elif runtime_args or runtime_fields:
+            raise TypeError("Pass either runtime or individual runtime arguments")
         self.rng = rng
-        self._event_schedule = rhythm_layer
+        self._event_schedule = runtime.rhythm_layer
         tx = (cfg or {}).get("transmission", {}) or {}
-        self._init_clock_and_kinetics(clock, cfg)
+        self._init_clock_and_kinetics(runtime.clock, cfg)
         # ENV-SOURCE-01 emitter model, or None on the labelled baseline.
         # ShipSimulation populates it post-construction from the merged
         # hazard_sources declaration (same seam as zone_air_exchange).
@@ -3403,7 +3423,7 @@ class TransmissionCore:
         self.zone_ventilation = zone_ventilation or {}
         self.zone_floor_areas = zone_floor_areas or {}
         self.zone_capacities: dict[str, int] = {
-            str(k): int(v) for k, v in (zone_capacities or {}).items()
+            str(k): int(v) for k, v in (runtime.zone_capacities or {}).items()
             if int(v) > 0
         }
         # Zone name -> air changes removed per hour (ach x hvac_duty from
@@ -3432,7 +3452,7 @@ class TransmissionCore:
         self._init_cleaning_config(tx)
         self._init_pool_state()
 
-        self._init_strain_tracking(cfg, strain_registry)
+        self._init_strain_tracking(cfg, runtime.strain_registry)
 
         # Protocol-driven pathway scalars (1.0 = no modification)
         self.direct_contact_scalar: float = 1.0
@@ -11536,7 +11556,11 @@ class TransmissionCore:
         breathing_m3_per_hour = (
             self.inhaled_air_volume_m3_per_epoch / self.clock.hours_per_epoch
         )
-        removal_per_hour = self._unit_air_exchange_rate(zone_name)
+        conditions = _EmesisAirConditions(
+            breathing_m3_per_hour=breathing_m3_per_hour,
+            removal_per_hour=self._unit_air_exchange_rate(zone_name),
+            ventilation=ventilation,
+        )
         for target in susceptible:
             presence_share = self._cabin_presence_share(target, epoch)
             for emitter, load, event_age in entries:
@@ -11548,9 +11572,7 @@ class TransmissionCore:
                     event_age=event_age,
                     epoch=epoch,
                     pathogen_id=pathogen_id,
-                    breathing_m3_per_hour=breathing_m3_per_hour,
-                    removal_per_hour=removal_per_hour,
-                    ventilation=ventilation,
+                    conditions=conditions,
                     presence_share=presence_share,
                     agent_doses=agent_doses,
                     agent_pathway_doses=agent_pathway_doses,
@@ -11568,9 +11590,7 @@ class TransmissionCore:
         event_age: float | None,
         epoch: int,
         pathogen_id: str,
-        breathing_m3_per_hour: float,
-        removal_per_hour: float,
-        ventilation: float,
+        conditions: _EmesisAirConditions,
         presence_share: float,
         agent_doses: dict[int, float],
         agent_pathway_doses: dict[int, dict[str, float]] | None,
@@ -11590,7 +11610,7 @@ class TransmissionCore:
         )
         exposure_hours = sum(
             self._first_order_exposure_hours(
-                entry_min, exit_min, removal_per_hour,
+                entry_min, exit_min, conditions.removal_per_hour,
             )
             for entry_min, exit_min in windows
         )
@@ -11600,9 +11620,9 @@ class TransmissionCore:
         concentration = load / receiving_volume
         dose = (
             concentration
-            * breathing_m3_per_hour
+            * conditions.breathing_m3_per_hour
             * exposure_hours
-            * ventilation
+            * conditions.ventilation
             * presence_share
         )
         if dose <= 0.0:
@@ -11632,7 +11652,7 @@ class TransmissionCore:
                 for entry_min, exit_min in windows
             ],
             "opportunity_minutes": round(opportunity_minutes, 4),
-            "removal_per_hour": round(removal_per_hour, 6),
+            "removal_per_hour": round(conditions.removal_per_hour, 6),
             "exposure_hours": round(exposure_hours, 6),
             "presence_share": round(presence_share, 4),
         })
@@ -14489,14 +14509,16 @@ class TransmissionCore:
             hand0=hand0,
             surface0=surface0,
             food0=food0,
-            surface_deposit=surface_deposit,
-            surface_pickup=surface_pickup,
-            food_deposit=food["deposits"],
-            mouth_rate=mouth_rate,
-            food_growth_rate=food["growth"],
-            food_removal_rate=food["removal"],
-            food_dose_rate=food["dose"],
-            food_dose_denominator=food["denominator"],
+            rates=HandFlowRates(
+                surface_deposit=surface_deposit,
+                surface_pickup=surface_pickup,
+                food_deposit=food["deposits"],
+                mouth_rate=mouth_rate,
+                food_growth_rate=food["growth"],
+                food_removal_rate=food["removal"],
+                food_dose_rate=food["dose"],
+                food_dose_denominator=food["denominator"],
+            ),
             steps=steps,
         )
         self._apply_contamination_flow(

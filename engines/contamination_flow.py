@@ -12,6 +12,7 @@ than introducing new epidemiological constants.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Hashable
 
@@ -46,6 +47,63 @@ def _rk4_step(
     ]
 
 
+@dataclass(frozen=True, kw_only=True)
+class HandFlowRates:
+    """Per-hour exchange and removal coefficients for an epoch."""
+
+    surface_deposit: dict[tuple[Hashable, str], float]
+    surface_pickup: dict[tuple[Hashable, str], float]
+    food_deposit: dict[tuple[Hashable, str], float]
+    mouth_rate: dict[Hashable, float]
+    food_growth_rate: dict[str, float]
+    food_removal_rate: dict[str, float]
+    food_dose_rate: dict[tuple[Hashable, str], float]
+    food_dose_denominator: dict[str, float]
+
+    @classmethod
+    def resolve(cls, rates: HandFlowRates | None, fields: dict[str, Any]) -> HandFlowRates:
+        """Accept the existing individual keywords or one rates object."""
+        if rates is None:
+            return cls(**fields)
+        if fields:
+            raise TypeError("Pass either rates or individual rate fields")
+        return rates
+
+
+def _indexed_edges(
+    rates: dict[tuple[Hashable, str], float],
+    agent_index: dict[Hashable, int],
+    location_index: dict[str, int],
+) -> Iterator[tuple[int, int, float]]:
+    for (agent, location), rate in rates.items():
+        if rate <= 0.0 or agent not in agent_index or location not in location_index:
+            continue
+        yield agent_index[agent], location_index[location], rate
+
+
+def _load_masses(
+    state: list[float], offset: int, index: dict, initial: dict,
+) -> None:
+    for key, value in initial.items():
+        if key in index:
+            state[offset + index[key]] = max(0.0, float(value))
+
+
+def _integrate_steps(
+    y: list[float], hours: float, steps: int, rhs: Any,
+) -> list[float]:
+    steps = max(1, int(steps))
+    dt = float(hours) / steps
+    for _ in range(steps):
+        y = _rk4_step(y, dt, rhs)
+        # Mass compartments cannot go negative; dose accumulators are
+        # integrals of nonnegative fluxes and are clamped with them.
+        for idx in range(len(y)):
+            if y[idx] < 0.0:
+                y[idx] = 0.0
+    return y
+
+
 def integrate_hand_flow(
     *,
     hours: float,
@@ -55,15 +113,9 @@ def integrate_hand_flow(
     hand0: dict[Hashable, float],
     surface0: dict[str, float],
     food0: dict[str, float],
-    surface_deposit: dict[tuple[Hashable, str], float],
-    surface_pickup: dict[tuple[Hashable, str], float],
-    food_deposit: dict[tuple[Hashable, str], float],
-    mouth_rate: dict[Hashable, float],
-    food_growth_rate: dict[str, float],
-    food_removal_rate: dict[str, float],
-    food_dose_rate: dict[tuple[Hashable, str], float],
-    food_dose_denominator: dict[str, float],
     steps: int = 24,
+    rates: HandFlowRates | None = None,
+    **rate_fields: Any,
 ) -> FlowResult:
     """Integrate hand/surface/food mass exchange over ``hours``.
 
@@ -73,6 +125,7 @@ def integrate_hand_flow(
     fraction of a food pool eaten per hour and ``food_dose_rate`` carries the
     susceptible-diner share (already divided by occupants) for each diner.
     """
+    rates = HandFlowRates.resolve(rates, rate_fields)
     agents = list(agent_ids)
     units = list(surface_units)
     zones = list(food_zones)
@@ -91,41 +144,27 @@ def integrate_hand_flow(
     food_deposit_rate_by_agent = [0.0] * a_count
     food_dose_by_agent: list[list[tuple[int, float]]] = [[] for _ in agents]
 
-    for (agent, unit), rate in surface_deposit.items():
-        if rate <= 0.0 or agent not in agent_index or unit not in unit_index:
-            continue
-        i = agent_index[agent]
-        u = unit_index[unit]
+    for i, u, rate in _indexed_edges(rates.surface_deposit, agent_index, unit_index):
         deposit_by_unit[u].append((i, rate))
         deposit_rate_by_agent[i] += rate
-    for (agent, unit), rate in surface_pickup.items():
-        if rate <= 0.0 or agent not in agent_index or unit not in unit_index:
-            continue
-        i = agent_index[agent]
-        u = unit_index[unit]
+    for i, u, rate in _indexed_edges(rates.surface_pickup, agent_index, unit_index):
         pickup_by_agent[i].append((u, rate))
         pickup_rate_by_unit[u] += rate
-    for (agent, zone), rate in food_deposit.items():
-        if rate <= 0.0 or agent not in agent_index or zone not in zone_index:
-            continue
-        i = agent_index[agent]
-        z = zone_index[zone]
+    for i, z, rate in _indexed_edges(rates.food_deposit, agent_index, zone_index):
         food_deposit_by_zone[z].append((i, rate))
         food_deposit_rate_by_agent[i] += rate
-    for (agent, zone), coeff in food_dose_rate.items():
-        if coeff <= 0.0 or agent not in agent_index or zone not in zone_index:
-            continue
-        food_dose_by_agent[agent_index[agent]].append((zone_index[zone], coeff))
+    for i, z, coeff in _indexed_edges(rates.food_dose_rate, agent_index, zone_index):
+        food_dose_by_agent[i].append((z, coeff))
 
-    mouth = [max(0.0, float(mouth_rate.get(agent, 0.0))) for agent in agents]
+    mouth = [max(0.0, float(rates.mouth_rate.get(agent, 0.0))) for agent in agents]
     hand_out = [
         mouth[i] + deposit_rate_by_agent[i] + food_deposit_rate_by_agent[i]
         for i in range(a_count)
     ]
-    growth = [float(food_growth_rate.get(zone, 0.0)) for zone in zones]
-    removal = [max(0.0, float(food_removal_rate.get(zone, 0.0))) for zone in zones]
+    growth = [float(rates.food_growth_rate.get(zone, 0.0)) for zone in zones]
+    removal = [max(0.0, float(rates.food_removal_rate.get(zone, 0.0))) for zone in zones]
     dose_denominator = [
-        max(1.0, float(food_dose_denominator.get(zone, 1.0))) for zone in zones
+        max(1.0, float(rates.food_dose_denominator.get(zone, 1.0))) for zone in zones
     ]
 
     mass_count = a_count + u_count + z_count
@@ -134,15 +173,9 @@ def integrate_hand_flow(
     pickup_offset = mass_count + 2 * a_count
     n = mass_count + 3 * a_count
     y = [0.0] * n
-    for agent, value in hand0.items():
-        if agent in agent_index:
-            y[agent_index[agent]] = max(0.0, float(value))
-    for unit, value in surface0.items():
-        if unit in unit_index:
-            y[a_count + unit_index[unit]] = max(0.0, float(value))
-    for zone, value in food0.items():
-        if zone in zone_index:
-            y[a_count + u_count + zone_index[zone]] = max(0.0, float(value))
+    _load_masses(y, 0, agent_index, hand0)
+    _load_masses(y, a_count, unit_index, surface0)
+    _load_masses(y, a_count + u_count, zone_index, food0)
 
     def rhs(state: list[float]) -> list[float]:
         deriv = [0.0] * n
@@ -169,15 +202,7 @@ def integrate_hand_flow(
             deriv[food_offset + i] = dose
         return deriv
 
-    steps = max(1, int(steps))
-    dt = float(hours) / steps
-    for _ in range(steps):
-        y = _rk4_step(y, dt, rhs)
-        # Mass compartments cannot go negative; dose accumulators are
-        # integrals of nonnegative fluxes and are clamped with them.
-        for idx in range(n):
-            if y[idx] < 0.0:
-                y[idx] = 0.0
+    y = _integrate_steps(y, hours, steps, rhs)
 
     hand = {
         agent: max(0.0, y[i]) for agent, i in agent_index.items()
