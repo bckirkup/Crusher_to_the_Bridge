@@ -1,0 +1,85 @@
+# covid_dp_union_03 — campaign ledger
+
+Declared 2026-12-19 before any AWS cell. Design doc
+`docs/covid/covid_dp_union_03_design.md`; machine-readable design
+`picard_framework/runs/covid_dp_union_03_design.json`.
+
+## State
+
+**Pre-registration in progress locally. No AWS Batch job has been submitted
+and no object has been written to `campaign/covid_dp_union_03/`.** This ledger
+is the durable handoff for the campaign; execution rows are appended with
+job IDs, job-definition revisions, immutable image digest, and readout SHAs
+as each gated stage completes.
+
+## Matrix
+
+- 1 submitted arm: `union_niid`
+- 11 lattice theta values: `1e5` through `1e10` by half-decades
+- 24 explicit frozen seeds in `seed_values`
+- maximum matrix 264 cells, generated as 11 pairs of 20-seed `canary` and
+  4-seed `rest` blocks
+- full declared voyage horizon; no epoch override in AWS execution
+- compact `cell_{seed}.json` artifacts with the frozen Stage-2C diagnostic
+  block retained under `dp_union.training_diagnostics`
+
+## Ascertainment probe
+
+The fixed cohort gate was rerun before pre-registration as zero-epoch
+initialization-only cells. Result: **24/24 frozen seeds have
+`index_shedding_at_day0 == True`**. The compact committed record is
+`ascertainment_probe.json` in this directory. The probe reads no outcome
+observable and is not theta evidence.
+
+## Local preflight evidence
+
+- Full declared-voyage worker smoke: block `union_t1e7_canary`, array index 0,
+  seed `20200208`, theta `1e7`, completed locally with the exact runtime
+  `--block-args-b64` transport. All 19 enumerated audit invariants evaluate
+  true; the artifact is compact (about 36 KiB) and retains
+  `dp_union.training_diagnostics` while dropping raw specimen/funnel echoes.
+  This is machinery evidence only, not a pilot/canary consistency claim.
+- Entrypoint provenance integration: a zero-epoch temporary copy of the same
+  entry hook ran through the generic entrypoint with Batch-like environment
+  variables. The resulting artifact echoed the source SHA, digest-pinned image
+  reference, Batch identity, and the exact canonical block-args SHA-256;
+  simulation payload keys were unchanged. The temporary campaign copy was
+  deleted after the check.
+
+## Frozen selection decisions
+
+- Production representativeness: day-31 positive-count proxy `[317, 1268]`
+  with at least 6 seeds in band is reported only; it never changes row
+  consistency or the operating-point choice.
+- Infection-dispersion representativeness: reported side by side, not adopted
+  for selection.
+- Unique operating point: lexicographic founder-class tie-breaker using only
+  `covid.T1` before-share error, then `covid.T3` median-P31 fold error, then
+  lower theta.
+- `covid.T3`/`onboard_table` positive counts are scored campaign-only
+  side-rule legs on the founder class: neither strictly-above nor
+  strictly-below may reach 75% of class cells. Specimen counts remain
+  report-only; passive confirmations are never merged.
+
+## Execution pre-registration
+
+- Fresh S3 prefix: `campaign/covid_dp_union_03/` only.
+- Queue: `picard-campaign-queue` (existing Spot queue), because the owner
+  requested Spot where feasible; the supplied prompt's
+  `picard-analysis-queue` is On-Demand.
+- Resources: 1 vCPU, 4096 MiB.
+- Image: `994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:covid-blind-prereg-c6037d8c`,
+  pushed as immutable OCI index digest
+  `sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669`
+  at 2026-12-19T19:28:14Z. `engine_git_sha` is
+  `c6037d8c379fb5bff61edae1176fbbe83f17d597`, the clean source SHA of the
+  matching base+overlay build; both values are pinned in `campaign.json` and
+  checked exactly by the validator.
+- Runtime block arguments: the submit-time frozen scalar block `args` object
+  is encoded as one comma-free `--block-args-b64` Batch argv token and decoded
+  by `deploy/aws/campaign_entrypoint.py`. This resolves the frozen-image /
+  post-lock-theta contradiction without rebuilding or mutating the image.
+- Artifact provenance: the generic entrypoint adds source SHA, pinned image
+  digest, Batch identity, completion timestamp, and canonical block-args hash
+  to every JSON cell; the campaign validator treats missing or mismatched
+  provenance as a hard failure independent of the scientific result.

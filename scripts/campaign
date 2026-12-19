@@ -20,7 +20,9 @@ empty values are rejected server-side).
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import math
 import os
 import re
 import subprocess  # noqa: S404 - fixed argv, no shell
@@ -102,6 +104,43 @@ def _block(spec: dict, name: str) -> dict:
     return block
 
 
+def _validate_block_args(args: dict) -> dict:
+    """Fail before submission when a frozen scalar cell argument is absent."""
+    if not isinstance(args, dict):
+        raise _die("block args must be a JSON object")
+    for key, value in args.items():
+        if not isinstance(key, str):
+            raise _die("block arg names must be strings")
+        if value is None:
+            raise _die(f"block arg {key!r} is null; lock it before submission")
+        if isinstance(value, bool) or isinstance(value, str):
+            continue
+        if isinstance(value, int):
+            continue
+        if isinstance(value, float) and math.isfinite(value):
+            continue
+        raise _die(
+            f"block arg {key!r} must be a scalar string/bool/int/finite-float",
+        )
+    return args
+
+
+def _encode_block_args(args: dict) -> str:
+    """Encode frozen block args as one comma-free container argv token."""
+    raw = json.dumps(
+        _validate_block_args(args), sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii")
+
+
+def _block_args_argv(spec: dict, block: dict) -> list[str]:
+    """Runtime block args only for campaigns built with the decoding entrypoint."""
+    block_args = block.get("args") or {}
+    if not block_args or not spec.get("runtime_block_args"):
+        return []
+    return ["--block-args-b64", _encode_block_args(block_args)]
+
+
 def _jobdef_name(spec: dict) -> str:
     return f"picard-{spec['name'].replace('_', '-')}"
 
@@ -164,6 +203,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         "--local",
         "--out", out_dir,
     ]
+    command += _block_args_argv(spec, block)
     print(f"+ {' '.join(command)}")
     return subprocess.run(command, cwd=_REPO_ROOT).returncode
 
@@ -178,6 +218,12 @@ def _render_jobdef(spec: dict, account: str, region: str) -> dict:
         if not _DIGEST_RE.match(digest):
             raise _die("image_digest must be 'sha256:<64 hex>'")
         image_sep, image_ref = "@", digest
+    elif spec.get("require_image_digest"):
+        raise _die("image_digest is required before rendering this campaign jobdef")
+    campaign_image = (
+        f"{account}.dkr.ecr.{region}.amazonaws.com/picard-campaign"
+        f"{image_sep}{image_ref}"
+    )
     rendered = (
         template
         .replace("<JOBDEF_NAME>", _jobdef_name(spec))
@@ -185,6 +231,7 @@ def _render_jobdef(spec: dict, account: str, region: str) -> dict:
         .replace("<REGION>", region)
         .replace("<IMAGE_SEP>", image_sep)
         .replace("<IMAGE_TAG>", image_ref)
+        .replace("<CAMPAIGN_IMAGE>", campaign_image)
         .replace("<VCPU>", str(resources.get("vcpu", "1")))
         .replace("<MEMORY>", str(resources.get("memory", "4096")))
         .replace("<LOG_PREFIX>", spec["name"].replace("_", "-"))
@@ -242,6 +289,15 @@ def _apply_analysis_binding(
         cp["image"] = f"{registry}/{repo}@{digest}"
     else:
         cp["image"] = f"{registry}/{repo}:{binding.get('image_tag', 'latest')}"
+    environment = cp.setdefault("environment", [])
+    image_env = next(
+        (entry for entry in environment if entry.get("name") == "CAMPAIGN_IMAGE"),
+        None,
+    )
+    if image_env is None:
+        environment.append({"name": "CAMPAIGN_IMAGE", "value": cp["image"]})
+    else:
+        image_env["value"] = cp["image"]
     cp["command"] = list(_ANALYSIS_COMMAND)
     cp["jobRoleArn"] = (
         f"arn:aws:iam::{account}:role/{binding['job_role_name']}"
@@ -394,6 +450,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
         command += ["--pathogen-id", spec["pathogen_id"]]
     if spec.get("epochs"):
         command += ["--epochs", str(spec["epochs"])]
+    command += _block_args_argv(spec, block)
 
     submit_json = {
         "jobName": job_name,

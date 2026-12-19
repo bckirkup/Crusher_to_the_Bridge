@@ -17,11 +17,14 @@ reserved on Batch).
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import importlib.util
 import json
 import os
 import subprocess  # noqa: S404 - fixed argv, no shell
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -128,6 +131,110 @@ def _load_spec(directory: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _decode_block_args(encoded: str) -> dict[str, Any]:
+    """Decode the launcher-supplied block ``args`` object."""
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(encoded.encode("ascii")))
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise SystemExit("invalid encoded campaign block args") from exc
+    if not isinstance(payload, dict) or not all(
+        isinstance(key, str) for key in payload
+    ):
+        raise SystemExit("encoded campaign block args must decode to an object")
+    return payload
+
+
+def _apply_block_args_override(
+    block: dict[str, Any], encoded: str | None,
+) -> dict[str, Any]:
+    """Replace the image-baked block args with the submit-time frozen set."""
+    if encoded is None:
+        return block
+    replaced = dict(block)
+    replaced["args"] = _decode_block_args(encoded)
+    return replaced
+
+
+def _image_digest(image: str | None) -> str | None:
+    """The immutable digest portion of a container image reference."""
+    if not image or "@" not in image:
+        return None
+    digest = image.rsplit("@", 1)[1]
+    return digest if digest.startswith("sha256:") else None
+
+
+def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
+    """Execution identity available only to the Batch entrypoint wrapper."""
+    image = os.environ.get("CAMPAIGN_IMAGE")
+    canonical_args = json.dumps(
+        block.get("args") or {}, sort_keys=True, separators=(",", ":"),
+    )
+    batch_env = {
+        "compute_environment": "AWS_BATCH_CE_NAME",
+        "job_id": "AWS_BATCH_JOB_ID",
+        "job_name": "AWS_BATCH_JOB_NAME",
+        "job_queue": "AWS_BATCH_JQ_NAME",
+        "job_attempt": "AWS_BATCH_JOB_ATTEMPT",
+        "array_index": "AWS_BATCH_JOB_ARRAY_INDEX",
+        "array_size": "AWS_BATCH_JOB_ARRAY_SIZE",
+    }
+    return {
+        "engine_git_sha": os.environ.get("ENGINE_GIT_SHA"),
+        "campaign_image": image,
+        "campaign_image_digest": _image_digest(image),
+        "completed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "batch": {
+            key: os.environ.get(env) for key, env in batch_env.items()
+        },
+        "entrypoint": {
+            "path": "deploy/aws/campaign_entrypoint.py",
+            "block_args_sha256": hashlib.sha256(
+                canonical_args.encode("utf-8"),
+            ).hexdigest(),
+        },
+    }
+
+
+def _merge_execution_provenance(
+    payload: dict[str, Any], fresh: dict[str, Any],
+) -> None:
+    """Merge wrapper identity without discarding worker-supplied provenance."""
+    existing = payload.setdefault("execution_provenance", {})
+    if not isinstance(existing, dict):
+        raise SystemExit("artifact execution_provenance is not an object")
+    batch = existing.get("batch") if isinstance(existing.get("batch"), dict) else {}
+    for key, value in fresh["batch"].items():
+        if value is not None or key not in batch:
+            batch[key] = value
+    for key, value in fresh.items():
+        if key != "batch":
+            existing[key] = value
+    existing["batch"] = batch
+
+
+def _augment_json_artifact_provenance(
+    artifact: Path, block: dict[str, Any],
+) -> None:
+    """Write wrapper provenance into a per-cell JSON artifact when possible."""
+    if artifact.suffix != ".json":
+        return
+    try:
+        payload = json.loads(artifact.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"artifact {artifact} is not valid JSON") from exc
+    if not isinstance(payload, dict):
+        raise SystemExit(f"artifact {artifact} is not a JSON object")
+    _merge_execution_provenance(payload, _runtime_execution_provenance(block))
+    artifact.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def _augment_json_artifacts(
+    artifacts: list[Path], block: dict[str, Any],
+) -> None:
+    for artifact in artifacts:
+        _augment_json_artifact_provenance(artifact, block)
+
+
 def _load_entry_hook(directory: Path) -> Any:
     """The campaign's ``entry.py`` argv builder, when it ships one."""
     path = directory / "entry.py"
@@ -219,6 +326,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--platform", default="classic_cruise_1900")
     parser.add_argument("--bundle", default=None)
     parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--block-args-b64", default=None,
+                        help="urlsafe-base64 JSON object replacing block.args")
     parser.add_argument("--index", type=int, default=None)
     parser.add_argument("--local", action="store_true",
                         help="run the worker and verify the artifact locally; "
@@ -239,6 +348,7 @@ def main(argv: list[str] | None = None) -> int:
             f"block {args.block!r} not in campaign.json "
             f"({', '.join(spec['blocks'])})",
         )
+    block = _apply_block_args_override(block, args.block_args_b64)
     args.manifest = args.manifest or spec.get("manifest")
     args.pathogen_id = args.pathogen_id or spec.get("pathogen_id")
     args.epochs = args.epochs or spec.get("epochs") or 288
@@ -292,6 +402,7 @@ def main(argv: list[str] | None = None) -> int:
             return int(result.returncode)
         if missing:
             raise SystemExit(f"worker did not produce {missing}")
+        _augment_json_artifacts(artifacts, block)
         print(f"LOCAL {artifact}")
         return 0
 
@@ -315,6 +426,7 @@ def main(argv: list[str] | None = None) -> int:
         return int(result.returncode)
     if missing:
         raise SystemExit(f"worker did not produce {missing}")
+    _augment_json_artifacts(artifacts, block)
     # Completion marker was absent before the worker ran: upload every artifact
     # from this attempt unconditionally before writing the marker last.
     _upload_paths(client, bucket, block_prefix, artifacts)

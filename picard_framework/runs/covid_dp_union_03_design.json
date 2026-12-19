@@ -1,0 +1,440 @@
+{
+  "design_id": "covid-dp-union-03",
+  "task_id": "DP-UNION-03",
+  "design_doc": "docs/covid/covid_dp_union_03_design.md",
+  "parent_design": "covid-dp-union-02",
+  "prerequisites": [
+    "DP-UNION-02 design review and owner-facing representativeness decision record: production calibration adopts the day-31 positive-count proxy as report-only; it never changes row consistency, while the infection-dispersion reading remains unadopted",
+    "COVID-LATENT-BURST-01: latent floor 1.7 days and episodic burst emission law landed; zero-epoch ascertainment is a seed-placement gate, not an outcome fit",
+    "STAGE2C-ADV002-ADV003-ADV014: two-pass specimen roster ladder, onset recording, and symptom-driven cabin withdrawal landed; this campaign carries their post-review diagnostics without changing constants",
+    "COVID-SEED-ASCERTAIN-01: the explicit 24-seed union_niid cohort is frozen before any DP-UNION-03 cell runs",
+    "DP-UNION-02 union arm, worker/readout contracts, and audit invariants are inherited as structural inputs; DP-UNION-02 numerical theta rows are historical provenance only"
+  ],
+  "scenario_id": "diamond_princess_2020",
+  "voyage_mode": "declared",
+  "thetas": [
+    100000.0,
+    316000.0,
+    1000000.0,
+    3160000.0,
+    10000000.0,
+    31600000.0,
+    100000000.0,
+    316000000.0,
+    1000000000.0,
+    3160000000.0,
+    10000000000.0
+  ],
+  "infection_age_days": [
+    6.8
+  ],
+  "imports": [
+    1
+  ],
+  "sanitary_visit_mode": "dwell_weighted",
+  "seed_base": 20200205,
+  "seeds": 24,
+  "takeoff_recorded_onsets": 10,
+  "seed_ring_readout": true,
+  "funnel_echo": true,
+  "joint_contract": {
+    "scored_legs": [
+      "timing_ignition",
+      "timing_before_share",
+      "during",
+      "capture",
+      "t3",
+      "onboard_table"
+    ],
+    "t3": {
+      "anchor_id": "covid.T3",
+      "cumulative_positives": 634,
+      "cumulative_tests": 3063,
+      "through_day_index": 31,
+      "selection": {
+        "population": "founder class",
+        "selection_effect": "scored side-rule compatibility",
+        "positive_count_rule": "compatible iff neither the strictly-above nor strictly-below seed count reaches 75% of founder-class cells",
+        "channel": "campaign_only",
+        "passive_merged": false,
+        "specimen_count_rule": "reported only; never selected"
+      }
+    },
+    "onboard_table": {
+      "positives": 691,
+      "tests": 3894,
+      "through_day_index": 34,
+      "through": "2020-02-23",
+      "wave": "crew_wave",
+      "wave_tests": 831,
+      "selection": {
+        "population": "founder class",
+        "selection_effect": "scored side-rule compatibility",
+        "positive_count_rule": "compatible iff neither the strictly-above nor strictly-below seed count reaches 75% of founder-class cells",
+        "channel": "campaign_only",
+        "passive_merged": false,
+        "specimen_count_rule": "reported only; never selected"
+      }
+    },
+    "during_quarantine_band": [
+      150,
+      350
+    ],
+    "before_share": {
+      "record": 0.173,
+      "tolerance": 0.1
+    },
+    "conditioned_capture": {
+      "floor": 0.8,
+      "reachable_infection_day_max": 29
+    },
+    "dead_seeds": 20,
+    "saturation_fraction": 0.95,
+    "representative_band": [
+      0.5,
+      2.0
+    ],
+    "representative_min_seeds": 6,
+    "conditioning": {
+      "scored_class": "founder",
+      "founder_min_aboard_window_acquisitions": 10,
+      "takeoff_min_recorded_onsets": 10,
+      "min_class_cells": 5
+    },
+    "side_fraction": 0.75,
+    "ignition": {
+      "mass": 50,
+      "day_max": 9
+    },
+    "representativeness_rule": {
+      "production_choice": "positive_count_proxy_report_only",
+      "statistic": "day_31_campaign_positives",
+      "population": "all_seeds_in_row",
+      "band": "[0.5, 2.0] times the day-31 positive target 634 = [317, 1268]",
+      "minimum_in_band": 6,
+      "effect": "reported only; never changes consistent and never enters the tie-breaker",
+      "channel": "campaign_only",
+      "passive_merged": false,
+      "rationale": "resolved before any DP-UNION-03 AWS cell: this keeps the total-infection measurement dimension out of operating-point selection"
+    },
+    "tie_breaker": {
+      "applies_to": "complete rows whose training-only consistent flag is true",
+      "population": "founder class",
+      "lexicographic": [
+        {
+          "order": 1,
+          "metric": "abs(timing_before_share median - 0.173)",
+          "direction": "minimize"
+        },
+        {
+          "order": 2,
+          "metric": "abs(log2(day-31 campaign-positive median / 634))",
+          "direction": "minimize"
+        },
+        {
+          "order": 3,
+          "metric": "theta",
+          "direction": "minimize"
+        }
+      ],
+      "uniqueness": "theta values are distinct, so the final lower-theta key always selects one row",
+      "firewall": "only training observables T1 before-share and T3 median P31 are used; no held-out observable is read"
+    },
+    "training_diagnostics": {
+      "covid_t1": {
+        "recorded_onsets_target": 197,
+        "recorded_onsets_band": [
+          197,
+          199
+        ],
+        "role": "reported_not_scored"
+      },
+      "covid_t2": {
+        "role": "diagnostic_direction_only_never_objective",
+        "passenger_decrease": "passenger_onsets_after < passenger_onsets_before",
+        "crew_persist": "crew_onsets_after > 0"
+      },
+      "covid_t4": {
+        "target_asymptomatic_share": 0.5047,
+        "role": "diagnostic_only_never_objective",
+        "definitions": [
+          "ever_symptomatic_by_specimen",
+          "currently_symptomatic_at_specimen"
+        ]
+      },
+      "stage2c": {
+        "role": "diagnostic_only_never_objective",
+        "retest_churn": {
+          "pre_wave": "campaign specimens on days <= 31",
+          "days_23_31": "campaign specimens on days 23..31 inclusive"
+        },
+        "non_soc_share": "capacity-counted campaign specimens on days <= 31 whose specimen-provenance tier is not symptomatic_or_contact",
+        "pre_day5_burn": "secondary acquisition count on voyage days 0..4 and share of all voyage acquisitions",
+        "adv014_cabin_occupancy": {
+          "windows": "pre_quarantine day < 16 and quarantine days 16..30",
+          "periods": "daytime 08:00 <= hour < 20:00; nighttime hour >= 22:00 or hour < 06:00",
+          "states": "passenger/crew crossed with active symptomatic state",
+          "at_cabin": "current_location == home_zone or current_location == Isolated_In_Quarters",
+          "denominator": "non-departed host-epochs in the bucket"
+        }
+      }
+    }
+  },
+  "arms": [
+    {
+      "arm_id": "replay_baseline",
+      "overrides": {},
+      "note": "Required empty-override first arm; NOT run (no campaign block declares it)."
+    },
+    {
+      "arm_id": "union_niid",
+      "overrides": {
+        "platform_id": "diamond_princess",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDQUARTER",
+        "scheduled_protocol_window": {
+          "start_day": 16,
+          "end_day": 30,
+          "start_hour_of_day": 7
+        },
+        "seed_patch": {
+          "onset_day": 3.0,
+          "infection_age_days": 2.8
+        },
+        "voyage_overrides": {
+          "effects_enabled": true,
+          "itinerary": [
+            {
+              "day": 1,
+              "type": "embarkation",
+              "embarkation_window_hours_of_day": [
+                12,
+                16
+              ],
+              "port": "Yokohama",
+              "notes": "declared: staggered boarding 12:00-16:00 + 16:00-16:30 assembly (spec \u00a75)"
+            },
+            {
+              "day": 2,
+              "type": "sea_day",
+              "notes": "sea day after departure"
+            },
+            {
+              "day": 3,
+              "type": "port_day",
+              "port": "Kagoshima",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                14,
+                16
+              ],
+              "disembark_fraction": 0.5,
+              "notes": "declared window; spec \u00a74 excursion 09:00-16:00 + 30-min return margin"
+            },
+            {
+              "day": 4,
+              "type": "sea_day"
+            },
+            {
+              "day": 5,
+              "type": "sea_day"
+            },
+            {
+              "day": 6,
+              "type": "port_day",
+              "port": "Hong Kong",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                15,
+                17
+              ],
+              "disembark_fraction": 0.5,
+              "notes": "index case departs permanently (departure_day 5.0)"
+            },
+            {
+              "day": 7,
+              "type": "sea_day"
+            },
+            {
+              "day": 8,
+              "type": "port_day",
+              "port": "Chan May",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                15,
+                17
+              ],
+              "disembark_fraction": 0.5
+            },
+            {
+              "day": 9,
+              "type": "port_day",
+              "port": "Cai Lan",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                15,
+                17
+              ],
+              "disembark_fraction": 0.5
+            },
+            {
+              "day": 10,
+              "type": "sea_day"
+            },
+            {
+              "day": 11,
+              "type": "sea_day"
+            },
+            {
+              "day": 12,
+              "type": "port_day",
+              "port": "Keelung",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                15,
+                17
+              ],
+              "disembark_fraction": 0.5
+            },
+            {
+              "day": 13,
+              "type": "port_day",
+              "port": "Naha",
+              "disembark_window_hours_of_day": [
+                14,
+                16
+              ],
+              "reembark_window_hours_of_day": [
+                20,
+                22
+              ],
+              "disembark_fraction": 0.5,
+              "notes": "late port call 13:30-23:00 per spec \u00a74"
+            },
+            {
+              "day": 14,
+              "type": "sea_day"
+            },
+            {
+              "day": 15,
+              "type": "sea_day",
+              "notes": "early return to Yokohama; passengers remain aboard, routine continues (spec \u00a74)"
+            },
+            {
+              "day": 16,
+              "type": "sea_day",
+              "notes": "early return; routine continues aboard"
+            },
+            {
+              "day": 17,
+              "type": "sea_day",
+              "notes": "quarantine activation epoch 391 (day 16, 07:00) via scheduled_protocol_window"
+            }
+          ],
+          "defaults": {
+            "port_day": {
+              "onboard_passenger_fraction": 0.5,
+              "contact_rate_multiplier": 1.0,
+              "dining_demand_multiplier": 1.0
+            }
+          }
+        },
+        "rhythm_overrides": {
+          "port_day_onboard_midday_residual": 0.5,
+          "catalog": "diamond"
+        },
+        "crew_duty_exclusion": {
+          "enabled": true
+        },
+        "observation_overrides": {
+          "retest_negative_sweeps": true,
+          "campaign_waves": [
+            "crew_wave"
+          ]
+        }
+      },
+      "note": "replay_niid verbatim (DP-THETA-FIT-01) plus three declared deltas: SOP-017-DEDQUARTER in place of SOP-017-DEDICATED (exempt_fraction crew_general 0.25), crew_duty_exclusion enabled (VSP 2018 OM 4.4.1.1.1 symptomatic working crew removed), and the record testing structure armed (retest sweeps + 23 Feb crew_wave). No mechanism code, no constant change."
+    }
+  ],
+  "cells": 264,
+  "theta_grid": {
+    "status": "declared-pre-pilot",
+    "arm_id": "union_niid",
+    "declared": "2026-12-19, before any DP-UNION-03 cell, on the post-ADV-002/ADV-003/ADV-014 main line",
+    "lattice": "thetas is the runnable half-decade lattice 1e5..1e10, not the scored grid. The zero-inflated shape re-denominates theta again; no scalar conversion is claimed. The lattice span is retained as a broad declared bound because both source representations are normalized to unit peak before theta is fitted and their normalized lifetime areas are the same order, while timing/occurrence heterogeneity prevents an exact conversion. Edge failure is a report, not license to extend after seeing outcomes.",
+    "pilot": {
+      "thetas": [
+        100000.0,
+        1000000.0,
+        10000000.0,
+        100000000.0,
+        1000000000.0,
+        10000000000.0
+      ],
+      "seeds": [
+        20200208,
+        20200213,
+        20200302,
+        20200320,
+        20200321
+      ],
+      "how": "the first 5 selected ascertainment-conditioned seeds of each decade's canary block (scripts/campaign submit --size 5); the same cells the full block would run",
+      "statistic": "median over the 5 seeds of positives through day 31 (P31, all seeds, unconditioned), against 634",
+      "reads": "only the T3 side of each decade and the saturated edge. The 20-seed dead-row test cannot be read from five pilot cells and is not claimed. No contract leg is scored from pilot cells; they are 5-seed provisional rows."
+    },
+    "selection_rule": "theta_hi = the lowest pilot decade whose median P31 >= 634; theta_lo = the decade below it. Scored grid = {theta_lo, 3.16*theta_lo, theta_hi, 3.16*theta_hi}, dropping values above the lattice and duplicates. Canary = 20 seeds at 3.16*theta_lo. If no pilot decade reaches 634, or the lowest one already does, no grid is declared and execution stops. After complete scored rows reduce, the unique operating point is chosen only by joint_contract.tie_breaker.",
+    "scored_thetas": null,
+    "canary_theta": null
+  },
+  "seed_values": [
+    20200208,
+    20200213,
+    20200302,
+    20200320,
+    20200321,
+    20200323,
+    20200324,
+    20200412,
+    20200507,
+    20200509,
+    20200520,
+    20200525,
+    20200530,
+    20200610,
+    20200612,
+    20200621,
+    20200703,
+    20200713,
+    20200715,
+    20200721,
+    20200722,
+    20200724,
+    20200725,
+    20200727
+  ],
+  "execution": {
+    "s3_prefix": "campaign/covid_dp_union_03/",
+    "queue": "picard-campaign-queue",
+    "queue_note": "pre-registered execution uses the existing Spot queue because the campaign owner requested Spot where feasible; the third-party prompt named picard-analysis-queue, which is On-Demand",
+    "resources": {
+      "vcpu": "1",
+      "memory": "4096"
+    },
+    "artifacts": "compact per-seed cell_{seed}.json objects; no run zips"
+  }
+}

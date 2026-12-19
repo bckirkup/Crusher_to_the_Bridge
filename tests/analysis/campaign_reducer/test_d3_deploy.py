@@ -308,6 +308,8 @@ def test_analysis_jobdef_renders_reducer_binding() -> None:
     assert cp["image"].endswith(
         f"picard-boundary-analysis@sha256:{'a' * 64}"
     )
+    env_map = {entry["name"]: entry["value"] for entry in cp["environment"]}
+    assert env_map["CAMPAIGN_IMAGE"] == cp["image"]
     assert cp["jobRoleArn"].endswith(":role/picard-reducer-job-role")
     assert cp["executionRoleArn"].endswith(
         ":role/picard-campaign-execution-role",

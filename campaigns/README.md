@@ -36,6 +36,10 @@ directory, validates the spec, runs the preflight gates, and submits.
   "s3_prefix": "campaign/noro_hand_stationary_01/",  // under the campaign bucket
   "queue": "picard-campaign-queue",
   "image_tag": "noro-hand-stat01",
+  "image_digest": "sha256:<64 hex>",       // pin after the pre-registration image push
+  "engine_git_sha": "<40 hex>",            // source SHA the pinned image was built from
+  "require_image_digest": true,             // optional fail-closed guard: never render a bare tag
+  "runtime_block_args": true,                // optional: image entrypoint understands --block-args-b64
   "resources": {"vcpu": "1", "memory": "4096", "shm": 512},
   "blocks": {
     "<block_name>": {
@@ -54,6 +58,24 @@ Field semantics follow the pre-rationalization submit scripts (`deploy/aws/submi
 they replace: `blocks` is the old `BLOCK` env, `seeds` the old `SEEDS` env,
 `queue`/`resources` the jobdef container fields. `--index` overrides the array
 index for canaries exactly as before (the Batch env var is reserved).
+
+`args` is a frozen scalar JSON object (strings, booleans, integers, finite
+floats). A null is not transportable: it may appear only as a deliberate
+pre-lock sentinel, and the launcher refuses to run or submit that block until
+the scalar is written. When `runtime_block_args` is true the launcher
+transports non-null `args` as one comma-free `--block-args-b64` token in the
+Batch container command, and the generic entrypoint decodes that exact object
+before invoking `entry.py`. This keeps the image frozen while still allowing
+a pre-registered post-build scalar — such as a locked theta — to be written
+into the campaign spec at submission time. The flag is opt-in because older
+pinned images do not know `--block-args-b64`; their baked block args remain
+their runtime inputs.
+
+For JSON cell artifacts the generic entrypoint also adds an additive
+`execution_provenance` object after the worker completes: `ENGINE_GIT_SHA`,
+the jobdef's exact `CAMPAIGN_IMAGE` reference and digest, Batch job/array
+identity, completion timestamp, and a SHA-256 of the canonical runtime `args`
+object. Simulation payloads are not rewritten; zip artifacts are left untouched.
 
 ## Graduation rules
 

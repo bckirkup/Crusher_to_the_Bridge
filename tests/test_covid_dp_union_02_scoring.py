@@ -482,21 +482,28 @@ def test_h5_attack_band_removed_without_replacement_and_scoring_remains_blocked(
         key: value for key, value in _CONTRACT.items()
         if key != "attack_infections_band"
     }
+    future_contract["representativeness_rule"] = {
+        "production_choice": "positive_count_proxy_report_only",
+    }
     by_seed = {seed: _cell(seed, infections=2000) for seed in range(24)}
     future_row = readout._theta_row(
         1e9, by_seed, future_contract, 24, readout.scoring_profile("DP-UNION-03"),
     )
     assert future_row["failing_legs"] == []
-    assert future_row["row_may_be_scored"] is False
-    assert future_row["h5_attack_dependency"]["band_used_in_selection"] is None
-    assert future_row["h5_attack_dependency"]["substitute_band"] is None
+    # DP-UNION-03 exactified the owner decision, so it may score. Its strict
+    # training firewall is stronger than DP-UNION-02's historical report: the
+    # row omits the h5_attack_dependency object rather than reading the target
+    # registry merely to annotate the already-removed attack leg.
+    assert future_row["row_may_be_scored"] is True
+    assert future_row["consistent"] is True
+    assert "h5_attack_dependency" not in future_row
 
     joint = readout._joint([future_row])
-    assert joint["consistent_thetas"] == []
+    assert joint["consistent_thetas"] == [1e9]
     assert "attack" not in joint["leg_pass_thetas"]
-    assert "t3" not in joint["leg_pass_thetas"]
-    assert "onboard_table" not in joint["leg_pass_thetas"]
-    assert all(values == [] for values in joint["leg_pass_thetas"].values())
+    assert joint["leg_pass_thetas"]["t3"] == [1e9]
+    assert joint["leg_pass_thetas"]["onboard_table"] == [1e9]
+    assert joint["leg_pass_thetas"]["timing_before_share"] == [1e9]
     assert joint["split_verdict"] is False
 
 

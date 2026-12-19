@@ -47,6 +47,10 @@ _LEGS = ("timing_ignition", "timing_before_share", "attack", "during",
 _FUTURE_SCORED_LEGS = (
     "timing_ignition", "timing_before_share", "during", "capture",
 )
+_DP_UNION03_SCORED_LEGS = (
+    "timing_ignition", "timing_before_share", "during", "capture",
+    "t3", "onboard_table",
+)
 _SIDE_BY_SIDE_METRICS = (
     "infections_total",
     "infections_during_window",
@@ -77,20 +81,27 @@ DECISIONS_BEFORE_ANY_ROW_IS_SCORED = (
 def scoring_profile(task_id: str | None) -> dict[str, Any]:
     """Which frozen text this shared reducer is allowed to apply."""
     if task_id not in (None, "DP-UNION-01"):
+        contract_declared = task_id == "DP-UNION-03"
         return {
             "task_id": task_id,
             "historical_union01": False,
             "dead_rule": "no_aboard_window_acquisitions",
             "report_specimen_count_side_rules": True,
-            "representativeness": "pending_owner_approval",
+            "representativeness": (
+                "contract_declared" if contract_declared
+                else "pending_owner_approval"
+            ),
             "representativeness_show_side_by_side": True,
             "score_attack_band": False,
             "attack_band_replacement": None,
             "score_historical_positive_counts": False,
             "merge_passive_and_campaign_counts": False,
-            "scored_legs": _FUTURE_SCORED_LEGS,
-            "flag_h5_attack_dependency": True,
-            "production_scoring_blocked": True,
+            "scored_legs": (
+                _DP_UNION03_SCORED_LEGS if task_id == "DP-UNION-03"
+                else _FUTURE_SCORED_LEGS
+            ),
+            "flag_h5_attack_dependency": not contract_declared,
+            "production_scoring_blocked": not contract_declared,
         }
     return {
         "task_id": task_id or "DP-UNION-01",
@@ -109,10 +120,18 @@ def scoring_profile(task_id: str | None) -> dict[str, Any]:
     }
 
 
+def _success_cell_paths(cells_dir: Path) -> list[Path]:
+    """Successful cell JSONs; attempt-specific failure evidence is not a cell."""
+    return [
+        path for path in sorted(cells_dir.rglob("cell_*.json"))
+        if "failed" not in path.parts
+    ]
+
+
 def _load_cells(cells_dir: Path, design_id: str) -> dict[float, dict[int, dict[str, Any]]]:
-    """Every ``cell_<seed>.json`` under ``cells_dir``, keyed theta -> seed."""
+    """Every successful ``cell_<seed>.json`` keyed theta -> seed."""
     cells: dict[float, dict[int, dict[str, Any]]] = {}
-    for path in sorted(cells_dir.rglob("cell_*.json")):
+    for path in _success_cell_paths(cells_dir):
         payload = json.loads(path.read_text(encoding="utf-8"))
         block = payload.get("dp_union") or {}
         if payload.get("design_id") != design_id:
@@ -663,6 +682,7 @@ def _metric_values(cells: list[dict[str, Any]], metric: str) -> list[Any]:
 
 def _side_by_side_representativeness_distributions(
     classes: dict[str, list[dict[str, Any]]], contract: dict[str, Any],
+    *, rule_adopted: bool = False,
 ) -> dict[str, Any]:
     """All-seed and predeclared conditional distributions side by side."""
     cond = contract["conditioning"]
@@ -705,8 +725,11 @@ def _side_by_side_representativeness_distributions(
         for metric in _SIDE_BY_SIDE_METRICS
     }
     return {
-        "status": "diagnostic_before_rule_adoption",
-        "rule_adopted": False,
+        "status": (
+            "diagnostic_with_rule_adopted" if rule_adopted
+            else "diagnostic_before_rule_adoption"
+        ),
+        "rule_adopted": rule_adopted,
         "populations": populations,
         "metrics_side_by_side": side_by_side,
     }
@@ -842,6 +865,125 @@ def _pending_representativeness(
     }
 
 
+_ADOPTED_REPRESENTATIVENESS_CHOICES = frozenset({
+    "positive_count_proxy_report_only",
+    "scored_attack_dispersion",
+})
+
+
+def _representativeness_choice(contract: dict[str, Any]) -> str:
+    """The production rule the frozen design contract itself declares."""
+    rule = contract.get("representativeness_rule") or {}
+    return str(rule.get("production_choice") or "pending_owner_approval")
+
+
+def _production_scoring_allowed(
+    profile: dict[str, Any], contract: dict[str, Any],
+) -> bool:
+    """A frozen design may score only after it exactifies this decision."""
+    if profile["production_scoring_blocked"]:
+        return False
+    return _representativeness_choice(contract) in (
+        _ADOPTED_REPRESENTATIVENESS_CHOICES
+    )
+
+
+def _shared_representativeness_fields(
+    classes: dict[str, list[dict[str, Any]]], contract: dict[str, Any],
+    base: bool | None, *, rule_adopted: bool,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    proxy = _positive_count_proxy(classes["all"], contract)
+    infection = _infection_based_wording(classes["founder"], contract)
+    side_by_side = _side_by_side_representativeness_distributions(
+        classes, contract, rule_adopted=rule_adopted,
+    )
+    return proxy, infection, side_by_side
+
+
+def _adopted_positive_count_proxy(
+    classes: dict[str, list[dict[str, Any]]],
+    contract: dict[str, Any], base: bool | None,
+) -> dict[str, Any]:
+    """Adopt the P31 representativeness proxy as report-only, never scored."""
+    proxy, infection, side_by_side = _shared_representativeness_fields(
+        classes, contract, base, rule_adopted=True,
+    )
+    proxy["status"] = "adopted_report_only"
+    infection["status"] = "not_adopted"
+    proxy_consistent, infection_consistent = _consistency_effects(
+        base, infection,
+    )
+    return {
+        "production_choice": "positive_count_proxy_report_only",
+        "adopted_interpretation": "positive_count_proxy",
+        "affects_production_consistent": False,
+        "production_consistent": base,
+        "side_by_side_distributions": side_by_side,
+        "positive_count_proxy": proxy,
+        "infection_based_wording": infection,
+        "interpretations_disagree": (
+            proxy["not_representative"] != infection["not_representative"]
+        ),
+        "consistency_under_positive_count_proxy": proxy_consistent,
+        "consistency_under_infection_wording": infection_consistent,
+        "consistency_effects_disagree": (
+            proxy_consistent != infection_consistent
+        ),
+    }
+
+
+def _adopted_attack_dispersion(
+    classes: dict[str, list[dict[str, Any]]],
+    contract: dict[str, Any], base: bool | None,
+) -> dict[str, Any]:
+    """Adopt the exact two-clause infection-dispersion reading as scored."""
+    proxy, infection, side_by_side = _shared_representativeness_fields(
+        classes, contract, base, rule_adopted=True,
+    )
+    infection["status"] = "adopted_scored"
+    infection["formula_exact"] = True
+    infection["scored"] = True
+    proxy["status"] = "not_adopted"
+    production_consistent = (
+        None if base is None
+        else bool(base and not infection["not_representative"])
+    )
+    proxy_consistent, infection_consistent = _consistency_effects(
+        base, infection,
+    )
+    return {
+        "production_choice": "scored_attack_dispersion",
+        "adopted_interpretation": "infection_based_wording",
+        "affects_production_consistent": True,
+        "production_consistent": production_consistent,
+        "side_by_side_distributions": side_by_side,
+        "positive_count_proxy": proxy,
+        "infection_based_wording": infection,
+        "interpretations_disagree": (
+            proxy["not_representative"] != infection["not_representative"]
+        ),
+        "consistency_under_positive_count_proxy": proxy_consistent,
+        "consistency_under_infection_wording": infection_consistent,
+        "consistency_effects_disagree": (
+            proxy_consistent != infection_consistent
+        ),
+    }
+
+
+def _contract_representativeness(
+    classes: dict[str, list[dict[str, Any]]],
+    contract: dict[str, Any], base: bool | None,
+) -> dict[str, Any]:
+    choice = _representativeness_choice(contract)
+    if choice == "positive_count_proxy_report_only":
+        return _adopted_positive_count_proxy(classes, contract, base)
+    if choice == "scored_attack_dispersion":
+        return _adopted_attack_dispersion(classes, contract, base)
+    if choice != "pending_owner_approval":
+        raise SystemExit(f"unknown representativeness production choice: {choice}")
+    return _pending_representativeness(classes, contract, base)
+
+
 def _historical_positive_count_diagnostics(
     classes: dict[str, list[dict[str, Any]]], contract: dict[str, Any],
 ) -> dict[str, Any]:
@@ -872,11 +1014,25 @@ def _historical_positive_count_diagnostics(
             ),
             "lab_confirmed_total_separate": _distribution_summary(lab_total),
         }
+    positive_side_rules_scored = {"t3", "onboard_table"} <= set(
+        contract.get("scored_legs") or ()
+    )
+    selection_note = (
+        "t3/onboard_table positive-count side rules are scored as joint "
+        "legs; this block's median also supplies the frozen T3 tie-breaker "
+        "input, while passive/lab-confirmed diagnostics never enter selection"
+        if positive_side_rules_scored else
+        "every comparison in this block is diagnostic only and never enters selection"
+    )
     return {
-        "status": "diagnostic_only",
-        "diagnostic_only": True,
-        "enters_selection": False,
-        "enters_consistent": False,
+        "status": (
+            "positive_side_rules_scored_as_joint_legs"
+            if positive_side_rules_scored else "diagnostic_only"
+        ),
+        "diagnostic_only": not positive_side_rules_scored,
+        "enters_selection": positive_side_rules_scored,
+        "selection_entry": selection_note,
+        "enters_consistent": positive_side_rules_scored,
         "channel": "campaign_only",
         "passive_merged": False,
         "blocked_until_matched": [
@@ -967,12 +1123,15 @@ def _union02_reports(
 ) -> dict[str, Any] | None:
     if profile["historical_union01"]:
         return None
-    representativeness = _pending_representativeness(
+    representativeness = _contract_representativeness(
         classes, contract, base,
     )
-    consistent = base
-    if representativeness["consistency_effects_disagree"]:
-        consistent = None
+    if "production_consistent" in representativeness:
+        consistent = representativeness["production_consistent"]
+    else:
+        consistent = base
+        if representativeness["consistency_effects_disagree"]:
+            consistent = None
     if profile["report_specimen_count_side_rules"]:
         reported["specimen_count_side_rules"] = _specimen_count_side_rules(
             classes["founder"], contract,
@@ -981,12 +1140,15 @@ def _union02_reports(
         reported["historical_positive_count_diagnostics"] = (
             _historical_positive_count_diagnostics(classes, contract)
         )
+    scoring_allowed = _production_scoring_allowed(profile, contract)
     extra: dict[str, Any] = {
         "consistent": consistent,
         "scored_legs": list(profile["scored_legs"]),
         "representativeness": representativeness,
-        "row_may_be_scored": not profile["production_scoring_blocked"],
-        "decisions_before_scoring": list(DECISIONS_BEFORE_ANY_ROW_IS_SCORED),
+        "row_may_be_scored": scoring_allowed,
+        "decisions_before_scoring": (
+            [] if scoring_allowed else list(DECISIONS_BEFORE_ANY_ROW_IS_SCORED)
+        ),
     }
     if profile["flag_h5_attack_dependency"]:
         extra["h5_attack_dependency"] = attack_selector_h5_dependency(
@@ -1002,6 +1164,11 @@ def _theta_row(
 ) -> dict[str, Any]:
     """Per-theta summary: the legs per class, edge flags, audits."""
     profile = profile or scoring_profile(None)
+    if profile["task_id"] == "DP-UNION-03" and contract.get("scored_legs"):
+        profile = {
+            **profile,
+            "scored_legs": tuple(contract["scored_legs"]),
+        }
     scored_legs = tuple(
         name for name in profile["scored_legs"]
         if name != "attack" or "attack_infections_band" in contract
@@ -1243,7 +1410,9 @@ def main(argv: list[str] | None = None) -> int:
         readout["decisions_before_any_row_is_scored"] = list(
             DECISIONS_BEFORE_ANY_ROW_IS_SCORED
         )
-        readout["row_may_be_scored"] = not profile["production_scoring_blocked"]
+        readout["row_may_be_scored"] = _production_scoring_allowed(
+            profile, contract,
+        )
     text = json.dumps(readout, indent=2) + "\n"
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
