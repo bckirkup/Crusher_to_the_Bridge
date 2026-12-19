@@ -34,6 +34,7 @@
     }
   },
   "base_overrides_note": "The boxed crew-mess configuration, verbatim from the parent's sect_mess_boxed arm (covid_crew_mess_01_design.json). The boarding-screen arm grammar has no design-level base block and _validate_arms requires the first arm to carry empty overrides, so this design declares the shared base here and the campaign worker (campaigns/covid/onset_rec_01/cell.py) applies it to every cell's run spec via apply_arm_overrides after prepare_cell_run_spec — disjoint from the arm overrides (the channel touches pathogen_overrides only), so the resolved spec is order-independent. On boxed_declared (empty overrides) the resolved spec is exactly the spec sect_mess_boxed ran; on boxed_period it is boxed + the declared channel. Contract tests pin base_overrides == sect_mess_boxed.overrides verbatim and spec-level equality of the two prepared specs.",
+  "post_adv003_control_amendment": "ADV-003 made the active sars_cov2_resp profile carry the onset-recording channel. The frozen boxed_declared control remains the pre-channel boxed baseline, so the campaign worker explicitly writes pathogen_overrides.sars_cov2_resp.observation_model.onset_recording = null before execution; None is a deep-merge value removing the inherited channel. The pin consumes no RNG and is a semantic no-op relative to the original pre-channel runtime. Bit identity is therefore behavioral; raw reconstructed control and parent specs are compared only after both carry the same explicit null pin.",
   "arms": [
     {
       "arm_id": "boxed_declared",

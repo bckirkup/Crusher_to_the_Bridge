@@ -792,8 +792,11 @@ class SyndromicSurveillance:
         """Memoize infections' absolute acquisition epoch for decoupled PCR clocks & provenance."""
         key = (str(pathogen_id), int(aid))
         inf_epoch = infection.get("infection_epoch")
+        acquisition_epoch = infection.get("acquisition_epoch")
         status = str(infection.get("status") or "").upper()
-        if inf_epoch is not None and status in {"INFECTED", "RECOVERED"}:
+        if acquisition_epoch is not None and status in {"INFECTED", "RECOVERED"}:
+            self._infection_acquisition_epochs[key] = int(acquisition_epoch)
+        elif inf_epoch is not None and status in {"INFECTED", "RECOVERED"}:
             self._infection_acquisition_epochs[key] = int(inf_epoch)
         else:
             elapsed = infection.get("time_infected")
@@ -1348,14 +1351,14 @@ class SyndromicSurveillance:
             key = (str(pathogen_id), int(aid))
             inf_epoch_raw = record.get("infection_epoch")
             inf_epoch = int(inf_epoch_raw) if inf_epoch_raw is not None else None
+            episode_raw = record.get("episode")
+            episode = int(episode_raw) if episode_raw is not None else None
             severity = str(record.get("symptom_severity") or "")
             existing = self._pathogen_presentation.get(key)
-            stale = (
-                existing is None
-                or (
-                    inf_epoch is not None
-                    and int(inf_epoch) > int(existing["onset_epoch"])
-                )
+            stale = existing is None or not self._presentation_matches_episode(
+                existing,
+                record,
+                int(epoch),
             )
             if stale:
                 elapsed = record.get("epochs_since_symptom_onset")
@@ -1368,29 +1371,81 @@ class SyndromicSurveillance:
                     "onset_epoch": int(onset_epoch),
                     "severity": severity,
                     "infection_epoch": inf_epoch,
+                    "episode": episode,
                 }
             elif severity:
                 existing["severity"] = severity
+
+    @staticmethod
+    def _onset_belongs_to_episode(
+        infection: dict[str, Any],
+        onset_epoch: int,
+        current_epoch: int,
+    ) -> bool:
+        """Whether an absolute onset belongs to this infection course.
+
+        Engine-exported infections carry their represented acquisition epoch
+        directly. Legacy/manual records may not; then ``time_infected`` is
+        infection age, so subtracting it from the current epoch recovers the
+        represented acquisition epoch even when infection was acquired before
+        boarding (a negative acquisition epoch). Comparing with the
+        installation epoch instead would reject every preboarding onset, whose
+        absolute epoch precedes ``infection_epoch`` by design.
+        """
+        acquisition = infection.get("acquisition_epoch")
+        if acquisition is not None:
+            return float(onset_epoch) >= float(acquisition) - 1e-9
+        inf_epoch = infection.get("infection_epoch")
+        if inf_epoch is None:
+            # Legacy unversioned fixtures carry no episode or installation
+            # provenance at all; ``time_infected`` there is a static assay
+            # input, not a reliably advancing infection age.
+            return True
+        time_infected = infection.get("time_infected")
+        if time_infected is not None:
+            acquisition_epoch = float(current_epoch) - float(time_infected)
+            return float(onset_epoch) >= acquisition_epoch - 1e-9
+        return int(onset_epoch) >= int(inf_epoch)
+
+    def _presentation_matches_episode(
+        self,
+        presentation: dict[str, Any],
+        infection: dict[str, Any],
+        current_epoch: int,
+    ) -> bool:
+        """Whether a memoized presentation belongs to this infection course."""
+        inf_epoch = infection.get("infection_epoch")
+        pres_inf_epoch = presentation.get("infection_epoch")
+        episode = infection.get("episode")
+        pres_episode = presentation.get("episode")
+        if episode is not None and pres_episode is not None:
+            return int(episode) == int(pres_episode)
+        if inf_epoch is not None and pres_inf_epoch is not None:
+            return int(inf_epoch) == int(pres_inf_epoch)
+        return self._onset_belongs_to_episode(
+            infection,
+            int(presentation["onset_epoch"]),
+            current_epoch,
+        )
 
     def _pathogen_onset_for_episode(
         self,
         pathogen_id: str,
         aid: int,
         infection: dict[str, Any],
+        current_epoch: int,
     ) -> tuple[int | None, str]:
         """Return ``(onset_epoch, severity)`` for the current infection episode."""
-        inf_epoch_raw = infection.get("infection_epoch")
-        inf_epoch = int(inf_epoch_raw) if inf_epoch_raw is not None else None
         pres = self._pathogen_presentation.get((str(pathogen_id), int(aid)))
-        if pres is not None and (
-            inf_epoch is None or int(pres["onset_epoch"]) >= inf_epoch
+        if pres is not None and self._presentation_matches_episode(
+            pres, infection, current_epoch,
         ):
             return int(pres["onset_epoch"]), str(
                 infection.get("symptom_severity") or pres.get("severity") or "",
             )
         fallback = self._presentation_onset_epoch.get(int(aid))
-        if fallback is not None and (
-            inf_epoch is None or int(fallback) >= inf_epoch
+        if fallback is not None and self._onset_belongs_to_episode(
+            infection, int(fallback), current_epoch,
         ):
             return int(fallback), str(infection.get("symptom_severity") or "")
         return None, str(infection.get("symptom_severity") or "")
@@ -1403,14 +1458,15 @@ class SyndromicSurveillance:
         recorded: list[dict[str, Any]] = []
         for agent in agents:
             aid = int(agent["agent_id"])
-            fallback_onset = self._presentation_onset_epoch.get(aid)
             for pathogen_id, infection in (
                 agent.get("pathogen_infections") or {}
             ).items():
                 pid = str(pathogen_id)
-                pres = self._pathogen_presentation.get((pid, aid))
-                onset_epoch = (
-                    int(pres["onset_epoch"]) if pres is not None else fallback_onset
+                onset_epoch, _severity = self._pathogen_onset_for_episode(
+                    pid,
+                    aid,
+                    infection or {},
+                    int(epoch),
                 )
                 if onset_epoch is None:
                     continue
@@ -1428,32 +1484,32 @@ class SyndromicSurveillance:
         pathogen_id: str,
         infection: dict[str, Any],
         onset_epoch: int,
+        current_epoch: int,
     ) -> tuple[int, str] | None:
         """Resolve ``(onset_epoch, severity)`` for active or recovered clinical cases."""
         illness = str(infection.get("illness") or "").upper()
         status = str(infection.get("status") or "").upper()
-        inf_epoch_raw = infection.get("infection_epoch")
-        inf_epoch = int(inf_epoch_raw) if inf_epoch_raw is not None else None
+        pres = self._pathogen_presentation.get((pathogen_id, aid))
+        pres_matches = pres is not None and self._presentation_matches_episode(
+            pres,
+            infection,
+            current_epoch,
+        )
         if illness == "SYMPTOMATIC":
-            pres = self._pathogen_presentation.get((pathogen_id, aid))
             eff_onset = (
-                int(pres["onset_epoch"])
-                if pres is not None
-                and (inf_epoch is None or int(pres["onset_epoch"]) >= inf_epoch)
-                else int(onset_epoch)
+                int(pres["onset_epoch"]) if pres_matches else int(onset_epoch)
             )
             return eff_onset, str(infection.get("symptom_severity") or "")
-        if status == "RECOVERED":
-            pres = self._pathogen_presentation.get((pathogen_id, aid))
-            if pres is not None and (
-                inf_epoch is None or int(pres["onset_epoch"]) >= inf_epoch
-            ):
+        if illness == "RECOVERED" or status == "RECOVERED":
+            if pres_matches:
                 return int(pres["onset_epoch"]), str(pres.get("severity") or "")
             severity = str(infection.get("symptom_severity") or "")
             if (
                 severity
                 and severity != "asymptomatic"
-                and (inf_epoch is None or int(onset_epoch) >= inf_epoch)
+                and self._onset_belongs_to_episode(
+                    infection, int(onset_epoch), current_epoch,
+                )
             ):
                 return int(onset_epoch), severity
         return None
@@ -1471,7 +1527,7 @@ class SyndromicSurveillance:
         if key not in self._lab_confirmed:
             return None
         resolved = self._resolve_onset_clinical_state(
-            aid, pathogen_id, infection, onset_epoch,
+            aid, pathogen_id, infection, onset_epoch, int(epoch),
         )
         if resolved is None:
             return None
@@ -1604,7 +1660,7 @@ class SyndromicSurveillance:
                 pathogen_id, {},
             ) or {}
             onset_epoch, _ = self._pathogen_onset_for_episode(
-                pathogen_id, int(aid), infection,
+                pathogen_id, int(aid), infection, int(epoch),
             )
             ever_symp = onset_epoch is not None and int(onset_epoch) <= int(epoch)
             currently_symp = (

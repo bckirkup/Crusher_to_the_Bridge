@@ -7,14 +7,16 @@
 * ADV-003: ``observation_model.onset_recording`` configured on
   ``sars_cov2_resp``, recovery-safe onset tracking across the decoupled PCR
   detectability clock, and verified pre-onset vs. post-onset symptom recording.
-* ADV-014: Literature-grounded voluntary symptom-driven cabin withdrawal in
-  ``RhythmLayer``, shared across respiratory and enteric pathogens, isolated on
-  its own RNG stream, with zero fitting to T1/T4/H2.
+* ADV-014: Literature-grounded voluntary symptom-driven cabin withdrawal
+  owned by the engine independently of ``RhythmLayer``, shared across
+  respiratory and enteric pathogens, isolated on its own RNG stream, with
+  zero fitting to T1/T4/H2.
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -30,12 +32,18 @@ from crusher_labs.testing_campaign import (
     TestingCampaign,
     load_campaigns,
 )
-from engines.rhythm_layer import (
+from engines.infection_dynamics_bridge import (
+    IllnessStatus,
+    InfectionStatus,
+    KorkinShipEngine,
+)
+from engines.rhythm_layer import RhythmLayer, _Commitment
+from engines.sim_clock import HOURS, SimClock
+from engines.symptom_withdrawal import (
     DEFAULT_CREW_DUTY_PRESENTEEISM_FACTOR,
     DEFAULT_SYMPTOM_WITHDRAWAL_BY_SEVERITY,
-    RhythmLayer,
+    SymptomWithdrawal,
 )
-from engines.sim_clock import HOURS, SimClock
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 COVID = "sars_cov2_resp"
@@ -86,6 +94,7 @@ def _agent_dict(
     infection_epoch: int | None = None,
     time_infected: int | None = None,
     epochs_since_onset: int | None = None,
+    episode: int | None = None,
     cabin_mate_ids: tuple[int, ...] = (),
 ) -> dict[str, Any]:
     presenting = illness == "SYMPTOMATIC"
@@ -95,6 +104,7 @@ def _agent_dict(
         "symptom_severity": severity,
         "time_infected": time_infected,
         "infection_epoch": infection_epoch,
+        "episode": episode,
         "epochs_since_symptom_onset": epochs_since_onset,
     }
     return {
@@ -428,6 +438,171 @@ class TestAdv003OnsetRecordingAndSymptomStatus:
         # symptomatic_at_confirmation_required=True MUST keep host 3 undated!
         assert set(surveillance.onset_observation_agent_records(COVID)) == {1, 2}
 
+    def test_clinical_recovery_while_still_infected_keeps_onset_date(self) -> None:
+        """Illness recovery must not wait for shedding/status recovery to date onset."""
+        campaign = TestingCampaign(
+            campaign_id="adv003_clinical_recovery",
+            pathogen_id=COVID,
+            source="unit",
+            evidence_grade="n/a",
+            tiers={"all": EligibilityTier("all", "everyone")},
+            days=[CampaignDay(10, 1, ("all",))],
+        )
+        surveillance = SyndromicSurveillance(
+            sick_call_probability=0.0,
+            background_noise_rate=0.0,
+            noise_categories=[],
+            symptom_severity_profiles=_covid_profile(
+                sensitivity_by_day=[1.0] * 25,
+                onset_recording={
+                    "symptomatic_at_confirmation_required": True,
+                    "report_probability": 1.0,
+                },
+            ),
+            clock=SimClock(epoch_duration_hours=24.0, mode="hours"),
+            rng=np.random.default_rng(23),
+            testing_campaigns=[campaign],
+        )
+        symptomatic = [
+            _agent_dict(
+                1,
+                status="INFECTED",
+                illness="SYMPTOMATIC",
+                severity="moderate",
+                infection_epoch=0,
+                time_infected=2,
+                epochs_since_onset=0,
+            ),
+        ]
+        surveillance.query_ground_truth({"agents": symptomatic, "epoch": 2})
+        clinically_recovered = [
+            _agent_dict(
+                1,
+                status="INFECTED",
+                illness="RECOVERED",
+                severity="moderate",
+                infection_epoch=0,
+                time_infected=10,
+            ),
+        ]
+        surveillance.query_ground_truth({"agents": clinically_recovered, "epoch": 10})
+        record = surveillance.onset_observation_agent_records(COVID)[1]
+        assert record["onset_epoch"] == 2
+        assert record["symptom_severity"] == "moderate"
+
+    def test_engine_export_carries_negative_preboarding_acquisition_epoch(self) -> None:
+        engine = _small_engine(seed=104)
+        agent = engine.agents[0]
+        agent.infect_with_pathogen(COVID, 0.0, 0, time_infected=2)
+        exported = agent.to_schema_dict()["pathogen_infections"][COVID]
+        assert exported["infection_epoch"] == 0
+        assert exported["acquisition_epoch"] == -2
+        assert exported["episode"] == 1
+
+        surveillance = SyndromicSurveillance(
+            sick_call_probability=0.0,
+            background_noise_rate=0.0,
+            noise_categories=[],
+            symptom_severity_profiles=_covid_profile(),
+            clock=SimClock(mode=HOURS),
+            rng=np.random.default_rng(31),
+        )
+        assert surveillance._track_infection_acquisition(
+            COVID, agent.agent_id, 0, exported,
+        ) == -2
+
+    def test_preboarding_onset_is_dated_by_represented_infection_age(self) -> None:
+        """A negative absolute preboarding onset belongs to the installed episode."""
+        campaign = TestingCampaign(
+            campaign_id="adv003_preboarding",
+            pathogen_id=COVID,
+            source="unit",
+            evidence_grade="n/a",
+            tiers={"all": EligibilityTier("all", "everyone")},
+            days=[CampaignDay(0, 1, ("all",))],
+        )
+        surveillance = SyndromicSurveillance(
+            sick_call_probability=0.0,
+            background_noise_rate=0.0,
+            noise_categories=[],
+            symptom_severity_profiles=_covid_profile(
+                sensitivity_by_day=[1.0] * 25,
+                onset_recording={
+                    "symptomatic_at_confirmation_required": True,
+                    "report_probability": 1.0,
+                },
+            ),
+            clock=SimClock(epoch_duration_hours=24.0, mode="hours"),
+            rng=np.random.default_rng(29),
+            testing_campaigns=[campaign],
+        )
+        # Installed at epoch 0 with represented infection age 2 days and onset
+        # 1 day ago: acquisition epoch -2, onset epoch -1, infection_epoch 0.
+        agent = _agent_dict(
+            1,
+            status="INFECTED",
+            illness="SYMPTOMATIC",
+            severity="mild",
+            infection_epoch=0,
+            time_infected=2,
+            epochs_since_onset=1,
+        )
+        surveillance.query_ground_truth({"agents": [agent], "epoch": 0})
+        record = surveillance.onset_observation_agent_records(COVID)[1]
+        assert record["onset_epoch"] == -1
+        assert record["onset_day"] == -1
+
+    def test_reinfection_episode_identity_replaces_same_epoch_onset_history(self) -> None:
+        """A second episode cannot inherit the first episode's onset memo."""
+        campaign = TestingCampaign(
+            campaign_id="adv003_episode_identity",
+            pathogen_id=COVID,
+            source="unit",
+            evidence_grade="n/a",
+            tiers={"all": EligibilityTier("all", "everyone")},
+            days=[CampaignDay(1, 1, ("all",))],
+        )
+        surveillance = SyndromicSurveillance(
+            sick_call_probability=0.0,
+            background_noise_rate=0.0,
+            noise_categories=[],
+            symptom_severity_profiles=_covid_profile(
+                sensitivity_by_day=[1.0] * 25,
+                onset_recording={
+                    "symptomatic_at_confirmation_required": True,
+                    "report_probability": 1.0,
+                },
+            ),
+            clock=SimClock(epoch_duration_hours=24.0, mode="hours"),
+            rng=np.random.default_rng(37),
+            testing_campaigns=[campaign],
+        )
+        first = _agent_dict(
+            1,
+            status="INFECTED",
+            illness="SYMPTOMATIC",
+            severity="mild",
+            infection_epoch=0,
+            time_infected=1,
+            epochs_since_onset=0,
+            episode=1,
+        )
+        surveillance.query_ground_truth({"agents": [first], "epoch": 0})
+        second = _agent_dict(
+            1,
+            status="INFECTED",
+            illness="SYMPTOMATIC",
+            severity="moderate",
+            infection_epoch=0,
+            time_infected=1,
+            epochs_since_onset=0,
+            episode=2,
+        )
+        surveillance.query_ground_truth({"agents": [second], "epoch": 1})
+        record = surveillance.onset_observation_agent_records(COVID)[1]
+        assert record["onset_epoch"] == 1
+        assert record["symptom_severity"] == "moderate"
+
 
 # ── ADV-014: Symptom-driven voluntary cabin withdrawal ────────────────────
 
@@ -476,126 +651,291 @@ def _rhythm_agent(
     )
 
 
+def _small_zones() -> list[dict[str, Any]]:
+    return [
+        {"name": "Cabin_1", "type": "Room", "max_occupancy": 100},
+        {"name": "Main_Dining", "type": "Dining", "max_occupancy": 100, "meal_seatings": 1},
+        {"name": "Lido_Deck", "type": "Free", "max_occupancy": 100},
+    ]
+
+
+def _small_engine(seed: int = 42) -> KorkinShipEngine:
+    return KorkinShipEngine(
+        num_passengers=2,
+        num_crew=1,
+        initial_infected=0,
+        zones=_small_zones(),
+        immune_ratio=0.0,
+        crew_immune_ratio=0.0,
+        vsp_isolation=False,
+        seed=seed,
+        clock=SimClock(mode=HOURS),
+    )
+
+
+def _make_symptomatic(agent: Any, pathogen_id: str, severity: str = "moderate") -> None:
+    agent.illness_status = IllnessStatus.SYMPTOMATIC
+    agent.infections[pathogen_id] = {
+        "status": InfectionStatus.INFECTED,
+        "illness": IllnessStatus.SYMPTOMATIC,
+        "symptom_severity": severity,
+        "time_infected": 0,
+        "infection_epoch": 0,
+    }
+
+
+def _certain_withdrawal_config() -> dict[str, Any]:
+    return {
+        "enabled": True,
+        "probability_by_severity": {"moderate": 1.0},
+    }
+
+
 class TestAdv014SymptomDrivenCabinWithdrawal:
-    def test_healthy_ship_is_bit_identical_to_withdrawal_disabled(self) -> None:
-        """Isolated _withdrawal_rng never perturbs healthy/asymptomatic draws."""
-        zones = _load_zones("classic_cruise_1900")
-        on = RhythmLayer.from_platform(
-            "classic_cruise_1900", zones, seed=42, clock=SimClock(mode=HOURS),
-            config={"enabled": True, "symptom_withdrawal": {"enabled": True}},
-        )
-        off = RhythmLayer.from_platform(
-            "classic_cruise_1900", zones, seed=42, clock=SimClock(mode=HOURS),
-            config={"enabled": True, "symptom_withdrawal": {"enabled": False}},
-        )
-        assert on is not None
-        assert off is not None
-        agents_on = [_rhythm_agent(i, home_zone=zones[0]["name"], free_zone=zones[-1]["name"]) for i in range(40)]
-        agents_off = [_rhythm_agent(i, home_zone=zones[0]["name"], free_zone=zones[-1]["name"]) for i in range(40)]
-        on.deal_day(agents_on, "sea_day", set(), 1)
-        off.deal_day(agents_off, "sea_day", set(), 1)
-        for hour in range(24):
-            for a_on, a_off in zip(agents_on, agents_off, strict=True):
-                tok = a_on.schedule[hour]
-                assert on.location_for(a_on, hour, tok) == off.location_for(a_off, hour, tok)
-        assert on.symptom_withdrawal_telemetry["symptomatic_host_days_evaluated"] == 0
+    def test_shipped_config_is_top_level_not_nested_in_rhythm(self) -> None:
+        import yaml
 
-    @pytest.mark.parametrize("pathogen_id", ["sars_cov2_resp", "norwalk_gi", "influenza_a"])
-    def test_symptomatic_cabin_share_exceeds_well_day_and_night_across_pathogens(
-        self, pathogen_id: str,
-    ) -> None:
-        """Shared across respiratory and enteric pathogens: reverses 7.3% < 15.3%."""
-        zones = _load_zones("classic_cruise_1900")
-        layer = RhythmLayer.from_platform(
-            "classic_cruise_1900", zones, seed=101, clock=SimClock(mode=HOURS),
-            config={"enabled": True},
+        cfg = yaml.safe_load(
+            (REPO_ROOT / "crusher_labs" / "config.yaml").read_text(encoding="utf-8"),
         )
-        assert layer is not None
-        cabin_name = next(
-            z["name"] for z in zones
-            if "cabin" in z["name"].lower() or z.get("type") in {"Room", "Cabin_Corridor"}
-        )
-        free_name = next(
-            z["name"] for z in zones
-            if z["name"] != cabin_name and z.get("type") == "Free"
-        )
-        well = [
-            _rhythm_agent(i, home_zone=cabin_name, free_zone=free_name)
-            for i in range(200)
-        ]
-        sick = [
-            _rhythm_agent(
-                200 + i,
-                home_zone=cabin_name,
-                free_zone=free_name,
-                pathogen_id=pathogen_id,
-                severity="moderate",
-                symptomatic=True,
-            )
-            for i in range(200)
-        ]
-        layer.deal_day(well + sick, "sea_day", set(), 1)
-        well_day = well_night = sick_day = sick_night = 0
-        for hour in range(24):
-            is_night = hour < 7 or hour >= 22
-            for a in well:
-                loc = layer.location_for(a, hour, a.schedule[hour])
-                if loc == cabin_name:
-                    if is_night:
-                        well_night += 1
-                    else:
-                        well_day += 1
-            for a in sick:
-                loc = layer.location_for(a, hour, a.schedule[hour])
-                if loc == cabin_name:
-                    if is_night:
-                        sick_night += 1
-                    else:
-                        sick_day += 1
-        assert sick_day > well_day
-        assert sick_night >= well_night
-        # Moderate withdrawal default is 0.70, so sick daytime share >> well daytime share
-        assert (sick_day / (200 * 15)) > 0.55
-
-    def test_severity_monotonicity_and_crew_duty_presenteeism(self) -> None:
-        zones = _load_zones("classic_cruise_1900")
-        layer = RhythmLayer.from_platform(
-            "classic_cruise_1900", zones, seed=77, clock=SimClock(mode=HOURS),
-            config={"enabled": True},
-        )
-        assert layer is not None
-        assert layer.symptom_withdrawal_resolved["probability_by_severity"] == (
+        assert "symptom_withdrawal" not in cfg["rhythm"]
+        assert cfg["symptom_withdrawal"]["enabled"] is True
+        assert cfg["symptom_withdrawal"]["probability_by_severity"] == (
             DEFAULT_SYMPTOM_WITHDRAWAL_BY_SEVERITY
         )
-        assert layer.symptom_withdrawal_resolved["crew_duty_presenteeism_factor"] == (
+
+    def test_build_engine_wires_top_level_block_and_rejects_nested_legacy_key(self) -> None:
+        from crusher_labs import load_config
+        from orchestrator_init import build_engine
+
+        cfg = load_config()
+        engine = build_engine(cfg, seed=42)
+        assert engine._symptom_withdrawal is not None
+        assert engine._symptom_withdrawal.enabled is True
+
+        nested = load_config()
+        nested["rhythm"]["symptom_withdrawal"] = {"enabled": False}
+        with pytest.raises(ValueError, match="top-level symptom_withdrawal"):
+            build_engine(nested, seed=42)
+
+    def test_healthy_ship_is_bit_identical_to_withdrawal_disabled(self) -> None:
+        """The isolated ADV-014 stream never perturbs healthy placement draws."""
+        on = _small_engine(seed=42)
+        off = _small_engine(seed=42)
+        on.attach_symptom_withdrawal({"enabled": True})
+        off.attach_symptom_withdrawal({"enabled": False})
+        for hour in range(24):
+            for a_on, a_off in zip(on.agents, off.agents, strict=True):
+                on._place_agent(a_on, hour, {}, "Ashore", "Departed")
+                off._place_agent(a_off, hour, {}, "Ashore", "Departed")
+                assert a_on.current_location == a_off.current_location
+                assert a_on.current_activity == a_off.current_activity
+        assert on._symptom_withdrawal is not None
+        assert on._symptom_withdrawal.telemetry["symptomatic_host_days_evaluated"] == 0
+
+    @pytest.mark.parametrize("pathogen_id", ["sars_cov2_resp", "norwalk_gi", "influenza_a"])
+    @pytest.mark.parametrize("rhythm_enabled", [False, True])
+    def test_symptomatic_withdrawal_redirects_home_regardless_of_rhythm(
+        self, pathogen_id: str, rhythm_enabled: bool,
+    ) -> None:
+        """The engine-owned mechanism is shared across pathogens and rhythm states."""
+        engine = _small_engine(seed=101)
+        engine.attach_symptom_withdrawal(_certain_withdrawal_config())
+        zones = _load_zones("classic_cruise_1900")
+        if rhythm_enabled:
+            engine.zones = zones
+            engine.attach_rhythm(
+                {"enabled": True}, "classic_cruise_1900",
+            )
+            assert engine._rhythm is not None
+            assert engine._rhythm.symptom_withdrawal is engine._symptom_withdrawal
+        else:
+            engine.attach_rhythm({"enabled": False}, "classic_cruise_1900")
+            assert engine._rhythm is None
+        agent = engine.agents[0]
+        _make_symptomatic(agent, pathogen_id, "moderate")
+        for hour in (9, 12, 18):
+            engine._place_agent(agent, hour, {}, "Ashore", "Departed")
+            assert str(agent.current_location) == str(agent.home_zone)
+        assert engine._symptom_withdrawal is not None
+        assert engine._symptom_withdrawal.telemetry["epochs_redirected_to_cabin"] >= 1
+
+    def test_severity_monotonicity_and_crew_duty_presenteeism(self) -> None:
+        controller = SymptomWithdrawal({}, seed=77)
+        assert controller.resolved["probability_by_severity"] == (
+            DEFAULT_SYMPTOM_WITHDRAWAL_BY_SEVERITY
+        )
+        assert controller.resolved["crew_duty_presenteeism_factor"] == (
             pytest.approx(DEFAULT_CREW_DUTY_PRESENTEEISM_FACTOR)
         )
         probs = [
-            layer._symptom_withdrawal_probability(
-                _rhythm_agent(i, pathogen_id="norwalk_gi", severity=sev, symptomatic=(sev != "asymptomatic")),
+            controller.probability(
+                _rhythm_agent(
+                    i,
+                    pathogen_id="norwalk_gi",
+                    severity=sev,
+                    symptomatic=(sev != "asymptomatic"),
+                ),
             )
-            for i, sev in enumerate(["asymptomatic", "subclinical", "mild", "moderate", "severe_critical"])
+            for i, sev in enumerate([
+                "asymptomatic", "subclinical", "mild", "moderate", "severe_critical",
+            ])
         ]
         assert probs == sorted(probs)
         assert probs[0] == pytest.approx(0.0)
         assert probs[-1] == pytest.approx(0.95)
 
-        # Mild crew presenteeism halves duty withdrawal probability, not moderate/severe
-        mild_crew = _rhythm_agent(900, role="crew", pathogen_id=COVID, severity="mild", symptomatic=True)
-        mod_crew = _rhythm_agent(901, role="crew", pathogen_id=COVID, severity="moderate", symptomatic=True)
-        assert layer._symptom_withdrawal_probability(mild_crew, is_duty=False) == pytest.approx(0.45)
-        assert layer._symptom_withdrawal_probability(mild_crew, is_duty=True) == pytest.approx(0.225)
-        assert layer._symptom_withdrawal_probability(mod_crew, is_duty=True) == pytest.approx(0.70)
+        mild_crew = _rhythm_agent(
+            900, role="crew", pathogen_id=COVID, severity="mild", symptomatic=True,
+        )
+        mod_crew = _rhythm_agent(
+            901, role="crew", pathogen_id=COVID, severity="moderate", symptomatic=True,
+        )
+        assert controller.probability(mild_crew, is_duty=False) == pytest.approx(0.45)
+        assert controller.probability(mild_crew, is_duty=True) == pytest.approx(0.225)
+        assert controller.probability(mod_crew, is_duty=True) == pytest.approx(0.70)
+
+    def test_daily_withdrawal_draw_is_order_independent(self) -> None:
+        """Evaluating another host first must not shift a paired host's draw."""
+        first_order = SymptomWithdrawal({}, seed=77)
+        second_order = SymptomWithdrawal({}, seed=77)
+        first_order._daily_draw(3, 100)
+        assert first_order._daily_draw(3, 200) == second_order._daily_draw(3, 200)
+        assert first_order._daily_draw(3, 200) != first_order._daily_draw(4, 200)
+
+    def test_minute_occupancy_uses_context_specific_crew_duty_decision(self) -> None:
+        """A mild-crew draw between the duty and leisure thresholds attends duty."""
+        zones = _load_zones("classic_cruise_1900")
+        controller = SymptomWithdrawal({}, seed=5)
+        layer = RhythmLayer.from_platform(
+            "classic_cruise_1900",
+            zones,
+            seed=42,
+            clock=SimClock(mode=HOURS),
+            config={"enabled": True},
+            symptom_withdrawal=controller,
+        )
+        assert layer is not None
+        crew = _rhythm_agent(
+            7, role="crew", pathogen_id=COVID, severity="mild", symptomatic=True,
+        )
+        layer.dealt_day = 1
+        # duty threshold 0.225 < draw 0.30 < leisure threshold 0.45.
+        controller._draw_cache[(1, crew.agent_id)] = 0.30
+        duty = _Commitment(
+            priority=2,
+            start_min=9 * 60,
+            end_min=10 * 60,
+            zone="Galley",
+            event_id="duty-1",
+            event_class="duty",
+            egress_min=None,
+            corridor_zone=None,
+            is_meal=False,
+            port_span=None,
+        )
+        leisure = _Commitment(
+            priority=7,
+            start_min=9 * 60,
+            end_min=10 * 60,
+            zone="Lido_Deck",
+            event_id="leisure-1",
+            event_class="open_venue",
+            egress_min=None,
+            corridor_zone=None,
+            is_meal=False,
+            port_span=None,
+        )
+        layer._commitments[crew.agent_id] = [duty, leisure]
+        assert layer.presence_overlap_window(crew, "Galley", 9, 0.0, 60.0) == [
+            (0.0, 60.0),
+        ]
+        assert layer.presence_overlap_window(crew, "Lido_Deck", 9, 0.0, 60.0) == []
+
+        winning_leisure = replace(leisure, priority=1)
+        layer._commitments[crew.agent_id] = [duty, winning_leisure]
+        assert layer.presence_overlap_window(crew, "Galley", 9, 0.0, 60.0) == []
+        assert layer.presence_overlap_window(crew, "Cabin_1", 9, 0.0, 60.0) == [
+            (0.0, 60.0),
+        ]
+
+        later_leisure = _Commitment(
+            priority=7,
+            start_min=12 * 60,
+            end_min=13 * 60,
+            zone="Lido_Deck",
+            event_id="leisure-later",
+            event_class="open_venue",
+            egress_min=None,
+            corridor_zone=None,
+            is_meal=False,
+            port_span=None,
+        )
+        layer._commitments[crew.agent_id] = [later_leisure]
+        assert layer.presence_overlap_window(crew, "Galley", 9, 0.0, 60.0) is None
+
+    def test_withdrawn_meal_cancels_only_that_post_prandial_window(self) -> None:
+        """A host who becomes symptomatic before a skipped meal gets no post-meal hazard."""
+        engine = _small_engine(seed=103)
+        engine.attach_symptom_withdrawal(_certain_withdrawal_config())
+        zones = _load_zones("classic_cruise_1900")
+        layer = RhythmLayer.from_platform(
+            "classic_cruise_1900",
+            zones,
+            seed=42,
+            clock=SimClock(mode=HOURS),
+            config={"enabled": True},
+            symptom_withdrawal=engine._symptom_withdrawal,
+        )
+        assert layer is not None
+        engine._rhythm = layer
+        agent = engine.agents[0]
+        _make_symptomatic(agent, "norwalk_gi", "moderate")
+        agent.home_zone = "Cabin_1"
+        agent.dining_zone = "Main_Dining"
+        attended_meal = _Commitment(
+            priority=1,
+            start_min=7 * 60,
+            end_min=8 * 60,
+            zone="Main_Dining",
+            event_id="breakfast-1",
+            event_class="meal_seating",
+            egress_min=None,
+            corridor_zone=None,
+            is_meal=True,
+            port_span=None,
+        )
+        skipped_meal = _Commitment(
+            priority=1,
+            start_min=9 * 60,
+            end_min=10 * 60,
+            zone="Main_Dining",
+            event_id="lunch-1",
+            event_class="meal_seating",
+            egress_min=None,
+            corridor_zone=None,
+            is_meal=True,
+            port_span=None,
+        )
+        layer.dealt_day = 1
+        layer._commitments[agent.agent_id] = [attended_meal, skipped_meal]
+        layer._mark_post_prandial(agent.agent_id, attended_meal)
+        layer._mark_post_prandial(agent.agent_id, skipped_meal)
+        assert layer.is_post_prandial(agent.agent_id, 8)
+        assert layer.is_post_prandial(agent.agent_id, 10)
+        engine._place_agent(agent, 9, {}, "Ashore", "Departed")
+        assert str(agent.current_location) == "Cabin_1"
+        assert layer.is_post_prandial(agent.agent_id, 8)
+        assert layer.is_post_prandial(agent.agent_id, 9)
+        assert not layer.is_post_prandial(agent.agent_id, 10)
+        assert not layer.is_post_prandial(agent.agent_id, 11)
 
     def test_invalid_withdrawal_config_raises(self) -> None:
-        zones = _load_zones("classic_cruise_1900")
         with pytest.raises(ValueError, match="probability_by_severity"):
-            RhythmLayer.from_platform(
-                "classic_cruise_1900", zones, seed=1, clock=SimClock(mode=HOURS),
-                config={"enabled": True, "symptom_withdrawal": {"probability_by_severity": {"mild": 1.5}}},
+            SymptomWithdrawal(
+                {"probability_by_severity": {"mild": 1.5}}, seed=1,
             )
         with pytest.raises(ValueError, match="crew_duty_presenteeism_factor"):
-            RhythmLayer.from_platform(
-                "classic_cruise_1900", zones, seed=1, clock=SimClock(mode=HOURS),
-                config={"enabled": True, "symptom_withdrawal": {"crew_duty_presenteeism_factor": -0.1}},
+            SymptomWithdrawal(
+                {"crew_duty_presenteeism_factor": -0.1}, seed=1,
             )

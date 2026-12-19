@@ -16,6 +16,8 @@ the flu arm.
 
 ## 1. Currently withdrawn
 
+**`STAGE2C-ADV002-ADV003-ADV014` (ledger entry): every pre-ADV-014 symptomatic-host location, contact, and outbreak measurement is historical on the voluntary cabin-withdrawal channel.** ADV-014 is default-on from the independent top-level `symptom_withdrawal` block and applies whether rhythm is enabled or not; the labelled pre-change baseline is `symptom_withdrawal.enabled: false`. The review-repaired implementation is not yet remeasured, so the Stage-2C decomposition remains diagnostic context rather than closure evidence.
+
 **`CONTAM-SANITARY-DIR-01` (ledger entry): every airborne/downstream-map
 dose figure measured before this change on a hull with `Sanitary_Makeup`
 links is historical on the reverse-sanitary-edge channel.** The 585 links

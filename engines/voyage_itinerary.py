@@ -644,16 +644,21 @@ def apply_embarkation_surge_locations(
     *,
     rng: Any,
     dining_catalog: list[dict[str, Any]] | None = None,
-) -> None:
-    """Force a fraction of onboard passengers into buffet/casual dining."""
+) -> list[Any]:
+    """Force a fraction of onboard passengers into buffet/casual dining.
+
+    Returns the selected passengers so a later voluntary-withdrawal overlay
+    can keep a symptomatic host in its cabin without disturbing the surge
+    draw itself.
+    """
     if not epoch_state.effects_active or not epoch_state.in_embarkation_window:
-        return
+        return []
     frac = float(epoch_state.buffet_surge_fraction or 0.0)
     if frac <= 0.0:
-        return
+        return []
     zone = _surge_dining_zone(dining_catalog or [])
     if not zone:
-        return
+        return []
     passengers = [
         a for a in agents
         if getattr(a, "role", "") == "passenger"
@@ -662,9 +667,11 @@ def apply_embarkation_surge_locations(
     ]
     n = int(round(len(passengers) * frac))
     if n <= 0 or not passengers:
-        return
+        return []
     chosen = rng.choice(len(passengers), size=min(n, len(passengers)), replace=False)
     if not hasattr(chosen, "__iter__"):
         chosen = [int(chosen)]
-    for i in chosen:
-        passengers[int(i)].current_location = zone
+    selected = [passengers[int(i)] for i in chosen]
+    for agent in selected:
+        agent.current_location = zone
+    return selected

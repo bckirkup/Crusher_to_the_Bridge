@@ -45,6 +45,7 @@ import numpy as np
 from engines.rhythm_layer import RhythmLayer
 from engines.sim_clock import LEGACY_CLOCK, SimClock, crossed_day_boundary
 from engines.strain_state import ImmuneRecord, Phenotype
+from engines.symptom_withdrawal import SymptomWithdrawal
 
 # ── Korkin Lab parameters (from Person.java) ─────────────────────────────
 
@@ -1466,6 +1467,10 @@ class KorkinAgent:
             "acquired_particles": dose,
             "acquired_particles_by_route": dict(acquired_particles_by_route or {}),
             "infection_epoch": epoch,
+            # Installation epoch is not acquisition epoch for imported cases:
+            # subtract the represented age at assignment so preboarding
+            # infections carry a negative absolute acquisition epoch.
+            "acquisition_epoch": int(epoch) - int(time_infected),
             "first_infection_epoch": (
                 prior.get("first_infection_epoch", prior["infection_epoch"])
                 if prior else epoch
@@ -2316,6 +2321,8 @@ class KorkinAgent:
                 "illness": inf["illness"].name,
                 "time_infected": inf["time_infected"],
                 "infection_epoch": inf.get("infection_epoch"),
+                "acquisition_epoch": inf.get("acquisition_epoch"),
+                "episode": inf.get("episode"),
                 "days_post_infection": (
                     None if inf["time_infected"] is None
                     else self.clock.day_index(inf["time_infected"])
@@ -2734,9 +2741,20 @@ class KorkinShipEngine:
         self.active_sop_names: list[str] = []
         self.active_sop_ids: list[str] = []
         self._rhythm: RhythmLayer | None = None
+        self._symptom_withdrawal: SymptomWithdrawal | None = None
         self._seed = seed
 
         self._initialize_agents()
+
+    def attach_symptom_withdrawal(
+        self,
+        withdrawal_config: dict[str, Any] | None,
+    ) -> None:
+        """Attach ADV-014 independently of any rhythm catalog or flag."""
+        self._symptom_withdrawal = SymptomWithdrawal(
+            withdrawal_config,
+            seed=self._seed,
+        )
 
     def attach_rhythm(
         self,
@@ -2751,6 +2769,7 @@ class KorkinShipEngine:
             seed=self._seed,
             clock=self.clock,
             config=rhythm_config,
+            symptom_withdrawal=self._symptom_withdrawal,
         )
 
     def _assign_gender(self) -> str:
@@ -3301,6 +3320,73 @@ class KorkinShipEngine:
             else:
                 agent.dwell_epochs = 0
 
+    def _withdrawal_day(self) -> int:
+        """The ship-day key ADV-014 memoizes its daily draw under."""
+        if self._rhythm is not None:
+            return int(self._rhythm.dealt_day)
+        return self.clock.day_index(self.epoch)
+
+    def _cancel_withdrawn_meal(
+        self,
+        agent: KorkinAgent,
+        hour: int,
+        would_be_location: str,
+    ) -> None:
+        """Cancel the post-meal window when withdrawal skips a committed meal."""
+        rhythm = self._rhythm
+        if rhythm is None or str(would_be_location) == str(agent.home_zone):
+            return
+        commitment = rhythm.winning_commitment_for_hour(agent, hour)
+        if commitment is None or not commitment.is_meal:
+            return
+        rhythm.cancel_post_prandial(agent.agent_id, commitment)
+        agent._rhythm_post_prandial = rhythm.is_post_prandial(
+            agent.agent_id, hour,
+        )
+
+    def _apply_symptom_withdrawal(
+        self,
+        agent: KorkinAgent,
+        hour: int,
+        location: str,
+    ) -> str:
+        """Apply engine-owned voluntary withdrawal to one ordinary placement."""
+        controller = self._symptom_withdrawal
+        if controller is None or not controller.enabled:
+            return location
+        token = str(getattr(agent, "current_activity", "") or "")
+        if self._rhythm is not None:
+            is_duty = self._rhythm.is_duty_context(agent, hour, token)
+        else:
+            is_duty = (
+                token == "Work" and str(getattr(agent, "role", "")) == "crew"
+            )
+        if not controller.is_withdrawn(
+            agent,
+            is_duty=is_duty,
+            day=self._withdrawal_day(),
+        ):
+            return location
+        home = str(agent.home_zone)
+        if str(location) != home:
+            controller.note_redirect()
+            self._cancel_withdrawn_meal(agent, hour, str(location))
+        return home
+
+    def _apply_withdrawal_ashore(self, agents: list[KorkinAgent]) -> None:
+        """Keep voluntarily withdrawn passengers from going ashore today."""
+        controller = self._symptom_withdrawal
+        if controller is None or not controller.enabled:
+            return
+        day = self._withdrawal_day()
+        for agent in agents:
+            if getattr(agent, "role", "") != "passenger":
+                continue
+            if not getattr(agent, "ashore", False):
+                continue
+            if controller.is_withdrawn(agent, is_duty=False, day=day):
+                agent.ashore = False
+
     def _deal_and_ashore(
         self,
         voyage_state: Any,
@@ -3342,6 +3428,7 @@ class KorkinShipEngine:
                 rng=self.rng,
                 dining_catalog=self._dining_catalog,
             )
+        self._apply_withdrawal_ashore(self.agents)
         # The embarkation template's own flow/surge events replace the
         # legacy buffet surge draw when the rhythm layer dealt the day.
         return (
@@ -3398,12 +3485,16 @@ class KorkinShipEngine:
             )
 
         if voyage_state is not None and not suppress_surge:
-            apply_embarkation_surge_locations(
+            surged = apply_embarkation_surge_locations(
                 self.agents,
                 voyage_state,
                 rng=self.rng,
                 dining_catalog=self._dining_catalog,
             )
+            for agent in surged:
+                agent.current_location = self._apply_symptom_withdrawal(
+                    agent, hour, agent.current_location,
+                )
         self._record_dwell(placed_before)
 
         # 2. Infection transmission
@@ -3500,20 +3591,22 @@ class KorkinShipEngine:
                 agent, hour, agent.current_activity,
             )
             if location is not None:
-                agent.current_location = self._crew_meal_redirect(
-                    agent, location,
+                resolved = self._crew_meal_redirect(agent, location)
+                agent.current_location = self._apply_symptom_withdrawal(
+                    agent, hour, resolved,
                 )
                 return
-        agent.current_location = self._crew_meal_redirect(
-            agent,
-            agent.get_location_for_hour(
-                hour,
-                randomness,
-                rng=self.rng,
-                dining_catalog=self._dining_catalog,
-                free_catalog=self._leisure_catalog,
-                agent_behavior=behavior,
-            ),
+        fallback = agent.get_location_for_hour(
+            hour,
+            randomness,
+            rng=self.rng,
+            dining_catalog=self._dining_catalog,
+            free_catalog=self._leisure_catalog,
+            agent_behavior=behavior,
+        )
+        resolved = self._crew_meal_redirect(agent, fallback)
+        agent.current_location = self._apply_symptom_withdrawal(
+            agent, hour, resolved,
         )
 
     def set_crew_meal_directive(self, block: dict[str, Any] | None) -> None:

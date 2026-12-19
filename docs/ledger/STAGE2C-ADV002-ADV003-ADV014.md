@@ -1,8 +1,12 @@
-# STAGE2C-ADV002-ADV003-ADV014 — Diamond Princess Observation-Layer & Symptom-Withdrawal Closure
+# STAGE2C-ADV002-ADV003-ADV014
+**Date:** 2026-12-19
+**Commit:** #1514
+**Pathogens:** sars_cov2_resp, norwalk_gi, influenza_a
+**Status:** open
 
-**Status:** Measured on base `bf9516d` (`main`, post-PR #1497 `COVID-LATENT-BURST-01`)
 **Scope:** ADV-002 (campaign retest churn & `symptomatic_or_contact` starvation), ADV-003 (`sars_cov2_resp` `onset_recording` + recovery-safe pre/post-onset status), and ADV-014 (literature-grounded voluntary symptom-driven cabin withdrawal across respiratory and enteric pathogens, zero fitting to `covid.T1`, `covid.T4`, or Greg Mortimer `H2`).
 **Frozen Seeds (`DP-UNION-02`):** `20200208`, `20200213`, `20200302`, `20200320`, `20200321` (`n = 5` seeds × `3` `theta` values `{1e7, 1e9, 1e10}` × `5` counterfactual arms = `75` full 840-epoch voyages) plus `classic_cruise_1900` (`norwalk_gi`, seeds `8002` and `8006`, 288 epochs, ADV-014 OFF vs. ON).
+**Measurement status:** the decomposition below was measured on the pre-review implementation based on `bf9516d` (`main`, post-PR #1497 `COVID-LATENT-BURST-01`). The subsequent review repair decoupled ADV-014 from `rhythm`, exported infection `episode`/`acquisition_epoch` provenance, repaired preboarding/clinical-recovery onset episode identity, restored the ONSET-REC control, and corrected minute-occupancy/post-prandial withdrawal edge cases. Those repairs can move the measurements, so the tables are retained as diagnostic context and are **not** closure evidence for the repaired implementation; a post-repair remeasurement remains open.
 
 ## 1. Mechanisms Shipped
 
@@ -11,9 +15,9 @@
    - Preserves full specimen provenance reconciliation (`candidate_reconciled`, `capacity_reconciled`) and strict `retest_negatives_on_indication=False` / `retest_negatives_on_sweep=False` semantics.
 2. **ADV-003 (`data/pathogens/active_profiles.json`, `crusher_labs/modalities/syndromic.py`):**
    - Configured `observation_model.onset_recording` for `sars_cov2_resp` (`symptomatic_at_confirmation_required: true`, `report_probability: 0.56`, anchored to Yamagishi et al. 2020 / NIID dated onset completeness without tuning to scored anchors).
-   - Fixed recovery-censored onset dropping in `SyndromicSurveillance._onset_observation` via a pathogen-scoped `_pathogen_presentation[(pathogen_id, agent_id)]` record so hosts who developed symptoms before swabbing and recovered on PR-05's decoupled PCR clock remain eligible for onset dating, while pre-onset and never-presented confirmations remain strictly excluded (`0 / 1,258` pre-onset leaks and `0 / 14,746` never-presented leaks across all 75 voyages).
-3. **ADV-014 (`engines/rhythm_layer.py`, `crusher_labs/config.yaml`):**
-   - Literature-grounded voluntary symptom-driven cabin withdrawal prior to formal quarantine or infirmary isolation, shared across all symptomatic pathogens (`sars_cov2_resp`, `norwalk_gi`, `influenza_a`) on a dedicated RNG stream (`_withdrawal_rng`, strict no-op on healthy ships and when `rhythm.enabled: false`).
+   - Fixed recovery-censored onset dropping in `SyndromicSurveillance._onset_observation` via a pathogen-scoped `_pathogen_presentation[(pathogen_id, agent_id)]` record so hosts who developed symptoms before swabbing and recovered on PR-05's decoupled PCR clock remain eligible for onset dating, while pre-onset and never-presented confirmations remain strictly excluded (`0 / 1,258` pre-onset leaks and `0 / 14,746` never-presented leaks across all 75 pre-repair voyages). The review repair additionally keys history maintenance, specimen classification, and onset dating by exported infection `episode` identity; represented `acquisition_epoch` makes negative preboarding acquisition/onset provenance explicit, and clinical `RECOVERED` illness is datable even while infection/shedding status remains `INFECTED`.
+3. **ADV-014 (`engines/symptom_withdrawal.py`, `engines/infection_dynamics_bridge.py`, `crusher_labs/config.yaml`):**
+   - Literature-grounded voluntary symptom-driven cabin withdrawal prior to formal quarantine or infirmary isolation, shared across all symptomatic pathogens (`sars_cov2_resp`, `norwalk_gi`, `influenza_a`) using order-independent keyed uniforms for each host/day. The controller is configured by the top-level `symptom_withdrawal` block and evaluated by the engine independently of `RhythmLayer`; it remains active when `rhythm.enabled: false` or no catalog covers the hull. When rhythm is present it receives the same controller only to keep event eligibility, shore leave, and minute-level occupancy consistent with the engine-owned placement.
    - Severity-graded daily stay-in-cabin probability (`asymptomatic: 0.00`, `subclinical: 0.15`, `mild: 0.45`, `moderate: 0.70`, `severe_critical: 0.95`; grounded in Eames et al. 2010, Rubin et al. 2022, Ahmed et al. 2023, Chung et al. 2024, Fisman et al. 2024, He et al. 2020, Mouchtouri et al. 2017) with crew duty-hour presenteeism factor `0.50` (Piper et al. 2017) and zero fitting to `T1`, `T4`, or `H2`.
 
 ## 2. DP-UNION-02 5-Arm Counterfactual Decomposition (5 Frozen Seeds)

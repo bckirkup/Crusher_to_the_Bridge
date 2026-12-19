@@ -898,7 +898,14 @@ def build_engine(
         clock=clock or SimClock.from_config(cfg),
         **engine_kwargs,
     )
-    engine.attach_rhythm(cfg.get("rhythm"), resolve_platform_id_from_cfg(cfg))
+    rhythm_cfg = cfg.get("rhythm")
+    if isinstance(rhythm_cfg, dict) and "symptom_withdrawal" in rhythm_cfg:
+        raise ValueError(
+            "rhythm.symptom_withdrawal is retired; declare the independent "
+            "top-level symptom_withdrawal block instead"
+        )
+    engine.attach_symptom_withdrawal(cfg.get("symptom_withdrawal"))
+    engine.attach_rhythm(rhythm_cfg, resolve_platform_id_from_cfg(cfg))
     return engine
 
 

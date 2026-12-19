@@ -36,6 +36,7 @@ from picard_framework.covid_boarding_screen import (  # noqa: E402
     prepare_cell_run_spec,
 )
 from picard_framework.covid_theta_fit import (  # noqa: E402
+    PATHOGEN_ID,
     load_covid_profile,
     run_fit_spec,
 )
@@ -68,6 +69,23 @@ def _match_cell(
     return matches[0]
 
 
+def pin_pre_adv003_onset_baseline(raw: dict) -> dict:
+    """Pin the pre-ADV-003 observation baseline onto one run spec.
+
+    ADV-003 made the active ``sars_cov2_resp`` profile carry the period
+    onset-recording channel. Historical control arms whose contract is the
+    pre-channel boxed baseline must therefore say so explicitly; ``None`` is
+    a deep-merge value and removes the profile channel when the run spec is
+    resolved, rather than being treated as an absent patch.
+    """
+    pathogen_patch = raw.setdefault("pathogen_overrides", {}).setdefault(
+        PATHOGEN_ID, {},
+    )
+    observation_patch = pathogen_patch.setdefault("observation_model", {})
+    observation_patch["onset_recording"] = None
+    return raw
+
+
 def run_onset_cell(
     design: object, cell: object, *, num_epochs: int | None = None,
 ) -> dict:
@@ -82,6 +100,8 @@ def run_onset_cell(
             profile=load_covid_profile(str(_REPO_ROOT)),
             theta=cell.theta,
         )
+    if cell.arm_id == "boxed_declared":
+        pin_pre_adv003_onset_baseline(raw)
     ledger = QuarantineAttributionLedger()
     sim = run_fit_spec(
         raw, repo_root=str(_REPO_ROOT), epoch_observer=ledger.observe,

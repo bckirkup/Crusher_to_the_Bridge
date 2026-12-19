@@ -147,45 +147,14 @@ _DEFAULT_AGE_BAND_MEAN = {
     "75+": 0.8,
 }
 
-# ADV-014: literature-grounded voluntary symptom-driven cabin withdrawal prior
-# to formal quarantine or infirmary isolation. Shared across respiratory and
-# enteric pathogens, graded by worst active clinical severity (zero fitting to
-# covid.T1, covid.T4, or Greg Mortimer H2):
-# - subclinical 0.15: Fisman et al. 2024 (Diseases 12(12):331, 12% ARI floor).
-# - mild 0.45: Rubin et al. 2022 (BMJ Open 12(5):e060511, 43.7-48.8% stay-home
-#   with cardinal symptoms); He et al. 2020 (Epidemiol Infect, 47.93% norovirus
-#   absence); Chung et al. 2024 (AJPM Focus, 36.7%-68.5% ARI stay-home).
-# - moderate 0.70: Eames et al. 2010 (HTA 14(34), ~67% non-home contact
-#   reduction); Ahmed et al. 2023 (EID 29(12), 62.6% day-3 stay-off-work);
-#   Chung et al. 2024 (fever OR = 1.55).
-# - severe_critical 0.95: near-complete incapacitation before infirmary entry.
-# - crew_duty_presenteeism_factor 0.50: Rubin et al. 2022 (51.2-56.3% employed
-#   adults attend work with mild cardinal symptoms); applied only to
-#   subclinical/mild crew on duty/work slots (moderate/severe crew and all
-#   off-duty crew leisure/meals withdraw at the full severity probability).
-_SYMPTOM_WITHDRAWAL_STREAM_KEY = 0x53594D57
-_SEVERITY_RANK = {
-    "asymptomatic": 0,
-    "subclinical": 1,
-    "mild": 2,
-    "moderate": 3,
-    "severe_critical": 4,
-}
-DEFAULT_SYMPTOM_WITHDRAWAL_BY_SEVERITY: dict[str, float] = {
-    "asymptomatic": 0.0,
-    "subclinical": 0.15,
-    "mild": 0.45,
-    "moderate": 0.70,
-    "severe_critical": 0.95,
-}
-DEFAULT_CREW_DUTY_PRESENTEEISM_FACTOR = 0.50
+# Crew contexts in which ADV-014 duty presenteeism applies. The withdrawal
+# controller itself lives outside this layer (engines/symptom_withdrawal.py).
 _CREW_DUTY_EVENT_CLASSES = frozenset({
     "duty",
     "watch_turnover",
     "cleaning_rotation",
     "service_route",
 })
-_MILD_DUTY_SEVERITIES = frozenset({"subclinical", "mild"})
 
 
 def _parse_minutes(hhmm: str) -> int:
@@ -238,6 +207,7 @@ class RhythmLayer:
         seed: int,
         clock: Any,
         config: dict[str, Any] | None = None,
+        symptom_withdrawal: Any | None = None,
     ) -> None:
         cfg = dict(config or {})
         self.catalog = catalog
@@ -292,7 +262,10 @@ class RhythmLayer:
         }
 
         self._init_participation_propensity(cfg, seed)
-        self._init_symptom_withdrawal(cfg, seed)
+        # ADV-014 is engine-owned and independent of this layer. Rhythm only
+        # consults it so dealt events, shore leave, and minute occupancy agree
+        # with the hourly placement the engine will make.
+        self.symptom_withdrawal = symptom_withdrawal
 
         self._zone_by_name = {str(z["name"]): z for z in zones}
         self._zone_capacity = {
@@ -329,6 +302,7 @@ class RhythmLayer:
             ),
         )
         self._pp_hours: dict[int, set[int]] = {}
+        self._pp_by_meal: dict[tuple[int, int], set[int]] = {}
         self._sleep_mid: dict[int, int] = {}
 
     def _init_passenger_disposition(self, cfg: dict[str, Any]) -> None:
@@ -411,6 +385,7 @@ class RhythmLayer:
         seed: int,
         clock: Any,
         config: dict[str, Any] | None,
+        symptom_withdrawal: Any | None = None,
     ) -> "RhythmLayer | None":
         """The layer for *platform_id*, or None when the run stays baseline.
 
@@ -433,7 +408,14 @@ class RhythmLayer:
         )
         if catalog is None:
             return None
-        return cls(catalog, zones, seed=seed, clock=clock, config=cfg)
+        return cls(
+            catalog,
+            zones,
+            seed=seed,
+            clock=clock,
+            config=cfg,
+            symptom_withdrawal=symptom_withdrawal,
+        )
 
     @staticmethod
     def _catalog_doc() -> dict[str, Any]:
@@ -535,6 +517,7 @@ class RhythmLayer:
         self.day_type = day_type
         self._commitments = {}
         self._pp_hours = {}
+        self._pp_by_meal = {}
         self.meals_to_cabin = False
         self.embarkation_covered = False
         self._excursion_window = excursion_window
@@ -863,7 +846,6 @@ class RhythmLayer:
             and str(getattr(agent, "role", "")) == "crew"
         )
         if self._is_symptom_withdrawn(agent, is_duty=is_duty):
-            self._withdrawal_epochs_redirected += 1
             return None
         return best.zone
 
@@ -1106,129 +1088,49 @@ class RhythmLayer:
             "age_band_mean": dict(self._propensity_age_mean),
         }
 
-    def _init_symptom_withdrawal(
-        self,
-        cfg: dict[str, Any],
-        seed: int,
-    ) -> None:
-        """Configure ADV-014 voluntary symptom withdrawal on an isolated RNG."""
-        sw = dict(cfg.get("symptom_withdrawal") or {})
-        self._symptom_withdrawal_enabled = bool(sw.get("enabled", True))
-        probs = dict(DEFAULT_SYMPTOM_WITHDRAWAL_BY_SEVERITY)
-        for sev, val in dict(sw.get("probability_by_severity") or {}).items():
-            p_val = float(val)
-            if not 0.0 <= p_val <= 1.0:
-                raise ValueError(
-                    f"rhythm.symptom_withdrawal.probability_by_severity[{sev!r}] "
-                    f"must be in [0, 1], got {p_val}"
-                )
-            probs[str(sev)] = p_val
-        self._symptom_withdrawal_probs = probs
-        factor = float(
-            sw.get(
-                "crew_duty_presenteeism_factor",
-                DEFAULT_CREW_DUTY_PRESENTEEISM_FACTOR,
-            ),
-        )
-        if not 0.0 <= factor <= 1.0:
-            raise ValueError(
-                "rhythm.symptom_withdrawal.crew_duty_presenteeism_factor "
-                f"must be in [0, 1], got {factor}"
-            )
-        self._crew_duty_presenteeism_factor = factor
-        self._withdrawal_rng = np.random.default_rng(
-            np.random.SeedSequence(
-                [int(seed) & 0xFFFFFFFF, _SYMPTOM_WITHDRAWAL_STREAM_KEY],
-            ),
-        )
-        self._withdrawal_draw_cache: dict[tuple[int, int], float] = {}
-        self._withdrawal_days_withdrawn: set[tuple[int, int]] = set()
-        self._withdrawal_epochs_redirected: int = 0
-
-    @staticmethod
-    def _active_symptom_severity(agent: Any) -> str | None:
-        """Worst active symptomatic severity across all pathogens, or None."""
-        infections = getattr(agent, "infections", None)
-        best_sev: str | None = None
-        best_rank = 0
-        if isinstance(infections, dict) and infections:
-            for inf in infections.values():
-                if not isinstance(inf, dict):
-                    continue
-                illness = inf.get("illness")
-                ill_name = getattr(illness, "name", str(illness or "")).upper()
-                if ill_name != "SYMPTOMATIC":
-                    continue
-                sev = str(inf.get("symptom_severity") or "mild").lower()
-                rank = _SEVERITY_RANK.get(sev, _SEVERITY_RANK["mild"])
-                if rank > best_rank:
-                    best_rank = rank
-                    best_sev = sev if sev in _SEVERITY_RANK else "mild"
-        if best_sev is not None:
-            return best_sev
-        if getattr(agent, "is_symptomatic", False):
-            sev = str(getattr(agent, "symptom_severity", "") or "mild").lower()
-            return sev if sev in _SEVERITY_RANK else "mild"
-        return None
-
-    def _symptom_withdrawal_probability(
-        self,
-        agent: Any,
-        *,
-        is_duty: bool = False,
-    ) -> float:
-        """Daily cabin-withdrawal probability for a symptomatic host."""
-        if not self._symptom_withdrawal_enabled:
-            return 0.0
-        severity = self._active_symptom_severity(agent)
-        if severity is None:
-            return 0.0
-        prob = float(self._symptom_withdrawal_probs.get(severity, 0.0))
-        if (
-            is_duty
-            and str(getattr(agent, "role", "")) == "crew"
-            and severity in _MILD_DUTY_SEVERITIES
-        ):
-            prob *= self._crew_duty_presenteeism_factor
-        return prob
-
     def _is_symptom_withdrawn(
         self,
         agent: Any,
         *,
         is_duty: bool = False,
     ) -> bool:
-        """Whether this symptomatic host voluntarily stays in its cabin today."""
-        prob = self._symptom_withdrawal_probability(agent, is_duty=is_duty)
-        if prob <= 0.0:
+        """Ask the engine-owned ADV-014 controller for this dealt day."""
+        controller = self.symptom_withdrawal
+        if controller is None:
             return False
-        key = (int(self.dealt_day), int(agent.agent_id))
-        draw = self._withdrawal_draw_cache.get(key)
-        if draw is None:
-            draw = float(self._withdrawal_rng.random())
-            self._withdrawal_draw_cache[key] = draw
-        withdrawn = draw < prob
-        if withdrawn:
-            self._withdrawal_days_withdrawn.add(key)
-        return withdrawn
+        return controller.is_withdrawn(
+            agent,
+            is_duty=is_duty,
+            day=self.dealt_day,
+        )
 
-    @property
-    def symptom_withdrawal_resolved(self) -> dict[str, Any]:
-        """Resolved ADV-014 voluntary symptom-withdrawal configuration."""
-        return {
-            "enabled": self._symptom_withdrawal_enabled,
-            "probability_by_severity": dict(self._symptom_withdrawal_probs),
-            "crew_duty_presenteeism_factor": self._crew_duty_presenteeism_factor,
-        }
+    @staticmethod
+    def _is_duty_commitment(agent: Any, commitment: "_Commitment") -> bool:
+        return (
+            commitment.event_class in _CREW_DUTY_EVENT_CLASSES
+            and str(getattr(agent, "role", "")) == "crew"
+        )
 
-    @property
-    def symptom_withdrawal_telemetry(self) -> dict[str, Any]:
-        """Audit summary of voluntary cabin withdrawal across the voyage."""
-        return {
-            "symptomatic_host_days_evaluated": len(self._withdrawal_draw_cache),
-            "symptomatic_host_days_withdrawn": len(self._withdrawal_days_withdrawn),
-            "epochs_redirected_to_cabin": int(self._withdrawal_epochs_redirected),
-        }
+    def winning_commitment_for_hour(
+        self,
+        agent: Any,
+        hour: int,
+    ) -> "_Commitment | None":
+        """The commitment ``location_for`` would win for this epoch."""
+        entries = self._commitments.get(agent.agent_id)
+        if not entries:
+            return None
+        covering = [c for c in entries if c.covers(hour)]
+        if not covering:
+            return None
+        return min(covering, key=lambda c: (c.priority, c.start_min))
+
+    def is_duty_context(self, agent: Any, hour: int, token: str) -> bool:
+        """Whether the engine's hourly placement is a crew-duty context."""
+        commitment = self.winning_commitment_for_hour(agent, hour)
+        if commitment is not None:
+            return self._is_duty_commitment(agent, commitment)
+        return token == "Work" and str(getattr(agent, "role", "")) == "crew"
 
     @property
     def propensity_telemetry(self) -> dict[str, Any]:
@@ -1290,7 +1192,7 @@ class RhythmLayer:
         )
         self._commitments.setdefault(agent.agent_id, []).append(commitment)
         if eclass == "meal_seating" and port_span is None:
-            self._mark_post_prandial(agent.agent_id, occ_end)
+            self._mark_post_prandial(agent.agent_id, commitment)
 
     def _occupancy_interval(
         self,
@@ -1396,14 +1298,45 @@ class RhythmLayer:
         weights = weights / weights.sum()
         return str(self.rng.choice(self._corridor_zones, p=weights))
 
-    def _mark_post_prandial(self, agent_id: int, occ_end_min: int) -> None:
-        """The post-meal hazard window: epochs intersecting
-        [meal end, meal end + window)."""
+    def _post_prandial_hours(self, occ_end_min: int) -> set[int]:
+        """Epochs intersecting [meal end, meal end + window)."""
         first = int(occ_end_min // 60)
         last = int((occ_end_min + self.pp_window_minutes - 1) // 60)
-        hours = self._pp_hours.setdefault(agent_id, set())
-        for h in range(first, last + 1):
-            hours.add(h % 24)
+        return {h % 24 for h in range(first, last + 1)}
+
+    def _mark_post_prandial(
+        self,
+        agent_id: int,
+        commitment: "_Commitment",
+    ) -> None:
+        """Mark this meal's post-meal hazard window, keyed for cancellation."""
+        hours = self._post_prandial_hours(
+            self._commitment_occupancy_end(commitment),
+        )
+        self._pp_by_meal[(int(agent_id), id(commitment))] = hours
+        self._pp_hours.setdefault(int(agent_id), set()).update(hours)
+
+    def cancel_post_prandial(
+        self,
+        agent_id: int,
+        commitment: "_Commitment",
+    ) -> None:
+        """Remove a skipped meal's post-prandial window.
+
+        Windows are keyed per meal because overlapping meals can share an
+        epoch; removing one must not erase a window still owed by another.
+        """
+        key = (int(agent_id), id(commitment))
+        if self._pp_by_meal.pop(key, None) is None:
+            return
+        remaining: set[int] = set()
+        for (other_agent, _), hours in self._pp_by_meal.items():
+            if other_agent == int(agent_id):
+                remaining.update(hours)
+        if remaining:
+            self._pp_hours[int(agent_id)] = remaining
+        else:
+            self._pp_hours.pop(int(agent_id), None)
 
     # ── Per-epoch resolution ──────────────────────────────────────────
 
@@ -1447,15 +1380,13 @@ class RhythmLayer:
             return None
         return min(active, key=lambda c: (c.priority, c.start_min))
 
-    def _winning_source_segments(
+    def _winner_intervals(
         self,
-        commitments: list,
-        zone_name: str,
+        commitments: list["_Commitment"],
         start: float,
         end: float,
-    ) -> tuple[list[tuple[float, float]], bool]:
-        """Disjoint pulse-relative windows the winner places the agent in
-        ``zone_name``, plus whether any commitment overlaps the pulse."""
+    ) -> list[tuple[float, float, "_Commitment"]]:
+        """Pulse-covering intervals with the commitment owning each minute."""
         bounds = {start, end}
         for c in commitments:
             lo = max(start, float(c.start_min))
@@ -1463,24 +1394,27 @@ class RhythmLayer:
             if hi > lo:
                 bounds.update((lo, hi))
         ordered = sorted(bounds)
-        overlapping = False
-        raw: list[tuple[float, float]] = []
+        intervals: list[tuple[float, float, _Commitment]] = []
         for lo, hi in zip(ordered, ordered[1:]):
             if hi <= lo:
                 continue
             winner = self._winning_commitment(commitments, (lo + hi) / 2.0)
-            if winner is None:
-                continue
-            overlapping = True
-            if winner.zone == zone_name:
-                raw.append((lo - start, hi - start))
+            if winner is not None:
+                intervals.append((lo, hi, winner))
+        return intervals
+
+    @staticmethod
+    def _merge_pulse_segments(
+        raw: list[tuple[float, float]],
+    ) -> list[tuple[float, float]]:
+        """Merge adjacent pulse-relative occupancy segments."""
         merged: list[tuple[float, float]] = []
         for lo, hi in raw:
             if merged and abs(lo - merged[-1][1]) < 1e-9:
                 merged[-1] = (merged[-1][0], hi)
             else:
                 merged.append((lo, hi))
-        return merged, overlapping
+        return merged
 
     def presence_overlap_window(
         self,
@@ -1496,29 +1430,45 @@ class RhythmLayer:
         each returned ``(entry, exit)`` segment is in minutes after the
         event. A synchronized egress ends occupancy at its front minute
         rather than the catalog window end, and overlapping bookings resolve
-        to the winner ``location_for`` would place. ``None`` means no
-        commitment resolves the pulse window, so the caller falls back to
-        epoch occupancy; an empty list means a commitment affirmatively
-        places the agent somewhere else (or the visit misses the pulse).
+        to the winner ``location_for`` would place. Withdrawal is evaluated on
+        the commitment that owns each minute, preserving nested crew-duty
+        presenteeism without letting a skipped booking yield its slot to a
+        lower-priority attendance.
+        ``None`` means no commitment resolves the pulse window, so the caller
+        falls back to epoch occupancy; an empty list means a commitment
+        affirmatively places the agent somewhere else (or the visit misses
+        the pulse).
         """
         start = hour * 60 + float(event_offset_minutes)
         end = start + float(duration_minutes)
         zone_name = str(zone_name)
         commitments = list(self._commitments.get(agent.agent_id, ()))
-        if commitments and self._is_symptom_withdrawn(agent, is_duty=False):
-            home = str(getattr(agent, "home_zone", "") or "")
-            if zone_name != home:
-                return []
-            return None
-        segments, overlapping = self._winning_source_segments(
-            commitments, zone_name, start, end,
-        )
+        home = str(getattr(agent, "home_zone", "") or "")
+        raw: list[tuple[float, float]] = []
+        intervals = self._winner_intervals(commitments, start, end)
+        for lo, hi, winner in intervals:
+            is_duty = self._is_duty_commitment(agent, winner)
+            effective_zone = (
+                home
+                if self._is_symptom_withdrawn(agent, is_duty=is_duty)
+                else winner.zone
+            )
+            if effective_zone == zone_name:
+                raw.append((lo - start, hi - start))
+        segments = self._merge_pulse_segments(raw)
         if segments:
             return segments
+        if intervals:
+            return []
+        epoch_winner = self.winning_commitment_for_hour(agent, hour)
+        if epoch_winner is not None:
+            is_duty = self._is_duty_commitment(agent, epoch_winner)
+            if self._is_symptom_withdrawn(agent, is_duty=is_duty):
+                return None if zone_name == home else []
         same_zone_epoch_claim = any(
             c.zone == zone_name and c.covers(hour) for c in commitments
         )
-        if overlapping or same_zone_epoch_claim:
+        if same_zone_epoch_claim:
             return []
         return None
 
@@ -1532,25 +1482,11 @@ class RhythmLayer:
         """
         entries = self._commitments.get(agent.agent_id)
         if entries:
-            covering = [c for c in entries if c.covers(hour)]
-            if covering:
-                best = min(covering, key=lambda c: (c.priority, c.start_min))
-                is_duty = (
-                    best.event_class in _CREW_DUTY_EVENT_CLASSES
-                    and str(getattr(agent, "role", "")) == "crew"
-                )
-                if self._is_symptom_withdrawn(agent, is_duty=is_duty):
-                    self._withdrawal_epochs_redirected += 1
-                    return agent.home_zone
+            best = self.winning_commitment_for_hour(agent, hour)
+            if best is not None:
                 if best.egress_epoch(hour) and best.corridor_zone is not None:
                     return best.corridor_zone
                 return best.zone
-        token_is_duty = (
-            token == "Work" and str(getattr(agent, "role", "")) == "crew"
-        )
-        if self._is_symptom_withdrawn(agent, is_duty=token_is_duty):
-            self._withdrawal_epochs_redirected += 1
-            return agent.home_zone
         if token == "Sleep":
             share = self._share_for(agent, hour)
             # The baseline resolves every Sleep token to home_zone; the
