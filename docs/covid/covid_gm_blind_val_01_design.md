@@ -6,6 +6,10 @@ Declared 2026-12-19 before any DP-UNION-03 calibration AWS cell. Machine-readabl
 - `picard_framework/runs/covid_gm_blind_val_01_imports3_design.json`
 - `campaigns/covid/gm_blind_val_01/campaign.json`
 
+This campaign is now closed without execution because DP-UNION-03 measured
+`NO-ADMISSIBLE`; see `docs/covid/covid_stage2b_blind_validation_readout.md`.
+The frozen text below remains the pre-run design record.
+
 This is not a calibration design and not a theta lattice. The `thetas` array is only the runtime envelope of possible DP-UNION-03 operating points. Exactly one theta is written into `theta_lock` after the training-only DP selection. Both campaign blocks carry `theta: null` until then, and the launcher refuses submission on a null scalar block argument.
 
 ## Frozen Greg Mortimer replay

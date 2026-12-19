@@ -1,7 +1,10 @@
 # DP-UNION-03 design — Diamond Princess training calibration
 
 Declared 2026-12-19 before any DP-UNION-03 AWS cell. Machine-readable source:
-`picard_framework/runs/covid_dp_union_03_design.json`.
+`picard_framework/runs/covid_dp_union_03_design.json`. Execution is now
+complete and measured as `NO-ADMISSIBLE`; see
+`docs/covid/covid_dp_union_03_readout.md`. The frozen text below remains the
+pre-run design record.
 
 DP-UNION-03 is the post-ADV-002 / ADV-003 / ADV-014 calibration pass on the
 Diamond Princess training anchors. It inherits the `union_niid` replay geometry

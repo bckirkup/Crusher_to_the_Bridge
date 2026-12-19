@@ -1,8 +1,8 @@
 # GM-BLIND-VAL-01
 **Date:** 2026-12-19
-**Commit:** c3d50900
+**Commit:** df5bb570
 **Pathogens:** sars_cov2_resp
-**Status:** declared
+**Status:** closed
 
 Frozen pre-registration of the single locked-theta blind Greg Mortimer
 validation replay. Design `docs/covid/covid_gm_blind_val_01_design.md`,
@@ -11,10 +11,15 @@ machine designs `picard_framework/runs/covid_gm_blind_val_01_design.json` and
 `campaigns/covid/gm_blind_val_01/`, campaign ledger
 `campaigns/covid/gm_blind_val_01/LEDGER.md`.
 
-No AWS Batch job has been submitted, no object has been written to
-`campaign/covid_gm_blind_val_01/`, and theta is null. Null theta is a
-deliberate submission blocker enforced by the launcher; this file declares
-the blind criteria before the first DP calibration AWS cell runs.
+The blind criteria below remain the frozen pre-registration record. The
+campaign is now closed without execution: DP-UNION-03 measured
+`NO-ADMISSIBLE`, no theta lock exists, no AWS Batch job was submitted, no
+object was written to `campaign/covid_gm_blind_val_01/`, and theta remains
+null in both machine designs and both campaign blocks. The sanctioned lock
+writer was invoked against the calibration readout as a negative control and
+refused with `training readout theta_selection status is 'NO-ADMISSIBLE'`.
+The non-execution audit record is
+`docs/covid/covid_stage2b_blind_validation_readout.md` and `.json`.
 
 ## Frozen replay
 

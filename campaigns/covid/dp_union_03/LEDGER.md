@@ -58,6 +58,21 @@ gated stage completes.
   `8d5e7d97-28d1-4e10-a77a-d0808ea8b9ff`/`:13`, `3.16e7` first20
   `f32245b8-e929-445b-9fc8-cca1414d8839`/`:14`, `3.16e7` rest
   `f1fa53b0-ea38-4cd9-9fe4-579f41c1777f`/`:15`.
+- 2026-12-19T21:38:46Z — all 76 scored-grid child slots succeeded in one
+  attempt, with zero worker failures and zero Spot retries. Ten slots were
+  idempotent skips of already uploaded pilot/canary cell identities and 66
+  were new executions. Sync produced exactly 116 unique artifacts (96
+  complete scored-grid cells plus 20 non-scored pilot-only cells); ordered
+  concatenated artifact SHA-256
+  `b12c9e0275d1de287d42ec39ea0f26f4f534658ac82a1a68c255b3bef398c730`. The
+  fail-closed validator passed with zero errors and complete 24-seed rows at
+  all four required thetas. The frozen training-only reducer returned
+  `NO-ADMISSIBLE`: theta `1e6` had only 3/24 founder-class cells; theta
+  `3.16e6` failed during/capture/onboard; theta `1e7` failed
+  before-share/during/capture/T3/onboard; theta `3.16e7` failed
+  before-share/capture/T3/onboard. No theta lock exists. Canonical readout:
+  `docs/covid/covid_dp_union_03_readout.md` and `.json`. Under the frozen
+  stop rule, GM-BLIND-VAL-01 is not launched.
 
 ## Matrix
 

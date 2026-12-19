@@ -1,8 +1,9 @@
 # DP-UNION-03
 **Date:** 2026-12-19
-**Commit:** c3d50900
+**Commit:** df5bb570
 **Pathogens:** sars_cov2_resp
-**Status:** declared
+**Status:** measured
+**Measured at:** df5bb570a45a59f30c142d01c9127c55de80e236
 
 Frozen pre-registration of the post-ADV-002/ADV-003/ADV-014 Diamond Princess
 training calibration. Design `docs/covid/covid_dp_union_03_design.md`, machine
@@ -10,10 +11,45 @@ design `picard_framework/runs/covid_dp_union_03_design.json`, campaign
 `campaigns/covid/dp_union_03/`, campaign ledger
 `campaigns/covid/dp_union_03/LEDGER.md`.
 
-No AWS Batch job has been submitted and no object has been written to
-`campaign/covid_dp_union_03/`. `image_digest` is deliberately null until the
-pre-registration image exists, and `require_image_digest` makes a bare-tag
-jobdef render impossible.
+At declaration no AWS Batch job had been submitted and no object had been
+written to `campaign/covid_dp_union_03/`; those pre-registration statements
+are historical context, not the current state. Execution is now complete and
+measured below.
+
+Execution bookkeeping/readout tree is the header `Measured at` SHA; simulation engine and image source
+`c6037d8c379fb5bff61edae1176fbbe83f17d597`; immutable image digest
+`sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669`.
+
+## Measured result
+
+DP-UNION-03 completed its frozen gated execution on 2026-12-19 and is
+`NO-ADMISSIBLE`. Exactly 116 unique artifacts (96 complete scored-grid cells
+plus 20 non-scored pilot-only cells) are present under
+`s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_03/`;
+ordered concatenated artifact SHA-256 is
+`b12c9e0275d1de287d42ec39ea0f26f4f534658ac82a1a68c255b3bef398c730`. The
+fail-closed validator passed with zero errors, exact input-design/provenance
+hashes, all 19 audit invariants clean, and complete 24-seed rows at theta
+`1e6`, `3.16e6`, `1e7`, and `3.16e7`. All 127 Batch child records (one
+operational canary child, 30 pilot children, 20 canary children, and 76
+scored-grid child slots) succeeded in one attempt; 10 scored-grid slots were
+idempotent skips, so 66 new scored executions joined 50 existing pilot/canary
+artifacts.
+
+No row is consistent on the frozen founder-class contract:
+
+| theta | founder n | frozen outcome |
+|---|---:|---|
+| `1e6` | 3/24 | insufficient class mass; every leg unscored/failed by contract |
+| `3.16e6` | 8/24 | ignition, before-share, and T3 pass; during, capture, onboard fail |
+| `1e7` | 14/24 | before-share, during, capture, T3, onboard fail |
+| `3.16e7` | 20/24 | before-share, capture, T3, onboard fail |
+
+Canonical readout: `docs/covid/covid_dp_union_03_readout.md` and `.json`.
+No operating point exists; the lock writer correctly refuses the GM
+transition, GM-BLIND-VAL-01 is not launched, and no held-out PASS/FAIL was
+evaluated. The ordering deviation in the canary-to-scored transition is
+disclosed verbatim in the canonical readout and campaign ledger.
 
 ## Frozen training scope
 
