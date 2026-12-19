@@ -276,20 +276,27 @@ def capture_ceiling_for_rows(
     serial = 0.0
     single_exact = 0.0
     serial_exact = 0.0
+    by_role = {}
     for row in reachable:
         role = role_of(int(row["agent_id"]))
         day = int(row["day"])
         days = test_days[role]
+        role_totals = by_role.setdefault(role, {"rows": 0, "single": 0.0, "serial": 0.0})
+        role_totals["rows"] += 1
         single += single_swab_ceiling(curve, day, days)["sensitivity"]
         serial += serial_roster_ceiling(curve, day, days)["capture_probability"]
         if "epoch" in row:
-            single_exact += exact_single_swab_ceiling(row, curve, days)
-            serial_exact += exact_serial_roster_ceiling(row, curve, days)
+            row_single = exact_single_swab_ceiling(row, curve, days)
+            row_serial = exact_serial_roster_ceiling(row, curve, days)
         else:
-            single_exact += single_swab_ceiling(curve, day, days)["sensitivity"]
-            serial_exact += serial_roster_ceiling(
+            row_single = single_swab_ceiling(curve, day, days)["sensitivity"]
+            row_serial = serial_roster_ceiling(
                 curve, day, days,
             )["capture_probability"]
+        single_exact += row_single
+        serial_exact += row_serial
+        role_totals["single"] += row_single
+        role_totals["serial"] += row_serial
     count = len(reachable)
     return {
         "reachable_rows": count,
@@ -297,6 +304,18 @@ def capture_ceiling_for_rows(
         "ideal_serial_roster_expected_capture": serial_exact / count,
         "ideal_single_swab_day_index_upper_mean": single / count,
         "ideal_serial_roster_day_index_upper_mean": serial / count,
+        "by_role": {
+            role: {
+                "reachable_rows": totals["rows"],
+                "ideal_single_swab_expected_capture": (
+                    totals["single"] / totals["rows"]
+                ),
+                "ideal_serial_roster_expected_capture": (
+                    totals["serial"] / totals["rows"]
+                ),
+            }
+            for role, totals in sorted(by_role.items())
+        },
         "scope": (
             "non-seeded infection rows emitted by the read-only onset observer; "
             "exact means use infection epochs, day-index upper means use integer "
