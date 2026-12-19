@@ -52,6 +52,7 @@ from simulation_utils.calibration_status import (
     WithdrawnBaselineError,
     calibration_provenance_envelope,
     check_baseline_not_withdrawn,
+    extract_calibration_status,
     inspect_telemetry_calibration,
 )
 from simulation_utils.platform_complement import (
@@ -410,6 +411,19 @@ def test_api_fails_closed_on_withdrawn_baseline_and_exposes_provenance() -> None
         )
         assert resp.status_code == 422
         assert "withdrawn" in resp.text.lower()
+
+
+def test_calibration_status_prefers_direct_then_first_nonblank_nested_label() -> None:
+    record = {
+        "status": " direct ",
+        "calibration": {"status": " "},
+        "metadata": {"baseline_status": " withdrawn "},
+        "parameters": {"status": "later"},
+    }
+    assert extract_calibration_status(record) == "direct"
+    del record["status"]
+    assert extract_calibration_status(record) == "withdrawn"
+    assert extract_calibration_status({"metadata": {"status": " "}}, default="missing") == "missing"
 
 
 def test_check_baseline_not_withdrawn_statuses() -> None:

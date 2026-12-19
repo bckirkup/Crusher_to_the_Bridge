@@ -301,18 +301,26 @@ def _nuts_step(
         alpha_sum += sub["alpha_sum"]
         n_alpha += sub["n_alpha"]
         divergent = divergent or sub["divergent"]
-        if sub["valid"] and math.isfinite(sub["log_w"]):
-            accept = min(1.0, math.exp(min(0.0, sub["log_w"] - log_w_curr)))
-            if rng.random() < accept:
-                q_curr = sub["q_prop"]
-                logp_curr = sub["logp_prop"]
-                grad_curr = sub["grad_prop"]
+        if _accept_subtree(sub, log_w_curr, rng):
+            q_curr = sub["q_prop"]
+            logp_curr = sub["logp_prop"]
+            grad_curr = sub["grad_prop"]
         log_w_curr = float(np.logaddexp(log_w_curr, sub["log_w"]))
         if not sub["valid"] or _uturn(q_minus, q_plus, r_minus, r_plus, inv_mass):
             break
 
     mean_accept = alpha_sum / max(1, n_alpha)
     return q_curr, logp_curr, grad_curr, mean_accept, divergent
+
+
+def _accept_subtree(
+    sub: dict[str, Any], log_w_curr: float, rng: np.random.Generator,
+) -> bool:
+    """Only valid finite subtrees consume an acceptance draw."""
+    if not sub["valid"] or not math.isfinite(sub["log_w"]):
+        return False
+    accept = min(1.0, math.exp(min(0.0, sub["log_w"] - log_w_curr)))
+    return rng.random() < accept
 
 
 def _estimate_map_and_inv_mass(design: _OutbreakDesign) -> tuple[np.ndarray, np.ndarray]:

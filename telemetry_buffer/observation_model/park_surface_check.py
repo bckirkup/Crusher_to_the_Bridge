@@ -527,39 +527,12 @@ def simulate_engine_park_gradient(
         core._update_prev_occupancy(zone_occ)
         for sh in shedders:
             sh.infections["norwalk_gi"]["time_infected"] += 1
-        p_mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(
-            lounge_zone, 0.0,
-        )
-        p_area = core._fomite_surface_area(lounge_zone)
-        pub_swab_trace.append(
-            (p_mass / p_area) * SWAB_AREA_M2 if p_area > 0.0 else 0.0,
-        )
-        if core._per_surface is not None:
-            d_now = core._per_surface.class_density_per_m2(cab_key, "norwalk_gi")
-            seat_swab_trace.append(d_now.get("toilet_seat", 0.0) * SWAB_AREA_M2)
-        else:
-            c_mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(
-                cab_key, 0.0,
-            )
-            c_area = core._fomite_surface_area(cab_key)
-            seat_swab_trace.append(
-                (c_mass / c_area) * SWAB_AREA_M2 if c_area > 0.0 else 0.0,
-            )
+        pub_swab_trace.append(_pool_swab(core, lounge_zone))
+        seat_swab_trace.append(_seat_swab(core, cab_key))
 
     cab_key = core._cabin_compartment_key(cabin_zone, sick)
-    pub_mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(
-        lounge_zone, 0.0,
-    )
-    pub_area = core._fomite_surface_area(lounge_zone)
-    pub_swab = (pub_mass / pub_area) * SWAB_AREA_M2 if pub_area > 0.0 else 0.0
-
-    cab_mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(
-        cab_key, 0.0,
-    )
-    cab_area = core._fomite_surface_area(cab_key)
-    cab_mean_swab = (
-        (cab_mass / cab_area) * SWAB_AREA_M2 if cab_area > 0.0 else 0.0
-    )
+    pub_swab = _pool_swab(core, lounge_zone)
+    cab_mean_swab = _pool_swab(core, cab_key)
 
     if core._per_surface is not None:
         dens = core._per_surface.class_density_per_m2(cab_key, "norwalk_gi")
@@ -599,6 +572,19 @@ def simulate_engine_park_gradient(
             cab_mean_swab / pub_swab if pub_swab > 0.0 else 0.0
         ),
     }
+
+
+def _pool_swab(core: tc.TransmissionCore, zone: str) -> float:
+    mass = core.surface_pools_by_pathogen.get("norwalk_gi", {}).get(zone, 0.0)
+    area = core._fomite_surface_area(zone)
+    return (mass / area) * SWAB_AREA_M2 if area > 0.0 else 0.0
+
+
+def _seat_swab(core: tc.TransmissionCore, cab_key: str) -> float:
+    if core._per_surface is None:
+        return _pool_swab(core, cab_key)
+    density = core._per_surface.class_density_per_m2(cab_key, "norwalk_gi")
+    return density.get("toilet_seat", 0.0) * SWAB_AREA_M2
 
 
 def _emit_flush_per_surface_section(
