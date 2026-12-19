@@ -90,7 +90,7 @@
   "assets": {
     "deck_graphics": "deck_graphics.geojson",
     "deck_hull": "deck_hull.png",
-    "deck_blueprint_bg": "deck_blueprint_bg.png",
+    "deck_blueprint_bg": "graphics/plan_overview.png",
     "architectural_graphics": "graphics/graphics.json",
     "plan_overview": "graphics/plan_overview.png"
   },
@@ -108,7 +108,7 @@
       "hold": "deck_hold.png",
       "third_deck": "deck_third_deck.png",
       "second_deck": "deck_second_deck.png",
-      "shelter_deck": "deck_shelter_deck.png",
+      "shelter_deck": "plan_overview.png",
       "cabin_deck": "deck_cabin_deck.png",
       "boat_deck": "deck_boat_deck.png",
       "bridge_deck": "deck_bridge_deck.png",

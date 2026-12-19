@@ -81,7 +81,7 @@
   "assets": {
     "deck_graphics": "deck_graphics.geojson",
     "deck_hull": "deck_hull.png",
-    "deck_blueprint_bg": "deck_blueprint_bg.png",
+    "deck_blueprint_bg": "graphics/plan_overview.png",
     "architectural_graphics": "graphics/graphics.json",
     "plan_overview": "graphics/plan_overview.png"
   },
@@ -100,7 +100,7 @@
       "poop_deck": "deck_poop_deck.png",
       "forecastle_deck": "deck_forecastle_deck.png",
       "main_deck": "deck_main_deck.png",
-      "second_deck": "deck_second_deck.png",
+      "second_deck": "deck_forecastle_deck.png",
       "first_platform": "deck_first_platform.png",
       "second_platform_aft": "deck_second_platform_aft.png",
       "second_platform_fwd": "deck_second_platform_fwd.png",
