@@ -262,7 +262,9 @@ class TestRetestTiers:
             _day(0, 20, ("sweep",)),
             _day(1, 20, ("sweep",), retest_tiers=("sweep",)),
         ])
-        agents = _agents()
+        # 25 passenger + 5 crew = 30 total; day 0 swabs 20, day 1 finishes the
+        # 10 unsampled hosts first (Pass 1) then rolls 10 slots into retests.
+        agents = _agents(n=25, crew=5)
         first = set(
             campaign.specimen_roster(agents, 0, rng=rng),
         )
@@ -272,8 +274,9 @@ class TestRetestTiers:
             retest_on_sweep=first,
             rng=rng,
         )
-        # Day 2's retest tier reaches back into the negatives.
-        assert set(second) & first
+        unsampled = {a["agent_id"] for a in agents} - first
+        assert unsampled <= set(second)
+        assert len(set(second) & first) == 10
 
     def test_undeclared_day_never_renominates(self) -> None:
         rng = np.random.default_rng(7)

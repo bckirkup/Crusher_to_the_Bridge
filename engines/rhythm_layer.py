@@ -147,6 +147,46 @@ _DEFAULT_AGE_BAND_MEAN = {
     "75+": 0.8,
 }
 
+# ADV-014: literature-grounded voluntary symptom-driven cabin withdrawal prior
+# to formal quarantine or infirmary isolation. Shared across respiratory and
+# enteric pathogens, graded by worst active clinical severity (zero fitting to
+# covid.T1, covid.T4, or Greg Mortimer H2):
+# - subclinical 0.15: Fisman et al. 2024 (Diseases 12(12):331, 12% ARI floor).
+# - mild 0.45: Rubin et al. 2022 (BMJ Open 12(5):e060511, 43.7-48.8% stay-home
+#   with cardinal symptoms); He et al. 2020 (Epidemiol Infect, 47.93% norovirus
+#   absence); Chung et al. 2024 (AJPM Focus, 36.7%-68.5% ARI stay-home).
+# - moderate 0.70: Eames et al. 2010 (HTA 14(34), ~67% non-home contact
+#   reduction); Ahmed et al. 2023 (EID 29(12), 62.6% day-3 stay-off-work);
+#   Chung et al. 2024 (fever OR = 1.55).
+# - severe_critical 0.95: near-complete incapacitation before infirmary entry.
+# - crew_duty_presenteeism_factor 0.50: Rubin et al. 2022 (51.2-56.3% employed
+#   adults attend work with mild cardinal symptoms); applied only to
+#   subclinical/mild crew on duty/work slots (moderate/severe crew and all
+#   off-duty crew leisure/meals withdraw at the full severity probability).
+_SYMPTOM_WITHDRAWAL_STREAM_KEY = 0x53594D57
+_SEVERITY_RANK = {
+    "asymptomatic": 0,
+    "subclinical": 1,
+    "mild": 2,
+    "moderate": 3,
+    "severe_critical": 4,
+}
+DEFAULT_SYMPTOM_WITHDRAWAL_BY_SEVERITY: dict[str, float] = {
+    "asymptomatic": 0.0,
+    "subclinical": 0.15,
+    "mild": 0.45,
+    "moderate": 0.70,
+    "severe_critical": 0.95,
+}
+DEFAULT_CREW_DUTY_PRESENTEEISM_FACTOR = 0.50
+_CREW_DUTY_EVENT_CLASSES = frozenset({
+    "duty",
+    "watch_turnover",
+    "cleaning_rotation",
+    "service_route",
+})
+_MILD_DUTY_SEVERITIES = frozenset({"subclinical", "mild"})
+
 
 def _parse_minutes(hhmm: str) -> int:
     """'HH:MM' → minutes into the ship day."""
@@ -252,6 +292,7 @@ class RhythmLayer:
         }
 
         self._init_participation_propensity(cfg, seed)
+        self._init_symptom_withdrawal(cfg, seed)
 
         self._zone_by_name = {str(z["name"]): z for z in zones}
         self._zone_capacity = {
@@ -816,12 +857,22 @@ class RhythmLayer:
         ]
         if not covering:
             return None
-        return min(covering, key=lambda c: c.start_min).zone
+        best = min(covering, key=lambda c: c.start_min)
+        is_duty = (
+            best.event_class in _CREW_DUTY_EVENT_CLASSES
+            and str(getattr(agent, "role", "")) == "crew"
+        )
+        if self._is_symptom_withdrawn(agent, is_duty=is_duty):
+            self._withdrawal_epochs_redirected += 1
+            return None
+        return best.zone
 
     def _eligible(self, event: dict[str, Any], agents: list[Any]) -> list[Any]:
         elig = event.get("eligible", {}) or {}
         role_groups = set(elig.get("role_groups") or [])
         classes = set(elig.get("classes") or [])
+        eclass = str(event.get("event_class", ""))
+        duty_event = eclass in _CREW_DUTY_EVENT_CLASSES
         out = []
         for a in agents:
             if role_groups and getattr(a, "role", "") not in role_groups:
@@ -829,6 +880,8 @@ class RhythmLayer:
             if classes and getattr(a, "agent_class", "") not in classes:
                 continue
             if not role_groups and not classes:
+                continue
+            if self._is_symptom_withdrawn(a, is_duty=duty_event):
                 continue
             out.append(a)
         return out
@@ -1053,6 +1106,130 @@ class RhythmLayer:
             "age_band_mean": dict(self._propensity_age_mean),
         }
 
+    def _init_symptom_withdrawal(
+        self,
+        cfg: dict[str, Any],
+        seed: int,
+    ) -> None:
+        """Configure ADV-014 voluntary symptom withdrawal on an isolated RNG."""
+        sw = dict(cfg.get("symptom_withdrawal") or {})
+        self._symptom_withdrawal_enabled = bool(sw.get("enabled", True))
+        probs = dict(DEFAULT_SYMPTOM_WITHDRAWAL_BY_SEVERITY)
+        for sev, val in dict(sw.get("probability_by_severity") or {}).items():
+            p_val = float(val)
+            if not 0.0 <= p_val <= 1.0:
+                raise ValueError(
+                    f"rhythm.symptom_withdrawal.probability_by_severity[{sev!r}] "
+                    f"must be in [0, 1], got {p_val}"
+                )
+            probs[str(sev)] = p_val
+        self._symptom_withdrawal_probs = probs
+        factor = float(
+            sw.get(
+                "crew_duty_presenteeism_factor",
+                DEFAULT_CREW_DUTY_PRESENTEEISM_FACTOR,
+            ),
+        )
+        if not 0.0 <= factor <= 1.0:
+            raise ValueError(
+                "rhythm.symptom_withdrawal.crew_duty_presenteeism_factor "
+                f"must be in [0, 1], got {factor}"
+            )
+        self._crew_duty_presenteeism_factor = factor
+        self._withdrawal_rng = np.random.default_rng(
+            np.random.SeedSequence(
+                [int(seed) & 0xFFFFFFFF, _SYMPTOM_WITHDRAWAL_STREAM_KEY],
+            ),
+        )
+        self._withdrawal_draw_cache: dict[tuple[int, int], float] = {}
+        self._withdrawal_days_withdrawn: set[tuple[int, int]] = set()
+        self._withdrawal_epochs_redirected: int = 0
+
+    @staticmethod
+    def _active_symptom_severity(agent: Any) -> str | None:
+        """Worst active symptomatic severity across all pathogens, or None."""
+        infections = getattr(agent, "infections", None)
+        best_sev: str | None = None
+        best_rank = 0
+        if isinstance(infections, dict) and infections:
+            for inf in infections.values():
+                if not isinstance(inf, dict):
+                    continue
+                illness = inf.get("illness")
+                ill_name = getattr(illness, "name", str(illness or "")).upper()
+                if ill_name != "SYMPTOMATIC":
+                    continue
+                sev = str(inf.get("symptom_severity") or "mild").lower()
+                rank = _SEVERITY_RANK.get(sev, _SEVERITY_RANK["mild"])
+                if rank > best_rank:
+                    best_rank = rank
+                    best_sev = sev if sev in _SEVERITY_RANK else "mild"
+        if best_sev is not None:
+            return best_sev
+        if getattr(agent, "is_symptomatic", False):
+            sev = str(getattr(agent, "symptom_severity", "") or "mild").lower()
+            return sev if sev in _SEVERITY_RANK else "mild"
+        return None
+
+    def _symptom_withdrawal_probability(
+        self,
+        agent: Any,
+        *,
+        is_duty: bool = False,
+    ) -> float:
+        """Daily cabin-withdrawal probability for a symptomatic host."""
+        if not self._symptom_withdrawal_enabled:
+            return 0.0
+        severity = self._active_symptom_severity(agent)
+        if severity is None:
+            return 0.0
+        prob = float(self._symptom_withdrawal_probs.get(severity, 0.0))
+        if (
+            is_duty
+            and str(getattr(agent, "role", "")) == "crew"
+            and severity in _MILD_DUTY_SEVERITIES
+        ):
+            prob *= self._crew_duty_presenteeism_factor
+        return prob
+
+    def _is_symptom_withdrawn(
+        self,
+        agent: Any,
+        *,
+        is_duty: bool = False,
+    ) -> bool:
+        """Whether this symptomatic host voluntarily stays in its cabin today."""
+        prob = self._symptom_withdrawal_probability(agent, is_duty=is_duty)
+        if prob <= 0.0:
+            return False
+        key = (int(self.dealt_day), int(agent.agent_id))
+        draw = self._withdrawal_draw_cache.get(key)
+        if draw is None:
+            draw = float(self._withdrawal_rng.random())
+            self._withdrawal_draw_cache[key] = draw
+        withdrawn = draw < prob
+        if withdrawn:
+            self._withdrawal_days_withdrawn.add(key)
+        return withdrawn
+
+    @property
+    def symptom_withdrawal_resolved(self) -> dict[str, Any]:
+        """Resolved ADV-014 voluntary symptom-withdrawal configuration."""
+        return {
+            "enabled": self._symptom_withdrawal_enabled,
+            "probability_by_severity": dict(self._symptom_withdrawal_probs),
+            "crew_duty_presenteeism_factor": self._crew_duty_presenteeism_factor,
+        }
+
+    @property
+    def symptom_withdrawal_telemetry(self) -> dict[str, Any]:
+        """Audit summary of voluntary cabin withdrawal across the voyage."""
+        return {
+            "symptomatic_host_days_evaluated": len(self._withdrawal_draw_cache),
+            "symptomatic_host_days_withdrawn": len(self._withdrawal_days_withdrawn),
+            "epochs_redirected_to_cabin": int(self._withdrawal_epochs_redirected),
+        }
+
     @property
     def propensity_telemetry(self) -> dict[str, Any]:
         """Draw-side summary for readout pairing audits."""
@@ -1192,7 +1369,11 @@ class RhythmLayer:
             return False
         for agent in agents:
             if getattr(agent, "role", "") == "passenger":
-                agent.ashore = self.ashore_now(agent.agent_id, hour)
+                agent.ashore = (
+                    False
+                    if self._is_symptom_withdrawn(agent, is_duty=False)
+                    else self.ashore_now(agent.agent_id, hour)
+                )
         crew = [a for a in agents if getattr(a, "role", "") == "crew"]
         leaving = crew_shore_leave_group(agents, epoch_state)
         if getattr(epoch_state, "in_disembark_window", False):
@@ -1324,6 +1505,11 @@ class RhythmLayer:
         end = start + float(duration_minutes)
         zone_name = str(zone_name)
         commitments = list(self._commitments.get(agent.agent_id, ()))
+        if commitments and self._is_symptom_withdrawn(agent, is_duty=False):
+            home = str(getattr(agent, "home_zone", "") or "")
+            if zone_name != home:
+                return []
+            return None
         segments, overlapping = self._winning_source_segments(
             commitments, zone_name, start, end,
         )
@@ -1349,9 +1535,22 @@ class RhythmLayer:
             covering = [c for c in entries if c.covers(hour)]
             if covering:
                 best = min(covering, key=lambda c: (c.priority, c.start_min))
+                is_duty = (
+                    best.event_class in _CREW_DUTY_EVENT_CLASSES
+                    and str(getattr(agent, "role", "")) == "crew"
+                )
+                if self._is_symptom_withdrawn(agent, is_duty=is_duty):
+                    self._withdrawal_epochs_redirected += 1
+                    return agent.home_zone
                 if best.egress_epoch(hour) and best.corridor_zone is not None:
                     return best.corridor_zone
                 return best.zone
+        token_is_duty = (
+            token == "Work" and str(getattr(agent, "role", "")) == "crew"
+        )
+        if self._is_symptom_withdrawn(agent, is_duty=token_is_duty):
+            self._withdrawal_epochs_redirected += 1
+            return agent.home_zone
         if token == "Sleep":
             share = self._share_for(agent, hour)
             # The baseline resolves every Sleep token to home_zone; the

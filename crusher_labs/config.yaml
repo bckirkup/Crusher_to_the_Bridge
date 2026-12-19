@@ -361,6 +361,19 @@ rhythm:
   port_return_front_concentration: 0.5
   # Midday onboard residual on port days (voyage onboard_passenger_fraction).
   port_day_onboard_midday_residual: 0.30
+  # ADV-014: literature-grounded voluntary symptom-driven cabin withdrawal prior
+  # to formal quarantine/infirmary isolation, shared across respiratory and
+  # enteric pathogens (Fisman 2024, Rubin 2022, He 2020, Chung 2024, Eames 2010,
+  # Ahmed 2023; zero fitting to covid.T1/T4 or Greg Mortimer H2).
+  symptom_withdrawal:
+    enabled: true
+    probability_by_severity:
+      asymptomatic: 0.0
+      subclinical: 0.15
+      mild: 0.45
+      moderate: 0.70
+      severe_critical: 0.95
+    crew_duty_presenteeism_factor: 0.50
 
 # ── Transmission contact model ─────────────────────────────────
 # Direct-contact r0_draw: per_partner_contact (default) samples distinct
