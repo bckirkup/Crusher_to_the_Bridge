@@ -382,10 +382,10 @@ symptom_withdrawal:
 
 # ── Transmission contact model ─────────────────────────────────
 # Direct-contact r0_draw: per_partner_contact (default) samples distinct
-# partners; density_dependent scales contacts with zone occupancy; legacy uses
-# fixed AVG_R_POOL (frequency-dependent).
-# heterogeneous_zone_dose: density mean + optional mean-1 lognormal
-# within-zone exposure factor.
+# partners; density_dependent scales contacts with zone occupancy;
+# heterogeneous_zone_dose adds an optional mean-1 lognormal within-zone
+# exposure factor. The pre-change legacy fixed-AVG_R_POOL mode is retired
+# and fails closed.
 transmission:
   # EXPO-CAP-01, switched on: each shedder's pooled-air reach per epoch —
   # the droplet far-field pool and the HVAC drift, the two routes that
@@ -614,9 +614,9 @@ observation:
   # synthetic surface_fraction of the airborne zone pool).
   surface_swab_source: "surface_pool_density"
   # wastewater_assay_mode: "holding_tank" (default; a copies/L qPCR assay
-  # on the ship's blackwater holding tank, read post-discharge each
-  # epoch; reads only when transmission.blackwater_plumbing is set).
-  # "none" is the labelled pre-change baseline.
+  # on the ship's always-active blackwater holding tank, read
+  # post-discharge each epoch). "none" is the labelled pre-change
+  # observation baseline.
   wastewater_assay_mode: "holding_tank"
 
 # ── Syndromic Surveillance ────────────────────────────────────

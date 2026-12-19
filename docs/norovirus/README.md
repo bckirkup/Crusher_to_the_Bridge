@@ -3,13 +3,15 @@
 > **Status:** Living. The active calibration workstream.
 
 Read [`norovirus_open_ledger.md`](norovirus_open_ledger.md) **before quoting any
-dose, route share, or anchor result.** Every dose figure in the repository is
-void pending a refit.
+dose, route share, or anchor result.** Norovirus dose figures are
+revision-scoped: all pre-refit figures remain withdrawn; the Stage-2A fleet
+refit is measured but predates ADV-014 voluntary withdrawal, and Stage-2C
+measurements remain open following the review repair.
 
 | Doc | Status | Role |
 |-----|--------|------|
 | [norovirus_open_ledger.md](norovirus_open_ledger.md) | Living | What is currently withdrawn, what the anchors are, what is outstanding |
-| [norovirus_model_history.md](norovirus_model_history.md) | Permanent record | Every defect found and revision made, with the numbers each one invalidated. §10 lists parameters held fixed by assumption |
+| [norovirus_model_history.md](norovirus_model_history.md) | Permanent record through §9m | Early defects/revisions and the numbers each invalidated; later defect and measurement records live one file each under `../ledger/`. §10 lists parameters held fixed by assumption |
 | [admissible_region_37.md](admissible_region_37.md) | Measurement (2026-09-06) | The #37 feasibility gate over the full six-factor box: the admissible region is **empty**, 0 of 128 Sobol' points admissible. Records where it binds and, crucially, why that is not yet a structural verdict — A8 and A9 are unusable at this design's cell, A1-vs-A4 binds in the observation model, and A1-vs-A2 is the one structural tension |
 | [admissible_region_37_v2.md](admissible_region_37_v2.md) | Measurement (2026-09-07) | The #37 gate re-run on the repaired structure: 256 Sobol' points × 180 seeds over the **full ten-factor box**, still **empty**, but now every anchor scored — A9 is resolvable and fails high by at least 6× everywhere, take-off is 1.0 at all 256 points, and A1-vs-A2 reproduces. Supersedes the design limitations of `admissible_region_37.md`, not its findings |
 | [lowposting_region_37.md](lowposting_region_37.md) | Measurement (2026-09-05) | The quiet corner of the #37 v2 box re-run at **1,440 seeds** on 16 of its own grid indices with every voyage's row retained: the posting floor is 3.19% (exact 95% 2.35–4.24%), no interval reaches A9's 0.42–0.56%, extinction exists at 0.26%, posted voyages sit inside A4's IQR, and **51% of postings are crew-only** on a 134-crew, five-case trigger |

@@ -78,10 +78,10 @@ _CAMPAIGN_SPAWN_KEY = 7927
 _ELIGIBILITY_SPAWN_KEY = 918273
 _ONSET_SPAWN_KEY = 7937
 
-# Symptomatic confinement-order triggers (NORO-DETECT-01): "onset" flags
-# at model-truth onset (the labelled baseline); "presenting_sign" gates
-# on the pathogen profile's declared observable sign plus the clinic
-# wait. New triggers join here.
+# Symptomatic confinement-order triggers (NORO-DETECT-01): sole active
+# "presenting_sign" gates on the pathogen profile's declared observable sign
+# plus the clinic wait. The model-truth "onset" scaffolding was retired in
+# PR-06 and fails closed. New triggers join here.
 _ORDER_TRIGGERS = frozenset({"presenting_sign"})
 
 

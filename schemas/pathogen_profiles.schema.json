@@ -93,7 +93,7 @@
           ]
         },
         "lot_titre_gec_per_g": {
-          "description": "Contaminated-lot titre range, GEC/g (the pre-change single-mode draw; resolved by titre draw sites only under transmission.common_source.titre_draw_mode 'background'): scalar or [lo, hi].",
+          "description": "Legacy pre-two-mode contaminated-lot titre range, GEC/g, retained for backward-compatible profile declarations; no current draw site resolves it under sole-active transmission.common_source.titre_draw_mode 'two_mode'. Fired provisioned lots use lot_titre_implicated_gec_per_g and non-implicated sites use lot_titre_background_gec_per_g: scalar or [lo, hi].",
           "oneOf": [
             {"type": "number", "minimum": 0},
             {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2}

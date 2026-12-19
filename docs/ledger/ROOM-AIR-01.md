@@ -4,6 +4,11 @@
 **Pathogens:** all
 **Status:** open
 
+**Post-PR-06 amendment:** `transmission.room_air_removal.mode: sealed` is
+retired and fails closed. References to it below are the historical measurement
+control, not a current-tree configuration; the sole active mode is
+`first_order`.
+
 Every room-pool inhalation route now doses occupants on the **epoch-mean
 concentration of a room exchanging at its declared ventilation rate**,
 instead of the implicit sealed-room assumption the pool model carried

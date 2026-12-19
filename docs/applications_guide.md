@@ -253,11 +253,17 @@ The repo treats "is this twin believable" as an explicit, auditable contract:
   `docs/ledger/` carries one file per defect/measurement with commit SHAs.
   For operations, a twin that publishes which of its numbers are void is more
   useful than one that quietly doesn't.
-- **Labelled baselines.** Nearly every mechanism ships with a paired `off`
-  baseline (`near_field_air.mode: off`, `zone_pool` cabin air, `none` HVAC
-  transport, `rhythm.enabled: false`, ...). Operational claims are made as
-  contrasts against the labelled baseline on paired seeds, never as absolute
-  stories.
+- **Attribution discipline.** Operational claims are made as paired-seed
+  contrasts, never as absolute stories. Some scientific/operational ablations
+  remain selectable (`hvac.pathogen_pool_transport: none`,
+  `rhythm.enabled: false`, `transmission.caregiver.mode: off`,
+  `transmission.fomite_representation: pooled`, and similar). Many superseded
+  pre-change spellings are no longer executable after PR-06 — for example
+  `near_field_air.mode: off`, `cabin_air_mode: zone_pool`,
+  `droplet_emission_mode: shipped_uniform`, and
+  `common_source.lot_mint_model: fiat` fail closed; those historical controls
+  are reproduced from archival tag `pre-legacy-toggle-cleanup` in a separate
+  worktree rather than configured on the current tree.
 
 ### 2.3 Operate it
 

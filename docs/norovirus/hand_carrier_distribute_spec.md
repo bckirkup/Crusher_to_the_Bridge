@@ -1,13 +1,15 @@
 # CARRIER-DISTRIBUTE (D3″) — where the mouthed dose lands
 
-Status: **implemented as selectable arms; not adopted, unmeasured**.
-`hand_redeposit_mode: "carriers"` was already shipped
-(NORO-HAND-CASCADE-01a); `hand_donor_mode` is now shipped beside it
-(`"shedders_only"` default), and `campaigns/noro/noro_carrier_distribute_01/`
-registers the R/R+D factorial of §6. Both defaults are unchanged and
-bit-identical; a run without the new keys reproduces the pre-change
-tree. Moved from `docs/proposals/` on implementation per the docs filing
-rule.
+Status: **implemented and adopted as sole active physics under ADV-038**.
+The text below is the original frozen design: it treats
+`hand_redeposit_mode: "carriers"` and `hand_donor_mode: "carriers"` as
+selectable arms against `"shedders_only"` defaults. Post-implementation
+amendment: PR-10 made `"carriers"` the sole active mode for both selectors,
+retired `"shedders_only"` so it fails closed, and measured the repair in
+`docs/ledger/NORO-EXPLORER-PR10-DIAG-01.md`. A run without these keys now uses
+carrier-relay physics; reproduce the pre-change tree only from archival tag
+`pre-legacy-toggle-cleanup`. The factorial in §6 is historical context, not a
+current campaign contract.
 
 ## 0. Settled inputs (quoted, not re-derived)
 
@@ -97,7 +99,8 @@ arm is the only shipped-selector lever on it.
 
 ## 3. Mechanism
 
-Two selectors, both default-off and bit-identical at defaults:
+Two selectors in the original design, both then default-off and bit-identical at
+defaults (now sole-active `"carriers"` in the current tree):
 
 - `hand_redeposit_mode: "carriers"` — **shipped, config-only.** Under
   `carriers`, `_get_hand_depositors` already admits non-shedder hosts whose

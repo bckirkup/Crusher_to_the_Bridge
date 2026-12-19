@@ -9,6 +9,14 @@ engine change. It extends `PROVISIONED-SOURCE-01`
 pan remains the bounded exposure unit and the `common_source_events`
 row contract is unchanged.
 
+**Post-implementation amendment:** ADV-009 implemented the receipt/lot layer
+and adopted it in the shipped `common_source.provisioned_source` block with
+`lot_layer_mode: single_line_receipt`, `preparation_survival_mode: raw_rte_only`,
+`lot_servings_scale_mode: complement_scaled`, and `prevalence_scale: 0.10`.
+The frozen no-default-flip and bit-identity requirements below are historical
+design constraints, not current configuration instructions. Measured state is
+in `docs/norovirus/stage2a_noro_fleet_refit_and_external_validation_2026_12_17.md`.
+
 **Branch:** off `origin/main` at `191c4ce9`.
 
 ## 0. The question this contract answers

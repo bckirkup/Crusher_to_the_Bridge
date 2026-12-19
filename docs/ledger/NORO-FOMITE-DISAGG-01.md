@@ -5,6 +5,12 @@
 **Status:** measured
 **Measured at:** 622f99f
 
+**Post-ADV-008 amendment:** absent `transmission.fomite_representation` now
+resolves to `per_surface`, not the `pooled` default described below. Explicit
+`pooled` remains a valid paired comparator; `item_instances` remains the
+discrete-item arm. The neutrality measurements below are historical evidence
+at their cited revisions, not a statement of the current default.
+
 Per-item-class fomite surface representation (option B of
 `../proposals/fomite_surface_disaggregation_spec.md`) shipped as a labelled,
 default-off arm, gated on its neutrality identity (spec §3.4). §§0–5 are the

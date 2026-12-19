@@ -1,6 +1,6 @@
 # Crusher to the Bridge
 
-> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. All pre-refit norovirus dose figures in this repository are withdrawn pending Stage-0 ruler and identifiability repairs; consult `docs/norovirus/norovirus_open_ledger.md` before citing any quantitative output.
+> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. All pre-refit norovirus dose figures in this repository are withdrawn. The measured Stage-2A fleet refit predates ADV-014 voluntary withdrawal, and Stage-2C measurements remain open following the review repair; consult `docs/norovirus/norovirus_open_ledger.md` before citing any quantitative output.
 
 
 An epidemiological testbed that bridges a shipboard agent-based outbreak
@@ -32,8 +32,8 @@ python3 orchestrator.py --epochs 250
 # Launch LCARS dashboard (after simulation)
 python3 -m streamlit run dashboard.py
 
-# Run the test suite (fast tier: `-m 'not slow'`)
-python3 -m pytest tests/ -v --tb=short
+# Run the fast-tier test suite
+python3 -m pytest tests/ -m 'not slow' -v --tb=short
 ```
 
 Output is written to `telemetry_buffer/simulation_history.json` and
@@ -174,49 +174,16 @@ data/
 │                            Enterprise bundles also ship
 ├── platforms/               Ship spatial layouts and HVAC definitions
 │   ├── destroyer_baseline/
-│   ├── expedition_cruise_300/   (legacy — superseded by expedition_cruise_450)
 │   ├── expedition_cruise_450/
 │   ├── classic_cruise_1900/
 │   ├── spirit_cruise_3000/
-│   ├── fletcher_class_destroyer/
-│   ├── legend_class_nsc/
 │   ├── mega_cruise_5000/
 │   ├── diamond_princess/
 │   ├── explorer_seas_06/
-│   ├── messy_cruise_500/        (legacy archived berthing model)
-│   ├── san_antonio_class_lpd/
-│   ├── gordon_gunter_r338/         (maritime.org GA import)
-│   ├── castle_class_corvette/      (maritime.org GA import)
-│   ├── raven_am55/                 (maritime.org GA import)
-│   ├── bolster_ars38/              (maritime.org GA import)
-│   ├── ruchamkin_apd89/            (maritime.org GA import)
-│   ├── cannon_de701/               (maritime.org GA import)
-│   ├── passumpsic_ao106/           (maritime.org GA import)
-│   ├── pce_874/                    (maritime.org GA import)
-│   ├── independence_cvl26/         (maritime.org GA import)
-│   ├── midway_cv41/                (maritime.org GA import)
-│   ├── astoria_ca34/               (maritime.org GA import)
-│   ├── miami_cl89/                 (maritime.org GA import)
-│   ├── chicago_cg11/               (maritime.org GA import)
-│   ├── wright_cc2/                 (maritime.org GA import)
-│   ├── pope_ap110/                 (maritime.org GA import)
-│   ├── squier_ap130/               (maritime.org GA import)
-│   ├── lexington_cv2/              (maritime.org GA import)
-│   ├── saratoga_cv3/               (maritime.org GA import)
-│   ├── sigsbee_dd502/              (maritime.org GA import)
-│   ├── nields_dd616/               (maritime.org GA import)
-│   ├── davison_dd618/              (maritime.org GA import)
-│   ├── idaho_bb42/                 (maritime.org GA import)
-│   ├── west_virginia_bb48/         (maritime.org GA import)
-│   ├── south_dakota_bb49/          (maritime.org GA import)
-│   ├── missouri_bb63/              (maritime.org GA import)
-│   ├── wisconsin_bb64/             (maritime.org GA import)
-│   ├── new_jersey_bb62/            (maritime.org GA import)
-│   ├── olympia_c6/                 (maritime.org GA import)
-│   ├── montana_acr13/              (maritime.org GA import)
-│   ├── jupiter_ac3/                (maritime.org GA import)
+│   ├── greg_mortimer/
 │   ├── enterprise_constitution_tos/
-│   └── enterprise_galaxy_tng/
+│   ├── enterprise_galaxy_tng/
+│   └── … (complete inventory in the Platforms section below)
 │   (plus committed architectural deck plates — class_photo_catalog.json,
 │    deck_provenance.json, CLASS_PHOTO_ATTRIBUTION.md)
 ├── rhythm/                  Event catalogs for the SHIP-RHYTHM daily program
@@ -575,7 +542,7 @@ grumb_seeding:
 ## Platforms
 
 The [platform directory](data/platforms/) is the complete inventory of ship layouts
-and airflow definitions. The table below describes selected platforms. Platforms marked `(maritime.org GA import)` were
+and airflow definitions. The table below indexes every platform directory. Platforms marked `(maritime.org GA import)` were
 converted from U.S. Navy Booklets of General Plans — museum source
 material courtesy of the [San Francisco Maritime National Park
 Association](https://maritime.org/about/), [Booklets of General Plans
@@ -636,6 +603,38 @@ booklet scanned:
 | `olympia_c6` | USS Olympia C-6 protected cruiser, Dewey's flagship (maritime.org GA import, 104 zones, 440 crew) |
 | `montana_acr13` | USS Montana ACR-13 Tennessee-class armored cruiser (maritime.org GA import, 146 zones, 1000 crew) |
 | `jupiter_ac3` | USS Jupiter AC-3 collier, later CV-1 Langley (maritime.org GA import, 50 zones, 295 crew) |
+| `ranger_cv4` | USS Ranger CV-4 first purpose-built USN carrier (maritime.org GA import, 74 zones, 2641 crew incl. air group) |
+| `yorktown_cv5` | USS Yorktown CV-5 Yorktown-class fleet carrier (maritime.org GA import, 71 zones, 2279 crew incl. air group + flag staff) |
+| `wasp_cv7` | USS Wasp CV-7 treaty carrier (maritime.org GA import, 62 zones, 2128 crew incl. air group + marines) |
+| `esteem_mso438` | USS Esteem MSO-438 Aggressive-class ocean minesweeper (maritime.org GA import, 39 zones, 74 crew) |
+| `erie_pg50` | USS Erie PG-50 Erie-class patrol gunboat (maritime.org GA import, 54 zones, 248 crew incl. flag staff + marine guard) |
+| `pt_564` | PT-564 Higgins 70'8" motor torpedo boat (maritime.org GA import, 13 zones, 14 crew — marginal smallest hull) |
+| `cobalt_k124` | HMCS Cobalt K124 Flower-class corvette (maritime.org GA import, 29 zones, 90 crew) |
+| `river_class_frigate` | RN River-class frigate (maritime.org GA import, 37 zones, 140 crew) |
+| `fort_william_j311` | HMCS Fort William J311 Bangor-class minesweeper (maritime.org GA import, 25 zones, 70 crew) |
+| `winnipeg_j337` | HMCS Winnipeg J337 Algerine-class minesweeper (maritime.org GA import, 31 zones, 122 crew) |
+| `battler_acv6` | HMS Battler D-18 Attacker/Bogue-class escort carrier (maritime.org GA import, 55 zones, 800 crew) |
+| `puncher_cve53` | HMS Puncher D-79 Bogue-class escort carrier CVE-53 (maritime.org GA import, 88 zones, 869 crew) |
+| `thetis_bay_cve90` | USS Thetis Bay CVE-90 Casablanca-class escort carrier (maritime.org GA import, 74 zones, 596 crew) |
+| `keppler_dd765` | USS Keppler DD-765 Gearing-class FRAM II destroyer (maritime.org GA import, 79 zones, 308 crew) |
+| `fletcher_dde_dd445` | DD-445 Fletcher-class DDE conversion study drawing (maritime.org GA import, 35 zones, ~300 crew est.) |
+| `hunter_killer_dd692` | DD-692-class long-hull hunter-killer contract plan (maritime.org GA import, 60 zones, 309 crew) |
+| `gosper_apa170` | USS Gosper APA-170 Haskell-class attack transport (maritime.org GA import, 71 zones, 534 crew + 1561 troops) |
+| `fort_mandan_lsd21` | USS Fort Mandan LSD-21 Casa Grande-class dock landing ship (maritime.org GA import, 51 zones, 301 crew + 214 troops) |
+| `mercury_aks20` | USS Mercury AKS-20 Acubens-class stores issue ship (maritime.org GA import, 61 zones, 309 crew) |
+| `assistance_ar17` | USS Assistance AR-17 EC2-S-C1 Liberty-hull repair ship (maritime.org GA import, 56 zones, ~700 crew est.) |
+| `luzon_arg2` | USS Luzon ARG-2 internal-combustion-engine repair ship (maritime.org GA import, 67 zones, ~600 crew est.) |
+| `saratoga_cv60` | USS Saratoga CV-60 Forrestal-class supercarrier, SLEP 1993 (maritime.org GA import, 82 zones, 4955 crew incl. air wing + marines) |
+| `middlesex_lst983` | USS Middlesex County LST-983 tank landing ship, LST-542 class (maritime.org GA import, 40 zones, 123 crew + 129 troops) |
+| `lsm_354` | LSM-354 landing ship medium, LSM-1 class (maritime.org GA import, incomplete booklet, 40 zones, 66 crew + ~48 troops) |
+| `lyon_ap71` | USS Lyon AP-71 troop transport, C3-type (maritime.org GA import, sheets 3-4 missing, 59 zones, 407 crew + 2208 troops) |
+| `apl_24` | APL-24 barracks ship, APL-17 class, non-self-propelled (maritime.org GA import, incomplete booklet, 34 zones, 71 crew + 589 berthed) |
+| `antietam_cvs36` | USS Antietam CVS-36 Essex-class ASW carrier, 1955 angled-deck conversion (maritime.org GA import, 66 zones, 2998 crew incl. air group + marines) |
+| `cushing_dd376` | USS Cushing DD-376 Mahan-class destroyer, ~1942 (maritime.org GA import, 41 zones, 250 crew) |
+| `palmer_dms5` | USS Palmer DMS-5 flush-deck high-speed minesweeper, 1943 (maritime.org GA import, 39 zones, 144 crew) |
+| `bainbridge_dd1` | USS Bainbridge DD-1, first USN destroyer, 1901 (maritime.org GA import, 27 zones, 73 crew) |
+| `rolla_pc483` | USS Rolla PC-483 Bluffton-class submarine chaser, 1942 (maritime.org GA import, 30 zones, 99 crew) |
+| `eagle_pe60` | USS Eagle No.60 PE-60 Eagle-class patrol vessel, 1918 (maritime.org GA import, 41 zones, 58 crew) |
 
 Fiction-adapted Star Trek scenario bundles (platform paths, agent classes,
 pathogen profiles) live under `data/templates/enterprise_constitution_tos.json`
@@ -650,34 +649,47 @@ python tools/sanity_checker.py --from-config
 
 ## Transmission Pathways
 
-Eight routes in `engines/transmission_core.py`: direct contact, droplet,
-HVAC airborne, fomite, emesis aerosol, flush aerosol, food contamination
-(`food_contamination` profile block), environmental
-(`environmental_contamination` profile block). Per-route dose efficiency
-lives on the profile's `route_efficiency_multipliers` (legacy
-`transmission_route_weights`) — independent multipliers, not shares.
-Route and mechanism defaults of record: `docs/README.md` (mechanisms
-live in-tree) and `docs/ledger/`.
+`engines/transmission_core.py` executes direct-contact, droplet,
+HVAC-airborne, fomite, emesis-aerosol, flush-aerosol, food-contamination,
+and environmental-source exposure. Caregiver/service and provisioned-food
+common-source channels book their own pathway names on top of the shared
+route machinery. Per-route dose efficiency lives on the profile's
+`route_efficiency_multipliers` (legacy `transmission_route_weights`) —
+independent multipliers, not shares. Route and mechanism defaults of
+record: `docs/README.md` (mechanisms live in-tree) and `docs/ledger/`.
 
-Current mechanism defaults (each ships with a labelled pre-change
-baseline mode for paired measurement):
+Current mechanism defaults:
 
 | Knob | Default | Spec |
 |------|---------|------|
-| `transmission.contact_mode` | `per_partner_contact` | `docs/density_contact_spec.md` |
-| `transmission.cabin_air_mode` | `cabin_compartment` | `docs/cabin_air_compartment_spec.md` (AERO-CABIN-01) |
-| `transmission.droplet_emission_mode` | `profile_conditioned` | `docs/density_contact_spec.md` (ledger item 40) |
-| `transmission.droplet_field_split.mode` | `partition` | `docs/droplet_field_split_spec.md` (AERO-SPLIT-01) |
-| `transmission.emesis_event_plume.mode` | `event_pulse` | `docs/ledger/NORO-EMESIS-PLUME-01.md`; `compartment_average` is the labelled pre-change baseline |
-| `transmission.near_field_air.mode` | `two_box` | `docs/near_field_air_spec.md` (AERO-NEAR-02) |
+| `transmission.contact_mode` | `per_partner_contact` | `docs/density_contact_spec.md` (active alternates `density_dependent`, `heterogeneous_zone_dose`; `legacy` retired) |
+| `transmission.cabin_air_mode` | `cabin_compartment` | `docs/cabin_air_compartment_spec.md` (AERO-CABIN-01; sole active mode) |
+| `transmission.room_air_removal` / `transmission.room_air_removal.map_arm` | `first_order` / `ambient_on` | `docs/ledger/ROOM-AIR-01.md` and `docs/ledger/ROOM-AIR-01-AMBIENT-EXCHANGE-01.md` (sole active spellings) |
+| `transmission.droplet_emission_mode` | `profile_conditioned` | `docs/density_contact_spec.md` (sole active mode) |
+| `transmission.droplet_field_split.mode` | `partition` | `docs/droplet_field_split_spec.md` (AERO-SPLIT-01; sole active mode) |
+| `transmission.emesis_event_plume.mode` | `event_pulse` | `docs/ledger/NORO-EMESIS-PLUME-01.md` (sole active mode) |
+| `transmission.near_field_air.mode` | `two_box` | `docs/near_field_air_spec.md` (AERO-NEAR-02; sole active mode) |
 | `transmission.exposure_cap.enabled` | `true` (cruise hulls) | `docs/exposure_cap_spec.md` (EXPO-CAP-01) |
 | `transmission.activity_contacts.enabled` | `true` | `docs/contact_architecture_spec.md` (CONTACT-ARCH-01) |
-| `transmission.blackwater_plumbing` | `true` | `docs/norovirus/environmental_observation_v1.md` |
+| `transmission.caregiver.mode` | `on` | `docs/caregiver_v1_spec.md` (CAREGIVER-V1) |
+| `transmission.common_source.lot_mint_model` | `provisioned_source` | `docs/provisioned_source_01_design.md` (sole active mint model; shipped receipt layer documented in the Stage-2A memo) |
+| `transmission.fomite_representation` | `per_surface` | `docs/ledger/NORO-FOMITE-FLUSH-PARK-01.md` (ADV-008) |
+| `transmission.hand_reservoir_mode` | `hygiene_cycle` | `docs/parameter_provenance_register.md` (sole active reservoir mode) |
+| `transmission.hand_redeposit_mode` / `transmission.hand_donor_mode` | `carriers` / `carriers` | `docs/norovirus/hand_carrier_distribute_spec.md` (ADV-038; sole active modes) |
+| `transmission.blackwater_plumbing` | `true` | `docs/norovirus/environmental_observation_v1.md` (always active; retired `false` fails closed) |
 | `transmission.sanitary_visit_mode` | `none` | `docs/shared_sanitary_zones.md` |
+| `symptom_withdrawal.enabled` | `true` | `docs/ledger/STAGE2C-ADV002-ADV003-ADV014.md` (ADV-014) |
 | `hvac.pathogen_pool_transport` | `airflow` | AERO-CABIN-03 |
 | `observation.surface_swab_source` | `surface_pool_density` | `docs/norovirus/environmental_observation_v1.md` |
 | `observation.wastewater_assay_mode` | `holding_tank` | `docs/norovirus/environmental_observation_v1.md` §3 |
 | `rhythm.enabled` | `true` (catalogued platforms) | `docs/rhythm/rhythm_spec.md` (SHIP-RHYTHM-01/02) |
+
+Stage-1 PR-06 deleted superseded pre-change toggles rather than carrying
+them as selectable baselines; retired values fail closed with `ValueError`
+referencing archival tag `pre-legacy-toggle-cleanup`. The complete
+fail-closed list and the baselines that remain selectable ablations are
+documented in
+[docs/OPERATORS_MANUAL_SHIP.md](docs/OPERATORS_MANUAL_SHIP.md#retired-pre-change-spellings).
 
 ## Confinement: Quarantine vs. Isolation
 
@@ -857,38 +869,6 @@ from `orchestrator_types.py`:
 | `PRESENTATION_*` | `agent_axes` | Clinical presentation (mild counts as symptomatic for counters) |
 | `COMPLIANCE_*` | `agent_axes` | FRED confinement (quarantine vs. isolation ward) |
 | `LOCATION_*` | `orchestrator_types` | Synthetic quarters locations for confined agents |
-| `ranger_cv4` | USS Ranger CV-4 first purpose-built USN carrier (maritime.org GA import, 74 zones, 2641 crew incl. air group) |
-| `yorktown_cv5` | USS Yorktown CV-5 Yorktown-class fleet carrier (maritime.org GA import, 71 zones, 2279 crew incl. air group + flag staff) |
-| `wasp_cv7` | USS Wasp CV-7 treaty carrier (maritime.org GA import, 62 zones, 2128 crew incl. air group + marines) |
-| `esteem_mso438` | USS Esteem MSO-438 Aggressive-class ocean minesweeper (maritime.org GA import, 39 zones, 74 crew) |
-| `erie_pg50` | USS Erie PG-50 Erie-class patrol gunboat (maritime.org GA import, 54 zones, 248 crew incl. flag staff + marine guard) |
-| `pt_564` | PT-564 Higgins 70'8" motor torpedo boat (maritime.org GA import, 13 zones, 14 crew — marginal smallest hull) |
-| `cobalt_k124` | HMCS Cobalt K124 Flower-class corvette (maritime.org GA import, 29 zones, 90 crew) |
-| `river_class_frigate` | RN River-class frigate (maritime.org GA import, 37 zones, 140 crew) |
-| `fort_william_j311` | HMCS Fort William J311 Bangor-class minesweeper (maritime.org GA import, 25 zones, 70 crew) |
-| `winnipeg_j337` | HMCS Winnipeg J337 Algerine-class minesweeper (maritime.org GA import, 31 zones, 122 crew) |
-| `battler_acv6` | HMS Battler D-18 Attacker/Bogue-class escort carrier (maritime.org GA import, 55 zones, 800 crew) |
-| `puncher_cve53` | HMS Puncher D-79 Bogue-class escort carrier CVE-53 (maritime.org GA import, 88 zones, 869 crew) |
-| `thetis_bay_cve90` | USS Thetis Bay CVE-90 Casablanca-class escort carrier (maritime.org GA import, 74 zones, 596 crew) |
-| `keppler_dd765` | USS Keppler DD-765 Gearing-class FRAM II destroyer (maritime.org GA import, 79 zones, 308 crew) |
-| `fletcher_dde_dd445` | DD-445 Fletcher-class DDE conversion study drawing (maritime.org GA import, 35 zones, ~300 crew est.) |
-| `hunter_killer_dd692` | DD-692-class long-hull hunter-killer contract plan (maritime.org GA import, 60 zones, 309 crew) |
-| `gosper_apa170` | USS Gosper APA-170 Haskell-class attack transport (maritime.org GA import, 71 zones, 534 crew + 1561 troops) |
-| `fort_mandan_lsd21` | USS Fort Mandan LSD-21 Casa Grande-class dock landing ship (maritime.org GA import, 51 zones, 301 crew + 214 troops) |
-| `mercury_aks20` | USS Mercury AKS-20 Acubens-class stores issue ship (maritime.org GA import, 61 zones, 309 crew) |
-| `assistance_ar17` | USS Assistance AR-17 EC2-S-C1 Liberty-hull repair ship (maritime.org GA import, 56 zones, ~700 crew est.) |
-| `luzon_arg2` | USS Luzon ARG-2 internal-combustion-engine repair ship (maritime.org GA import, 67 zones, ~600 crew est.) |
-| `saratoga_cv60` | USS Saratoga CV-60 Forrestal-class supercarrier, SLEP 1993 (maritime.org GA import, 82 zones, 4955 crew incl. air wing + marines) |
-| `middlesex_lst983` | USS Middlesex County LST-983 tank landing ship, LST-542 class (maritime.org GA import, 40 zones, 123 crew + 129 troops) |
-| `lsm_354` | LSM-354 landing ship medium, LSM-1 class (maritime.org GA import, incomplete booklet, 40 zones, 66 crew + ~48 troops) |
-| `lyon_ap71` | USS Lyon AP-71 troop transport, C3-type (maritime.org GA import, sheets 3-4 missing, 59 zones, 407 crew + 2208 troops) |
-| `apl_24` | APL-24 barracks ship, APL-17 class, non-self-propelled (maritime.org GA import, incomplete booklet, 34 zones, 71 crew + 589 berthed) |
-| `antietam_cvs36` | USS Antietam CVS-36 Essex-class ASW carrier, 1955 angled-deck conversion (maritime.org GA import, 66 zones, 2998 crew incl. air group + marines) |
-| `cushing_dd376` | USS Cushing DD-376 Mahan-class destroyer, ~1942 (maritime.org GA import, 41 zones, 250 crew) |
-| `palmer_dms5` | USS Palmer DMS-5 flush-deck high-speed minesweeper, 1943 (maritime.org GA import, 39 zones, 144 crew) |
-| `bainbridge_dd1` | USS Bainbridge DD-1, first USN destroyer, 1901 (maritime.org GA import, 27 zones, 73 crew) |
-| `rolla_pc483` | USS Rolla PC-483 Bluffton-class submarine chaser, 1942 (maritime.org GA import, 30 zones, 99 crew) |
-| `eagle_pe60` | USS Eagle No.60 PE-60 Eagle-class patrol vessel, 1918 (maritime.org GA import, 41 zones, 58 crew) |
 
 ## License
 

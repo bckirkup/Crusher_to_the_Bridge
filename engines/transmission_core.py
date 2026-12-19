@@ -141,10 +141,10 @@ from simulation_utils.paths import REPO_ROOT, load_validated_json
 DROPLET_AEROSOL_FRACTION = 0.05
 
 # How the droplet route resolves a shedder's continuous emission fraction.
-# "profile_conditioned" (default): emesis_conditioned arms emit zero continuous
-# droplet aerosol, continuous arms keep DROPLET_AEROSOL_FRACTION. "shipped_uniform":
-# the pre-change behaviour, DROPLET_AEROSOL_FRACTION for every arm regardless of
-# mode — retained as a selectable baseline so the deletion is measured, not inherited.
+# Sole active mode "profile_conditioned": emesis_conditioned arms emit zero
+# continuous droplet aerosol, continuous arms keep DROPLET_AEROSOL_FRACTION.
+# The pre-change "shipped_uniform" scaffolding was retired in PR-06 and fails
+# closed; reproduce it only from the archival tag.
 DROPLET_EMISSION_MODES = frozenset({"profile_conditioned"})
 DEFAULT_DROPLET_EMISSION_MODE = "profile_conditioned"
 
@@ -1321,9 +1321,9 @@ DEFAULT_CABIN_ASLEEP_CONTACT_SHARE = 0.0
 # mechanism's existence, the shares are measured by the instrument).
 # ``own_cabin`` narrows the gate to the pair's stateroom compartment pool:
 # the confined host deposits to and picks up from that pool only, its
-# draws running on a dedicated spawned stream so the shared stream — and
-# the ``off`` baseline, which keeps the blanket gate for paired-seed
-# attribution — stay bit-identical.
+# draws running on a dedicated spawned stream so the shared stream stays
+# bit-identical. The pre-change ``off`` blanket gate was retired in PR-06 and
+# fails closed.
 DEFAULT_CABIN_CONFINED_FOMITE_MODE = "own_cabin"
 CABIN_CONFINED_FOMITE_MODES = {"own_cabin"}
 
@@ -1335,8 +1335,8 @@ CABIN_CONFINED_FOMITE_MODES = {"own_cabin"}
 # had nothing to pick up. ``deposits_only`` emits the isolated host's
 # emesis into its quarters' own pool (``_emesis_deposit_unit`` — the same
 # key a home emit files under) while the host stays out of every pickup
-# and contact draw; ``off`` is the labelled pre-change baseline. The
-# service read resolves through the same unit key, so a confined host's
+# and contact draw. The pre-change ``off`` spelling was retired in PR-06 and
+# fails closed. The service read resolves through the same unit key, so a confined host's
 # patch is found where it was filed — on a compartmented hull the
 # parent-zone read it replaces only ever matched a pool no emit wrote to.
 DEFAULT_ISOLATED_QUARTERS_DEPOSITS_MODE = "deposits_only"
@@ -1344,8 +1344,8 @@ ISOLATED_QUARTERS_DEPOSITS_MODES = {"deposits_only"}
 
 # Spawn-key for the isolated-quarters deposit stream: every draw the pass
 # makes runs on a dedicated stream seeded off the voyage entropy, so the
-# new emits cannot reorder the shared stream and ``off`` — or a voyage
-# with no isolated host — stays bit-identical on matched seeds.
+# new emits cannot reorder the shared stream; a voyage with no isolated host
+# still consumes no extra draws. The retired ``off`` spelling fails closed.
 _ISOLATED_DEPOSIT_STREAM_KEY = 0x150A17
 
 # ── ROOM-AIR-01: first-order ventilation removal on the room pools ────────
@@ -1356,19 +1356,20 @@ _ISOLATED_DEPOSIT_STREAM_KEY = 0x150A17
 # ROOM-AIR-01 applies that residence factor to every "inhale this epoch's
 # room air" dose at the zone's declared AHU rate (``ach`` x ``hvac_duty``
 # from the platform's air_flow_paths), plus a stateroom's own continuously
-# vented head. ``sealed`` is the labelled pre-change baseline.
+# vented head. The pre-change ``sealed`` spelling was retired in PR-06 and
+# fails closed.
 DEFAULT_ROOM_AIR_REMOVAL_MODE = "first_order"
 ROOM_AIR_REMOVAL_MODES = {"first_order"}
 # Which room-air exchange map the residence factor reads
-# (ROOM-AIR-PAIRED-VALIDATION-01, blocker B1). ``ambient_on`` is the shipped
-# map: declared AHU removal plus positive ``ambient_openings`` exchange.
-# ``ambient_off`` is the labelled pre-change baseline: the AHU-only map.
+# (ROOM-AIR-PAIRED-VALIDATION-01, blocker B1). Sole active ``ambient_on``:
+# declared AHU removal plus positive ``ambient_openings`` exchange. The
+# pre-change ``ambient_off`` spelling was retired in PR-06 and fails closed.
 DEFAULT_ROOM_AIR_MAP_ARM = "ambient_on"
 ROOM_AIR_MAP_ARMS = ("ambient_on",)
 
 # Air-change rate for a zone the hull never put on an AHU branch: zero,
-# so such a zone keeps the sealed-box baseline rather than gaining an
-# invented ventilation.
+# so such a zone keeps zero declared ventilation rather than gaining an
+# invented rate.
 DEFAULT_UNDECLARED_ACH_PER_HOUR = 0.0
 
 # Key separator for the cabin compartments a Cabin_Corridor is split into.
@@ -1578,15 +1579,13 @@ COMMON_SOURCE_SERVING_MASS_G_RANGE = (50.0, 250.0)
 # Flannery 2013 oyster lots >1e3 copies/g digestive tissue; produce/RTE
 # items sit lower. Log-uniform draw — the underlying distribution is
 # multiplicative and heavy-tailed. Grade B. Origin: analogous.
-# NORO-IMPLICATED-TITRE-01 (review §8, applied): this single-mode
-# interval is, shape-for-shape, the BACKGROUND distribution — market and
-# production stock on the non-implicated denominator. Under the shipped
-# ``titre_draw_mode: "two_mode"`` it is drawn only by the labelled
-# baseline: a fired ``provisioned_lot`` object IS the implicated
-# denominator and draws the implicated band below instead.
-# ``titre_draw_mode: "background"`` restores this draw verbatim — the
-# pre-change single-mode behaviour, one log-uniform per titre at the
-# same stream position.
+# NORO-IMPLICATED-TITRE-01 (review §8, applied): this legacy pre-two-mode
+# interval is retained so older profile declarations still validate, but no
+# current draw site resolves it. Under sole-active
+# ``titre_draw_mode: "two_mode"`` a fired ``provisioned_lot`` object IS the
+# implicated denominator and draws the implicated band below; a non-implicated
+# site would draw the separate background band further below. The pre-change
+# single-mode ``background`` spelling was retired in PR-06 and fails closed.
 COMMON_SOURCE_LOT_TITRE_GEC_PER_G_RANGE = (1.0e1, 1.0e4)
 # Implicated-item titre band, GEC/g — every quantitative outbreak-
 # implicated measurement in the NORO-IMPLICATED-TITRE-01 census
@@ -1859,8 +1858,9 @@ _COMMON_SOURCE_SPECS: dict[str, tuple[tuple[float, float], str]] = {
     "lot_titre_gec_per_g": (
         COMMON_SOURCE_LOT_TITRE_GEC_PER_G_RANGE, "loguniform"),
     # NORO-TWO-MODE-TITRE — the two-mode bands resolved per draw site
-    # under ``titre_draw_mode: "two_mode"``; ``"background"`` resolves
-    # every site to ``lot_titre_gec_per_g`` above (the pre-change draw).
+    # under sole-active ``titre_draw_mode: "two_mode"``. Retired
+    # ``"background"`` fails closed rather than resolving every site to
+    # ``lot_titre_gec_per_g`` above.
     "lot_titre_implicated_gec_per_g": (
         COMMON_SOURCE_LOT_TITRE_IMPLICATED_GEC_PER_G_RANGE, "loguniform"),
     "lot_titre_background_gec_per_g": (
@@ -1898,11 +1898,10 @@ _COMMON_SOURCE_LOT_VOYAGE_RATES = {
     "object": ("lot_object_probability", "extra_lot_probability"),
 }
 
-# Lot voyage-rate names under each ``lot_mint_model`` (PROVISIONED-SOURCE-01
-# contract §2.1). ``fiat`` reproduces the v1 grammar verbatim — the
-# Bernoulli gate and geometric tail positions in the stream are unchanged.
-# ``provisioned_source`` replaces the object-mode gate with one q_source draw
-# at the first lot-rate slot; ``off``/``independent`` ignore the mint model.
+# Lot voyage-rate names under the sole active ``lot_mint_model``
+# (PROVISIONED-SOURCE-01 contract §2.1). ``provisioned_source`` replaces the
+# object-mode fiat gate with one q_source draw at the first lot-rate slot;
+# ``off``/``independent`` ignore the mint model. Retired ``fiat`` fails closed.
 _COMMON_SOURCE_LOT_MINT_VOYAGE_RATES = {
     "provisioned_source": {
         "independent": ("lot_event_probability",),
@@ -1933,15 +1932,12 @@ _COMMON_SOURCE_SPAN_RATES = {
 # under "supply_chain"; a contract-added arm kind joins one side here.
 _CS_SUPPLY_SOURCE_KINDS = frozenset({"independent", "provisioned_lot"})
 
-# PROVISIONED-SOURCE-01 (contract §1.1/§1.3): the lot mint-model grammar —
-# ``"fiat"`` keeps the v1 Bernoulli gate + geometric tail verbatim;
-# ``"provisioned_source"`` mints each contaminated (zone, item-line)
-# station off the derived census, per upstream prevalence q_source.
-# An absent ``lot_mint_model`` resolves ``"provisioned_source"`` — the
-# shipped default: the better mechanism is ON for every config that does
-# not opt out. ``"fiat"`` is the labelled baseline mode; spelling it keeps
-# the pre-mechanism draw sequence verbatim. Mint model is only meaningful
-# under object-mode lot mints.
+# PROVISIONED-SOURCE-01 (contract §1.1/§1.3): sole active
+# ``"provisioned_source"`` mints each contaminated (zone, item-line) station
+# off the derived census, per upstream prevalence q_source. An absent
+# ``lot_mint_model`` resolves ``"provisioned_source"``. The v1 ``"fiat"``
+# Bernoulli gate was retired in PR-06 and fails closed. Mint model is only
+# meaningful under object-mode lot mints.
 COMMON_SOURCE_LOT_MINT_MODELS = frozenset({"provisioned_source"})
 COMMON_SOURCE_LOT_MINT_MODEL_ABSENT = "provisioned_source"
 
@@ -2071,16 +2067,13 @@ def _parse_droplet_emission_mode(tx: dict[str, Any]) -> str:
 
 
 # AERO-CABIN-01: which air volume a Cabin_Corridor occupant inhales from.
-# ``zone_pool`` is the labelled pre-change baseline: the whole corridor block is one
-# well-mixed pool, so a confined passenger breathes the air of every other
-# cabin on the block (~35 people in 900-1,200 m3). ``cabin_compartment``
-# runs the short-range inhalation route on the stateroom the occupant
-# actually shares -- the same compartments BERTH-01 already gives direct
-# contact and fomites -- and the corridor block keeps the aerosol mass for
-# the HVAC route, so between-cabin air still moves the way the airflow
-# paths say it does. This is the well-mixed-pool archetype in
-# ``.agents/skills/model-parameter-provenance``; the mode ships on by default
-# and the pooled route remains available for paired measurement.
+# Sole active ``cabin_compartment`` runs the short-range inhalation route on
+# the stateroom the occupant actually shares -- the same compartments BERTH-01
+# already gives direct contact and fomites -- and the corridor block keeps the
+# aerosol mass for the HVAC route, so between-cabin air still moves the way
+# the airflow paths say it does. This repairs the well-mixed-pool archetype in
+# ``.agents/skills/model-parameter-provenance``. The pre-change ``zone_pool``
+# whole-corridor spelling was retired in PR-06 and fails closed.
 CABIN_AIR_MODES = ("cabin_compartment",)
 DEFAULT_CABIN_AIR_MODE = "cabin_compartment"
 
@@ -2091,10 +2084,9 @@ DEFAULT_SANITARY_VISIT_MODE = "none"
 # ``hygiene_cycle`` (default) runs the practice cycle of tranche 51 --
 # compliance-gated per-act washes on stool events, a routine non-bathroom
 # wash stream, self-contact re-loading ticks, and a post-wash wet window
-# driving the deposit-side drying multiplier. ``wash_reuptake`` is the
-# labelled NORO-HAND-RESERVOIR-01 baseline (deterministic post-event wash,
-# all-occupant pickup), and ``spike_decay`` the labelled pre-repair baseline;
-# both reproduce their shipped behaviour bit-identically on matched seeds.
+# driving the deposit-side drying multiplier. The pre-repair
+# ``wash_reuptake`` and ``spike_decay`` scaffolding modes were retired in
+# PR-06 and fail closed.
 HAND_RESERVOIR_MODES = ("hygiene_cycle",)
 DEFAULT_HAND_RESERVOIR_MODE = "hygiene_cycle"
 
@@ -2102,10 +2094,8 @@ DEFAULT_HAND_RESERVOIR_MODE = "hygiene_cycle"
 # the hygiene_cycle arm reads infection state. ``all_hands`` is the tranche-59
 # repair: a contaminated surface loads any hand that touches it, whether or
 # not that host is challengeable, while dose accounting stays challengeable-
-# only inside _record_fomite_pickup. ``challengeable_only`` is the labelled
-# pre-repair hygiene_cycle baseline. wash_reuptake keeps its historical
-# all-occupant reservoir semantics and spike_decay its challengeable-only
-# baseline semantics regardless of this key.
+# only inside _record_fomite_pickup. The pre-repair ``challengeable_only``
+# spelling was retired in PR-06 and fails closed.
 HAND_SURFACE_PICKUP_SCOPES = ("all_hands",)
 DEFAULT_HAND_SURFACE_PICKUP_SCOPE = "all_hands"
 
@@ -2507,9 +2497,9 @@ class DropletFieldSplit:
 
     Continuous droplet emission divides three ways at the source: the far
     field's room-pool share, the near field's partner-bounded plume share,
-    and a settled share routed to surfaces and decay. ``off`` is the
-    labelled pre-change baseline — the pool carries the whole continuous
-    share, exactly as before the partition landed.
+    and a settled share routed to surfaces and decay. Sole active
+    ``partition`` is the only executable mode; the pre-change whole-pool
+    ``off`` spelling was retired in PR-06 and fails closed.
     """
 
     mode: str = DEFAULT_DROPLET_FIELD_SPLIT_MODE
@@ -2546,7 +2536,8 @@ class EmesisEventPlume:
 
     ``event_pulse`` replaces the same-epoch compartment-averaged source-room
     dose with same-table/unit, adjacent-table/footprint, and room classes.
-    ``compartment_average`` is the labelled pre-change baseline.
+    The pre-change ``compartment_average`` spelling was retired in PR-06 and
+    fails closed.
     """
 
     mode: str = DEFAULT_EMESIS_EVENT_PLUME_MODE
@@ -2772,8 +2763,9 @@ class CabinCooccupancy:
     ``time_partitioned`` splits a mate pair's epoch exposure by the two
     schedule tokens they stand on — co-asleep versus awake co-presence
     versus absent — so a confined pair no longer receives breathing-zone
-    dose for 24 draws a day regardless of actual co-presence. ``off`` is
-    the labelled pre-change baseline, kept for paired-seed attribution.
+    dose for 24 draws a day regardless of actual co-presence. Sole active
+    ``time_partitioned`` is the only executable mode; retired ``off`` fails
+    closed.
     """
 
     mode: str = DEFAULT_CABIN_COOCCUPANCY_MODE
@@ -2893,11 +2885,10 @@ class RoomAirRemoval:
     ``first_order`` doses a whole-epoch occupant at the epoch-mean
     concentration of a pool exchanging at the zone's declared ACH —
     ``(1 - e^-x)/x`` of the naive standing-mass dose, the factor the
-    sanitary flush route already uses. ``sealed`` is the labelled
-    pre-change baseline: the epoch's emitted mass stands at full
-    concentration all epoch. ``map_arm`` selects the exchange map the
-    factor reads; it changes no dose under ``sealed``, where the factor is
-    1.0 whatever the map holds.
+    sanitary flush route already uses. Sole active ``first_order`` is the
+    only executable mode; retired ``sealed`` fails closed. ``map_arm``
+    selects the exchange map the factor reads, with sole active
+    ``ambient_on``.
     """
 
     mode: str = DEFAULT_ROOM_AIR_REMOVAL_MODE
@@ -3444,12 +3435,12 @@ class TransmissionCore:
         }
         # Zone name -> air changes removed per hour (ach x hvac_duty from
         # the platform's air_flow_paths), the first-order removal rate the
-        # ROOM-AIR-01 residence factor reads. Empty map + sealed mode is
-        # the pre-change standing-mass baseline. ShipSimulation populates
+        # ROOM-AIR-01 residence factor reads. An empty map means no declared
+        # ventilation removal. ShipSimulation populates
         # it post-construction from build_zone_air_exchange_map.
         self.zone_air_exchange_per_hour: dict[str, float] = {}
         # ROOM-AIR-PAIRED-VALIDATION-01 encounter witness. The zones whose
-        # room-air rate differs between the ambient_on and ambient_off maps
+        # declared openings change the sole-active ambient_on room-air map
         # are held here only to sum over; nothing per-zone is reported.
         # ShipSimulation populates the set post-construction. Bookkeeping
         # only: no dose, draw or state reads these counters.
@@ -4450,14 +4441,12 @@ class TransmissionCore:
     def _cs_titre_spec(self, source_kind: str) -> str:
         """The titre spec a draw site resolves under ``_cs_titre_mode``.
 
-        ``two_mode``: a ``provisioned_lot`` site IS the implicated
-        denominator — the object only mints conditional on the voyage
-        carrying a contaminated lot — so it draws the implicated band;
-        any other titre site is background stock and draws the
-        background band. ``"background"`` baseline: every site resolves
-        to the single-mode ``lot_titre_gec_per_g`` spec. Either way the
-        draw below consumes exactly one uniform, so the modes share one
-        stream position per titre.
+        Sole-active ``two_mode``: a ``provisioned_lot`` site IS the
+        implicated denominator — the object only mints conditional on the
+        voyage carrying a contaminated lot — so it draws the implicated band;
+        any other titre site is background stock and draws the background
+        band. Retired ``"background"`` fails closed. The draw consumes exactly
+        one uniform per titre.
         """
         if source_kind == "provisioned_lot":
             return "lot_titre_implicated_gec_per_g"
@@ -4612,9 +4601,8 @@ class TransmissionCore:
         self.emesis_event_plume = _parse_emesis_event_plume(tx)
         self.isolated_quarters_deposits = _parse_isolated_quarters_deposits(tx)
         # The isolated-quarters emit draws run on a dedicated stream spawned
-        # off the voyage entropy — ``off`` spawns nothing, so the labelled
-        # baseline stays bit-identical on matched seeds and the new emits
-        # never reorder the shared stream.
+        # off the voyage entropy, so the new emits never reorder the shared
+        # stream and a voyage with no isolated host consumes no extra draws.
         seed_seq = getattr(
             getattr(self.rng, "bit_generator", None), "seed_seq", None,
         )
@@ -4684,9 +4672,8 @@ class TransmissionCore:
             else None
         )
         # Confined-cabin fomite draws run on a dedicated stream, spawned the
-        # same way ``sanitary_visits`` is: an ``off`` arm consumes nothing
-        # here, so the labelled baseline stays bit-identical on matched
-        # seeds and the new scope never reorders the shared stream.
+        # same way ``sanitary_visits`` is, so the new scope never reorders
+        # the shared stream.
         self._cabin_fomite_rng = np.random.default_rng(
             self.rng.bit_generator.seed_seq.spawn(1)[0]
         )
@@ -6299,8 +6286,8 @@ class TransmissionCore:
         ladder, where a band the profile does not name multiplies by 1.0. The
         multiplier is deterministic, so the beta draw's position in the RNG
         stream is unchanged; what moves is the value each challenged host
-        carries. ``susceptibility_age_mode: "flat"`` on the profile skips the
-        lookup — the labelled pre-age baseline.
+        carries. Retired ``susceptibility_age_mode: "flat"`` fails closed;
+        omitted or ``"by_age_band"`` applies the declared exact-label lookup.
         """
         existing = agent.dose_response_susceptibility.get(pathogen_id)
         if existing is not None:
@@ -6670,9 +6657,9 @@ class TransmissionCore:
     ) -> dict[str, list[KorkinAgent]]:
         """Air compartments the short-range route runs on this epoch.
 
-        Identity under ``zone_pool``. Under ``cabin_compartment`` each
-        Cabin_Corridor's occupants are split into their staterooms, exactly
-        as the direct-contact and fomite routes already split them.
+        Under sole-active ``cabin_compartment`` each Cabin_Corridor's
+        occupants are split into their staterooms, exactly as the
+        direct-contact and fomite routes already split them.
         """
         if not self._cabin_berths:
             return zone_occupants
@@ -6837,8 +6824,7 @@ class TransmissionCore:
         confined agent in scope touches only the fittings pool it actually
         shares — the route the confinement literature carries norovirus
         on (NORO-CABIN-01). Every other unit's pool — the corridor's,
-        another cabin's — stays gated exactly as before, as does the
-        whole gate under ``off``.
+        another cabin's — stays gated exactly as before.
         """
         return (
             self._cabin_confinement_active(agent)
@@ -6853,9 +6839,8 @@ class TransmissionCore:
         """Stream a unit's confined-scope fomite draws come from.
 
         Confined-in-cabin interactions are draws the pre-change code never
-        made; running them on the dedicated spawned stream keeps the
-        shared stream — and the ``off`` baseline — bit-identical on
-        matched seeds.
+        made; running them on the dedicated spawned stream keeps the shared
+        stream bit-identical on matched seeds.
         """
         if self._cabin_fomite_scoped(agent, unit_name):
             return self._cabin_fomite_rng
@@ -6879,8 +6864,8 @@ class TransmissionCore:
         Continuous arms keep ``DROPLET_AEROSOL_FRACTION`` unchanged here;
         whether they should instead read their own declared
         ``airborne_emission_fraction`` is a separate open item. The
-        ``shipped_uniform`` mode restores the pre-change uniform fraction for
-        every arm so the deletion is measured against a matched baseline.
+        pre-change ``shipped_uniform`` spelling was retired in PR-06 and
+        fails closed.
         """
         if (profile or {}).get("airborne_emission_mode") == "emesis_conditioned":
             return 0.0
@@ -6893,7 +6878,7 @@ class TransmissionCore:
         from the platform's air_flow_paths, handed in as
         ``zone_air_exchange_per_hour``; a zone the hull never provisioned
         falls back to ``room_air_removal.default_ach_per_hour`` (zero by
-        default, the sealed-box baseline). A cabin compartment's air
+        default, meaning no declared ventilation). A cabin compartment's air
         change is the larger of the block rate and its own continuously
         vented head — ``SANITARY_EXHAUST_M3H_PER_WC`` against the
         compartment volume, the same provisioning figure the flush route
@@ -6920,9 +6905,9 @@ class TransmissionCore:
 
         ``f(x) = (1 - e^-x)/x`` at ``x = ACH * epoch-hours`` is the mean of
         e^(-lambda*t) over the epoch — the pulse-decay factor the sanitary
-        flush route already applies at the head's ~19 ACH. Under ``sealed``
-        or on a zone with no declared rate the factor is 1.0, the
-        pre-change standing-mass convention. A continuous emitter spread
+        flush route already applies at the head's ~19 ACH. On a zone with no
+        declared rate the factor is 1.0, the standing-mass convention. A
+        continuous emitter spread
         over the epoch would carry ``(1 - f)/x`` instead; the pulse form is
         the shared convention, kept uniform across routes so every room
         dose moves on the same physics.
@@ -7001,7 +6986,7 @@ class TransmissionCore:
     ) -> float:
         """Breathing-zone weight for a cabin-mate pair (CABIN-OCC-01).
 
-        ``off`` keeps the pre-change 1.0 ring. ``time_partitioned`` scales
+        Sole-active ``time_partitioned`` scales
         the ring by the pair's co-presence share and the state share of
         that presence — asleep pairs meet the plume at
         ``sleep_plume_share``, awake pairs at ``awake_plume_share``. The
@@ -7465,7 +7450,7 @@ class TransmissionCore:
             Agents confined to quarters; receive reduced direct contact / droplet
             and, in cabin-corridor platforms, fomite access scoped to their
             own stateroom's pool (``transmission.cabin_confined_fomite``;
-            ``off`` restores the pre-change blanket gate).
+            retired ``off`` fails closed).
 
         Returns
         -------
@@ -9073,9 +9058,9 @@ class TransmissionCore:
         ]
         # AERO-SPLIT-01: under the partition the room pool receives only the
         # declared far-field share; the near share reaches the unit's
-        # susceptibles through the partner-bounded plume alone. The mode
-        # requires the near field — without it the spray has nowhere else to
-        # go — so a ``near_field_air: off`` run keeps the whole pool.
+        # susceptibles through the partner-bounded plume alone. Profiles the
+        # near-field gate excludes keep the whole pool share here (an
+        # emesis-conditioned arm's continuous emission is zero independently).
         pool_share = (
             self.droplet_field_split.far_field_share if near_field_on else 1.0
         )
@@ -9213,7 +9198,7 @@ class TransmissionCore:
         target: KorkinAgent,
         target_factor: float,
     ) -> float:
-        """The near-field dose term, 0.0 when the near field is off."""
+        """The near-field dose term, 0.0 when the profile gate excludes it."""
         if not st.near_field_on:
             return 0.0
         proximity_ids = self._proximity_shedder_ids(
@@ -9246,15 +9231,13 @@ class TransmissionCore:
             "concentration_per_m3": round(st.concentration, 6),
         }
         if st.in_compartment:
-            # Written only under the compartment mode, so a zone-pool
-            # run's payload is the pre-change payload.
+            # Air-unit provenance for a compartment-resolved dose.
             exposure["air_unit"] = st.unit_name
         table = self._table_party(st.zone_name, target, st.epoch)
         if st.near_field_on and table is not None:
             exposure["meal_table_index"] = table[1]
         if near_dose > 0.0:
-            # Written only when the near field is on, so the payload of
-            # a run without it is the pre-change payload.
+            # Written only when the target received partner-bounded near-field dose.
             exposure["near_field_dose"] = round(near_dose, 4)
         matrix.droplet_exposures.append(exposure)
 
@@ -9958,8 +9941,8 @@ class TransmissionCore:
         ``None`` for a confined target out of its own cabin's scope — no
         draws, exactly as the pooled request's 0.0. Under ``own_cabin`` an
         in-scope confined target takes its three surface->hand draws off
-        the dedicated cabin stream, so the shared stream sees the same
-        draw sequence the ``off`` arm takes.
+        the dedicated cabin stream, so out-of-scope confined targets consume
+        no extra shared-stream draws.
         """
         if (
             self._cabin_confinement_active(target)
@@ -10122,11 +10105,8 @@ class TransmissionCore:
         relaxation toward the ceiling. The event-driven arm splits on
         ``hand_reservoir_mode``: ``hygiene_cycle`` runs the practice cycle
         of tranche 51 (compliance-gated washes, routine washes, self-contact
-        re-loading, post-wash wet window); ``wash_reuptake`` treats each
-        event as a bathroom visit (propensity-gated contamination followed
-        by a wash, with routine re-uptake through the shared pickup path);
-        the ``spike_decay`` baseline keeps the shipped propensity-thinned
-        spike-and-decay.
+        re-loading, post-wash wet window). The pre-repair ``wash_reuptake``
+        and ``spike_decay`` modes were retired in PR-06 and fail closed.
         """
         target = agent.get_pathogen_hand_target(pathogen_id, profile or {})
         current = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
@@ -12707,8 +12687,8 @@ class TransmissionCore:
         # The patch is filed where the confined host's quarters emit lands
         # — a stateroom compartment on a Cabin_Corridor hull, the zone
         # itself anywhere else. ``_emesis_deposit_unit`` resolves the same
-        # key the emit pass writes; ``off`` keeps the parent-zone read, the
-        # labelled baseline the pools on a compartmented hull never matched.
+        # key the emit pass writes. The retired ``off`` scaffolding's
+        # parent-zone read never matched the pools on a compartmented hull.
         pools = self.emesis_patch_pools_by_pathogen.get(pathogen_id) or {}
         unit = self._emesis_deposit_unit(host)
         patches = list(pools.get(unit, ())) if unit else []
@@ -12980,10 +12960,9 @@ class TransmissionCore:
         still in its stateroom, where the bolus lands. ``deposits_only``
         files the emit into the quarters' own pool
         (``_emesis_deposit_unit``) while the host stays out of every
-        pickup and contact draw; ``off`` is the labelled pre-change
-        baseline. Draws run on the dedicated spawned stream so the new
-        emits never reorder the shared stream, and a voyage with no
-        isolated host is bit-identical to the baseline.
+        pickup and contact draw. Draws run on the dedicated spawned stream so
+        the new emits never reorder the shared stream, and a voyage with no
+        isolated host consumes no extra draws; retired ``off`` fails closed.
         """
         isolated = [
             agent
@@ -13369,10 +13348,10 @@ class TransmissionCore:
         pathogen_id: str,
         surface_attribution: DoseAttribution | None = None,
     ) -> None:
-        # Under wash_reuptake every occupant picks mass up, but only a
-        # challengeable target can be dosed: reservoir pickups draw and
-        # carry mass like any other yet book nothing -- no challenge dose,
-        # no trailing exposure.
+        # Every occupant picks mass up in the sole-active hygiene-cycle
+        # reservoir, but only a challengeable target can be dosed: reservoir
+        # pickups draw and carry mass like any other yet book nothing -- no
+        # challenge dose, no trailing exposure.
         if target not in self._get_susceptible([target], pathogen_id):
             return
         credited_dose = self._accumulate(
@@ -15094,9 +15073,9 @@ class TransmissionCore:
         """Occupants whose hands can carry mass picked up from a surface.
 
         Infection-state susceptibility gates dose accounting, not the
-        physical surface->hand transfer. The wash_reuptake arm historically
-        used every occupant; hygiene_cycle now does so by default, with the
-        pre-repair challengeable-only arm available for paired attribution.
+        physical surface->hand transfer. Sole-active hygiene_cycle uses
+        every occupant; the pre-repair challengeable-only spelling was
+        retired in PR-06 and fails closed.
         """
         del pathogen_id
         return occupants
@@ -15992,8 +15971,8 @@ class TransmissionCore:
         One Bernoulli ``u_s < q_source`` per station on the shared
         ``_cs_rng`` stream, in canonical census order; every
         contaminated station mints exactly one object bound to that
-        (zone, item) pair — the zone/item uniforms the fiat grammar
-        consumes are never drawn.
+        (zone, item) pair — the zone/item uniforms the archived fiat grammar
+        consumed are never drawn.
 
         ``provisioned_source.station_zone_pin`` (Phase-2 venue
         counterfactual): after the Bernoulli draws, each minted
@@ -17417,8 +17396,8 @@ class TransmissionCore:
         carries its own genotype, tagged ``imported:lot``. The
         ``source_location`` records which upstream provisioning source
         the lot boarded from — the resolved source id under
-        ``lot_mint_model: "provisioned_source"``, ``SHIP_LOCATION`` on
-        the fiat grammar (issue #1004)."""
+        ``lot_mint_model: "provisioned_source"``; the archived fiat grammar
+        used ``SHIP_LOCATION`` (issue #1004)."""
         if self.strain_registry is None or pathogen_id == "_default":
             return None
         config = self.strain_configs.get(pathogen_id)
@@ -18231,11 +18210,11 @@ def room_air_changed_zones(
     zone_volumes: Mapping[str, float] | None = None,
     ambient_exchange_m3h: Mapping[str, float] | None = None,
 ) -> frozenset[str]:
-    """Zones whose room-air rate differs between the two map arms.
+    """Zones whose positive openings change the room-air exchange map.
 
-    The ``ambient_on`` map is the AHU-only (``ambient_off``) map plus each
-    zone's positive opening exchange, so the two differ exactly where that
-    contribution is positive. The set does not depend on which arm runs.
+    The sole-active ``ambient_on`` map is the AHU-only contribution plus each
+    zone's positive opening exchange, so the witness set is exactly where
+    that opening contribution is positive.
     """
     return frozenset(
         zone
@@ -18264,11 +18243,10 @@ def build_zone_air_exchange_map(
     ``ambient_openings`` exchange adds ``sum(exchange_m3h) / volume_m3``
     on top (ROOM-AIR-01-AMBIENT-EXCHANGE-01); zero-exchange records add
     nothing. Rooms with no HVAC entry and no positive opening get no entry,
-    and the engine reads absence as the pre-change sealed-room baseline.
+    and the engine reads absence as zero declared ventilation.
 
-    ``map_arm="ambient_off"`` is the labelled pre-change baseline: the
-    openings are still read and validated, so both arms accept and reject
-    the same platforms, but their exchange is not added.
+    Sole-active ``map_arm="ambient_on"`` adds positive declared opening
+    exchange; retired ``ambient_off`` fails closed.
     """
     if map_arm not in ROOM_AIR_MAP_ARMS:
         raise ValueError(

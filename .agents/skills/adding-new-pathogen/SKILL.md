@@ -42,7 +42,8 @@ Profiles live in `data/pathogens/active_profiles.json`. Each pathogen entry requ
     "growth_rate_per_day": 0.0,
     "decay_rate_per_day": 0.1
   },
-  "illness_probability": {"eta": 0.6, "gamma": 0.4},
+  "symptomatic_fraction": 0.75,
+  "symptomatic_fraction_notes": "<measured denominator, source, grade, and caveats>",
   "recovery_day": 5,
   "airborne_emission_mode": "continuous_fraction",
   "airborne_emission_fraction": 0.3,
@@ -87,6 +88,14 @@ compatibility alias; do not use it for a new profile.
 **`surface_decay_log10_per_day`** is a **log10 reduction per day**, the unit
 every surface-persistence source measures in; it is converted once, at the
 resolution site, to the fractional daily loss the clock consumes.
+
+**Clinical presentation is either a measured dose-independent share or a
+measured dose-conditional mechanism, never both.** The active arms use
+`symptomatic_fraction` (optionally refined by
+`symptomatic_fraction_by_age_band`) because that is what the cited human
+challenge/cohort record measures. `illness_probability` remains valid only for
+a genuinely dose-conditional Hill measurement and is mutually exclusive with
+`symptomatic_fraction`; the GI.1 norovirus Hill pair was retired in Stage 2.
 
 When host-genetic nonsusceptibility is modelled, use the canonical partial
 protection pair **`secretor_negative_fraction`** and
@@ -137,7 +146,7 @@ Edit `data/pathogens/active_profiles.json` and add a new object to the `pathogen
   `emesis_conditioned`; an emesis-conditioned profile instead carries its
   declared `emesis_aerosol_fraction_range` and neither continuous emission key
 - `base_susceptibility` must be >= 0
-- `illness_probability.eta` and `gamma` must be in [0.0, 1.0]
+- `symptomatic_fraction` must be in [0.0, 1.0] and is mutually exclusive with `illness_probability`; if `illness_probability` is used, `eta` and `gamma` must be in [0.0, 1.0]
 
 ### 3. Choose the dose-response model
 
@@ -162,14 +171,39 @@ See `docs/SHEDDING_AND_CABINMATES.md`.
 
 ### 4. Define transmission routes
 
-Valid routes (used by `engines/transmission_core.py`):
-- `direct_contact` — zone colocation
-- `droplet` — short-range aerosolization
-- `hvac_airborne` — long-range HVAC transport
-- `fomite` — surface deposition and pickup
-- `water_aerosol`, `food`, `water`, `bodily_fluids` — route-specific pathways
+`transmission_routes` is the schema's descriptive route vocabulary:
+`direct_contact`, `fomite`, `droplet`, `hvac_airborne`, `emesis_aerosol`,
+`water_aerosol`, `food`, `water`, and `bodily_fluids`. Use only route names
+present in `schemas/pathogen_profiles.schema.json`.
 
-Pathways 5–6 are enabled per-profile via `food_contamination` and `environmental_contamination` blocks, not via `transmission_routes` alone.
+Separately, `route_efficiency_multipliers` parameterises the engine's exposure
+portals: `direct_contact`, `droplet`, `hvac_airborne`, `emesis_aerosol`,
+`flush_aerosol`, `fomite`, `food_contamination`, and `environmental_source`.
+The vocabularies overlap but are not identical — `flush_aerosol` is an
+efficiency portal, while food and environmental blocks still need their
+per-profile enabling configuration.
+
+### 4b. Onset recording and ascertainment
+
+If the pathogen's observed case record should distinguish infection,
+confirmation, and dated clinical onset, declare
+`observation_model.onset_recording` explicitly:
+
+```json
+"onset_recording": {
+  "symptomatic_at_confirmation_required": true,
+  "report_probability": 0.56,
+  "notes": "<source, denominator, and recall/reporting definition>"
+}
+```
+
+With the gate on, a confirmed host receives a dated onset only when it had
+presented by the confirming specimen epoch and the date survives the
+reporting/recall draw. A host confirmed while asymptomatic enters the confirmed
+record without a dated onset. Absence of the block preserves the older
+every-confirmed-symptomatic-onset behaviour. See
+`.agents/skills/observation-testing-campaigns/SKILL.md` before changing this
+channel.
 
 ### 4c. Register the arm's home surfaces
 
@@ -212,8 +246,9 @@ The orchestrator picks up the new pathogen automatically and simulates multi-pat
 
 | Pathogen ID | Model | Notes |
 |-------------|-------|-------|
-| `norwalk_gi` | beta_poisson | GI Norovirus; `shedding_variance_log10`: 1.0; food contamination enabled |
+| `norwalk_gi` | beta_poisson | Norovirus arm with GII clinical-presentation kinetics (`symptomatic_fraction` 0.75 adult, pediatric age bands), `shedding_variance_log10`: 1.0, age-graded severity, per-surface/flush fomite physics, and food contamination enabled |
 | `sars_cov2_resp` | beta_poisson | Respiratory SARS-CoV-2; Zhou `emission_shape` plus mean-normalized `shedding_multiplier_mixture`; HVAC airborne route |
+| `influenza_a` | exponential | Influenza A; Carrat `symptomatic_fraction` 0.669 with Hoy 2022 age bands, CDC age-graded severity, continuous respiratory emission |
 
 For the extended 10-pathogen set, see `data/pathogens/edison_10pathogen_profiles.json`.
 For fiction-adapted Enterprise scenarios, see `enterprise_tos_profiles.json` and `enterprise_tng_profiles.json` with templates under `data/templates/`.

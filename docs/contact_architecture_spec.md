@@ -1,8 +1,8 @@
 # CONTACT-ARCH-01 — a host's contact draw is a property of the unit the ship's architecture and schedule put it in, not of the day
 
-> **Status:** Implemented, off by default — `transmission.activity_contacts`
+> **Status:** Implemented, on in the shipped cruise config — `transmission.activity_contacts`
 > in `engines/transmission_core.py`. With the block absent or `enabled: false`
-> every run is bit-identical to the uniform POLYMOD draw it replaces, on the
+> a run is bit-identical to the uniform POLYMOD control it replaces, on the
 > same RNG path. **No rate is adopted**: enabling the block requires every
 > activity's per-hour rate to be declared by the run, and the declared values
 > are swept axes with the provenance of

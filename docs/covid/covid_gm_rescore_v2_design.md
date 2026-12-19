@@ -10,6 +10,13 @@ Design of record: `picard_framework/runs/covid_gm_rescore_v2_design.json`
 Campaign: `campaigns/covid/gm_rescore_02/`.
 Prior measurement: `docs/ledger/COVID-GM-RESCORE-01.md` (image `591d21b1`).
 
+**Post-PR-06 amendment:** this frozen campaign design is historical. Its
+`spike_decay` comparator was a then-live labelled baseline and now fails
+closed in the current tree. Do not re-execute the arm grammar as written;
+the measured outcome is `docs/ledger/COVID-GM-RESCORE-02.md`, and the
+pre-change comparator survives only through archival tag
+`pre-legacy-toggle-cleanup`.
+
 ## Why re-score
 
 RESCORE-01 measured the held-out hull `mixed`: H1 lands envelope-only

@@ -23,9 +23,10 @@ read `.agents/skills/model-parameter-provenance/SKILL.md`. Constants carry a
 source and an evidence grade at their definition, and none of them may be
 chosen to make VSP, Park, or the passenger/crew ratio come out right.
 
-`docs/norovirus/norovirus_open_ledger.md` records what is currently withdrawn. **Every
-dose figure in the repository is void pending a refit** — check the ledger
-before quoting one.
+`docs/norovirus/norovirus_open_ledger.md` records what is currently withdrawn.
+Norovirus dose figures are revision-scoped: the Stage-2A fleet refit is measured,
+but it predates ADV-014 voluntary withdrawal, and Stage-2C
+measurements remain open following the review repair. Check the ledger before quoting any dose figure.
 
 Crusher's local Ruff pre-commit hook uses the repository `C901` ceiling of 56.
 Sonar's new-code gate holds new functions to cognitive complexity 15. Dedicated

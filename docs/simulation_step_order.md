@@ -9,7 +9,7 @@ When the Picard run spec includes a `social` block, each epoch follows this orde
 3. FRED compliance (`step_fred_compliance`)
 4. Mid-cruise pathogen introductions
 5. Sync isolation/quarantine IDs to Korkin engine
-6. `engine.step()` — agent schedules
+6. `engine.step()` — agent schedules and placement, including engine-owned voluntary `symptom_withdrawal` redirection before mess-capacity resolution and transmission
 7. Multi-pathogen infection progression
 8. `TransmissionCore.execute_transmission`
 9. CONTAM `transport_step` (if enabled)
