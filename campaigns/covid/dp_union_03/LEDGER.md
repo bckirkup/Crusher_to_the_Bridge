@@ -6,11 +6,20 @@ Declared 2026-12-19 before any AWS cell. Design doc
 
 ## State
 
-**Pre-registration in progress locally. No AWS Batch job has been submitted
-and no object has been written to `campaign/covid_dp_union_03/`.** This ledger
-is the durable handoff for the campaign; execution rows are appended with
-job IDs, job-definition revisions, immutable image digest, and readout SHAs
-as each gated stage completes.
+**AWS execution has started: the required operational single-child canary is
+running, but no pilot array has been submitted.** This ledger is the durable
+handoff for the campaign; execution rows are appended with job IDs,
+job-definition revisions, immutable image digest, and readout SHAs as each
+gated stage completes.
+
+## Execution log
+
+- 2026-12-19T20:11:11Z — operational single-child AWS canary submitted before
+  any array: block `union_t1e7_canary`, index 0, seed `20200208`, Batch job
+  `4dfaf7cb-f3e6-473c-af74-e70d188333a9`, job-definition revision
+  `picard-covid-dp-union-03:1`, digest-pinned image below. It shares the
+  pilot cell identity later reached by the theta-`1e7` first-five array, so
+  the array child skips it rather than rerunning a second scientific cell.
 
 ## Matrix
 
