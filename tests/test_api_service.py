@@ -118,9 +118,15 @@ def test_run_lifecycle_succeeds() -> None:
     assert [j["job_id"] for j in listing][0] == job_id
 
 
+def test_submit_rejects_epochs_above_budget() -> None:
+    long_spec = dict(SMOKE_SPEC, run=dict(SMOKE_SPEC["run"], num_epochs=100000))
+    response = _client().post("/v1/runs", json=long_spec)
+    assert response.status_code == 422
+
+
 def test_cancel_then_delete() -> None:
     client = _client()
-    long_spec = dict(SMOKE_SPEC, run=dict(SMOKE_SPEC["run"], num_epochs=100000))
+    long_spec = dict(SMOKE_SPEC, run=dict(SMOKE_SPEC["run"], num_epochs=500))
     job_id = client.post("/v1/runs", json=long_spec).json()["job_id"]
 
     cancelled = client.post(f"/v1/runs/{job_id}/cancel")
@@ -136,7 +142,7 @@ def test_cancel_then_delete() -> None:
 
 def test_delete_running_job_conflicts() -> None:
     client = _client()
-    long_spec = dict(SMOKE_SPEC, run=dict(SMOKE_SPEC["run"], num_epochs=100000))
+    long_spec = dict(SMOKE_SPEC, run=dict(SMOKE_SPEC["run"], num_epochs=500))
     job_id = client.post("/v1/runs", json=long_spec).json()["job_id"]
     try:
         # Queued or running, a delete without cancel is a conflict.

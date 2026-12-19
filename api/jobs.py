@@ -7,6 +7,7 @@ Job state lives in process memory; restart loses it (documented v1 limit).
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 import uuid
@@ -20,16 +21,35 @@ from simulation_utils.calibration_status import (
     calibration_provenance_envelope,
     check_baseline_not_withdrawn,
 )
-from simulation_utils.paths import validate_json_document
+from simulation_utils.paths import resolve_repo_path, validate_json_document
 
 PICARD_SPEC_SCHEMA = "picard_run_spec.schema.json"
 API_JOBS_DIR = os.path.join("telemetry_buffer", "api_jobs")
+
+DEFAULT_MAX_WORKERS = 2
+DEFAULT_MAX_ACTIVE_JOBS = 16
+DEFAULT_MAX_RETAINED_JOBS = 100
+DEFAULT_MAX_EPOCHS = 2160
+DEFAULT_MAX_RESULT_BYTES = 10 * 1024 * 1024
+DEFAULT_MAX_TOTAL_RESULT_BYTES = 64 * 1024 * 1024
 
 JobStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
 TERMINAL_STATUSES: frozenset[str] = frozenset({"succeeded", "failed", "cancelled"})
 _ACTIVE_STATUSES: frozenset[str] = frozenset({"queued", "running"})
 
 _TELEMETRY_KEYS = ("simulation_history", "ground_truth", "lab_notebook")
+_CALLER_TELEMETRY_KEYS = (
+    "simulation_history",
+    "ground_truth",
+    "lab_notebook",
+    "sentinel_line_list",
+    "lineage_census",
+)
+_CATALOG_PATH_KEYS = (
+    "protocols_path",
+    "resource_costs_path",
+    "logging_profile_path",
+)
 
 
 def _utc_now() -> str:
@@ -38,6 +58,33 @@ def _utc_now() -> str:
 
 class JobStateError(RuntimeError):
     """Raised when a lifecycle request conflicts with the job's state."""
+
+
+class JobCapacityError(RuntimeError):
+    """Raised when the service's active or retained job budget is exhausted."""
+
+
+@dataclass(frozen=True)
+class JobLimits:
+    """Explicit resource envelope enforced by :class:`JobManager`."""
+
+    max_active_jobs: int = DEFAULT_MAX_ACTIVE_JOBS
+    max_retained_jobs: int = DEFAULT_MAX_RETAINED_JOBS
+    max_epochs: int = DEFAULT_MAX_EPOCHS
+    max_result_bytes: int = DEFAULT_MAX_RESULT_BYTES
+    max_total_result_bytes: int = DEFAULT_MAX_TOTAL_RESULT_BYTES
+
+    def __post_init__(self) -> None:
+        for name in (
+            "max_active_jobs",
+            "max_retained_jobs",
+            "max_epochs",
+            "max_result_bytes",
+            "max_total_result_bytes",
+        ):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} must be a positive integer, got {value!r}")
 
 
 @dataclass
@@ -57,6 +104,8 @@ class JobRecord:
     result: dict[str, Any] | None = None
     telemetry: dict[str, str] = field(default_factory=dict)
     provenance: dict[str, Any] = field(default_factory=calibration_provenance_envelope)
+    sequence: int = 0
+    result_bytes: int = 0
 
     def to_status_dict(self) -> dict[str, Any]:
         """Status envelope without the result payload."""
@@ -87,33 +136,96 @@ def _job_telemetry_paths(job_id: str) -> dict[str, str]:
     return {key: os.path.join(base, f"{key}.json") for key in _TELEMETRY_KEYS}
 
 
+def _validate_caller_paths(repo_root: str, spec: dict[str, Any]) -> None:
+    """Reject caller-selected telemetry write paths and repo-escaping input paths."""
+    run_block = spec.get("run") or {}
+    for key in _CALLER_TELEMETRY_KEYS:
+        if run_block.get(key):
+            raise ValueError(
+                f"caller-selected telemetry path run.{key} is not permitted via "
+                f"the API; telemetry is isolated under {API_JOBS_DIR}/<job_id>/"
+            )
+
+    legacy_yaml = spec.get("legacy_yaml")
+    if legacy_yaml:
+        resolve_repo_path(repo_root, str(legacy_yaml))
+
+    catalog = spec.get("catalog") or {}
+    for key in _CATALOG_PATH_KEYS:
+        value = catalog.get(key)
+        if value:
+            resolve_repo_path(repo_root, str(value))
+
+
 def _assign_job_telemetry(spec: dict[str, Any], job_id: str) -> dict[str, Any]:
-    """Return a spec copy with per-job telemetry paths where the caller left them unset."""
+    """Return a spec copy with server-owned per-job telemetry output paths."""
     merged = dict(spec)
-    run = dict(merged.get("run") or {})
-    defaults = _job_telemetry_paths(job_id)
-    for key, default in defaults.items():
-        if not run.get(key):
-            run[key] = default
+    run = {
+        key: value
+        for key, value in (merged.get("run") or {}).items()
+        if key not in _CALLER_TELEMETRY_KEYS
+    }
+    run.update(_job_telemetry_paths(job_id))
     merged["run"] = run
     return merged
+
+
+def _json_byte_size(payload: dict[str, Any]) -> int:
+    return len(json.dumps(payload, default=str).encode("utf-8"))
+
+
+def _bound_result_payload(
+    result: dict[str, Any], max_result_bytes: int,
+) -> tuple[dict[str, Any], int]:
+    """Keep full result when within budget; otherwise retain a compact summary."""
+    raw_bytes = _json_byte_size(result)
+    if raw_bytes <= max_result_bytes:
+        return result, raw_bytes
+    bounded: dict[str, Any] = {
+        "num_epochs": result.get("num_epochs", 0),
+        "final_trigger_status": result.get("final_trigger_status", ""),
+        "history": [],
+        "history_omitted": True,
+        "result_bytes": raw_bytes,
+        "omitted_reason": (
+            f"result payload ({raw_bytes} bytes) exceeded API limit "
+            f"({max_result_bytes} bytes); inspect on-disk telemetry files"
+        ),
+    }
+    return bounded, _json_byte_size(bounded)
 
 
 class JobManager:
     """Submit, track, and cancel ``ShipSimulation`` runs on a worker pool."""
 
-    def __init__(self, repo_root: str, *, max_workers: int = 2) -> None:
+    def __init__(
+        self,
+        repo_root: str,
+        *,
+        max_workers: int = DEFAULT_MAX_WORKERS,
+        limits: JobLimits | None = None,
+    ) -> None:
+        if isinstance(max_workers, bool) or not isinstance(max_workers, int) or max_workers < 1:
+            raise ValueError(f"max_workers must be a positive integer, got {max_workers!r}")
         self._repo_root = repo_root
+        self._limits = limits or JobLimits()
         self._pool = ThreadPoolExecutor(
             max_workers=max_workers, thread_name_prefix="crusher-api",
         )
         self._jobs: dict[str, JobRecord] = {}
+        self._next_seq = 0
         self._lock = threading.Lock()
+
+    @property
+    def limits(self) -> JobLimits:
+        """Active resource limits enforced by this manager."""
+        return self._limits
 
     def submit(self, spec: dict[str, Any]) -> JobRecord:
         """Validate *spec*, enqueue a job, and return its record.
 
-        Raises :class:`ValueError` for schema violations and unrunnable specs.
+        Raises :class:`ValueError` for schema/budget violations and unrunnable
+        specs, and :class:`JobCapacityError` when job capacity is exhausted.
         """
         check_baseline_not_withdrawn(spec, context="POST /v1/runs")
         check_baseline_not_withdrawn(
@@ -121,28 +233,44 @@ class JobManager:
             context="POST /v1/runs config_overrides",
         )
         validate_json_document(spec, PICARD_SPEC_SCHEMA, source="POST /v1/runs")
+        _validate_caller_paths(self._repo_root, spec)
+
+        num_epochs = int((spec.get("run") or {}).get("num_epochs", 24))
+        if num_epochs > self._limits.max_epochs:
+            raise ValueError(
+                f"run.num_epochs ({num_epochs}) exceeds API limit "
+                f"({self._limits.max_epochs})"
+            )
+
         PicardRunSpec.from_picard_dict(self._repo_root, spec)
 
         job_id = uuid.uuid4().hex[:12]
         merged_spec = _assign_job_telemetry(spec, job_id)
-        run_block = merged_spec.get("run") or {}
+        run_block = merged_spec["run"]
         record = JobRecord(
             job_id=job_id,
             spec=merged_spec,
             created_at=_utc_now(),
-            num_epochs=int(run_block.get("num_epochs", 24)),
-            telemetry={
-                key: run_block[key] for key in _TELEMETRY_KEYS if run_block.get(key)
-            },
+            num_epochs=num_epochs,
+            telemetry={key: run_block[key] for key in _TELEMETRY_KEYS},
             provenance=calibration_provenance_envelope(repo_root=self._repo_root),
         )
         with self._lock:
+            self._reserve_slot_locked()
+            self._next_seq += 1
+            record.sequence = self._next_seq
             self._jobs[job_id] = record
-        self._pool.submit(self._execute, record)
+        try:
+            self._pool.submit(self._execute, record)
+        except Exception:
+            with self._lock:
+                self._jobs.pop(job_id, None)
+            raise
         return record
 
     def get(self, job_id: str) -> JobRecord:
-        record = self._jobs.get(job_id)
+        with self._lock:
+            record = self._jobs.get(job_id)
         if record is None:
             raise KeyError(job_id)
         return record
@@ -150,7 +278,7 @@ class JobManager:
     def list(self) -> list[JobRecord]:
         with self._lock:
             jobs = list(self._jobs.values())
-        return sorted(jobs, key=lambda j: j.created_at, reverse=True)
+        return sorted(jobs, key=lambda j: (j.created_at, j.sequence), reverse=True)
 
     def cancel(self, job_id: str) -> JobRecord:
         """Request cancellation; queued jobs cancel immediately."""
@@ -179,9 +307,64 @@ class JobManager:
     def shutdown(self) -> None:
         self._pool.shutdown(wait=False, cancel_futures=True)
 
+    def _terminal_oldest_locked(self, *, exclude_job_id: str = "") -> list[JobRecord]:
+        terminal = [
+            record
+            for record in self._jobs.values()
+            if record.status in TERMINAL_STATUSES and record.job_id != exclude_job_id
+        ]
+        return sorted(
+            terminal,
+            key=lambda r: (r.finished_at or r.created_at, r.sequence),
+        )
+
+    def _reserve_slot_locked(self) -> None:
+        active_count = sum(
+            1 for record in self._jobs.values() if record.status in _ACTIVE_STATUSES
+        )
+        if active_count >= self._limits.max_active_jobs:
+            raise JobCapacityError(
+                f"active job limit reached ({self._limits.max_active_jobs}); "
+                "wait for running jobs to finish or cancel an active job"
+            )
+        if len(self._jobs) >= self._limits.max_retained_jobs:
+            for candidate in self._terminal_oldest_locked():
+                del self._jobs[candidate.job_id]
+                if len(self._jobs) < self._limits.max_retained_jobs:
+                    break
+        if len(self._jobs) >= self._limits.max_retained_jobs:
+            raise JobCapacityError(
+                f"retained job limit reached ({self._limits.max_retained_jobs}); "
+                "wait for active jobs to finish"
+            )
+
+    def _enforce_total_result_budget_locked(self, *, keep_job_id: str) -> None:
+        total_bytes = sum(record.result_bytes for record in self._jobs.values())
+        if total_bytes <= self._limits.max_total_result_bytes:
+            return
+        for candidate in self._terminal_oldest_locked(exclude_job_id=keep_job_id):
+            if candidate.result_bytes <= 0:
+                continue
+            total_bytes -= candidate.result_bytes
+            del self._jobs[candidate.job_id]
+            if total_bytes <= self._limits.max_total_result_bytes:
+                break
+
     def _mark_finished(self, record: JobRecord, status: JobStatus) -> None:
         record.status = status
         record.finished_at = _utc_now()
+
+    def _store_succeeded_result(
+        self, record: JobRecord, raw_result: dict[str, Any],
+    ) -> None:
+        bounded, size_bytes = _bound_result_payload(
+            raw_result, self._limits.max_result_bytes,
+        )
+        with self._lock:
+            record.result = bounded
+            record.result_bytes = size_bytes
+            self._mark_finished(record, "succeeded")
+            self._enforce_total_result_budget_locked(keep_job_id=record.job_id)
 
     def _execute(self, record: JobRecord) -> None:
         if record.cancel_requested:
@@ -211,10 +394,10 @@ class JobManager:
             record.epochs_completed = sim.epoch + 1
         sim.finalize(display=False)
         state = sim.state
-        with self._lock:
-            record.result = {
-                "num_epochs": spec.num_epochs,
-                "final_trigger_status": state.trigger_status if state else "",
-                "history": list(state.simulation_history) if state else [],
-            }
-            self._mark_finished(record, "succeeded")
+        raw_result = {
+            "num_epochs": spec.num_epochs,
+            "final_trigger_status": state.trigger_status if state else "",
+            "history": list(state.simulation_history) if state else [],
+        }
+        self._store_succeeded_result(record, raw_result)
+
