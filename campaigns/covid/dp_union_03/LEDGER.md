@@ -33,6 +33,14 @@ gated stage completes.
   `1dea588a-3034-4a27-ae07-a9316d9cfcc2`/`:5`, `1e9`
   `70d3c72d-608e-403f-ad28-be64c6cf549e`/`:6`, `1e10`
   `77f0ccd1-f13d-4bbb-a918-68d9f31a0c34`/`:7`.
+- 2026-12-19T20:55Z — all 30 pilot children succeeded with no Spot retries or
+  worker failures. The synced 30-cell pilot passed the fail-closed validator
+  with zero errors. Applying only the frozen median-P31 cross-decade rule gave
+  `theta_lo=1e6`, `theta_hi=1e7`, status `READY_FOR_CANARY`, canary theta
+  `3.16e6`, and scored grid `[1e6, 3.16e6, 1e7, 3.16e7]`. The 20-seed canary
+  was then submitted on block `union_t3e6_canary`: parent
+  `13b7c7d7-262d-4813-b56b-8655c643bb78`, job-definition revision
+  `picard-covid-dp-union-03:8`.
 
 ## Matrix
 
