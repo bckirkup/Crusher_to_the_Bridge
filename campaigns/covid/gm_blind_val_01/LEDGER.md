@@ -41,9 +41,13 @@ blocker enforced by the launcher's scalar block-argument validation.
 - Fresh S3 prefix: `campaign/covid_gm_blind_val_01/` only.
 - Queue: `picard-campaign-queue` (existing Spot queue).
 - Resources: 1 vCPU, 2048 MiB.
-- Image digest: pending the shared pre-registration build/push; `null` is a
-  submission blocker, not an executable state. `engine_git_sha` is pinned in
-  the same metadata-only step and checked exactly by the validator.
+- Image: `994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:covid-blind-prereg-c6037d8c`,
+  pushed as immutable OCI index digest
+  `sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669`
+  at 2026-12-19T19:28:14Z. `engine_git_sha` is
+  `c6037d8c379fb5bff61edae1176fbbe83f17d597`, the clean source SHA of the
+  matching base+overlay build; both values are pinned in `campaign.json` and
+  checked exactly by the validator.
 - Runtime block arguments are transported explicitly in the Batch container
   command through `--block-args-b64`, keeping the image frozen while allowing
   exactly one post-calibration theta lock. The artifact input-design hash is
