@@ -127,10 +127,12 @@ are called out separately if they matter to the interpretation.
 ## Execution indexing
 
 The legacy takeoff-attribution worker has no `arm_id` selector and filters
-`--seeds` before applying array indexes. The measurement therefore submits one
-non-array Batch job per founder seed, with `--seeds <seed>` and
-`--index-offset 1`: after filtering, position 0 is `replay_baseline` and
-position 1 is the target `union_niid` realization. This indexing rule was
+`--seeds` before applying array indexes. For an array job over `n` selected
+founder seeds, the filtered enumeration is `n` `replay_baseline` cells followed
+by the matching `n` `union_niid` cells. The measurement therefore submits each
+tranche with `--seeds <comma-separated founder seeds>` and
+`--index-offset <n>`: array child `i` selects filtered position `n+i`, the
+target union realization for the `i`th selected seed. This indexing rule was
 dry-run validated locally before submission; no simulation ran locally.
 
 ## Completion
