@@ -8,6 +8,7 @@ import pytest
 
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
+    SpecimenSource,
     roster_day_counters,
     specimen_tuple,
 )
@@ -45,12 +46,14 @@ def _agents() -> list[dict]:
 
 
 def test_specimen_tuple_schema_is_complete_and_infection_age_signed() -> None:
-    row = specimen_tuple(
+    source_fields = dict(
         day=17,
         channel="campaign",
         wave="passenger",
         tier="all",
         indication="all",
+    )
+    result_fields = dict(
         host_id=1,
         host_role="passenger",
         infection=_agents()[0]["pathogen_infections"]["covid"],
@@ -61,6 +64,11 @@ def test_specimen_tuple_schema_is_complete_and_infection_age_signed() -> None:
         prior_negative=True,
         counted_in_capacity=True,
     )
+    source = SpecimenSource(**source_fields)
+    row = specimen_tuple(**source_fields, **result_fields)
+    assert row == specimen_tuple(source=source, **result_fields)
+    with pytest.raises(TypeError, match="either source"):
+        specimen_tuple(source=source, day=17, **result_fields)
     assert len(row) == len(SPECIMEN_TUPLE_SCHEMA)
     values = dict(zip(SPECIMEN_TUPLE_SCHEMA, row, strict=True))
     assert values["infection_acquisition_day_or_uninfected"] == -2

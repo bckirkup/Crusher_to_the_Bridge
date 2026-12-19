@@ -101,13 +101,20 @@ def assay_sensitivity_at_age(
     return float(curve[min(max(int(age_days), 0), len(curve) - 1)])
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SpecimenSource:
+    """Where and why a specimen was drawn."""
+
+    day: int
+    channel: str
+    wave: str
+    tier: str
+    indication: str
+
+
 def specimen_tuple(
     *,
-    day: int,
-    channel: str,
-    wave: str,
-    tier: str,
-    indication: str,
+    source: SpecimenSource | None = None,
     host_id: int,
     host_role: str,
     infection: Mapping[str, Any],
@@ -119,8 +126,13 @@ def specimen_tuple(
     counted_in_capacity: bool,
     draw_epoch: int | None = None,
     acquisition_epoch: int | None = None,
+    **source_fields: Any,
 ) -> list[Any]:
     """One compact specimen tuple in ``SPECIMEN_TUPLE_SCHEMA`` order."""
+    if source is None:
+        source = SpecimenSource(**source_fields)
+    elif source_fields:
+        raise TypeError("Pass either source or individual source fields")
     status = str(infection.get("status") or "uninfected").lower()
     if acquisition_epoch is not None:
         acquired_day: int | str = int(
@@ -135,11 +147,11 @@ def specimen_tuple(
     else:
         age_days = days_since_infection(infection, clock)
     return [
-        int(day),
-        str(channel),
-        str(wave or ""),
-        str(tier or ""),
-        str(indication or ""),
+        int(source.day),
+        str(source.channel),
+        str(source.wave or ""),
+        str(source.tier or ""),
+        str(source.indication or ""),
         int(host_id),
         str(host_role),
         acquired_day,
@@ -434,33 +446,18 @@ def roster_day_counters(
         for agent in agents
         if not agent_is_departed(agent)
     }
-    infected_ids = {
-        aid for aid, agent in aboard.items()
-        if str(((agent.get("pathogen_infections") or {}).get(pathogen_id) or {})
-        .get("status") or "").upper() == "INFECTED"
-    }
-    recovered_ids = {
-        aid for aid, agent in aboard.items()
-        if str(((agent.get("pathogen_infections") or {}).get(pathogen_id) or {})
-        .get("status") or "").upper() == "RECOVERED"
-    }
+    infected_ids = _hosts_with_status(aboard, pathogen_id, "INFECTED")
+    recovered_ids = _hosts_with_status(aboard, pathogen_id, "RECOVERED")
     candidates = _union_nested(tier_members)
-    confirmed = {int(aid) for aid in confirmed_ids} & candidates
-    negative_prior = {
-        int(aid) for aid in already_sampled
-    } & candidates - confirmed
     reopened = _union_nested(reopened_by_tier) & candidates
-    rostered = {int(aid) for aid in roster} & candidates
     distinct_specimens = len({int(aid) for aid in roster})
-    disjoint = {
-        "never_rostered": set(aboard) - candidates,
-        "barred_after_confirmation": confirmed,
-        "skipped_after_prior_negative": negative_prior - reopened,
-        "rostered": rostered,
-    }
-    accounted = set().union(*disjoint.values())
-    unreached = candidates - accounted
-    disjoint["unreached_capacity_exhausted"] = unreached
+    disjoint = _disposition_inputs(
+        tier_members=tier_members, reopened_by_tier=reopened_by_tier,
+        roster=roster, confirmed_ids=confirmed_ids, already_sampled=already_sampled,
+    )
+    disjoint["never_rostered"] = set(aboard) - candidates
+    rostered = disjoint["rostered"]
+    unreached = disjoint["unreached_capacity_exhausted"]
 
     payload: dict[str, Any] = {
         "day": int(day),
@@ -507,3 +504,13 @@ def roster_day_counters(
             and payload["unspent_capacity"] >= 0
         )
     return payload
+
+
+def _hosts_with_status(
+    aboard: Mapping[int, Mapping[str, Any]], pathogen_id: str, status: str,
+) -> set[int]:
+    return {
+        aid for aid, agent in aboard.items()
+        if str(((agent.get("pathogen_infections") or {}).get(pathogen_id) or {})
+        .get("status") or "").upper() == status
+    }
