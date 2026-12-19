@@ -63,6 +63,7 @@ _HARDENED_MODULES = (
     "picard_framework/analysis/campaign_reducer/submit.py",
     "tools/covid_quar_attr_contamx_compare.py",
     "tools/diag/noro_common_source_eligibility_trace.py",
+    "tools/diag/covid_dp_edge_replay.py",
 )
 
 # Path.write_text / read_text / unlink / open are also sinks for S2083/S8707
