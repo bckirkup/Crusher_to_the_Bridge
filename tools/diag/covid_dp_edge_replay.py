@@ -37,8 +37,16 @@ from picard_framework.covid_boarding_screen import (  # noqa: E402
 )
 from picard_framework.run_spec import PicardRunSpec  # noqa: E402
 from picard_framework.simulation.ship_simulation import ShipSimulation  # noqa: E402
+from simulation_utils.paths import (  # noqa: E402
+    confine_to_base,
+    prepare_output_directory,
+    resolve_child_path,
+    resolve_repo_path,
+    validated_open,
+)
 
 PATHOGEN_ID = "sars_cov2_resp"
+_ALLOWED_ROOTS = (str(REPO_ROOT),)
 _OUTDOOR_ZONES = frozenset({
     "OceanFront", "TerracePool", "OpenAirCinema", "NeptunePool",
     "HorizonTerrace", "SportsCourt", "CenterCourt", "CalypsoPool",
@@ -53,9 +61,43 @@ _EXACT_ROUTE_FIELDS = (
 )
 
 
+def _confined_cli_path(path: str) -> str:
+    """Canonicalize a CLI path and require it to stay inside the repository."""
+    return confine_to_base(str(REPO_ROOT), path)
+
+
+def _prepare_out_dir(raw: str) -> str:
+    """Create ``--out-dir`` under the repository after containment checks."""
+    return prepare_output_directory(
+        _confined_cli_path(raw), allowed_roots=_ALLOWED_ROOTS,
+    )
+
+
+def _write_json(path: str, payload: dict[str, Any]) -> None:
+    with validated_open(
+        path, "w", allowed_roots=_ALLOWED_ROOTS, encoding="utf-8",
+    ) as handle:
+        json.dump(payload, handle, indent=2)
+
+
+def _write_edges_csv(path: str, edges: list[dict[str, Any]]) -> None:
+    with validated_open(
+        path, "w", allowed_roots=_ALLOWED_ROOTS, encoding="utf-8", newline="",
+    ) as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(edges[0].keys()))
+        writer.writeheader()
+        writer.writerows(edges)
+
+
 def load_zone_types(repo_root: Path = REPO_ROOT) -> dict[str, str]:
-    layout_path = repo_root / "data/platforms/diamond_princess/spatial_layout.json"
-    layout = json.loads(layout_path.read_text())
+    layout_path = resolve_repo_path(
+        str(repo_root),
+        "data/platforms/diamond_princess/spatial_layout.json",
+    )
+    with validated_open(
+        layout_path, "r", allowed_roots=(str(repo_root),), encoding="utf-8",
+    ) as handle:
+        layout = json.load(handle)
     return {str(z["id"]): str(z.get("type", "Unknown")) for z in layout["zones"]}
 
 
@@ -508,7 +550,7 @@ def run_cell(
     theta: float,
     num_epochs: int,
     zone_types: dict[str, str],
-    out_dir: Path,
+    out_dir: str,
 ) -> dict[str, Any]:
     matches = [
         c for c in enumerate_cells(design)
@@ -530,13 +572,10 @@ def run_cell(
             sim.step()
     summary = obs.summarize(time.perf_counter() - t0)
 
-    tag = f"s{seed}_t{int(round(theta))}"
-    (out_dir / f"summary_{tag}.json").write_text(json.dumps(summary, indent=2))
+    tag = f"s{int(seed)}_t{int(round(theta))}"
+    _write_json(resolve_child_path(out_dir, f"summary_{tag}.json"), summary)
     if obs.edges:
-        with open(out_dir / f"edges_{tag}.csv", "w", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(obs.edges[0].keys()))
-            writer.writeheader()
-            writer.writerows(obs.edges)
+        _write_edges_csv(resolve_child_path(out_dir, f"edges_{tag}.csv"), obs.edges)
     return summary
 
 
@@ -550,9 +589,8 @@ def main() -> int:
     parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
 
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    design = load_design(str(REPO_ROOT / args.design))
+    out_dir = _prepare_out_dir(args.out_dir)
+    design = load_design(resolve_repo_path(str(REPO_ROOT), args.design))
     zone_types = load_zone_types()
     pieces = [
         (int(sd), float(th))
