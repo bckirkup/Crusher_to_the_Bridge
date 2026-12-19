@@ -3362,6 +3362,20 @@ class TransmissionRuntime:
     zone_capacities: dict[str, int] | None = None
 
 
+def _resolve_runtime_inputs(
+    runtime: TransmissionRuntime | None,
+    food_zone_multipliers: dict[str, float] | None = None,
+    *runtime_args: Any,
+    **runtime_fields: Any,
+) -> tuple[TransmissionRuntime, dict[str, float] | None]:
+    """Bind the historical arguments after cfg, including the optional food map."""
+    if runtime is None:
+        runtime = TransmissionRuntime(*runtime_args, **runtime_fields)
+    elif runtime_args or runtime_fields:
+        raise TypeError("Pass either runtime or individual runtime arguments")
+    return runtime, food_zone_multipliers
+
+
 @dataclass(frozen=True)
 class _EmesisAirConditions:
     breathing_m3_per_hour: float
@@ -3386,6 +3400,10 @@ class TransmissionCore:
         Pathogen ID → profile dict (from active_profiles.json).
     zone_types : dict, optional
         Zone name → type string (from spatial_layout.json).
+    runtime : TransmissionRuntime, optional
+        Grouped services. Legacy arguments after cfg are food_zone_multipliers,
+        strain_registry, clock, rhythm_layer and zone_capacities, in that order.
+        The food map can also be supplied alongside a grouped runtime.
     """
 
     def __init__(
@@ -3400,15 +3418,13 @@ class TransmissionCore:
         confinement_isolation_factor: float = DEFAULT_CONFINEMENT_ISOLATION_FACTOR,
         corridor_direct_contact_factor: float = DEFAULT_CORRIDOR_DIRECT_CONTACT_FACTOR,
         cfg: dict[str, Any] | None = None,
-        food_zone_multipliers: dict[str, float] | None = None,
         *runtime_args: Any,
         runtime: TransmissionRuntime | None = None,
         **runtime_fields: Any,
     ) -> None:
-        if runtime is None:
-            runtime = TransmissionRuntime(*runtime_args, **runtime_fields)
-        elif runtime_args or runtime_fields:
-            raise TypeError("Pass either runtime or individual runtime arguments")
+        runtime, food_zone_multipliers = _resolve_runtime_inputs(
+            runtime, *runtime_args, **runtime_fields,
+        )
         self.rng = rng
         self._event_schedule = runtime.rhythm_layer
         tx = (cfg or {}).get("transmission", {}) or {}
