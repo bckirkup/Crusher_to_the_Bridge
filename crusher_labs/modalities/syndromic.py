@@ -1749,11 +1749,13 @@ class SyndromicSurveillance:
     ) -> None:
         """Record this campaign day's specimens as a testing log would.
 
-        ``symptomatic_at_specimen`` is what the record could say when the
-        swab was taken: whether that host had already presented symptoms by
-        then, not whether it ever would. The published asymptomatic shares
-        (Mizumoto 2020 for Diamond Princess, Ing 2020 for Greg Mortimer)
-        are shares at the time of testing, so this is the matching quantity.
+        ``symptomatic_at_specimen`` / ``ever_symptomatic_by_specimen`` is
+        whether that host had already presented symptoms by the swab epoch;
+        ``currently_symptomatic_at_specimen`` is whether illness was active
+        then. These are transparent specimen-time definitions, not a claim
+        that every published asymptomatic share uses the same definition.
+        Ing 2020's Greg Mortimer follow-up is read source-first in the
+        GM-BLIND-VAL-01 readout rather than through either field alone.
         """
         by_id = {int(a["agent_id"]): a for a in agents}
         day = self.clock.day_index(int(epoch))

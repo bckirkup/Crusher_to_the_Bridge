@@ -68,6 +68,10 @@
         "value": "1"
       },
       {
+        "name": "CAMPAIGN_IMAGE",
+        "value": "<CAMPAIGN_IMAGE>"
+      },
+      {
         "name": "OPENBLAS_NUM_THREADS",
         "value": "1"
       },

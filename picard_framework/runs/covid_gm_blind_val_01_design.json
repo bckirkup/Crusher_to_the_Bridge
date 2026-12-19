@@ -1,0 +1,171 @@
+{
+  "design_id": "covid_gm_blind_val_01",
+  "task_id": "GM-BLIND-VAL-01",
+  "schema_version": "1.0.0",
+  "description": "GM-BLIND-VAL-01: a single locked-theta blind held-out validation replay of greg_mortimer_2020. The theta axis is the DP-UNION-03 half-decade lattice only so the pre-registration can express every possible locked operating point; exactly one theta is written into theta_lock after training selection, and the campaign blocks are unsubmittable while their theta argument is null. No theta sweep is part of Phase 3.",
+  "fit_spec": "docs/proposals/covid_trajectory_fit_spec.md",
+  "prerequisites": [
+    "DP-UNION-03 pre-registration and training-only operating-point lock; this file declares the blind criteria before the first DP calibration AWS cell runs",
+    "COVID-GM-RESCORE-02 grammar for the fixed held-out hull, audit shape, and verdict classes; this campaign is not a rescore lattice and has no selection criterion",
+    "Strict holdout firewall: Greg Mortimer criteria in this file are inert pre-registration text until the post-lock blind readout and are never read by DP training selection"
+  ],
+  "scenario_id": "greg_mortimer_2020",
+  "split_role": "held_out",
+  "split_role_note": "Declared before any cell runs. load_design verifies this declaration against the fixed split. The hull is the fixed split held-out Greg Mortimer scenario: 223 aboard, 672 one-hour epochs (28 days), SOP-017 cabin isolation voyage days 8-27, and a single ship-wide everyone-tier molecular screen on day 20.",
+  "cell_conditioning": {
+    "note": "As-declared replay: explicit seed is one passenger at epoch 0 with infection_age_days 0.0; no onset_day or departure_day override; boarding channel off; molecular ascertainment starts at the day-20 screen. imports3 is a separate ignition-tail diagnostic design/block and never overrides the primary imports=1 verdict.",
+    "theta": "one locked DP-UNION-03 operating point only; the lattice below is a runtime envelope, not a Phase-3 sweep",
+    "imports": 1,
+    "infection_age_days": 0.0,
+    "sanitary_visit_mode": "dwell_weighted",
+    "voyage_mode": "declared",
+    "split_day": 20,
+    "turn_day": 8
+  },
+  "thetas": [
+    100000.0,
+    316000.0,
+    1000000.0,
+    3160000.0,
+    10000000.0,
+    31600000.0,
+    100000000.0,
+    316000000.0,
+    1000000000.0,
+    3160000000.0,
+    10000000000.0
+  ],
+  "infection_age_days": [
+    0.0
+  ],
+  "imports": [
+    1
+  ],
+  "sanitary_visit_mode": "dwell_weighted",
+  "seed_base": 20200205,
+  "seeds": 50,
+  "takeoff_recorded_onsets": 10,
+  "voyage_mode": "declared",
+  "split_day": 20,
+  "turn_day": 8,
+  "seed_ring_readout": true,
+  "funnel_echo": true,
+  "arms": [
+    {
+      "arm_id": "hygiene_cycle",
+      "overrides": {},
+      "note": "single shipped-default arm; empty overrides by baseline-arm convention"
+    }
+  ],
+  "cells": 50,
+  "execution_primary_cells": 50,
+  "theta_lock": {
+    "status": "pre_registration_unlocked",
+    "theta": null,
+    "lock_rule": "written exactly once from DP-UNION-03 theta_selection before any Phase-3 readout; no fallback is implicit"
+  },
+  "blind_validation": {
+    "phase": "post_lock_only",
+    "no_retuning": "once Phase 3 begins, code, designs, selection rules, and theta are frozen; scientific PASS/FAIL is recorded without retuning",
+    "covid_h5": {
+      "anchor_id": "covid.H5",
+      "source_cells": "already-synced DP-UNION-03 cells at locked theta only",
+      "primary_population": "founder",
+      "pass_if": "founder-conditioned median infections_total inside [712, 960]",
+      "target_point": 840,
+      "band": [
+        712,
+        960
+      ],
+      "side_by_side": [
+        "founder",
+        "takeoff",
+        "all"
+      ],
+      "reported_statistics": [
+        "median",
+        "q25",
+        "q75",
+        "q05",
+        "q95",
+        "fraction_inside_band"
+      ],
+      "registry_note": "the prompt-specified primary population is founder; takeoff-conditioned and all-seed distributions remain mandatory side-by-side because the underlying anchor narrative describes a voyage that took off"
+    },
+    "covid_h1": {
+      "anchor_id": "covid.H1",
+      "source_cells": "GM primary imports=1 cells at locked theta",
+      "pass_if": "median day-20 campaign positives inside [64, 256] AND q05-q95 contains 128",
+      "target_positives": 128,
+      "target_tested": 217,
+      "target_share": 0.5899,
+      "median_band": [
+        64,
+        256
+      ],
+      "side_by_side": [
+        "all",
+        "takeoff",
+        "ascertainment_conditioned"
+      ],
+      "ascertainment_conditioned_note": "infection_age_days 0.0 is younger than the active 1.7-day minimum latent interval, so index_shedding_at_day0 is false by construction; the side-by-side ascertainment-conditioned class is expected to be empty and is reported as n=0 rather than relabeled"
+    },
+    "covid_h2": {
+      "anchor_id": "covid.H2",
+      "source_cells": "GM primary imports=1 positive day-20 specimens at locked theta",
+      "primary_definition": "never_symptomatic_through_day28",
+      "primary_definition_rationale": "Ing 2020 Results counts 24 symptomatic positive patients using fever, medical evacuation, and ventilation events through the day-28 follow-up; Keeley 2020 states the other 104 remained asymptomatic until day 28. ever_symptomatic_by_specimen misses post-test symptoms and currently_symptomatic_at_specimen misclassifies resolved pre-test illness, so both are secondary.",
+      "pass_if": "primary-definition median asymptomatic share inside [0.7125, 0.9125]",
+      "target_share": 0.8125,
+      "band": [
+        0.7125,
+        0.9125
+      ],
+      "secondary_definitions": [
+        "ever_symptomatic_by_specimen",
+        "currently_symptomatic_at_specimen"
+      ],
+      "source_definition_evidence": {
+        "source": "Ing 2020, Thorax, DOI 10.1136/thoraxjnl-2020-215091",
+        "location": "Results, full text opened",
+        "corroboration": "Keeley 2020, Thorax, DOI 10.1136/thoraxjnl-2020-215337, full-text chunk/commentary"
+      }
+    },
+    "covid_h3": {
+      "anchor_id": "covid.H3",
+      "role": "placement_diagnostic_only",
+      "median_attack_rate": 0.002,
+      "iqr_attack_rate": [
+        0.0003,
+        0.015
+      ],
+      "mean_attack_rate": 0.037,
+      "expectation": "right-tail placement is expected for this hull; no numeric pass/fail beyond explicit placement reporting"
+    },
+    "verdict_grammar": {
+      "values": [
+        "replays",
+        "under_fires",
+        "over_fires",
+        "mixed"
+      ],
+      "lands_h1": "primary-row campaign-positive median is inside [64, 256] and its q05-q95 interval contains 128",
+      "replays": "lands_h1 AND primary-definition H2 median asymptomatic share is inside [0.7125, 0.9125]",
+      "under_fires": "primary-row campaign-positive median is below 64 OR takeoff probability is below 0.5",
+      "over_fires": "primary-row campaign-positive median is above 256",
+      "mixed": "all remaining outcomes, including H1 landing while H2 misses or the H1 median landing inside its band without 128 in q05-q95"
+    }
+  },
+  "execution": {
+    "s3_prefix": "campaign/covid_gm_blind_val_01/",
+    "queue": "picard-campaign-queue",
+    "queue_note": "existing Spot queue; the third-party prompt named the On-Demand analysis queue",
+    "resources": {
+      "vcpu": "1",
+      "memory": "2048"
+    },
+    "artifacts": "per-seed cell_{seed}.json objects with specimen/funnel echoes retained for symptom-definition scoring"
+  },
+  "theta_envelope_cells": 550,
+  "theta_envelope_note": "11 lattice points x 50 seeds is the declarative envelope only; at most one locked theta x 50 seeds is executable in Phase 3"
+}

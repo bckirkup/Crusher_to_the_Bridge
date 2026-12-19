@@ -791,6 +791,16 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 
 ## 3. Outstanding
 
+- **`DP-UNION-03` and `GM-BLIND-VAL-01` are declared pre-registrations, not
+  measurements (`docs/ledger/DP-UNION-03.md`,
+  `docs/ledger/GM-BLIND-VAL-01.md`).** DP-UNION-03 freezes a training-only
+  Diamond Princess calibration on the post-ADV-002/ADV-003/ADV-014 tree, with
+  24/24 zero-epoch index-emission gate evidence, a strict held-out firewall,
+  report-only P31 representativeness, and a unique training-observable
+  tie-breaker. GM-BLIND-VAL-01 freezes the blind Greg Mortimer pass/fail
+  criteria while theta remains null and unsubmittable. No AWS Batch job has
+  been submitted for either campaign; no theta operating point or held-out
+  PASS/FAIL exists yet.
 - **`VOYAGE-ELAPSED-HOUR-01` — the boundary clock convention is corrected;
   the Diamond Princess cascade contribution and direct attribution remain open
   (`docs/ledger/VOYAGE-ELAPSED-HOUR-01.md`).** The correction retires the

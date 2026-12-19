@@ -26,6 +26,9 @@ if str(_REPO_ROOT) not in sys.path:
 
 _FIT_CELL = _REPO_ROOT / "campaigns/covid/dp_theta_fit_01/cell.py"
 _PROVENANCE = _REPO_ROOT / "campaigns/covid/dp_union_01/execution_provenance.py"
+_STAGE2C_DIAGNOSTICS = (
+    _REPO_ROOT / "campaigns/covid/dp_union_01/stage2c_diagnostics.py"
+)
 _DROPPED_ECHOES = ("campaign_specimen_log", "funnel_hosts")
 
 
@@ -142,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="arm read-only specimen/provenance instrumentation")
     parser.add_argument("--reach-attrib", action="store_true",
                         help="arm read-only reach shadow attribution; requires --obs-attrib")
+    parser.add_argument("--stage2c-diagnostics", action="store_true",
+                        help="retain compact ADV-002/ADV-014 training diagnostics")
     parser.add_argument("--replica-index", type=int, default=None,
                         help="numerical robustness replica identity")
     parser.add_argument("--cpu-family", default=None,
@@ -156,13 +161,19 @@ def main(argv: list[str] | None = None) -> int:
     pf02 = fit._load_pf02_cell()
     design, raw_design, design_path = pf02._load_design_with_base(args.design)
     cell = fit._match_cell(design, args.theta, args.arm, args.seed)
+    diagnostics = None
+    occupancy = None
+    if args.stage2c_diagnostics:
+        diagnostics = _load_module(_STAGE2C_DIAGNOSTICS, "dp_stage2c_diagnostics")
+        occupancy = diagnostics.CabinOccupancyLedger()
     run = pf02.run_pf_cell(
         design, cell,
         raw_design=raw_design,
         design_path=design_path,
         num_epochs=args.num_epochs,
-        specimen_provenance=args.obs_attrib,
+        specimen_provenance=args.obs_attrib or args.stage2c_diagnostics,
         reach_provenance=args.reach_attrib,
+        extra_epoch_observer=occupancy,
     )
     block = {
         "smoke_num_epochs": args.num_epochs,
@@ -171,6 +182,12 @@ def main(argv: list[str] | None = None) -> int:
         "seed": cell.seed,
         **union_block(run, raw_design["joint_contract"], fit.t3_block),
     }
+    if diagnostics is not None:
+        block["training_diagnostics"] = diagnostics.training_diagnostics(
+            run, occupancy,
+        )
+        if not args.obs_attrib:
+            run.pop("observation_provenance", None)
     for key in _DROPPED_ECHOES:
         run.pop(key, None)
     payload = {

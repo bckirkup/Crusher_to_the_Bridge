@@ -210,6 +210,7 @@ def run_pf_cell(
     specimen_provenance: bool = False,
     reach_provenance: bool = False,
     intervention_arm_id: str | None = None,
+    extra_epoch_observer: Any | None = None,
 ) -> dict[str, Any]:
     """Run one cell: arm overrides (platform swap) + declared base + frozen SOPs."""
     if reach_provenance and not specimen_provenance:
@@ -233,6 +234,8 @@ def run_pf_cell(
     def _observe(sim: Any, work: Any) -> None:
         ledger.observe(sim, work)
         fired.observe(sim, work)
+        if extra_epoch_observer is not None:
+            extra_epoch_observer.observe(sim, work)
 
     def _enable_provenance(sim: Any) -> None:
         sim.modalities["syndromic"].enable_specimen_provenance()

@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import importlib.machinery
 import importlib.util
 import json
 import subprocess
 from pathlib import Path
+
+import pytest
 
 import picard_framework.covid_theta_fit as covid_theta_fit
 from picard_framework.run_spec import merge_config_overrides
@@ -95,6 +100,7 @@ def test_dockerfiles_and_jobdef_pin_determinism_env() -> None:
     }
     for key, val in REQUIRED_ENV_PINS.items():
         assert env_map.get(key) == val, f"campaign_jobdef.json missing {key}={val}"
+    assert env_map.get("CAMPAIGN_IMAGE") == "<CAMPAIGN_IMAGE>"
 
 
 def test_campaign_overlay_compares_distinct_overlay_sha_to_base_env() -> None:
@@ -106,6 +112,106 @@ def test_campaign_overlay_compares_distinct_overlay_sha_to_base_env() -> None:
     assert "ARG ENGINE_GIT_SHA=" not in text
     assert '"${ENGINE_GIT_SHA}" != "${OVERLAY_GIT_SHA}"' in text
     assert "base image ENGINE_GIT_SHA unavailable" in text
+
+
+def _load_campaign_entrypoint():
+    module_path = REPO / "deploy/aws/campaign_entrypoint.py"
+    spec = importlib.util.spec_from_file_location(
+        "test_campaign_entrypoint_block_args", module_path,
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def _load_campaign_launcher():
+    loader = importlib.machinery.SourceFileLoader(
+        "test_campaign_launcher_block_args", str(REPO / "scripts/campaign"),
+    )
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def test_campaign_block_args_roundtrip_without_comma_fragility() -> None:
+    """Locked post-build cell args travel as one comma-free Batch argv token."""
+    launcher = _load_campaign_launcher()
+    entrypoint = _load_campaign_entrypoint()
+    raw = {
+        "theta": 31600000.0,
+        "arm_id": "hygiene_cycle",
+        "design": "picard_framework/runs/covid_gm_blind_val_01_design.json",
+        "stage2c_diagnostics": True,
+    }
+    encoded = launcher._encode_block_args(raw)
+    assert "," not in encoded
+    assert json.loads(base64.urlsafe_b64decode(encoded)) == raw
+    block = {"args": {"theta": None}, "worker": "worker.py"}
+    replaced = entrypoint._apply_block_args_override(block, encoded)
+    assert replaced["args"] == raw
+    assert block["args"] == {"theta": None}
+
+
+def test_campaign_block_args_reject_null_and_malformed_payloads() -> None:
+    launcher = _load_campaign_launcher()
+    entrypoint = _load_campaign_entrypoint()
+    with pytest.raises(SystemExit, match="null"):
+        launcher._validate_block_args({"theta": None})
+    with pytest.raises(SystemExit, match="scalar"):
+        launcher._validate_block_args({"theta": [1.0]})
+    with pytest.raises(SystemExit, match="block args"):
+        entrypoint._apply_block_args_override({"args": {}}, "not-valid-base64")
+
+
+def test_campaign_entrypoint_injects_pinned_execution_provenance(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    """The Batch wrapper echoes source, digest, job and exact block-args identity."""
+    entrypoint = _load_campaign_entrypoint()
+    image = "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:" + "a" * 64
+    monkeypatch.setenv("CAMPAIGN_IMAGE", image)
+    monkeypatch.setenv("ENGINE_GIT_SHA", "c" * 40)
+    monkeypatch.setenv("AWS_BATCH_JOB_ID", "batch-job-test")
+    monkeypatch.setenv("AWS_BATCH_JQ_NAME", "picard-campaign-queue")
+    artifact = tmp_path / "cell_20200208.json"
+    artifact.write_text(json.dumps({
+        "cell": {"seed": 20200208},
+        "execution_provenance": {"cpu_model": "worker-cpu"},
+    }))
+    block = {"args": {"theta": 3160000.0, "arm_id": "union_niid"}}
+    entrypoint._augment_json_artifact_provenance(artifact, block)
+    provenance = json.loads(artifact.read_text())["execution_provenance"]
+    assert provenance["cpu_model"] == "worker-cpu"
+    assert provenance["engine_git_sha"] == "c" * 40
+    assert provenance["campaign_image_digest"] == "sha256:" + "a" * 64
+    assert provenance["batch"]["job_id"] == "batch-job-test"
+    assert provenance["batch"]["job_queue"] == "picard-campaign-queue"
+    assert "T" in provenance["completed_at_utc"]
+    expected_args = json.dumps(
+        block["args"], sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+    assert provenance["entrypoint"]["block_args_sha256"] == (
+        hashlib.sha256(expected_args).hexdigest()
+    )
+
+
+def test_campaign_jobdef_digest_requirement_blocks_bare_tags() -> None:
+    launcher = _load_campaign_launcher()
+    spec = {
+        "name": "digest_required_test",
+        "require_image_digest": True,
+        "resources": {"vcpu": "1", "memory": "1024"},
+    }
+    with pytest.raises(SystemExit, match="image_digest is required"):
+        launcher._render_jobdef(spec, "123456789012", "us-east-1")
+    spec["image_digest"] = "sha256:" + "a" * 64
+    rendered = launcher._render_jobdef(spec, "123456789012", "us-east-1")
+    container = rendered["containerProperties"]
+    assert "@sha256:" in container["image"]
+    env_map = {entry["name"]: entry["value"] for entry in container["environment"]}
+    assert env_map["CAMPAIGN_IMAGE"] == container["image"]
 
 
 def test_campaign_entrypoint_overwrites_partial_subsidiary_artifacts_on_spot_retry(
