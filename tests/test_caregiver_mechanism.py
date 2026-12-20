@@ -802,8 +802,24 @@ class TestMealSvc01:
         ] == pytest.approx(0.0)
 
     def test_responder_direction_is_the_shipped_status_quo(self) -> None:
-        core = _core(caregiver={
+        """Under Cycle 3 ADV-060, bidirectional service delivery (``direction == 'both'``)
+        is the shipped default so cabin meal stewards can transmit to confined hosts,
+        while explicit ``direction == 'responder'`` preserves zero host dose."""
+        core_default = _core(caregiver={
             "service": {"enabled": {"*": True}},
+        })
+        assert core_default._cg_service["direction"] == "both"
+        host_d = self._confined_host(1)
+        steward_d = self._emitting_steward(9)
+        core_default._agents_by_id = {1: host_d, 9: steward_d}
+        doses_d: dict[int, float] = {}
+        core_default._caregiver_pathogen_epoch(1, PATHOGEN, _profile(), doses_d, {})
+        assert core_default.caregiver_telemetry["service_deliveries"] == 1
+        assert core_default.caregiver_telemetry["service_dose_to_host_delivered"] > 0.0
+        assert doses_d.get(1, 0.0) > 0.0
+
+        core = _core(caregiver={
+            "service": {"enabled": {"*": True}, "direction": "responder"},
         })
         host = self._confined_host(1)
         steward = self._emitting_steward(9)
@@ -1002,6 +1018,7 @@ class TestMealSvc02:
         core = _core(caregiver={
             "service": {
                 "enabled": {"*": True},
+                "direction": "responder",
                 "contact_factor_to_host": (0.005, 0.02),
                 "report_probability": (0.0, 0.0),
             },

@@ -1,5 +1,6 @@
 {
   "platform_id": "spirit_cruise_3000",
+  "vessel_class": "passenger_cruise",
   "ship_class_label": "Spirit cruise (cabin-corridor)",
   "footprint_tier": "representative",
   "representative_of": "Extra-large Spirit-class cruise (~2,100 passengers + ~900 crew = 3,000). Carnival Spirit / HAL Vista / Princess Grand archetype: ~290m LOA × 36m beam, ~86,000 GT. Cabin-corridor resolution (48 pax + 9",

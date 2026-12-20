@@ -1,5 +1,6 @@
 {
   "platform_id": "passumpsic_ao106",
+  "vessel_class": "naval",
   "ship_class_label": "Passumpsic Ao106",
   "footprint_tier": "representative",
   "representative_of": "Passumpsic-class fleet oiler, 553 ft, geared turbines, ~280 crew. Zones read from maritime.org AO-106 booklet plates 4-9.",

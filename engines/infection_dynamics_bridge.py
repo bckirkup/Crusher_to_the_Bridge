@@ -3818,7 +3818,7 @@ class KorkinShipEngine:
         """
         resolved_exempt_zones = exempt_work_zones
         if exempt_work_zones and any(
-            str(z).lower().startswith(("type:", "function:", "tag:"))
+            str(z).lower().startswith(("type:", "function:", "role:", "tag:"))
             for z in exempt_work_zones
         ):
             from crusher_labs.protocol_engine import resolve_exempt_work_zones

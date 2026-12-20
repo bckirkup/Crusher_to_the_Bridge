@@ -1,5 +1,6 @@
 {
   "platform_id": "enterprise_constitution_tos",
+  "vessel_class": "starship",
   "ship_class_label": "Constitution-class (fiction-adapted)",
   "footprint_tier": "fiction_adapted",
   "representative_of": "Constitution-class heavy cruiser (NCC-1701 era), cabin-corridor resolution. Informed fiction ECLSS: ~430 crew, pocket-door adjacency, saucer/secondary pressure domains, medical HEPA island, engineerin",

@@ -1,5 +1,6 @@
 {
   "platform_id": "castle_class_corvette",
+  "vessel_class": "naval",
   "ship_class_label": "Castle Class Corvette",
   "footprint_tier": "representative",
   "representative_of": "252ft convoy-escort corvette, single screw triple-expansion, Squid ASW mortar. Zones read from maritime.org castle-class GA sheet (single-page multi-view).",

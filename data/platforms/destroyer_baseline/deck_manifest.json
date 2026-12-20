@@ -1,5 +1,6 @@
 {
   "platform_id": "destroyer_baseline",
+  "vessel_class": "naval",
   "ship_class_label": "Destroyer baseline",
   "footprint_tier": "gis_traced",
   "representative_of": "Baseline destroyer-class spatial layout for infection-dynamics simulation",

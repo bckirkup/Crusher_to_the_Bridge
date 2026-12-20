@@ -250,34 +250,15 @@
       "filtered": false
     },
     {
-      "from": "AHU_Medical",
-      "to": "AHU_Public_Main",
+      "from": "AHU_Public_Main",
+      "to": "AHU_Medical",
       "flow_rate_m3h": 80.0,
       "is_hvac_ducted": false,
       "path": "MedicalDoor_Leakage",
-      "direction": "bidirectional",
+      "direction": "oneway",
       "mechanism": "pressure_opening",
-      "filtered": false
-    },
-    {
-      "from": "AHU_Cabins_D3",
-      "to": "AHU_Expedition",
-      "flow_rate_m3h": 300.0,
-      "is_hvac_ducted": true,
-      "path": "Deck3_Vertical_Riser",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
-    },
-    {
-      "from": "AHU_Cabins_D4",
-      "to": "AHU_Public_Main",
-      "flow_rate_m3h": 400.0,
-      "is_hvac_ducted": true,
-      "path": "Deck4_5_Vertical_Riser",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
+      "filtered": false,
+      "description": "One-way inward leakage under the medical negative-pressure regime: surrounding corridor/public air enters the medical AHU only, with zero outward recirculation back to public spaces (SOLAS II-2 / ISO 7547; CDC VSP 2025 §33.2.1-§33.2.2; ISO 9943:2009 A.2.3). Magnitude unchanged, Grade C."
     },
     {
       "from": "AHU_Cabins_D6",

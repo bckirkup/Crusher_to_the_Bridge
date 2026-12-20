@@ -361,7 +361,7 @@
         "x": 70,
         "y": 58
       },
-      "description": "Saucer\u2194drive neck hub."
+      "description": "Saucer↔drive neck hub."
     },
     {
       "id": "MainEng",
@@ -1595,7 +1595,10 @@
       "base_ach": 19.2,
       "max_occupancy": 1,
       "serves": [
-        "Sickbay"
+        "Sickbay",
+        "IsolBay1",
+        "IsolBay2",
+        "IsolBay3"
       ],
       "display": {
         "x": 200.0,
@@ -1614,7 +1617,10 @@
       "base_ach": 19.2,
       "max_occupancy": 1,
       "serves": [
-        "Sickbay"
+        "Sickbay",
+        "IsolBay1",
+        "IsolBay2",
+        "IsolBay3"
       ],
       "display": {
         "x": 200.0,

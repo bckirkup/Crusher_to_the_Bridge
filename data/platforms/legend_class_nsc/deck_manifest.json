@@ -1,5 +1,6 @@
 {
   "platform_id": "legend_class_nsc",
+  "vessel_class": "naval",
   "ship_class_label": "Legend-class NSC (representative)",
   "footprint_tier": "representative",
   "representative_of": "Legend-class National Security Cutter (WMSL-750). 127.4m LOA, 16.5m beam. ~148 crew + aviation det. Modern HVAC with CBRN collective protection system. Helicopter and stern-launch boat capability.",

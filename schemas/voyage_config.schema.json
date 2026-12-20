@@ -79,6 +79,12 @@
             },
             "disembarkation": {
               "$ref": "#/$defs/day_defaults"
+            },
+            "quarantine_berthed": {
+              "$ref": "#/$defs/day_defaults"
+            },
+            "anchorage_quarantine": {
+              "$ref": "#/$defs/day_defaults"
             }
           }
         },
@@ -824,7 +830,9 @@
             "sea_day",
             "port_day",
             "embarkation",
-            "disembarkation"
+            "disembarkation",
+            "quarantine_berthed",
+            "anchorage_quarantine"
           ]
         },
         "port": {

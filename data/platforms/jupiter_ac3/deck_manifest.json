@@ -1,5 +1,6 @@
 {
   "platform_id": "jupiter_ac3",
+  "vessel_class": "naval",
   "ship_class_label": "Jupiter Ac3",
   "footprint_tier": "representative",
   "representative_of": "AC-3 USS Jupiter, first USN turbo-electric ship, 542 ft collier, 1913 booklet (maritime.org ac3.pdf, 4 sheets). Cargo holds + coal bunkers dominate amidships; accommodation aft under poop deckhouse an",

@@ -1,5 +1,6 @@
 {
   "platform_id": "expedition_cruise_450",
+  "vessel_class": "passenger_cruise",
   "ship_class_label": "Expedition cruise (cabin-corridor)",
   "footprint_tier": "representative",
   "representative_of": "Small/medium expedition cruise (~300 passengers + ~150 crew = 450). Silver Cloud / Le Boréal / Viking Star class archetype: ~160m LOA × 21m beam, ~17,000 GT. Cabin-corridor resolution (12 pax + 4 crew",

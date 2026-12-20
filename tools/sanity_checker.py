@@ -178,6 +178,9 @@ class SpatialZone(BaseModel):
     base_ach: float | None = None
     serves: list[str] | None = None
     hot_bunk_ratio: int | None = None
+    zone_function: str | None = None
+    dining_service_type: str | None = None
+    exposure: str | None = None
 
     @field_validator("hot_bunk_ratio")
     @classmethod
@@ -1716,6 +1719,189 @@ def _check_exhaust_terminal_link_directions(
                 f"(hvac_duty <= 0, oa_fraction >= 1.0) with direction "
                 f"{declared}; pin \"direction\": \"oneway\"",
             )
+
+
+_CRUISE_CREW_FUNCTIONS = frozenset({
+    "galley", "crew_mess", "engineering", "bridge", "crew_service", "cabin_crew",
+})
+_CRUISE_PAX_FUNCTIONS = frozenset({
+    "dining_mdr", "dining_buffet", "dining_specialty",
+    "public_atrium", "public_entertainment", "outdoor_recreation",
+    "fitness", "cabin_passenger",
+})
+_CRUISE_MEDICAL_FUNCTIONS = frozenset({"medical_clinic", "medical_isolation"})
+
+
+def _load_vessel_class(platform_dir: str) -> str:
+    """Read schema-native vessel_class from deck_manifest.json if present."""
+    manifest_path = os.path.join(platform_dir, "deck_manifest.json")
+    try:
+        data = _load_json(manifest_path)
+    except (OSError, json.JSONDecodeError):
+        return "unknown"
+    if not isinstance(data, dict):
+        return "unknown"
+    return str(data.get("vessel_class") or "unknown")
+
+
+def _classify_ahu_role(endpoint: str) -> str:
+    """Classify an HVAC endpoint name for SOLAS II-2 / ISO 7547 checks."""
+    low = endpoint.lower()
+    if "med" in low or "isol" in low:
+        return "medical"
+    if "pax" in low or "cabin" in low:
+        return "cabin"
+    if any(k in low for k in ("public", "atrium", "expedition", "dining", "observation")):
+        return "public"
+    return "other"
+
+
+def check_solas_hvac_segregation(
+    airflow: AirFlowPaths,
+    vessel_class: str,
+    report: Report,
+) -> None:
+    """Enforce SOLAS II-2 / ISO 7547 cabin & medical exhaust segregation."""
+    for link in airflow.cross_zone_links:
+        src = link.from_zone
+        dst = link.to_zone
+        src_role = _classify_ahu_role(src)
+        dst_role = _classify_ahu_role(dst)
+        is_head = dst.startswith("AHU_HD_")
+        if (
+            link.is_hvac_ducted
+            and src_role == "medical"
+            and dst != "ambient"
+            and dst_role != "medical"
+            and not is_head
+        ):
+            report.error(
+                _AIR_FLOW_PATHS_JSON,
+                "SOLAS_HVAC_SEGREGATION",
+                f"Ducted medical/isolation exhaust '{src}' -> '{dst}' ({link.path}) "
+                "must exhaust overboard to ambient, never into occupied spaces",
+            )
+        if vessel_class != "passenger_cruise":
+            continue
+        _check_cruise_solas_link(link, src_role, dst_role, is_head, report)
+
+
+def _check_cruise_solas_link(
+    link: CrossZoneLink,
+    src_role: str,
+    dst_role: str,
+    is_head: bool,
+    report: Report,
+) -> None:
+    """Cruise-specific SOLAS II-2 / ISO 7547 cabin and medical link rules."""
+    if (src_role == "cabin" and dst_role == "public") or (
+        src_role == "public" and dst_role == "cabin"
+    ):
+        report.error(
+            _AIR_FLOW_PATHS_JSON,
+            "SOLAS_HVAC_SEGREGATION",
+            f"Cruise cabin-to-public HVAC transfer '{link.from_zone}' -> "
+            f"'{link.to_zone}' ({link.path}) violates SOLAS II-2 / ISO 7547",
+        )
+    if (
+        src_role == "medical"
+        and dst_role != "medical"
+        and link.to_zone != "ambient"
+        and not is_head
+    ):
+        report.error(
+            _AIR_FLOW_PATHS_JSON,
+            "SOLAS_HVAC_SEGREGATION",
+            f"Outward medical link '{link.from_zone}' -> '{link.to_zone}' "
+            f"({link.path}) violates medical negative-pressure isolation",
+        )
+    if dst_role == "medical" and link.direction == "bidirectional":
+        report.error(
+            _AIR_FLOW_PATHS_JSON,
+            "SOLAS_HVAC_SEGREGATION",
+            f"Bidirectional medical link '{link.from_zone}' <-> '{link.to_zone}' "
+            f"({link.path}) must be one-way inward under negative pressure",
+        )
+
+
+def check_vsp_sanitary_topology(
+    layout: SpatialLayout,
+    vessel_class: str,
+    report: Report,
+) -> None:
+    """Enforce VSP §7.3.1 crew-vs-pax sanitary segregation & Isol* mapping."""
+    by_id = {z.id: z for z in layout.zones}
+    served_zones: set[str] = set()
+    for zone in layout.zones:
+        if zone.type != "Sanitary":
+            continue
+        serves = list(zone.serves or [])
+        if not serves:
+            report.error(
+                _SPATIAL_LAYOUT_JSON,
+                "VSP_SANITARY_TOPOLOGY",
+                f"Sanitary zone '{zone.id}' has empty serves list (dead head)",
+            )
+            continue
+        served_zones.update(serves)
+        if vessel_class == "passenger_cruise":
+            _check_cruise_head_segregation(zone.id, serves, by_id, report)
+    for zone in layout.zones:
+        if "isol" in zone.id.lower() and zone.id not in served_zones:
+            report.error(
+                _SPATIAL_LAYOUT_JSON,
+                "VSP_SANITARY_TOPOLOGY",
+                f"Isolation zone '{zone.id}' has no mapped sanitary zone",
+            )
+
+
+def _check_cruise_head_segregation(
+    head_id: str,
+    serves: list[str],
+    by_id: dict[str, SpatialZone],
+    report: Report,
+) -> None:
+    """Verify a cruise sanitary head does not mix crew/medical and passenger zones."""
+    funcs = {
+        by_id[s].zone_function
+        for s in serves
+        if s in by_id and by_id[s].zone_function
+    }
+    if (funcs & _CRUISE_CREW_FUNCTIONS) and (funcs & _CRUISE_PAX_FUNCTIONS):
+        report.error(
+            _SPATIAL_LAYOUT_JSON,
+            "VSP_SANITARY_SEGREGATION",
+            f"Cruise head '{head_id}' mixes crew and passenger spaces "
+            f"({sorted(funcs)}); violates CDC VSP §7.3.1",
+        )
+    if (funcs & _CRUISE_MEDICAL_FUNCTIONS) and (funcs & _CRUISE_PAX_FUNCTIONS):
+        report.error(
+            _SPATIAL_LAYOUT_JSON,
+            "VSP_SANITARY_SEGREGATION",
+            f"Cruise head '{head_id}' mixes medical/isolation and passenger "
+            f"spaces ({sorted(funcs)}); violates CDC VSP §7.3.1",
+        )
+
+
+def validate_fleet_hulls(platforms_root: str) -> Report:
+    """Run SOLAS II-2 / ISO 7547 and VSP §7.3.1 lints across every hull."""
+    report = Report()
+    for entry in sorted(os.listdir(platforms_root)):
+        pdir = os.path.join(platforms_root, entry)
+        if not os.path.isdir(pdir):
+            continue
+        vessel_class = _load_vessel_class(pdir)
+        layout_raw = _load_json(os.path.join(pdir, _SPATIAL_LAYOUT_JSON))
+        airflow_raw = _load_json(os.path.join(pdir, _AIR_FLOW_PATHS_JSON))
+        if layout_raw:
+            layout = _parse_model(SpatialLayout, layout_raw, f"{entry}/{_SPATIAL_LAYOUT_JSON}", report)
+            if layout:
+                check_vsp_sanitary_topology(layout, vessel_class, report)
+        if airflow_raw:
+            airflow = _parse_model(AirFlowPaths, airflow_raw, f"{entry}/{_AIR_FLOW_PATHS_JSON}", report)
+            if airflow:
+                check_solas_hvac_segregation(airflow, vessel_class, report)
+    return report
 
 
 def _check_cross_zone_link_endpoints(
@@ -3890,12 +4076,20 @@ def _check_clinical_diagnostics(cfg: dict[str, Any], report: Report) -> None:
 
 
 def _check_hvac_params(cfg: dict[str, Any], report: Report) -> None:
-    """Validate HVAC filter efficiency and decay rate."""
+    """Validate HVAC filter efficiency, provenance band, and decay rate."""
     hvac = cfg.get("hvac", {})
     eff = hvac.get("filter_efficiency")
-    if eff is not None and isinstance(eff, (int, float)) and (eff < 0 or eff > 1):
-        report.error(_CONFIG_YAML, "MATH_BOUND",
-                     f"hvac.filter_efficiency = {eff} outside [0,1]")
+    if eff is not None and isinstance(eff, (int, float)):
+        if eff < 0 or eff > 1:
+            report.error(_CONFIG_YAML, "MATH_BOUND",
+                         f"hvac.filter_efficiency = {eff} outside [0,1]")
+        elif str(hvac.get("filter_type", "")).strip().lower() == "unlabelled":
+            report.warn(
+                _CONFIG_YAML,
+                "HVAC_PROVENANCE",
+                f"hvac.filter_efficiency = {eff} carries filter_type='unlabelled'; "
+                "declare pre-2020 MERV-8 [0.0, 0.30] or post-2020 MERV-13 [0.90, 0.99]",
+            )
     decay = hvac.get("natural_decay_rate")
     if decay is not None and isinstance(decay, (int, float)) and decay < 0:
         report.error(_CONFIG_YAML, "MATH_BOUND",
@@ -4335,6 +4529,16 @@ def run_checks(
         "All zone geometry consistent",
         lambda: _check_zone_geometry(inputs.layout, report),
     )
+    vessel_class = _load_vessel_class(platform_dir)
+    _run_check_phase(
+        report,
+        "SOLAS II-2 / VSP §7.3.1 maritime topology checks",
+        "HVAC exhaust and sanitary topology compliant",
+        lambda: _check_maritime_topology(
+            inputs.layout, inputs.airflow, vessel_class, report,
+        ),
+        fail_color=_RED,
+    )
     _run_check_phase(
         report,
         "logical contradiction checks",
@@ -4450,6 +4654,19 @@ def _load_and_parse_inputs(
         print(f"  {_GREEN}All schemas valid{_RESET}")
     print()
     return inputs
+
+
+def _check_maritime_topology(
+    layout: SpatialLayout | None,
+    airflow: AirFlowPaths | None,
+    vessel_class: str,
+    report: Report,
+) -> None:
+    """Run SOLAS II-2 HVAC and VSP §7.3.1 sanitary topology checks."""
+    if layout is not None:
+        check_vsp_sanitary_topology(layout, vessel_class, report)
+    if airflow is not None:
+        check_solas_hvac_segregation(airflow, vessel_class, report)
 
 
 def _check_bounds_phase(inputs: _LoadedInputs, report: Report) -> None:

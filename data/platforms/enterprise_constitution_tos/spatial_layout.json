@@ -283,7 +283,7 @@
         "x": 60,
         "y": 55
       },
-      "description": "Saucer\u2194secondary neck / turbolift transfer."
+      "description": "Saucer↔secondary neck / turbolift transfer."
     },
     {
       "id": "EngMain",
@@ -761,7 +761,9 @@
       "base_ach": 19.2,
       "max_occupancy": 1,
       "serves": [
-        "Sickbay"
+        "Sickbay",
+        "IsolBay1",
+        "IsolBay2"
       ],
       "display": {
         "x": 150.0,
@@ -780,7 +782,9 @@
       "base_ach": 19.2,
       "max_occupancy": 1,
       "serves": [
-        "Sickbay"
+        "Sickbay",
+        "IsolBay1",
+        "IsolBay2"
       ],
       "display": {
         "x": 150.0,

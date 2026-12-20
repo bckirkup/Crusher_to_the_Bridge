@@ -1,5 +1,6 @@
 {
   "platform_id": "ruchamkin_apd89",
+  "vessel_class": "naval",
   "ship_class_label": "Ruchamkin Apd89",
   "footprint_tier": "representative",
   "representative_of": "Rudderow-class DE converted to APD: 306 ft, 4 LCVPs, ~213 crew + ~162 troops. Zones read from maritime.org APD-89 booklet plates 5-10.",

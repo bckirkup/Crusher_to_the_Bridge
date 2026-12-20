@@ -1,5 +1,6 @@
 {
   "platform_id": "aeolus_arc3",
+  "vessel_class": "naval",
   "ship_class_label": "Aeolus Arc3",
   "footprint_tier": "representative",
   "representative_of": "Cable repair/laying ship converted from an LST hull (1955). Long cable working deck forward with cable drum, dynamometer and bow sheaves; superstructure + accommodation aft.",

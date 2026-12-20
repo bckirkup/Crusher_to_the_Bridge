@@ -1,5 +1,6 @@
 {
   "platform_id": "fort_william_j311",
+  "vessel_class": "naval",
   "ship_class_label": "Fort William J311",
   "footprint_tier": "representative",
   "representative_of": "Bangor-class minesweeper '1939 Programme' GA (H.M.C.S. Fort William J311): 162ft steam reciprocating sweeper, 4in gun fwd, 5-barrel AA platform aft. Zones read from maritime.org j311.pdf (3 sheets).",

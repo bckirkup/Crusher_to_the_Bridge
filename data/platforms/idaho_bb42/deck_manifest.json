@@ -1,5 +1,6 @@
 {
   "platform_id": "idaho_bb42",
+  "vessel_class": "naval",
   "ship_class_label": "Idaho Bb42",
   "footprint_tier": "representative",
   "representative_of": "BB-42 USS Idaho (New Mexico class), c.1930s configuration. Zones read from maritime.org bb42.pdf — 9-sheet incomplete set (no inboard profile, sections, or data sheet). Bow at right.",

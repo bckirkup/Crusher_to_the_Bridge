@@ -844,7 +844,7 @@
         1.0
       ],
       "hvac_groups": 30,
-      "path_map_entries": 840,
+      "path_map_entries": 660,
       "r_base": [
         0.4
       ],
@@ -876,7 +876,7 @@
         1.0
       ],
       "hvac_groups": 22,
-      "path_map_entries": 347,
+      "path_map_entries": 319,
       "r_base": [
         0.4
       ],
@@ -907,7 +907,7 @@
         1.0
       ],
       "hvac_groups": 83,
-      "path_map_entries": 2603,
+      "path_map_entries": 2198,
       "r_base": [
         0.4
       ],
@@ -941,7 +941,7 @@
         1.0
       ],
       "hvac_groups": 45,
-      "path_map_entries": 1599,
+      "path_map_entries": 1023,
       "r_base": [
         0.4
       ],

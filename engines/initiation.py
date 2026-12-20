@@ -1839,16 +1839,15 @@ def _seed_pool(seed: ExplicitSeed, engine: Any) -> list[Any]:
     ]
     if seed.placement_dining_service_type is not None:
         zone_types = {
-            str(z["name"]): resolve_dining_service_type(z)
+            str(z.get("name") or z.get("id") or ""): resolve_dining_service_type(z)
             for z in getattr(engine, "zones", None) or ()
-            if z.get("type") == "Dining"
         }
 
         def placed(agent: Any) -> bool:
             zone = str(getattr(agent, "dining_zone", "") or "")
-            service_type = zone_types.get(
-                zone, resolve_dining_service_type({"name": zone}),
-            )
+            service_type = zone_types.get(zone)
+            if service_type is None:
+                service_type = resolve_dining_service_type({"name": zone})
             return service_type == seed.placement_dining_service_type
 
         pool = [agent for agent in pool if placed(agent)]

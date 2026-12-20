@@ -1,6 +1,6 @@
 {
   "platform": "diamond_princess",
-  "description": "Diamond Princess cruise ship (~2,710 passengers + ~1,100 crew = 3,810). Princess Cruises Grand-class, built 2004 by Mitsubishi Heavy Industries: 290m LOA \u00d7 37.5m beam, 115,875 GT, twin-funnel silhouette, 18 decks. 1,353 staterooms across 8 cabin decks (5, 6, 8-12, 14; no deck 13); deck 7 Promenade is all-public. Cabin-corridor resolution (44 pax + 9 crew corridors). Key venues: five main dining rooms, Promenade specialty dining, Grand Plaza atrium, Lido pools and buffet, Sun Deck spa and fitness. CDC Extra-Large AGE target 22.1/100K TD (calibration deferred). Layout follows the Princess accessible-route map and cruisedeckplans.com deck plans (2020 configuration: Kai Sushi and Savoy; the 2026 Crown Grill / Makoto Ocean rebrands are not modeled).",
+  "description": "Diamond Princess cruise ship (~2,710 passengers + ~1,100 crew = 3,810). Princess Cruises Grand-class, built 2004 by Mitsubishi Heavy Industries: 290m LOA × 37.5m beam, 115,875 GT, twin-funnel silhouette, 18 decks. 1,353 staterooms across 8 cabin decks (5, 6, 8-12, 14; no deck 13); deck 7 Promenade is all-public. Cabin-corridor resolution (44 pax + 9 crew corridors). Key venues: five main dining rooms, Promenade specialty dining, Grand Plaza atrium, Lido pools and buffet, Sun Deck spa and fitness. CDC Extra-Large AGE target 22.1/100K TD (calibration deferred). Layout follows the Princess accessible-route map and cruisedeckplans.com deck plans (2020 configuration: Kai Sushi and Savoy; the 2026 Crown Grill / Makoto Ocean rebrands are not modeled).",
   "isolation_unit_capacity": 0,
   "deck_dimensions": {
     "length_m": 290.0,
@@ -23,7 +23,8 @@
         "x": 110,
         "y": 62
       },
-      "description": "Medical center. Deck 4 (Gala)."
+      "description": "Medical center. Deck 4 (Gala).",
+      "zone_function": "medical_clinic"
     },
     {
       "id": "IsolWard",
@@ -36,7 +37,8 @@
         "x": 130,
         "y": 62
       },
-      "description": "Isolation ward (~4 beds). Deck 4."
+      "description": "Isolation ward (~4 beds). Deck 4.",
+      "zone_function": "medical_isolation"
     },
     {
       "id": "GrandPlaza",
@@ -49,7 +51,8 @@
         "x": 118,
         "y": 56
       },
-      "description": "Grand Plaza atrium (multi-deck void, decks 5-7). Deck 5."
+      "description": "Grand Plaza atrium (multi-deck void, decks 5-7). Deck 5.",
+      "zone_function": "public_atrium"
     },
     {
       "id": "Vivaldi",
@@ -65,7 +68,8 @@
       "description": "Vivaldi Dining Room (anytime dining). Deck 5. ~380 seats.",
       "dining_service_type": "mdr",
       "food_contamination_multiplier": 1.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_mdr"
     },
     {
       "id": "Savoy",
@@ -81,7 +85,8 @@
       "description": "Savoy Dining Room (traditional). Deck 5. ~380 seats.",
       "dining_service_type": "mdr",
       "food_contamination_multiplier": 1.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_mdr"
     },
     {
       "id": "MainGalley",
@@ -96,7 +101,8 @@
       },
       "description": "Main galley (crew-only service). Deck 5.",
       "dining_service_type": "galley",
-      "food_contamination_multiplier": 0.5
+      "food_contamination_multiplier": 0.5,
+      "zone_function": "galley"
     },
     {
       "id": "TheLibrary",
@@ -109,7 +115,8 @@
         "x": 58,
         "y": 56
       },
-      "description": "The Library. Deck 5."
+      "description": "The Library. Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "InternetCafe",
@@ -122,7 +129,8 @@
         "x": 78,
         "y": 56
       },
-      "description": "Internet Caf\u00e9 (snacks and drinks). Deck 5."
+      "description": "Internet Café (snacks and drinks). Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "FineArts",
@@ -135,7 +143,8 @@
         "x": 92,
         "y": 56
       },
-      "description": "Princess Fine Arts Gallery. Deck 5."
+      "description": "Princess Fine Arts Gallery. Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "GoodSpirits",
@@ -148,7 +157,8 @@
         "x": 104,
         "y": 56
       },
-      "description": "Good Spirits lounge and bar. Deck 5."
+      "description": "Good Spirits lounge and bar. Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "CaptainCircle",
@@ -161,7 +171,8 @@
         "x": 134,
         "y": 56
       },
-      "description": "Captain's Circle (loyalty lounge). Deck 5."
+      "description": "Captain's Circle (loyalty lounge). Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "ShoreExcursions",
@@ -174,7 +185,8 @@
         "x": 150,
         "y": 56
       },
-      "description": "Shore Excursions desk. Deck 5."
+      "description": "Shore Excursions desk. Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "SelfLaundry",
@@ -187,7 +199,8 @@
         "x": 205,
         "y": 56
       },
-      "description": "Self-service laundromat. Deck 5."
+      "description": "Self-service laundromat. Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "PrincessTheater",
@@ -200,7 +213,8 @@
         "x": 42,
         "y": 50
       },
-      "description": "Princess Theater (lower level deck 6, upper level deck 7). ~1,200 seats."
+      "description": "Princess Theater (lower level deck 6, upper level deck 7). ~1,200 seats.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "ChurchillLounge",
@@ -213,7 +227,8 @@
         "x": 62,
         "y": 50
       },
-      "description": "Churchill's Cigar Lounge. Deck 6."
+      "description": "Churchill's Cigar Lounge. Deck 6.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "WeddingChapel",
@@ -226,7 +241,8 @@
         "x": 78,
         "y": 50
       },
-      "description": "Wedding Chapel. Deck 6."
+      "description": "Wedding Chapel. Deck 6.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "GrandCasino",
@@ -239,7 +255,8 @@
         "x": 100,
         "y": 50
       },
-      "description": "Grand Casino. Deck 6."
+      "description": "Grand Casino. Deck 6.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "GuestServices",
@@ -252,7 +269,8 @@
         "x": 122,
         "y": 50
       },
-      "description": "Guest / passenger services desk. Deck 6."
+      "description": "Guest / passenger services desk. Deck 6.",
+      "zone_function": "public_atrium"
     },
     {
       "id": "PacificMoon",
@@ -268,7 +286,8 @@
       "description": "Pacific Moon Dining Room (anytime). Deck 6. ~380 seats.",
       "dining_service_type": "mdr",
       "food_contamination_multiplier": 1.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_mdr"
     },
     {
       "id": "SantaFe",
@@ -284,7 +303,8 @@
       "description": "Santa Fe Dining Room (anytime). Deck 6. ~380 seats.",
       "dining_service_type": "mdr",
       "food_contamination_multiplier": 1.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_mdr"
     },
     {
       "id": "International",
@@ -300,7 +320,8 @@
       "description": "International Dining Room (traditional). Deck 6 aft. ~400 seats.",
       "dining_service_type": "mdr",
       "food_contamination_multiplier": 1.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_mdr"
     },
     {
       "id": "WakeViewBar",
@@ -313,7 +334,8 @@
         "x": 208,
         "y": 50
       },
-      "description": "Wake View Bar. Deck 6 aft."
+      "description": "Wake View Bar. Deck 6 aft.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "WheelhouseBar",
@@ -326,7 +348,8 @@
         "x": 40,
         "y": 44
       },
-      "description": "Wheelhouse Bar. Deck 7 forward."
+      "description": "Wheelhouse Bar. Deck 7 forward.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "MeridianBay",
@@ -339,7 +362,8 @@
         "x": 58,
         "y": 44
       },
-      "description": "Meridian Bay lounge. Deck 7."
+      "description": "Meridian Bay lounge. Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "PromGalleria",
@@ -353,7 +377,8 @@
         "x": 82,
         "y": 44
       },
-      "description": "Promenade Galleria / The Shops of Princess. Deck 7."
+      "description": "Promenade Galleria / The Shops of Princess. Deck 7.",
+      "zone_function": "public_atrium"
     },
     {
       "id": "Crooners",
@@ -366,7 +391,8 @@
         "x": 100,
         "y": 44
       },
-      "description": "Crooners Bar. Deck 7."
+      "description": "Crooners Bar. Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Facets",
@@ -379,7 +405,8 @@
         "x": 116,
         "y": 44
       },
-      "description": "Facets lounge. Deck 7."
+      "description": "Facets lounge. Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "ExplorersLounge",
@@ -392,7 +419,8 @@
         "x": 136,
         "y": 44
       },
-      "description": "Explorers Lounge (dance club). Deck 7."
+      "description": "Explorers Lounge (dance club). Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "PhotoGallery",
@@ -405,7 +433,8 @@
         "x": 152,
         "y": 44
       },
-      "description": "Photo Gallery. Deck 7."
+      "description": "Photo Gallery. Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "KaiSushi",
@@ -421,7 +450,8 @@
       "description": "Kai Sushi (Japanese). Deck 7. ~60 seats.",
       "dining_service_type": "specialty",
       "food_contamination_multiplier": 0.5,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_specialty"
     },
     {
       "id": "Sabatini",
@@ -437,7 +467,8 @@
       "description": "Sabatini's Italian Trattoria. Deck 7. ~80 seats.",
       "dining_service_type": "specialty",
       "food_contamination_multiplier": 0.5,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_specialty"
     },
     {
       "id": "ClubFusion",
@@ -450,7 +481,8 @@
         "x": 206,
         "y": 44
       },
-      "description": "Club Fusion (music and dance club). Deck 7."
+      "description": "Club Fusion (music and dance club). Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "OceanFront",
@@ -464,7 +496,8 @@
         "x": 120,
         "y": 47
       },
-      "description": "OceanFront open-deck promenade. Deck 7."
+      "description": "OceanFront open-deck promenade. Deck 7.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "TerracePool",
@@ -478,7 +511,8 @@
         "x": 180,
         "y": 14
       },
-      "description": "Terrace Pool, aft open-air pool deck. Deck 12."
+      "description": "Terrace Pool, aft open-air pool deck. Deck 12.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "PregoPizza",
@@ -494,7 +528,8 @@
       "description": "Prego Pizzeria (quick service). Deck 14. ~120 seats.",
       "dining_service_type": "buffet",
       "food_contamination_multiplier": 3.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_buffet"
     },
     {
       "id": "NeptunePool",
@@ -508,7 +543,8 @@
         "x": 62,
         "y": 12
       },
-      "description": "Neptune's Reef & Pool (main pool). Deck 14, open-air."
+      "description": "Neptune's Reef & Pool (main pool). Deck 14, open-air.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "MermaidTail",
@@ -521,7 +557,8 @@
         "x": 108,
         "y": 12
       },
-      "description": "The Mermaid's Tail Bar. Deck 14."
+      "description": "The Mermaid's Tail Bar. Deck 14.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "CalypsoPool",
@@ -535,7 +572,8 @@
         "x": 80,
         "y": 12
       },
-      "description": "Calypso Reef & Pool. Deck 14, open-air."
+      "description": "Calypso Reef & Pool. Deck 14, open-air.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "TridentGrill",
@@ -551,7 +589,8 @@
       "description": "Trident Grill (quick service). Deck 14. ~120 seats.",
       "dining_service_type": "buffet",
       "food_contamination_multiplier": 3.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_buffet"
     },
     {
       "id": "Swirls",
@@ -567,7 +606,8 @@
       "description": "Swirls ice cream bar. Deck 14.",
       "dining_service_type": "buffet",
       "food_contamination_multiplier": 3.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_buffet"
     },
     {
       "id": "CalypsoBar",
@@ -580,7 +620,8 @@
         "x": 122,
         "y": 12
       },
-      "description": "Calypso Bar (pool bar). Deck 14."
+      "description": "Calypso Bar (pool bar). Deck 14.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "HorizonCourt",
@@ -596,7 +637,8 @@
       "description": "Horizon Court buffet. Deck 14. ~600 seats.",
       "dining_service_type": "buffet",
       "food_contamination_multiplier": 3.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_buffet"
     },
     {
       "id": "Churrascaria",
@@ -612,7 +654,8 @@
       "description": "Churrascaria Brazilian Grill. Deck 14. ~80 seats.",
       "dining_service_type": "specialty",
       "food_contamination_multiplier": 0.5,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_specialty"
     },
     {
       "id": "SterlingSteak",
@@ -628,7 +671,8 @@
       "description": "Sterling Steakhouse. Deck 14. ~80 seats.",
       "dining_service_type": "specialty",
       "food_contamination_multiplier": 0.5,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_specialty"
     },
     {
       "id": "OutriggerBar",
@@ -641,7 +685,8 @@
         "x": 188,
         "y": 12
       },
-      "description": "Outrigger Bar. Deck 14."
+      "description": "Outrigger Bar. Deck 14.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "HorizonTerrace",
@@ -655,7 +700,8 @@
         "x": 205,
         "y": 12
       },
-      "description": "Horizon Terrace (aft open deck). Deck 14."
+      "description": "Horizon Terrace (aft open deck). Deck 14.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "TheConservatory",
@@ -668,7 +714,8 @@
         "x": 40,
         "y": 10
       },
-      "description": "The Conservatory (forward lounge). Deck 15."
+      "description": "The Conservatory (forward lounge). Deck 15.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "FitnessCenter",
@@ -681,7 +728,8 @@
         "x": 62,
         "y": 10
       },
-      "description": "Fitness Center. Deck 15."
+      "description": "Fitness Center. Deck 15.",
+      "zone_function": "fitness"
     },
     {
       "id": "Aerobics",
@@ -694,7 +742,8 @@
         "x": 80,
         "y": 10
       },
-      "description": "Aerobics studio. Deck 15."
+      "description": "Aerobics studio. Deck 15.",
+      "zone_function": "fitness"
     },
     {
       "id": "LotusSpa",
@@ -707,7 +756,8 @@
         "x": 100,
         "y": 10
       },
-      "description": "Lotus Spa. Deck 15."
+      "description": "Lotus Spa. Deck 15.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "BeautySalon",
@@ -720,7 +770,8 @@
         "x": 118,
         "y": 10
       },
-      "description": "Beauty Salon. Deck 15."
+      "description": "Beauty Salon. Deck 15.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Tradewinds",
@@ -733,7 +784,8 @@
         "x": 132,
         "y": 10
       },
-      "description": "Tradewinds Bar. Deck 15."
+      "description": "Tradewinds Bar. Deck 15.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "OpenAirCinema",
@@ -747,7 +799,8 @@
         "x": 155,
         "y": 10
       },
-      "description": "Movies Under the Stars (open-air cinema). Deck 15."
+      "description": "Movies Under the Stars (open-air cinema). Deck 15.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "YouthCenter",
@@ -760,7 +813,8 @@
         "x": 175,
         "y": 10
       },
-      "description": "Youth Center. Deck 15."
+      "description": "Youth Center. Deck 15.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "TeenLounge",
@@ -773,7 +827,8 @@
         "x": 192,
         "y": 10
       },
-      "description": "Teen Lounge (Beach House). Deck 15."
+      "description": "Teen Lounge (Beach House). Deck 15.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "IzumiBath",
@@ -786,7 +841,8 @@
         "x": 210,
         "y": 10
       },
-      "description": "Izumi Japanese bath. Deck 15."
+      "description": "Izumi Japanese bath. Deck 15.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "TheSanctuary",
@@ -799,7 +855,8 @@
         "x": 90,
         "y": 8
       },
-      "description": "The Sanctuary (adults-only retreat). Deck 16."
+      "description": "The Sanctuary (adults-only retreat). Deck 16.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "OasisBar",
@@ -812,7 +869,8 @@
         "x": 112,
         "y": 8
       },
-      "description": "Oasis Bar. Deck 16."
+      "description": "Oasis Bar. Deck 16.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "SportsCourt",
@@ -826,7 +884,8 @@
         "x": 138,
         "y": 8
       },
-      "description": "Sports court. Deck 16, open-air."
+      "description": "Sports court. Deck 16, open-air.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "Skywalkers",
@@ -839,7 +898,8 @@
         "x": 90,
         "y": 6
       },
-      "description": "Skywalkers Nightclub. Deck 17."
+      "description": "Skywalkers Nightclub. Deck 17.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "CenterCourt",
@@ -853,7 +913,8 @@
         "x": 140,
         "y": 6
       },
-      "description": "Center Court sports area. Deck 17, open-air."
+      "description": "Center Court sports area. Deck 17, open-air.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "Bridge",
@@ -866,7 +927,8 @@
         "x": 150,
         "y": 4
       },
-      "description": "Navigating bridge and chartroom. Deck 18."
+      "description": "Navigating bridge and chartroom. Deck 18.",
+      "zone_function": "bridge"
     },
     {
       "id": "Engine_Room",
@@ -879,7 +941,8 @@
         "x": 80,
         "y": 100
       },
-      "description": "Engine room (diesel-electric plant). Deck 0."
+      "description": "Engine room (diesel-electric plant). Deck 0.",
+      "zone_function": "engineering"
     },
     {
       "id": "CrewMess",
@@ -895,7 +958,8 @@
       "description": "Crew mess. Deck 1. ~250 seats.",
       "dining_service_type": "crew_mess",
       "food_contamination_multiplier": 1.0,
-      "meal_seatings": 4
+      "meal_seatings": 4,
+      "zone_function": "crew_mess"
     },
     {
       "id": "CrewMessOff",
@@ -911,7 +975,8 @@
       "description": "Officers mess. Deck 2. ~60 seats.",
       "dining_service_type": "crew_mess",
       "food_contamination_multiplier": 1.0,
-      "meal_seatings": 4
+      "meal_seatings": 4,
+      "zone_function": "crew_mess"
     },
     {
       "id": "Laundry",
@@ -924,7 +989,8 @@
         "x": 110,
         "y": 72
       },
-      "description": "Industrial laundry. Deck 3."
+      "description": "Industrial laundry. Deck 3.",
+      "zone_function": "crew_service"
     },
     {
       "id": "Stores",
@@ -937,7 +1003,8 @@
         "x": 130,
         "y": 72
       },
-      "description": "Provision stores. Deck 3."
+      "description": "Provision stores. Deck 3.",
+      "zone_function": "crew_service"
     },
     {
       "id": "PC_D8_P_F",
@@ -952,7 +1019,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 8 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 8 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D8_P_M",
@@ -967,7 +1035,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 8 Port Mid. ~35 cabins, ~70 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor, Deck 8 Port Mid. ~35 cabins, ~70 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D8_P_A",
@@ -982,7 +1051,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 8 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 8 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D8_S_F",
@@ -997,7 +1067,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 8 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 8 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D8_S_M",
@@ -1012,7 +1083,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 8 Stbd Mid. ~35 cabins, ~70 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor, Deck 8 Stbd Mid. ~35 cabins, ~70 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D8_S_A",
@@ -1027,7 +1099,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 8 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 8 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D9_P_F",
@@ -1042,7 +1115,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 9 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 9 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D9_P_M",
@@ -1057,7 +1131,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 9 Port Mid. ~35 cabins, ~70 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor, Deck 9 Port Mid. ~35 cabins, ~70 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D9_P_A",
@@ -1072,7 +1147,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 9 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 9 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D9_S_F",
@@ -1087,7 +1163,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 9 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 9 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D9_S_M",
@@ -1102,7 +1179,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 9 Stbd Mid. ~35 cabins, ~70 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor, Deck 9 Stbd Mid. ~35 cabins, ~70 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D9_S_A",
@@ -1117,7 +1195,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 9 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 9 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D10_P_F",
@@ -1132,7 +1211,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 10 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 10 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D10_P_M",
@@ -1147,7 +1227,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 10 Port Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 10 Port Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D10_P_A",
@@ -1162,7 +1243,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 10 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 10 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D10_S_F",
@@ -1177,7 +1259,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 10 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 10 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D10_S_M",
@@ -1192,7 +1275,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 10 Stbd Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 10 Stbd Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D10_S_A",
@@ -1207,7 +1291,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 10 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 10 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D11_P_F",
@@ -1222,7 +1307,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 11 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 11 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D11_P_M",
@@ -1237,7 +1323,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 11 Port Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 11 Port Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D11_P_A",
@@ -1252,7 +1339,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 11 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 11 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D11_S_F",
@@ -1267,7 +1355,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 11 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 11 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D11_S_M",
@@ -1282,7 +1371,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 11 Stbd Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 11 Stbd Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D11_S_A",
@@ -1297,7 +1387,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 11 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 11 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D12_P_F",
@@ -1312,7 +1403,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 12 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 12 Port Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D12_P_M",
@@ -1327,7 +1419,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 12 Port Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 12 Port Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D12_P_A",
@@ -1342,7 +1435,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 12 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 12 Port Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D12_S_F",
@@ -1357,7 +1451,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 12 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 12 Stbd Fwd. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D12_S_M",
@@ -1372,7 +1467,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 12 Stbd Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 12 Stbd Mid. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D12_S_A",
@@ -1387,7 +1483,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor, Deck 12 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor, Deck 12 Stbd Aft. ~35 cabins, ~70 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "CC_D1_F",
@@ -1406,7 +1503,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D1_M",
@@ -1425,7 +1523,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D1_A",
@@ -1444,7 +1543,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D2_F",
@@ -1463,7 +1563,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D2_M",
@@ -1482,7 +1583,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D2_A",
@@ -1501,7 +1603,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D3_F",
@@ -1520,7 +1623,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D3_M",
@@ -1539,7 +1643,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D3_A",
@@ -1558,7 +1663,8 @@
       "cabin_size_by_class": {
         "crew_engineering": 2,
         "crew_medical": 2
-      }
+      },
+      "zone_function": "cabin_crew"
     },
     {
       "id": "PC_D5_P_F",
@@ -1573,7 +1679,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 5 Port Fwd. ~22 cabins, ~44 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor (lower bank), Deck 5 Port Fwd. ~22 cabins, ~44 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D5_P_M",
@@ -1588,7 +1695,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 5 Port Mid. ~22 cabins, ~44 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor (lower bank), Deck 5 Port Mid. ~22 cabins, ~44 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D5_P_A",
@@ -1603,7 +1711,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 5 Port Aft. ~22 cabins, ~44 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor (lower bank), Deck 5 Port Aft. ~22 cabins, ~44 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D5_S_F",
@@ -1618,7 +1727,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 5 Stbd Fwd. ~22 cabins, ~44 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor (lower bank), Deck 5 Stbd Fwd. ~22 cabins, ~44 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D5_S_M",
@@ -1633,7 +1743,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 5 Stbd Mid. ~22 cabins, ~44 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor (lower bank), Deck 5 Stbd Mid. ~22 cabins, ~44 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D5_S_A",
@@ -1648,7 +1759,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 5 Stbd Aft. ~22 cabins, ~44 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor (lower bank), Deck 5 Stbd Aft. ~22 cabins, ~44 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D6_P_F",
@@ -1663,7 +1775,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 6 Port Fwd. ~22 cabins, ~44 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor (lower bank), Deck 6 Port Fwd. ~22 cabins, ~44 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D6_P_M",
@@ -1678,7 +1791,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 6 Port Mid. ~22 cabins, ~44 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor (lower bank), Deck 6 Port Mid. ~22 cabins, ~44 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D6_P_A",
@@ -1693,7 +1807,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 6 Port Aft. ~22 cabins, ~44 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor (lower bank), Deck 6 Port Aft. ~22 cabins, ~44 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D6_S_F",
@@ -1708,7 +1823,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 6 Stbd Fwd. ~22 cabins, ~44 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor (lower bank), Deck 6 Stbd Fwd. ~22 cabins, ~44 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D6_S_M",
@@ -1723,7 +1839,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 6 Stbd Mid. ~22 cabins, ~44 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor (lower bank), Deck 6 Stbd Mid. ~22 cabins, ~44 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D6_S_A",
@@ -1738,7 +1855,8 @@
       },
       "cabin_ventilation_type": "interior_hvac",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (lower bank), Deck 6 Stbd Aft. ~22 cabins, ~44 pax, ventilation=interior_hvac."
+      "description": "Passenger cabin corridor (lower bank), Deck 6 Stbd Aft. ~22 cabins, ~44 pax, ventilation=interior_hvac.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D14_P_F",
@@ -1753,7 +1871,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (Lido forward bank), Deck 14 Port Fwd. ~32 cabins, ~64 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor (Lido forward bank), Deck 14 Port Fwd. ~32 cabins, ~64 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D14_S_F",
@@ -1768,7 +1887,8 @@
       },
       "cabin_ventilation_type": "balcony_partial",
       "cabin_size": 2,
-      "description": "Passenger cabin corridor (Lido forward bank), Deck 14 Stbd Fwd. ~32 cabins, ~64 pax, ventilation=balcony_partial."
+      "description": "Passenger cabin corridor (Lido forward bank), Deck 14 Stbd Fwd. ~32 cabins, ~64 pax, ventilation=balcony_partial.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "HD_0E_M",
@@ -1787,7 +1907,8 @@
         "x": 80.0,
         "y": 96.0
       },
-      "description": "Public head (male, 1 water closet) serving Engine_Room."
+      "description": "Public head (male, 1 water closet) serving Engine_Room.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_12A_M",
@@ -1806,7 +1927,8 @@
         "x": 180.0,
         "y": 10.0
       },
-      "description": "Public head (male, 2 water closets) serving TerracePool."
+      "description": "Public head (male, 2 water closets) serving TerracePool.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_12A_F",
@@ -1825,7 +1947,8 @@
         "x": 180.0,
         "y": 10.0
       },
-      "description": "Public head (female, 4 water closets) serving TerracePool."
+      "description": "Public head (female, 4 water closets) serving TerracePool.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_14L_M_1",
@@ -1855,7 +1978,8 @@
         "x": 123.16666666666667,
         "y": 8.0
       },
-      "description": "Public head (male, 9 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more."
+      "description": "Public head (male, 9 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_14L_M_2",
@@ -1885,7 +2009,8 @@
         "x": 123.16666666666667,
         "y": 8.0
       },
-      "description": "Public head (male, 9 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more."
+      "description": "Public head (male, 9 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_14L_F_1",
@@ -1915,7 +2040,8 @@
         "x": 123.16666666666667,
         "y": 8.0
       },
-      "description": "Public head (female, 8 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more."
+      "description": "Public head (female, 8 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_14L_F_2",
@@ -1945,7 +2071,8 @@
         "x": 123.16666666666667,
         "y": 8.0
       },
-      "description": "Public head (female, 8 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more."
+      "description": "Public head (female, 8 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_14L_F_3",
@@ -1975,7 +2102,8 @@
         "x": 123.16666666666667,
         "y": 8.0
       },
-      "description": "Public head (female, 8 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more."
+      "description": "Public head (female, 8 water closets) serving PregoPizza, NeptunePool, MermaidTail, CalypsoPool, +8 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15S_M_1",
@@ -2003,7 +2131,8 @@
         "x": 126.4,
         "y": 6.0
       },
-      "description": "Public head (male, 6 water closets) serving TheConservatory, FitnessCenter, Aerobics, LotusSpa, +6 more."
+      "description": "Public head (male, 6 water closets) serving TheConservatory, FitnessCenter, Aerobics, LotusSpa, +6 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15S_M_2",
@@ -2031,7 +2160,8 @@
         "x": 126.4,
         "y": 6.0
       },
-      "description": "Public head (male, 6 water closets) serving TheConservatory, FitnessCenter, Aerobics, LotusSpa, +6 more."
+      "description": "Public head (male, 6 water closets) serving TheConservatory, FitnessCenter, Aerobics, LotusSpa, +6 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15S_F_1",
@@ -2059,7 +2189,8 @@
         "x": 126.4,
         "y": 6.0
       },
-      "description": "Public head (female, 7 water closets) serving TheConservatory, FitnessCenter, Aerobics, LotusSpa, +6 more."
+      "description": "Public head (female, 7 water closets) serving TheConservatory, FitnessCenter, Aerobics, LotusSpa, +6 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15S_F_2",
@@ -2087,7 +2218,8 @@
         "x": 126.4,
         "y": 6.0
       },
-      "description": "Public head (female, 7 water closets) serving TheConservatory, FitnessCenter, Aerobics, LotusSpa, +6 more."
+      "description": "Public head (female, 7 water closets) serving TheConservatory, FitnessCenter, Aerobics, LotusSpa, +6 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_16S_M",
@@ -2108,7 +2240,8 @@
         "x": 113.33333333333333,
         "y": 4.0
       },
-      "description": "Public head (male, 3 water closets) serving TheSanctuary, OasisBar, SportsCourt."
+      "description": "Public head (male, 3 water closets) serving TheSanctuary, OasisBar, SportsCourt.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_16S_F",
@@ -2129,7 +2262,8 @@
         "x": 113.33333333333333,
         "y": 4.0
       },
-      "description": "Public head (female, 4 water closets) serving TheSanctuary, OasisBar, SportsCourt."
+      "description": "Public head (female, 4 water closets) serving TheSanctuary, OasisBar, SportsCourt.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_17S_M",
@@ -2149,7 +2283,8 @@
         "x": 115.0,
         "y": 2.0
       },
-      "description": "Public head (male, 2 water closets) serving Skywalkers, CenterCourt."
+      "description": "Public head (male, 2 water closets) serving Skywalkers, CenterCourt.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_17S_F",
@@ -2169,7 +2304,8 @@
         "x": 115.0,
         "y": 2.0
       },
-      "description": "Public head (female, 3 water closets) serving Skywalkers, CenterCourt."
+      "description": "Public head (female, 3 water closets) serving Skywalkers, CenterCourt.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_18B_M",
@@ -2188,7 +2324,8 @@
         "x": 150.0,
         "y": 0.0
       },
-      "description": "Public head (male, 1 water closet) serving Bridge."
+      "description": "Public head (male, 1 water closet) serving Bridge.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_1C_M",
@@ -2207,7 +2344,8 @@
         "x": 70.0,
         "y": 91.0
       },
-      "description": "Public head (male, 2 water closets) serving CrewMess."
+      "description": "Public head (male, 2 water closets) serving CrewMess.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_1C_F",
@@ -2226,7 +2364,8 @@
         "x": 70.0,
         "y": 91.0
       },
-      "description": "Public head (female, 2 water closets) serving CrewMess."
+      "description": "Public head (female, 2 water closets) serving CrewMess.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_2C_M",
@@ -2245,7 +2384,8 @@
         "x": 70.0,
         "y": 80.0
       },
-      "description": "Public head (male, 1 water closet) serving CrewMessOff."
+      "description": "Public head (male, 1 water closet) serving CrewMessOff.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_2C_F",
@@ -2264,7 +2404,8 @@
         "x": 70.0,
         "y": 80.0
       },
-      "description": "Public head (female, 1 water closet) serving CrewMessOff."
+      "description": "Public head (female, 1 water closet) serving CrewMessOff.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_3C_M",
@@ -2278,13 +2419,15 @@
       "max_occupancy": 2,
       "serves": [
         "Laundry",
-        "Stores"
+        "Stores",
+        "MainGalley"
       ],
       "display": {
         "x": 120.0,
         "y": 68.0
       },
-      "description": "Public head (male, 2 water closets) serving Laundry, Stores."
+      "description": "Public head (male, 2 water closets) serving Laundry, Stores.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_3C_F",
@@ -2298,13 +2441,15 @@
       "max_occupancy": 2,
       "serves": [
         "Laundry",
-        "Stores"
+        "Stores",
+        "MainGalley"
       ],
       "display": {
         "x": 120.0,
         "y": 68.0
       },
-      "description": "Public head (female, 2 water closets) serving Laundry, Stores."
+      "description": "Public head (female, 2 water closets) serving Laundry, Stores.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_4G_M",
@@ -2317,13 +2462,15 @@
       "base_ach": 19.2,
       "max_occupancy": 1,
       "serves": [
-        "MedicalCenter"
+        "MedicalCenter",
+        "IsolWard"
       ],
       "display": {
         "x": 110.0,
         "y": 58.0
       },
-      "description": "Public head (male, 1 water closet) serving MedicalCenter."
+      "description": "Public head (male, 1 water closet) serving MedicalCenter.",
+      "zone_function": "sanitary_medical"
     },
     {
       "id": "HD_4G_F",
@@ -2336,13 +2483,15 @@
       "base_ach": 19.2,
       "max_occupancy": 1,
       "serves": [
-        "MedicalCenter"
+        "MedicalCenter",
+        "IsolWard"
       ],
       "display": {
         "x": 110.0,
         "y": 58.0
       },
-      "description": "Public head (female, 1 water closet) serving MedicalCenter."
+      "description": "Public head (female, 1 water closet) serving MedicalCenter.",
+      "zone_function": "sanitary_medical"
     },
     {
       "id": "HD_5P_M_1",
@@ -2358,7 +2507,6 @@
         "GrandPlaza",
         "Vivaldi",
         "Savoy",
-        "MainGalley",
         "TheLibrary",
         "InternetCafe",
         "FineArts",
@@ -2371,7 +2519,8 @@
         "x": 120.45454545454545,
         "y": 52.0
       },
-      "description": "Public head (male, 10 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more."
+      "description": "Public head (male, 10 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_M_2",
@@ -2387,7 +2536,6 @@
         "GrandPlaza",
         "Vivaldi",
         "Savoy",
-        "MainGalley",
         "TheLibrary",
         "InternetCafe",
         "FineArts",
@@ -2400,7 +2548,8 @@
         "x": 120.45454545454545,
         "y": 52.0
       },
-      "description": "Public head (male, 10 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more."
+      "description": "Public head (male, 10 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_F_1",
@@ -2416,7 +2565,6 @@
         "GrandPlaza",
         "Vivaldi",
         "Savoy",
-        "MainGalley",
         "TheLibrary",
         "InternetCafe",
         "FineArts",
@@ -2429,7 +2577,8 @@
         "x": 120.45454545454545,
         "y": 52.0
       },
-      "description": "Public head (female, 8 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more."
+      "description": "Public head (female, 8 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_F_2",
@@ -2445,7 +2594,6 @@
         "GrandPlaza",
         "Vivaldi",
         "Savoy",
-        "MainGalley",
         "TheLibrary",
         "InternetCafe",
         "FineArts",
@@ -2458,7 +2606,8 @@
         "x": 120.45454545454545,
         "y": 52.0
       },
-      "description": "Public head (female, 8 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more."
+      "description": "Public head (female, 8 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_F_3",
@@ -2474,7 +2623,6 @@
         "GrandPlaza",
         "Vivaldi",
         "Savoy",
-        "MainGalley",
         "TheLibrary",
         "InternetCafe",
         "FineArts",
@@ -2487,7 +2635,8 @@
         "x": 120.45454545454545,
         "y": 52.0
       },
-      "description": "Public head (female, 8 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more."
+      "description": "Public head (female, 8 water closets) serving GrandPlaza, Vivaldi, Savoy, MainGalley, +7 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6F_M_1",
@@ -2514,7 +2663,8 @@
         "x": 124.22222222222223,
         "y": 46.0
       },
-      "description": "Public head (male, 10 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more."
+      "description": "Public head (male, 10 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6F_M_2",
@@ -2541,7 +2691,8 @@
         "x": 124.22222222222223,
         "y": 46.0
       },
-      "description": "Public head (male, 10 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more."
+      "description": "Public head (male, 10 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6F_F_1",
@@ -2568,7 +2719,8 @@
         "x": 124.22222222222223,
         "y": 46.0
       },
-      "description": "Public head (female, 9 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more."
+      "description": "Public head (female, 9 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6F_F_2",
@@ -2595,7 +2747,8 @@
         "x": 124.22222222222223,
         "y": 46.0
       },
-      "description": "Public head (female, 9 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more."
+      "description": "Public head (female, 9 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6F_F_3",
@@ -2622,7 +2775,8 @@
         "x": 124.22222222222223,
         "y": 46.0
       },
-      "description": "Public head (female, 9 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more."
+      "description": "Public head (female, 9 water closets) serving PrincessTheater, ChurchillLounge, WeddingChapel, GrandCasino, +5 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_7P_M_1",
@@ -2651,7 +2805,8 @@
         "x": 123.81818181818181,
         "y": 40.27272727272727
       },
-      "description": "Public head (male, 6 water closets) serving WheelhouseBar, MeridianBay, PromGalleria, Crooners, +7 more."
+      "description": "Public head (male, 6 water closets) serving WheelhouseBar, MeridianBay, PromGalleria, Crooners, +7 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_7P_M_2",
@@ -2680,7 +2835,8 @@
         "x": 123.81818181818181,
         "y": 40.27272727272727
       },
-      "description": "Public head (male, 6 water closets) serving WheelhouseBar, MeridianBay, PromGalleria, Crooners, +7 more."
+      "description": "Public head (male, 6 water closets) serving WheelhouseBar, MeridianBay, PromGalleria, Crooners, +7 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_7P_F_1",
@@ -2709,7 +2865,8 @@
         "x": 123.81818181818181,
         "y": 40.27272727272727
       },
-      "description": "Public head (female, 7 water closets) serving WheelhouseBar, MeridianBay, PromGalleria, Crooners, +7 more."
+      "description": "Public head (female, 7 water closets) serving WheelhouseBar, MeridianBay, PromGalleria, Crooners, +7 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_7P_F_2",
@@ -2738,7 +2895,8 @@
         "x": 123.81818181818181,
         "y": 40.27272727272727
       },
-      "description": "Public head (female, 7 water closets) serving WheelhouseBar, MeridianBay, PromGalleria, Crooners, +7 more."
+      "description": "Public head (female, 7 water closets) serving WheelhouseBar, MeridianBay, PromGalleria, Crooners, +7 more.",
+      "zone_function": "sanitary_passenger"
     }
   ],
   "nominal_complement": {

@@ -1,5 +1,6 @@
 {
   "platform_id": "river_class_frigate",
+  "vessel_class": "naval",
   "ship_class_label": "River Class Frigate",
   "footprint_tier": "representative",
   "representative_of": "River-class frigate GA (NCH 7077/7078, 1941): twin screw, 301ft oa convoy escort — Hedgehog, DC racks/throwers, twin oerlikons. Zones read from maritime.org river.pdf (2 sheets).",

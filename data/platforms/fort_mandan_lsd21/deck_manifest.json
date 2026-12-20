@@ -1,5 +1,6 @@
 {
   "platform_id": "fort_mandan_lsd21",
+  "vessel_class": "naval",
   "ship_class_label": "Fort Mandan Lsd21",
   "footprint_tier": "representative",
   "representative_of": "USS Fort Mandan LSD-21 dock landing ship, 1951 — maritime.org Booklet of General Plans (12 plates). Amphibious dock: full-length well deck with stern gate, ballast-down wing tanks, superstructure-deck",

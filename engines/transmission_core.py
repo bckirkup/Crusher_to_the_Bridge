@@ -37,12 +37,15 @@ The combined dose from all pathways feeds the dose-response function:
 from __future__ import annotations
 
 import fnmatch
+import functools
+import json
 import math
 import os
 import warnings
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -1263,8 +1266,13 @@ class ContactTracingMatrix:
 
 # ── Four-pathway transmission engine ────────────────────────────────────
 
-# Balcony cabins: outdoor air dilution reduces aerosol exposure (PLATFORM_CABIN_REVISION)
+# Balcony cabins: additive outdoor air exchange rate (ACH) folded into
+# _unit_air_exchange_rate (ADV-017) rather than multiplicative stacking.
 BALCONY_AEROSOL_REDUCTION = 0.5
+BALCONY_OUTDOOR_AIR_EXCHANGE_PER_HOUR = 4.0
+# Weather-deck near-field wind dilution (ADV-052): Q_wind = u_wind * A_nf * 3600.
+DEFAULT_WEATHER_DECK_WIND_SPEED_M_S = 1.0
+NEAR_FIELD_CROSS_SECTION_M2 = 1.0
 
 # Default confinement isolation for quarantined agents in cabin corridors
 DEFAULT_CONFINEMENT_ISOLATION_FACTOR = 0.05
@@ -2635,28 +2643,88 @@ def _platform_id_from_cfg(cfg: dict[str, Any] | None) -> str:
     return ""
 
 
-# Passenger-cruise hulls inside EXPO-CAP-01's sourced scope (the cruise-ship
-# contact record) that carry no SHIP-RHYTHM-02 event catalog. A hull listed
-# here is eligible for the exposure cap only: no day program, venue map or
-# other catalogued schedule is attached to it. The cap reads no catalog data —
-# its budget is the contact-architecture rate — so eligibility is the whole
-# dependency. Membership is by platform id and each addition is reviewed.
-_EXPOSURE_CAP_UNCATALOGUED_CRUISE_PLATFORMS = frozenset(
-    {"explorer_seas_06", "diamond_princess", "greg_mortimer"}
-)
+@functools.lru_cache(maxsize=256)
+def _platform_deck_manifest(platform_id: str) -> dict[str, Any]:
+    """Read deck_manifest.json for *platform_id* (empty dict if absent)."""
+    if not platform_id:
+        return {}
+    manifest_path = Path(REPO_ROOT) / "data" / "platforms" / platform_id / "deck_manifest.json"
+    if not manifest_path.is_file():
+        return {}
+    try:
+        return json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+@functools.lru_cache(maxsize=256)
+def _platform_spatial_zones(platform_id: str) -> tuple[dict[str, Any], ...]:
+    """Read spatial_layout.json zones for *platform_id* (empty tuple if absent)."""
+    if not platform_id:
+        return ()
+    layout_path = Path(REPO_ROOT) / "data" / "platforms" / platform_id / "spatial_layout.json"
+    if not layout_path.is_file():
+        return ()
+    try:
+        data = json.loads(layout_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ()
+    return tuple(z for z in (data.get("zones") or ()) if isinstance(z, dict))
+
+
+def _open_deck_wind_entry(rec: Any) -> tuple[str, float] | None:
+    """Extract ``(zone, wind_speed_m_s)`` from an ``open_deck`` opening record."""
+    if not isinstance(rec, dict) or str(rec.get("type") or "") != "open_deck":
+        return None
+    zone = str(rec.get("zone") or "")
+    if not zone:
+        return None
+    speed = rec.get("wind_speed_m_s")
+    if speed is not None:
+        return zone, float(speed)
+    if float(rec.get("exchange_m3h") or 0.0) > 0.0:
+        return zone, DEFAULT_WEATHER_DECK_WIND_SPEED_M_S
+    return None
+
+
+@functools.lru_cache(maxsize=256)
+def _platform_weather_winds(platform_id: str) -> dict[str, float]:
+    """Read open_deck ambient_openings wind speeds for *platform_id*."""
+    af_path = (
+        Path(REPO_ROOT) / "data" / "platforms" / platform_id / "air_flow_paths.json"
+        if platform_id else None
+    )
+    if af_path is None or not af_path.is_file():
+        return {}
+    try:
+        data = json.loads(af_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    winds: dict[str, float] = {}
+    for rec in data.get("ambient_openings") or ():
+        entry = _open_deck_wind_entry(rec)
+        if entry is not None:
+            zone, speed = entry
+            winds[zone] = max(winds.get(zone, 0.0), speed)
+    return winds
 
 
 def platform_in_exposure_cap_scope(platform_id: str) -> bool:
-    """Whether EXPO-CAP-01 applies on *platform_id*.
+    """Whether EXPO-CAP-01 applies on *platform_id* (ADV-051).
 
-    The catalogued cruise classes, plus the reviewed passenger-cruise hulls
-    that have no event catalog of their own. Naval hulls and legacy
-    platforms stay on the labelled baseline.
+    Driven by schema-native ``deck_manifest.json`` metadata: active
+    ``passenger_cruise`` hulls (excluding ``superseded_by`` legacy hulls)
+    are in scope universally without platform-name whitelists.
     """
-    return (
-        platform_has_rhythm_catalog(platform_id)
-        or platform_id in _EXPOSURE_CAP_UNCATALOGUED_CRUISE_PLATFORMS
-    )
+    if not platform_id:
+        return False
+    manifest = _platform_deck_manifest(platform_id)
+    if manifest:
+        if manifest.get("superseded_by"):
+            return False
+        if str(manifest.get("vessel_class", "")) == "passenger_cruise":
+            return True
+    return platform_has_rhythm_catalog(platform_id)
 
 
 def _parse_exposure_cap_enabled(tx: dict[str, Any]) -> bool:
@@ -3341,6 +3409,9 @@ class _DropletUnitState:
     # EXPO-CAP-01: the susceptibles the pooled far-field term may dose this
     # epoch (None = the uncapped labelled baseline: every susceptible).
     pool_recipients: frozenset[int] | None = None
+    # ADV-012: per-shedder attributed far-field aerosol mass by target_id
+    # so multi-shedder pooled dosing scales O(S) rather than O(S^2).
+    pool_aerosol_by_target: dict[int, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -3430,6 +3501,15 @@ class TransmissionCore:
         self.zone_types = zone_types or {}
         self.zone_ventilation = zone_ventilation or {}
         self.zone_floor_areas = zone_floor_areas or {}
+        self.zone_metadata: dict[str, dict[str, Any]] = {}
+        self.zone_exposure: dict[str, str] = {}
+        self.zone_wind_speed_m_s: dict[str, float] = {}
+        _init_pid = _platform_id_from_cfg(cfg)
+        if _init_pid:
+            self.set_zone_metadata(
+                _platform_spatial_zones(_init_pid),
+                zone_wind_speed_m_s=_platform_weather_winds(_init_pid),
+            )
         self.zone_capacities: dict[str, int] = {
             str(k): int(v) for k, v in (runtime.zone_capacities or {}).items()
             if int(v) > 0
@@ -3522,18 +3602,15 @@ class TransmissionCore:
                 "report_probability":
                     CAREGIVER_SERVICE_REPORT_PROBABILITY,
                 "service_touches": CAREGIVER_SERVICE_TOUCHES,
-                "service_function_classes": [],
-                # MEAL-SVC-01: whether a delivery credits dose to the
-                # steward only ("responder", shipped status quo) or also
-                # to the confined host ("both" — a shedding steward
-                # infects the passengers they serve).
-                "direction": "responder",
-                # "uniform" (shipped status quo) draws any unconfined
-                # crew member per delivery; "section" binds each cabin
-                # block to one steward drawn once and reused — the
-                # record's room-steward section (~10-15 cabins per
-                # steward, declared Grade C interval).
-                "service_responder_mode": "uniform",
+                "service_function_classes": [
+                    "Hotel_Steward", "hotel_steward", "cabin_steward",
+                ],
+                # MEAL-SVC-01 / ADV-060: bidirectional cabin meal delivery
+                # credits dose to both the steward and the confined host.
+                "direction": "both",
+                # ADV-060: "section" binds each cabin block (~10-15 cabins)
+                # to one steward drawn once and reused.
+                "service_responder_mode": "section",
                 "service_section_cabins": (10, 15),
                 "contact_factor": CAREGIVER_SERVICE_CONTACT_FACTOR,
             },
@@ -4180,8 +4257,47 @@ class TransmissionCore:
             },
         }
 
+    @staticmethod
+    def _coerce_zone_meta(z: Any) -> tuple[str, dict[str, Any], str] | None:
+        if not isinstance(z, Mapping):
+            return None
+        zid = str(z.get("id") or z.get("name") or "")
+        if not zid:
+            return None
+        rec = dict(z)
+        rec.setdefault("name", zid)
+        return zid, rec, str(z.get("exposure") or "")
+
+    def set_zone_metadata(
+        self,
+        zones: Any,
+        *,
+        zone_wind_speed_m_s: Mapping[str, float] | None = None,
+    ) -> None:
+        """Register full spatial_layout zone records and open-deck winds (ADV-040, ADV-052)."""
+        for z in zones or ():
+            parsed = self._coerce_zone_meta(z)
+            if parsed is None:
+                continue
+            zid, rec, exp = parsed
+            self.zone_metadata[zid] = rec
+            if exp:
+                self.zone_exposure[zid] = exp
+        for zid, spd in (zone_wind_speed_m_s or {}).items():
+            self.zone_wind_speed_m_s[str(zid)] = float(spd)
+        if hasattr(self, "_cs_venue_selfserve"):
+            self._cs_venue_selfserve.clear()
+
+    def _dining_service_type(self, zone_name: str) -> str:
+        """Resolve dining service type from full zone metadata when present (ADV-040)."""
+        parent = self.compartment_parent(zone_name)
+        rec = self.zone_metadata.get(parent)
+        if rec is not None:
+            return resolve_dining_service_type(rec)
+        return resolve_dining_service_type({"name": parent})
+
     def _cs_supply_structure_service_type(self, zone: str) -> str:
-        return resolve_dining_service_type({"name": zone})
+        return self._dining_service_type(zone)
 
     def _cs_supply_structure_menu_allows(self, zone: str, item: str) -> bool:
         if (
@@ -4503,9 +4619,13 @@ class TransmissionCore:
         scope (``platform_in_exposure_cap_scope``); naval hulls and
         legacy platforms are unchanged either way.
         """
+        self._exposure_cap_platform_id = _platform_id_from_cfg(cfg)
+        self._exposure_cap_configured = _parse_exposure_cap_enabled(tx)
+        self._exposure_cap_in_scope = platform_in_exposure_cap_scope(
+            self._exposure_cap_platform_id,
+        )
         self._exposure_cap_active = (
-            _parse_exposure_cap_enabled(tx)
-            and platform_in_exposure_cap_scope(_platform_id_from_cfg(cfg))
+            self._exposure_cap_configured and self._exposure_cap_in_scope
         )
         if not self._exposure_cap_active:
             self._exposure_cap_rng = None
@@ -4528,6 +4648,17 @@ class TransmissionCore:
         # outside its own air unit. No draws; the map alone changes
         # nothing.
         self._agent_by_id: dict[int, KorkinAgent] = {}
+
+    def exposure_cap_echo(self) -> dict[str, Any]:
+        """Explicit runtime status of EXPO-CAP-01 for result payload echo (ADV-051)."""
+        return {
+            "platform_id": self._exposure_cap_platform_id,
+            "configured_enabled": self._exposure_cap_configured,
+            "platform_in_scope": self._exposure_cap_in_scope,
+            "active": self._exposure_cap_active,
+            "stateroom_exempt": True,
+            "hvac_coupled": False,
+        }
 
     def _init_clock_and_kinetics(
         self,
@@ -6551,10 +6682,8 @@ class TransmissionCore:
         )
 
     def _aerosol_ventilation_factor(self, zone_name: str) -> float:
-        """Outdoor-air dilution for balcony cabin corridors."""
-        vent = self.zone_ventilation.get(zone_name, "")
-        if vent == "balcony_partial":
-            return BALCONY_AEROSOL_REDUCTION
+        """Retained as 1.0; balcony outdoor-air exchange enters _unit_air_exchange_rate (ADV-017)."""
+        _ = zone_name
         return 1.0
 
     def _direct_contact_zone_factor(self, zone_name: str) -> float:
@@ -6847,6 +6976,14 @@ class TransmissionCore:
             return self._cabin_fomite_rng
         return self.rng
 
+    def _epoch_dwell_fraction(self, agent: KorkinAgent, epoch: int) -> float:
+        """Fractional epoch dwell weight for sub-hour transit commitments (ADV-052)."""
+        sched = self._event_schedule
+        if sched is None or not hasattr(sched, "transit_dwell_fraction"):
+            return 1.0
+        hour = int(self.clock.hour_of_day(epoch))
+        return float(sched.transit_dwell_fraction(agent, hour))
+
     def confinement_emission_factor(self, agent: KorkinAgent) -> float:
         """Scale emission into shared pools for cabin-confined agents."""
         if self._cabin_confinement_active(agent):
@@ -6854,39 +6991,46 @@ class TransmissionCore:
         return 1.0
 
     def _droplet_emission_fraction(self, profile: dict | None) -> float:
-        """Continuous share of a shedder's emission entering the room droplet pool.
+        """Single mass-conserving continuous airborne emission fraction (ADV-017).
 
-        An ``emesis_conditioned`` arm emits to air only per vomiting event — the
-        record supports no continuous respiratory emission for norovirus
-        (tranche 36 §4), and the profile schema forbids
-        ``airborne_emission_fraction`` on such a profile for exactly that
-        reason. Its continuous droplet share is therefore zero, the same gate
-        ``_airborne_emission_fraction`` already applies to the reservoir path.
-        Continuous arms keep ``DROPLET_AEROSOL_FRACTION`` unchanged here;
-        whether they should instead read their own declared
-        ``airborne_emission_fraction`` is a separate open item. The
-        pre-change ``shipped_uniform`` spelling was retired in PR-06 and
-        fails closed.
+        An ``emesis_conditioned`` arm emits zero continuous respiratory
+        aerosol. Continuous arms read their profile's declared
+        ``airborne_emission_fraction`` (clamped to [0, 1]), falling back to
+        ``DROPLET_AEROSOL_FRACTION`` only when the profile omits the field.
         """
-        if (profile or {}).get("airborne_emission_mode") == "emesis_conditioned":
+        prof = profile or {}
+        if prof.get("airborne_emission_mode") == "emesis_conditioned":
             return 0.0
+        declared = prof.get("airborne_emission_fraction")
+        if declared is not None:
+            return max(0.0, min(1.0, float(declared)))
         return DROPLET_AEROSOL_FRACTION
 
-    def _unit_air_exchange_rate(self, unit_name: str) -> float:
-        """First-order air-removal rate (changes/hour) for an air unit.
+    def airborne_emission_budget(self, profile: dict | None) -> dict[str, float]:
+        """Return mass-conserving partition of airborne emission fraction (ADV-017)."""
+        total = self._droplet_emission_fraction(profile)
+        if total <= 0.0:
+            return {"total": 0.0, "near_field": 0.0, "far_field": 0.0, "settled": 0.0}
+        if self._near_field_admits(profile):
+            near_f = total * self.droplet_field_split.near_field_share
+            far_f = total * self.droplet_field_split.far_field_share
+            settled_f = total * self.droplet_field_split.settled_share
+        else:
+            near_f, far_f, settled_f = 0.0, total, 0.0
+        return {
+            "total": total,
+            "near_field": near_f,
+            "far_field": far_f,
+            "settled": settled_f,
+        }
 
-        A zone's rate is its declared AHU figure — ``ach`` x ``hvac_duty``
-        from the platform's air_flow_paths, handed in as
-        ``zone_air_exchange_per_hour``; a zone the hull never provisioned
-        falls back to ``room_air_removal.default_ach_per_hour`` (zero by
-        default, meaning no declared ventilation). A cabin compartment's air
-        change is the larger of the block rate and its own continuously
-        vented head — ``SANITARY_EXHAUST_M3H_PER_WC`` against the
-        compartment volume, the same provisioning figure the flush route
-        derives ~19 ACH from. The exhaust is the mechanism that pulls
-        corridor make-up air through the stateroom, so the two rates are
-        the same mass flow read two ways — summing them would count it
-        twice.
+    def _unit_air_exchange_rate(self, unit_name: str) -> float:
+        """First-order air-removal rate (changes/hour) for an air unit (ADV-017).
+
+        Combines declared AHU rate (or sanitary exhaust for staterooms) with
+        additive outdoor-air exchange on ``balcony_partial`` corridors so
+        ventilation enters the room-air ODE once without multiplicative
+        0.5 stacking.
         """
         zone_name = self.compartment_parent(unit_name)
         rate = float(
@@ -6899,24 +7043,32 @@ class TransmissionCore:
                 self._air_unit_volume(unit_name), 1.0,
             )
             rate = max(rate, exhaust)
+        if self.zone_ventilation.get(zone_name, "") == "balcony_partial":
+            rate += BALCONY_OUTDOOR_AIR_EXCHANGE_PER_HOUR
         return rate
 
-    def _room_air_residence_factor(self, unit_name: str) -> float:
-        """Epoch-mean share of a deposited air mass an occupant meets (ROOM-AIR-01).
+    def _room_air_residence_factor(
+        self, unit_name: str, *, continuous: bool = True,
+    ) -> float:
+        """Exact epoch-mean ODE residence factor (ADV-017).
 
-        ``f(x) = (1 - e^-x)/x`` at ``x = ACH * epoch-hours`` is the mean of
-        e^(-lambda*t) over the epoch — the pulse-decay factor the sanitary
-        flush route already applies at the head's ~19 ACH. On a zone with no
-        declared rate the factor is 1.0, the standing-mass convention. A
-        continuous emitter spread
-        over the epoch would carry ``(1 - f)/x`` instead; the pulse form is
-        the shared convention, kept uniform across routes so every room
-        dose moves on the same physics.
+        For continuous respiratory emission (``continuous=True``), integrates
+        ``dC/dt = E/V - lambda*C`` over ``[0, dt]`` from ``C(0)=0``:
+        ``g(x) = (x - (1 - e^-x)) / x^2`` (limit 0.5 as x -> 0).
+        For instantaneous pulses (flush aerosol, standing HVAC mass,
+        ``continuous=False``), integrates ``e^(-lambda*t)``:
+        ``f(x) = (1 - e^-x) / x`` (limit 1.0 as x -> 0).
         """
         x = (
             self._unit_air_exchange_rate(unit_name)
             * self.clock.hours_per_epoch
         )
+        if continuous:
+            if x <= 0.0:
+                return 0.5
+            if x < 1e-4:
+                return 0.5 - x / 6.0 + (x * x) / 24.0  # clock-exempt: 4! Taylor coefficient
+            return (x + math.expm1(-x)) / (x * x)
         if x <= 0.0:
             return 1.0
         return -math.expm1(-x) / x
@@ -7123,7 +7275,7 @@ class TransmissionCore:
         numeric constant; the venue far-field pool is unchanged.
         """
         if (
-            resolve_dining_service_type({"name": zone_name})
+            self._dining_service_type(zone_name)
             not in PER_MEAL_TABLE_DINING_SERVICE_TYPES
         ):
             return None
@@ -7178,7 +7330,7 @@ class TransmissionCore:
         groups: list[list[KorkinAgent]],
     ) -> list[list[KorkinAgent]]:
         """Order booking groups for the venue's declared seating structure."""
-        service_type = resolve_dining_service_type({"name": zone_name})
+        service_type = self._dining_service_type(zone_name)
         if service_type not in DEPARTMENT_TABLE_DINING_SERVICE_TYPES:
             self.rng.shuffle(groups)
             return groups
@@ -7236,6 +7388,36 @@ class TransmissionCore:
             "airborne_emission_mode",
         ) != "emesis_conditioned"
 
+    def _near_field_flushed_volume(self, zone_name: str) -> float:
+        """Epoch-flushed near-field volume (m^3), adding Q_wind on weather decks (ADV-052)."""
+        near = self.near_field_air
+        flushed_m3 = float(self.near_field_flushed_volume_m3_per_epoch)
+        parent = self.compartment_parent(zone_name)
+        zone_exposure = getattr(self, "zone_exposure", None) or {}
+        zone_wind = getattr(self, "zone_wind_speed_m_s", None) or {}
+        is_weather = (
+            zone_exposure.get(parent) == "weather"
+            or parent in zone_wind
+        )
+        if is_weather:
+            wind_m_s = float(
+                zone_wind.get(
+                    parent, DEFAULT_WEATHER_DECK_WIND_SPEED_M_S,
+                )
+            )
+            if wind_m_s > 0.0:
+                clock = getattr(self, "clock", None)
+                if clock is not None:
+                    hours_per_epoch = float(clock.hours_per_epoch)
+                elif near.interzonal_airflow_m3_per_hour > 0.0:
+                    hours_per_epoch = flushed_m3 / float(near.interzonal_airflow_m3_per_hour)
+                else:
+                    hours_per_epoch = 0.0
+                flushed_m3 += (
+                    wind_m_s * NEAR_FIELD_CROSS_SECTION_M2 * 3600.0 * hours_per_epoch
+                )
+        return flushed_m3
+
     def _near_field_droplet_dose(
         self,
         zone_name: str,
@@ -7262,15 +7444,14 @@ class TransmissionCore:
         near = self.near_field_air
         if not near.active:
             return 0.0
+        flushed_vol = self._near_field_flushed_volume(zone_name)
         if near_share is None:
             gain = (
-                1.0 / max(self.near_field_flushed_volume_m3_per_epoch, 1.0)
+                1.0 / max(flushed_vol, 1.0)
                 - 1.0 / max(volume, 1.0)
             )
         else:
-            gain = near_share / max(
-                self.near_field_flushed_volume_m3_per_epoch, 1.0,
-            )
+            gain = near_share / max(flushed_vol, 1.0)
         if gain <= 0.0:
             return 0.0
         dose = 0.0
@@ -9054,7 +9235,12 @@ class TransmissionCore:
         """One air unit's shedders dosing its own susceptibles."""
         zone_name = self.compartment_parent(unit_name)
         emitted_shedders = [
-            (shedder, sv * self.confinement_emission_factor(shedder))
+            (
+                shedder,
+                sv
+                * self.confinement_emission_factor(shedder)
+                * self._epoch_dwell_fraction(shedder, epoch),
+            )
             for shedder, sv in shedders
         ]
         # AERO-SPLIT-01: under the partition the room pool receives only the
@@ -9093,19 +9279,28 @@ class TransmissionCore:
         residence = self._room_air_residence_factor(unit_name)
         mix = self._shedder_mix(emitted_shedders, pathogen_id)
         pool_recipients: frozenset[int] | None = None
-        if self._exposure_cap_active and total_aerosol > 0.0:
-            pool_recipients = frozenset(
-                self._exposure_cap_cohort(
-                    [
-                        (shedder, unit_name, zone_name)
-                        for shedder, emitted in emitted_shedders
-                        if emitted > 0.0
-                    ],
-                    susceptible,
-                    epoch,
-                    pathogen_id,
-                ),
+        pool_aerosol_by_target: dict[int, float] | None = None
+        # ADV-051: Private staterooms (in_compartment) are universally exempt
+        # from personal exposure_cap budgets; public venues attribute each
+        # shedder's far-field aerosol individually for O(S) scaling (ADV-012).
+        if (
+            self._exposure_cap_active
+            and total_aerosol > 0.0
+            and not in_compartment
+        ):
+            pool_aerosol_by_target = self._exposure_cap_target_aerosol(
+                [
+                    (shedder, unit_name, zone_name, emitted)
+                    for shedder, emitted in emitted_shedders
+                    if emitted > 0.0
+                ],
+                susceptible,
+                epoch,
+                pathogen_id,
+                emission_fraction=emission_fraction,
+                pool_share=pool_share,
             )
+            pool_recipients = frozenset(pool_aerosol_by_target)
         st = _DropletUnitState(
             epoch=epoch,
             unit_name=unit_name,
@@ -9126,6 +9321,7 @@ class TransmissionCore:
             near_field_on=near_field_on,
             in_compartment=in_compartment,
             pool_recipients=pool_recipients,
+            pool_aerosol_by_target=pool_aerosol_by_target,
         )
 
         for target in susceptible:
@@ -9167,21 +9363,25 @@ class TransmissionCore:
         whether the emitting unit is a compartment (wet) or a corridor
         (dry) without reconstructing it downstream.
         """
-        dose = st.concentration * self.inhaled_air_volume_m3_per_epoch
+        if st.pool_aerosol_by_target is not None:
+            target_aerosol = st.pool_aerosol_by_target.get(target.agent_id, 0.0)
+            conc = target_aerosol / max(st.volume, 1.0)
+        else:
+            conc = st.concentration
+        dose = conc * self.inhaled_air_volume_m3_per_epoch
         dose *= self.droplet_scalar
         dose *= st.vent_factor
         dose *= st.residence
         target_factor = self._confinement_factor(target)
+        dwell_frac = self._epoch_dwell_fraction(target, st.epoch)
         dose *= target_factor
         dose *= self._cabin_presence_share(target, st.epoch)
+        dose *= dwell_frac
         if (
-            st.pool_recipients is not None
+            st.pool_aerosol_by_target is None
+            and st.pool_recipients is not None
             and target.agent_id not in st.pool_recipients
         ):
-            # EXPO-CAP-01: the shedders' contact-budgeted cohort did not
-            # reach this target — its pooled share is not dose-forming
-            # this epoch. The partner-bounded near-field term and the
-            # unconfineable cabin-mate addback stand regardless.
             dose = 0.0
         pool_dose = dose
         dose += self._cabin_mate_droplet_addback(
@@ -9189,7 +9389,9 @@ class TransmissionCore:
             st.emission_fraction * st.pool_share, st.epoch, st.residence,
         )
         addback_dose = dose - pool_dose
-        near_dose = self._droplet_near_dose(st, target, target_factor)
+        near_dose = (
+            self._droplet_near_dose(st, target, target_factor) * dwell_frac
+        )
         dose += near_dose
         return dose, near_dose, pool_dose, addback_dose
 
@@ -9418,6 +9620,38 @@ class TransmissionCore:
             ] = remaining - k
         return cohort
 
+    def _exposure_cap_target_aerosol(
+        self,
+        shedder_entries: list[tuple[KorkinAgent, str, str, float]],
+        susceptible: list[KorkinAgent],
+        epoch: int,
+        pathogen_id: str,
+        *,
+        emission_fraction: float,
+        pool_share: float,
+    ) -> dict[int, float]:
+        """Per-shedder far-field aerosol attribution for O(S) scaling (ADV-012)."""
+        attributed: dict[int, float] = {}
+        n = len(susceptible)
+        if n == 0:
+            return attributed
+        for shedder, unit_name, zone_name, emitted in shedder_entries:
+            remaining = self._exposure_cap_budget(
+                shedder, unit_name, zone_name, epoch, pathogen_id,
+            )
+            if remaining <= 0:
+                continue
+            k = min(remaining, n)
+            picked = self._exposure_cap_rng.choice(n, size=k, replace=False)
+            shedder_aerosol = emitted * emission_fraction * pool_share
+            for idx in np.atleast_1d(picked):
+                tid = susceptible[int(idx)].agent_id
+                attributed[tid] = attributed.get(tid, 0.0) + shedder_aerosol
+            self._exposure_budgets[
+                (epoch, pathogen_id, shedder.agent_id)
+            ] = remaining - k
+        return attributed
+
     # ── Pathway 3: Long-Range Airborne (HVAC Drift) ──────────────────
 
     def _apply_hvac_downstream_doses(
@@ -9442,16 +9676,10 @@ class TransmissionCore:
         susceptible = self._get_susceptible(occupants, pathogen_id)
         if not susceptible:
             return
-        if shedder_ctx is not None:
-            # EXPO-CAP-01: only the drifted shedders' contact-budgeted
-            # cohort inhales the transported share.
-            cohort = self._exposure_cap_cohort(
-                shedder_ctx, susceptible, epoch, pathogen_id,
-            )
-            susceptible = [t for t in susceptible if t.agent_id in cohort]
-            if not susceptible:
-                return
-        residence = self._room_air_residence_factor(unit_name)
+        # ADV-012: Physical ducted HVAC airborne drift is decoupled from
+        # personal contact budgets and ASCII zone-name sort order.
+        _ = shedder_ctx
+        residence = self._room_air_residence_factor(unit_name, continuous=False)
 
         for target in susceptible:
             dose = concentration * self.inhaled_air_volume_m3_per_epoch
@@ -9602,14 +9830,6 @@ class TransmissionCore:
         """
         units = self._cabin_air_units(zone_occupants)
         zone_shedders = self._hvac_zone_shedders(units, pathogen_id)
-        shedder_units: dict[int, str] = {}
-        if self._exposure_cap_active:
-            shedder_units = {
-                s.agent_id: unit
-                for unit, unit_shedders in zone_shedders.items()
-                for s, _ in unit_shedders
-            }
-
         upstream = self._hvac_upstream_sources(
             zone_shedders, hvac_downstream_zones,
         )
@@ -9624,17 +9844,6 @@ class TransmissionCore:
             mix = self._reservoir_mix(
                 AIRBORNE_RESERVOIR, pathogen_id, target_zone,
             ) or self._shedder_mix(shedders, pathogen_id)
-            shedder_ctx = None
-            if self._exposure_cap_active:
-                shedder_ctx = [
-                    (
-                        s,
-                        shedder_units[s.agent_id],
-                        self.compartment_parent(shedder_units[s.agent_id]),
-                    )
-                    for s, _sv in shedders
-                    if s.agent_id in shedder_units
-                ]
             self._apply_hvac_downstream_doses(
                 target_zone, source_zones,
                 [s.agent_id for s, _ in shedders],
@@ -9644,7 +9853,6 @@ class TransmissionCore:
                 attribution(ledger, mix),
                 air_unit=air_unit,
                 epoch=epoch,
-                shedder_ctx=shedder_ctx,
             )
 
         self._airborne_composition(
@@ -11854,7 +12062,7 @@ class TransmissionCore:
         ventilation = self._aerosol_ventilation_factor(
             self.compartment_parent(venue),
         )
-        residence = self._room_air_residence_factor(venue)
+        residence = self._room_air_residence_factor(venue, continuous=False)
         for target in susceptible:
             dose = self._accumulate(
                 target.agent_id, "flush_aerosol",
@@ -12004,6 +12212,19 @@ class TransmissionCore:
             )
             if classes:
                 preferred = [a for a in stewards if a.agent_class in classes]
+                if not preferred:
+                    hotel_zf = {
+                        "galley", "crew_service", "crew_mess",
+                        "dining_mdr", "dining_buffet", "dining_specialty",
+                        "cabin_passenger", "cabin_crew",
+                    }
+                    preferred = [
+                        a for a in stewards
+                        if str(
+                            (self.zone_metadata.get(getattr(a, "work_zone", "")) or {}).get("zone_function")
+                            or ""
+                        ) in hotel_zf
+                    ]
                 stewards = preferred or stewards
             return self._service_section_steward_draw(emitter, epoch, stewards)
         if not stewards:
@@ -12505,9 +12726,22 @@ class TransmissionCore:
             for a in self._agents_by_id.values()
             if a.role == "crew" and self._responder_available(a, epoch)
         ]
-        classes = set(self._cg_service.get("service_function_classes") or ())
+        classes = {str(c) for c in (self._cg_service.get("service_function_classes") or ())}
         if classes:
             preferred = [a for a in pool if a.agent_class in classes]
+            if not preferred:
+                hotel_zf = {
+                    "galley", "crew_service", "crew_mess",
+                    "dining_mdr", "dining_buffet", "dining_specialty",
+                    "cabin_passenger", "cabin_crew",
+                }
+                preferred = [
+                    a for a in pool
+                    if str(
+                        (self.zone_metadata.get(getattr(a, "work_zone", "")) or {}).get("zone_function")
+                        or ""
+                    ) in hotel_zf
+                ]
             pool = preferred or pool
         if (
             self._cg_service.get("service_responder_mode") == "section"
@@ -13679,14 +13913,14 @@ class TransmissionCore:
         self,
         zone_name: str,
         agent: KorkinAgent,
+        *,
+        rng: np.random.Generator | None = None,
     ) -> str | None:
-        """Where this host's sanitary visit this epoch happens.
+        """Where this host's sanitary visit this epoch happens (ADV-045).
 
-        Structural, not a parameter: at home it is the host's own cabin
-        fittings (the existing stateroom compartment, or the room itself on
-        hulls without cabin compartments); anywhere else it is the head
-        block serving the host's current zone, matched on the host's sex.
-        ``None`` when no head serves the zone.
+        At home, resolves to the host's own cabin fittings; elsewhere,
+        resolves across all sibling heads serving ``(zone_name, sex)`` so
+        no head block is stranded by scalar overwrite.
         """
         if zone_name == agent.home_zone:
             if self.zone_types.get(zone_name) == "Cabin_Corridor":
@@ -13695,11 +13929,22 @@ class TransmissionCore:
         options = self.sanitary_zone_map.get(zone_name)
         if not options:
             return None
-        return (
+        raw = (
             options.get(agent.gender)
             or options.get("any")
             or next(iter(options.values()), None)
         )
+        if raw is None:
+            return None
+        if isinstance(raw, (list, tuple)):
+            if not raw:
+                return None
+            if len(raw) == 1:
+                return str(raw[0])
+            if rng is not None:
+                return str(raw[int(rng.integers(len(raw)))])
+            return str(raw[int(agent.agent_id) % len(raw)])
+        return str(raw)
 
     def _sanitary_occupancy_key(self, zone_name: str, agent: KorkinAgent) -> str:
         """The venue key the agent's whole-epoch occupancy already covers."""
@@ -13734,33 +13979,64 @@ class TransmissionCore:
                 self._draw_agent_sanitary_visits(zone_name, agent)
         return self._sanitary_visits
 
+    def _sanitary_epoch_expected_voids(self, agent: KorkinAgent) -> float:
+        """Chung 2009 wake/sleep-normalized expected voids per epoch (ADV-045).
+
+        Distributes ``SANITARY_VOIDS_PER_DAY`` (6.0) across the host's awake
+        hours and ``SANITARY_VOIDS_PER_NIGHT`` (0.5) across its sleep hours so
+        every mixed wake/sleep schedule totals 6.5 voids/day.
+        """
+        hours = self.clock.hours_per_epoch
+        if hours >= HOURS_PER_DAY:
+            return (
+                SANITARY_VOIDS_PER_DAY + SANITARY_VOIDS_PER_NIGHT
+            ) * self.clock.day_fraction_per_epoch
+        schedule = getattr(agent, "schedule", None) or []
+        if schedule:
+            n_slots = len(schedule)
+            sleep_slots = sum(
+                1 for tok in schedule
+                if str(tok).split(":", 1)[0] == "Sleep"
+            )
+            sleep_hours = (sleep_slots / n_slots) * HOURS_PER_DAY
+            awake_hours = HOURS_PER_DAY - sleep_hours
+        else:
+            awake_hours, sleep_hours = 16.0, 8.0
+        is_sleep = str(getattr(agent, "current_activity", "")).split(":", 1)[0] == "Sleep"
+        if is_sleep:
+            denom = sleep_hours if sleep_hours > 0.0 else HOURS_PER_DAY
+            return SANITARY_VOIDS_PER_NIGHT * (hours / denom)
+        denom = awake_hours if awake_hours > 0.0 else HOURS_PER_DAY
+        return SANITARY_VOIDS_PER_DAY * (hours / denom)
+
     def _draw_agent_sanitary_visits(
         self, zone_name: str, agent: KorkinAgent,
     ) -> None:
         """One host's Poisson visit count this epoch, booked by venue."""
-        rate = (
-            SANITARY_VOIDS_PER_NIGHT
-            if str(getattr(agent, "current_activity", "")) == "Sleep"
-            else SANITARY_VOIDS_PER_DAY
-        )
         n = int(self._sanitary_visits_rng.poisson(
-            rate * self.clock.day_fraction_per_epoch,
+            self._sanitary_epoch_expected_voids(agent),
         ))
         if n <= 0:
             return
-        venue = self._sanitary_venue(zone_name, agent)
-        if venue is None:
-            self.sanitary_telemetry["unresolved"] += n
+        own_key = self._sanitary_occupancy_key(zone_name, agent)
+        resolved = 0
+        for _ in range(n):
+            venue = self._sanitary_venue(
+                zone_name, agent, rng=self._sanitary_visits_rng,
+            )
+            if venue is None:
+                self.sanitary_telemetry["unresolved"] += 1
+                continue
+            resolved += 1
+            if venue != own_key:
+                self._sanitary_visits.setdefault(
+                    agent.agent_id, [],
+                ).append(venue)
+        if resolved <= 0:
             return
-        if venue != self._sanitary_occupancy_key(zone_name, agent):
-            self._sanitary_visits.setdefault(
-                agent.agent_id, [],
-            ).extend([venue] * n)
-        # Own cabin fittings while home: occupancy already deposits and
-        # picks up there for the whole epoch, so only telemetry is booked.
-        self.sanitary_telemetry["visits"] += n
+        self.sanitary_telemetry["visits"] += resolved
         self.sanitary_telemetry["person_seconds"] += (
-            n * self._sanitary_dwell_seconds(agent)
+            resolved * self._sanitary_dwell_seconds(agent)
         )
 
     @staticmethod
@@ -17120,7 +17396,7 @@ class TransmissionCore:
         cached = self._cs_venue_selfserve.get(zone_name)
         if cached is None:
             cached = (
-                resolve_dining_service_type({"name": zone_name})
+                self._dining_service_type(zone_name)
                 in PER_MEAL_TABLE_DINING_SERVICE_TYPES
             )
             self._cs_venue_selfserve[zone_name] = cached
@@ -17334,7 +17610,7 @@ class TransmissionCore:
         if rate <= 0.0:
             return None
         if (
-            resolve_dining_service_type({"name": zone_name})
+            self._dining_service_type(zone_name)
             not in PER_MEAL_TABLE_DINING_SERVICE_TYPES
         ):
             return None

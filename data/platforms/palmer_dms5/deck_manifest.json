@@ -1,5 +1,6 @@
 {
   "platform_id": "palmer_dms5",
+  "vessel_class": "naval",
   "ship_class_label": "Palmer Dms5",
   "footprint_tier": "representative",
   "representative_of": "USS Palmer DMS-5 (ex-DD-161), Wickes-class flush-deck destroyer converted to high-speed minesweeper, Norfolk Navy Yard booklet corrected 1943. Small source scans (~21x6in sheets): labels read at compa",

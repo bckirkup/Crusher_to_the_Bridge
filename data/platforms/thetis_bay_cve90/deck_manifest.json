@@ -1,5 +1,6 @@
 {
   "platform_id": "thetis_bay_cve90",
+  "vessel_class": "naval",
   "ship_class_label": "Thetis Bay Cve90",
   "footprint_tier": "representative",
   "representative_of": "USS Thetis Bay (CVE-90), Casablanca-class escort carrier, imported from the maritime.org Booklet of General Plans CVE-90 (Bureau of Ships plan CVE90-S0107-506078, 1945, 17 plates). Kaiser-built S4-S2-",

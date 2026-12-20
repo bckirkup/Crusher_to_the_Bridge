@@ -1,5 +1,6 @@
 {
   "platform_id": "mercury_aks20",
+  "vessel_class": "naval",
   "ship_class_label": "Mercury Aks20",
   "footprint_tier": "representative",
   "representative_of": "AKS-20 USS Mercury, Acubens-class general stores issue ship, maritime.org booklet aks20.pdf (BuShips plan AKS20-S0103-167288, 1949). 469ft OA x 65ft, single-screw EC2-derived hull; cargo holds fwd and",

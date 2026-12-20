@@ -786,8 +786,21 @@ def _accumulate_pathogen_zone_mass(
     clock: SimClock,
     confinement_core: TransmissionCore | None,
 ) -> None:
-    """Age one pathogen's zone pool, deposit this epoch's emission, drain."""
+    """Age one pathogen's zone pool, deposit this epoch's emission, drain.
+
+    Mass conservation (ADV-017): when the short-range droplet route partitions
+    a continuous profile's airborne emission into near-field plume + room
+    far-field share, only the far-field share enters the room/HVAC transport
+    reservoir so local near-field + transported far-field never exceed the
+    profile's declared ``airborne_emission_fraction`` (<= 1.0).
+    """
     dep_frac = _airborne_emission_fraction(prof)
+    if (
+        dep_frac > 0.0
+        and confinement_core is not None
+        and confinement_core._near_field_admits(prof)
+    ):
+        dep_frac *= confinement_core.droplet_field_split.far_field_share
     survival = clock.survival_from_half_life(
         float(
             prof.get(
@@ -1480,6 +1493,7 @@ def _resolved_order_work_zones(
     agents: list[dict[str, Any]],
     mods: dict[str, Any],
     zone_types: dict[str, str] | None,
+    zones: list[dict[str, Any]] | None = None,
 ) -> frozenset[str] | None:
     """Resolve literal and semantic work-zone exemptions for one order (ADV-018)."""
     raw_zones = mods.get("exempt_work_zones") or ()
@@ -1488,7 +1502,7 @@ def _resolved_order_work_zones(
     if not raw_zones and not raw_types and not raw_funcs:
         return None
     has_semantic = bool(raw_types or raw_funcs) or any(
-        str(z).lower().startswith(("type:", "function:", "tag:"))
+        str(z).lower().startswith(("type:", "function:", "role:", "tag:"))
         for z in raw_zones
     )
     if not has_semantic:
@@ -1505,6 +1519,7 @@ def _resolved_order_work_zones(
         merged_types.update(zone_types)
     resolved, _unmatched = resolve_exempt_work_zones(
         raw_zones,
+        zones=zones,
         zone_types=merged_types,
         extra_zone_types=raw_types,
         extra_zone_functions=raw_funcs,
@@ -1519,6 +1534,7 @@ def _order_exempt_ids(
     order_key: str,
     run_seed: int | None,
     zone_types: dict[str, str] | None = None,
+    zones: list[dict[str, Any]] | None = None,
 ) -> set[int] | None:
     """Resolved exempt-id set for one confinement order (CW-02 / ADV-018).
 
@@ -1527,7 +1543,7 @@ def _order_exempt_ids(
     ``exempt_work_zone_functions``) nor ``exempt_fraction`` — the caller then
     applies the legacy class-membership gate.
     """
-    essential = _resolved_order_work_zones(agents, mods, zone_types)
+    essential = _resolved_order_work_zones(agents, mods, zone_types, zones=zones)
     fractions = mods.get("exempt_fraction") or {}
     if essential is None and not fractions:
         return None
@@ -1561,6 +1577,7 @@ def step_quarantine_confinement(
     active_mods: list[dict[str, Any]] | None = None,
     run_seed: int | None = None,
     zone_types: dict[str, str] | None = None,
+    zones: list[dict[str, Any]] | None = None,
 ) -> None:
     """Apply quarantine confinement from escalation level and/or SOP orders.
 
@@ -1600,6 +1617,7 @@ def step_quarantine_confinement(
                 exempt_ids=_order_exempt_ids(
                     agents, mods, state, pid or "<order>", run_seed,
                     zone_types=zone_types,
+                    zones=zones,
                 ),
             )
         return
@@ -1611,6 +1629,7 @@ def step_quarantine_confinement(
             exempt_ids=_order_exempt_ids(
                 agents, merged_mods, state, "<merged>", run_seed,
                 zone_types=zone_types,
+                zones=zones,
             ),
         )
         return
@@ -1641,6 +1660,7 @@ def step_quarantine_confinement(
             exempt_ids=_order_exempt_ids(
                 agents, mods, state, pid or "<order>", run_seed,
                 zone_types=zone_types,
+                zones=zones,
             ),
         )
     if status_driven:
@@ -1655,6 +1675,7 @@ def step_quarantine_confinement(
             exempt_ids=_order_exempt_ids(
                 agents, merged_mods, state, "<merged>", run_seed,
                 zone_types=zone_types,
+                zones=zones,
             ),
         )
 

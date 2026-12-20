@@ -60,3 +60,22 @@ will be patched on `main` and disclosed in the next release notes.
 Sibling repositories (`infection-dynamics`, `py-contam`, `GRUMB`,
 `EMOD-Generic`, `FRED`) are **read-only** dependencies.  This project
 adapts their mathematical contracts but never modifies upstream code.
+
+### Individual-Identity & Case-Privacy Governance Rule (`ADV-037`)
+
+Crusher-to-the-Bridge validates against published maritime outbreak records using
+**aggregate, de-identified epidemiological counts and rates only**. Contributors
+and automated pipelines MUST NOT ingest, commit, store, or reconstruct:
+
+- Personally identifiable information (PII) of real passengers or crew (names,
+  passport/cabin numbers linked to identities, demographic cross-tabs that
+  uniquely identify individuals, or clinical line-lists from non-public sources).
+- Individual-level case trajectories or small-cell (< 5 individuals) re-identifiable
+  slices derived from media reports, manifests, or public health bulletins.
+- Unredacted diagnostic or medical-evacuation records from historical outbreaks.
+
+All synthetic agent IDs, cabin assignments, and line-lists produced by the
+simulator are strictly artificial (`KorkinAgent` integers) and carry no mapping
+to real individuals. Any empirical anchor added to `docs/` or `data/` must cite
+a peer-reviewed or official public-health aggregate source and pass review under
+`docs/sourcing_protocol.md`.

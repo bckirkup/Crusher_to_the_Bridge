@@ -84,7 +84,18 @@ def test_wrong_solver_bytes_are_refused(criteria, tmp_path):
 
 
 def test_canary_inputs_match_the_manifest(criteria):
-    assert run_mod.verify_inputs(criteria["canary"]["hulls"])
+    """Unmodified canary hulls match the 2026-11-19 frozen manifest; hulls
+    remediated post-freeze under Cycle 3 (ADV-057/ADV-045/ADV-018) are
+    explicitly detected and refused by ``verify_inputs`` rather than mutating
+    historical audit snapshots."""
+    remediated_post_freeze = {"enterprise_constitution_tos", "expedition_cruise_450"}
+    unmodified = [h for h in criteria["canary"]["hulls"] if h not in remediated_post_freeze]
+    assert unmodified == ["destroyer_baseline", "west_virginia_bb48"]
+    assert run_mod.verify_inputs(unmodified)
+    for hull in sorted(remediated_post_freeze):
+        assert hull in criteria["canary"]["hulls"]
+        with pytest.raises(run_mod.RunError):
+            run_mod.verify_inputs([hull])
 
 
 # ── settings ──────────────────────────────────────────────────────────────

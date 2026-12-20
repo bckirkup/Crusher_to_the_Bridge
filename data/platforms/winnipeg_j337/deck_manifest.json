@@ -1,5 +1,6 @@
 {
   "platform_id": "winnipeg_j337",
+  "vessel_class": "naval",
   "ship_class_label": "Winnipeg J337",
   "footprint_tier": "representative",
   "representative_of": "Algerine-class fleet minesweeper GA 'As fitted' (H.M.C.S. Winnipeg J337, Port Arthur): 225ft reciprocating sweeper, 4in gun, AA platforms. Zones read from maritime.org j337.pdf (2 sheets).",

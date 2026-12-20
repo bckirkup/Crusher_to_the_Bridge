@@ -1,5 +1,6 @@
 {
   "platform_id": "diamond_princess",
+  "vessel_class": "passenger_cruise",
   "ship_class_label": "Diamond Princess",
   "footprint_tier": "representative",
   "representative_of": "Diamond Princess cruise ship (~2,710 passengers + ~1,100 crew = 3,810). Princess Cruises Grand-class, built 2004 by Mitsubishi Heavy Industries: 290m LOA × 37.5m beam, 115,875 GT, twin-funnel silhouet",

@@ -658,14 +658,27 @@ def apply_crew_meal_service(
     setter(block if isinstance(block, dict) else None)
 
 
+_SEMANTIC_ZONE_SELECTOR_PREFIXES = ("type:", "function:", "role:", "tag:")
+
+_SEMANTIC_ZONE_FUNCTION_ALIASES: dict[str, frozenset[str]] = {
+    "medical": frozenset({"medical", "medical_clinic", "medical_isolation"}),
+    "dining": frozenset({"dining", "dining_mdr", "dining_buffet", "dining_specialty"}),
+    "food_service": frozenset({"galley", "dining", "dining_mdr", "dining_buffet", "dining_specialty", "crew_mess"}),
+    "cabin": frozenset({"cabin", "cabin_passenger", "cabin_crew"}),
+    "hotel": frozenset({"galley", "crew_service", "crew_mess", "cabin_passenger", "cabin_crew"}),
+    "hotel_service": frozenset({"galley", "crew_service", "crew_mess", "cabin_passenger", "cabin_crew"}),
+    "essential_ops": frozenset({"galley", "crew_mess", "crew_service", "medical", "medical_clinic", "medical_isolation", "engineering", "bridge"}),
+}
+
 _SEMANTIC_ZONE_FUNCTION_TOKENS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "galley": (("galley",), ("galley", "kitchen", "pantry", "provision")),
     "dining": (("dining",), ("dining", "buffet", "mess", "restaurant", "lido", "cafe", "bistro")),
     "food_service": (("dining", "galley"), ("galley", "kitchen", "dining", "buffet", "mess", "restaurant", "lido")),
-    "crew_mess": (("dining",), ("crew_mess", "crewmess", "mess_hall", "crew_dining")),
-    "medical": (("medical",), ("medbay", "medical", "infirmary", "hospital", "clinic")),
+    "crew_mess": ((), ("crew_mess", "crewmess", "mess_hall", "crew_dining")),
+    "crew_service": ((), ("laundry", "stores", "provision", "linen", "housekeeping")),
+    "medical": (("medical",), ("medbay", "medical", "infirmary", "hospital", "clinic", "isol")),
     "bridge": (("bridge",), ("bridge", "helm", "navigation")),
-    "engineering": (("engineering",), ("engine", "machinery", "mechanical", "propulsion", "ecr")),
+    "engineering": (("engineering",), ("engine", "machinery", "mechanical", "propulsion", "ecr", "wastetreat")),
     "cabin": (("cabin_corridor", "cabin", "berthing"), ("cabin", "stateroom", "berthing", "quarters")),
     "security": (("security",), ("security", "brig", "gangway")),
 }
@@ -679,14 +692,15 @@ def _zone_matches_function(
 ) -> bool:
     """True when one hull zone matches a semantic functional tag (ADV-018)."""
     key = func_key.strip().lower()
-    explicit_fn = str(
-        meta.get("zone_function") or meta.get("function") or "",
-    ).strip().lower()
-    if explicit_fn and explicit_fn == key:
-        return True
     tags = {str(t).strip().lower() for t in (meta.get("tags") or ())}
     if key in tags:
         return True
+    explicit_fn = str(
+        meta.get("zone_function") or meta.get("function") or "",
+    ).strip().lower()
+    if explicit_fn:
+        aliases = _SEMANTIC_ZONE_FUNCTION_ALIASES.get(key)
+        return explicit_fn == key or (aliases is not None and explicit_fn in aliases)
     spec = _SEMANTIC_ZONE_FUNCTION_TOKENS.get(key)
     if spec is None:
         return False
@@ -713,7 +727,7 @@ def _match_zone_selector(
             name for name in zone_names
             if zone_type_map.get(name, "").strip().lower() == target_type
         }
-    if lower.startswith(("function:", "tag:")):
+    if lower.startswith(("function:", "role:", "tag:")):
         target_fn = text.split(":", 1)[1].strip().lower()
         return {
             name for name in zone_names
@@ -792,7 +806,7 @@ def _resolve_modifier_exempt_zones(
     raw_funcs = mods.get("exempt_work_zone_functions") or ()
     engine_zones = getattr(engine, "zones", None)
     has_semantic = bool(raw_types or raw_funcs) or any(
-        str(z).lower().startswith(("type:", "function:", "tag:"))
+        str(z).lower().startswith(_SEMANTIC_ZONE_SELECTOR_PREFIXES)
         for z in raw_zones
     )
     if engine_zones and has_semantic:

@@ -52,7 +52,11 @@ def test_pressure_directed_class_links_report_no_native_reverse_on_stated_oneway
     pressure_directed = [
         row for row in rows if row["intent_class"] == "pressure_directed"
     ]
-    assert len(pressure_directed) == 7
+    # 7 -> 13: ADV-057 SOLAS II-2 / ISO 7547 remediation converted six cruise
+    # hulls' Medical_Door_Leakage links (classic_cruise_1900, diamond_princess,
+    # expedition_cruise_450, explorer_seas_06, greg_mortimer, spirit_cruise_3000)
+    # to one-way inward negative-pressure leakage with zero outward return.
+    assert len(pressure_directed) == 13
     assert all(row["direction_declared"] == "oneway" for row in pressure_directed)
     assert all(row["native_reverse_paths"] == 0 for row in pressure_directed)
     assert not any(

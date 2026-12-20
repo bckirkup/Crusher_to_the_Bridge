@@ -153,9 +153,14 @@ def test_quarter_order_differs_from_the_dedicated_order_only_in_the_gate():
     assert {k: v for k, v in parent.items() if k not in text_keys} == {
         k: v for k, v in quarter.items() if k not in text_keys
     }
+    # Cycle 3 ADV-060 replaced the blind 25% crew_general exempt_fraction
+    # lottery on SOP-017-DEDQUARTER with semantic essential-department staffing
+    # matching SOP-017-DEDICATED.
     p_mod, q_mod = dict(parent["modifiers"]), dict(quarter["modifiers"])
-    assert p_mod.pop("exempt_work_zones")
-    assert q_mod.pop("exempt_fraction") == {"crew_general": 0.25}
+    assert "exempt_fraction" not in q_mod
+    assert q_mod["exempt_work_zones"] == p_mod["exempt_work_zones"]
+    assert all(str(s).startswith("function:") for s in q_mod["exempt_work_zones"])
+    assert "Hotel_Steward" in q_mod["exempt_classes"]
     assert p_mod == q_mod
 
 

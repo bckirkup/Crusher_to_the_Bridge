@@ -1,5 +1,6 @@
 {
   "platform_id": "lexington_cv2",
+  "vessel_class": "naval",
   "ship_class_label": "Lexington Cv2",
   "footprint_tier": "representative",
   "representative_of": "CV-2 USS Lexington as fitted 1941 (BuShips booklet of general plans, 17 sheets); battlecruiser-hull conversion, turbo-electric plant.",

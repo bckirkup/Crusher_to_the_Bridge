@@ -1,5 +1,6 @@
 {
   "platform_id": "battler_acv6",
+  "vessel_class": "naval",
   "ship_class_label": "Battler Acv6",
   "footprint_tier": "representative",
   "representative_of": "HMS Battler (D18), Attacker-class (Bogue-class) escort carrier, imported from the maritime.org Booklet of General Plans ACV-6 (Ingalls plan AVG-P9-0-1, 1943, 15 plates). C3-hull conversion: hangar dec",

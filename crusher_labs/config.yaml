@@ -527,28 +527,18 @@ hvac:
   # mega_cruise_5000 declares oa_fraction: 0.2, while the Diamond Princess
   # design-practice figure is ~0.3 (Kosako and Shiiyama 2008 via Almilaji and
   # Thomas 2020, grade C, secondary) — docs/covid/covid_dp_ventilation_sourcing.md
-  filter_efficiency: 0.50           # η – HVAC filter removal efficiency.
-                                    # UNSOURCED, and it is a filter class the
-                                    # sourced record does not contain: the
-                                    # Healthy Sail Panel reports MERV 8 at 30%
-                                    # over 3-10 um and MERV 13 at 90% over
-                                    # 0.3-1 um, so 0.50 is above every
-                                    # pre-2020 filter and below the MERV-13 it
-                                    # used to be labelled. E/#10 sweeps
-                                    # [0.0, 0.30] pre-2020 and [0.90, 0.99]
-                                    # post-2020; an era arm must state a
-                                    # coordinate and never inherits this
-                                    # value. It stays here as the non-era
-                                    # baseline the goldens were generated at,
-                                    # and replacing it with a point inside
-                                    # either sourced span would be choosing a
-                                    # value rather than sourcing one.
+  filter_efficiency: 0.25           # η – HVAC filter removal efficiency.
+                                    # Grounded pre-2020 cruise default inside
+                                    # Healthy Sail Panel Rec. 29-31 MERV-8
+                                    # band [0.0, 0.30] (replaces unsourced
+                                    # legacy 0.50; post-2020 MERV-13 band is
+                                    # [0.90, 0.99]; see docs/parameter_provenance_register.md
+                                    # and ADV-017). Era arms still declare an
+                                    # explicit coordinate.
   natural_decay_rate: 0.10          # fraction of airborne pathogen lost per
                                     # epoch to settling + viral inactivation
-  filter_type: "unlabelled"        # human-readable label for console output.
-                                   # Was "MERV-13", which η = 0.50 is not:
-                                   # the Healthy Sail Panel puts MERV 13 at
-                                   # 90% removal. A label is not a source.
+  filter_type: "MERV-8 (pre-2020)"  # Healthy Sail Panel Rec. 29-31 pre-2020
+                                    # cruise baseline (<= 30% at 3-10 um).
   transport_engine: "native"        # airflow solver: native | contamx | auto
                                     #   native  = pure-Python ContamTransportEngine (default)
                                     #   contamx = real NIST ContamX solver (opt-in);

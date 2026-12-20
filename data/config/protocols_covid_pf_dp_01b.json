@@ -4,7 +4,7 @@
     {
       "protocol_id": "SOP-017-MESSBOX",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals, Essential-Zone Crew Only Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-MESS-01 (docs/covid/covid_crew_mess_01_design.md): verbatim SOP-017-NARROW plus crew_meal_service mode boxed — the documented Diamond Princess response of distributing crew meals rather than seating a communal mess. While the order is active every crew placement resolving into a crew-mess zone resolves to home_zone (mess-posted staff keep their posting: the kitchen still produces the boxes). An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it. PLATFORM-FIDELITY-01b: exempt_work_zones is the function-matched union of both hulls' native essential-workplace IDs (galley, engineering/waste, bridge, stores, laundry, crew-mess operations); see docs/covid/covid_platform_fidelity_01b_addendum.md for the per-hull resolution table and preflight witnesses.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-MESS-01 (docs/covid/covid_crew_mess_01_design.md): verbatim SOP-017-NARROW plus crew_meal_service mode boxed \u2014 the documented Diamond Princess response of distributing crew meals rather than seating a communal mess. While the order is active every crew placement resolving into a crew-mess zone resolves to home_zone (mess-posted staff keep their posting: the kitchen still produces the boxes). An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it. PLATFORM-FIDELITY-01b: exempt_work_zones is the function-matched union of both hulls' native essential-workplace IDs (galley, engineering/waste, bridge, stores, laundry, crew-mess operations); see docs/covid/covid_platform_fidelity_01b_addendum.md for the per-hull resolution table and preflight witnesses.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -16,26 +16,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd",
-          "MainGalley",
-          "Engine_Room",
-          "Stores",
-          "Laundry",
-          "CrewMess",
-          "CrewMessOff"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "boxed"

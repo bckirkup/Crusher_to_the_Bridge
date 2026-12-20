@@ -1,5 +1,6 @@
 {
   "platform_id": "texas_bb35",
+  "vessel_class": "naval",
   "ship_class_label": "Texas Bb35",
   "footprint_tier": "representative",
   "representative_of": "BB-35 USS Texas (New York class), 1944 wartime fit, 573 ft LOA, 10x14in/45, wartime AA fit. Zones read from maritime.org BB-35 booklet plates 5-13 (Bowditch 1944).",

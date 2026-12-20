@@ -1,5 +1,6 @@
 {
   "platform_id": "enterprise_galaxy_tng",
+  "vessel_class": "starship",
   "ship_class_label": "Galaxy-class (fiction-adapted)",
   "footprint_tier": "fiction_adapted",
   "representative_of": "Galaxy-class explorer (NCC-1701-D era), cabin-corridor resolution. Informed fiction ECLSS: enlisted + officer + family suite corridors, pocket doors, saucer/drive pressure domains, civic voids, medica",

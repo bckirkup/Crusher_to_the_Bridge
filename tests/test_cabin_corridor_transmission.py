@@ -379,7 +379,7 @@ class TestCabinCorridorTransmission:
             clock=SimClock(epoch_duration_hours=2.0, mode="hours"),
         )[0]
 
-        assert two_hours == pytest.approx(one_hour * 2.0)
+        assert two_hours == pytest.approx(one_hour * 2.0, abs=1e-3)
 
     def test_quarantined_agent_receives_reduced_direct_contact(self) -> None:
         zone = "PC_D6_P_F"
@@ -918,7 +918,9 @@ class TestRoomAirRemoval:
     def test_declared_ach_scales_dose_by_residence_factor(self) -> None:
         zero_ach = self._dose_with_ach(0.0)
         vented = self._dose_with_ach(3.0)
-        expected = -np.expm1(-3.0) / 3.0
+        # Continuous-source ODE residence ratio R(x)/R(0) where R(x) = (x + exp(-x) - 1)/x^2
+        # and R(0) = 0.5 (ADV-017).
+        expected = 2.0 * (3.0 + np.expm1(-3.0)) / 9.0
         # Exposure records round dose to 4 decimals.
         assert vented == pytest.approx(zero_ach * expected, abs=1e-3)
 

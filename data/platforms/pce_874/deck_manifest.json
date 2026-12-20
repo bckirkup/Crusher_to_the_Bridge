@@ -1,5 +1,6 @@
 {
   "platform_id": "pce_874",
+  "vessel_class": "naval",
   "ship_class_label": "Pce 874",
   "footprint_tier": "representative",
   "representative_of": "PCE-874-class rescue-type patrol escort, 184 ft, twin GM diesel, ~99 crew. Zones read from maritime.org PCE-874 plates (profile + main/platform/hold plans).",

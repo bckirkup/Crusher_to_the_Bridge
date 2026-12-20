@@ -434,7 +434,7 @@ def test_cabin_venue_doses_compartment_occupants_whole_epoch() -> None:
     # so the unit falls back to the declared block volume (AERO-CABIN-02).
     expected = (
         mass / 800.0 * core.inhaled_air_volume_m3_per_epoch
-        * core._room_air_residence_factor(COMPARTMENT)
+        * core._room_air_residence_factor(COMPARTMENT, continuous=False)
     )
     assert agent_doses[2] == pytest.approx(expected, rel=1e-6)
     # The shedder itself is not susceptible and takes no dose.
@@ -483,8 +483,8 @@ def test_cabin_dose_scales_with_berth_share_of_block() -> None:
     # V_2berth = 800 x 2/6, V_4berth = 800 x 4/6; each cabin applies its
     # first-order room-air residence factor (which depends on cabin volume
     # when bathroom exhaust is volumetric).
-    r2 = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin1")
-    r4 = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin3")
+    r2 = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin1", continuous=False)
+    r4 = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin3", continuous=False)
     assert agent_doses[1] / r2 == pytest.approx(2.0 * agent_doses[3] / r4, rel=1e-9)
     # And it is the berth share, not the retired 100 m3 fallback.
     expected = (
@@ -507,7 +507,7 @@ def test_cabin_dose_scales_inversely_with_block_volume() -> None:
             f"{CABIN_ZONE}::cabin1": [(shedder, 1e6)],
         }
         _, agent_doses = _pathway(core, {CABIN_ZONE: [shedder, mate]})
-        res = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin1")
+        res = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin1", continuous=False)
         doses.append(agent_doses[2] / res)
     assert doses[0] == pytest.approx(2.0 * doses[1], rel=1e-9)
 
@@ -524,7 +524,7 @@ def test_unregistered_berthing_plan_falls_back_to_block_volume() -> None:
         COMPARTMENT: [(shedder, 1e6)],
     }
     _, agent_doses = _pathway(core, {CABIN_ZONE: [shedder, mate]})
-    expected = 1e6 / 800.0 * core.inhaled_air_volume_m3_per_epoch * core._room_air_residence_factor(COMPARTMENT)
+    expected = 1e6 / 800.0 * core.inhaled_air_volume_m3_per_epoch * core._room_air_residence_factor(COMPARTMENT, continuous=False)
     assert agent_doses[2] == pytest.approx(expected, rel=1e-9)
 
 

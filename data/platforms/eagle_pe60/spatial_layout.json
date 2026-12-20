@@ -172,7 +172,12 @@
       },
       "max_occupancy": 1,
       "description": "officers' W.C. in wardroom passage",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "Wardroom_Mess",
+        "WR_Staterooms",
+        "Officers_Staterooms"
+      ]
     },
     {
       "id": "Mess_Room",
@@ -536,7 +541,17 @@
       },
       "max_occupancy": 3,
       "description": "crew's W.C./wash room aft on platform deck",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "Stores_Aft",
+        "Berthing_Lwr",
+        "Crew_Mess_Lwr",
+        "Sub_Signal_Rm",
+        "Stores_2P_1",
+        "Stores_2P_2",
+        "FO_Tanks_Platform",
+        "Fore_Peak_Plat"
+      ]
     },
     {
       "id": "Stores_Aft",

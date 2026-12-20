@@ -119,7 +119,11 @@
       },
       "max_occupancy": 2,
       "description": "OFFICERS' W.C. W-103",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "Wardroom",
+        "Officers_Berthing"
+      ]
     },
     {
       "id": "Stowage_Mid",
@@ -168,7 +172,17 @@
       },
       "max_occupancy": 2,
       "description": "crew W.C. beside radio room in fwd deckhouse",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "Fantail",
+        "Eng_Casing",
+        "Engineers_Stores",
+        "Wardroom",
+        "Chart_House",
+        "Stowage_Mid",
+        "Radio_Room",
+        "Focsle_Deck"
+      ]
     },
     {
       "id": "Focsle_Deck",

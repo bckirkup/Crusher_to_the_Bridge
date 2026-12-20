@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "task_id": "SHIP-RHYTHM-01",
   "status": "spec-stage catalog: transcribed daily-program timetables plus notional reconstructions; not yet wired into the engine",
-  "description": "Schedule-conditioned shipboard event catalogs. Documented templates are transcribed from real daily-program documents (Princess Patter, Holland America THE DAILY, NCL Freestyle Daily, Silversea Chronicles class) archived as public PDFs — Tr-class primary sources. Templates whose day type is not covered by a document for that ship class are marked class 'notional' and carry an explicit construction_rule. Naval platforms (destroyer_baseline, fletcher_class_destroyer, legend_class_nsc, san_antonio_class_lpd) and legacy cruise hulls (messy_cruise_500, expedition_cruise_300) are out of scope for SHIP-RHYTHM-01.",
+  "description": "Schedule-conditioned shipboard event catalogs. Documented templates are transcribed from real daily-program documents (Princess Patter, Holland America THE DAILY, NCL Freestyle Daily, Silversea Chronicles class) archived as public PDFs \u2014 Tr-class primary sources. Templates whose day type is not covered by a document for that ship class are marked class 'notional' and carry an explicit construction_rule. Naval platforms (destroyer_baseline, fletcher_class_destroyer, legend_class_nsc, san_antonio_class_lpd) and legacy cruise hulls (messy_cruise_500, expedition_cruise_300) are out of scope for SHIP-RHYTHM-01.",
   "conventions": {
     "time_format": "HH:MM 24-hour ship-local time; windows crossing midnight wrap (e.g. ['21:00','01:00'])",
     "window_semantics": "[start, end] inclusive start, exclusive end. An event's participants occupy its venue(s) for the stated occupancy_share of the window, then egress on the stated egress_mode.",
@@ -894,7 +894,7 @@
               "egress_mode": "rolling",
               "source": {
                 "document_id": "ncl_escape_freestyle_2023-11-10",
-                "evidence": "Garden Cafe buffet lunch 11:00-16:00 on embarkation day — the documented embark-day lunch venue while cabins are readied"
+                "evidence": "Garden Cafe buffet lunch 11:00-16:00 on embarkation day \u2014 the documented embark-day lunch venue while cabins are readied"
               }
             },
             {
@@ -2869,7 +2869,7 @@
               "egress_mode": "windowed",
               "source": {
                 "document_id": "silversea_chronicles_2025-02-24",
-                "evidence": "overnight port call — gangway effectively open through the evening"
+                "evidence": "overnight port call \u2014 gangway effectively open through the evening"
               }
             },
             {
@@ -3916,7 +3916,7 @@
               "seat_staggered": true
             }
           ],
-          "source": "dp_behavior_spec §5 boarding-day realization"
+          "source": "dp_behavior_spec \u00a75 boarding-day realization"
         },
         "port_day": {
           "class": "notional",
@@ -4113,7 +4113,7 @@
               "seat_staggered": true
             }
           ],
-          "source": "dp_behavior_spec §4-5: declared 0.5 shore participation, 09:00-16:00 window clipped to port opportunity, 30-min return margin"
+          "source": "dp_behavior_spec \u00a74-5: declared 0.5 shore participation, 09:00-16:00 window clipped to port opportunity, 30-min return margin"
         },
         "sea_day": {
           "class": "notional",
@@ -4549,13 +4549,13 @@
               "seat_staggered": true
             }
           ],
-          "source": "dp_behavior_spec §5 24h budget: cabin 15, indoor 5.5, dining 2.25, transit 0.75, outdoor 0.5"
+          "source": "dp_behavior_spec \u00a75 24h budget: cabin 15, indoor 5.5, dining 2.25, transit 0.75, outdoor 0.5"
         }
       },
       "catalog_status": "mixed",
       "documents": [
         "dp_behavior_spec_2026-11-22 (Kosmos evidence-to-behavior specification)",
-        "niid_2020_japanese_briefing (quarantine 07:00 5 Feb; cough onset correction 19→23 Jan)",
+        "niid_2020_japanese_briefing (quarantine 07:00 5 Feb; cough onset correction 19\u219223 Jan)",
         "walker_2021_australian_cohort (any-event and public-area participation observables)"
       ],
       "passenger_disposition": {
@@ -4573,7 +4573,7 @@
           "exercise_deck"
         ],
         "source": {
-          "document_id": "dp_behavior_spec §5",
+          "document_id": "dp_behavior_spec \u00a75",
           "evidence": "declared time-use shares realizing the 24h budget: cabin ~15h (incl. in-cabin sleep share), outdoor ~0.5h, dining ~2.25h on a sea day; persistent party-level cabin preference, per-epoch meal skip"
         }
       },
@@ -4596,7 +4596,7 @@
               "participation_fraction": 0.06,
               "source": {
                 "document_id": "dp_behavior_spec",
-                "evidence": "L=C*1+ceil(C/15)*15 min ≈ 23-45 labor per meal over 2h; declared ~63-crew route share"
+                "evidence": "L=C*1+ceil(C/15)*15 min \u2248 23-45 labor per meal over 2h; declared ~63-crew route share"
               },
               "venue_roles": [
                 "cabin_corridor"
@@ -4806,7 +4806,7 @@
               "17:30"
             ],
             "source": {
-              "document_id": "dp_behavior_spec §6",
+              "document_id": "dp_behavior_spec \u00a76",
               "evidence": "no exercise on first confined day; interior rollout 6 Feb 13:30, others 8 Feb 07:30; alternate-day, ~50% willingness, 60 of offered 90 min"
             },
             "transit_minutes": 10,
@@ -4954,6 +4954,1306 @@
         ]
       },
       "opt_in": true
+    },
+    "explorer_seas_06": {
+      "platforms": [
+        "explorer_seas_06"
+      ],
+      "catalog_status": "mixed",
+      "documents": [
+        "hal_nieuw_amsterdam_daily_2024-04-02"
+      ],
+      "construction_note": "Voyager-class contemporary cruise catalog mapped onto verified explorer_seas_06 spatial_layout.json zone IDs (ADV-018 / ADV-040).",
+      "venue_map": {
+        "main_theater": [
+          "PalaceTheatre"
+        ],
+        "secondary_show_venue": [
+          "StudioB",
+          "MaharajaLounge",
+          "VikingCrown",
+          "SchoonerBar",
+          "ChampagneBar"
+        ],
+        "pool_deck": [
+          "PoolDeck"
+        ],
+        "exercise_deck": [
+          "PoolDeck",
+          "RockWall",
+          "InLineTrack",
+          "SportsCourt",
+          "ExplorerDunes"
+        ],
+        "promenade": [
+          "RoyalPromenade",
+          "CentrumFwd",
+          "CentrumAft"
+        ],
+        "casino": [
+          "CasinoRoyale"
+        ],
+        "shops": [
+          "PhotoArtGallery"
+        ],
+        "spa_fitness": [
+          "ShipShapeSpa"
+        ],
+        "kids_venue": [
+          "AdventureOcean",
+          "OptixTeen"
+        ],
+        "buffet": [
+          "CafePromenade",
+          "Windjammer"
+        ],
+        "mdr": [
+          "MagellanDR",
+          "DaGamaDR",
+          "ColumbusDR"
+        ],
+        "specialty": [
+          "Portofino",
+          "JohnnyRockets"
+        ],
+        "crew_mess": [
+          "CrewMess",
+          "CrewMessOff"
+        ],
+        "galley": [
+          "MainGalley"
+        ],
+        "medical": [
+          "MedicalCenter",
+          "IsolWard"
+        ],
+        "service_back": [
+          "Stores",
+          "Laundry",
+          "Engine_Room",
+          "Bridge"
+        ],
+        "gangway_corridor": [
+          "GuestRelations",
+          "CentrumFwd"
+        ],
+        "cabin_corridor": [
+          "Cabin_Corridor"
+        ]
+      },
+      "baseline_day_templates": {
+        "sea_day": {
+          "class": "documented",
+          "source": "hal_volendam_daily_2026-01-09 (structure) + hal_nieuw_amsterdam_daily_2024-04-02 (dining hours)",
+          "events": [
+            {
+              "event_id": "breakfast",
+              "event_class": "meal_seating",
+              "window": [
+                "07:00",
+                "10:00"
+              ],
+              "venue_roles": [
+                "buffet",
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.7,
+              "occupancy_share": 0.3,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "hal_volendam_daily_2026-01-12",
+                "evidence": "Lido Market 06:50-10:00; Dining Room breakfast 07:30-09:00"
+              }
+            },
+            {
+              "event_id": "morning_activities",
+              "event_class": "scheduled_activity",
+              "window": [
+                "09:00",
+                "12:00"
+              ],
+              "venue_roles": [
+                "promenade",
+                "secondary_show_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.4,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "hal_volendam_daily_2026-01-09",
+                "evidence": "ballroom class 10:00, trivia, lectures in morning blocks"
+              }
+            },
+            {
+              "event_id": "lunch",
+              "event_class": "meal_seating",
+              "window": [
+                "11:30",
+                "14:00"
+              ],
+              "venue_roles": [
+                "buffet",
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.6,
+              "occupancy_share": 0.3,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "hal_volendam_daily_2026-01-12",
+                "evidence": "Lido Market lunch 11:30-14:00"
+              }
+            },
+            {
+              "event_id": "afternoon_activities",
+              "event_class": "scheduled_activity",
+              "window": [
+                "14:00",
+                "17:00"
+              ],
+              "venue_roles": [
+                "promenade",
+                "secondary_show_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.35,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "hal_volendam_daily_2026-01-09",
+                "evidence": "afternoon movie 15:00, tea service 15:00, ballroom class 15:00"
+              }
+            },
+            {
+              "event_id": "dinner",
+              "event_class": "meal_seating",
+              "window": [
+                "17:00",
+                "21:00"
+              ],
+              "venue_roles": [
+                "mdr",
+                "specialty",
+                "buffet"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.85,
+              "occupancy_share": 0.35,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "Dining Room dinner 17:00-21:00; Tamarind 17:00-21:30"
+              }
+            },
+            {
+              "event_id": "main_show_early",
+              "event_class": "show_performance",
+              "window": [
+                "19:30",
+                "20:30"
+              ],
+              "venue_roles": [
+                "main_theater"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.35,
+              "occupancy_share": 0.95,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "World Stage shows 19:30 and 21:00"
+              }
+            },
+            {
+              "event_id": "main_show_late",
+              "event_class": "show_performance",
+              "window": [
+                "21:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "main_theater"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.95,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "World Stage second show 21:00"
+              }
+            },
+            {
+              "event_id": "casino_nightlife",
+              "event_class": "open_venue",
+              "window": [
+                "18:00",
+                "01:00"
+              ],
+              "venue_roles": [
+                "casino",
+                "secondary_show_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.25,
+              "occupancy_share": 0.35,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "majestic_princess_patter_2025-08-14",
+                "evidence": "casino 19:00-late pattern, scale-matched"
+              }
+            },
+            {
+              "event_id": "housekeeping_am",
+              "event_class": "cleaning_rotation",
+              "window": [
+                "08:00",
+                "13:00"
+              ],
+              "venue_roles": [
+                "cabin_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "crew"
+                ]
+              },
+              "participation_fraction": 0.6,
+              "occupancy_share": 1.0,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "hotel-standard stateroom service pass"
+              }
+            },
+            {
+              "event_id": "housekeeping_pm",
+              "event_class": "cleaning_rotation",
+              "window": [
+                "18:00",
+                "21:30"
+              ],
+              "venue_roles": [
+                "cabin_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "crew"
+                ]
+              },
+              "participation_fraction": 0.4,
+              "occupancy_share": 1.0,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "evening turndown pass"
+              }
+            },
+            {
+              "event_id": "crew_mess",
+              "event_class": "meal_seating",
+              "window": [
+                "06:00",
+                "21:30"
+              ],
+              "venue_roles": [
+                "crew_mess"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "crew"
+                ]
+              },
+              "participation_fraction": 0.7,
+              "occupancy_share": 0.15,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "crew mess serves three windows inside the bracketed span"
+              }
+            }
+          ]
+        },
+        "port_day": {
+          "class": "documented",
+          "source": "hal_nieuw_amsterdam_daily_2024-04-02",
+          "events": [
+            {
+              "event_id": "breakfast_port",
+              "event_class": "meal_seating",
+              "window": [
+                "07:00",
+                "09:30"
+              ],
+              "venue_roles": [
+                "buffet",
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.7,
+              "occupancy_share": 0.3,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "Dining Room breakfast 07:30-09:00 on Grand Turk day"
+              }
+            },
+            {
+              "event_id": "gangway_open",
+              "event_class": "port_call",
+              "window": [
+                "08:00",
+                "16:30"
+              ],
+              "venue_roles": [
+                "gangway_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.85,
+              "occupancy_share": 0.05,
+              "egress_mode": "windowed",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "arrive 08:00, all-aboard/depart 16:30"
+              }
+            },
+            {
+              "event_id": "shore_excursion_dispatch",
+              "event_class": "queue_event",
+              "window": [
+                "08:00",
+                "10:30"
+              ],
+              "venue_roles": [
+                "gangway_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.45,
+              "occupancy_share": 0.4,
+              "egress_mode": "windowed",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "morning excursion dispatch window"
+              }
+            },
+            {
+              "event_id": "all_aboard_front",
+              "event_class": "queue_event",
+              "window": [
+                "15:30",
+                "16:30"
+              ],
+              "venue_roles": [
+                "gangway_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.5,
+              "occupancy_share": 0.3,
+              "egress_mode": "windowed",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "all-aboard deadline 16:30"
+              }
+            },
+            {
+              "event_id": "dinner_port",
+              "event_class": "meal_seating",
+              "window": [
+                "17:00",
+                "21:00"
+              ],
+              "venue_roles": [
+                "mdr",
+                "specialty",
+                "buffet"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.8,
+              "occupancy_share": 0.35,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "Dining Room 17:00-21:00, Tamarind to 21:30"
+              }
+            },
+            {
+              "event_id": "show_port",
+              "event_class": "show_performance",
+              "window": [
+                "19:30",
+                "20:30"
+              ],
+              "venue_roles": [
+                "main_theater"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.95,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "World Stage 19:30"
+              }
+            },
+            {
+              "event_id": "show_port_late",
+              "event_class": "show_performance",
+              "window": [
+                "21:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "main_theater"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.25,
+              "occupancy_share": 0.95,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
+                "evidence": "World Stage 21:00"
+              }
+            }
+          ]
+        },
+        "embarkation": {
+          "class": "notional",
+          "construction_rule": "No extracted embarkation document for this class; same structure as mega_cruise embarkation (buffet surge + muster + dinner) scaled to the smaller hull.",
+          "events": [
+            {
+              "event_id": "boarding_flow",
+              "event_class": "embarkation_flow",
+              "window": [
+                "11:00",
+                "16:00"
+              ],
+              "venue_roles": [
+                "gangway_corridor",
+                "promenade"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 1.0,
+              "occupancy_share": 0.3,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "embarkation structure from NCL day-1 pattern"
+              }
+            },
+            {
+              "event_id": "embark_buffet_surge",
+              "event_class": "meal_seating",
+              "window": [
+                "11:00",
+                "16:00"
+              ],
+              "venue_roles": [
+                "buffet"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.75,
+              "occupancy_share": 0.25,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "buffet is the embark-day lunch venue"
+              }
+            },
+            {
+              "event_id": "muster_drill",
+              "event_class": "queue_event",
+              "window": [
+                "15:30",
+                "16:15"
+              ],
+              "venue_roles": [
+                "gangway_corridor",
+                "promenade"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger",
+                  "crew"
+                ]
+              },
+              "participation_fraction": 1.0,
+              "occupancy_share": 1.0,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "SOLAS mandatory pre-departure muster"
+              }
+            },
+            {
+              "event_id": "dinner_embark",
+              "event_class": "meal_seating",
+              "window": [
+                "17:00",
+                "21:30"
+              ],
+              "venue_roles": [
+                "mdr",
+                "buffet"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.85,
+              "occupancy_share": 0.35,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "embark-day dinner at full service"
+              }
+            }
+          ]
+        },
+        "disembarkation": {
+          "class": "notional",
+          "construction_rule": "Same construction rule as mega_cruise disembarkation.",
+          "events": [
+            {
+              "event_id": "breakfast_disembark",
+              "event_class": "meal_seating",
+              "window": [
+                "06:00",
+                "08:30"
+              ],
+              "venue_roles": [
+                "mdr",
+                "buffet"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.7,
+              "occupancy_share": 0.3,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "early clearing breakfast"
+              }
+            },
+            {
+              "event_id": "gangway_offload",
+              "event_class": "disembarkation_flow",
+              "window": [
+                "07:00",
+                "10:30"
+              ],
+              "venue_roles": [
+                "gangway_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 1.0,
+              "occupancy_share": 0.4,
+              "egress_mode": "windowed",
+              "source": {
+                "class": "notional",
+                "rule": "staggered offload by group call"
+              }
+            }
+          ]
+        }
+      },
+      "sop_variants": {
+        "heightened_sanitation": {
+          "trigger_sop_names": [
+            "Surface Disinfection Protocol",
+            "Increased Diagnostic Cadence"
+          ],
+          "effects": {
+            "open_venue": "capacity_multiplier 0.75",
+            "scheduled_activity": "capacity_multiplier 0.75",
+            "cleaning_rotation": "frequency_multiplier 1.5"
+          },
+          "trigger_protocol_ids": [
+            "SOP-003",
+            "SOP-006"
+          ]
+        },
+        "outbreak_level": {
+          "trigger_sop_names": [
+            "VSP-Threshold Mass Isolation",
+            "Galley Closure & Meal Isolation",
+            "Selective Passenger Confinement (Diamond Princess)"
+          ],
+          "effects": {
+            "meal_seating@buffet": "cancelled_or_crew_served",
+            "show_performance": "cancelled",
+            "scheduled_activity": "cancelled",
+            "open_venue": "capacity_multiplier 0.4",
+            "port_call": "cancelled"
+          },
+          "trigger_protocol_ids": [
+            "SOP-010",
+            "SOP-007",
+            "SOP-011"
+          ]
+        },
+        "confinement": {
+          "trigger_sop_names": [
+            "General Confinement to Quarters",
+            "Replayed Cabin Quarantine of All Passengers"
+          ],
+          "effects": {
+            "all_passenger_events": "cancelled",
+            "meal_seating": "delivered_to_cabin",
+            "cleaning_rotation": "essential_only",
+            "watch_turnover": "unchanged"
+          },
+          "trigger_protocol_ids": [
+            "SOP-009",
+            "SOP-017",
+            "SOP-017-ALLHANDS",
+            "SOP-017-ENGMED",
+            "SOP-017-ESSENTIAL",
+            "SOP-017-NARROW",
+            "SOP-017-WIDE",
+            "SOP-017-QUARTER",
+            "SOP-017-HALF",
+            "SOP-017-THREEQ",
+            "SOP-017-MESSBOX",
+            "SOP-017-QUARTERMB",
+            "SOP-017-MESSSTAG",
+            "SOP-017-MESSCAP",
+            "SOP-017-BERTHCOH",
+            "SOP-017-BERTHRZ",
+            "SOP-017-PODSHFT",
+            "SOP-017-BERTHPODS"
+          ]
+        }
+      }
+    },
+    "greg_mortimer": {
+      "platforms": [
+        "greg_mortimer"
+      ],
+      "catalog_status": "mixed",
+      "documents": [
+        "silversea_chronicles_2025-02-24"
+      ],
+      "construction_note": "Polar expedition cruise catalog mapped onto verified greg_mortimer spatial_layout.json zone IDs with non-existent casino events omitted (ADV-018 / ADV-034).",
+      "venue_map": {
+        "theater": [
+          "LectureLounge"
+        ],
+        "observation_lounge": [
+          "ObsLounge",
+          "BarsDeck8",
+          "BarsDeck5"
+        ],
+        "pool_deck": [
+          "SunDeck",
+          "ObsDeck7",
+          "TopDeck",
+          "ObsDeck8"
+        ],
+        "exercise_deck": [
+          "SunDeck",
+          "ObsDeck7",
+          "TopDeck",
+          "ObsDeck8",
+          "ViewPlatforms"
+        ],
+        "library": [
+          "Library"
+        ],
+        "gym_spa": [
+          "Gym",
+          "SaunaWellness"
+        ],
+        "mdr": [
+          "DiningRoom",
+          "PrivateDining"
+        ],
+        "crew_mess": [
+          "CrewMess"
+        ],
+        "galley": [
+          "MainGalley"
+        ],
+        "medical": [
+          "MedicalClinic"
+        ],
+        "service_back": [
+          "Laundry",
+          "Engine_Room",
+          "Bridge"
+        ],
+        "gangway_corridor": [
+          "Reception",
+          "AssemblyStation"
+        ],
+        "cabin_corridor": [
+          "Cabin_Corridor"
+        ]
+      },
+      "baseline_day_templates": {
+        "sea_day": {
+          "class": "notional",
+          "construction_rule": "No sea-day Chronicles extracted; assembled from the documented port-day venue hours (Atlantide/La Terrazza/dinner seatings) plus the expedition-standard pattern of morning lecture + afternoon zodiac/recap blocks, flagged notional.",
+          "events": [
+            {
+              "event_id": "breakfast_buffet",
+              "event_class": "meal_seating",
+              "window": [
+                "06:30",
+                "09:00"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.6,
+              "occupancy_share": 0.35,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "silversea_chronicles_2025-02-24",
+                "evidence": "La Terrazza buffet breakfast 06:30-09:00; Atlantide a la carte 07:30 last seating 09:30"
+              }
+            },
+            {
+              "event_id": "breakfast_alacarte",
+              "event_class": "meal_seating",
+              "window": [
+                "07:30",
+                "09:30"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.35,
+              "occupancy_share": 0.6,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "silversea_chronicles_2025-02-24",
+                "evidence": "Atlantide breakfast last seating 09:30"
+              }
+            },
+            {
+              "event_id": "morning_lecture",
+              "event_class": "scheduled_activity",
+              "window": [
+                "10:00",
+                "11:30"
+              ],
+              "venue_roles": [
+                "theater",
+                "observation_lounge"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.35,
+              "occupancy_share": 0.8,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "expedition-standard lecture block"
+              }
+            },
+            {
+              "event_id": "lunch_buffet",
+              "event_class": "meal_seating",
+              "window": [
+                "12:30",
+                "15:30"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.6,
+              "occupancy_share": 0.3,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "silversea_chronicles_2025-02-24",
+                "evidence": "La Terrazza lunch buffet 12:30-15:30"
+              }
+            },
+            {
+              "event_id": "afternoon_activities",
+              "event_class": "scheduled_activity",
+              "window": [
+                "15:00",
+                "17:30"
+              ],
+              "venue_roles": [
+                "observation_lounge",
+                "pool_deck"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.4,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "expedition-standard recap/enrichment block"
+              }
+            },
+            {
+              "event_id": "dinner",
+              "event_class": "meal_seating",
+              "window": [
+                "18:30",
+                "21:00"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.9,
+              "occupancy_share": 0.6,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "silversea_chronicles_2025-02-24",
+                "evidence": "dinner seatings 18:30-21:00, Atlantide last seating 20:30, Silver Note 19:30-22:00"
+              }
+            },
+            {
+              "event_id": "housekeeping_am",
+              "event_class": "cleaning_rotation",
+              "window": [
+                "08:00",
+                "13:00"
+              ],
+              "venue_roles": [
+                "cabin_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "crew"
+                ]
+              },
+              "participation_fraction": 0.6,
+              "occupancy_share": 1.0,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "hotel-standard service pass"
+              }
+            },
+            {
+              "event_id": "crew_mess",
+              "event_class": "meal_seating",
+              "window": [
+                "06:00",
+                "21:30"
+              ],
+              "venue_roles": [
+                "crew_mess"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "crew"
+                ]
+              },
+              "participation_fraction": 0.7,
+              "occupancy_share": 0.15,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "crew mess service windows"
+              }
+            }
+          ]
+        },
+        "port_day": {
+          "class": "documented",
+          "source": "silversea_chronicles_2025-02-24",
+          "events": [
+            {
+              "event_id": "breakfast_port",
+              "event_class": "meal_seating",
+              "window": [
+                "06:30",
+                "09:30"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.7,
+              "occupancy_share": 0.4,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "silversea_chronicles_2025-02-24",
+                "evidence": "breakfast service as documented"
+              }
+            },
+            {
+              "event_id": "gangway_overnight",
+              "event_class": "port_call",
+              "window": [
+                "08:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "gangway_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.8,
+              "occupancy_share": 0.03,
+              "egress_mode": "windowed",
+              "source": {
+                "document_id": "silversea_chronicles_2025-02-24",
+                "evidence": "overnight port call \u2014 gangway effectively open through the evening"
+              }
+            },
+            {
+              "event_id": "lunch_port",
+              "event_class": "meal_seating",
+              "window": [
+                "12:30",
+                "15:30"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.5,
+              "occupancy_share": 0.3,
+              "egress_mode": "rolling",
+              "source": {
+                "document_id": "silversea_chronicles_2025-02-24",
+                "evidence": "La Terrazza lunch buffet 12:30-15:30"
+              }
+            },
+            {
+              "event_id": "dinner_port",
+              "event_class": "meal_seating",
+              "window": [
+                "18:30",
+                "22:00"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.85,
+              "occupancy_share": 0.6,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "document_id": "silversea_chronicles_2025-02-24",
+                "evidence": "dinner seatings to Silver Note 22:00"
+              }
+            }
+          ]
+        },
+        "embarkation": {
+          "class": "notional",
+          "construction_rule": "Same structure; luxury embarkations run lighter buffet surges (welcome drinks + single-seating dinner).",
+          "events": [
+            {
+              "event_id": "boarding_flow",
+              "event_class": "embarkation_flow",
+              "window": [
+                "14:00",
+                "17:00"
+              ],
+              "venue_roles": [
+                "gangway_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 1.0,
+              "occupancy_share": 0.3,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "luxury embarkation afternoon window"
+              }
+            },
+            {
+              "event_id": "muster_drill",
+              "event_class": "queue_event",
+              "window": [
+                "17:00",
+                "17:30"
+              ],
+              "venue_roles": [
+                "gangway_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger",
+                  "crew"
+                ]
+              },
+              "participation_fraction": 1.0,
+              "occupancy_share": 1.0,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "SOLAS mandatory muster"
+              }
+            },
+            {
+              "event_id": "dinner_embark",
+              "event_class": "meal_seating",
+              "window": [
+                "18:30",
+                "21:30"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.9,
+              "occupancy_share": 0.6,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "embark-day dinner at documented seating hours"
+              }
+            }
+          ]
+        },
+        "disembarkation": {
+          "class": "notional",
+          "construction_rule": "As other cruise classes.",
+          "events": [
+            {
+              "event_id": "breakfast_disembark",
+              "event_class": "meal_seating",
+              "window": [
+                "06:30",
+                "08:30"
+              ],
+              "venue_roles": [
+                "mdr"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 0.7,
+              "occupancy_share": 0.4,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "clearing breakfast"
+              }
+            },
+            {
+              "event_id": "gangway_offload",
+              "event_class": "disembarkation_flow",
+              "window": [
+                "07:30",
+                "10:00"
+              ],
+              "venue_roles": [
+                "gangway_corridor"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ]
+              },
+              "participation_fraction": 1.0,
+              "occupancy_share": 0.4,
+              "egress_mode": "windowed",
+              "source": {
+                "class": "notional",
+                "rule": "staggered offload"
+              }
+            }
+          ]
+        }
+      },
+      "sop_variants": {
+        "heightened_sanitation": {
+          "trigger_sop_names": [
+            "Surface Disinfection Protocol",
+            "Increased Diagnostic Cadence"
+          ],
+          "effects": {
+            "open_venue": "capacity_multiplier 0.75",
+            "scheduled_activity": "capacity_multiplier 0.75",
+            "cleaning_rotation": "frequency_multiplier 1.5"
+          },
+          "trigger_protocol_ids": [
+            "SOP-003",
+            "SOP-006"
+          ]
+        },
+        "outbreak_level": {
+          "trigger_sop_names": [
+            "VSP-Threshold Mass Isolation",
+            "Galley Closure & Meal Isolation",
+            "Selective Passenger Confinement (Diamond Princess)"
+          ],
+          "effects": {
+            "show_performance": "cancelled",
+            "scheduled_activity": "cancelled",
+            "open_venue": "capacity_multiplier 0.4",
+            "port_call": "cancelled"
+          },
+          "trigger_protocol_ids": [
+            "SOP-010",
+            "SOP-007",
+            "SOP-011"
+          ]
+        },
+        "confinement": {
+          "trigger_sop_names": [
+            "General Confinement to Quarters",
+            "Replayed Cabin Quarantine of All Passengers"
+          ],
+          "effects": {
+            "all_passenger_events": "cancelled",
+            "meal_seating": "delivered_to_cabin",
+            "cleaning_rotation": "essential_only",
+            "watch_turnover": "unchanged"
+          },
+          "trigger_protocol_ids": [
+            "SOP-009",
+            "SOP-017",
+            "SOP-017-ALLHANDS",
+            "SOP-017-ENGMED",
+            "SOP-017-ESSENTIAL",
+            "SOP-017-NARROW",
+            "SOP-017-WIDE",
+            "SOP-017-QUARTER",
+            "SOP-017-HALF",
+            "SOP-017-THREEQ",
+            "SOP-017-MESSBOX",
+            "SOP-017-QUARTERMB",
+            "SOP-017-MESSSTAG",
+            "SOP-017-MESSCAP",
+            "SOP-017-BERTHCOH",
+            "SOP-017-BERTHRZ",
+            "SOP-017-PODSHFT",
+            "SOP-017-BERTHPODS"
+          ]
+        }
+      }
     }
   }
 }
