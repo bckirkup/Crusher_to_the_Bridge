@@ -258,8 +258,14 @@ def block_mismatches(
 
 
 def day_index(clock: Any, epoch: int, n_days: int) -> int:
-    """Voyage day (0 = embarkation day) an epoch falls on."""
-    return min(int(clock.days_elapsed(int(epoch))), n_days - 1)
+    """Voyage day (0 = embarkation day), or -1 for preboarding epochs (< 0)."""
+    ep = int(epoch)
+    if ep < 0:
+        return -1
+    day = int(clock.days_elapsed(ep))
+    if day < 0:
+        return -1
+    return min(day, max(0, n_days - 1))
 
 
 def onset_curves(
@@ -282,6 +288,8 @@ def onset_curves(
         role = "crew" if case["crew"] else "passenger"
         pid = int(case["person_id"])
         day = day_index(clock, case["onset_epoch"], n_days)
+        if day < 0:
+            continue
         every[role][day] += 1
         if pid not in declared_ids:
             aboard[role][day] += 1
@@ -301,6 +309,8 @@ def reporting_curves(
     cumulative = {role: [0] * n_days for role in ROLES}
     for row in series:
         day = day_index(clock, row["epoch"], n_days)
+        if day < 0:
+            continue
         for role in ROLES:
             cumulative[role][day] = int(row.get(_SERIES_KEYS[role], 0))
     for role in ROLES:

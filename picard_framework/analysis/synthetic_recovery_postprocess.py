@@ -205,28 +205,33 @@ def _rw_mh(
     lower: Any | None = None,
     upper: Any | None = None,
 ) -> Any:
-    """Simple random-walk Metropolis (fallback when CmdStan cannot compile)."""
+    """Random-walk Metropolis with boundary rejection (preserves detailed balance)."""
     import numpy as np
 
     rng = np.random.default_rng(seed)
     theta = np.asarray(init, dtype=float).copy()
     lower_a = None if lower is None else np.asarray(lower, dtype=float)
     upper_a = None if upper is None else np.asarray(upper, dtype=float)
+    if (lower_a is not None and bool(np.any(theta < lower_a))) or (
+        upper_a is not None and bool(np.any(theta > upper_a))
+    ):
+        raise ValueError("Initial state for _rw_mh lies outside [lower, upper] bounds.")
     lp = log_post(theta)
     draws = []
     accepts = 0
     total = n_warmup + n_sample
     for i in range(total):
         prop = theta + rng.normal(0.0, step, size=theta.shape)
-        if lower_a is not None:
-            prop = np.maximum(prop, lower_a)
-        if upper_a is not None:
-            prop = np.minimum(prop, upper_a)
-        lp_prop = log_post(prop)
-        if math.log(rng.uniform()) < (lp_prop - lp):
-            theta = prop
-            lp = lp_prop
-            accepts += 1
+        out_of_bounds = (
+            (lower_a is not None and bool(np.any(prop < lower_a)))
+            or (upper_a is not None and bool(np.any(prop > upper_a)))
+        )
+        if not out_of_bounds:
+            lp_prop = log_post(prop)
+            if math.log(rng.uniform()) < (lp_prop - lp):
+                theta = prop
+                lp = lp_prop
+                accepts += 1
         if i >= n_warmup:
             draws.append(theta.copy())
     return np.asarray(draws), accepts / max(total, 1)
@@ -388,6 +393,7 @@ def _fit_cmdstan(
     iter_sampling: int,
     seed: int,
     show_progress: bool,
+    adapt_delta: float = 0.95,
 ) -> dict[str, Any]:
     ensure_out_dir(out_dir)
     write_json(
@@ -416,6 +422,7 @@ def _fit_cmdstan(
             iter_warmup=iter_warmup,
             iter_sampling=iter_sampling,
             seed=seed,
+            adapt_delta=adapt_delta,
             show_progress=show_progress,
         )
         return _save_draws(out_dir, fit.draws_pd(), "cmdstan")

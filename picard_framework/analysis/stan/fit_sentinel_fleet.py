@@ -334,6 +334,7 @@ def _cmdstan_status(
             iter_sampling=opts.iter_sampling,
             iter_warmup=opts.iter_warmup,
             seed=opts.seed,
+            adapt_delta=0.95,
             show_progress=opts.show_progress,
         )
     except Exception as exc:

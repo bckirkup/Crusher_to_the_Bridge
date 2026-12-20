@@ -49,6 +49,10 @@ if str(_RUNNER_DIR) not in sys.path:
 from campaign_runner import engine_git_sha, generate_tier_runs  # noqa: E402
 
 from engines.rhythm_layer import platform_has_rhythm_catalog  # noqa: E402
+from picard_framework.analysis.sentinel.line_list import (  # noqa: E402
+    filter_infirmary_cases,
+    reconcile_line_list_channels,
+)
 from picard_framework.simulation.ship_simulation import (  # noqa: E402
     ShipSimulation,
 )
@@ -72,6 +76,9 @@ from tools.noro_diag.per_host_dose_challenge import (  # noqa: E402
 )
 
 ROLES = ("passenger", "crew")
+# Day-7 morning disembarkation right-censoring cutoff (Feb 26 embarkation
+# through morning of Mar 5, ~07:00 AM = 7d + 7h = 175h; ADV-022).
+DISEMBARKATION_CENSOR_EPOCH = 175
 # Frozen outside the block (contract section 2.5). Neither the shared job
 # definition nor the campaign image sets it, so the worker pins it itself.
 HASH_SEED = "1"
@@ -264,13 +271,41 @@ def block_mismatches(
 
 
 def day_index(clock: Any, epoch: int, n_days: int) -> int:
-    """Voyage day (0 = embarkation day) an epoch falls on."""
-    return min(int(clock.days_elapsed(int(epoch))), n_days - 1)
+    """Voyage day (0 = embarkation day), or -1 for preboarding epochs (< 0)."""
+    ep = int(epoch)
+    if ep < 0:
+        return -1
+    day = int(clock.days_elapsed(ep))
+    if day < 0:
+        return -1
+    return min(day, max(0, n_days - 1))
+
+
+def _filter_onset_cases(
+    cases: list[dict[str, Any]],
+    *,
+    max_epoch: int | None,
+    infirmary_only: bool,
+) -> list[dict[str, Any]]:
+    if infirmary_only:
+        return filter_infirmary_cases(
+            cases,
+            exclude_unreported=True,
+            exclude_subclinical=True,
+            require_sick_call=True,
+            max_epoch=max_epoch,
+        )
+    if max_epoch is not None:
+        return [c for c in cases if int(c["onset_epoch"]) <= int(max_epoch)]
+    return list(cases)
 
 
 def onset_curves(
     cases: list[dict[str, Any]], declared_ids: set[int], clock: Any,
     n_days: int, prevalent_ids: set[int] | None = None,
+    *,
+    max_epoch: int | None = None,
+    infirmary_only: bool = False,
 ) -> dict[str, Any]:
     """Day-binned line-list onsets per role, three labellings.
 
@@ -278,16 +313,32 @@ def onset_curves(
     ``excluding_declared_seeds`` drops only the imposed seeds, so it still
     contains boarders already ill from the boarding draw. ``incident``
     drops every agent infected at initialize (``prevalent_ids``), the
-    incident-onset comparator.
+    incident-onset comparator. Preboarding epochs (``day < 0``) are tallied
+    separately under ``preboarding_excluded`` rather than clamped to Day 0
+    or wrapped to the last day.
     """
     prevalent = prevalent_ids if prevalent_ids is not None else declared_ids
+    selected = _filter_onset_cases(
+        cases, max_epoch=max_epoch, infirmary_only=infirmary_only,
+    )
     every = {role: [0] * n_days for role in ROLES}
     aboard = {role: [0] * n_days for role in ROLES}
     incident = {role: [0] * n_days for role in ROLES}
-    for case in cases:
+    preboarding = {
+        key: {role: 0 for role in ROLES}
+        for key in ("all", "excluding_declared_seeds", "incident")
+    }
+    for case in selected:
         role = "crew" if case["crew"] else "passenger"
         pid = int(case["person_id"])
         day = day_index(clock, case["onset_epoch"], n_days)
+        if day < 0:
+            preboarding["all"][role] += 1
+            if pid not in declared_ids:
+                preboarding["excluding_declared_seeds"][role] += 1
+            if pid not in prevalent:
+                preboarding["incident"][role] += 1
+            continue
         every[role][day] += 1
         if pid not in declared_ids:
             aboard[role][day] += 1
@@ -297,6 +348,84 @@ def onset_curves(
         "all": every,
         "excluding_declared_seeds": aboard,
         "incident": incident,
+        "preboarding_excluded": preboarding,
+        "censor_epoch": max_epoch,
+        "infirmary_only": bool(infirmary_only),
+    }
+
+
+def infirmary_onset_curves(
+    cases: list[dict[str, Any]],
+    declared_ids: set[int],
+    clock: Any,
+    n_days: int,
+    prevalent_ids: set[int] | None = None,
+    *,
+    censor_epoch: int | None = DISEMBARKATION_CENSOR_EPOCH,
+) -> dict[str, Any]:
+    """CDC Appendix C comparable infirmary onset curves (sick-call, censored)."""
+    return onset_curves(
+        cases,
+        declared_ids,
+        clock,
+        n_days,
+        prevalent_ids,
+        max_epoch=censor_epoch,
+        infirmary_only=True,
+    )
+
+
+def reported_infirmary_counts(
+    cases: list[dict[str, Any]],
+    declared_ids: set[int],
+    prevalent_ids: set[int] | None = None,
+    *,
+    max_epoch: int | None = DISEMBARKATION_CENSOR_EPOCH,
+) -> dict[str, dict[str, int]]:
+    """Matched sick-call infirmary case counts (all / excl. declared / incident)."""
+    prevalent = prevalent_ids if prevalent_ids is not None else declared_ids
+    inf_cases = filter_infirmary_cases(
+        cases,
+        exclude_unreported=True,
+        exclude_subclinical=True,
+        require_sick_call=True,
+        max_epoch=max_epoch,
+    )
+    out = {
+        key: {role: 0 for role in ROLES}
+        for key in ("all", "excluding_declared_seeds", "incident")
+    }
+    for case in inf_cases:
+        role = "crew" if case["crew"] else "passenger"
+        pid = int(case["person_id"])
+        out["all"][role] += 1
+        if pid not in declared_ids:
+            out["excluding_declared_seeds"][role] += 1
+        if pid not in prevalent:
+            out["incident"][role] += 1
+    return out
+
+
+def preboarding_asymmetry_audit(
+    witness: dict[str, Any],
+) -> dict[str, Any]:
+    """Explicit audit of crew vs passenger preboarding declaration asymmetry."""
+    preboard = witness.get("preboarding_reportable") or {}
+    seed_roles = witness.get("declared_seed_roles") or []
+    return {
+        "crew_preboarding_declared": int(preboard.get("crew", 0)),
+        "passenger_preboarding_declared": int(preboard.get("passenger", 0)),
+        "declared_passenger_seeds": sum(1 for r in seed_roles if r == "passenger"),
+        "declared_crew_seeds": sum(1 for r in seed_roles if r == "crew"),
+        "crew_preboarding_excluded_from_onboard_reported": True,
+        "engine_passenger_preboarding_hook_status": (
+            "deferred_to_p5_vsp_4_1_1_2_crew_only"
+        ),
+        "asymmetry_note": (
+            "VSP 4.1.1.2 preboarding declarations apply to crew only and are "
+            "kept strictly separate from onboard ever_reported_ids; "
+            "passenger preboarding screening hook is tracked for P5."
+        ),
     }
 
 
@@ -307,6 +436,8 @@ def reporting_curves(
     cumulative = {role: [0] * n_days for role in ROLES}
     for row in series:
         day = day_index(clock, row["epoch"], n_days)
+        if day < 0:
+            continue
         for role in ROLES:
             cumulative[role][day] = int(row.get(_SERIES_KEYS[role], 0))
     for role in ROLES:
@@ -509,6 +640,22 @@ def run_cell_with_artifacts(
         effective_frozen_overrides(manifest["tiers"][tier]["config_overrides"]),
         sim.cfg,
     )
+    censor_epoch = (
+        DISEMBARKATION_CENSOR_EPOCH
+        if int(result.num_epochs) > DISEMBARKATION_CENSOR_EPOCH
+        else max(0, int(result.num_epochs) - 1)
+    )
+    summary_block = payload.get("summary") or {}
+    reported_totals = {
+        role: int(summary_block.get(_SERIES_KEYS[role], 0))
+        for role in ROLES
+    }
+    channel_reconciliation = reconcile_line_list_channels(
+        line_list["clinical_cases"],
+        reported_totals_by_role=reported_totals,
+        preboarding_declared_by_role=witness["preboarding_reportable"],
+        strict=True,
+    )
     payload.update({
         "campaign": manifest["campaign"],
         "tier": tier,
@@ -516,6 +663,7 @@ def run_cell_with_artifacts(
         "platform": platform,
         "num_epochs": int(result.num_epochs),
         "n_days": int(n_days),
+        "disembarkation_censor_epoch": int(censor_epoch),
         "engine_git_sha": engine_git_sha(),
         "python_hash_seed": os.environ.get("PYTHONHASHSEED"),
         "wall_clock_s": round(wall_clock_s, 1),
@@ -535,6 +683,27 @@ def run_cell_with_artifacts(
             declared_ids, clock, n_days,
             prevalent_ids,
         ),
+        "latent_onsets_by_day_censored": onset_curves(
+            line_list["clinical_cases"],
+            declared_ids, clock, n_days,
+            prevalent_ids,
+            max_epoch=censor_epoch,
+            infirmary_only=False,
+        ),
+        "infirmary_onsets_by_day_censored": infirmary_onset_curves(
+            line_list["clinical_cases"],
+            declared_ids, clock, n_days,
+            prevalent_ids,
+            censor_epoch=censor_epoch,
+        ),
+        "reported_infirmary_counts_censored": reported_infirmary_counts(
+            line_list["clinical_cases"],
+            declared_ids,
+            prevalent_ids,
+            max_epoch=censor_epoch,
+        ),
+        "channel_reconciliation": channel_reconciliation,
+        "preboarding_asymmetry_audit": preboarding_asymmetry_audit(witness),
         "onset_provenance_summary": onset_provenance["summary"],
         "cabin_clustering": cabin_clustering,
         "reporting_by_day": reporting_curves(

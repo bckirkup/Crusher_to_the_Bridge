@@ -23,6 +23,22 @@
       "type": "array",
       "items": { "$ref": "#/$defs/clinical_case" }
     },
+    "channel_breakdown": {
+      "type": "object",
+      "description": "Per-role line-list case counts stratified by reporting channel (ADV-042).",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "channel_reconciliation": {
+      "type": "object",
+      "description": "Channel reconciliation witness verifying ll_sick_call - rep_sum == 0 against onboard infirmary totals (ADV-042).",
+      "additionalProperties": true
+    },
     "wastewater_samples": {
       "type": "array",
       "items": { "$ref": "#/$defs/wastewater_sample" }
@@ -177,6 +193,28 @@
         "report_epoch": {
           "description": "Epoch the case entered surveillance, if later than onset.",
           "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }]
+        },
+        "dominant_route": {
+          "description": "Dominant establishing transmission route for this clinical case (e.g., imported, common_source_food, fomite, caregiver), or null when unavailable.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "symptom_tier": {
+          "description": "Clinical symptom tier/presentation label (e.g., subclinical, mild, symptomatic, severe) used to guard VSP/infirmary comparability.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         }
       }
     },

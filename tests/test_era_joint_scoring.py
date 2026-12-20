@@ -24,27 +24,27 @@ from telemetry_buffer.observation_model.era_configuration_sets import (
 PRE_COORDINATES = {"hvac.filter_efficiency": 0.5}
 POST_COORDINATES = {name: 0.5 for name in swept_lever_names("post")}
 
-# The one all-PASS pre-2020 cell used below: a single 3-day outbreak voyage in
-# 200, whose reported rates satisfy A4, A5, A8 and A9 at once.  It is arranged
-# by arithmetic, not fitted: A9 fixes the posted share, A8 then fixes the
-# reported rates given the voyage length, and A4 and A5 are checked afterwards.
-OUTBREAK_PAX_RATE = 0.095
-OUTBREAK_CREW_RATE = 0.037
-CELL_SEEDS = 200
+# The one all-PASS pre-2020 cell used below: 10 3-day outbreak voyages in
+# 1600 on classic_cruise_1900, satisfying MIN_VSP_POSTED_FOR_VERDICT=10 and
+# A4, A5, A8, and A9 at once by arithmetic (not fitted).
+OUTBREAK_PAX_RATE = 0.085
+OUTBREAK_CREW_RATE = 0.025
+CELL_OUTBREAKS = 10
+CELL_SEEDS = 1600
 
 
 def _row(
     *,
     era: str,
     dose: float = 1.0,
-    hull: str = "expedition_cruise_450",
+    hull: str = "classic_cruise_1900",
     coordinates: dict[str, float] | None = None,
     reported_pax: float = 0.0,
     reported_crew: float = 0.0,
     took_off: bool = False,
     voyage_days: float = 3.0,
-    passenger_complement: int = 300,
-    crew_complement: int = 150,
+    passenger_complement: int = 1900,
+    crew_complement: int = 800,
 ) -> dict[str, Any]:
     """One scorer row, in the shape ``score_anchors.read_rows`` produces."""
     ever_ill = 0.15 if took_off else 0.0
@@ -89,21 +89,26 @@ def _arm(
     crew_rate: float = OUTBREAK_CREW_RATE,
     coordinates: dict[str, float] | None = None,
     seeds: int = CELL_SEEDS,
+    outbreaks: int = CELL_OUTBREAKS,
 ) -> list[dict[str, Any]]:
-    """One era arm: a single outbreak voyage among ``seeds`` quiet ones."""
-    outbreak = _row(
-        era=era,
-        dose=dose,
-        coordinates=coordinates,
-        reported_pax=pax_rate,
-        reported_crew=crew_rate,
-        took_off=True,
-    )
+    """One era arm: ``n_out`` outbreak voyages among ``seeds`` total voyages."""
+    n_out = min(outbreaks, seeds)
+    outbreak_rows = [
+        _row(
+            era=era,
+            dose=dose,
+            coordinates=coordinates,
+            reported_pax=pax_rate,
+            reported_crew=crew_rate,
+            took_off=True,
+        ) | {"run_id": f"{era}-o{i}"}
+        for i in range(n_out)
+    ]
     quiet = [
         _row(era=era, dose=dose, coordinates=coordinates) | {"run_id": f"{era}-q{i}"}
-        for i in range(seeds - 1)
+        for i in range(seeds - n_out)
     ]
-    return [outbreak, *quiet]
+    return [*outbreak_rows, *quiet]
 
 
 def _fit_of(doses: tuple[float, ...]) -> joint.CommonDoseFit:
@@ -229,7 +234,7 @@ def test_a_post_point_inside_the_a7c_target_becomes_the_region() -> None:
     points = joint.score_discontinuity(
         fit,
         _arm("pre"),
-        _arm("post", pax_rate=0.080, crew_rate=0.040),
+        _arm("post", pax_rate=0.0662, crew_rate=0.025),
     )
 
     assert [point.verdict for point in points] == [joint.PASS]
@@ -242,7 +247,7 @@ def test_a_post_point_outside_the_a7c_target_leaves_the_region_empty() -> None:
     points = joint.score_discontinuity(
         fit,
         _arm("pre"),
-        _arm("post", pax_rate=0.095, crew_rate=0.037),
+        _arm("post", pax_rate=OUTBREAK_PAX_RATE, crew_rate=OUTBREAK_CREW_RATE),
     )
 
     assert points[0].value == pytest.approx(1.0)
@@ -253,7 +258,7 @@ def test_a_post_point_outside_the_a7c_target_leaves_the_region_empty() -> None:
 def test_an_empty_region_is_reported_as_a_result() -> None:
     fit = joint.fit_common_dose(_arm("pre"))
     points = joint.score_discontinuity(
-        fit, _arm("pre"), _arm("post", pax_rate=0.095, crew_rate=0.037),
+        fit, _arm("pre"), _arm("post", pax_rate=OUTBREAK_PAX_RATE, crew_rate=OUTBREAK_CREW_RATE),
     )
 
     report = joint.render(fit, points)

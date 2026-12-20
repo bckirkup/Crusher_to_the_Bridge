@@ -472,7 +472,7 @@ class TestCohortDraw:
 
 
 class TestManifestAndWiring:
-    """The readout carries the arm; the ids reach ever_reported_ids."""
+    """The readout carries the arm; preboarding ids stay separate from onboard ever_reported_ids."""
 
     def test_manifest_carries_the_assessment(self) -> None:
         engine = _FakeEngine()
@@ -493,7 +493,7 @@ class TestManifestAndWiring:
             arm["crew"]["preboarding_reportable"]
         )
 
-    def test_epoch_zero_ids_reach_the_live_state(self) -> None:
+    def test_epoch_zero_ids_reach_preboarding_declared_ids_not_ever_reported(self) -> None:
         engine = _FakeEngine()
         profiles = {PATHOGEN: _profile()}
         cfg = _cfg(_assessment(
@@ -504,13 +504,12 @@ class TestManifestAndWiring:
         )
         ids = preboarding_reportable_ids(engine)
         assert ids
-        state = SimulationState(ever_reported_ids=set(ids))
-        assert ids <= state.ever_reported_ids
-        # The counter readout is len(ever_reported_ids): the declared crew
-        # case is a reported case without passing the sick-call ladder.
-        assert len(state.ever_reported_ids) == len(ids)
+        state = SimulationState(preboarding_declared_ids=set(ids))
+        assert ids <= state.preboarding_declared_ids
+        assert not (ids & state.ever_reported_ids)
+        assert len(state.preboarding_declared_ids) == len(ids)
 
-    def test_a_later_port_call_unions_its_reportable_ids(self) -> None:
+    def test_a_later_port_call_unions_into_preboarding_declared_ids(self) -> None:
         engine = _FakeEngine()
         profiles = {
             PATHOGEN: _profile(
@@ -540,7 +539,8 @@ class TestManifestAndWiring:
         )
         ids = preboarding_reportable_ids(engine)
         assert ids
-        assert ids <= state.ever_reported_ids
+        assert ids <= state.preboarding_declared_ids
+        assert not (ids & state.ever_reported_ids)
 
 
 class TestDefaultInertness:

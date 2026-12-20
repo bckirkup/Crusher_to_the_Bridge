@@ -25,6 +25,7 @@ from picard_framework.analysis.sentinel.line_list import (
     SentinelLedger,
     active_pathogen,
     agent_is_crew,
+    true_onset_epoch,
 )
 from picard_framework.analysis.sentinel.observations import bundle_from_dict
 
@@ -98,6 +99,18 @@ def test_epoch_zero_is_clamped_to_voyage_day_one() -> None:
     ledger.observe_epoch(0, [agent(1, symptomatic=True)], detections={"sick_call": [1]})
     (row,) = ledger.records()
     assert (row.onset_epoch, row.report_epoch) == (1, 1)
+
+
+def test_elapsed_illness_backdates_onset_before_embarkation() -> None:
+    """Boarding stamps elapsed illness; the ledger keeps the clinical onset."""
+    host = agent(1, symptomatic=True, pathogen="norwalk_gi")
+    host["pathogen_infections"]["norwalk_gi"]["epochs_since_symptom_onset"] = 12
+    assert true_onset_epoch(host, 1) == -11
+    ledger = SentinelLedger()
+    ledger.observe_epoch(1, [host], detections={"sick_call": [1]})
+    (row,) = ledger.records()
+    assert row.onset_epoch == -11
+    assert row.report_epoch == 1
 
 
 def test_never_symptomatic_person_has_no_row() -> None:

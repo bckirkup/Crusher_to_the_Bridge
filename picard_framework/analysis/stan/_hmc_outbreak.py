@@ -18,6 +18,8 @@ import pandas as pd
 from scipy.optimize import minimize
 from scipy.special import expit, log1p, ndtri
 
+DEFAULT_ADAPT_DELTA = 0.95
+
 
 @dataclass(frozen=True)
 class _OutbreakDesign:
@@ -28,6 +30,7 @@ class _OutbreakDesign:
     vsp_term: np.ndarray
     n_platforms: int
     n_surveillances: int
+    has_vsp_variation: bool = True
 
     @property
     def n_free_surv(self) -> int:
@@ -35,7 +38,12 @@ class _OutbreakDesign:
 
     @property
     def dim(self) -> int:
-        return self.n_platforms + 1 + self.n_free_surv + 1
+        return (
+            self.n_platforms
+            + 1
+            + self.n_free_surv
+            + (1 if self.has_vsp_variation else 0)
+        )
 
 
 def build_outbreak_design(data: dict[str, Any]) -> _OutbreakDesign:
@@ -48,19 +56,25 @@ def build_outbreak_design(data: dict[str, Any]) -> _OutbreakDesign:
     d0 = float(data["d0"])
     vsp_ref = float(data["vsp_ref"])
     vsp_on = (vsp_thr < 1.0).astype(float)
-    vsp_strength = np.where(
-        vsp_thr <= 0.0,
-        0.0,
-        np.maximum(0.0, (vsp_ref - vsp_thr) / vsp_ref),
-    )
+    if vsp_ref <= 0.0:
+        vsp_strength = np.zeros_like(vsp_thr, dtype=float)
+    else:
+        vsp_strength = np.where(
+            vsp_thr <= 0.0,
+            0.0,
+            np.maximum(0.0, (vsp_ref - vsp_thr) / vsp_ref),
+        )
+    vsp_term = vsp_on * (1.0 + vsp_strength)
+    has_vsp_variation = bool(vsp_term.size > 0 and float(np.ptp(vsp_term)) > 1e-12)
     return _OutbreakDesign(
         outbreak=outbreak,
         platform=platform,
         surveillance=surveillance,
         dose_term=d0 - dose_adj,
-        vsp_term=vsp_on * (1.0 + vsp_strength),
+        vsp_term=vsp_term,
         n_platforms=int(data["P"]),
         n_surveillances=int(data["S"]),
+        has_vsp_variation=has_vsp_variation,
     )
 
 
@@ -78,7 +92,8 @@ def design_matrix_condition_number(design: _OutbreakDesign) -> tuple[int, float]
             else:
                 s_cols[row_idx, :] = 1.0
         parts.append(s_cols)
-    parts.append(-design.vsp_term[:, None])
+    if design.has_vsp_variation:
+        parts.append(-design.vsp_term[:, None])
     x = np.hstack(parts)
     svals = np.linalg.svd(x, compute_uv=False)
     rank = int(np.sum(svals > 1e-10 * svals[0]))
@@ -99,8 +114,11 @@ def _unpack_theta(
     else:
         raw = theta[p + 1 : p + 1 + k]
         delta = np.concatenate([raw, [-float(np.sum(raw))]])
-    log_eta = float(np.clip(theta[-1], -20.0, 10.0))
-    eta = math.exp(log_eta)
+    if design.has_vsp_variation:
+        log_eta = float(np.clip(theta[-1], -20.0, 10.0))
+        eta = math.exp(log_eta)
+    else:
+        eta = 0.0
     return alpha, beta_d, delta, eta
 
 
@@ -112,7 +130,6 @@ def log_posterior_and_grad(
     p = design.n_platforms
     k = design.n_free_surv
     alpha, beta_d, delta, eta = _unpack_theta(theta, design)
-    log_eta = float(theta[-1])
 
     logit_p = (
         alpha[design.platform]
@@ -121,17 +138,13 @@ def log_posterior_and_grad(
         - eta * design.vsp_term
     )
     # Numerically stable Bernoulli-logit log-likelihood
-    ll = float(
-        np.sum(
-            design.outbreak * logit_p
-            - np.where(logit_p > 0.0, logit_p + log1p(np.exp(-logit_p)), log1p(np.exp(logit_p))),
-        ),
-    )
+    softplus = np.maximum(logit_p, 0.0) + log1p(np.exp(-np.abs(logit_p)))
+    ll = float(np.sum(design.outbreak * logit_p - softplus))
     # Exact Stan priors + Jacobian (+log_eta for eta = exp(log_eta) > 0)
     lp_alpha = -0.125 * float(np.sum(alpha * alpha))
     lp_beta = -0.5 * beta_d * beta_d
     lp_delta = -0.5 * float(np.sum(delta * delta)) if design.n_surveillances > 1 else 0.0
-    lp_eta = -0.5 * eta * eta + log_eta
+    lp_eta = (-0.5 * eta * eta + float(theta[-1])) if design.has_vsp_variation else 0.0
     logp = ll + lp_alpha + lp_beta + lp_delta + lp_eta
 
     resid = design.outbreak - expit(logit_p)
@@ -145,8 +158,9 @@ def log_posterior_and_grad(
         d_delta -= delta
         # Chain rule through delta[S-1] = -sum(delta_raw)
         grad[p + 1 : p + 1 + k] = d_delta[:k] - d_delta[k]
-    d_eta = -float(np.dot(resid, design.vsp_term)) - eta
-    grad[-1] = d_eta * eta + 1.0
+    if design.has_vsp_variation:
+        d_eta = -float(np.dot(resid, design.vsp_term)) - eta
+        grad[-1] = d_eta * eta + 1.0
     return logp, grad
 
 
@@ -357,7 +371,7 @@ def _run_single_chain(
     iter_warmup: int,
     iter_sampling: int,
     seed: int,
-    target_accept: float = 0.85,
+    target_accept: float = DEFAULT_ADAPT_DELTA,
 ) -> tuple[np.ndarray, int, float]:
     rng = np.random.default_rng(seed)
     q = q_map + rng.normal(scale=0.15, size=design.dim) * np.sqrt(inv_mass_init)
@@ -566,6 +580,7 @@ def fit_outbreak_hmc(
     iter_warmup: int = 1000,
     iter_sampling: int = 1000,
     seed: int = 1701,
+    adapt_delta: float = DEFAULT_ADAPT_DELTA,
 ) -> HmcOutbreakFit:
     """Sample ``norovirus_outbreak.stan`` via exact 4-chain NUTS/HMC."""
     design = build_outbreak_design(data)
@@ -583,6 +598,7 @@ def fit_outbreak_hmc(
             iter_warmup=iter_warmup,
             iter_sampling=iter_sampling,
             seed=seed + 1009 * (c + 1),
+            target_accept=adapt_delta,
         )
         raw_chains.append(samples)
         total_div += div
@@ -599,13 +615,17 @@ def fit_outbreak_hmc(
         raw_d = theta_3d[:, :, p + 1 : p + 1 + k]
         last_d = -np.sum(raw_d, axis=2, keepdims=True)
         delta_3d = np.concatenate([raw_d, last_d], axis=2)
-    eta_3d = np.exp(theta_3d[:, :, -1])
+    if design.has_vsp_variation:
+        eta_3d = np.exp(theta_3d[:, :, -1])
+    else:
+        eta_3d = np.zeros((chains, iter_sampling), dtype=float)
 
     diag_inputs: dict[str, np.ndarray] = {
         "alpha_platform": alpha_3d,
         "beta_d": beta_3d,
-        "eta_vsp": eta_3d,
     }
+    if design.has_vsp_variation:
+        diag_inputs["eta_vsp"] = eta_3d
     if k > 0:
         diag_inputs["delta_surveillance_raw"] = theta_3d[:, :, p + 1 : p + 1 + k]
     diagnostics = compute_mcmc_diagnostics(diag_inputs)

@@ -108,7 +108,7 @@ functions {
                           real lambda_aboard, real r_onboard,
                           array[] matrix prov, vector kappa,
                           vector epsilon, array[] int market_row,
-                          vector embark_persons, int embark_epoch,
+                          array[] real embark_persons, int embark_epoch,
                           real susc) {
     int G = rows(aboard);
     int L_gen = num_elements(w_gen);

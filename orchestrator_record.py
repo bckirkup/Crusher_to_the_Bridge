@@ -184,14 +184,18 @@ def _summary_counts(
         group: {"boarding_import": 0, "supply_chain": 0, "aboard": 0}
         for group in ("passenger", "crew")
     }
+    preboarding_counts = {"passenger": 0, "crew": 0}
     ill_counts = {"passenger": 0, "crew": 0}
     age_eligible_counts = {"passenger": 0, "crew": 0}
     infected_counts = {"passenger": 0, "crew": 0}
     group_totals = {"passenger": 0, "crew": 0}
+    preboarding_ids = getattr(state, "preboarding_declared_ids", set())
     for agent in agents:
         aid = int(agent["agent_id"])
         group = role_group_for_agent(agent)
         group_totals[group] += 1
+        if aid in preboarding_ids:
+            preboarding_counts[group] += 1
         if aid in state.ever_reported_ids:
             reported_counts[group] += 1
             dominant, channel = _reported_route_and_channel(
@@ -234,6 +238,9 @@ def _summary_counts(
         "cumulative_reported_cases": len(state.ever_reported_ids),
         "cumulative_reported_cases_passenger": reported_counts["passenger"],
         "cumulative_reported_cases_crew": reported_counts["crew"],
+        "preboarding_declared_cases": len(preboarding_ids),
+        "preboarding_declared_cases_passenger": preboarding_counts["passenger"],
+        "preboarding_declared_cases_crew": preboarding_counts["crew"],
         "reported_cases_by_dominant_route": {
             group: dict(sorted(cell.items()))
             for group, cell in reported_by_route.items()

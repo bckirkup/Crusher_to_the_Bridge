@@ -16,7 +16,10 @@ from picard_framework.analysis.stan.fit_norovirus_trajectory import (
     filter_norovirus_runs,
     fit_model,
 )
-from picard_framework.analysis.stan.posterior_summaries import summarize_fit
+from picard_framework.analysis.stan.posterior_summaries import (
+    summarize_fit,
+    summarize_outbreak_fit,
+)
 from tests.test_analysis_campaign_bundle import _curve, _make_run_zip, _takeoff_curve
 
 
@@ -175,6 +178,49 @@ def test_posterior_summaries_from_fake_fit(tmp_path: Path) -> None:
     ) as fh:
         rows = list(csv.DictReader(fh))
     assert any(r["platform"] == "expedition_over_mega_ratio" for r in rows)
+
+
+def test_constant_vsp_effect_is_marked_not_estimated(tmp_path: Path) -> None:
+    """A dropped eta_vsp must not be published as a zero-width zero effect."""
+
+    class FakeFit:
+        def stan_variables(self):
+            import numpy as np
+
+            return {
+                "beta_d": np.array([0.8, 1.0, 1.2]),
+                "alpha_platform": np.array([[0.1, -0.2], [0.0, -0.1], [0.2, -0.3]]),
+                "delta_surveillance": np.array([[0.1, 0.5], [0.2, 0.4], [0.15, 0.6]]),
+                "eta_vsp": np.array([0.0, 0.0, 0.0]),
+                "vsp_compression": np.array([1.0, 1.0, 1.0]),
+            }
+
+    prev = os.getcwd()
+    os.chdir(tmp_path)
+    try:
+        summarize_outbreak_fit(
+            fit=FakeFit(),
+            meta={
+                "platforms": ["expedition_cruise_450", "mega_cruise_5000"],
+                "surveillances": ["none_true", "syndromic"],
+                "d0": 10.6,
+                "vsp_ref": 0.05,
+                "has_vsp_variation": False,
+            },
+            out_dir="stan_fit_outbreak",
+        )
+    finally:
+        os.chdir(prev)
+    with (tmp_path / "stan_fit_outbreak" / "posterior" / "vsp_threshold_effect.csv").open(
+        encoding="utf-8", newline=""
+    ) as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 1
+    assert rows[0]["parameter"] == "eta_vsp"
+    assert rows[0]["estimated"] == "false"
+    assert rows[0]["mean"] == ""
+    assert rows[0]["q05"] == ""
+    assert "not estimated" in rows[0]["note"]
 
 
 def test_cmdstan_smoke_opt_in(tmp_path: Path) -> None:

@@ -63,17 +63,96 @@ def test_a4_and_a5_mask_unposted_takeoff_voyages() -> None:
     assert verdict["A4_vsp_iqr"] == "n/a (no VSP postings)"
     assert verdict["A5_passenger_crew_ratio"] == "n/a"
 
-    # Mix 9 unposted takeoff runs (0.5%, ratio 1.0) with 1 posted run (6.0%, ratio 3.0)
+    # Mix 9 unposted takeoff runs (0.5%, ratio 1.0) with 1 posted run (6.0%, ratio 3.0):
+    # n=1 passenger-carried posting is below MIN_VSP_POSTED_FOR_VERDICT=10, so verdicts are withheld.
     mixed_rows = unposted_rows[:9] + [
         _row(reported_pax=0.06, reported_crew=0.02, took_off=True),
     ]
     mixed_cell = score_anchors.summarise_cell(mixed_rows)
     assert mixed_cell["n_vsp_posted"] == 1
+    assert mixed_cell["n_vsp_posted_pax"] == 1
     assert mixed_cell["A4_vsp_posted_reported_passenger"] == pytest.approx(0.06)
     assert mixed_cell["A5_vsp_posted_passenger_crew_ratio__per_seed_median"] == pytest.approx(3.0)
     mixed_verdict, _ = score_anchors.verdicts("classic_cruise_1900", mixed_cell, targets)
-    assert mixed_verdict["A4_vsp_iqr"] == "PASS"
-    assert mixed_verdict["A5_passenger_crew_ratio"] == "PASS"
+    assert mixed_verdict["A4_vsp_iqr"] == score_anchors.A4_INSUFFICIENT_POSTINGS
+    assert mixed_verdict["A5_passenger_crew_ratio"] == score_anchors.A4_INSUFFICIENT_POSTINGS
+
+    # 10 passenger-carried posted runs + 10 unposted takeoff runs reach n>=10 and score PASS
+    sufficient_rows = unposted_rows + [
+        _row(reported_pax=0.06, reported_crew=0.02, took_off=True)
+        for _ in range(10)
+    ]
+    suff_cell = score_anchors.summarise_cell(sufficient_rows)
+    assert suff_cell["n_vsp_posted"] == 10
+    assert suff_cell["n_vsp_posted_pax"] == 10
+    assert suff_cell["n_vsp_posted_crew_only"] == 0
+    assert suff_cell["vsp_crew_only_posted_anomaly"] is False
+    assert suff_cell["A4_vsp_posted_reported_passenger"] == pytest.approx(0.06)
+    assert suff_cell["A5_vsp_posted_passenger_crew_ratio__per_seed_median"] == pytest.approx(3.0)
+    suff_verdict, _ = score_anchors.verdicts("classic_cruise_1900", suff_cell, targets)
+    assert suff_verdict["A4_vsp_iqr"] == "PASS"
+    assert suff_verdict["A5_passenger_crew_ratio"] == "PASS"
+
+
+def test_crew_only_postings_never_leak_into_passenger_a4_a5() -> None:
+    """ADV-062: crew-only postings (>=3% crew, <3% pax) cannot leak into A4/A5."""
+    targets = score_anchors.vsp_attack_rate_targets("pre")
+    # 10 crew-only postings (e.g. mega_cruise_5000 pax=0.98%, crew=3.1%, ratio=0.316)
+    crew_only_rows = [
+        _row(
+            reported_pax=0.0098,
+            reported_crew=0.031,
+            took_off=True,
+            hull="mega_cruise_5000",
+        )
+        for _ in range(10)
+    ]
+    co_cell = score_anchors.summarise_cell(crew_only_rows)
+    assert co_cell["n_vsp_posted"] == 10
+    assert co_cell["n_vsp_posted_pax"] == 0
+    assert co_cell["n_vsp_posted_crew_only"] == 10
+    assert co_cell["vsp_crew_only_posted_share"] == pytest.approx(1.0)
+    assert co_cell["vsp_crew_only_posted_anomaly"] is True
+    assert co_cell["A4_vsp_posted_reported_passenger"] is None
+    assert co_cell["A5_vsp_posted_passenger_crew_ratio__per_seed_median"] is None
+    co_verdict, _ = score_anchors.verdicts("mega_cruise_5000", co_cell, targets)
+    assert co_verdict["A4_vsp_iqr"] == score_anchors.A4_NO_POSTINGS
+    assert co_verdict["A5_passenger_crew_ratio"] == "n/a"
+
+    # Mix 10 passenger-carried postings with 1 crew-only posting (1/11 = 9.1% > 5% anomaly)
+    mixed = [
+        _row(reported_pax=0.06, reported_crew=0.02, took_off=True)
+        for _ in range(10)
+    ] + [
+        _row(reported_pax=0.0098, reported_crew=0.031, took_off=True),
+    ]
+    m_cell = score_anchors.summarise_cell(mixed)
+    assert m_cell["n_vsp_posted"] == 11
+    assert m_cell["n_vsp_posted_pax"] == 10
+    assert m_cell["n_vsp_posted_crew_only"] == 1
+    assert m_cell["vsp_crew_only_posted_anomaly"] is True
+    assert m_cell["A4_vsp_posted_reported_passenger"] == pytest.approx(0.06)
+    assert m_cell["A5_vsp_posted_passenger_crew_ratio__per_seed_median"] == pytest.approx(3.0)
+
+
+def test_render_markdown_table_columns_align_with_header() -> None:
+    """ADV-062: _cell_line output column count matches the rendered Markdown header."""
+    targets = score_anchors.vsp_attack_rate_targets("pre")
+    rows = [
+        _row(reported_pax=0.06, reported_crew=0.02, took_off=True)
+        for _ in range(10)
+    ]
+    cell = score_anchors.summarise_cell(rows)
+    summary = {
+        ("classic_cruise_1900", "syndromic", 7.57): cell,
+    }
+    report = score_anchors.render(summary, "pre", targets)
+    table_lines = [
+        line for line in report.splitlines()
+        if line.lower().startswith("| hull | response |") or line.startswith("| classic_cruise_1900 | syndromic |")
+    ]
+    assert len(table_lines) == 2
+    assert table_lines[0].count("|") == table_lines[1].count("|")
 
 
 def test_a9_clopper_pearson_eliminates_small_n_false_rejection_bias() -> None:

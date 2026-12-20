@@ -27,6 +27,7 @@ from picard_framework.analysis.stan._data import (
     filter_norovirus_runs,
     read_csv,
 )
+from picard_framework.analysis.stan._hmc_outbreak import build_outbreak_design
 from picard_framework.analysis.stan.posterior_summaries import summarize_outbreak_fit
 from simulation_utils.paths import validated_open
 
@@ -45,6 +46,7 @@ def fit_model(
     vsp_ref: float = DEFAULT_VSP_REF,
     show_progress: bool = True,
     backend: str = "cmdstan",
+    adapt_delta: float = 0.95,
 ) -> dict[str, Any]:
     """Compile/fit outbreak Bernoulli model and write posterior summaries."""
     analysis_dir = safe_path(analysis_dir)
@@ -52,6 +54,7 @@ def fit_model(
 
     run_rows = read_csv(os.path.join(analysis_dir, "run_summary.csv"))
     data, meta = build_outbreak_stan_data(run_rows, d0=d0, vsp_ref=vsp_ref)
+    meta["has_vsp_variation"] = bool(build_outbreak_design(data).has_vsp_variation)
 
     write_json(os.path.join(out, "stan_data_meta.json"), meta)
     write_json(
@@ -99,6 +102,7 @@ def fit_model(
             iter_warmup=iter_warmup,
             iter_sampling=iter_sampling,
             seed=seed,
+            adapt_delta=adapt_delta,
         )
     else:
         from cmdstanpy import CmdStanModel
@@ -118,6 +122,7 @@ def fit_model(
                 iter_sampling=iter_sampling,
                 iter_warmup=iter_warmup,
                 seed=seed,
+                adapt_delta=adapt_delta,
                 show_progress=show_progress,
             )
         except Exception as exc:

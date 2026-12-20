@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+import pytest
 import pandas as pd
 
 from picard_framework.analysis import synthetic_recovery_postprocess as sr
@@ -212,8 +213,8 @@ def test_stage_a_latent_anchors_read_platform_mean_and_density_slope() -> None:
         "beta_d": [0.5, 0.5],
     })
     intercept, beta_main = sr._stage_a_latent_anchors({"draws": draws})
-    assert intercept == 0.5
-    assert beta_main == 1.25
+    assert intercept == pytest.approx(0.5)
+    assert beta_main == pytest.approx(1.25)
     assert sr._stage_a_latent_anchors({}) == (0.0, 0.0)
     assert sr._stage_a_latent_anchors({"draws": pd.DataFrame({"beta_d": [1.0]})}) == (
         0.0, 0.0,
@@ -267,8 +268,211 @@ def test_fit_latent_per_vector_forwards_stage_a_anchors(tmp_path: Path, monkeypa
     )
     assert len(recovery) == 1
     assert recovery[0]["status"] == "ok"
-    assert captured["intercept_fixed"] == 0.33
-    assert captured["beta_alpha_main_fixed"] == 0.91
-    assert captured["beta_d_fixed"] == 0.7
-    assert captured["beta_alpha_size_fixed"] == 0.4
+    assert captured["intercept_fixed"] == pytest.approx(0.33)
+    assert captured["beta_alpha_main_fixed"] == pytest.approx(0.91)
+    assert captured["beta_d_fixed"] == pytest.approx(0.7)
+    assert captured["beta_alpha_size_fixed"] == pytest.approx(0.4)
     assert abs(sum(captured["log_n_c"])) < 1e-9
+
+
+def test_rw_mh_uniform_stationarity_preserves_detailed_balance() -> None:
+    """ADV-062: _rw_mh rejects out-of-bounds proposals (0% boundary pile-up, <1% SD bias)."""
+    lo, hi = 0.2, 1.5
+    analytical_sd = (hi - lo) / np.sqrt(12.0)
+
+    def flat_log_post(_theta: np.ndarray) -> float:
+        return 0.0
+
+    draws, accept_rate = sr._rw_mh(
+        flat_log_post,
+        np.array([0.85]),
+        n_warmup=5_000,
+        n_sample=80_000,
+        step=0.25,
+        seed=20261220,
+        lower=np.array([lo]),
+        upper=np.array([hi]),
+    )
+    vals = draws[:, 0]
+    boundary_hits = int(np.sum((vals == lo) | (vals == hi)))
+    emp_sd = float(np.std(vals, ddof=1))
+    emp_mean = float(np.mean(vals))
+    rel_sd_err = abs(emp_sd - analytical_sd) / analytical_sd
+
+    assert boundary_hits == 0
+    assert float(np.min(vals)) > lo
+    assert float(np.max(vals)) < hi
+    assert rel_sd_err < 0.01, f"Uniform SD error {rel_sd_err:.4f} >= 0.01 (emp={emp_sd:.5f}, true={analytical_sd:.5f})"
+    assert abs(emp_mean - 0.5 * (lo + hi)) < 0.02
+    assert 0.5 < accept_rate < 0.95
+
+
+def test_sentinel_fleet_stan_embark_persons_signature_matches_data_block() -> None:
+    """ADV-062: voyage_incidence embark_persons type matches array[V, G] real<lower=0>."""
+    stan = (STAN_DIR / "sentinel_fleet.stan").read_text(encoding="utf-8")
+    funcs_blk = _stan_block(stan, "functions")
+    data_blk = _stan_block(stan, "data")
+    assert "array[V, G] real<lower=0> embark_persons;" in data_blk
+    assert "array[] real embark_persons" in funcs_blk
+    assert "vector embark_persons" not in funcs_blk
+
+
+def test_norovirus_outbreak_stan_full_rank_when_vsp_threshold_constant() -> None:
+    """ADV-062 / ADV-020: constant vsp_threshold drops collinear eta_vsp and preserves full rank."""
+    from picard_framework.analysis.stan._hmc_outbreak import (
+        build_outbreak_design,
+        design_matrix_condition_number,
+        fit_outbreak_hmc,
+    )
+    from picard_framework.analysis.stan.sbc_harness import build_balanced_sbc_template
+
+    stan = (STAN_DIR / "norovirus_outbreak.stan").read_text(encoding="utf-8")
+    td_blk = _stan_block(stan, "transformed data")
+    params_blk = _stan_block(stan, "parameters")
+    assert "has_vsp_variation" in td_blk
+    assert "array[has_vsp_variation] real<lower=0> eta_vsp_raw;" in params_blk
+
+    # Constant vsp_threshold = 0.05 across all rows -> must drop eta_vsp and keep full rank
+    const_data = build_balanced_sbc_template(
+        n_platforms=4, n_surveillances=2, reps_per_cell=3, vary_vsp=False,
+    )
+    rng = np.random.default_rng(1701)
+    const_data["outbreak"] = rng.integers(0, 2, size=const_data["N_runs"]).tolist()
+    const_design = build_outbreak_design(const_data)
+    assert not const_design.has_vsp_variation
+    rank_c, cond_c = design_matrix_condition_number(const_design)
+    assert rank_c == const_design.dim == 4 + 1 + 1
+    assert cond_c < 20.0
+
+    fit_c = fit_outbreak_hmc(
+        const_data, chains=2, iter_warmup=150, iter_sampling=150, seed=7,
+    )
+    assert fit_c.design_rank == const_design.dim
+    assert np.allclose(fit_c.stan_variables()["eta_vsp"], 0.0, atol=0.0)
+    assert np.allclose(fit_c.stan_variables()["vsp_compression"], 1.0, atol=0.0)
+
+    # Varying vsp_threshold -> eta_vsp active and full rank
+    var_data = build_balanced_sbc_template(
+        n_platforms=4, n_surveillances=2, reps_per_cell=3, vary_vsp=True,
+    )
+    var_design = build_outbreak_design(var_data)
+    assert var_design.has_vsp_variation
+    rank_v, cond_v = design_matrix_condition_number(var_design)
+    assert rank_v == var_design.dim == 4 + 1 + 1 + 1
+    assert cond_v < 25.0
+
+
+def test_boundary_stan_models_impose_zero_sum_surveillance_contrasts() -> None:
+    """ADV-020: sister boundary Stan models carry the same zero-sum contrast constraint."""
+    for filename in ("boundary_outbreak.stan", "boundary_ar.stan"):
+        stan = (STAN_DIR / filename).read_text(encoding="utf-8")
+        params_blk = _stan_block(stan, "parameters")
+        tp_blk = _stan_block(stan, "transformed parameters")
+        assert "vector[S - 1] delta_surveillance_raw;" in params_blk, filename
+        assert "vector[S] delta_surveillance;" not in params_blk, filename
+        assert "-sum(delta_surveillance_raw)" in tp_blk, filename
+
+
+def test_default_adapt_delta_at_least_095_across_fitters() -> None:
+    """ADV-062: default target acceptance / adapt_delta >= 0.95 across Stan & HMC fitters."""
+    import inspect
+    from picard_framework.analysis.stan import _hmc_outbreak, fit_norovirus_outbreak
+
+    assert _hmc_outbreak.DEFAULT_ADAPT_DELTA >= 0.95
+    sig_hmc = inspect.signature(_hmc_outbreak.fit_outbreak_hmc)
+    assert sig_hmc.parameters["adapt_delta"].default >= 0.95
+    sig_outbreak = inspect.signature(fit_norovirus_outbreak.fit_model)
+    assert sig_outbreak.parameters["adapt_delta"].default >= 0.95
+    sig_cmdstan = inspect.signature(sr._fit_cmdstan)
+    assert sig_cmdstan.parameters["adapt_delta"].default >= 0.95
+
+
+def test_sbc_rank_null_uses_discrete_bin_occupancy() -> None:
+    """39 draws and 3 bins hold 14/13/13 ranks, not equal thirds."""
+    from picard_framework.analysis.stan.sbc_harness import _rank_bin_expected
+
+    _edges, expected = _rank_bin_expected(n_replicates=40, n_draws=39, n_bins=3)
+    occupancy = [int(round(value)) for value in expected]
+    assert occupancy == [14, 13, 13]
+    assert sum(occupancy) == 40
+
+
+def test_sbc_rank_uniformity_and_prior_shift_invariance() -> None:
+    """ADV-062 / ADV-020: SBC rank uniformity p > 0.05 and covariate-shift invariance."""
+    from picard_framework.analysis.stan.sbc_harness import (
+        run_outbreak_sbc,
+        run_prior_shift_invariance,
+    )
+
+    sbc = run_outbreak_sbc(
+        n_replicates=48,
+        reps_per_cell=3,
+        chains=2,
+        iter_warmup=200,
+        iter_sampling=200,
+        n_thinned_draws=39,
+        n_bins=4,
+        seed=1701,
+    )
+    assert sbc.total_divergences == 0
+    assert sbc.min_chi2_p > 0.05, f"SBC chi2 p-values failed uniformity: {sbc.chi2_pvalues}"
+    assert sbc.min_ks_p > 0.05, f"SBC KS p-values failed uniformity: {sbc.ks_pvalues}"
+
+    shift = run_prior_shift_invariance(
+        shift_d0=0.5, chains=2, iter_warmup=200, iter_sampling=250, seed=1701,
+    )
+    assert shift["max_alpha_diff"] < 1e-6
+    assert shift["beta_d_diff"] < 1e-6
+    assert shift["delta_diff"] < 1e-6
+    assert shift["eta_vsp_diff"] < 1e-6
+
+
+def test_cmdstan_compiles_and_cross_verifies_hmc_outbreak(tmp_path: Path) -> None:
+    """ADV-062: CmdStan compiles sentinel_fleet.stan + norovirus_outbreak.stan and matches HMC."""
+    import pytest
+    from picard_framework.analysis.stan._data import cmdstan_available
+    from picard_framework.analysis.stan._hmc_outbreak import fit_outbreak_hmc
+    from picard_framework.analysis.stan.sbc_harness import build_balanced_sbc_template
+
+    if not cmdstan_available():
+        pytest.skip("CmdStan not installed in this environment")
+
+    from cmdstanpy import CmdStanModel
+
+    # 1. Both Stan models must compile cleanly
+    CmdStanModel(stan_file=str(STAN_DIR / "sentinel_fleet.stan"))
+    outbreak_model = CmdStanModel(stan_file=str(STAN_DIR / "norovirus_outbreak.stan"))
+
+    # 2. Cross-verify CmdStan vs _hmc_outbreak on both varying and constant vsp_threshold
+    for vary_vsp in (True, False):
+        data = build_balanced_sbc_template(
+            n_platforms=2, n_surveillances=2, reps_per_cell=10, vary_vsp=vary_vsp,
+        )
+        rng = np.random.default_rng(42 if vary_vsp else 43)
+        data["outbreak"] = rng.integers(0, 2, size=data["N_runs"]).tolist()
+        stan_fit = outbreak_model.sample(
+            data=data,
+            chains=2,
+            iter_warmup=400,
+            iter_sampling=500,
+            seed=1701,
+            adapt_delta=0.95,
+            show_progress=False,
+        )
+        hmc_fit = fit_outbreak_hmc(
+            data, chains=2, iter_warmup=400, iter_sampling=500, seed=1701, adapt_delta=0.95,
+        )
+        sv = stan_fit.stan_variables()
+        hv = hmc_fit.stan_variables()
+        assert np.allclose(
+            np.mean(sv["alpha_platform"], axis=0),
+            np.mean(hv["alpha_platform"], axis=0),
+            atol=0.15,
+        )
+        assert abs(float(np.mean(sv["beta_d"])) - float(np.mean(hv["beta_d"]))) < 0.12
+        assert np.allclose(
+            np.mean(sv["delta_surveillance"], axis=0),
+            np.mean(hv["delta_surveillance"], axis=0),
+            atol=0.12,
+        )
+        assert abs(float(np.mean(sv["eta_vsp"])) - float(np.mean(hv["eta_vsp"]))) < 0.12

@@ -478,12 +478,21 @@ def _cell_is_report_free(rows: list[dict[str, Any]]) -> bool:
     return not any(reporting)
 
 
+MIN_VSP_POSTED_FOR_VERDICT = 10
+CREW_ONLY_POSTED_ANOMALY_THRESHOLD = 0.05
+
+
 def passes_vsp_posting_rule(row: dict[str, Any]) -> bool:
     """Whether a voyage crosses the CDC VSP >=3% passenger or crew posting rule."""
     return (
         row["reported_case_attack_rate_passenger"] >= A9_POSTING_THRESHOLD
         or row["reported_case_attack_rate_crew"] >= A9_POSTING_THRESHOLD
     )
+
+
+def passes_vsp_passenger_posting_rule(row: dict[str, Any]) -> bool:
+    """Whether a voyage crosses the CDC VSP >=3% passenger posting channel."""
+    return row["reported_case_attack_rate_passenger"] >= A9_POSTING_THRESHOLD
 
 
 def clopper_pearson_ci(
@@ -648,19 +657,36 @@ def summarise_cell(rows: list[dict[str, Any]]) -> dict[str, Any]:
     cell["A8_crew"] = cell["A8_crew_incidence"]
     cell["A9"] = cell["A9_posting_probability"]
     vsp_posted = [row for row in rows if passes_vsp_posting_rule(row)]
+    vsp_posted_pax = [row for row in rows if passes_vsp_passenger_posting_rule(row)]
+    vsp_posted_crew_only = [
+        row for row in vsp_posted if not passes_vsp_passenger_posting_rule(row)
+    ]
+    crew_only_share = (
+        len(vsp_posted_crew_only) / len(vsp_posted) if vsp_posted else None
+    )
     cell["n_vsp_posted"] = len(vsp_posted)
+    cell["n_vsp_posted_pax"] = len(vsp_posted_pax)
+    cell["n_vsp_posted_crew_only"] = len(vsp_posted_crew_only)
+    cell["vsp_crew_only_posted_share"] = crew_only_share
+    cell["vsp_crew_only_posted_anomaly"] = bool(
+        crew_only_share is not None
+        and crew_only_share > CREW_ONLY_POSTED_ANOMALY_THRESHOLD,
+    )
+    # Passenger A4 and A5 condition strictly on passenger-carried VSP postings
+    # (>=3% passenger reported AR), preventing crew-only postings from leaking
+    # sub-3% passenger rates or inverted pax/crew ratios into passenger anchors.
     cell["A4_vsp_posted_reported_passenger"] = _median(
-        [row["reported_case_attack_rate_passenger"] for row in vsp_posted],
+        [row["reported_case_attack_rate_passenger"] for row in vsp_posted_pax],
     )
     posted_a5 = [
         row["A5_passenger_crew_ratio"]
-        for row in vsp_posted
+        for row in vsp_posted_pax
         if row["A5_passenger_crew_ratio"] is not None
     ]
     cell["A5_vsp_posted_passenger_crew_ratio__per_seed_median"] = _median(posted_a5)
     cell["A5_vsp_posted_passenger_crew_ratio__n_defined"] = len(posted_a5)
     cell["A5_vsp_posted_passenger_crew_ratio__n_undefined"] = (
-        len(vsp_posted) - len(posted_a5)
+        len(vsp_posted_pax) - len(posted_a5)
     )
     if took_off:
         _add_conditional_medians(cell, took_off)
@@ -668,18 +694,43 @@ def summarise_cell(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 A4_NO_TARGET = "n/a (insufficient VSP postings)"
+A4_NO_POSTINGS = "n/a (no VSP postings)"
+A4_INSUFFICIENT_POSTINGS = (
+    f"n/a (insufficient VSP postings: n<{MIN_VSP_POSTED_FOR_VERDICT})"
+)
+
+
+def _a5_verdict(cell: dict[str, Any], low: float, high: float) -> str:
+    """PASS/FAIL for A5 gated on >=10 passenger-carried VSP postings."""
+    if "n_vsp_posted_pax" in cell or "n_vsp_posted" in cell:
+        n_pax = int(cell.get("n_vsp_posted_pax", cell.get("n_vsp_posted", 0)))
+        value = cell.get("A5_vsp_posted_passenger_crew_ratio__per_seed_median")
+        n_defined = int(
+            cell.get("A5_vsp_posted_passenger_crew_ratio__n_defined", n_pax),
+        )
+        if n_pax == 0 or value is None:
+            return "n/a"
+        if n_pax < MIN_VSP_POSTED_FOR_VERDICT or n_defined < MIN_VSP_POSTED_FOR_VERDICT:
+            return A4_INSUFFICIENT_POSTINGS
+        return "PASS" if low <= value <= high else "FAIL"
+    value = cell.get("A5_passenger_crew_ratio__per_seed_median")
+    if value is None:
+        return "n/a"
+    return "PASS" if low <= value <= high else "FAIL"
 
 
 def _conditional_anchor_verdicts(cell: dict[str, Any]) -> dict[str, str]:
-    """PASS/FAIL for conditional literature anchors (A5 conditioned on VSP posting)."""
+    """PASS/FAIL for conditional literature anchors (A5 on >=10 pax VSP postings)."""
     out: dict[str, str] = {}
     for anchor, (low, high) in ANCHORS.items():
-        if anchor == "A1_ever_ill_passenger":
-            value = cell.get(anchor)
-        elif anchor == "A5_passenger_crew_ratio" and "n_vsp_posted" in cell:
-            value = cell.get("A5_vsp_posted_passenger_crew_ratio__per_seed_median")
-        else:
-            value = cell.get(f"{anchor}__per_seed_median")
+        if anchor == "A5_passenger_crew_ratio":
+            out[anchor] = _a5_verdict(cell, low, high)
+            continue
+        value = (
+            cell.get(anchor)
+            if anchor == "A1_ever_ill_passenger"
+            else cell.get(f"{anchor}__per_seed_median")
+        )
         if value is None:
             out[anchor] = "n/a"
         else:
@@ -709,14 +760,17 @@ def _a4_verdict(
     cell: dict[str, Any],
     targets: dict[str, dict[str, float] | None],
 ) -> str:
-    """PASS/FAIL of the VSP-posted reported attack rate against the VSP IQR."""
+    """PASS/FAIL of passenger-carried VSP-posted AR against the VSP IQR (n>=10)."""
     target = targets.get(hull)
     if target is None:
         return A4_NO_TARGET
-    if "n_vsp_posted" in cell:
+    if "n_vsp_posted_pax" in cell or "n_vsp_posted" in cell:
+        n_pax = int(cell.get("n_vsp_posted_pax", cell.get("n_vsp_posted", 0)))
         reported = cell.get("A4_vsp_posted_reported_passenger")
-        if reported is None:
-            return "n/a (no VSP postings)"
+        if n_pax == 0 or reported is None:
+            return A4_NO_POSTINGS
+        if n_pax < MIN_VSP_POSTED_FOR_VERDICT:
+            return A4_INSUFFICIENT_POSTINGS
     else:
         reported = cell.get("reported_case_attack_rate_passenger")
         if reported is None:
@@ -985,8 +1039,8 @@ def _report_preamble_lines(
         ),
         "",
         "| Hull | Response | Dose | Takeoff | A1 ever-ill | inf AR (pax) | "
-        "A2 ill/inf | A3 rep/ill (construction) | A4 reported | "
-        "A5 pax/crew | "
+        "A2 ill/inf | A3 rep/ill (construction) | A4 VSP-posted pax (n) | "
+        "A5 VSP-posted pax/crew | "
         "A8 pax/crew per 100k-days | A9 per 1k voyages | Verdicts |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---|",
     ]
@@ -1019,9 +1073,10 @@ def _cell_line(
         f"{_fmt(cell.get('A3_reported_per_symptomatic__per_seed_median'), 3)}"
         f" ({_fmt(cell.get('A3_reported_per_symptomatic__of_medians'), 3)})"
         f" [{band_states['A3_reported_per_symptomatic']}] | "
-        f"{_fmt(cell.get('reported_case_attack_rate_passenger'))} | "
-        f"{_fmt(cell.get('A5_passenger_crew_ratio__per_seed_median'), 2)}"
-        f" ({_fmt(cell.get('A5_passenger_crew_ratio__of_medians'), 2)}) | "
+        f"{_fmt(cell.get('A4_vsp_posted_reported_passenger', cell.get('reported_case_attack_rate_passenger')))}"
+        f" (n={cell.get('n_vsp_posted_pax', cell.get('n_vsp_posted', 0))}) | "
+        f"{_fmt(cell.get('A5_vsp_posted_passenger_crew_ratio__per_seed_median'), 2)}"
+        f" (takeoff {_fmt(cell.get('A5_passenger_crew_ratio__per_seed_median'), 2)}) | "
         f"{_fmt(display_cell.get('A8_pax_incidence'), 2)} / "
         f"{_fmt(display_cell.get('A8_crew_incidence'), 2)} "
         f"(ratios {_fmt(display_cell.get('A8_pax_ratio_to_end_of_period'), 2)}/"

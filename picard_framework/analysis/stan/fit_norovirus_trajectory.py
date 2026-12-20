@@ -121,6 +121,7 @@ def fit_model(
             iter_sampling=iter_sampling,
             iter_warmup=iter_warmup,
             seed=seed,
+            adapt_delta=0.95,
             show_progress=show_progress,
         )
     except Exception as exc:
