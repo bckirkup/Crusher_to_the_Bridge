@@ -1,6 +1,6 @@
 # Crusher-to-the-Bridge — Operator's Manual
 
-> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. All pre-refit norovirus dose figures in this repository are withdrawn. The measured Stage-2A fleet refit predates ADV-014 voluntary withdrawal, and Stage-2C measurements remain open following the review repair; consult `docs/norovirus/norovirus_open_ledger.md` before citing any quantitative output.
+> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. All pre-refit norovirus dose figures in this repository are withdrawn. The measured Stage-2A fleet refit predates ADV-014 voluntary withdrawal. The Stage-2C ledger is closed as post-review machinery evidence, while its pre-repair effect sizes remain diagnostic context; consult `docs/norovirus/norovirus_open_ledger.md` before citing any quantitative output.
 
 
 **Version:** 2.3  

@@ -2,11 +2,29 @@
 **Date:** 2026-12-19
 **Commit:** #1514
 **Pathogens:** sars_cov2_resp, norwalk_gi, influenza_a
-**Status:** open
+**Status:** closed
+**Measured at:** df5bb570a45a59f30c142d01c9127c55de80e236
 
 **Scope:** ADV-002 (campaign retest churn & `symptomatic_or_contact` starvation), ADV-003 (`sars_cov2_resp` `onset_recording` + recovery-safe pre/post-onset status), and ADV-014 (literature-grounded voluntary symptom-driven cabin withdrawal across respiratory and enteric pathogens, zero fitting to `covid.T1`, `covid.T4`, or Greg Mortimer `H2`).
 **Frozen Seeds (`DP-UNION-02`):** `20200208`, `20200213`, `20200302`, `20200320`, `20200321` (`n = 5` seeds × `3` `theta` values `{1e7, 1e9, 1e10}` × `5` counterfactual arms = `75` full 840-epoch voyages) plus `classic_cruise_1900` (`norwalk_gi`, seeds `8002` and `8006`, 288 epochs, ADV-014 OFF vs. ON).
-**Measurement status:** the decomposition below was measured on the pre-review implementation based on `bf9516d` (`main`, post-PR #1497 `COVID-LATENT-BURST-01`). The subsequent review repair decoupled ADV-014 from `rhythm`, exported infection `episode`/`acquisition_epoch` provenance, repaired preboarding/clinical-recovery onset episode identity, restored the ONSET-REC control, and corrected minute-occupancy/post-prandial withdrawal edge cases. Those repairs can move the measurements, so the tables are retained as diagnostic context and are **not** closure evidence for the repaired implementation; a post-repair remeasurement remains open.
+**Measurement status:** the decomposition below was measured on the pre-review implementation based on `bf9516d` (`main`, post-PR #1497 `COVID-LATENT-BURST-01`). The subsequent review repair decoupled ADV-014 from `rhythm`, exported infection `episode`/`acquisition_epoch` provenance, repaired preboarding/clinical-recovery onset episode identity, restored the ONSET-REC control, and corrected minute-occupancy/post-prandial withdrawal edge cases. Those repairs can move the measurements, so the tables are retained as diagnostic context and are **not** current effect estimates for the repaired implementation. The post-review evidence gap cited by the open ledgers is now closed by the evidence in §0; that closure is not a re-estimation of the retired counterfactual effect sizes.
+
+## 0. Post-review closure evidence
+
+**SARS-CoV-2 measurement.** [DP-UNION-03](../covid/covid_dp_union_03_readout.md) is the post-review Diamond Princess training measurement: `116` audit-clean artifacts (`96` complete scored-grid cells plus `20` non-scored pilot-only cells), measured at `df5bb570a45a59f30c142d01c9127c55de80e236` on simulation engine/image SHA `c6037d8c379fb5bff61edae1176fbbe83f17d597`, with the fail-closed validator at `PASS` / `0` errors and complete 24-seed rows at theta `1e6`, `3.16e6`, `1e7`, and `3.16e7`. Its report-only all-seed Stage-2C diagnostics exercise the repaired implementation directly (they are machinery/diagnostic measurements, not selection evidence and not counterfactual effect estimates):
+
+| theta | pre-wave retest churn pooled (median cell) | non-`symptomatic_or_contact` share pooled (median cell) | median recorded onsets | passenger pre-quarantine symptomatic daytime pooled cabin share | crew pre-quarantine symptomatic daytime pooled cabin share | median withdrawn / evaluated symptomatic host-days |
+|---:|---:|---:|---:|---:|---:|---:|
+| `1e6` | 1.36% (0.78%) | 92.54% (94.86%) | 45.5 | 96.64% | 96.25% | 340.5 / 741.5 |
+| `3.16e6` | 4.54% (5.27%) | 73.15% (72.48%) | 235.5 | 96.12% | 96.22% | 1,968.5 / 4,127 |
+| `1e7` | 7.60% (7.69%) | 45.43% (38.18%) | 671.5 | 95.98% | 96.24% | 6,854 / 13,630 |
+| `3.16e7` | 6.75% (6.76%) | 41.30% (37.40%) | 881.0 | 96.32% | 97.09% | 9,976 / 19,819.5 |
+
+The ADV-002 columns show the repaired two-pass ladder operating on the post-review campaign: retest churn is a small minority of pre-wave specimens while non-`symptomatic_or_contact` tiers carry a substantial share. The recorded-onset column confirms that the ADV-003 dated-onset channel was exercised throughout the scored training rows. The ADV-014 columns show symptomatic hosts overwhelmingly occupying cabins before quarantine; the median withdrawn count is about half the median evaluated count across all four rows, so the withdrawal pathway is exercised rather than inert. Crew symptomatic denominators are small at the lowest theta, so the crew cabin shares are machinery evidence rather than stabilized effect sizes.
+
+**Norovirus parity check.** [`tests/test_stage2c_adv002_adv003_adv014.py::TestAdv014SymptomDrivenCabinWithdrawal::test_symptomatic_withdrawal_redirects_home_regardless_of_rhythm`](../../tests/test_stage2c_adv002_adv003_adv014.py) is the small post-review cross-pathogen invariant: it parametrizes `norwalk_gi` (alongside `sars_cov2_resp` and `influenza_a`) over rhythm disabled and enabled, makes a moderate symptomatic host, and asserts that ordinary placement redirects to the home cabin with withdrawal telemetry advancing. This is the enteric-pathogen parity check for the repaired engine-owned mechanism; it is not a new dose or attack-rate measurement.
+
+**Closure boundary.** This closes the ledger's post-review evidence status. It does not resurrect or re-estimate the numerical counterfactual effect sizes in §§2–4, which remain pre-review diagnostic context, and it does not change DP-UNION-03's independent `NO-ADMISSIBLE` calibration result.
 
 ## 1. Mechanisms Shipped
 

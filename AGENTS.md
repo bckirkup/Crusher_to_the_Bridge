@@ -25,8 +25,9 @@ chosen to make VSP, Park, or the passenger/crew ratio come out right.
 
 `docs/norovirus/norovirus_open_ledger.md` records what is currently withdrawn.
 Norovirus dose figures are revision-scoped: the Stage-2A fleet refit is measured,
-but it predates ADV-014 voluntary withdrawal, and Stage-2C
-measurements remain open following the review repair. Check the ledger before quoting any dose figure.
+but it predates ADV-014 voluntary withdrawal. The Stage-2C ledger is closed as
+post-review machinery evidence, while its pre-repair effect sizes remain
+diagnostic context. Check the ledger before quoting any dose figure.
 
 Crusher's local Ruff pre-commit hook uses the repository `C901` ceiling of 56.
 Sonar's new-code gate holds new functions to cognitive complexity 15. Dedicated

@@ -23,7 +23,7 @@ instructions.
 
 ## 1. Currently withdrawn
 
-**`STAGE2C-ADV002-ADV003-ADV014` (ledger entry): every pre-ADV-014 symptomatic-host location, contact, and outbreak measurement is historical on the voluntary cabin-withdrawal channel.** ADV-014 is default-on from the independent top-level `symptom_withdrawal` block and applies whether rhythm is enabled or not; the labelled pre-change baseline is `symptom_withdrawal.enabled: false`. The review-repaired implementation is not yet remeasured, so the Stage-2C decomposition remains diagnostic context rather than closure evidence.
+**`STAGE2C-ADV002-ADV003-ADV014` (closed ledger entry): every pre-ADV-014 symptomatic-host location, contact, and outbreak measurement remains historical on the voluntary cabin-withdrawal channel.** ADV-014 is default-on from the independent top-level `symptom_withdrawal` block and applies whether rhythm is enabled or not; the labelled pre-change baseline is `symptom_withdrawal.enabled: false`. The [closed ledger entry](../ledger/STAGE2C-ADV002-ADV003-ADV014.md) cross-links [DP-UNION-03](../covid/covid_dp_union_03_readout.md) (`116` post-review audit-clean SARS-CoV-2 artifacts on engine SHA `c6037d8`) and the cross-pathogen rhythm-on/off withdrawal parity invariant covering `influenza_a`; the pre-repair Stage-2C decomposition remains diagnostic context, not current effect estimates.
 
 **`CONTAM-SANITARY-DIR-01` (ledger entry): every airborne/downstream-map
 dose figure measured before this change on a hull with `Sanitary_Makeup`

@@ -5,8 +5,9 @@
 Read [`norovirus_open_ledger.md`](norovirus_open_ledger.md) **before quoting any
 dose, route share, or anchor result.** Norovirus dose figures are
 revision-scoped: all pre-refit figures remain withdrawn; the Stage-2A fleet
-refit is measured but predates ADV-014 voluntary withdrawal, and Stage-2C
-measurements remain open following the review repair.
+refit is measured but predates ADV-014 voluntary withdrawal. The Stage-2C
+ledger is closed as post-review machinery evidence, while its pre-repair
+effect sizes remain diagnostic context.
 
 | Doc | Status | Role |
 |-----|--------|------|
