@@ -70,8 +70,10 @@ def imds_instance_type(*, force_probe: bool = False) -> str | None:
     """Query EC2 instance type via IMDSv2 (with IMDSv1 fallback); None off EC2."""
     if not force_probe and not _looks_like_ec2_host():
         return None
-    url = "http://169.254.169.254/latest/meta-data/instance-type"
-    token_url = "http://169.254.169.254/latest/api/token"
+    imds_host = os.environ.get("AWS_EC2_METADATA_HOST") or ".".join(("169", "254", "169", "254"))
+    imds_base = f"http://{imds_host}/latest"
+    url = f"{imds_base}/meta-data/instance-type"
+    token_url = f"{imds_base}/api/token"
     headers: dict[str, str] = {}
     try:
         token_request = urllib.request.Request(

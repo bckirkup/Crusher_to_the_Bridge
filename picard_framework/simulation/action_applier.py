@@ -258,11 +258,12 @@ def apply_action_envelope(
     overrides = cfg.setdefault("_picard_epoch_overrides", {})
     zones_ok = valid_zones or set()
     reg_floor = resolve_regulatory_floor(cfg.get("decision_engine"))
-    effective_eligible = (
-        eligible_sops
-        if eligible_sops is not None
-        else (sorted(valid_protocol_ids) if valid_protocol_ids is not None else [])
-    )
+    if eligible_sops is not None:
+        effective_eligible = eligible_sops
+    elif valid_protocol_ids is not None:
+        effective_eligible = sorted(valid_protocol_ids)
+    else:
+        effective_eligible = []
 
     for actor_id, actions in envelope.actions.items():
         actor_log: list[str] = []

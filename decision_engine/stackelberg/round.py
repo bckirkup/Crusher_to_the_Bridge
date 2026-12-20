@@ -190,21 +190,31 @@ class StackelbergRound:
                 allowed_roots=(self.repo_root,),
             )
 
-        if self.import_actions_dir:
-            imported = import_action_envelope(
-                self.import_actions_dir, epoch, self.cruise_id,
-            )
-            if imported is not None:
-                for actions_list in imported.actions.values():
-                    for act in actions_list:
-                        validate_action_against_regulatory_floor(
-                            act,
-                            self.regulatory_floor,
-                            eligible_sops=stoplight_eligible_sop_ids,
-                        )
-                return imported
+        imported = self._load_validated_imported_envelope(
+            epoch, stoplight_eligible_sop_ids,
+        )
+        return imported if imported is not None else envelope
 
-        return envelope
+    def _load_validated_imported_envelope(
+        self,
+        epoch: int,
+        stoplight_eligible_sop_ids: list[str],
+    ) -> ActionEnvelope | None:
+        if not self.import_actions_dir:
+            return None
+        imported = import_action_envelope(
+            self.import_actions_dir, epoch, self.cruise_id,
+        )
+        if imported is None:
+            return None
+        for actions_list in imported.actions.values():
+            for act in actions_list:
+                validate_action_against_regulatory_floor(
+                    act,
+                    self.regulatory_floor,
+                    eligible_sops=stoplight_eligible_sop_ids,
+                )
+        return imported
 
     def solve(
         self,

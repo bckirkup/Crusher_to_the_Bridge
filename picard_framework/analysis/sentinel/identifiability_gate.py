@@ -19,7 +19,7 @@ from picard_framework.analysis.sentinel.artifacts import (
 )
 
 _SYNTHETIC_PORT_RE = re.compile(
-    r"^(?:PORT|SYNTH|FED|TEST|SIM|MOCK)[_-]?\d+[A-Z0-9_-]*$",
+    r"^(?:PORT|SYNTH|FED|TEST|SIM|MOCK)[_-]?\d[A-Z0-9_-]*$",
     re.IGNORECASE,
 )
 
@@ -144,6 +144,49 @@ def _compute_fleet_visit_rank(
     return design_rank, identified_rank, excess
 
 
+def _resolve_rank_metrics(
+    artifacts: SentinelArtifacts,
+    meta: dict[str, Any],
+) -> tuple[int | None, int | None, int | None]:
+    computed_rank, computed_id_rank, computed_excess = _compute_fleet_visit_rank(artifacts)
+    raw_rank = meta.get("design_rank")
+    raw_id_rank = meta.get("identified_rank")
+    raw_excess = meta.get("excess_rank_deficiency")
+    design_rank = computed_rank if raw_rank is None else int(raw_rank)
+    identified_rank = computed_id_rank if raw_id_rank is None else int(raw_id_rank)
+    excess_def = computed_excess if raw_excess is None else int(raw_excess)
+    return design_rank, identified_rank, excess_def
+
+
+def _rank_failure_reason(
+    artifacts: SentinelArtifacts,
+    meta: dict[str, Any],
+    n_ports: int,
+    design_rank: int | None,
+    identified_rank: int | None,
+    excess_def: int | None,
+) -> str | None:
+    if meta.get("identifiability_rank_passed") is False:
+        return "identifiability rank gate failed"
+    if excess_def is not None and excess_def > 0:
+        return f"excess rank deficiency ({excess_def})"
+    if design_rank is not None and identified_rank is not None and design_rank < identified_rank:
+        return f"rank deficient ({design_rank}/{identified_rank})"
+    if (
+        artifacts.mode == "fleet"
+        and n_ports >= 2
+        and design_rank is None
+        and meta.get("identifiability_rank_passed") is not True
+    ):
+        return "fleet port-week visit design rank unavailable (fail-closed)"
+    return None
+
+
+def _is_inadequate_resolution(row: dict[str, Any]) -> bool:
+    val = row.get("port_resolution_adequate")
+    return val not in (None, "") and not as_bool(val)
+
+
 def assess_port_identifiability(
     artifacts: SentinelArtifacts,
 ) -> PortIdentifiabilityVerdict:
@@ -158,45 +201,17 @@ def assess_port_identifiability(
     if n_confounded > 0:
         reasons.append(f"{n_confounded}/{n_ports} port(s) fleet-time confounded")
 
-    n_inadequate = sum(
-        1
-        for r in rows
-        if r.get("port_resolution_adequate") not in (None, "")
-        and not as_bool(r.get("port_resolution_adequate"))
-    )
+    n_inadequate = sum(1 for r in rows if _is_inadequate_resolution(r))
     if n_inadequate > 0:
         reasons.append(f"{n_inadequate}/{n_ports} port(s) lack adequate resolution")
 
     meta = artifacts.meta or {}
-    design_rank = meta.get("design_rank")
-    identified_rank = meta.get("identified_rank")
-    excess_def = meta.get("excess_rank_deficiency")
-    computed_rank, computed_id_rank, computed_excess = _compute_fleet_visit_rank(artifacts)
-    if design_rank is None and computed_rank is not None:
-        design_rank = computed_rank
-    if identified_rank is None and computed_id_rank is not None:
-        identified_rank = computed_id_rank
-    if excess_def is None and computed_excess is not None:
-        excess_def = computed_excess
-
-    if meta.get("identifiability_rank_passed") is False:
-        reasons.append("identifiability rank gate failed")
-    elif excess_def is not None and int(excess_def) > 0:
-        reasons.append(f"excess rank deficiency ({int(excess_def)})")
-    elif (
-        design_rank is not None
-        and identified_rank is not None
-        and int(design_rank) < int(identified_rank)
-    ):
-        reasons.append(f"rank deficient ({int(design_rank)}/{int(identified_rank)})")
-    elif (
-        artifacts.mode == "fleet"
-        and n_ports >= 2
-        and design_rank is None
-        and meta.get("identifiability_rank_passed") is not True
-    ):
-        reasons.append("fleet port-week visit design rank unavailable (fail-closed)")
-
+    design_rank, identified_rank, excess_def = _resolve_rank_metrics(artifacts, meta)
+    rank_reason = _rank_failure_reason(
+        artifacts, meta, n_ports, design_rank, identified_rank, excess_def,
+    )
+    if rank_reason is not None:
+        reasons.append(rank_reason)
     if meta.get("power_gate_passed") is False:
         reasons.append("identifiability power gate failed")
 
@@ -206,8 +221,8 @@ def assess_port_identifiability(
         n_ports=n_ports,
         n_confounded=n_confounded,
         n_inadequate_resolution=n_inadequate,
-        design_rank=int(design_rank) if design_rank is not None else None,
-        identified_rank=int(identified_rank) if identified_rank is not None else None,
+        design_rank=design_rank,
+        identified_rank=identified_rank,
         real_ports_redacted=False,
     )
 
