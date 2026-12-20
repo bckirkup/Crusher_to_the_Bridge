@@ -33,6 +33,7 @@ from tools.sanity_checker import (
     _check_symptomatic_stream,
     _check_wearable_monitoring,
     _load_required_json,
+    _load_vessel_class,
     paths_from_run_config,
     run_checks,
 )
@@ -74,6 +75,32 @@ def test_malformed_required_json_is_reported_as_present_but_invalid(
     assert error.file == path.name
     assert error.rule == "FILE"
     assert "line 1 column" in error.message
+
+
+def test_load_vessel_class_reads_shipped_deck_manifest() -> None:
+    cruise = _load_vessel_class(
+        os.path.join(REPO_ROOT, "data", "platforms", "classic_cruise_1900"),
+    )
+    naval = _load_vessel_class(
+        os.path.join(REPO_ROOT, "data", "platforms", "destroyer_baseline"),
+    )
+    missing = _load_vessel_class(
+        os.path.join(REPO_ROOT, "data", "platforms", "no_such_hull"),
+    )
+    assert cruise == "passenger_cruise"
+    assert naval != "passenger_cruise"
+    assert naval != "unknown"
+    assert missing == "unknown"
+
+
+def test_load_vessel_class_refuses_path_outside_repo(tmp_path: Path) -> None:
+    outside = tmp_path / "escaped_platform"
+    outside.mkdir()
+    (outside / "deck_manifest.json").write_text(
+        '{"vessel_class": "passenger_cruise"}', encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="outside allowed roots"):
+        _load_vessel_class(str(outside))
 
 
 def test_from_config_yaml_matches_orchestrator() -> None:

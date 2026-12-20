@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,7 @@ from engines.voyage_itinerary import (
     _match_ashore_target,
     crew_shore_leave_group,
 )
+from simulation_utils.paths import validate_path_component, validated_open
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _EVENT_CATALOG_PATH = _REPO_ROOT / "data" / "rhythm" / "event_catalogs.json"
@@ -458,27 +460,41 @@ class RhythmLayer:
         return False
 
     @classmethod
-    def _role_based_cruise_fallback(
+    def _active_cruise_fallback_base(
         cls,
         platform_id: str,
         zones: list[dict[str, Any]],
     ) -> dict[str, Any] | None:
-        """Synthesize a validated role-based catalog for uncatalogued active cruise hulls (ADV-018)."""
+        """Return the catalog template for an uncatalogued active cruise hull."""
         if not platform_id or cls._is_opt_in_platform(platform_id):
             return None
-        manifest_path = _EVENT_CATALOG_PATH.parent.parent / "platforms" / platform_id / "deck_manifest.json"
-        if not manifest_path.is_file():
+        try:
+            safe_id = validate_path_component(platform_id, label="platform id")
+        except ValueError:
+            return None
+        platforms_dir = str(_REPO_ROOT / "data" / "platforms")
+        manifest_path = os.path.join(platforms_dir, safe_id, "deck_manifest.json")
+        if not os.path.isfile(manifest_path):
             return None
         try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            with validated_open(
+                manifest_path, allowed_roots=(platforms_dir,), encoding="utf-8",
+            ) as fh:
+                manifest = json.load(fh)
         except (OSError, ValueError):
+            return None
+        if not isinstance(manifest, dict):
             return None
         if manifest.get("superseded_by") or manifest.get("vessel_class") != "passenger_cruise":
             return None
         base_key = "expedition_cruise" if len(zones) < 70 else "contemporary_cruise"
-        base = cls._catalog_named(base_key)
-        if not base:
-            return None
+        return cls._catalog_named(base_key)
+
+    @staticmethod
+    def _venue_map_from_zone_roles(
+        zones: list[dict[str, Any]],
+    ) -> dict[str, list[str]]:
+        """Map semantic zone_function tags onto rhythm venue roles."""
         role_map = {
             "dining_mdr": "mdr",
             "dining_buffet": "buffet",
@@ -490,19 +506,32 @@ class RhythmLayer:
             "fitness": "spa_fitness",
         }
         venue_map: dict[str, list[str]] = {"cabin_corridor": ["Cabin_Corridor"]}
-        for z in zones:
-            role = role_map.get(str(z.get("zone_function") or ""))
-            if role:
-                zid = str(z.get("name") or z.get("id") or "")
-                if zid:
-                    venue_map.setdefault(role, []).append(zid)
+        for zone in zones:
+            role = role_map.get(str(zone.get("zone_function") or ""))
+            if not role:
+                continue
+            zid = str(zone.get("name") or zone.get("id") or "")
+            if zid:
+                venue_map.setdefault(role, []).append(zid)
         if "promenade" in venue_map:
             venue_map.setdefault("gangway_corridor", list(venue_map["promenade"]))
         if "pool_deck" in venue_map:
             venue_map.setdefault("exercise_deck", list(venue_map["pool_deck"]))
+        return venue_map
+
+    @classmethod
+    def _role_based_cruise_fallback(
+        cls,
+        platform_id: str,
+        zones: list[dict[str, Any]],
+    ) -> dict[str, Any] | None:
+        """Synthesize a validated role-based catalog for uncatalogued active cruise hulls (ADV-018)."""
+        base = cls._active_cruise_fallback_base(platform_id, zones)
+        if not base:
+            return None
         synthesized = dict(base)
         synthesized["platforms"] = [platform_id]
-        synthesized["venue_map"] = venue_map
+        synthesized["venue_map"] = cls._venue_map_from_zone_roles(zones)
         return synthesized
 
     def _resolve_corridor_zones(

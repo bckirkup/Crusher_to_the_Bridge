@@ -1735,14 +1735,13 @@ _CRUISE_MEDICAL_FUNCTIONS = frozenset({"medical_clinic", "medical_isolation"})
 def _load_vessel_class(platform_dir: str) -> str:
     """Read schema-native vessel_class from deck_manifest.json if present."""
     manifest_path = os.path.join(platform_dir, "deck_manifest.json")
-    if not os.path.isfile(manifest_path):
-        return "unknown"
     try:
-        with open(manifest_path, encoding="utf-8") as fh:
-            data = json.load(fh)
-        return str(data.get("vessel_class") or "unknown")
+        data = _load_json(manifest_path)
     except (OSError, json.JSONDecodeError):
         return "unknown"
+    if not isinstance(data, dict):
+        return "unknown"
+    return str(data.get("vessel_class") or "unknown")
 
 
 def _classify_ahu_role(endpoint: str) -> str:

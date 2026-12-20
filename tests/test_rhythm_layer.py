@@ -658,3 +658,21 @@ def test_presence_overlap_window_returns_disjoint_repeated_visits() -> None:
         agent, "Restaurant", hour=2, event_offset_minutes=0.0,
         duration_minutes=30.0,
     ) == [(0.0, 8.0), (20.0, 30.0)]
+
+
+def test_role_based_cruise_fallback_synthesizes_from_zone_roles() -> None:
+    zones = _load_zones("expedition_cruise_450")
+    synthesized = RhythmLayer._role_based_cruise_fallback(
+        "expedition_cruise_450", zones,
+    )
+    assert synthesized is not None
+    venue_map = synthesized["venue_map"]
+    assert "mdr" in venue_map
+    assert "pool_deck" in venue_map
+    assert synthesized["platforms"] == ["expedition_cruise_450"]
+
+
+def test_role_based_cruise_fallback_rejects_traversal_platform_id() -> None:
+    zones = _load_zones("expedition_cruise_450")
+    assert RhythmLayer._role_based_cruise_fallback("../etc", zones) is None
+    assert RhythmLayer._role_based_cruise_fallback("foo/bar", zones) is None
