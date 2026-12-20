@@ -81,6 +81,10 @@ ALLOWED_EPOCH_KEYS = (
     ("reports/covid_emission_level_30_diag.json", "num_epochs"),  # diagnostic payload: run-length bookkeeping (records windowed vs full voyage)
     ("reports/covid_emission_level_30_diag.json", "shedder_epochs"),  # diagnostic payload: per-epoch shedder-count bookkeeping
     ("reports/covid_emission_level_30_diag.json", "sv_sum_all_epochs"),  # diagnostic payload: summed per-epoch emission bookkeeping
+    ("reports/dp_union03_theta3e6_cells/*.json", "active_epochs"),  # compact campaign artifact: protocol activation bookkeeping
+    ("reports/dp_union03_theta3e6_cells/*.json", "smoke_num_epochs"),  # compact campaign artifact: declared run-length bookkeeping
+    ("reports/dp_union03_theta3e6_cells/*.json", "host_epochs"),  # compact campaign artifact: occupancy bookkeeping
+    ("reports/dp_union03_theta3e6_cells/*.json", "cabin_host_epochs"),  # compact campaign artifact: cabin occupancy bookkeeping
     ("reports/iso_quarters_smoke*", "tending_epochs"),  # probe payload: per-agent quarantine interval epoch indices
     ("reports/iso_quarters_smoke*", "num_epochs"),  # voyage fingerprint: run-length bookkeeping
     ("reports/iso_quarters_smoke*", "total_quarantine_person_epochs"),  # voyage fingerprint: quarantine bookkeeping
