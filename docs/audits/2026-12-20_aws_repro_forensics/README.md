@@ -1,6 +1,6 @@
 # AWS reproducibility and retry-hygiene forensic witness
 
-**Generated:** 2026-12-20T15:25:17Z  
+**Generated:** 2026-12-20T16:08:01Z  
 **AWS account/region:** `994254241749` / `us-east-1`  
 **Scope:** the provenance witness is read-only S3, ECR, and AWS Batch enumeration. No outbreak simulation job or campaign submission was made. The separate pinned-container check below used only the authorized staging-image push, verification job-definition registration, and 0-epoch/non-simulation Batch verification job.
 
@@ -39,26 +39,25 @@ Every expected object in both recent campaign prefixes hashes exactly to the com
 ## Pinned-container verification
 
 Final verification receipt:
-[`receipt-1c0c3af6-57dd-4c21-b34f-94c2bf1ed671-attempt-1.json`](receipt-1c0c3af6-57dd-4c21-b34f-94c2bf1ed671-attempt-1.json).
+[`receipt-b497219f-b5fe-43b5-b275-a1fb61a58d0f-attempt-1.json`](receipt-b497219f-b5fe-43b5-b275-a1fb61a58d0f-attempt-1.json).
 
 | check | measured result |
 |---|---|
-| Batch job | `1c0c3af6-57dd-4c21-b34f-94c2bf1ed671`, one attempt, exit 0 |
+| Batch job | `b497219f-b5fe-43b5-b275-a1fb61a58d0f`, one attempt, exit 0 |
 | job type | 0-epoch / non-simulation container verification only |
-| analysis image digest | `sha256:feecc889375a91f818ab08ad47f984f5e3c46169bfef48af105d2e00e59b9b9a` |
+| analysis image digest | `sha256:ac606b36039f3a56aa078fd054ed8038560d2a9d2b5c976e8bde8df8bd31eace` |
 | base image pin | `python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254` |
-| CmdStan | `2.39.0`; trivial model compiled in 5.486 s |
+| CmdStan | `2.39.0`; trivial model compiled in 4.883 s |
 | EC2 instance type | `c6i.4xlarge` |
 | CPU | `x86_64`, Intel Xeon Platinum 8375C @ 2.90 GHz |
 | numerics pins | `PYTHONHASHSEED=1`, `OPENBLAS_NUM_THREADS=1`, `OPENBLAS_CORETYPE=NEHALEM` |
-| runtime tree SHA-256 | `77fe021941bc11dcf4853d219e1abd9cfaf4437bfabb8f54f442030d4229c916` |
+| runtime tree SHA-256 | `9c8527bf9b2563e563b7096f53c32411a51fe6fc4c46518b669240390ded06be` |
 | `campaign_entrypoint` host integration | present in `_runtime_execution_provenance` and identical to direct host probe |
 | missing digest gate | rejected before AWS CLI use |
 | missing canary receipt gate | rejected before AWS CLI use; observed invocations before rejection **0** |
 
-The first iteration of this harness (`280d2f51-65f3-4417-a00e-3f14015fba76`)
-also passed, but did not include the explicit `_runtime_execution_provenance`
-integration witness; the r4 receipt above is the final evidence of record.
+Earlier iterations of this non-simulation harness also passed while it was
+being hardened; the receipt above is the final evidence of record for this PR.
 
 ## Access boundary
 

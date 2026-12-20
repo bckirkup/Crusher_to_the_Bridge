@@ -1,6 +1,6 @@
 # NORO-EMESIS-SEED8105-ATTRIB-01
 **Date:** 2026-12-20
-**Commit:** 19f08406
+**Commit:** #1525
 **Pathogens:** norwalk_gi, sars_cov2_resp
 **Status:** measured
 **Measured at:** 19f08406e3508eca4d6f17bb1cec682a1376db6f
@@ -8,7 +8,7 @@
 Artifact-provenance attribution for the seed-8105 emesis realization recorded in
 `NORO-EMESIS-PLUME-SENSITIVITY-01`. No new outbreak voyage, AWS Batch job, or
 campaign cell was run for this entry; the evidence is the committed artifacts,
-their git-object SHA-256 checksums, and a runtime-file diff comparison.
+their compressed-payload SHA-256 checksums, and a runtime-file diff comparison.
 
 ## Artifact endpoints
 
