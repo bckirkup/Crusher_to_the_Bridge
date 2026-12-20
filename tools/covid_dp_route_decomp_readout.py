@@ -161,6 +161,7 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     category_channels = defaultdict(Counter)
     category_days = defaultdict(Counter)
     category_confined = defaultdict(Counter)
+    category_source_shares = defaultdict(Counter)
     confined = Counter()
     channel_share_totals = Counter()
     source_share_totals = Counter()
@@ -186,7 +187,9 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
             key: float(value)
             for key, value in (row.get("channel_shares") or {}).items()
         })
-        source_share_totals.update(source_role_shares(row))
+        row_source_shares = source_role_shares(row)
+        source_share_totals.update(row_source_shares)
+        category_source_shares[category].update(row_source_shares)
         if not row.get("shedder_credit"):
             no_credit += 1
     total = max(len(rows), 1)
@@ -227,6 +230,16 @@ def accumulate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "confined_counts": dict(sorted(confined.items())),
         "category_by_confined": {
             category: dict(sorted(category_confined[category].items()))
+            for category in CATEGORIES
+        },
+        "mean_shedder_credit_by_category": {
+            category: {
+                role: (
+                    category_source_shares[category].get(role, 0.0)
+                    / max(categories.get(category, 0), 1)
+                )
+                for role in ("passenger", "crew")
+            }
             for category in CATEGORIES
         },
     }
