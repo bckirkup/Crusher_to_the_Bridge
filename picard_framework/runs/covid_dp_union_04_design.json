@@ -1,0 +1,454 @@
+{
+  "design_id": "covid-dp-union-04",
+  "task_id": "DP-UNION-04",
+  "schema_version": "1.0.0",
+  "parent_design": "covid-dp-union-03",
+  "status": "pre_registered_unexecuted",
+  "prerequisites": [
+    "ADV-050: shipped sars_cov2_resp observation_model.detectable_duration_days = 21 cutoff landed and verified against shipped active_profiles.json",
+    "ADV-063: specimen_provenance.py 3-way disjoint host-state partition (infected / recovered_pcr_detectable / uninfected) with roster_semantics_version = 2.0.0 landed",
+    "ADV-053: during/T2 aligned to passenger-only metrics, correlated-swab (ICC rho in [0.75, 0.90]) reachable serial capture envelope adopted, and dated Diamond Princess disembarkation schedule pre-registered",
+    "ADV-033: crosswalk-blocked 634 (Mizumoto) and 691 (Yamahata) downgraded out of hard selection legs; held-out target reader removed from training readout",
+    "ADV-035: N_eff >= 20 founder-class cells (two-sided exact sign-test alpha <= 0.05), uncertainty-interval selection, and Kagoshima excursion balance pre-registered",
+    "Pre-registration only: zero AWS Batch cells executed under PR-C3-01"
+  ],
+  "scenario_id": "diamond_princess_2020",
+  "split_role": "training",
+  "voyage_mode": "declared",
+  "thetas": [
+    100000.0,
+    316000.0,
+    1000000.0,
+    3160000.0,
+    10000000.0,
+    31600000.0,
+    100000000.0,
+    316000000.0,
+    1000000000.0,
+    3160000000.0,
+    10000000000.0
+  ],
+  "infection_age_days": [
+    6.8
+  ],
+  "imports": [
+    1
+  ],
+  "sanitary_visit_mode": "dwell_weighted",
+  "seed_base": 20200205,
+  "seeds": 30,
+  "takeoff_recorded_onsets": 10,
+  "seed_ring_readout": true,
+  "funnel_echo": true,
+  "disembarkation_schedule": {
+    "source": "Mizumoto et al. 2020 (Eurosurveillance 25(10):2000180, Table 1) via docs/covid/dp_union_02_testing_endpoint_crosswalk.json",
+    "day_zero_calendar_date": "2020-01-20",
+    "milestones": [
+      {
+        "calendar_date": "2020-02-05",
+        "voyage_day": 16,
+        "aboard_total_incl_index": 3711,
+        "aboard_ex_index": 3710,
+        "cumulative_disembarked": 0,
+        "event": "Quarantine start (07:00); full complement aboard"
+      },
+      {
+        "calendar_date": "2020-02-14",
+        "voyage_day": 25,
+        "aboard_ex_index": 3451,
+        "cumulative_disembarked": 260,
+        "event": "Cumulative medical/priority disembarkations through 14 Feb"
+      },
+      {
+        "calendar_date": "2020-02-17",
+        "voyage_day": 28,
+        "aboard_ex_index": 3183,
+        "cumulative_disembarked": 528,
+        "event": "Cumulative disembarkations including early national evacuations through 17 Feb"
+      }
+    ],
+    "confirmed_positive_removal": "Confirmed PCR-positive hosts disembark to shore hospitals; denominator-matched quarantine testing rates account for declining aboard census."
+  },
+  "kagoshima_excursion_balance": {
+    "require_stratified_balance": true,
+    "port": "Kagoshima",
+    "voyage_day": 3,
+    "target_ashore_share_range": [
+      0.4,
+      0.6
+    ],
+    "pilot_min_seeds": 10,
+    "pilot_ashore_min": 4,
+    "pilot_aboard_min": 4,
+    "rationale": "ADV-035: DP-UNION-03's 5-seed pilot contained 1/5 (20.0%) Kagoshima-ashore seeds vs 11/24 (45.8%) in docs/covid/dp_union_presence_cohort.csv; DP-UNION-04 requires balanced Kagoshima ashore/aboard stratification in both pilot and full scored blocks."
+  },
+  "joint_contract": {
+    "scored_legs": [
+      "timing_ignition",
+      "timing_before_share",
+      "during_passenger",
+      "capture_serial_icc"
+    ],
+    "removed_hard_legs": {
+      "t3": "Removed per ADV-033 (Mizumoto 634 specimens crosswalk-blocked against NIID 619 certified individuals); retained report-only.",
+      "onboard_table": "Removed per ADV-033 (Yamahata 691 specimens crosswalk-blocked and footnote-c disembarkation mismatch); retained report-only.",
+      "during_all_role": "Replaced by during_passenger per ADV-053 (all-role during cannot be compared against passenger-scale [150, 350]).",
+      "capture_single_swab_080": "Replaced by capture_serial_icc per ADV-053 (single-swab 0.80 floor equals Kucirka day-8 peak and is unreachable across infection ages)."
+    },
+    "during_passenger": {
+      "population": "passenger_only",
+      "window_days": [
+        16,
+        30
+      ],
+      "band": [
+        150,
+        350
+      ],
+      "crew_during_role": "reported_diagnostic_only",
+      "rationale": "ADV-053: DP-UNION-03 route decomposition showed passenger days 16-30 median = 278 (inside [150, 350]) while all-role during = 541.5 because working crew remain active; passenger-only quarantine suppression is the physically matched quantity."
+    },
+    "before_share": {
+      "record": 0.173,
+      "tolerance": 0.1,
+      "band": [
+        0.073,
+        0.273
+      ]
+    },
+    "conditioned_capture": {
+      "model": "beta_binomial_correlated_serial_swabs",
+      "icc_rho_range": [
+        0.75,
+        0.9
+      ],
+      "serial_swabs_k_range": [
+        2,
+        3
+      ],
+      "floor": 0.67,
+      "correlated_serial_envelope_pooled": [
+        0.778,
+        0.827
+      ],
+      "correlated_serial_envelope_passenger": [
+        0.761,
+        0.812
+      ],
+      "correlated_serial_envelope_crew": [
+        0.799,
+        0.844
+      ],
+      "correlated_serial_envelope_uniform_calendar_passenger": [
+        0.67,
+        0.732
+      ],
+      "single_swab_oracle_reference": {
+        "pooled": 0.76,
+        "passenger": 0.742,
+        "crew": 0.782,
+        "uniform_calendar_passenger": 0.6475,
+        "kucirka_day8_peak": 0.8
+      },
+      "reachable_infection_day_max": 29,
+      "denominator_parity": "explicit_seed_founder_class_only",
+      "rationale": "ADV-053: Under Kucirka 2020 (day-8 peak 0.80, day-21 cutoff 0.34, realized DP-UNION-03 single-swab oracle mean 0.760 pooled / 0.742 pax), a strict >=0.80 single-swab floor is algebraically unreachable. Under Beta-Binomial correlated serial swabs (k in {2,3}, ICC rho in [0.75, 0.90]), pooled serial capture spans [0.778, 0.827] and uniform-calendar passenger serial capture spans [0.670, 0.732]; floor = 0.67 is strictly reachable under active profile biology."
+    },
+    "ignition": {
+      "mass": 50,
+      "day_max": 9
+    },
+    "conditioning": {
+      "scored_class": "founder",
+      "founder_min_aboard_window_acquisitions": 10,
+      "takeoff_min_recorded_onsets": 10,
+      "min_class_cells": 20,
+      "statistical_power": {
+        "test": "two_sided_exact_binomial_sign_test",
+        "alpha_max": 0.05,
+        "n_eff_min": 20,
+        "critical_k_at_n20": 15,
+        "exact_alpha_at_n20": 0.041389,
+        "power_at_p080_n20": 0.804208,
+        "note": "ADV-035: Replaces min_class_cells=5 (which cannot reach two-sided alpha<=0.05; minimum alpha at n=5 is 0.0625)."
+      }
+    },
+    "dead_seeds": 24,
+    "saturation_fraction": 0.95,
+    "uncertainty_interval_selection": {
+      "method": "bootstrap_95_ci_overlap_equivalence_set",
+      "bootstrap_resamples": 2000,
+      "ci_level": 0.95,
+      "applies_to": "complete rows with N_eff >= 20 founder cells whose training-only consistent flag is true",
+      "population": "founder_class",
+      "primary_metrics": [
+        {
+          "metric": "abs(timing_before_share - 0.173)",
+          "direction": "minimize",
+          "ci_rule": "rows whose 95% bootstrap CI overlaps the minimum-median row's 95% CI remain in the statistically indistinguishable equivalence set"
+        },
+        {
+          "metric": "abs(during_passenger_median - 250.0)",
+          "direction": "minimize",
+          "ci_rule": "evaluated within the primary equivalence set; overlapping 95% CIs stay indistinguishable"
+        }
+      ],
+      "equivalence_set_tiebreak": {
+        "rule": "lowest theta inside the final indistinguishable equivalence set, explicitly tagged as equivalence_set_parsimony_tiebreak rather than statistically separated winner",
+        "firewall": "only training observables (timing_before_share, during_passenger, capture_serial_icc) are read; no crosswalk-blocked 634/691 count and no held-out observable is read"
+      }
+    },
+    "report_only_diagnostics": {
+      "t3_mizumoto_crosswalk_blocked": {
+        "anchor_id": "covid.T3",
+        "published_positives": 634,
+        "published_tests": 3063,
+        "through_day_index": 31,
+        "crosswalk_status": "blocked",
+        "selection_effect": "report_only_never_hard_gate"
+      },
+      "onboard_table_yamahata_crosswalk_blocked": {
+        "published_positives": 691,
+        "published_tests": 3894,
+        "through_day_index": 34,
+        "crosswalk_status": "blocked",
+        "selection_effect": "report_only_never_hard_gate"
+      },
+      "niid_certified_day30": {
+        "confirmed_cases": 619,
+        "passengers": 537,
+        "crew": 82,
+        "positive_specimens": 621,
+        "total_specimens": 3011,
+        "through_day_index": 30,
+        "source": "NIID Field Briefing 2020-02-20",
+        "selection_effect": "report_only_bounded_uncertainty_diagnostic"
+      }
+    },
+    "training_diagnostics": {
+      "covid_t1": {
+        "recorded_onsets_target": 197,
+        "recorded_onsets_band": [
+          197,
+          199
+        ],
+        "role": "reported_not_scored"
+      },
+      "covid_t2": {
+        "role": "diagnostic_direction_only_never_objective",
+        "passenger_decrease": "passenger_onsets_after < passenger_onsets_before",
+        "crew_persist": "crew_onsets_after > 0",
+        "alignment": "strictly_passenger_vs_crew_split_ADV-053"
+      },
+      "covid_t4": {
+        "target_asymptomatic_share": 0.5047,
+        "role": "diagnostic_only_never_objective",
+        "definitions": [
+          "ever_symptomatic_by_specimen",
+          "currently_symptomatic_at_specimen"
+        ]
+      }
+    }
+  },
+  "arms": [
+    {
+      "arm_id": "replay_baseline",
+      "overrides": {},
+      "note": "Required empty-override first arm; NOT run (no campaign block declares it)."
+    },
+    {
+      "arm_id": "union_niid",
+      "overrides": {
+        "platform_id": "diamond_princess",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDQUARTER",
+        "scheduled_protocol_window": {
+          "start_day": 16,
+          "end_day": 30,
+          "start_hour_of_day": 7
+        },
+        "seed_patch": {
+          "onset_day": 3.0,
+          "infection_age_days": 2.8
+        },
+        "voyage_overrides": {
+          "effects_enabled": true,
+          "itinerary": [
+            {
+              "day": 1,
+              "type": "embarkation",
+              "embarkation_window_hours_of_day": [
+                12,
+                16
+              ],
+              "port": "Yokohama",
+              "notes": "declared: staggered boarding 12:00-16:00 + 16:00-16:30 assembly (spec \u00a75)"
+            },
+            {
+              "day": 2,
+              "type": "sea_day",
+              "notes": "sea day after departure"
+            },
+            {
+              "day": 3,
+              "type": "port_day",
+              "port": "Kagoshima",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                14,
+                16
+              ],
+              "disembark_fraction": 0.5,
+              "notes": "declared window; spec \u00a74 excursion 09:00-16:00 + 30-min return margin"
+            },
+            {
+              "day": 4,
+              "type": "sea_day"
+            },
+            {
+              "day": 5,
+              "type": "sea_day"
+            },
+            {
+              "day": 6,
+              "type": "port_day",
+              "port": "Hong Kong",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                15,
+                17
+              ],
+              "disembark_fraction": 0.5,
+              "notes": "index case departs permanently (departure_day 5.0)"
+            },
+            {
+              "day": 7,
+              "type": "sea_day"
+            },
+            {
+              "day": 8,
+              "type": "port_day",
+              "port": "Chan May",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                15,
+                17
+              ],
+              "disembark_fraction": 0.5
+            },
+            {
+              "day": 9,
+              "type": "port_day",
+              "port": "Cai Lan",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                15,
+                17
+              ],
+              "disembark_fraction": 0.5
+            },
+            {
+              "day": 10,
+              "type": "sea_day"
+            },
+            {
+              "day": 11,
+              "type": "sea_day"
+            },
+            {
+              "day": 12,
+              "type": "port_day",
+              "port": "Keelung",
+              "disembark_window_hours_of_day": [
+                8,
+                10
+              ],
+              "reembark_window_hours_of_day": [
+                15,
+                17
+              ],
+              "disembark_fraction": 0.5
+            },
+            {
+              "day": 13,
+              "type": "port_day",
+              "port": "Naha",
+              "disembark_window_hours_of_day": [
+                14,
+                16
+              ],
+              "reembark_window_hours_of_day": [
+                20,
+                22
+              ],
+              "disembark_fraction": 0.5,
+              "notes": "late port call 13:30-23:00 per spec \u00a74"
+            },
+            {
+              "day": 14,
+              "type": "sea_day"
+            },
+            {
+              "day": 15,
+              "type": "sea_day",
+              "notes": "early return to Yokohama; passengers remain aboard, routine continues (spec \u00a74)"
+            },
+            {
+              "day": 16,
+              "type": "sea_day",
+              "notes": "early return; routine continues aboard"
+            },
+            {
+              "day": 17,
+              "type": "sea_day",
+              "notes": "quarantine activation epoch 391 (day 16, 07:00) via scheduled_protocol_window"
+            }
+          ],
+          "defaults": {
+            "port_day": {
+              "onboard_passenger_fraction": 0.5,
+              "contact_rate_multiplier": 1.0,
+              "dining_demand_multiplier": 1.0
+            }
+          }
+        },
+        "rhythm_overrides": {
+          "port_day_onboard_midday_residual": 0.5,
+          "catalog": "diamond"
+        },
+        "crew_duty_exclusion": {
+          "enabled": true
+        },
+        "observation_overrides": {
+          "retest_negative_sweeps": true,
+          "campaign_waves": [
+            "crew_wave"
+          ]
+        }
+      },
+      "note": "replay_niid verbatim (DP-THETA-FIT-01) plus three declared deltas: SOP-017-DEDQUARTER in place of SOP-017-DEDICATED (exempt_fraction crew_general 0.25), crew_duty_exclusion enabled (VSP 2018 OM 4.4.1.1.1 symptomatic working crew removed), and the record testing structure armed (retest sweeps + 23 Feb crew_wave). No mechanism code, no constant change."
+    }
+  ],
+  "cells": 330,
+  "execution": {
+    "s3_prefix": "campaign/covid_dp_union_04/",
+    "queue": "picard-campaign-queue",
+    "resources": {
+      "vcpu": "1",
+      "memory": "4096"
+    },
+    "artifacts": "compact per-seed cell_{seed}.json objects; pre-registered only, unexecuted"
+  }
+}
