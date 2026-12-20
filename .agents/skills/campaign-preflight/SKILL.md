@@ -28,7 +28,7 @@ the legacy layout; the *gates* are the same either way. Mapping:
   revision on every non-dry-run call** (`--register-only` produces `:1`, then
   each block submit bumps it — expected, not a bug; record the rev per array);
 - step 5 → `scripts/campaign submit <pathogen>/<name> --block B --canary`;
-- step 6 → `scripts/campaign submit` per block.
+- step 6 → `scripts/campaign submit --canary-receipt <validated_json>` per block.
 
 Under the new grammar the design of record is the committed design doc plus
 the generated manifest (Rule A still applies — freeze criteria in the design
@@ -197,6 +197,14 @@ A canary costs one child's wall clock. An array costs all of it.
 ```bash
 AWS_PROFILE=picard ./deploy/aws/submit_array_job.sh <N> s3://<bucket>/campaign/<design>/
 ```
+
+Under the `campaigns/` grammar, write the canary validator's JSON report with
+its `--out` option and pass that file as `--canary-receipt <validated_json>`
+on every real array submit. The launcher requires `valid: true`, `errors: []`,
+positive `cells_present`, matching `campaign_queue`/`campaign_s3_prefix`, and
+matching declared image/source pins before it registers or submits anything;
+`--canary`, `--dry-run` and `--register-only` remain exempt so inspection
+cannot become circular.
 
 At submit time, send the user: the design name, the cell count, the parent
 array job ID, the S3 prefix, the pinned job-definition revision and image

@@ -275,7 +275,14 @@ def validate(
     return {
         "valid": not errors,
         "errors": errors,
+        "cells_present": sum(
+            int(side.get("cells_present") or 0) for side in sides.values()
+        ),
         "locked_theta": locked,
+        "campaign_image_digest": expected_digest,
+        "campaign_engine_git_sha": expected_engine_sha,
+        "campaign_queue": expected_queue,
+        "campaign_s3_prefix": (campaign.get("s3_prefix") or "").lstrip("/"),
         "sides": sides,
     }
 

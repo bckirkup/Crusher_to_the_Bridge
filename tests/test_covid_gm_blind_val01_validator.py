@@ -81,6 +81,11 @@ def test_validator_accepts_complete_clean_primary_row(tmp_path):
     report = VALIDATOR.validate(cells, design, campaign)
     assert report["valid"] is True
     assert report["errors"] == []
+    assert report["cells_present"] == 50
+    assert report["campaign_image_digest"] == "sha256:" + "b" * 64
+    assert report["campaign_engine_git_sha"] == "c" * 40
+    assert report["campaign_queue"] == "picard-campaign-queue"
+    assert report["campaign_s3_prefix"] == "campaign/covid_gm_blind_val_01/"
     assert report["sides"]["primary"]["cells_present"] == 50
 
 
@@ -136,6 +141,7 @@ def test_validator_checks_optional_imports3_lock_and_cells(tmp_path):
         imports3_cells_dir=imports3_dir, imports3_design_path=imports3_design,
     )
     assert report["valid"] is True
+    assert report["cells_present"] == 100
     assert report["sides"]["imports3_diagnostic"]["cells_present"] == 50
 
     raw["theta_lock"]["theta"] = 1e6

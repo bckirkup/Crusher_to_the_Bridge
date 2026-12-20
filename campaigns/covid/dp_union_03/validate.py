@@ -120,6 +120,7 @@ def _validate_static_files(
             errors.append("campaign engine_git_sha is not a 40-hex commit SHA")
         campaign_text = campaign_path.read_text(encoding="utf-8")
         report["campaign_queue"] = campaign.get("queue")
+        report["campaign_s3_prefix"] = (campaign.get("s3_prefix") or "").lstrip("/")
         if campaign.get("s3_prefix") != "campaign/covid_dp_union_03/":
             errors.append("campaign s3_prefix is not campaign/covid_dp_union_03/")
         if "campaign/covid_dp_union_02/" in campaign_text:

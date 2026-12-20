@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.machinery
 import importlib.util
 import json
 from pathlib import Path
@@ -21,6 +22,19 @@ def _load_module(path: Path, name: str):
 VALIDATOR = _load_module(
     REPO / "campaigns/covid/dp_union_03/validate.py", "dp_union03_validator",
 )
+
+
+def _load_campaign_launcher():
+    loader = importlib.machinery.SourceFileLoader(
+        "campaign_launcher", str(REPO / "scripts/campaign"),
+    )
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+CAMPAIGN_LAUNCHER = _load_campaign_launcher()
 FIXTURES = _load_module(
     REPO / "tests/test_covid_dp_union_02_scoring.py", "dp_union02_validator_fixtures",
 )
@@ -77,20 +91,33 @@ def _write_cells(tmp_path: Path, seeds: list[int], *, break_audit: bool = False)
     return cells_dir
 
 
-def test_validator_accepts_a_complete_clean_row(tmp_path):
+def test_validator_accepts_a_complete_clean_row(tmp_path, monkeypatch):
     seeds = json.loads(DESIGN_PATH.read_text())["seed_values"]
     cells = _write_cells(tmp_path, seeds)
     failed = cells / "union_t1e9_canary" / "failed" / "attempt-1"
     failed.mkdir(parents=True)
     first = cells / f"cell_{seeds[0]}.json"
     (failed / first.name).write_text(first.read_text())
+    campaign_path = _campaign_file(tmp_path)
     report = VALIDATOR.validate(
-        cells, DESIGN_PATH, _campaign_file(tmp_path), [1e9], 24,
+        cells, DESIGN_PATH, campaign_path, [1e9], 24,
     )
     assert report["valid"] is True
     assert report["errors"] == []
     assert report["cells_present"] == 24
+    assert report["campaign_image_digest"] == "sha256:" + "a" * 64
+    assert report["campaign_engine_git_sha"] == "c" * 40
+    assert report["campaign_queue"] == "picard-campaign-queue"
+    assert report["campaign_s3_prefix"] == "campaign/covid_dp_union_03/"
     assert len(report["audit_invariants_expected"]) == 19
+
+    receipt = tmp_path / "canary-validated.json"
+    receipt.write_text(json.dumps(report), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    campaign = json.loads(campaign_path.read_text(encoding="utf-8"))
+    CAMPAIGN_LAUNCHER._validate_canary_receipt(
+        str(receipt), campaign, campaign["queue"],
+    )
 
 
 def test_validator_fails_closed_on_missing_cell(tmp_path):

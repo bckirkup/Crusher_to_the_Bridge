@@ -9,6 +9,7 @@ import importlib.util
 import json
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -168,6 +169,146 @@ def test_campaign_runtime_block_args_are_opt_in_for_legacy_images() -> None:
     ):
         spec = json.loads((REPO / relative).read_text(encoding="utf-8"))
         assert spec["runtime_block_args"] is True
+
+
+def test_campaign_canary_receipt_must_be_validated(tmp_path: Path, monkeypatch) -> None:
+    launcher = _load_campaign_launcher()
+    monkeypatch.chdir(tmp_path)
+    spec = {
+        "name": "test_campaign",
+        "image_digest": "sha256:" + "a" * 64,
+        "engine_git_sha": "c" * 40,
+    }
+    valid = {
+        "valid": True,
+        "errors": [],
+        "cells_present": 20,
+        "campaign_image_digest": spec["image_digest"],
+        "campaign_engine_git_sha": spec["engine_git_sha"],
+        "campaign_queue": "picard-campaign-queue",
+        "campaign_s3_prefix": "campaign/test_campaign/",
+    }
+    receipt = tmp_path / "canary-validated.json"
+    receipt.write_text(json.dumps(valid), encoding="utf-8")
+    launcher._validate_canary_receipt(
+        str(receipt), spec, "picard-campaign-queue",
+    )
+
+    invalid = tmp_path / "canary-invalid.json"
+    invalid.write_text(json.dumps({**valid, "valid": False}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="valid=true"):
+        launcher._validate_canary_receipt(
+            str(invalid), spec, "picard-campaign-queue",
+        )
+
+    errored = tmp_path / "canary-errored.json"
+    errored.write_text(json.dumps({**valid, "errors": ["missing seed"]}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="errors"):
+        launcher._validate_canary_receipt(
+            str(errored), spec, "picard-campaign-queue",
+        )
+
+    mismatched = tmp_path / "canary-mismatched.json"
+    mismatched.write_text(
+        json.dumps({**valid, "campaign_image_digest": "sha256:" + "b" * 64}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="does not match"):
+        launcher._validate_canary_receipt(
+            str(mismatched), spec, "picard-campaign-queue",
+        )
+
+    missing_pin = tmp_path / "canary-missing-pin.json"
+    missing_pin.write_text(
+        json.dumps({key: value for key, value in valid.items() if key != "campaign_queue"}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="missing execution pins"):
+        launcher._validate_canary_receipt(
+            str(missing_pin), spec, "picard-campaign-queue",
+        )
+
+    vacuous = tmp_path / "canary-vacuous.json"
+    vacuous.write_text(json.dumps({**valid, "cells_present": 0}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="cells_present"):
+        launcher._validate_canary_receipt(
+            str(vacuous), spec, "picard-campaign-queue",
+        )
+
+
+def test_campaign_array_submit_requires_canary_receipt_before_aws() -> None:
+    launcher = _load_campaign_launcher()
+    args = launcher.parse_args([
+        "submit", "covid/dp_union_03", "--block", "union_t1e5_rest",
+        "--bucket", "campaign-bucket", "--account", "994254241749", "--size", "2",
+    ])
+    with pytest.raises(SystemExit, match="--canary-receipt"):
+        launcher.cmd_submit(args)
+
+
+def test_campaign_preflight_inspection_modes_do_not_require_receipt(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    launcher = _load_campaign_launcher()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(launcher, "_register_jobdef", lambda *args: None)
+    base = [
+        "submit", "covid/dp_union_03", "--block", "union_t1e5_rest",
+        "--bucket", "campaign-bucket", "--account", "994254241749",
+    ]
+    assert launcher.cmd_submit(launcher.parse_args([*base, "--dry-run"])) == 0
+    assert launcher.cmd_submit(launcher.parse_args([*base, "--register-only"])) == 0
+
+    def fake_run(command, **kwargs):
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({"jobId": "batch-job-test"}),
+            stderr="",
+        )
+
+    monkeypatch.setattr(launcher.subprocess, "run", fake_run)
+    canary_args = launcher.parse_args([*base, "--canary", "--index", "0"])
+    assert launcher.cmd_submit(canary_args) == 0
+
+
+def test_campaign_array_submit_accepts_matching_canary_receipt(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    launcher = _load_campaign_launcher()
+    monkeypatch.chdir(tmp_path)
+    spec = json.loads(
+        (REPO / "campaigns/covid/dp_union_03/campaign.json").read_text(encoding="utf-8"),
+    )
+    receipt = tmp_path / "canary-validated.json"
+    receipt.write_text(json.dumps({
+        "valid": True,
+        "errors": [],
+        "cells_present": 20,
+        "campaign_image_digest": spec["image_digest"],
+        "campaign_engine_git_sha": spec["engine_git_sha"],
+        "campaign_queue": spec["queue"],
+        "campaign_s3_prefix": spec["s3_prefix"],
+    }), encoding="utf-8")
+    args = launcher.parse_args([
+        "submit", "covid/dp_union_03", "--block", "union_t1e5_rest",
+        "--bucket", "campaign-bucket", "--account", "994254241749", "--size", "2",
+        "--canary-receipt", str(receipt),
+    ])
+    monkeypatch.setattr(launcher, "_register_jobdef", lambda *args: 7)
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append((command, kwargs))
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({"jobId": "batch-job-test"}),
+            stderr="",
+        )
+
+    monkeypatch.setattr(launcher.subprocess, "run", fake_run)
+    assert launcher.cmd_submit(args) == 0
+    assert len(calls) == 1
+    assert calls[0][0][:3] == ["aws", "batch", "submit-job"]
 
 
 def test_campaign_block_args_reject_null_and_malformed_payloads() -> None:

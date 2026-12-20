@@ -64,6 +64,7 @@ _HARDENED_MODULES = (
     "tools/covid_quar_attr_contamx_compare.py",
     "tools/diag/noro_common_source_eligibility_trace.py",
     "tools/diag/covid_dp_edge_replay.py",
+    "scripts/campaign",
 )
 
 # Path.write_text / read_text / unlink / open are also sinks for S2083/S8707

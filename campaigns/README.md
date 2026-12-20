@@ -111,9 +111,21 @@ scripts/campaign list
 scripts/campaign describe <pathogen>/<name>
 scripts/campaign run    <pathogen>/<name> --block B --index N [--out DIR]
 scripts/campaign submit <pathogen>/<name> --block B [--canary | --size N] [--queue Q]
+    [--canary-receipt validated.json]
 scripts/campaign readout <pathogen>/<name> [-- <readout args>]
 ```
 
 `--size N` submits only the first N seeds of the block as the array
 (N >= 2 — Batch rejects single-element arrays; use `--canary --index N`
 for one cell). `--canary` and `--size` are mutually exclusive.
+
+A real array submission requires `--canary-receipt <validated_json>`: the
+canary validator's JSON report must be an object with `valid: true`,
+`errors: []`, and a positive integer `cells_present`. The report must carry
+`campaign_queue` and `campaign_s3_prefix` matching the submission; when the
+campaign spec pins `image_digest` or `engine_git_sha`, the report must carry
+matching `campaign_image_digest` or `campaign_engine_git_sha` values. The
+check runs before AWS registration or submission. Canary single-job submissions,
+`--dry-run`, `--register-only`, and analysis jobdef renders are exempt so
+preflight inspection cannot become circular. Receipt and analysis-spec paths
+are confined to the current working directory or the repository.
