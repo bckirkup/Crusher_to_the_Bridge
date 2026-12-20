@@ -18,7 +18,6 @@ import pandas as pd
 from scipy.optimize import minimize
 from scipy.special import expit, log1p, ndtri
 
-
 DEFAULT_ADAPT_DELTA = 0.95
 
 

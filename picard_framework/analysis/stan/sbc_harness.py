@@ -146,6 +146,53 @@ def _extract_thinned_draws(
     return out
 
 
+def _rank_bin_expected(
+    n_replicates: int,
+    n_draws: int,
+    n_bins: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Histogram edges and chi-square expected counts for discrete SBC ranks.
+
+    A calibrated rank is uniform on the integers ``0 .. n_draws``. Equal-width
+    bins can hold different numbers of those integers, so expected counts are
+    proportional to the ranks that fall in each bin rather than ``1 / n_bins``.
+    """
+    edges = np.linspace(0.0, n_draws + 1.0, n_bins + 1)
+    possible = np.arange(n_draws + 1, dtype=float)
+    occupancy, _ = np.histogram(possible, bins=edges)
+    expected = occupancy.astype(float) * (n_replicates / float(n_draws + 1))
+    return edges, expected
+
+
+def _rank_uniformity_pvalues(
+    ranks: dict[str, list[int]],
+    *,
+    n_draws: int,
+    n_bins: int,
+    rng: np.random.Generator,
+) -> tuple[dict[str, float], dict[str, float]]:
+    """Chi-square and KS p-values against the discrete uniform rank null."""
+    chi2_p: dict[str, float] = {}
+    ks_p: dict[str, float] = {}
+    n_replicates = len(next(iter(ranks.values()), []))
+    edges, expected = _rank_bin_expected(
+        n_replicates=n_replicates,
+        n_draws=n_draws,
+        n_bins=n_bins,
+    )
+    supported = expected > 0.0
+    for name, r_list in ranks.items():
+        r_arr = np.asarray(r_list, dtype=float)
+        counts, _ = np.histogram(r_arr, bins=edges)
+        chi2_p[name] = float(
+            chisquare(counts[supported], f_exp=expected[supported]).pvalue
+        )
+        # Randomize within each rank interval so continuous KS is valid.
+        u = (r_arr + rng.random(r_arr.shape[0])) / (n_draws + 1.0)
+        ks_p[name] = float(kstest(u, "uniform").pvalue)
+    return chi2_p, ks_p
+
+
 def run_outbreak_sbc(
     *,
     n_replicates: int = 32,
@@ -186,15 +233,12 @@ def run_outbreak_sbc(
         for name, true_val in truth.items():
             ranks.setdefault(name, []).append(int(np.sum(thinned[name] < true_val)))
 
-    chi2_p: dict[str, float] = {}
-    ks_p: dict[str, float] = {}
-    edges = np.linspace(0.0, n_thinned_draws + 1.0, n_bins + 1)
-    for name, r_list in ranks.items():
-        r_arr = np.asarray(r_list, dtype=float)
-        counts, _ = np.histogram(r_arr, bins=edges)
-        chi2_p[name] = float(chisquare(counts).pvalue)
-        u = (r_arr + 0.5) / (n_thinned_draws + 1.0)
-        ks_p[name] = float(kstest(u, "uniform").pvalue)
+    chi2_p, ks_p = _rank_uniformity_pvalues(
+        ranks,
+        n_draws=n_thinned_draws,
+        n_bins=n_bins,
+        rng=np.random.default_rng(seed + 91),
+    )
 
     return SbcResult(
         n_replicates=n_replicates,

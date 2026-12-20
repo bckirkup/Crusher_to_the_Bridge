@@ -337,6 +337,46 @@ def test_capture_ratio_eliminates_3_0000_denominator_bug(
     assert posthand_compare.capture_ratio(legacy_metrics, "crew") == pytest.approx(1.0)
 
 
+def test_paired_capture_uses_one_shared_definition_across_archive_modes(
+    posthand_compare: types.ModuleType,
+) -> None:
+    """A censored post arm is not differenced against a legacy pre-arm ratio."""
+    legacy = {
+        "seed": 8105,
+        "evaluable": True,
+        "onset_attack_rate": {"passenger": 0.10, "crew": 0.04},
+        "onset_total": {"passenger": 2, "crew": 1},
+        "reported_final": {"passenger": 1, "crew": 1},
+        "reported_onboard_excluding_preboarding": {"passenger": 1, "crew": 1},
+    }
+    censored = {
+        "seed": 8105,
+        "evaluable": True,
+        "onset_attack_rate": {"passenger": 0.10, "crew": 0.04},
+        "onset_total": {"passenger": 2, "crew": 1},
+        "reported_final": {"passenger": 1, "crew": 1},
+        "reported_onboard_excluding_preboarding": {"passenger": 1, "crew": 1},
+        "latent_total_aboard_censored": {"passenger": 1, "crew": 1},
+        "reported_infirmary_excluding_declared": {"passenger": 0, "crew": 1},
+    }
+    mixed = posthand_compare.paired_summary({8105: legacy}, {8105: censored})
+    assert mixed["capture_ratio_mode"] == "legacy_reported_onboard_over_all_onsets"
+    # Shared legacy: 1/2 vs 1/2, not legacy 1/2 vs censored 0/1.
+    assert mixed["passenger"]["post_minus_pre_capture_ratio_where_both_defined"][
+        "median"
+    ] == pytest.approx(0.0)
+
+    both_censored = posthand_compare.paired_summary(
+        {8105: censored}, {8105: censored},
+    )
+    assert both_censored["capture_ratio_mode"] == (
+        "censored_infirmary_excluding_declared"
+    )
+    assert both_censored["passenger"][
+        "post_minus_pre_capture_ratio_where_both_defined"
+    ]["median"] == pytest.approx(0.0)
+
+
 def test_channel_reconciliation_and_readout_defect_detection(
     posthand_readout: types.ModuleType,
 ) -> None:
@@ -464,6 +504,104 @@ def test_shipped_config_norovirus_run_reconciles_ll_sick_call_and_emits_dominant
     assert all(c["reported_via"] == "sick_call" for c in prov_inf["cases"])
     assert all(c["onset_epoch"] <= 24 for c in prov_inf["cases"])
     assert len(prov_inf["cases"]) <= len(prov_all["cases"])
+
+
+def test_worker_emitted_symptomatic_boarder_keeps_preboarding_onset(
+    posthand_cell: types.ModuleType,
+    tmp_path: Path,
+) -> None:
+    """A host already ill at boarding keeps a negative line-list onset."""
+    ll_rel = Path("out") / f"_pytest_explorer_boarder_{tmp_path.name}_ll.json"
+    ll_path = REPO_ROOT / ll_rel
+    spec = {
+        "catalog": {
+            "platform_id": "expedition_cruise_450",
+            "pathogen_bundle_id": "norwalk_only",
+        },
+        "config_overrides": {
+            "wearable_monitoring": {"enabled": False},
+            "diagnostic_cascade": {"enabled": False},
+            "initiation": {
+                "boarding": {"enabled": False},
+                "explicit_seeds": [
+                    {
+                        "pathogen": "norwalk_gi",
+                        "role": "passenger",
+                        "count": 20,
+                        "onset_day": -0.5,
+                        "infection_age_days": 2.0,
+                    },
+                ],
+            },
+        },
+        "run": {
+            "random_seed": 2006,
+            "num_epochs": 48,
+            "sentinel_line_list": str(ll_rel),
+        },
+    }
+    try:
+        with materialized_picard_spec(spec, REPO_ROOT) as picard_spec:
+            sim = ShipSimulation(picard_spec, display=False)
+            sim.initialize()
+            elapsed = []
+            for agent in sim.engine.agents:
+                exported = agent.to_schema_dict()
+                infections = exported.get("pathogen_infections") or {}
+                for info in infections.values():
+                    if str(info.get("illness")) == "SYMPTOMATIC":
+                        elapsed.append(info.get("epochs_since_symptom_onset"))
+            sim.run()
+        assert ll_path.exists()
+        doc = json.loads(ll_path.read_text(encoding="utf-8"))
+    finally:
+        if ll_path.exists():
+            ll_path.unlink()
+
+    assert elapsed
+    assert all(value is not None for value in elapsed)
+    assert all(int(value) > 0 for value in elapsed)
+    preboarding = [
+        case for case in doc["clinical_cases"] if int(case["onset_epoch"]) < 0
+    ]
+    assert preboarding
+    clock = sim.engine.clock
+    n_days = 8
+    for case in preboarding:
+        assert posthand_cell.day_index(clock, case["onset_epoch"], n_days) == -1
+        assert posthand_cell.day_index(clock, 1, n_days) == 0
+    curves = posthand_cell.onset_curves(
+        doc["clinical_cases"],
+        declared_ids=set(),
+        clock=clock,
+        n_days=n_days,
+    )
+    excluded = (
+        curves["preboarding_excluded"]["all"]["passenger"]
+        + curves["preboarding_excluded"]["all"]["crew"]
+    )
+    assert excluded >= len(preboarding)
+    infirmary = posthand_cell.infirmary_onset_curves(
+        doc["clinical_cases"],
+        declared_ids=set(),
+        clock=clock,
+        n_days=n_days,
+    )
+    reportable_preboarding = [
+        case
+        for case in preboarding
+        if case.get("reported_via") == "sick_call"
+        and (case.get("symptom_tier") or "") != "subclinical"
+    ]
+    infirmary_excluded = (
+        infirmary["preboarding_excluded"]["all"]["passenger"]
+        + infirmary["preboarding_excluded"]["all"]["crew"]
+    )
+    assert reportable_preboarding
+    assert infirmary_excluded >= len(reportable_preboarding)
+    # A clamped first-observed onset of 1 would have landed those sick calls
+    # on embarkation day instead of in the preboarding tally.
+    assert infirmary["all"]["passenger"][0] == 0
 
 
 def test_sentinel_ledger_records_dominant_route_and_symptom_tier() -> None:

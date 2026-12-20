@@ -8,6 +8,10 @@ from pathlib import Path
 import pytest
 
 from telemetry_buffer.observation_model import staged_posting_readout as spr
+from telemetry_buffer.observation_model.vsp_class_era_scoring import (
+    MIDRS_WINDOW,
+    load_postings,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -110,6 +114,39 @@ def test_each_hull_is_scored_against_its_own_record() -> None:
     assert narrow[0] > bands[single[0]][0]
     assert narrow[1] < bands[single[0]][1]
     assert spr.hull_posting_band("no_such_hull") == spr.A9_BAND
+
+
+def test_staged_a9_keeps_the_unfiltered_midrs_series_scope() -> None:
+    """A9 hull numerators stay on the original MIDRS series, not A4 curation."""
+    first, last = MIDRS_WINDOW
+    hull = "classic_cruise_1900"
+    unfiltered = [
+        posting
+        for posting in load_postings(norovirus_only=False, min_passengers=0)
+        if posting.hull == hull and first <= posting.year <= last
+    ]
+    curated = [
+        posting
+        for posting in load_postings()
+        if posting.hull == hull and first <= posting.year <= last
+    ]
+    assert len(unfiltered) == 66
+    assert len(curated) == 46
+    counts = [
+        spr.MIDRS_VOYAGE_COUNTS_BY_GRT_BAND[band]
+        for band in spr.HULL_TO_GRT_BANDS[hull]
+    ]
+    tail = (1.0 - spr.BAND_MASS) / 2.0
+
+    def _band(k: int) -> tuple[float, float]:
+        a = spr.JEFFREYS[0] + k
+        low = float(spr.beta.ppf(tail, a, spr.JEFFREYS[1] + sum(counts) - k))
+        high = float(spr.beta.ppf(1.0 - tail, a, spr.JEFFREYS[1] + min(counts) - k))
+        return (low, high)
+
+    observed = spr.hull_posting_band(hull)
+    assert observed == pytest.approx(_band(len(unfiltered)))
+    assert observed != pytest.approx(_band(len(curated)))
 
 
 def test_the_band_decides_the_verdict(tmp_path: Path) -> None:

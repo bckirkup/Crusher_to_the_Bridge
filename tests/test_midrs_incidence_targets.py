@@ -124,7 +124,7 @@ def test_the_crew_only_posting_count_is_what_the_series_classifies() -> None:
     first, last = vsp.MIDRS_WINDOW
     window = [
         posting
-        for posting in vsp.load_postings()
+        for posting in vsp.load_postings(norovirus_only=False, min_passengers=0)
         if first <= posting.year <= last
     ]
     channels = vsp.observed_posting_channels(window)

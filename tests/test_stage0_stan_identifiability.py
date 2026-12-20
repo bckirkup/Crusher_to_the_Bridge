@@ -387,6 +387,16 @@ def test_default_adapt_delta_at_least_095_across_fitters() -> None:
     assert sig_cmdstan.parameters["adapt_delta"].default >= 0.95
 
 
+def test_sbc_rank_null_uses_discrete_bin_occupancy() -> None:
+    """39 draws and 3 bins hold 14/13/13 ranks, not equal thirds."""
+    from picard_framework.analysis.stan.sbc_harness import _rank_bin_expected
+
+    _edges, expected = _rank_bin_expected(n_replicates=40, n_draws=39, n_bins=3)
+    occupancy = [int(round(value)) for value in expected]
+    assert occupancy == [14, 13, 13]
+    assert sum(occupancy) == 40
+
+
 def test_sbc_rank_uniformity_and_prior_shift_invariance() -> None:
     """ADV-062 / ADV-020: SBC rank uniformity p > 0.05 and covariate-shift invariance."""
     from picard_framework.analysis.stan.sbc_harness import (

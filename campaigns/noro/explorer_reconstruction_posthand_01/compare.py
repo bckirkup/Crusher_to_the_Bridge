@@ -50,7 +50,35 @@ def capture_ratio_mode(cell: dict[str, Any]) -> str:
     return "legacy_reported_onboard_over_all_onsets"
 
 
-def capture_ratio(cell: dict[str, Any], role: str) -> float | None:
+def _legacy_capture_ratio(cell: dict[str, Any], role: str) -> float | None:
+    """Legacy capture: onboard reported / all line-list onsets."""
+    onsets = int(cell["onset_total"][role])
+    onboard_rep = cell.get("reported_onboard_excluding_preboarding")
+    reported = int(
+        onboard_rep[role]
+        if onboard_rep is not None
+        else cell["reported_final"][role]
+    )
+    if onsets <= 0:
+        return None
+    return reported / onsets
+
+
+def _censored_capture_ratio(cell: dict[str, Any], role: str) -> float | None:
+    """Day-7 censored infirmary capture, excluding declared seeds."""
+    onsets = int(cell["latent_total_aboard_censored"][role])
+    reported = int(cell["reported_infirmary_excluding_declared"][role])
+    if onsets <= 0:
+        return None
+    return reported / onsets
+
+
+def capture_ratio(
+    cell: dict[str, Any],
+    role: str,
+    *,
+    mode: str | None = None,
+) -> float | None:
     """Population-matched infirmary capture ratio (strictly <= 1.0).
 
     Fixes the ADV-042 3.0000 denominator bug where ``reported_final`` (which
@@ -63,21 +91,36 @@ def capture_ratio(cell: dict[str, Any], role: str) -> float | None:
     - On legacy archives lacking censored infirmary counts, divides
       ``reported_onboard_excluding_preboarding[role]`` (or ``reported_final``)
       by ``onset_total[role]`` (all line-list onsets including declared seeds).
+
+    Pass ``mode`` to force one definition on both arms of a paired comparison.
     """
-    if capture_ratio_mode(cell) == "censored_infirmary_excluding_declared":
-        onsets = int(cell["latent_total_aboard_censored"][role])
-        reported = int(cell["reported_infirmary_excluding_declared"][role])
-    else:
-        onsets = int(cell["onset_total"][role])
-        onboard_rep = cell.get("reported_onboard_excluding_preboarding")
-        reported = int(
-            onboard_rep[role]
-            if onboard_rep is not None
-            else cell["reported_final"][role]
-        )
-    if onsets <= 0:
-        return None
-    return reported / onsets
+    chosen = capture_ratio_mode(cell) if mode is None else mode
+    if chosen == "censored_infirmary_excluding_declared":
+        if (
+            cell.get("reported_infirmary_excluding_declared") is None
+            or cell.get("latent_total_aboard_censored") is None
+        ):
+            return None
+        return _censored_capture_ratio(cell, role)
+    return _legacy_capture_ratio(cell, role)
+
+
+def paired_capture_ratio_mode(
+    pre: dict[int, dict[str, Any]], post: dict[int, dict[str, Any]],
+) -> str:
+    """Shared capture definition for a pre/post pair.
+
+    Censored counts are used only when every paired cell carries them.
+    Otherwise both arms use the shared legacy definition so a measurement
+    change is not reported as a capture change.
+    """
+    cells = [pre[seed] for seed in pre] + [post[seed] for seed in post]
+    if cells and all(
+        capture_ratio_mode(cell) == "censored_infirmary_excluding_declared"
+        for cell in cells
+    ):
+        return "censored_infirmary_excluding_declared"
+    return "legacy_reported_onboard_over_all_onsets"
 
 
 def interval(values: list[float]) -> dict[str, Any]:
@@ -153,10 +196,12 @@ def paired_summary(
             else ("post_only" if after["evaluable"] else "pre_only")
         ) + "_evaluable"
         transitions[key] += 1
+    capture_mode = paired_capture_ratio_mode(pre, post)
     out: dict[str, Any] = {
         "paired_seed_labels": seeds,
         "pairs": len(pairs),
         "evaluable_transitions": transitions,
+        "capture_ratio_mode": capture_mode,
     }
     for role in ROLES:
         out[role] = {
@@ -167,8 +212,10 @@ def paired_summary(
             "post_minus_pre_capture_ratio_where_both_defined": interval([
                 after_ratio - before_ratio
                 for before, after in pairs
-                if (before_ratio := capture_ratio(before, role)) is not None
-                and (after_ratio := capture_ratio(after, role)) is not None
+                if (before_ratio := capture_ratio(before, role, mode=capture_mode))
+                is not None
+                and (after_ratio := capture_ratio(after, role, mode=capture_mode))
+                is not None
             ]),
         }
     return out
@@ -227,6 +274,13 @@ def build_markdown(comparison: dict[str, Any]) -> str:
     lines += [
         "",
         "Conditional timing is summarized only among evaluable cells; see `comparison.json` for peak-day and lag intervals. Paired differences use identical seed labels and are seed-label pairing, not common-random-number pairing.",
+        (
+            "Paired capture ratios use one shared definition on both arms "
+            f"(`{comparison['paired']['capture_ratio_mode']}`). Arm-level "
+            "capture columns may still report each arm's best available "
+            "definition; censored post-correction capture is not differenced "
+            "against a legacy pre-correction ratio."
+        ),
     ]
     return "\n".join(lines) + "\n"
 

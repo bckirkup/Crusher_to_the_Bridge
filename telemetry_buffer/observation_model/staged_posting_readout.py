@@ -68,8 +68,11 @@ def hull_posting_band(hull: str, band_mass: float = BAND_MASS) -> tuple[float, f
     and a point estimate would decide it.  A hull with no mapped band, or no
     postings and no voyages, falls back to the fleet band.
     """
+    # A9's MIDRS numerators count every posted outbreak with a usable
+    # passenger denominator. Confirmed-norovirus A4 curation is a different
+    # series scope and must not shrink this stopping band.
     k = sum(
-        1 for p in load_postings()
+        1 for p in load_postings(norovirus_only=False, min_passengers=0)
         if p.hull == hull and MIDRS_WINDOW[0] <= p.year <= MIDRS_WINDOW[1]
     )
     counts = [MIDRS_VOYAGE_COUNTS_BY_GRT_BAND[b] for b in HULL_TO_GRT_BANDS.get(hull, ())]

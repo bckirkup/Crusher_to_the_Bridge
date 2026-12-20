@@ -280,7 +280,14 @@ def vsp_attack_rate_targets(
     """
     if era not in ERAS:
         raise ValueError(f"unknown era {era!r}; expected one of {ERAS}")
-    rates = targets_by_class_era(load_postings(series))
+    # Passenger A4 is conditional on the passenger complement crossing 3%.
+    # Crew-only postings stay in the curated series for A9 / channel analyses.
+    passenger_carried = [
+        posting
+        for posting in load_postings(series)
+        if posting.pax_rate >= POSTING_THRESHOLD
+    ]
+    rates = targets_by_class_era(passenger_carried)
     out: dict[str, dict[str, float] | None] = {}
     for hull in HULL_PASSENGER_CAPACITY:
         cell = rates.get((hull, era))

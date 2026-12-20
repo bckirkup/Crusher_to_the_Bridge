@@ -56,6 +56,24 @@ SPIRIT_PRE_MEDIAN = 0.05651
 SPIRIT_PRE_Q3 = 0.07742
 QUANTILE_TOLERANCE = 5e-5
 
+# Passenger-carried A4 counts: curated postings whose passenger rate itself
+# crosses 3%. Crew-only postings stay in EXPECTED_COUNTS / load_postings().
+# Change-detector: spirit pre drops the 2004 crew-carried 1.47% passenger
+# posting; mega pre drops the 2006 and 2019 crew-only / sub-3% passenger rows.
+A4_PASSENGER_COUNTS = {
+    ("expedition_cruise_450", "pre"): 5,
+    ("expedition_cruise_450", "post"): 1,
+    ("classic_cruise_1900", "pre"): 62,
+    ("classic_cruise_1900", "post"): 4,
+    ("spirit_cruise_3000", "pre"): 111,
+    ("spirit_cruise_3000", "post"): 41,
+    ("mega_cruise_5000", "pre"): 12,
+    ("mega_cruise_5000", "post"): 2,
+}
+A4_SPIRIT_PRE_Q1 = 0.04603
+A4_SPIRIT_PRE_MEDIAN = 0.05693
+A4_SPIRIT_PRE_Q3 = 0.07752
+
 
 def _load_harness() -> ModuleType:
     spec = importlib.util.spec_from_file_location("vsp_class_era_scoring", HARNESS)
@@ -281,7 +299,7 @@ def test_targets_withheld_where_the_postings_are_too_thin() -> None:
 def test_targets_are_ordered_quantiles_with_their_postings(hull: str) -> None:
     """Every issued target is a real IQR and carries the n behind it."""
     target = scoring.vsp_attack_rate_targets("pre")[hull]
-    expected_n = EXPECTED_COUNTS[(hull, "pre")]
+    expected_n = A4_PASSENGER_COUNTS[(hull, "pre")]
 
     if expected_n < scoring.MIN_POSTINGS_FOR_TARGET:
         assert target is None
@@ -352,7 +370,7 @@ def test_anchor_report_identifies_era_and_target_sample_sizes() -> None:
     report = score_anchors.render({}, "pre", targets)
 
     assert "`pre` era" in report
-    assert "| spirit_cruise_3000 | 0.0459-0.0774 (median 0.0565) | 112 |" in report
+    assert "| spirit_cruise_3000 | 0.0460-0.0775 (median 0.0569) | 111 |" in report
 
 
 def test_anchor_report_names_the_cells_with_too_few_postings() -> None:
@@ -488,6 +506,20 @@ def test_shipped_series_has_cdc_transcription_corrections_and_norovirus_curation
     unfiltered = scoring.load_postings(norovirus_only=False, min_passengers=0)
     assert len(curated) < len(unfiltered)
     assert all(p.pax_total >= scoring.MIN_PASSENGERS_ELIGIBLE for p in curated)
+    passenger_carried = [
+        posting
+        for posting in curated
+        if posting.pax_rate >= scoring.POSTING_THRESHOLD
+    ]
+    assert len(passenger_carried) < len(curated)
+    spirit_pre = scoring.vsp_attack_rate_targets("pre")["spirit_cruise_3000"]
+    assert spirit_pre is not None
+    assert spirit_pre["n"] == A4_PASSENGER_COUNTS[("spirit_cruise_3000", "pre")]
+    assert spirit_pre["q1"] == pytest.approx(A4_SPIRIT_PRE_Q1, abs=QUANTILE_TOLERANCE)
+    assert spirit_pre["median"] == pytest.approx(
+        A4_SPIRIT_PRE_MEDIAN, abs=QUANTILE_TOLERANCE,
+    )
+    assert spirit_pre["q3"] == pytest.approx(A4_SPIRIT_PRE_Q3, abs=QUANTILE_TOLERANCE)
     assert scoring.is_norovirus_agent("Norovirus")
     assert not scoring.is_norovirus_agent("Unknown")
     assert not scoring.is_norovirus_agent("Norovirus, E. coli")

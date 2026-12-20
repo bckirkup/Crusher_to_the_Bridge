@@ -27,6 +27,7 @@ from picard_framework.analysis.stan._data import (
     filter_norovirus_runs,
     read_csv,
 )
+from picard_framework.analysis.stan._hmc_outbreak import build_outbreak_design
 from picard_framework.analysis.stan.posterior_summaries import summarize_outbreak_fit
 from simulation_utils.paths import validated_open
 
@@ -53,6 +54,7 @@ def fit_model(
 
     run_rows = read_csv(os.path.join(analysis_dir, "run_summary.csv"))
     data, meta = build_outbreak_stan_data(run_rows, d0=d0, vsp_ref=vsp_ref)
+    meta["has_vsp_variation"] = bool(build_outbreak_design(data).has_vsp_variation)
 
     write_json(os.path.join(out, "stan_data_meta.json"), meta)
     write_json(

@@ -124,6 +124,31 @@ def active_pathogen(agent: Mapping[str, Any]) -> str | None:
     return min(active, default=None)
 
 
+def true_onset_epoch(agent: Mapping[str, Any], observed_epoch: int) -> int:
+    """Back-date symptom onset from ``epochs_since_symptom_onset`` when present.
+
+    ``SentinelLedger`` first sees a host at the epoch they become symptomatic
+    aboard. Boarding draws stamp elapsed illness, so the clinical onset can
+    precede embarkation (schema: ``onset_epoch <= 0``). Records without an
+    elapsed stamp keep the first-observed epoch.
+    """
+    infections = agent.get("pathogen_infections") or {}
+    elapsed: list[int] = []
+    if isinstance(infections, Mapping):
+        for info in infections.values():
+            if not isinstance(info, Mapping):
+                continue
+            if str(info.get("illness", "")) != "SYMPTOMATIC":
+                continue
+            raw = info.get("epochs_since_symptom_onset")
+            if raw is None:
+                continue
+            elapsed.append(int(raw))
+    if not elapsed:
+        return int(observed_epoch)
+    return int(observed_epoch) - max(elapsed)
+
+
 def active_symptom_tier(agent: Mapping[str, Any]) -> str | None:
     """Return symptom tier/presentation label when explicitly present."""
     explicit = agent.get("symptom_tier")
@@ -315,7 +340,7 @@ class SentinelLedger:
             crew_by_id[aid] = crew
             self._crew[aid] = crew
             if aid not in self._onset and agent_has_symptomatic_presentation(dict(agent)):
-                self._onset[aid] = int(epoch)
+                self._onset[aid] = true_onset_epoch(agent, epoch)
                 self._pathogen[aid] = active_pathogen(agent)
                 tier = active_symptom_tier(agent)
                 if tier is not None:

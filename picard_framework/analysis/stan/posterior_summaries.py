@@ -54,6 +54,8 @@ _VSP_COLUMNS = [
     "compression_mean",
     "compression_q05",
     "compression_q95",
+    "estimated",
+    "note",
 ]
 _PPC_AR_COLUMNS = [
     "run_index",
@@ -360,10 +362,42 @@ def _write_surveillance_effects(ctx: SimpleNamespace) -> None:
     ctx.artifacts["surveillance_effects"] = "posterior/surveillance_effects.csv"
 
 
+def _vsp_effect_identified(ctx: SimpleNamespace) -> bool:
+    """False when the VSP term was omitted because the predictor is constant."""
+    flag = ctx.meta.get("has_vsp_variation")
+    if flag is None:
+        return True
+    return bool(flag)
+
+
 def _write_vsp_threshold_effect(ctx: SimpleNamespace) -> list[float]:
     eta = _col(ctx.draws, "eta_vsp")
     comp = _col(ctx.draws, "vsp_compression")
     vsp_rows: list[dict[str, Any]] = []
+    if not _vsp_effect_identified(ctx):
+        vsp_rows.append(
+            {
+                "parameter": "eta_vsp",
+                "mean": "",
+                "q05": "",
+                "q50": "",
+                "q95": "",
+                "compression_mean": "",
+                "compression_q05": "",
+                "compression_q95": "",
+                "estimated": "false",
+                "note": (
+                    "not estimated: vsp_threshold does not vary across runs"
+                ),
+            }
+        )
+        write_csv(
+            os.path.join(ctx.post, "vsp_threshold_effect.csv"),
+            vsp_rows,
+            _VSP_COLUMNS,
+        )
+        ctx.artifacts["vsp_threshold_effect"] = "posterior/vsp_threshold_effect.csv"
+        return []
     if eta:
         qs = _rounded_mean_quantiles(eta)
         vsp_rows.append(
@@ -376,6 +410,8 @@ def _write_vsp_threshold_effect(ctx: SimpleNamespace) -> list[float]:
                 "compression_mean": round(_mean(comp), 6) if comp else "",
                 "compression_q05": round(_quantile(comp, 0.05), 6) if comp else "",
                 "compression_q95": round(_quantile(comp, 0.95), 6) if comp else "",
+                "estimated": "true",
+                "note": "",
             }
         )
     write_csv(
