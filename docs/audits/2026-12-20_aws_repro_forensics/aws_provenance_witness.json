@@ -1,0 +1,3327 @@
+{
+  "aws_account": "994254241749",
+  "bucket": "crusherbucket-994254241749-us-east-1-an",
+  "bucket_configuration_probes": [
+    {
+      "access": "denied",
+      "action": "GetBucketVersioning",
+      "error_code": "AccessDenied"
+    },
+    {
+      "access": "denied",
+      "action": "ListObjectVersions union one key",
+      "error_code": "AccessDenied"
+    },
+    {
+      "access": "denied",
+      "action": "GetEncryptionConfiguration",
+      "error_code": "AccessDenied"
+    },
+    {
+      "access": "denied",
+      "action": "GetPublicAccessBlock",
+      "error_code": "AccessDenied"
+    }
+  ],
+  "covid_dp_route_decomp_01": {
+    "all_expected_hashes_match": true,
+    "artifact_checks": [
+      {
+        "expected_sha256": "ff702e19cbe49b947f87b94f6c1840b39b76373a52ddc889b300d6aea40e54d8",
+        "key": "campaign/covid_dp_route_decomp_01/8e0d1c0c/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200323_armunion_niid.json",
+        "last_modified": "2026-12-19T23:52:59+00:00",
+        "matches_readout": true,
+        "seed": "20200323",
+        "sha256": "ff702e19cbe49b947f87b94f6c1840b39b76373a52ddc889b300d6aea40e54d8",
+        "size": 2287683
+      },
+      {
+        "expected_sha256": "450fdecc566da89479223a17f7e9c101852fc47582f8350ae8b995713cc83537",
+        "key": "campaign/covid_dp_route_decomp_01/8e0d1c0c/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200324_armunion_niid.json",
+        "last_modified": "2026-12-19T23:54:09+00:00",
+        "matches_readout": true,
+        "seed": "20200324",
+        "sha256": "450fdecc566da89479223a17f7e9c101852fc47582f8350ae8b995713cc83537",
+        "size": 2891325
+      },
+      {
+        "expected_sha256": "7928384fc8b355c0aaf14d83a8e4e1849da250f2f29fb44566c78a5f3dd5cf1a",
+        "key": "campaign/covid_dp_route_decomp_01/8e0d1c0c/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200507_armunion_niid.json",
+        "last_modified": "2026-12-20T00:15:52+00:00",
+        "matches_readout": true,
+        "seed": "20200507",
+        "sha256": "7928384fc8b355c0aaf14d83a8e4e1849da250f2f29fb44566c78a5f3dd5cf1a",
+        "size": 2407773
+      },
+      {
+        "expected_sha256": "cf0ce3f5933c1f8bbf6d04a29902d426e3875a217e894eb82ea56fd88a0f8ac7",
+        "key": "campaign/covid_dp_route_decomp_01/8e0d1c0c/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200509_armunion_niid.json",
+        "last_modified": "2026-12-20T00:17:49+00:00",
+        "matches_readout": true,
+        "seed": "20200509",
+        "sha256": "cf0ce3f5933c1f8bbf6d04a29902d426e3875a217e894eb82ea56fd88a0f8ac7",
+        "size": 3477016
+      },
+      {
+        "expected_sha256": "e2afa9eedfe9b74940f64812bd732e2c00b6971dd2ac8d68e39ccd3d0780fe86",
+        "key": "campaign/covid_dp_route_decomp_01/8e0d1c0c/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200525_armunion_niid.json",
+        "last_modified": "2026-12-20T00:13:09+00:00",
+        "matches_readout": true,
+        "seed": "20200525",
+        "sha256": "e2afa9eedfe9b74940f64812bd732e2c00b6971dd2ac8d68e39ccd3d0780fe86",
+        "size": 1753656
+      },
+      {
+        "expected_sha256": "0d5fe2e9fe86fc9eda206e0234a08cb82a8c471aa2f738ff8776d7e848b5a8ce",
+        "key": "campaign/covid_dp_route_decomp_01/8e0d1c0c/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200610_armunion_niid.json",
+        "last_modified": "2026-12-20T00:17:45+00:00",
+        "matches_readout": true,
+        "seed": "20200610",
+        "sha256": "0d5fe2e9fe86fc9eda206e0234a08cb82a8c471aa2f738ff8776d7e848b5a8ce",
+        "size": 3204941
+      },
+      {
+        "expected_sha256": "cfcff3a27a9615051b5bd8a4f03e75b5f8a1f2d1826012c3755c928c46389458",
+        "key": "campaign/covid_dp_route_decomp_01/8e0d1c0c/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200703_armunion_niid.json",
+        "last_modified": "2026-12-20T00:18:09+00:00",
+        "matches_readout": true,
+        "seed": "20200703",
+        "sha256": "cfcff3a27a9615051b5bd8a4f03e75b5f8a1f2d1826012c3755c928c46389458",
+        "size": 3972244
+      },
+      {
+        "expected_sha256": "8d4200a3247aba4cb838d86806a7221e35c013d25240ce36763efbeb1483f3f2",
+        "key": "campaign/covid_dp_route_decomp_01/8e0d1c0c/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200713_armunion_niid.json",
+        "last_modified": "2026-12-20T00:19:06+00:00",
+        "matches_readout": true,
+        "seed": "20200713",
+        "sha256": "8d4200a3247aba4cb838d86806a7221e35c013d25240ce36763efbeb1483f3f2",
+        "size": 4266436
+      }
+    ],
+    "batch_arrays": [
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797723567877,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797724449302
+              }
+            ],
+            "jobId": "ea58d9db-46ec-4e8e-9c45-e9060810d28d:1",
+            "jobName": "dp-route-decomp-canary2-1797723361",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797723567882,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797724378820
+              }
+            ],
+            "jobId": "ea58d9db-46ec-4e8e-9c45-e9060810d28d:0",
+            "jobName": "dp-route-decomp-canary2-1797723361",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 2,
+        "children_with_retries": 0,
+        "declared_array_size": 2,
+        "failed_children": 0,
+        "parent_job_id": "ea58d9db-46ec-4e8e-9c45-e9060810d28d",
+        "status_counts": {
+          "SUCCEEDED": 2
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797724830290,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797725888590
+              }
+            ],
+            "jobId": "e735a2e1-47ba-409d-b742-a4014460c111:4",
+            "jobName": "dp-route-decomp-rest-1797724663",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797724830283,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797725869184
+              }
+            ],
+            "jobId": "e735a2e1-47ba-409d-b742-a4014460c111:1",
+            "jobName": "dp-route-decomp-rest-1797724663",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797724830295,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797725752406
+              }
+            ],
+            "jobId": "e735a2e1-47ba-409d-b742-a4014460c111:0",
+            "jobName": "dp-route-decomp-rest-1797724663",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797724830291,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797725865251
+              }
+            ],
+            "jobId": "e735a2e1-47ba-409d-b742-a4014460c111:3",
+            "jobName": "dp-route-decomp-rest-1797724663",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797724830273,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797725589112
+              }
+            ],
+            "jobId": "e735a2e1-47ba-409d-b742-a4014460c111:2",
+            "jobName": "dp-route-decomp-rest-1797724663",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797724830270,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797725946501
+              }
+            ],
+            "jobId": "e735a2e1-47ba-409d-b742-a4014460c111:5",
+            "jobName": "dp-route-decomp-rest-1797724663",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 6,
+        "children_with_retries": 0,
+        "declared_array_size": 6,
+        "failed_children": 0,
+        "parent_job_id": "e735a2e1-47ba-409d-b742-a4014460c111",
+        "status_counts": {
+          "SUCCEEDED": 6
+        }
+      }
+    ],
+    "batch_retry_totals": {
+      "children_described": 8,
+      "children_with_retries": 0,
+      "failed_children": 0,
+      "parents": 2
+    },
+    "expected_cell_count": 8,
+    "failed_prefix_object_count": 0,
+    "failed_prefix_objects": [],
+    "hash_mismatches": [],
+    "object_count": 8,
+    "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_01/8e0d1c0c/",
+    "unexpected_extra": []
+  },
+  "dp_union_03": {
+    "all_expected_hashes_match": true,
+    "artifact_checks": [
+      {
+        "expected_sha256": "23da9ef108857e6efb4e18f4f92d5ed1252e59e04ca5bef6b76bf6ee8ed01359",
+        "key": "campaign/covid_dp_union_03/union_t1e10_canary/cell_20200208.json",
+        "last_modified": "2026-12-19T20:53:47+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e10_canary/cell_20200208.json",
+        "sha256": "23da9ef108857e6efb4e18f4f92d5ed1252e59e04ca5bef6b76bf6ee8ed01359",
+        "size": 34235
+      },
+      {
+        "expected_sha256": "9433814eaa16f3a8a6dfc96dc163bf01eb09f411d4c2feea914b284c969584b9",
+        "key": "campaign/covid_dp_union_03/union_t1e10_canary/cell_20200213.json",
+        "last_modified": "2026-12-19T20:53:27+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e10_canary/cell_20200213.json",
+        "sha256": "9433814eaa16f3a8a6dfc96dc163bf01eb09f411d4c2feea914b284c969584b9",
+        "size": 34100
+      },
+      {
+        "expected_sha256": "0d86dceeaf21ec90d842edc7d9235a4b65aab69e3a0975111062c95306ca4a8c",
+        "key": "campaign/covid_dp_union_03/union_t1e10_canary/cell_20200302.json",
+        "last_modified": "2026-12-19T20:53:26+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e10_canary/cell_20200302.json",
+        "sha256": "0d86dceeaf21ec90d842edc7d9235a4b65aab69e3a0975111062c95306ca4a8c",
+        "size": 33983
+      },
+      {
+        "expected_sha256": "60523c05e7bc7a905b677d2122204a130ab55df20ba003c49220e6f7f8845ebc",
+        "key": "campaign/covid_dp_union_03/union_t1e10_canary/cell_20200320.json",
+        "last_modified": "2026-12-19T20:52:54+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e10_canary/cell_20200320.json",
+        "sha256": "60523c05e7bc7a905b677d2122204a130ab55df20ba003c49220e6f7f8845ebc",
+        "size": 34406
+      },
+      {
+        "expected_sha256": "a14167194be13d2fbc5c9b4707e77f389061f83b828aae216b49c5574a041ca1",
+        "key": "campaign/covid_dp_union_03/union_t1e10_canary/cell_20200321.json",
+        "last_modified": "2026-12-19T20:50:57+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e10_canary/cell_20200321.json",
+        "sha256": "a14167194be13d2fbc5c9b4707e77f389061f83b828aae216b49c5574a041ca1",
+        "size": 34181
+      },
+      {
+        "expected_sha256": "7cf89691912d2159d1a7f8ee77bb61f781daeab0113909dfc6892056f9a77f3c",
+        "key": "campaign/covid_dp_union_03/union_t1e5_canary/cell_20200208.json",
+        "last_modified": "2026-12-19T20:42:20+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e5_canary/cell_20200208.json",
+        "sha256": "7cf89691912d2159d1a7f8ee77bb61f781daeab0113909dfc6892056f9a77f3c",
+        "size": 33162
+      },
+      {
+        "expected_sha256": "0f3c1c333fe050550260807a1ca069bd0b49b88206deb454d14e50a9e9286cfb",
+        "key": "campaign/covid_dp_union_03/union_t1e5_canary/cell_20200213.json",
+        "last_modified": "2026-12-19T20:42:25+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e5_canary/cell_20200213.json",
+        "sha256": "0f3c1c333fe050550260807a1ca069bd0b49b88206deb454d14e50a9e9286cfb",
+        "size": 33908
+      },
+      {
+        "expected_sha256": "a03b54a7e5b8c8adaf4b47595ff240d12db35323dca0af1c32d16cef84a9a303",
+        "key": "campaign/covid_dp_union_03/union_t1e5_canary/cell_20200302.json",
+        "last_modified": "2026-12-19T20:42:21+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e5_canary/cell_20200302.json",
+        "sha256": "a03b54a7e5b8c8adaf4b47595ff240d12db35323dca0af1c32d16cef84a9a303",
+        "size": 33174
+      },
+      {
+        "expected_sha256": "25f64b37efd8ab8b62b52ca566631c7c66e79f1220d8b47fa9007b0172da6355",
+        "key": "campaign/covid_dp_union_03/union_t1e5_canary/cell_20200320.json",
+        "last_modified": "2026-12-19T20:43:09+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e5_canary/cell_20200320.json",
+        "sha256": "25f64b37efd8ab8b62b52ca566631c7c66e79f1220d8b47fa9007b0172da6355",
+        "size": 34722
+      },
+      {
+        "expected_sha256": "8039f427fb444cb0b4ae232b079c4f71188bd46b880a09faec46cebe8d0df790",
+        "key": "campaign/covid_dp_union_03/union_t1e5_canary/cell_20200321.json",
+        "last_modified": "2026-12-19T20:42:20+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e5_canary/cell_20200321.json",
+        "sha256": "8039f427fb444cb0b4ae232b079c4f71188bd46b880a09faec46cebe8d0df790",
+        "size": 33221
+      },
+      {
+        "expected_sha256": "7c12f8419f7877dcffc08105dcb7d474a4054c01d305243bfc8e4e7b4d79dea4",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200208.json",
+        "last_modified": "2026-12-19T20:43:44+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200208.json",
+        "sha256": "7c12f8419f7877dcffc08105dcb7d474a4054c01d305243bfc8e4e7b4d79dea4",
+        "size": 37333
+      },
+      {
+        "expected_sha256": "2bc849af2108be16fc9adeda9d9aa1826cf4a46b312e013e5fd48855609fb9a6",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200213.json",
+        "last_modified": "2026-12-19T20:44:44+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200213.json",
+        "sha256": "2bc849af2108be16fc9adeda9d9aa1826cf4a46b312e013e5fd48855609fb9a6",
+        "size": 37337
+      },
+      {
+        "expected_sha256": "06b199c2f6e2d4eb21263d2b82d2ecf647ec43448d1b4e11c3d0f48ed1140134",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200302.json",
+        "last_modified": "2026-12-19T20:42:25+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200302.json",
+        "sha256": "06b199c2f6e2d4eb21263d2b82d2ecf647ec43448d1b4e11c3d0f48ed1140134",
+        "size": 34379
+      },
+      {
+        "expected_sha256": "dc735bdf15414ccf3064dcdf93d40a5bcf7d8ad919095d58ada708aa394fc826",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200320.json",
+        "last_modified": "2026-12-19T20:43:58+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200320.json",
+        "sha256": "dc735bdf15414ccf3064dcdf93d40a5bcf7d8ad919095d58ada708aa394fc826",
+        "size": 36974
+      },
+      {
+        "expected_sha256": "f89705d72100db0ec03dc816d593c0ff5b79813a7fc8c587c054a0b3397e4804",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200321.json",
+        "last_modified": "2026-12-19T20:42:19+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200321.json",
+        "sha256": "f89705d72100db0ec03dc816d593c0ff5b79813a7fc8c587c054a0b3397e4804",
+        "size": 33224
+      },
+      {
+        "expected_sha256": "55b8a8fae54bf50934f6b7382d90de4ac2e5f0d2b72577124b1f5e72cdbbca59",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200323.json",
+        "last_modified": "2026-12-19T21:25:12+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200323.json",
+        "sha256": "55b8a8fae54bf50934f6b7382d90de4ac2e5f0d2b72577124b1f5e72cdbbca59",
+        "size": 36932
+      },
+      {
+        "expected_sha256": "58cf5473f83e54707b51999984b86dc95215bd01062fa7aff4861a0907c940ad",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200324.json",
+        "last_modified": "2026-12-19T21:25:03+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200324.json",
+        "sha256": "58cf5473f83e54707b51999984b86dc95215bd01062fa7aff4861a0907c940ad",
+        "size": 36254
+      },
+      {
+        "expected_sha256": "465306a601bf9dfc882e8625d57168ee780c1cbc718e19f2697a2908ce910515",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200412.json",
+        "last_modified": "2026-12-19T21:25:28+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200412.json",
+        "sha256": "465306a601bf9dfc882e8625d57168ee780c1cbc718e19f2697a2908ce910515",
+        "size": 36563
+      },
+      {
+        "expected_sha256": "31d807e1aaa40dd2ef3a4fe3a2958fabb2be63891fd29c4fa318dff0defb48c8",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200507.json",
+        "last_modified": "2026-12-19T21:25:46+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200507.json",
+        "sha256": "31d807e1aaa40dd2ef3a4fe3a2958fabb2be63891fd29c4fa318dff0defb48c8",
+        "size": 37210
+      },
+      {
+        "expected_sha256": "7f4e2ec352b7ff8b40898c9c7830b99a4905c56aa9b55b6ad931888feb7f5f76",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200509.json",
+        "last_modified": "2026-12-19T21:28:23+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200509.json",
+        "sha256": "7f4e2ec352b7ff8b40898c9c7830b99a4905c56aa9b55b6ad931888feb7f5f76",
+        "size": 37358
+      },
+      {
+        "expected_sha256": "2ddab5a5e928b1d23ace174428b1d1c8da731d65a776eabf85dbcdbd3f1c16de",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200520.json",
+        "last_modified": "2026-12-19T21:24:13+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200520.json",
+        "sha256": "2ddab5a5e928b1d23ace174428b1d1c8da731d65a776eabf85dbcdbd3f1c16de",
+        "size": 33082
+      },
+      {
+        "expected_sha256": "a5a61fe80d9f1b17de0e1d1701d0fd3c1f29029cad52697124fde96d6b6543e0",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200525.json",
+        "last_modified": "2026-12-19T21:27:03+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200525.json",
+        "sha256": "a5a61fe80d9f1b17de0e1d1701d0fd3c1f29029cad52697124fde96d6b6543e0",
+        "size": 37281
+      },
+      {
+        "expected_sha256": "876ef815da6aae7f3a3a04f717ca728dd642f513c4cd451b3ba93e3025f4bc51",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200530.json",
+        "last_modified": "2026-12-19T21:25:14+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200530.json",
+        "sha256": "876ef815da6aae7f3a3a04f717ca728dd642f513c4cd451b3ba93e3025f4bc51",
+        "size": 33163
+      },
+      {
+        "expected_sha256": "601e990123a126dbbe4a94ae3ab08f549c9a62764ec1280063228b049069a9b1",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200610.json",
+        "last_modified": "2026-12-19T21:31:06+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200610.json",
+        "sha256": "601e990123a126dbbe4a94ae3ab08f549c9a62764ec1280063228b049069a9b1",
+        "size": 37481
+      },
+      {
+        "expected_sha256": "5e58acf9f13a5da538fee431d17aeb667e67a943912eb3cef802b5bc926b657e",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200612.json",
+        "last_modified": "2026-12-19T21:25:13+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200612.json",
+        "sha256": "5e58acf9f13a5da538fee431d17aeb667e67a943912eb3cef802b5bc926b657e",
+        "size": 33196
+      },
+      {
+        "expected_sha256": "db0bf3d722b68560edd0e4d7707b567d17b0bd773a6c97bd50db8e60a9138ce3",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200621.json",
+        "last_modified": "2026-12-19T21:26:28+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200621.json",
+        "sha256": "db0bf3d722b68560edd0e4d7707b567d17b0bd773a6c97bd50db8e60a9138ce3",
+        "size": 36544
+      },
+      {
+        "expected_sha256": "988e198f83c711548200c3da8481edbce71c176395ee5d93da656ca7cf85954a",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200703.json",
+        "last_modified": "2026-12-19T21:30:29+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200703.json",
+        "sha256": "988e198f83c711548200c3da8481edbce71c176395ee5d93da656ca7cf85954a",
+        "size": 37381
+      },
+      {
+        "expected_sha256": "48fac19513c8c8b1ff20519598d7161cf12666261d767dfdf360929b706618ed",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200713.json",
+        "last_modified": "2026-12-19T21:26:20+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200713.json",
+        "sha256": "48fac19513c8c8b1ff20519598d7161cf12666261d767dfdf360929b706618ed",
+        "size": 37408
+      },
+      {
+        "expected_sha256": "cc76f08ceb6fb5db6d5700bed88c31b22b8b2572d8eeb312e55e3a5ecb95eddc",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200715.json",
+        "last_modified": "2026-12-19T21:25:23+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200715.json",
+        "sha256": "cc76f08ceb6fb5db6d5700bed88c31b22b8b2572d8eeb312e55e3a5ecb95eddc",
+        "size": 35085
+      },
+      {
+        "expected_sha256": "0bb37b8661d2ead52a019de5ab7eb41e4f773bcd459ec3682ebe4372cdf66fd2",
+        "key": "campaign/covid_dp_union_03/union_t1e6_canary/cell_20200721.json",
+        "last_modified": "2026-12-19T21:27:57+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_canary/cell_20200721.json",
+        "sha256": "0bb37b8661d2ead52a019de5ab7eb41e4f773bcd459ec3682ebe4372cdf66fd2",
+        "size": 37081
+      },
+      {
+        "expected_sha256": "bf39d2263f3be4aae5d49bf5379955c233266d5af63661256293476d398301b4",
+        "key": "campaign/covid_dp_union_03/union_t1e6_rest/cell_20200722.json",
+        "last_modified": "2026-12-19T21:25:24+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_rest/cell_20200722.json",
+        "sha256": "bf39d2263f3be4aae5d49bf5379955c233266d5af63661256293476d398301b4",
+        "size": 33687
+      },
+      {
+        "expected_sha256": "5d2c57c02f9197ec834d1ece50380443a9566ac0334ee25bbf14fb5584c7ce0f",
+        "key": "campaign/covid_dp_union_03/union_t1e6_rest/cell_20200724.json",
+        "last_modified": "2026-12-19T21:25:20+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_rest/cell_20200724.json",
+        "sha256": "5d2c57c02f9197ec834d1ece50380443a9566ac0334ee25bbf14fb5584c7ce0f",
+        "size": 33166
+      },
+      {
+        "expected_sha256": "de289fb6dc742383a26fa9cd0916fc8fd9812c5f6cf79889ab79ca9b4aad66c2",
+        "key": "campaign/covid_dp_union_03/union_t1e6_rest/cell_20200725.json",
+        "last_modified": "2026-12-19T21:27:16+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_rest/cell_20200725.json",
+        "sha256": "de289fb6dc742383a26fa9cd0916fc8fd9812c5f6cf79889ab79ca9b4aad66c2",
+        "size": 36957
+      },
+      {
+        "expected_sha256": "0dd7f5d87e588bc1ba15c790636fdd3f7161b6455d6d27b61b6924ba899a5cec",
+        "key": "campaign/covid_dp_union_03/union_t1e6_rest/cell_20200727.json",
+        "last_modified": "2026-12-19T21:26:07+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e6_rest/cell_20200727.json",
+        "sha256": "0dd7f5d87e588bc1ba15c790636fdd3f7161b6455d6d27b61b6924ba899a5cec",
+        "size": 36832
+      },
+      {
+        "expected_sha256": "75145284e23090e452fad6950aa9ac63644774f55f98c6afffac0aa62dbd9c56",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200208.json",
+        "last_modified": "2026-12-19T20:32:15+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200208.json",
+        "sha256": "75145284e23090e452fad6950aa9ac63644774f55f98c6afffac0aa62dbd9c56",
+        "size": 37119
+      },
+      {
+        "expected_sha256": "59eacdab776c41410ace98eecfe205d3b9a46719ac9cbd74f955a5abf505db5a",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200213.json",
+        "last_modified": "2026-12-19T20:54:50+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200213.json",
+        "sha256": "59eacdab776c41410ace98eecfe205d3b9a46719ac9cbd74f955a5abf505db5a",
+        "size": 37581
+      },
+      {
+        "expected_sha256": "9a55a0278ab2910ff8960aa8b1117c54def40757c50fab05afb9f19203f95510",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200302.json",
+        "last_modified": "2026-12-19T20:55:08+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200302.json",
+        "sha256": "9a55a0278ab2910ff8960aa8b1117c54def40757c50fab05afb9f19203f95510",
+        "size": 36649
+      },
+      {
+        "expected_sha256": "3371f32b3deebb852987964f2e9f11564d2be5517e6e56923fa8a5b2f1dfc5f6",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200320.json",
+        "last_modified": "2026-12-19T20:51:57+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200320.json",
+        "sha256": "3371f32b3deebb852987964f2e9f11564d2be5517e6e56923fa8a5b2f1dfc5f6",
+        "size": 37169
+      },
+      {
+        "expected_sha256": "90a32b42130e2c23eb99681898395305e5be81ab3449d7428f413acc8fe2f594",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200321.json",
+        "last_modified": "2026-12-19T20:48:20+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200321.json",
+        "sha256": "90a32b42130e2c23eb99681898395305e5be81ab3449d7428f413acc8fe2f594",
+        "size": 37134
+      },
+      {
+        "expected_sha256": "b4d3e381f28383b0178e38a9e4f3817a162dced4170ab68af55ebb41afd1cd8c",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200323.json",
+        "last_modified": "2026-12-19T21:30:40+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200323.json",
+        "sha256": "b4d3e381f28383b0178e38a9e4f3817a162dced4170ab68af55ebb41afd1cd8c",
+        "size": 36803
+      },
+      {
+        "expected_sha256": "29bfae2da206a90ab79aa83884622395c5283dc6c7f4e260dc726664b8cd6279",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200324.json",
+        "last_modified": "2026-12-19T21:37:24+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200324.json",
+        "sha256": "29bfae2da206a90ab79aa83884622395c5283dc6c7f4e260dc726664b8cd6279",
+        "size": 37699
+      },
+      {
+        "expected_sha256": "ebf6684a8718f5a43c1158616630b2c4de2ad98cbc8d52397c24d1612916b8de",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200412.json",
+        "last_modified": "2026-12-19T21:36:35+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200412.json",
+        "sha256": "ebf6684a8718f5a43c1158616630b2c4de2ad98cbc8d52397c24d1612916b8de",
+        "size": 36964
+      },
+      {
+        "expected_sha256": "409c1016fb89c32d16b8721b46fe8882ab7567c6112d4f7f2103704138712051",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200507.json",
+        "last_modified": "2026-12-19T21:36:24+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200507.json",
+        "sha256": "409c1016fb89c32d16b8721b46fe8882ab7567c6112d4f7f2103704138712051",
+        "size": 37385
+      },
+      {
+        "expected_sha256": "31f75be8b2c44e2123053daf3cb2e4f55be48acfb61a3ed153748b3a570195f7",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200509.json",
+        "last_modified": "2026-12-19T21:35:46+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200509.json",
+        "sha256": "31f75be8b2c44e2123053daf3cb2e4f55be48acfb61a3ed153748b3a570195f7",
+        "size": 37273
+      },
+      {
+        "expected_sha256": "c059af57a61a72015014b8bcd68ebd2f2034fdad45352f37c34c00bbeac7712e",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200520.json",
+        "last_modified": "2026-12-19T21:36:54+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200520.json",
+        "sha256": "c059af57a61a72015014b8bcd68ebd2f2034fdad45352f37c34c00bbeac7712e",
+        "size": 37412
+      },
+      {
+        "expected_sha256": "5acb32bcb3d69c3960689da9620eb8ad022eaf4e36d4c89e52d53af756ff71bd",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200525.json",
+        "last_modified": "2026-12-19T21:37:54+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200525.json",
+        "sha256": "5acb32bcb3d69c3960689da9620eb8ad022eaf4e36d4c89e52d53af756ff71bd",
+        "size": 36850
+      },
+      {
+        "expected_sha256": "d6d81658f7aba92fc74e1a8a82b21d6900cef8a70033be21a3dd7b86a30a28de",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200530.json",
+        "last_modified": "2026-12-19T21:37:27+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200530.json",
+        "sha256": "d6d81658f7aba92fc74e1a8a82b21d6900cef8a70033be21a3dd7b86a30a28de",
+        "size": 37158
+      },
+      {
+        "expected_sha256": "c36585933f021a1b98cceedbf72f4d6745ca8ada597b4d90a1c468a74e30423d",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200610.json",
+        "last_modified": "2026-12-19T21:37:16+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200610.json",
+        "sha256": "c36585933f021a1b98cceedbf72f4d6745ca8ada597b4d90a1c468a74e30423d",
+        "size": 37469
+      },
+      {
+        "expected_sha256": "9fd5eeacefbcdb45b3d1b2113301deafb95099b27b093871fbc27bcdc893a03f",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200612.json",
+        "last_modified": "2026-12-19T21:35:57+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200612.json",
+        "sha256": "9fd5eeacefbcdb45b3d1b2113301deafb95099b27b093871fbc27bcdc893a03f",
+        "size": 37186
+      },
+      {
+        "expected_sha256": "51e5613878c5c9272325f51d712bc1bfeb308651bad828e1153b8932c7fecbdd",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200621.json",
+        "last_modified": "2026-12-19T21:31:20+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200621.json",
+        "sha256": "51e5613878c5c9272325f51d712bc1bfeb308651bad828e1153b8932c7fecbdd",
+        "size": 36937
+      },
+      {
+        "expected_sha256": "808b26ece0725ce8c9f78d500e67ac35355d24fcf840d00d8b440b4b4442bfe4",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200703.json",
+        "last_modified": "2026-12-19T21:37:36+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200703.json",
+        "sha256": "808b26ece0725ce8c9f78d500e67ac35355d24fcf840d00d8b440b4b4442bfe4",
+        "size": 36763
+      },
+      {
+        "expected_sha256": "370cadf742df0f38c7e6838893d013fbae1724d13a3a10444cc7d5d1b99c5c80",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200713.json",
+        "last_modified": "2026-12-19T21:37:52+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200713.json",
+        "sha256": "370cadf742df0f38c7e6838893d013fbae1724d13a3a10444cc7d5d1b99c5c80",
+        "size": 37262
+      },
+      {
+        "expected_sha256": "e9ed87fb5465a60adc0726ab36fba9c885d46d82a2f2e20174d62c546844b408",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200715.json",
+        "last_modified": "2026-12-19T21:36:33+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200715.json",
+        "sha256": "e9ed87fb5465a60adc0726ab36fba9c885d46d82a2f2e20174d62c546844b408",
+        "size": 37261
+      },
+      {
+        "expected_sha256": "edb38de4d60a557eb15187f84b0fbf899be88e56c2404527ccb9e0f57ee5dfca",
+        "key": "campaign/covid_dp_union_03/union_t1e7_canary/cell_20200721.json",
+        "last_modified": "2026-12-19T21:36:47+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_canary/cell_20200721.json",
+        "sha256": "edb38de4d60a557eb15187f84b0fbf899be88e56c2404527ccb9e0f57ee5dfca",
+        "size": 37148
+      },
+      {
+        "expected_sha256": "4affe91eb94521203c34b22634899b748f4ec6b74d85bf4f1afe2ee2b2b626e7",
+        "key": "campaign/covid_dp_union_03/union_t1e7_rest/cell_20200722.json",
+        "last_modified": "2026-12-19T21:35:01+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_rest/cell_20200722.json",
+        "sha256": "4affe91eb94521203c34b22634899b748f4ec6b74d85bf4f1afe2ee2b2b626e7",
+        "size": 37101
+      },
+      {
+        "expected_sha256": "ba9ea8abaa32d8dfdd9b7f5eb24870faa9b2f326528ea1c88619a00e356aad57",
+        "key": "campaign/covid_dp_union_03/union_t1e7_rest/cell_20200724.json",
+        "last_modified": "2026-12-19T21:26:16+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_rest/cell_20200724.json",
+        "sha256": "ba9ea8abaa32d8dfdd9b7f5eb24870faa9b2f326528ea1c88619a00e356aad57",
+        "size": 36205
+      },
+      {
+        "expected_sha256": "b18f71551fe0fb4e16f02f2270d59b567da2cb064ff9d2e61c47c7141c28541b",
+        "key": "campaign/covid_dp_union_03/union_t1e7_rest/cell_20200725.json",
+        "last_modified": "2026-12-19T21:35:49+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_rest/cell_20200725.json",
+        "sha256": "b18f71551fe0fb4e16f02f2270d59b567da2cb064ff9d2e61c47c7141c28541b",
+        "size": 37356
+      },
+      {
+        "expected_sha256": "3250d5653a9d8dfa21087e839c37229b31d977d53a43cd96419161e9b86ae5db",
+        "key": "campaign/covid_dp_union_03/union_t1e7_rest/cell_20200727.json",
+        "last_modified": "2026-12-19T21:37:25+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e7_rest/cell_20200727.json",
+        "sha256": "3250d5653a9d8dfa21087e839c37229b31d977d53a43cd96419161e9b86ae5db",
+        "size": 37297
+      },
+      {
+        "expected_sha256": "fe8309214056889f2342c446e1ee3d1588ddc75379e1afa50279fcf6232659e7",
+        "key": "campaign/covid_dp_union_03/union_t1e8_canary/cell_20200208.json",
+        "last_modified": "2026-12-19T20:53:30+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e8_canary/cell_20200208.json",
+        "sha256": "fe8309214056889f2342c446e1ee3d1588ddc75379e1afa50279fcf6232659e7",
+        "size": 34884
+      },
+      {
+        "expected_sha256": "7862cfb635ff2dfada072e55108e99e8671af36aeb753e1b5800ae16f7c65b98",
+        "key": "campaign/covid_dp_union_03/union_t1e8_canary/cell_20200213.json",
+        "last_modified": "2026-12-19T20:53:33+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e8_canary/cell_20200213.json",
+        "sha256": "7862cfb635ff2dfada072e55108e99e8671af36aeb753e1b5800ae16f7c65b98",
+        "size": 35429
+      },
+      {
+        "expected_sha256": "773cae752c357e0cb96e5e489d3b8f8aba2102bc5bd2d30573f0c7e4fcd4136a",
+        "key": "campaign/covid_dp_union_03/union_t1e8_canary/cell_20200302.json",
+        "last_modified": "2026-12-19T20:53:13+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e8_canary/cell_20200302.json",
+        "sha256": "773cae752c357e0cb96e5e489d3b8f8aba2102bc5bd2d30573f0c7e4fcd4136a",
+        "size": 35369
+      },
+      {
+        "expected_sha256": "58b4c73fe53a77d2ffc6816ffae17260bc86b3e7b57b8bee727d524d230d6e21",
+        "key": "campaign/covid_dp_union_03/union_t1e8_canary/cell_20200320.json",
+        "last_modified": "2026-12-19T20:52:22+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e8_canary/cell_20200320.json",
+        "sha256": "58b4c73fe53a77d2ffc6816ffae17260bc86b3e7b57b8bee727d524d230d6e21",
+        "size": 36390
+      },
+      {
+        "expected_sha256": "98d48b1e4e778b5d3067c54e838d1523aab1e8067515fca658fc1663f57c3bce",
+        "key": "campaign/covid_dp_union_03/union_t1e8_canary/cell_20200321.json",
+        "last_modified": "2026-12-19T20:53:54+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e8_canary/cell_20200321.json",
+        "sha256": "98d48b1e4e778b5d3067c54e838d1523aab1e8067515fca658fc1663f57c3bce",
+        "size": 36287
+      },
+      {
+        "expected_sha256": "51e3f71c951ca78f4334649322ffffa82571499f7b36a1a87705edfe19c54d38",
+        "key": "campaign/covid_dp_union_03/union_t1e9_canary/cell_20200208.json",
+        "last_modified": "2026-12-19T20:54:17+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e9_canary/cell_20200208.json",
+        "sha256": "51e3f71c951ca78f4334649322ffffa82571499f7b36a1a87705edfe19c54d38",
+        "size": 34337
+      },
+      {
+        "expected_sha256": "0a3e65cddb55cfa366b42df5701121d2ed1842093fa2da7eb33aa45f804f0fd3",
+        "key": "campaign/covid_dp_union_03/union_t1e9_canary/cell_20200213.json",
+        "last_modified": "2026-12-19T20:53:04+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e9_canary/cell_20200213.json",
+        "sha256": "0a3e65cddb55cfa366b42df5701121d2ed1842093fa2da7eb33aa45f804f0fd3",
+        "size": 34560
+      },
+      {
+        "expected_sha256": "36777d16e84ea92f39196d87afa79240e58ae6330920bfb71cd2998ef6bb5481",
+        "key": "campaign/covid_dp_union_03/union_t1e9_canary/cell_20200302.json",
+        "last_modified": "2026-12-19T20:51:56+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e9_canary/cell_20200302.json",
+        "sha256": "36777d16e84ea92f39196d87afa79240e58ae6330920bfb71cd2998ef6bb5481",
+        "size": 34285
+      },
+      {
+        "expected_sha256": "9939cee48ea025afd208ce3a1c944feb881fd9abe708c75af9ccd92416416ec2",
+        "key": "campaign/covid_dp_union_03/union_t1e9_canary/cell_20200320.json",
+        "last_modified": "2026-12-19T20:51:48+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e9_canary/cell_20200320.json",
+        "sha256": "9939cee48ea025afd208ce3a1c944feb881fd9abe708c75af9ccd92416416ec2",
+        "size": 35324
+      },
+      {
+        "expected_sha256": "596fa1b2bbda24f6d884c80d65e0ef986d3c0661dd12ddf41d658efdddab6178",
+        "key": "campaign/covid_dp_union_03/union_t1e9_canary/cell_20200321.json",
+        "last_modified": "2026-12-19T20:53:39+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t1e9_canary/cell_20200321.json",
+        "sha256": "596fa1b2bbda24f6d884c80d65e0ef986d3c0661dd12ddf41d658efdddab6178",
+        "size": 34485
+      },
+      {
+        "expected_sha256": "b7d3ca2a299b317ddb00801a564d9501c81fe52d3758bada5f8e95d81eddbe1f",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200208.json",
+        "last_modified": "2026-12-19T21:06:50+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200208.json",
+        "sha256": "b7d3ca2a299b317ddb00801a564d9501c81fe52d3758bada5f8e95d81eddbe1f",
+        "size": 37198
+      },
+      {
+        "expected_sha256": "4fc27a48027b3c18e680e23e68bef118d1f077e0c7ded612a2b32a907bd44e5b",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200213.json",
+        "last_modified": "2026-12-19T21:06:38+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200213.json",
+        "sha256": "4fc27a48027b3c18e680e23e68bef118d1f077e0c7ded612a2b32a907bd44e5b",
+        "size": 37522
+      },
+      {
+        "expected_sha256": "7639d6b0b85e3a33248b9324f135348dd06dfeda43cafa3951f4e9d5177ca6b0",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200302.json",
+        "last_modified": "2026-12-19T21:03:59+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200302.json",
+        "sha256": "7639d6b0b85e3a33248b9324f135348dd06dfeda43cafa3951f4e9d5177ca6b0",
+        "size": 36466
+      },
+      {
+        "expected_sha256": "4a03c3ea5274a080e9122f7d758b72095438afdddfc51508b9b3b1feef95e7ab",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200320.json",
+        "last_modified": "2026-12-19T21:07:45+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200320.json",
+        "sha256": "4a03c3ea5274a080e9122f7d758b72095438afdddfc51508b9b3b1feef95e7ab",
+        "size": 37065
+      },
+      {
+        "expected_sha256": "ef1c0c1e019aa29c17cc9d5b006dea144d1089560af0dd138cf026265de838c7",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200321.json",
+        "last_modified": "2026-12-19T21:03:58+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200321.json",
+        "sha256": "ef1c0c1e019aa29c17cc9d5b006dea144d1089560af0dd138cf026265de838c7",
+        "size": 36462
+      },
+      {
+        "expected_sha256": "bba54846efa56d5d7566fd56053c2675bd2af260a9528368231a5c1ecf587947",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200323.json",
+        "last_modified": "2026-12-19T21:11:34+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200323.json",
+        "sha256": "bba54846efa56d5d7566fd56053c2675bd2af260a9528368231a5c1ecf587947",
+        "size": 37385
+      },
+      {
+        "expected_sha256": "0466eb74cf4777d5124a49b8e80b3e3ebca76989542c35ace9f47671f2c09b1d",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200324.json",
+        "last_modified": "2026-12-19T21:12:37+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200324.json",
+        "sha256": "0466eb74cf4777d5124a49b8e80b3e3ebca76989542c35ace9f47671f2c09b1d",
+        "size": 37463
+      },
+      {
+        "expected_sha256": "b1165b1a4540498fef1aa800bf5a9ed24333c38c166e0fe149ba4940e35f4242",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200412.json",
+        "last_modified": "2026-12-19T21:08:35+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200412.json",
+        "sha256": "b1165b1a4540498fef1aa800bf5a9ed24333c38c166e0fe149ba4940e35f4242",
+        "size": 37578
+      },
+      {
+        "expected_sha256": "e1e5ed48f16fcd73db204ba3fbd75adc9c64fb83adda785d3fa5bd696e5f9840",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200507.json",
+        "last_modified": "2026-12-19T21:11:53+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200507.json",
+        "sha256": "e1e5ed48f16fcd73db204ba3fbd75adc9c64fb83adda785d3fa5bd696e5f9840",
+        "size": 37431
+      },
+      {
+        "expected_sha256": "b9b8212f71391e5c2ebf664984cbb22a7aa032fa4b72cbf0f8173b0ce8ceff3d",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200509.json",
+        "last_modified": "2026-12-19T21:14:00+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200509.json",
+        "sha256": "b9b8212f71391e5c2ebf664984cbb22a7aa032fa4b72cbf0f8173b0ce8ceff3d",
+        "size": 37666
+      },
+      {
+        "expected_sha256": "12b30cd03b5717be63dad3c44860887bda5095eedaf089b829a8f95798fd9ba6",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200520.json",
+        "last_modified": "2026-12-19T21:03:12+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200520.json",
+        "sha256": "12b30cd03b5717be63dad3c44860887bda5095eedaf089b829a8f95798fd9ba6",
+        "size": 33082
+      },
+      {
+        "expected_sha256": "040ffa98e8dcf73e1ea3067ff6050ff41b28719bb9945422bdfb9e014bffca7f",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200525.json",
+        "last_modified": "2026-12-19T21:09:08+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200525.json",
+        "sha256": "040ffa98e8dcf73e1ea3067ff6050ff41b28719bb9945422bdfb9e014bffca7f",
+        "size": 37556
+      },
+      {
+        "expected_sha256": "27e1231f092ff807d6513447898fd8073e191375a7abda974a5f11ec8c69e7c4",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200530.json",
+        "last_modified": "2026-12-19T21:02:43+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200530.json",
+        "sha256": "27e1231f092ff807d6513447898fd8073e191375a7abda974a5f11ec8c69e7c4",
+        "size": 35706
+      },
+      {
+        "expected_sha256": "1f21ea53c6485a511892876074cc1e00aaf78933fe1203182aeab87563a92373",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200610.json",
+        "last_modified": "2026-12-19T21:13:36+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200610.json",
+        "sha256": "1f21ea53c6485a511892876074cc1e00aaf78933fe1203182aeab87563a92373",
+        "size": 37586
+      },
+      {
+        "expected_sha256": "125f92d2ed45dfc91aafef997eb170b281a898f4bd6af2a78df54381312c3989",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200612.json",
+        "last_modified": "2026-12-19T21:03:10+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200612.json",
+        "sha256": "125f92d2ed45dfc91aafef997eb170b281a898f4bd6af2a78df54381312c3989",
+        "size": 33200
+      },
+      {
+        "expected_sha256": "48b3abc36de86c61ccc3517b9bcde9f19d26c0de329f03190c24e5d35d75a6a6",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200621.json",
+        "last_modified": "2026-12-19T21:07:14+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200621.json",
+        "sha256": "48b3abc36de86c61ccc3517b9bcde9f19d26c0de329f03190c24e5d35d75a6a6",
+        "size": 37253
+      },
+      {
+        "expected_sha256": "0fd4afece6fa5fb436bea1c78ec24879865c6f5c75ff6e1ed67b24421cf57b09",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200703.json",
+        "last_modified": "2026-12-19T21:14:28+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200703.json",
+        "sha256": "0fd4afece6fa5fb436bea1c78ec24879865c6f5c75ff6e1ed67b24421cf57b09",
+        "size": 37261
+      },
+      {
+        "expected_sha256": "56bfce41065abbf990d2c5e451e12649c2394a1a2567b35a41178abefcd6291c",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200713.json",
+        "last_modified": "2026-12-19T21:13:34+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200713.json",
+        "sha256": "56bfce41065abbf990d2c5e451e12649c2394a1a2567b35a41178abefcd6291c",
+        "size": 37604
+      },
+      {
+        "expected_sha256": "a3a4c057d609ccc14a2c139a996ea8d99ac7170f2ac562dfcdf372dd71689b71",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200715.json",
+        "last_modified": "2026-12-19T21:03:30+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200715.json",
+        "sha256": "a3a4c057d609ccc14a2c139a996ea8d99ac7170f2ac562dfcdf372dd71689b71",
+        "size": 35057
+      },
+      {
+        "expected_sha256": "072182791ffbea3b5b0971853102956648dccef6b4d861c4d2117397774866d4",
+        "key": "campaign/covid_dp_union_03/union_t3e6_canary/cell_20200721.json",
+        "last_modified": "2026-12-19T21:11:28+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_canary/cell_20200721.json",
+        "sha256": "072182791ffbea3b5b0971853102956648dccef6b4d861c4d2117397774866d4",
+        "size": 37224
+      },
+      {
+        "expected_sha256": "3ca11233f1cd35a6c356ba782101409025fddc532d9647bc291c198b9c377c12",
+        "key": "campaign/covid_dp_union_03/union_t3e6_rest/cell_20200722.json",
+        "last_modified": "2026-12-19T21:30:40+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_rest/cell_20200722.json",
+        "sha256": "3ca11233f1cd35a6c356ba782101409025fddc532d9647bc291c198b9c377c12",
+        "size": 37300
+      },
+      {
+        "expected_sha256": "00dc3acb7f338e88464082127d438236d9cb6b52b114688a52f384407c9432e1",
+        "key": "campaign/covid_dp_union_03/union_t3e6_rest/cell_20200724.json",
+        "last_modified": "2026-12-19T21:25:21+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_rest/cell_20200724.json",
+        "sha256": "00dc3acb7f338e88464082127d438236d9cb6b52b114688a52f384407c9432e1",
+        "size": 33172
+      },
+      {
+        "expected_sha256": "d1d6846e52aa08cbd1ab99ff67dc2560acce5262282971d628b934e9f7cff6fd",
+        "key": "campaign/covid_dp_union_03/union_t3e6_rest/cell_20200725.json",
+        "last_modified": "2026-12-19T21:27:50+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_rest/cell_20200725.json",
+        "sha256": "d1d6846e52aa08cbd1ab99ff67dc2560acce5262282971d628b934e9f7cff6fd",
+        "size": 37105
+      },
+      {
+        "expected_sha256": "37849ace8ea80b5dba1d0ff7fcf00eec4166ac760f0646f970ab198a7ffce3db",
+        "key": "campaign/covid_dp_union_03/union_t3e6_rest/cell_20200727.json",
+        "last_modified": "2026-12-19T21:33:08+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e6_rest/cell_20200727.json",
+        "sha256": "37849ace8ea80b5dba1d0ff7fcf00eec4166ac760f0646f970ab198a7ffce3db",
+        "size": 37460
+      },
+      {
+        "expected_sha256": "a986eca054b2c9648b4dd8b84199f164aab741578fc104162802f498fc5f0016",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200208.json",
+        "last_modified": "2026-12-19T21:37:32+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200208.json",
+        "sha256": "a986eca054b2c9648b4dd8b84199f164aab741578fc104162802f498fc5f0016",
+        "size": 35338
+      },
+      {
+        "expected_sha256": "b026e0f45c25837837ed3c6c11fef9e90d62b4ab906b0650a954eed204cca343",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200213.json",
+        "last_modified": "2026-12-19T21:37:06+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200213.json",
+        "sha256": "b026e0f45c25837837ed3c6c11fef9e90d62b4ab906b0650a954eed204cca343",
+        "size": 36278
+      },
+      {
+        "expected_sha256": "bc628cc9e4fbef3ad3f53ebb30a3ae49d7d20da4f3392b771d519caf147134f6",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200302.json",
+        "last_modified": "2026-12-19T21:37:14+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200302.json",
+        "sha256": "bc628cc9e4fbef3ad3f53ebb30a3ae49d7d20da4f3392b771d519caf147134f6",
+        "size": 35845
+      },
+      {
+        "expected_sha256": "21c4b697658f9da343b13d9aea11424052f1b7e5c3889c9f9e1893daa131dec8",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200320.json",
+        "last_modified": "2026-12-19T21:34:57+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200320.json",
+        "sha256": "21c4b697658f9da343b13d9aea11424052f1b7e5c3889c9f9e1893daa131dec8",
+        "size": 37034
+      },
+      {
+        "expected_sha256": "555a739dfcfc8ac719fb2bf6d7a838c0b6b70a9825551c1118fbf2875285b78e",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200321.json",
+        "last_modified": "2026-12-19T21:32:51+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200321.json",
+        "sha256": "555a739dfcfc8ac719fb2bf6d7a838c0b6b70a9825551c1118fbf2875285b78e",
+        "size": 37115
+      },
+      {
+        "expected_sha256": "b23186a7afa89a773a40dfa45cc95a0d5611991a39f9806ddf1a7081ab81c5b1",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200323.json",
+        "last_modified": "2026-12-19T21:37:03+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200323.json",
+        "sha256": "b23186a7afa89a773a40dfa45cc95a0d5611991a39f9806ddf1a7081ab81c5b1",
+        "size": 36944
+      },
+      {
+        "expected_sha256": "72663204dd2c6442ae8bf3be910a163a63104d7b86aed5995f299757d2c02243",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200324.json",
+        "last_modified": "2026-12-19T21:36:04+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200324.json",
+        "sha256": "72663204dd2c6442ae8bf3be910a163a63104d7b86aed5995f299757d2c02243",
+        "size": 36034
+      },
+      {
+        "expected_sha256": "b652eff6b35eee05b02038d9f720d3270388582645d92b9749b4c492238a4b08",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200412.json",
+        "last_modified": "2026-12-19T21:36:51+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200412.json",
+        "sha256": "b652eff6b35eee05b02038d9f720d3270388582645d92b9749b4c492238a4b08",
+        "size": 35851
+      },
+      {
+        "expected_sha256": "166dda42836f6c7e3c3456a823fbff0fba5e644b7f606600e409297772d01cfa",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200507.json",
+        "last_modified": "2026-12-19T21:35:26+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200507.json",
+        "sha256": "166dda42836f6c7e3c3456a823fbff0fba5e644b7f606600e409297772d01cfa",
+        "size": 36768
+      },
+      {
+        "expected_sha256": "ad92eb7a5741cf94201113d38565685b584d549056de726d6969412cb5e918a9",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200509.json",
+        "last_modified": "2026-12-19T21:35:05+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200509.json",
+        "sha256": "ad92eb7a5741cf94201113d38565685b584d549056de726d6969412cb5e918a9",
+        "size": 37476
+      },
+      {
+        "expected_sha256": "1affa33fe2818387df33d004df22321d01422689805f7a38ff4a4919655ef0ee",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200520.json",
+        "last_modified": "2026-12-19T21:35:34+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200520.json",
+        "sha256": "1affa33fe2818387df33d004df22321d01422689805f7a38ff4a4919655ef0ee",
+        "size": 36357
+      },
+      {
+        "expected_sha256": "a0d185098548b30730cabd00d002b96a7c5aade329b61b382c6389d0424ffb8d",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200525.json",
+        "last_modified": "2026-12-19T21:35:13+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200525.json",
+        "sha256": "a0d185098548b30730cabd00d002b96a7c5aade329b61b382c6389d0424ffb8d",
+        "size": 36565
+      },
+      {
+        "expected_sha256": "97b070e9563e9b0d8b1bba46b8069544fb960ac6ea252875c84b5527227f24a0",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200530.json",
+        "last_modified": "2026-12-19T21:35:38+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200530.json",
+        "sha256": "97b070e9563e9b0d8b1bba46b8069544fb960ac6ea252875c84b5527227f24a0",
+        "size": 35747
+      },
+      {
+        "expected_sha256": "87dc8738dd5b1691495c9caa4e1ea8a00acda2dc71d6fe2e256c3d75c31e42ef",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200610.json",
+        "last_modified": "2026-12-19T21:37:12+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200610.json",
+        "sha256": "87dc8738dd5b1691495c9caa4e1ea8a00acda2dc71d6fe2e256c3d75c31e42ef",
+        "size": 36166
+      },
+      {
+        "expected_sha256": "50c5cc62e51e8e75382b0d2d0513a468ce992588da069ddeccec4bae45bda739",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200612.json",
+        "last_modified": "2026-12-19T21:37:05+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200612.json",
+        "sha256": "50c5cc62e51e8e75382b0d2d0513a468ce992588da069ddeccec4bae45bda739",
+        "size": 35997
+      },
+      {
+        "expected_sha256": "c87be81e2230d755e2729fc21dadca2050912aa95e696c62e3af83725fbf01cc",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200621.json",
+        "last_modified": "2026-12-19T21:36:37+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200621.json",
+        "sha256": "c87be81e2230d755e2729fc21dadca2050912aa95e696c62e3af83725fbf01cc",
+        "size": 37496
+      },
+      {
+        "expected_sha256": "c23113b7957091e44c0d9e9d554eed0ddafd350d2113be491632a667dddf9b5e",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200703.json",
+        "last_modified": "2026-12-19T21:37:25+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200703.json",
+        "sha256": "c23113b7957091e44c0d9e9d554eed0ddafd350d2113be491632a667dddf9b5e",
+        "size": 35715
+      },
+      {
+        "expected_sha256": "8697e58f3c889376a73274d7c4d4c3a8f7c78eee8baacd42b9ad765d263f945e",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200713.json",
+        "last_modified": "2026-12-19T21:36:55+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200713.json",
+        "sha256": "8697e58f3c889376a73274d7c4d4c3a8f7c78eee8baacd42b9ad765d263f945e",
+        "size": 36793
+      },
+      {
+        "expected_sha256": "4af6d8466cf728e8a194d175b9fec022ba005a2453fe2a728eaab49017b172ab",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200715.json",
+        "last_modified": "2026-12-19T21:36:42+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200715.json",
+        "sha256": "4af6d8466cf728e8a194d175b9fec022ba005a2453fe2a728eaab49017b172ab",
+        "size": 37240
+      },
+      {
+        "expected_sha256": "27090d66223d25d6a140f2a99809353a045b5b6f3ff9063c33ed9629d4e9d761",
+        "key": "campaign/covid_dp_union_03/union_t3e7_canary/cell_20200721.json",
+        "last_modified": "2026-12-19T21:36:39+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_canary/cell_20200721.json",
+        "sha256": "27090d66223d25d6a140f2a99809353a045b5b6f3ff9063c33ed9629d4e9d761",
+        "size": 37400
+      },
+      {
+        "expected_sha256": "eccfcf3fa9d3ce2d0f7e09e21f91b8ca0dffada17b75d24aca2aa544f01b9bed",
+        "key": "campaign/covid_dp_union_03/union_t3e7_rest/cell_20200722.json",
+        "last_modified": "2026-12-19T21:36:43+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_rest/cell_20200722.json",
+        "sha256": "eccfcf3fa9d3ce2d0f7e09e21f91b8ca0dffada17b75d24aca2aa544f01b9bed",
+        "size": 36735
+      },
+      {
+        "expected_sha256": "7205e64fe233abb3a11af411a2a4cdd7a18d8a6440cf2836838a9dc8f7b4fbfb",
+        "key": "campaign/covid_dp_union_03/union_t3e7_rest/cell_20200724.json",
+        "last_modified": "2026-12-19T21:25:57+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_rest/cell_20200724.json",
+        "sha256": "7205e64fe233abb3a11af411a2a4cdd7a18d8a6440cf2836838a9dc8f7b4fbfb",
+        "size": 35641
+      },
+      {
+        "expected_sha256": "e49a341ea9627a27ee51fac9f4a26eaedb215354120b64a8ed703e9016712898",
+        "key": "campaign/covid_dp_union_03/union_t3e7_rest/cell_20200725.json",
+        "last_modified": "2026-12-19T21:36:54+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_rest/cell_20200725.json",
+        "sha256": "e49a341ea9627a27ee51fac9f4a26eaedb215354120b64a8ed703e9016712898",
+        "size": 36480
+      },
+      {
+        "expected_sha256": "744b5f3ce57c8186f99da4029034f629406216aa47a3bbd2e2723e19579a400b",
+        "key": "campaign/covid_dp_union_03/union_t3e7_rest/cell_20200727.json",
+        "last_modified": "2026-12-19T21:37:21+00:00",
+        "matches_readout": true,
+        "relative_path": "union_t3e7_rest/cell_20200727.json",
+        "sha256": "744b5f3ce57c8186f99da4029034f629406216aa47a3bbd2e2723e19579a400b",
+        "size": 36044
+      }
+    ],
+    "batch_arrays": [
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551923,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797712944685
+              }
+            ],
+            "jobId": "ed678de9-a78f-473e-81bc-826c9a1d9938:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e5_canary-20261219-203356-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551523,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797712988737
+              }
+            ],
+            "jobId": "ed678de9-a78f-473e-81bc-826c9a1d9938:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e5_canary-20261219-203356-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551905,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797712939953
+              }
+            ],
+            "jobId": "ed678de9-a78f-473e-81bc-826c9a1d9938:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e5_canary-20261219-203356-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551918,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797712939612
+              }
+            ],
+            "jobId": "ed678de9-a78f-473e-81bc-826c9a1d9938:4",
+            "jobName": "picard-covid-dp-union-03-union_t1e5_canary-20261219-203356-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551916,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797712940471
+              }
+            ],
+            "jobId": "ed678de9-a78f-473e-81bc-826c9a1d9938:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e5_canary-20261219-203356-first5",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 5,
+        "children_with_retries": 0,
+        "declared_array_size": 5,
+        "failed_children": 0,
+        "parent_job_id": "ed678de9-a78f-473e-81bc-826c9a1d9938",
+        "status_counts": {
+          "SUCCEEDED": 5
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712552082,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713024437
+              }
+            ],
+            "jobId": "37908c1c-a5a5-404d-a7ab-570507719a0b:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-203402-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551517,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713037769
+              }
+            ],
+            "jobId": "37908c1c-a5a5-404d-a7ab-570507719a0b:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-203402-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551913,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797712944935
+              }
+            ],
+            "jobId": "37908c1c-a5a5-404d-a7ab-570507719a0b:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-203402-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712550817,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713083662
+              }
+            ],
+            "jobId": "37908c1c-a5a5-404d-a7ab-570507719a0b:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-203402-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551930,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797712939231
+              }
+            ],
+            "jobId": "37908c1c-a5a5-404d-a7ab-570507719a0b:4",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-203402-first5",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 5,
+        "children_with_retries": 0,
+        "declared_array_size": 5,
+        "failed_children": 0,
+        "parent_job_id": "37908c1c-a5a5-404d-a7ab-570507719a0b",
+        "status_counts": {
+          "SUCCEEDED": 5
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551497,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713300245
+              }
+            ],
+            "jobId": "8a93e35f-d458-4e28-837e-77a5aafc49ae:4",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-203409-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551628,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713689418
+              }
+            ],
+            "jobId": "8a93e35f-d458-4e28-837e-77a5aafc49ae:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-203409-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551522,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713707951
+              }
+            ],
+            "jobId": "8a93e35f-d458-4e28-837e-77a5aafc49ae:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-203409-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551628,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797712552405
+              }
+            ],
+            "jobId": "8a93e35f-d458-4e28-837e-77a5aafc49ae:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-203409-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712551521,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713516811
+              }
+            ],
+            "jobId": "8a93e35f-d458-4e28-837e-77a5aafc49ae:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-203409-first5",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 5,
+        "children_with_retries": 0,
+        "declared_array_size": 5,
+        "failed_children": 0,
+        "parent_job_id": "8a93e35f-d458-4e28-837e-77a5aafc49ae",
+        "status_counts": {
+          "SUCCEEDED": 5
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712550814,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713610137
+              }
+            ],
+            "jobId": "1dea588a-3034-4a27-ae07-a9316d9cfcc2:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e8_canary-20261219-203415-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712550815,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713613306
+              }
+            ],
+            "jobId": "1dea588a-3034-4a27-ae07-a9316d9cfcc2:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e8_canary-20261219-203415-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712553671,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713634109
+              }
+            ],
+            "jobId": "1dea588a-3034-4a27-ae07-a9316d9cfcc2:4",
+            "jobName": "picard-covid-dp-union-03-union_t1e8_canary-20261219-203415-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712550895,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713592550
+              }
+            ],
+            "jobId": "1dea588a-3034-4a27-ae07-a9316d9cfcc2:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e8_canary-20261219-203415-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712550895,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713542191
+              }
+            ],
+            "jobId": "1dea588a-3034-4a27-ae07-a9316d9cfcc2:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e8_canary-20261219-203415-first5",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 5,
+        "children_with_retries": 0,
+        "declared_array_size": 5,
+        "failed_children": 0,
+        "parent_job_id": "1dea588a-3034-4a27-ae07-a9316d9cfcc2",
+        "status_counts": {
+          "SUCCEEDED": 5
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712555303,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713515899
+              }
+            ],
+            "jobId": "70d3c72d-608e-403f-ad28-be64c6cf549e:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e9_canary-20261219-203420-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712553670,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713618495
+              }
+            ],
+            "jobId": "70d3c72d-608e-403f-ad28-be64c6cf549e:4",
+            "jobName": "picard-covid-dp-union-03-union_t1e9_canary-20261219-203420-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712550799,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713508332
+              }
+            ],
+            "jobId": "70d3c72d-608e-403f-ad28-be64c6cf549e:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e9_canary-20261219-203420-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712550796,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713583358
+              }
+            ],
+            "jobId": "70d3c72d-608e-403f-ad28-be64c6cf549e:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e9_canary-20261219-203420-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712553519,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713656575
+              }
+            ],
+            "jobId": "70d3c72d-608e-403f-ad28-be64c6cf549e:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e9_canary-20261219-203420-first5",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 5,
+        "children_with_retries": 0,
+        "declared_array_size": 5,
+        "failed_children": 0,
+        "parent_job_id": "70d3c72d-608e-403f-ad28-be64c6cf549e",
+        "status_counts": {
+          "SUCCEEDED": 5
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712553646,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713626982
+              }
+            ],
+            "jobId": "77f0ccd1-f13d-4bbb-a918-68d9f31a0c34:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e10_canary-20261219-203426-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712553523,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713605287
+              }
+            ],
+            "jobId": "77f0ccd1-f13d-4bbb-a918-68d9f31a0c34:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e10_canary-20261219-203426-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712555317,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713456690
+              }
+            ],
+            "jobId": "77f0ccd1-f13d-4bbb-a918-68d9f31a0c34:4",
+            "jobName": "picard-covid-dp-union-03-union_t1e10_canary-20261219-203426-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712553653,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713573948
+              }
+            ],
+            "jobId": "77f0ccd1-f13d-4bbb-a918-68d9f31a0c34:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e10_canary-20261219-203426-first5",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797712553523,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797713606778
+              }
+            ],
+            "jobId": "77f0ccd1-f13d-4bbb-a918-68d9f31a0c34:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e10_canary-20261219-203426-first5",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 5,
+        "children_with_retries": 0,
+        "declared_array_size": 5,
+        "failed_children": 0,
+        "parent_job_id": "77f0ccd1-f13d-4bbb-a918-68d9f31a0c34",
+        "status_counts": {
+          "SUCCEEDED": 5
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757057,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714756857
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:6",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713756230,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714209913
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:18",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713756201,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714192233
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:10",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757306,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714693545
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:5",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713756230,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714514394
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:7",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713756233,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714868396
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:16",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757184,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714163338
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:12",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757081,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714548187
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:11",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757267,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714839560
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:9",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713756232,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714433726
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:15",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757208,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714397457
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:1",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757256,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714816054
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:13",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757210,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714813699
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:17",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713756219,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714238406
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:2",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757227,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714712727
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:8",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713756238,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714687540
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:19",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757204,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714238284
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:4",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757188,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714410033
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:0",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757200,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714464825
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:3",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797713757281,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797714190181
+              }
+            ],
+            "jobId": "13b7c7d7-262d-4813-b56b-8655c643bb78:14",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_canary-20261219-205543",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 20,
+        "children_with_retries": 0,
+        "declared_array_size": 20,
+        "failed_children": 0,
+        "parent_job_id": "13b7c7d7-262d-4813-b56b-8655c643bb78",
+        "status_counts": {
+          "SUCCEEDED": 20
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080303,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715514170
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:12",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080857,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715081933
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080878,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715527556
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:7",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080332,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715587918
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:15",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715077311,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715828515
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:16",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715077320,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715078159
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:4",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080314,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715865536
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:13",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715077314,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715078159
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080322,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715513134
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:14",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080870,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715703243
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:9",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080433,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715522583
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:18",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715077229,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715676876
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:19",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715077311,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715579782
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:17",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080858,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715502881
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:6",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080313,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715623148
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:11",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715077219,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715453195
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:10",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715077234,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715545654
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:8",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080848,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715081929
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080859,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715511605
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:5",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080867,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715081946
+              }
+            ],
+            "jobId": "6a00c894-cbb6-4ef1-a019-7d91769202d6:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_canary-20261219-211455",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 20,
+        "children_with_retries": 0,
+        "declared_array_size": 20,
+        "failed_children": 0,
+        "parent_job_id": "6a00c894-cbb6-4ef1-a019-7d91769202d6",
+        "status_counts": {
+          "SUCCEEDED": 20
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090077,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715635402
+              }
+            ],
+            "jobId": "3fe93d21-400a-4cc6-b669-2c694080ccc2:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_rest-20261219-211458",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090109,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715567293
+              }
+            ],
+            "jobId": "3fe93d21-400a-4cc6-b669-2c694080ccc2:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_rest-20261219-211458",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089995,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715520142
+              }
+            ],
+            "jobId": "3fe93d21-400a-4cc6-b669-2c694080ccc2:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_rest-20261219-211458",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715080312,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715523830
+              }
+            ],
+            "jobId": "3fe93d21-400a-4cc6-b669-2c694080ccc2:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e6_rest-20261219-211458",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 4,
+        "children_with_retries": 0,
+        "declared_array_size": 4,
+        "failed_children": 0,
+        "parent_job_id": "3fe93d21-400a-4cc6-b669-2c694080ccc2",
+        "status_counts": {
+          "SUCCEEDED": 4
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090083,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715669872
+              }
+            ],
+            "jobId": "40d5d514-5a6f-4f31-9645-508685a03ba3:2",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_rest-20261219-211501",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089996,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715839596
+              }
+            ],
+            "jobId": "40d5d514-5a6f-4f31-9645-508685a03ba3:0",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_rest-20261219-211501",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090005,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715520588
+              }
+            ],
+            "jobId": "40d5d514-5a6f-4f31-9645-508685a03ba3:1",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_rest-20261219-211501",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090137,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715987345
+              }
+            ],
+            "jobId": "40d5d514-5a6f-4f31-9645-508685a03ba3:3",
+            "jobName": "picard-covid-dp-union-03-union_t3e6_rest-20261219-211501",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 4,
+        "children_with_retries": 0,
+        "declared_array_size": 4,
+        "failed_children": 0,
+        "parent_job_id": "40d5d514-5a6f-4f31-9645-508685a03ba3",
+        "status_counts": {
+          "SUCCEEDED": 4
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090065,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715091170
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089892,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715090821
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090010,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716194743
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:7",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090042,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715879847
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:15",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090004,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716193262
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:18",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090098,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716156428
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:14",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089895,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716146169
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:9",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090049,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716236079
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:13",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090120,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715091027
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:4",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089996,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716183998
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:8",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090111,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716271787
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:17",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089885,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716243478
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:6",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090713,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716214223
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:10",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089994,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715091199
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090663,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716247158
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:12",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090008,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715091170
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090103,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716207032
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:19",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089886,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716273906
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:11",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090085,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716256097
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:16",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089890,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715840399
+              }
+            ],
+            "jobId": "2b1374e7-c844-4960-aea1-5b546ab6e81e:5",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_canary-20261219-211503",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 20,
+        "children_with_retries": 0,
+        "declared_array_size": 20,
+        "failed_children": 0,
+        "parent_job_id": "2b1374e7-c844-4960-aea1-5b546ab6e81e",
+        "status_counts": {
+          "SUCCEEDED": 20
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090082,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716148291
+              }
+            ],
+            "jobId": "8d5e7d97-28d1-4e10-a77a-d0808ea8b9ff:2",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_rest-20261219-211506",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715089892,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716244314
+              }
+            ],
+            "jobId": "8d5e7d97-28d1-4e10-a77a-d0808ea8b9ff:3",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_rest-20261219-211506",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715090091,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716100617
+              }
+            ],
+            "jobId": "8d5e7d97-28d1-4e10-a77a-d0808ea8b9ff:0",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_rest-20261219-211506",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715092668,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715575687
+              }
+            ],
+            "jobId": "8d5e7d97-28d1-4e10-a77a-d0808ea8b9ff:1",
+            "jobName": "picard-covid-dp-union-03-union_t1e7_rest-20261219-211506",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 4,
+        "children_with_retries": 0,
+        "declared_array_size": 4,
+        "failed_children": 0,
+        "parent_job_id": "8d5e7d97-28d1-4e10-a77a-d0808ea8b9ff",
+        "status_counts": {
+          "SUCCEEDED": 4
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715121241,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716245125
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:16",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715092752,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716225350
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:1",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715088778,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716112721
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:11",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715121284,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716196869
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:15",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715092649,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716251453
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:0",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715092671,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716222290
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:5",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715122017,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716232231
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:13",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715121239,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716198769
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:19",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715092749,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716097250
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:3",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715122060,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716224491
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:14",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715088758,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716104843
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:9",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715088774,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716133398
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:10",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715088839,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716138224
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:12",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715121245,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716215062
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:17",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715088795,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716125656
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:8",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715092668,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716234255
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:2",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715121236,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716201722
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:18",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715088773,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715971010
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:4",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715088776,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716164059
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:6",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715092667,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716211207
+              }
+            ],
+            "jobId": "f32245b8-e929-445b-9fc8-cca1414d8839:7",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_canary-20261219-211509",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 20,
+        "children_with_retries": 0,
+        "declared_array_size": 20,
+        "failed_children": 0,
+        "parent_job_id": "f32245b8-e929-445b-9fc8-cca1414d8839",
+        "status_counts": {
+          "SUCCEEDED": 20
+        }
+      },
+      {
+        "children": [
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715121238,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716202742
+              }
+            ],
+            "jobId": "f1fa53b0-ea38-4cd9-9fe4-579f41c1777f:0",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_rest-20261219-211512",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715122044,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797715556728
+              }
+            ],
+            "jobId": "f1fa53b0-ea38-4cd9-9fe4-579f41c1777f:1",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_rest-20261219-211512",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715121244,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716214309
+              }
+            ],
+            "jobId": "f1fa53b0-ea38-4cd9-9fe4-579f41c1777f:2",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_rest-20261219-211512",
+            "status": "SUCCEEDED"
+          },
+          {
+            "attempt_count": 1,
+            "attempts": [
+              {
+                "exitCode": 0,
+                "startedAt": 1797715122038,
+                "statusReason": "Essential container in task exited",
+                "stoppedAt": 1797716240906
+              }
+            ],
+            "jobId": "f1fa53b0-ea38-4cd9-9fe4-579f41c1777f:3",
+            "jobName": "picard-covid-dp-union-03-union_t3e7_rest-20261219-211512",
+            "status": "SUCCEEDED"
+          }
+        ],
+        "children_described": 4,
+        "children_with_retries": 0,
+        "declared_array_size": 4,
+        "failed_children": 0,
+        "parent_job_id": "f1fa53b0-ea38-4cd9-9fe4-579f41c1777f",
+        "status_counts": {
+          "SUCCEEDED": 4
+        }
+      }
+    ],
+    "batch_notes": "batch_arrays contains array parents only; batch_single_jobs records the one non-array operational canary separately",
+    "batch_retry_totals": {
+      "children_described": 126,
+      "children_with_retries": 0,
+      "failed_children": 0,
+      "parents": 15
+    },
+    "batch_single_jobs": [
+      {
+        "attempt_count": 1,
+        "job_id": "4dfaf7cb-f3e6-473c-af74-e70d188333a9",
+        "job_name": "picard-covid-dp-union-03-union_t1e7_canary-20261219-201111-canary",
+        "note": "single non-array operational canary; not an array parent",
+        "retry_attempts": 0,
+        "status": "SUCCEEDED"
+      }
+    ],
+    "concatenated_hash_matches_readout": true,
+    "expected_cell_count": 116,
+    "failed_prefix_object_count": 0,
+    "failed_prefix_objects": [],
+    "hash_mismatches": [],
+    "missing_expected": [],
+    "no_unexpected_objects": true,
+    "object_count": 116,
+    "readout_ordered_concatenated_sha256": "b12c9e0275d1de287d42ec39ea0f26f4f534658ac82a1a68c255b3bef398c730",
+    "recomputed_ordered_concatenated_sha256": "b12c9e0275d1de287d42ec39ea0f26f4f534658ac82a1a68c255b3bef398c730",
+    "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_union_03/",
+    "unexpected_extra": []
+  },
+  "ecr": {
+    "audited_digest": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+    "content_addressing": "The digest uniquely identifies this image manifest and matched the committed ledgers. The repository tag mutability is MUTABLE, so tags are not immutable witnesses; digest-pinned references are the immutable witness.",
+    "image": {
+      "imageDigest": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+      "imageManifestMediaType": "application/vnd.oci.image.index.v1+json",
+      "imagePushedAt": "2026-12-19T19:28:14.617000+00:00",
+      "imageSizeInBytes": 1271441856,
+      "imageTags": [
+        "covid-blind-prereg-c6037d8c"
+      ]
+    },
+    "image_tag_mutability": "MUTABLE",
+    "ledger_matches": {
+      "covid_dp_route_decomp_01_readout": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+      "dp_union_03_readout": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+      "gm_blind_val_01_campaign": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669"
+    },
+    "repository": "picard-campaign",
+    "repository_uri": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+    "scan_on_push": true
+  },
+  "generated_at_utc": "2026-12-20T15:25:17.828549+00:00",
+  "gm_blind_val_01": {
+    "batch_matching_job_count": 0,
+    "batch_matching_jobs": [],
+    "batch_visibility_limitation": "AWS Batch list-jobs visibility is time-limited after completion; absence is corroborated by zero registered campaign job definitions and zero S3 campaign objects.",
+    "batch_visible_jobs_scanned_by_status": {
+      "FAILED": 3,
+      "PENDING": 0,
+      "RUNNABLE": 0,
+      "RUNNING": 0,
+      "STARTING": 0,
+      "SUBMITTED": 0,
+      "SUCCEEDED": 17
+    },
+    "campaign_jobdef_active_count": 0,
+    "interpretation": "holdout firewall intact within directly enumerable S3 state and AWS Batch visible job metadata",
+    "s3_object_count": 0,
+    "s3_objects": [],
+    "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_gm_blind_val_01/"
+  },
+  "limitations": [
+    "GetBucketVersioning unavailable to picard-deploy-role",
+    "ListObjectVersions union one key unavailable to picard-deploy-role",
+    "GetEncryptionConfiguration unavailable to picard-deploy-role",
+    "GetPublicAccessBlock unavailable to picard-deploy-role"
+  ],
+  "overall": {
+    "ecr_digest_matches_committed_ledgers": true,
+    "gm_zero_objects": true,
+    "gm_zero_visible_matching_jobs": true,
+    "route_hashes_match": true,
+    "union_hashes_match": true,
+    "zero_batch_failed_children": true,
+    "zero_batch_retries": true,
+    "zero_failed_prefix_objects": true
+  },
+  "region": "us-east-1",
+  "scope": "read-only forensic audit; no simulation or Batch submission performed",
+  "witness": "aws_s3_ecr_batch_provenance_v1"
+}

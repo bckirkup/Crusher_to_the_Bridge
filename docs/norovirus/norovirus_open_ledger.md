@@ -57,7 +57,11 @@ event-bearing on later `main`. The sensitivity readout uses fallback seed 8002
 with seed 8105 as the measured zero-event witness; because 8002 was selected
 from a historical event-bearing block, it is an event-conditioned and
 selection-enriched single-realization measurement that sizes neither incidence
-nor significance.
+nor significance. Artifact provenance now attributes the divergence bracket to
+the PR #1430 COVID zero-inflated emission-shape/high-low emitter mechanism,
+whose mechanism-introducing commit is `46160495`; see
+`docs/ledger/NORO-EMESIS-SEED8105-ATTRIB-01.md`. That entry is seed-realization
+attribution only, not a population effect estimate.
 
 **`CONTAM-SANITARY-DIR-01` (ledger entry): every airborne/downstream-map
 dose figure measured before this change on a hull with `Sanitary_Makeup`

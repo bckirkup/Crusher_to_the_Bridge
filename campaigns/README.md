@@ -36,9 +36,8 @@ directory, validates the spec, runs the preflight gates, and submits.
   "s3_prefix": "campaign/noro_hand_stationary_01/",  // under the campaign bucket
   "queue": "picard-campaign-queue",
   "image_tag": "noro-hand-stat01",
-  "image_digest": "sha256:<64 hex>",       // pin after the pre-registration image push
+  "image_digest": "sha256:<64 hex>",       // required before jobdef rendering; bare tags fail closed
   "engine_git_sha": "<40 hex>",            // source SHA the pinned image was built from
-  "require_image_digest": true,             // optional fail-closed guard: never render a bare tag
   "runtime_block_args": true,                // optional: image entrypoint understands --block-args-b64
   "resources": {"vcpu": "1", "memory": "4096", "shm": 512},
   "blocks": {

@@ -337,16 +337,14 @@ def test_analysis_jobdef_blocks_unsupported_and_incomplete() -> None:
         launcher._render_analysis_jobdef(bad_digest, account, region)
 
 
-def test_analysis_jobdef_tagged_image_form() -> None:
+def test_analysis_jobdef_bare_tag_blocks_fail_closed() -> None:
     launcher = _load_launcher()
     binding = {k: v for k, v in _BINDING.items() if k != "image_digest"}
     binding["image_tag"] = "reducer-v1"
-    jobdef = launcher._render_analysis_jobdef(
-        binding, "994254241749", "us-east-1",
-    )
-    assert jobdef["containerProperties"]["image"].endswith(
-        "picard-boundary-analysis:reducer-v1"
-    )
+    with pytest.raises(SystemExit, match="image_digest is required"):
+        launcher._render_analysis_jobdef(
+            binding, "994254241749", "us-east-1",
+        )
 
 
 def test_campaign_jobdef_render_unchanged() -> None:
@@ -355,6 +353,7 @@ def test_campaign_jobdef_render_unchanged() -> None:
     spec = {
         "name": "noro_probe",
         "image_tag": "campaign-x",
+        "image_digest": "sha256:" + "a" * 64,
         "resources": {"vcpu": "4", "memory": "16384"},
     }
     jobdef = launcher._render_jobdef(spec, "994254241749", "us-east-1")

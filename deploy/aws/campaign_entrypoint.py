@@ -22,12 +22,14 @@ import hashlib
 import importlib.util
 import json
 import os
+import platform
 import subprocess  # noqa: S404 - fixed argv, no shell
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
@@ -163,6 +165,65 @@ def _image_digest(image: str | None) -> str | None:
     return digest if digest.startswith("sha256:") else None
 
 
+def _imds_text(path: str) -> str | None:
+    """Read one EC2 instance-metadata value with IMDSv2, or None off-EC2."""
+    base = "http://169.254.169.254/latest"
+    try:
+        token_request = Request(
+            f"{base}/api/token",
+            data=b"",
+            headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"},
+            method="PUT",
+        )
+        with urlopen(token_request, timeout=0.5) as response:  # noqa: S310 - link-local IMDS
+            token = response.read().decode("ascii")
+        metadata_request = Request(
+            f"{base}/meta-data/{path}",
+            headers={"X-aws-ec2-metadata-token": token},
+        )
+        with urlopen(metadata_request, timeout=0.5) as response:  # noqa: S310 - link-local IMDS
+            return response.read().decode("ascii").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _cpu_model() -> str | None:
+    """Best-effort CPU model string from procfs."""
+    try:
+        lines = Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    wanted = ("model name", "Model", "cpu model")
+    for line in lines:
+        key, separator, value = line.partition(":")
+        if separator and key.strip() in wanted and value.strip():
+            return value.strip()
+    return None
+
+
+def _engine_tree_sha256() -> str | None:
+    """Build-stamped runtime-tree digest, with env fallback for older images."""
+    stamped = Path("/etc/crusher_engine_tree_sha256")
+    try:
+        value = stamped.read_text(encoding="ascii").strip()
+    except OSError:
+        value = ""
+    return value or os.environ.get("ENGINE_TREE_SHA256")
+
+
+def runtime_host_provenance() -> dict[str, Any]:
+    """Hardware and numerics identity needed to reproduce floating-point runs."""
+    return {
+        "ec2_instance_type": _imds_text("instance-type"),
+        "cpu_architecture": platform.machine() or None,
+        "cpu_model": _cpu_model(),
+        "openblas_coretype": os.environ.get("OPENBLAS_CORETYPE"),
+        "openblas_num_threads": os.environ.get("OPENBLAS_NUM_THREADS"),
+        "pythonhashseed": os.environ.get("PYTHONHASHSEED"),
+        "engine_tree_sha256": _engine_tree_sha256(),
+    }
+
+
 def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
     """Execution identity available only to the Batch entrypoint wrapper."""
     image = os.environ.get("CAMPAIGN_IMAGE")
@@ -186,6 +247,7 @@ def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
         "batch": {
             key: os.environ.get(env) for key, env in batch_env.items()
         },
+        "host": runtime_host_provenance(),
         "entrypoint": {
             "path": "deploy/aws/campaign_entrypoint.py",
             "block_args_sha256": hashlib.sha256(
