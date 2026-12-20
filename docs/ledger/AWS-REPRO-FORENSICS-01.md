@@ -3,7 +3,7 @@
 **Commit:** 19f08406
 **Pathogens:** all
 **Status:** measured
-**Measured at:** `19f08406e3508eca4d6f17bb1cec682a1376db6f`
+**Measured at:** 19f08406e3508eca4d6f17bb1cec682a1376db6f
 
 Live read-only AWS/S3/ECR/Batch provenance audit for ADV-033, ADV-046, and
 ADV-048. Machine witness and interpretation:
