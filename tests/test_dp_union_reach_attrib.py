@@ -27,7 +27,7 @@ from engines.sim_clock import HOURS, SimClock
 
 class _Clock:
     def days_elapsed(self, epochs: int) -> float:
-        return epochs / 24.0
+        return epochs / 24.0  # clock-exempt: minimal test clock stub
 
 
 def _host_day_rows(**kwargs) -> list[list]:
@@ -137,8 +137,12 @@ def test_modality_records_positive_and_unreported_campaign_host_days() -> None:
     modality.enable_reach_provenance()
     agents = [_agent(1), _agent(2), _agent(3, infected=False)]
 
-    roster, _context = modality._campaign_roster(agents, 16 * 24, "covid")
-    modality._campaign_roster(agents, 17 * 24, "covid")
+    roster, _context = modality._campaign_roster(
+        agents, modality.clock.epochs_for_days(16), "covid",
+    )
+    modality._campaign_roster(
+        agents, modality.clock.epochs_for_days(17), "covid",
+    )
 
     assert len(roster) == 2
     assert set(roster) <= {1, 2, 3}
@@ -194,8 +198,8 @@ def _roster_day(day: int, **infected_counts: int) -> dict:
 
 def _payload() -> dict:
     host_rows = [
-        [17, "", 1, "passenger", 0, 1, 17, "never_rostered", "", "none", False, False],
-        [18, "", 1, "passenger", 0, 1, 18, "unreached_capacity_exhausted", "", "none", False, False],
+        [17, "", 1, "passenger", 0, 1, 17, "never_rostered", "", "none", False, False, "infected", "2.0.0"],
+        [18, "", 1, "passenger", 0, 1, 18, "unreached_capacity_exhausted", "", "none", False, False, "infected", "2.0.0"],
     ]
     return {
         "acquisition_curve": {"total_by_day": {"0": 1}},
@@ -414,7 +418,7 @@ def test_full_reported_disposition_breakdown_includes_crew_wave() -> None:
     payload = _payload()
     row = [
         34, "crew_wave", 1, "passenger", 100, 1, 3,
-        "rostered", "crew", "none", False, False,
+        "rostered", "crew", "none", False, False, "infected", "2.0.0",
     ]
     rows = [dict(zip(readout.INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA, row, strict=True))]
     secondary = readout._secondary_diagnostics(payload, [], rows)

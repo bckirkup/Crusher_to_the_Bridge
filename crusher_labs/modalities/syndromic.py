@@ -1082,7 +1082,8 @@ class SyndromicSurveillance:
         when available so recovered hosts advance along the RNA detectability
         clock rather than freezing at recovery). If ``detectable_duration_days``
         is declared, sensitivity drops to 0 past that ceiling; otherwise the
-        curve's last entry is held.
+        curve's last entry is held (profiles declaring a day-indexed curve in
+        active_profiles.json must set ``detectable_duration_days`` per ADV-050).
         """
         curve = model["sensitivity_by_day"]
         if not curve:
@@ -1102,7 +1103,7 @@ class SyndromicSurveillance:
             elapsed_epochs = recorded_elapsed
         day = self.clock.day_index(elapsed_epochs)
         max_days = model.get("detectable_duration_days")
-        if max_days is not None and day > int(max_days):
+        if max_days is not None and day > float(max_days):
             return 0.0
         return float(curve[min(max(day, 0), len(curve) - 1)])
 

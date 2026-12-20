@@ -56,10 +56,15 @@ def test_contract_declares_report_only_proxy_and_has_no_heldout_band():
 
 
 def test_union03_scoring_never_reads_the_heldout_target_file(monkeypatch):
-    def forbidden():
-        raise AssertionError("training reducer read covid.H5")
+    assert not hasattr(SHARED, "_held_out_h5_band")
+    orig_read_text = Path.read_text
 
-    monkeypatch.setattr(SHARED, "_held_out_h5_band", forbidden)
+    def guarded_read_text(self: Path, *args, **kwargs):
+        if self.name == "covid_fit_targets.json":
+            raise AssertionError("training reducer read covid_fit_targets.json")
+        return orig_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", guarded_read_text)
     cells = [
         FIXTURES._cell(seed, p31=634, wave_pos=57, founders=12)
         for seed in range(24)

@@ -48,6 +48,8 @@ INFECTED_HOST_TUPLE_SCHEMA = [
     "acquisition_epoch",
 ]
 
+ROSTER_SEMANTICS_VERSION = "2.0.0"
+
 INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA = [
     "simulated_day",
     "wave",
@@ -61,6 +63,8 @@ INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA = [
     "retest_reopen_channel",
     "prior_negative_specimen",
     "already_laboratory_confirmed",
+    "infection_status",
+    "roster_semantics_version",
 ]
 
 UNREPORTED_CAPACITY_DAY = "unreported_capacity_day"
@@ -98,6 +102,9 @@ def assay_sensitivity_at_age(
         return float(model.get("sensitivity", 1.0))
     if age_days is None:
         age_days = days_since_infection(infection, clock) or 0
+    max_days = model.get("detectable_duration_days")
+    if max_days is not None and int(age_days) > float(max_days):
+        return 0.0
     return float(curve[min(max(int(age_days), 0), len(curve) - 1)])
 
 
@@ -165,12 +172,23 @@ def specimen_tuple(
     ]
 
 
-def _split_infected(
-    ids: set[int], infected_ids: set[int],
+def _partition_host_states(
+    ids: set[int],
+    infected_ids: set[int],
+    recovered_ids: set[int],
 ) -> dict[str, int]:
+    """Mutually exclusive 3-way host-state partition (ADV-063).
+
+    Guarantees active infected, recovered PCR-detectable, and uninfected
+    counts are pairwise disjoint and sum identically to ``len(ids)``.
+    """
+    active = ids & infected_ids
+    recovered = (ids & recovered_ids) - active
+    uninfected = ids - active - recovered
     return {
-        "infected": len(ids & infected_ids),
-        "uninfected": len(ids - infected_ids),
+        "infected": len(active),
+        "recovered_pcr_detectable": len(recovered),
+        "uninfected": len(uninfected),
     }
 
 
@@ -393,23 +411,33 @@ def _infected_host_row(
         ),
         aid in state.already_sampled and aid not in state.confirmed_ids,
         aid in state.confirmed_ids,
+        (
+            "recovered_pcr_detectable"
+            if str(infection.get("status") or "").upper() == "RECOVERED"
+            else "infected"
+        ),
+        ROSTER_SEMANTICS_VERSION,
     ]
 
 
 def infected_roster_host_day_rows(
     request: InfectedRosterHostDayRequest,
 ) -> list[list[Any]]:
-    """Compact per-infected-host roster rows for one scheduled campaign day.
+    """Compact per-infected/recovered-detectable host roster rows for one day.
 
     This is a serialization-facing read of the same inputs the aggregate
     counters consume. It does not nominate, sample, draw, or alter engine
-    state. On an unreported-capacity date every aboard infected host is the
+    state. Both active infected and recovered PCR-detectable hosts are emitted
+    verbatim with explicit ``infection_status`` and ``roster_semantics_version``
+    (ADV-063). On an unreported-capacity date every aboard host is the
     explicit record-gap state; no ladder inference is made for that date.
     """
     state = _roster_host_day_state(request)
     rows: list[list[Any]] = []
     for agent in request.agents:
-        infection = _active_infection(agent, request.pathogen_id)
+        infection = _active_infection(
+            agent, request.pathogen_id, include_recovered=True,
+        )
         if infection is not None:
             rows.append(_infected_host_row(agent, infection, state))
     return rows
@@ -447,7 +475,8 @@ def roster_day_counters(
         if not agent_is_departed(agent)
     }
     infected_ids = _hosts_with_status(aboard, pathogen_id, "INFECTED")
-    recovered_ids = _hosts_with_status(aboard, pathogen_id, "RECOVERED")
+    recovered_ids = _hosts_with_status(aboard, pathogen_id, "RECOVERED") - infected_ids
+    uninfected_ids = set(aboard) - infected_ids - recovered_ids
     candidates = _union_nested(tier_members)
     reopened = _union_nested(reopened_by_tier) & candidates
     distinct_specimens = len({int(aid) for aid in roster})
@@ -462,6 +491,7 @@ def roster_day_counters(
     payload: dict[str, Any] = {
         "day": int(day),
         "wave": str(wave or ""),
+        "roster_semantics_version": ROSTER_SEMANTICS_VERSION,
         "declared_capacity": int(capacity),
         "host_total": len(aboard),
         "candidate_total": len(candidates),
@@ -472,14 +502,20 @@ def roster_day_counters(
     }
     if capacity_nonbinding:
         payload["capacity_nonbinding"] = True
+    payload["active_infected_host_total"] = len(infected_ids)
+    payload["recovered_pcr_detectable_host_total"] = len(recovered_ids)
     payload["recovered_host_total"] = len(recovered_ids)
+    payload["uninfected_host_total"] = len(uninfected_ids)
+    dispositions_conserved = True
     for name in _DISPOSITIONS:
-        for state, count in _split_infected(
-            disjoint[name], infected_ids,
-        ).items():
-            payload[f"{name}_{state}"] = count
-        payload[f"{name}_recovered"] = len(disjoint[name] & recovered_ids)
+        parts = _partition_host_states(disjoint[name], infected_ids, recovered_ids)
+        payload[f"{name}_infected"] = parts["infected"]
+        payload[f"{name}_recovered_pcr_detectable"] = parts["recovered_pcr_detectable"]
+        payload[f"{name}_recovered"] = parts["recovered_pcr_detectable"]
+        payload[f"{name}_uninfected"] = parts["uninfected"]
         payload[f"{name}_total"] = len(disjoint[name])
+        if sum(parts.values()) != len(disjoint[name]):
+            dispositions_conserved = False
 
     indication_reopened = _union_nested(indication_reopened_by_tier) & candidates
     sweep_reopened = _union_nested(sweep_reopened_by_tier) & candidates
@@ -491,8 +527,18 @@ def roster_day_counters(
             len(disjoint[name]) for name in _DISPOSITIONS
         ),
     })
+    payload["partition_conserved"] = (
+        dispositions_conserved
+        and (
+            payload["active_infected_host_total"]
+            + payload["recovered_pcr_detectable_host_total"]
+            + payload["uninfected_host_total"]
+            == len(aboard)
+        )
+    )
     payload["candidate_reconciled"] = (
         payload["candidate_disposition_total"] == len(aboard)
+        and payload["partition_conserved"]
         and not (set(rostered) - candidates)
     )
     if capacity_nonbinding:

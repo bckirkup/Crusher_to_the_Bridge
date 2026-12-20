@@ -4,14 +4,22 @@
   "title": "Pathogen Profiles",
   "description": "Multi-pathogen profile definitions for concurrent simulation in Crusher-to-the-Bridge.",
   "type": "object",
-  "required": ["pathogens"],
+  "required": [
+    "pathogens"
+  ],
   "properties": {
     "meta": {
       "type": "object",
       "properties": {
-        "description": {"type": "string"},
-        "version": {"type": "string"},
-        "notes": {"type": "string"}
+        "description": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
       }
     },
     "pathogens": {
@@ -23,12 +31,30 @@
     },
     "hazard_sources": {
       "type": "object",
-      "description": "Hazard source-model declarations shared across platforms (docs/ship_functions/ship_function_capacity_spec.md §8, ENV-SOURCE-01): substances riding the environmental reservoirs, emitters writing into env_contamination zone pools, and off-ship field penetrations resolved through named adapters. Merged below platform voyage and run-config layers (same-id entries merge key-by-key); enabled resolves to the last layer that declares it, default false. The declaration shape is documented on the voyage_config schema's hazard_sources property.",
+      "description": "Hazard source-model declarations shared across platforms (docs/ship_functions/ship_function_capacity_spec.md \u00a78, ENV-SOURCE-01): substances riding the environmental reservoirs, emitters writing into env_contamination zone pools, and off-ship field penetrations resolved through named adapters. Merged below platform voyage and run-config layers (same-id entries merge key-by-key); enabled resolves to the last layer that declares it, default false. The declaration shape is documented on the voyage_config schema's hazard_sources property.",
       "properties": {
-        "enabled": {"type": "boolean", "default": false},
-        "substances": {"type": "array", "items": {"type": "object"}},
-        "emitters": {"type": "array", "items": {"type": "object"}},
-        "penetrations": {"type": "array", "items": {"type": "object"}}
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "substances": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "emitters": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "penetrations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
       }
     }
   },
@@ -36,14 +62,18 @@
     "EffectRange": {
       "type": "array",
       "description": "[lo, hi] bounds a phenotype mutation's effect is drawn from.",
-      "items": {"type": "number"},
+      "items": {
+        "type": "number"
+      },
       "minItems": 2,
       "maxItems": 2
     },
     "FoodContamination": {
       "type": "object",
       "properties": {
-        "enabled": {"type": "boolean"},
+        "enabled": {
+          "type": "boolean"
+        },
         "growth_rate_per_day": {
           "type": "number",
           "minimum": 0,
@@ -84,75 +114,199 @@
       "type": "object",
       "description": "FOOD-COMMON-SOURCE-01 per-pathogen arming: synchronized common-source foodborne events (one contaminated pan at one Dining zone in one meal window). Absent or enabled:false leaves the pathogen a strict no-op. Optional overrides replace constants per-pathogen so a later pathogen's literature replaces constants, not the mechanism.",
       "properties": {
-        "enabled": {"type": "boolean"},
+        "enabled": {
+          "type": "boolean"
+        },
         "item_take_share": {
           "description": "Per-event item-exposure share among the meal cohort: scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0, "maximum": 1},
-            {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "lot_titre_gec_per_g": {
           "description": "Legacy pre-two-mode contaminated-lot titre range, GEC/g, retained for backward-compatible profile declarations; no current draw site resolves it under sole-active transmission.common_source.titre_draw_mode 'two_mode'. Fired provisioned lots use lot_titre_implicated_gec_per_g and non-implicated sites use lot_titre_background_gec_per_g: scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0},
-            {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "lot_titre_implicated_gec_per_g": {
-          "description": "Implicated-denominator contaminated-lot titre range, GEC/g — the band a fired provisioned_lot draws under titre_draw_mode 'two_mode' (NORO-IMPLICATED-TITRE-01): scalar or [lo, hi].",
+          "description": "Implicated-denominator contaminated-lot titre range, GEC/g \u2014 the band a fired provisioned_lot draws under titre_draw_mode 'two_mode' (NORO-IMPLICATED-TITRE-01): scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0},
-            {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "lot_titre_background_gec_per_g": {
-          "description": "Background-stock contaminated-lot titre range, GEC/g — the band a non-implicated titre draw site resolves under titre_draw_mode 'two_mode' (NORO-IMPLICATED-TITRE-01): scalar or [lo, hi].",
+          "description": "Background-stock contaminated-lot titre range, GEC/g \u2014 the band a non-implicated titre draw site resolves under titre_draw_mode 'two_mode' (NORO-IMPLICATED-TITRE-01): scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0},
-            {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "lot_object_probability": {
           "description": "FOOD-COMMON-SOURCE-02 per-voyage >=1 contaminated-lot probability (object mode): scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0, "maximum": 1},
-            {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "extra_lot_probability": {
-          "description": "FOOD-COMMON-SOURCE-02 per-extra-lot Bernoulli — the geometric object-count tail (object mode): scalar or [lo, hi].",
+          "description": "FOOD-COMMON-SOURCE-02 per-extra-lot Bernoulli \u2014 the geometric object-count tail (object mode): scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0, "maximum": 1},
-            {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "q_source": {
-          "description": "PROVISIONED-SOURCE-01 per-station contaminated-lot prevalence under lot_mint_model 'provisioned_source' — drawn once per voyage at the first lot-rate slot: scalar or [lo, hi].",
+          "description": "PROVISIONED-SOURCE-01 per-station contaminated-lot prevalence under lot_mint_model 'provisioned_source' \u2014 drawn once per voyage at the first lot-rate slot: scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0, "maximum": 1},
-            {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "handler_span_contamination_probability": {
           "description": "FOOD-COMMON-SOURCE-02 leg 2 per-(shedding, on-duty, same-station)-span seeding probability (object mode): scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0, "maximum": 1},
-            {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "diner_course_contamination_probability": {
           "description": "FOOD-COMMON-SOURCE-02 leg 2 per-infectious-course seeding probability (object mode): scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0, "maximum": 1},
-            {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         },
         "lot_extent_windows": {
           "description": "NORO-CS-EXTENT declared-extent arm: served-window count range a provisioned lot spans under transmission.common_source.lot_extent_mode 'declared' (servings metered uniformly per window, leftover to the last): scalar or [lo, hi].",
           "oneOf": [
-            {"type": "number", "minimum": 0},
-            {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2}
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           ]
         }
       },
@@ -161,11 +315,17 @@
     "EnvironmentalContamination": {
       "type": "object",
       "properties": {
-        "enabled": {"type": "boolean"},
-        "source_type": {"type": "string"},
+        "enabled": {
+          "type": "boolean"
+        },
+        "source_type": {
+          "type": "string"
+        },
         "source_zones": {
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         },
         "baseline_environmental_load": {
           "type": "number",
@@ -181,7 +341,9 @@
           "minimum": 0,
           "description": "Daily environmental emission rate."
         },
-        "person_to_person": {"type": "boolean"},
+        "person_to_person": {
+          "type": "boolean"
+        },
         "amplification_by_antibiotic_use": {
           "type": "number",
           "minimum": 0
@@ -243,7 +405,9 @@
     "StrainEvolution": {
       "type": "object",
       "description": "Optional heritable-strain parameters (variant surveillance, Paper 3). Absent block = no strain structure for this pathogen.",
-      "required": ["genotypes"],
+      "required": [
+        "genotypes"
+      ],
       "properties": {
         "mutation_rate": {
           "type": "number",
@@ -289,21 +453,29 @@
         },
         "genotypes": {
           "type": "array",
-          "items": {"type": "string"},
+          "items": {
+            "type": "string"
+          },
           "minItems": 1,
           "description": "Genotype labels (e.g. GII.4, GII.17)."
         },
         "prior_genotype_distribution": {
           "type": "object",
-          "description": "Weights over genotypes for pre-existing immunity in baseline immune agents. Renormalized on load; keys must be declared genotypes. Takes precedence over prior_genotype_distribution_by_era when present — the sweep/override path, including the degenerate one-entry maps mono-class arms declare.",
-          "additionalProperties": {"type": "number", "minimum": 0}
+          "description": "Weights over genotypes for pre-existing immunity in baseline immune agents. Renormalized on load; keys must be declared genotypes. Takes precedence over prior_genotype_distribution_by_era when present \u2014 the sweep/override path, including the degenerate one-entry maps mono-class arms declare.",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
         },
         "prior_genotype_distribution_by_era": {
           "type": "object",
           "description": "Era-resolved prior genotype distributions: each key is an era name mapping to per-genotype weights, renormalized on load. The entry named by genotype_share_era is the resolved prior; a single-era map needs no selector.",
           "additionalProperties": {
             "type": "object",
-            "additionalProperties": {"type": "number", "minimum": 0}
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
           }
         },
         "genotype_share_era": {
@@ -315,11 +487,15 @@
           "description": "Declared classes of genotypes sharing phenotype offsets (the class-structure ruling: the class, not the genotype, is the unit of declared strain difference). Keys are class names; each declares the genotypes it claims (disjoint across classes) and optional class offsets.",
           "additionalProperties": {
             "type": "object",
-            "required": ["genotypes"],
+            "required": [
+              "genotypes"
+            ],
             "properties": {
               "genotypes": {
                 "type": "array",
-                "items": {"type": "string"},
+                "items": {
+                  "type": "string"
+                },
                 "minItems": 1,
                 "description": "Genotypes this class claims; each declared genotype belongs to at most one class."
               },
@@ -327,7 +503,7 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
-                "description": "Relative susceptibility of a secretor-negative (FUT2) host challenged by this class — the Kambhampati split (0.10 GII.4 vs 0.45 non-GII.4). When any class declares it, the init-time flat bake is skipped and each exposure applies the dose-share-weighted class value."
+                "description": "Relative susceptibility of a secretor-negative (FUT2) host challenged by this class \u2014 the Kambhampati split (0.10 GII.4 vs 0.45 non-GII.4). When any class declares it, the init-time flat bake is skipped and each exposure applies the dose-share-weighted class value."
               },
               "transmissibility_multiplier": {
                 "type": "number",
@@ -343,17 +519,29 @@
           "description": "Matrix [prior_genotype][challenge_genotype] = protection in [0,1]. Keys must be declared genotypes.",
           "additionalProperties": {
             "type": "object",
-            "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
           }
         },
         "effect_ranges": {
           "type": "object",
           "description": "Ranges phenotype mutation effects are drawn from.",
           "properties": {
-            "transmissibility": {"$ref": "#/$defs/EffectRange"},
-            "shedding": {"$ref": "#/$defs/EffectRange"},
-            "incubation_days": {"$ref": "#/$defs/EffectRange"},
-            "immune_escape": {"$ref": "#/$defs/EffectRange"}
+            "transmissibility": {
+              "$ref": "#/$defs/EffectRange"
+            },
+            "shedding": {
+              "$ref": "#/$defs/EffectRange"
+            },
+            "incubation_days": {
+              "$ref": "#/$defs/EffectRange"
+            },
+            "immune_escape": {
+              "$ref": "#/$defs/EffectRange"
+            }
           },
           "additionalProperties": false
         },
@@ -401,8 +589,12 @@
     },
     "SequencingAssay": {
       "type": "object",
-      "description": "Optional clinical amplicon typing assay (variant surveillance, Paper 3, spec §2.1). Absent block = this pathogen is not typed clinically. Read depth and the reporting floor are operator dials set at run time, not pathogen properties.",
-      "required": ["amplicon_target", "read_accuracy", "ct_threshold"],
+      "description": "Optional clinical amplicon typing assay (variant surveillance, Paper 3, spec \u00a72.1). Absent block = this pathogen is not typed clinically. Read depth and the reporting floor are operator dials set at run time, not pathogen properties.",
+      "required": [
+        "amplicon_target",
+        "read_accuracy",
+        "ct_threshold"
+      ],
       "properties": {
         "amplicon_target": {
           "type": "string",
@@ -445,16 +637,24 @@
     "IllnessDuration": {
       "type": "object",
       "description": "Illness duration as a distribution rather than the point value recovery_day. draw 'point' (default) stamps nothing and is bit-identical to the pre-distribution behaviour; 'empirical_survival' draws an integer day count by inverting the survival table (T = smallest integer day with S(T) <= u). survival is an authored day-indexed survival function; shape constraints it must satisfy (start day 0 at S=1.0, strictly increasing integer days, monotone non-increasing S, terminal S=0.0, max day <= shedding_duration_days) are enforced by IllnessDurationModel.from_mapping and tools/sanity_checker.py, not by this schema.",
-      "required": ["draw", "notes"],
+      "required": [
+        "draw",
+        "notes"
+      ],
       "properties": {
         "draw": {
           "type": "string",
-          "enum": ["point", "empirical_survival"],
+          "enum": [
+            "point",
+            "empirical_survival"
+          ],
           "description": "point stamps no per-infection recovery_day (today's behaviour); empirical_survival draws one integer-day duration per infection."
         },
         "unit": {
           "type": "string",
-          "enum": ["days"],
+          "enum": [
+            "days"
+          ],
           "description": "Physical unit of the day axis. Days only; the block exists for natural-history day durations."
         },
         "survival": {
@@ -463,10 +663,20 @@
           "description": "Survival function rows: S(d) = probability illness is still present d days after onset. Integer days, [0,1] probabilities.",
           "items": {
             "type": "object",
-            "required": ["day", "probability"],
+            "required": [
+              "day",
+              "probability"
+            ],
             "properties": {
-              "day": {"type": "integer", "minimum": 0},
-              "probability": {"type": "number", "minimum": 0, "maximum": 1}
+              "day": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "probability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
             },
             "additionalProperties": false
           }
@@ -477,18 +687,34 @@
           "description": "Provenance for the table: citation, figure read, population, evidence grade, origin."
         }
       },
-      "if": {"properties": {"draw": {"const": "empirical_survival"}}},
-      "then": {"required": ["survival"]},
+      "if": {
+        "properties": {
+          "draw": {
+            "const": "empirical_survival"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "survival"
+        ]
+      },
       "additionalProperties": false
     },
     "Incubation": {
       "type": "object",
-      "description": "Incubation period as a distribution, conditioned on inoculum and host biology. Absent → the fixed symptom_onset_day path. Cross-field constraints JSON Schema cannot express (max_days > min_days, min_days below the median) are enforced by IncubationModel and reported by tools/sanity_checker.py.",
-      "required": ["median_days", "notes"],
+      "description": "Incubation period as a distribution, conditioned on inoculum and host biology. Absent \u2192 the fixed symptom_onset_day path. Cross-field constraints JSON Schema cannot express (max_days > min_days, min_days below the median) are enforced by IncubationModel and reported by tools/sanity_checker.py.",
+      "required": [
+        "median_days",
+        "notes"
+      ],
       "properties": {
         "distribution": {
           "type": "string",
-          "enum": ["lognormal", "gamma"],
+          "enum": [
+            "lognormal",
+            "gamma"
+          ],
           "description": "Family the incubation period is drawn from."
         },
         "median_days": {
@@ -530,11 +756,20 @@
           "type": "object",
           "description": "Multipliers on the median per host axis; > 1 lengthens incubation. Absent (the shipped default) is the spec's recommendation: host frailty modifies severity strongly and incubation at most weakly, so these belong to a sensitivity arm rather than the main line.",
           "properties": {
-            "immunocompromised": {"type": "number", "exclusiveMinimum": 0},
-            "prior_immunity": {"type": "number", "exclusiveMinimum": 0},
+            "immunocompromised": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "prior_immunity": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
             "age_bands": {
               "type": "object",
-              "additionalProperties": {"type": "number", "exclusiveMinimum": 0}
+              "additionalProperties": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
             }
           },
           "additionalProperties": false
@@ -551,29 +786,60 @@
           "description": "A lognormal dispersion is a geometric standard deviation, so 1 is a point mass and below 1 is inverted.",
           "if": {
             "anyOf": [
-              {"properties": {"distribution": {"const": "lognormal"}}, "required": ["distribution"]},
-              {"not": {"required": ["distribution"]}}
+              {
+                "properties": {
+                  "distribution": {
+                    "const": "lognormal"
+                  }
+                },
+                "required": [
+                  "distribution"
+                ]
+              },
+              {
+                "not": {
+                  "required": [
+                    "distribution"
+                  ]
+                }
+              }
             ]
           },
-          "then": {"properties": {"dispersion": {"exclusiveMinimum": 1}}}
+          "then": {
+            "properties": {
+              "dispersion": {
+                "exclusiveMinimum": 1
+              }
+            }
+          }
         }
       ]
     },
     "SeverityModel": {
       "type": "object",
-      "required": ["states", "base_probabilities"],
+      "required": [
+        "states",
+        "base_probabilities"
+      ],
       "properties": {
         "states": {
           "type": "array",
           "minItems": 5,
           "maxItems": 5,
-          "items": {"type": "string", "minLength": 1}
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "base_probabilities": {
           "type": "array",
           "minItems": 5,
           "maxItems": 5,
-          "items": {"type": "number", "minimum": 0, "maximum": 1}
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         },
         "base_probabilities_by_age_band": {
           "type": "object",
@@ -582,19 +848,32 @@
             "type": "array",
             "minItems": 5,
             "maxItems": 5,
-            "items": {"type": "number", "minimum": 0, "maximum": 1}
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
           },
           "description": "Per-age-band five-state distributions, keyed by the exact age_band label an agent profile assigns. The lookup is by exact label and a band the profile does not name reads base_probabilities, which is therefore the declared reference vector rather than a population average: the population configs state no numeric span for their named bands (child, young_adult, adult, middle_aged, senior), so interpolating between labels would invent the spans. Entry [0] must equal base_probabilities[0] on every band, because the draw renormalises over the four symptomatic states and a differing asymptomatic entry would declare a presenting fraction that is silently discarded; presentation is symptomatic_fraction's, and a band moves only the case mix inside it."
         },
         "prior": {
           "type": "object",
-          "required": ["type", "parameters"],
+          "required": [
+            "type",
+            "parameters"
+          ],
           "properties": {
             "type": {
               "type": "string",
-              "enum": ["dirichlet", "logistic_normal", "scenario_set"]
+              "enum": [
+                "dirichlet",
+                "logistic_normal",
+                "scenario_set"
+              ]
             },
-            "parameters": {"type": "object"}
+            "parameters": {
+              "type": "object"
+            }
           },
           "additionalProperties": false
         },
@@ -611,10 +890,15 @@
         "trajectory_ladder_offsets_by_day": {
           "type": "array",
           "minItems": 1,
-          "items": {"type": "integer", "maximum": 0},
+          "items": {
+            "type": "integer",
+            "maximum": 0
+          },
           "description": "Within-illness severity path, authored on the onset axis one entry per day like shedding_curve_log10, with the last entry held for a longer illness. Each entry is a count of severity rungs BELOW the state drawn at onset, which the trajectory makes the peak of the course rather than the whole of it; 0 is the peak and no entry may be positive. The floor is the mildest symptomatic rung, never asymptomatic, because that rung means the host never presented. Absent means the peak is held for the whole illness, which is what every observer saw before this field existed and what every profile still declares: the path is a sourcing question (Track C), not a structural one."
         },
-        "evidence_grade": {"type": "string"},
+        "evidence_grade": {
+          "type": "string"
+        },
         "notes": {
           "type": "string",
           "description": "Provenance prose for the split: what was measured, in what population, and which numbers here are declared rather than measured."
@@ -636,43 +920,79 @@
         "episode_reporting_window_days"
       ],
       "properties": {
-        "system": {"type": "string"},
+        "system": {
+          "type": "string"
+        },
         "presenting_sign": {
           "type": "string",
-          "enum": ["emesis"],
+          "enum": [
+            "emesis"
+          ],
           "description": "The pathogen's observable presenting sign for presenting-sign detection (NORO-DETECT-01): the physical event an observer could actually notice, on which a symptomatic confinement order may be gated instead of model-truth onset. The enum is the vocabulary the order layer has observers wired for; adding a sign means adding its observer there. Absent means the profile's symptomatics always keep the onset-order channel. \"emesis\": the host's first deposited emesis event."
         },
         "syndrome_case_eligibility_by_severity": {
           "type": "array",
           "minItems": 5,
           "maxItems": 5,
-          "items": {"type": "number", "minimum": 0, "maximum": 1}
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         },
         "reporting_probability_by_severity_pre_recognition": {
           "type": "array",
           "minItems": 5,
           "maxItems": 5,
-          "items": {"type": "number", "minimum": 0, "maximum": 1}
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         },
         "reporting_probability_by_severity_post_recognition": {
           "type": "array",
           "minItems": 5,
           "maxItems": 5,
-          "items": {"type": "number", "minimum": 0, "maximum": 1}
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         },
         "active_screening": {
-          "type": ["object", "null"],
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
-            "enabled": {"type": "boolean"},
-            "modality": {"type": ["string", "null"]},
+            "enabled": {
+              "type": "boolean"
+            },
+            "modality": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "selection_probability_per_day": {
-              "type": ["number", "null"],
+              "type": [
+                "number",
+                "null"
+              ],
               "minimum": 0,
               "maximum": 1,
               "description": "Daily probability that a symptomatic host who never presented is reached by a case-finding campaign."
             },
-            "selection_probability_by_time": {"type": ["array", "null"]},
-            "notes": {"type": "string"}
+            "selection_probability_by_time": {
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            }
           },
           "additionalProperties": false
         },
@@ -686,12 +1006,23 @@
           "type": "array",
           "minItems": 5,
           "maxItems": 5,
-          "items": {"type": "number", "minimum": 0, "maximum": 1}
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         },
         "assay_sensitivity_by_time_since_infection": {
-          "type": ["array", "null"],
+          "type": [
+            "array",
+            "null"
+          ],
           "minItems": 1,
-          "items": {"type": "number", "minimum": 0, "maximum": 1},
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
           "description": "Probability that a specimen from a truly infected host tests positive, one entry per day since INFECTION, with the last entry held for a longer infection, like shedding_curve_log10. Null means the assay is time-invariant and assay_sensitivity is read instead; the two are mutually exclusive, because a scalar declared beside a curve is a second parameterisation of one quantity and hides which the loader reads. This clock is detectability and is not the infectiousness clock: RNA positivity outlasts culture positivity, so a profile may test positive on a day it emits nothing."
         },
         "episode_reporting_window_days": {
@@ -700,12 +1031,14 @@
         },
         "reporting_belief_scaling": {
           "type": "string",
-          "enum": ["none"],
+          "enum": [
+            "none"
+          ],
           "description": "Realized reporting mode: each reporting_probability_by_severity_* entry is net of every reluctance mechanism (ledger NORO-CHANNEL-02). The legacy 'trust_medical' stacking arm was retired in PR-06 (see git tag pre-legacy-toggle-cleanup)."
         },
         "onset_recording": {
           "type": "object",
-          "description": "The period-faithful onset-recording channel: a confirmed case's onset is dated only when it had presented on or before the epoch of the specimen that confirmed it (the record's symptomatic_at_specimen field — a host confirmed while asymptomatic enters the record without an onset date) and its date survived the recall/reporting draw. Absent means every confirmed symptomatic onset is dated, the shipped channel's behaviour.",
+          "description": "The period-faithful onset-recording channel: a confirmed case's onset is dated only when it had presented on or before the epoch of the specimen that confirmed it (the record's symptomatic_at_specimen field \u2014 a host confirmed while asymptomatic enters the record without an onset date) and its date survived the recall/reporting draw. Absent means every confirmed symptomatic onset is dated, the shipped channel's behaviour.",
           "required": [
             "symptomatic_at_confirmation_required",
             "report_probability"
@@ -719,13 +1052,17 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1,
-              "description": "Share of gate-passing confirmed cases whose onset date survives interview and reporting — the record's dated-onset share net of the asymptomatic-at-specimen share."
+              "description": "Share of gate-passing confirmed cases whose onset date survives interview and reporting \u2014 the record's dated-onset share net of the asymptomatic-at-specimen share."
             },
-            "notes": {"type": "string"}
+            "notes": {
+              "type": "string"
+            }
           },
           "additionalProperties": false
         },
-        "evidence_grade": {"type": "string"},
+        "evidence_grade": {
+          "type": "string"
+        },
         "notes": {
           "type": "string",
           "description": "Provenance prose for the ascertainment vectors, including which of them are declared scenario axes rather than measurements."
@@ -733,10 +1070,20 @@
         "prior": {
           "type": "object",
           "description": "How the declared ascertainment vectors carry their uncertainty (#27). Only a scenario set is expressible: the vectors are jointly constrained by one empirical aggregate and are not individually identified, so uncertainty travels as whole coherent ladders. Component-wise low/high bounds are refused because they generate reporting ladders no observer could exhibit. active_scenario must name a member and must match the vectors the profile is running, so switching scenarios moves the name and every vector together.",
-          "required": ["type", "active_scenario", "scenarios"],
+          "required": [
+            "type",
+            "active_scenario",
+            "scenarios"
+          ],
           "properties": {
-            "type": {"type": "string", "const": "scenario_set"},
-            "active_scenario": {"type": "string", "minLength": 1},
+            "type": {
+              "type": "string",
+              "const": "scenario_set"
+            },
+            "active_scenario": {
+              "type": "string",
+              "minLength": 1
+            },
             "scenarios": {
               "type": "object",
               "minProperties": 1,
@@ -753,19 +1100,31 @@
                     "type": "array",
                     "minItems": 5,
                     "maxItems": 5,
-                    "items": {"type": "number", "minimum": 0, "maximum": 1}
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
                   },
                   "reporting_probability_by_severity_pre_recognition": {
                     "type": "array",
                     "minItems": 5,
                     "maxItems": 5,
-                    "items": {"type": "number", "minimum": 0, "maximum": 1}
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
                   },
                   "reporting_probability_by_severity_post_recognition": {
                     "type": "array",
                     "minItems": 5,
                     "maxItems": 5,
-                    "items": {"type": "number", "minimum": 0, "maximum": 1}
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
                   },
                   "source": {
                     "type": "string",
@@ -778,39 +1137,82 @@
             }
           },
           "additionalProperties": false
+        },
+        "detectable_duration_days": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Upper bound in days since infection for RT-PCR / molecular assay detectability (days > detectable_duration_days return 0.0 sensitivity rather than holding the final curve value indefinitely; required when assay_sensitivity_by_time_since_infection is declared, ADV-050)."
+        },
+        "detectable_duration_notes": {
+          "type": "string",
+          "description": "Literature provenance notes for detectable_duration_days."
         }
       },
       "additionalProperties": false
     },
     "PathogenProfile": {
       "type": "object",
-      "required": ["pathogen_id", "name", "transmission_routes"],
+      "required": [
+        "pathogen_id",
+        "name",
+        "transmission_routes"
+      ],
       "properties": {
         "pathogen_id": {
           "type": "string",
           "description": "Unique identifier (e.g. 'norwalk_gi', 'sars_cov2_resp')"
         },
-        "name": {"type": "string"},
+        "name": {
+          "type": "string"
+        },
         "category": {
           "type": "string",
-          "enum": ["enteric_viral", "respiratory_viral", "bacterial", "fungal", "bacterial_waterborne", "enteric_bacterial", "filovirus", "chemical"]
+          "enum": [
+            "enteric_viral",
+            "respiratory_viral",
+            "bacterial",
+            "fungal",
+            "bacterial_waterborne",
+            "enteric_bacterial",
+            "filovirus",
+            "chemical"
+          ]
         },
         "transmission_routes": {
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["direct_contact", "fomite", "droplet", "hvac_airborne", "emesis_aerosol", "water_aerosol", "food", "water", "bodily_fluids"]
+            "enum": [
+              "direct_contact",
+              "fomite",
+              "droplet",
+              "hvac_airborne",
+              "emesis_aerosol",
+              "water_aerosol",
+              "food",
+              "water",
+              "bodily_fluids"
+            ]
           },
           "minItems": 1
         },
         "shedding_curve_log10": {
           "type": "array",
-          "items": {"type": "number", "minimum": 0},
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
           "description": "Day-by-day symptomatic shedding rate (log10 copies), indexed by days since symptom onset."
         },
         "asymptomatic_shedding_log10": {
           "type": "array",
-          "items": {"type": "number", "minimum": 0},
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
           "description": "Day-by-day shedding rate (log10 copies) for a host that never presents, on the same axis as shedding_curve_log10. Equal curves mean no symptom-conditioned offset is claimed; see asymptomatic_shedding_notes for what the offset a profile does declare is sourced against."
         },
         "asymptomatic_shedding_notes": {
@@ -844,12 +1246,17 @@
           "description": "Deprecated compatibility alias for environmental_faecal_release_log10_g_per_epoch."
         },
         "hand_inactivation_rate_per_hour": {
-          "type": ["number", "array"],
+          "type": [
+            "number",
+            "array"
+          ],
           "description": "Optional hand-skin inactivation rate in h^-1, or [low, high] Uniform bounds."
         },
         "hand_hygiene_efficacy_log10_reduction": {
           "type": "array",
-          "items": {"type": "number"},
+          "items": {
+            "type": "number"
+          },
           "minItems": 2,
           "maxItems": 4,
           "description": "Optional [mean, SD] or [mean, SD, low, high] truncated log10 hand-hygiene reduction."
@@ -861,35 +1268,51 @@
         },
         "emesis_titre_gec_per_ml_range": {
           "type": "array",
-          "items": {"type": "number", "exclusiveMinimum": 0},
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
           "minItems": 2,
           "maxItems": 2,
           "description": "Optional [low, high] log-uniform bounds on the host emesis titre in genome copies per millilitre, drawn once per symptomatic illness with at least EMESIS_DETECTABLE_MIN_EPISODES events and multiplied by each episode's drawn volume to make its load (Kirby et al. 2016: cumulative shed is titre x volume summed over positive samples)."
         },
         "emesis_censored_titre_gec_per_ml_range": {
           "type": "array",
-          "items": {"type": "number", "exclusiveMinimum": 0},
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
           "minItems": 2,
           "maxItems": 2,
           "description": "Optional [low, high] log-uniform bounds on the emesis titre of a censored illness (fewer than EMESIS_DETECTABLE_MIN_EPISODES events) -- below the assay LOD, bounded below by the lowest measured emesis titre, never zero."
         },
         "emesis_volume_ml_range": {
           "type": "array",
-          "items": {"type": "number", "exclusiveMinimum": 0},
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
           "minItems": 2,
           "maxItems": 2,
           "description": "Optional [low, high] log-uniform emesis volume bounds in millilitres, drawn per episode and multiplied by the host titre to make the emitted load."
         },
         "emesis_episodes_range": {
           "type": "array",
-          "items": {"type": "integer", "minimum": 1},
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
           "minItems": 2,
           "maxItems": 2,
           "description": "Optional inclusive [low, high] episode count bounds; the count is drawn from a truncated geometric solved to reproduce the measured single-episode fraction, not a discrete uniform."
         },
         "emesis_aerosol_fraction_range": {
           "type": "array",
-          "items": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
           "minItems": 2,
           "maxItems": 2,
           "description": "Optional [low, high] log-uniform aerosol fraction bounds."
@@ -902,23 +1325,55 @@
         "shedding_variance_log10": {
           "type": "number",
           "minimum": 0,
-          "description": "σ of log-normal host shedding multiplier (0 = no variance)"
+          "description": "\u03c3 of log-normal host shedding multiplier (0 = no variance)"
         },
         "emission_shape": {
           "type": "object",
-          "required": ["model", "axis", "peak_positive_log10_copies_per_day", "daily", "notes"],
+          "required": [
+            "model",
+            "axis",
+            "peak_positive_log10_copies_per_day",
+            "daily",
+            "notes"
+          ],
           "properties": {
-            "model": {"type": "string", "enum": ["zero_inflated_daily"]},
-            "axis": {"type": "string", "minLength": 1},
-            "source_family": {"type": "string"},
-            "peak_positive_log10_copies_per_day": {"type": "number"},
+            "model": {
+              "type": "string",
+              "enum": [
+                "zero_inflated_daily"
+              ]
+            },
+            "axis": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_family": {
+              "type": "string"
+            },
+            "peak_positive_log10_copies_per_day": {
+              "type": "number"
+            },
             "episodic_burst": {
               "type": "object",
-              "required": ["burst_probability", "burst_to_baseline_ratio", "notes"],
+              "required": [
+                "burst_probability",
+                "burst_to_baseline_ratio",
+                "notes"
+              ],
               "properties": {
-                "burst_probability": {"type": "number", "minimum": 0, "maximum": 1},
-                "burst_to_baseline_ratio": {"type": "number", "exclusiveMinimum": 0},
-                "notes": {"type": "string", "minLength": 1}
+                "burst_probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "burst_to_baseline_ratio": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "notes": {
+                  "type": "string",
+                  "minLength": 1
+                }
               },
               "additionalProperties": false,
               "description": "Optional per-positive-day episodic burst multiplier normalized to mean 1.0 on each positive emission day."
@@ -928,32 +1383,73 @@
               "minItems": 1,
               "items": {
                 "type": "object",
-                "required": ["day", "detection_probability", "conditional_positive_relative_shape"],
+                "required": [
+                  "day",
+                  "detection_probability",
+                  "conditional_positive_relative_shape"
+                ],
                 "properties": {
-                  "day": {"type": "integer"},
-                  "detection_probability": {"type": "number", "minimum": 0, "maximum": 1},
-                  "conditional_positive_relative_shape": {"type": "number", "minimum": 0, "maximum": 1}
+                  "day": {
+                    "type": "integer"
+                  },
+                  "detection_probability": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "conditional_positive_relative_shape": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
                 },
                 "additionalProperties": false
               }
             },
-            "notes": {"type": "string", "minLength": 1}
+            "notes": {
+              "type": "string",
+              "minLength": 1
+            }
           },
           "additionalProperties": false,
           "description": "Optional onset-aligned zero-inflated daily emission shape. Detection probability and conditional positive relative mass stay separate; amplitude is an independently sourced peak positive daily RNA emission."
         },
         "route_efficiency_multipliers": {
           "type": "object",
-          "description": "Independent per-route dose multipliers, one per TransmissionCore pathway. They are NOT normalised shares: they neither do nor need to sum to 1, and where route efficiency has been measured it spans orders of magnitude (influenza intranasal vs aerosol ID50). Absent → all 1.0 (identity). This is the model's only parameterisation of route efficiency: a measured per-route clearance rate enters through engines.transmission_core.route_efficiency_from_clearance_rates and is declared here, never as a clearance layer beside it.",
+          "description": "Independent per-route dose multipliers, one per TransmissionCore pathway. They are NOT normalised shares: they neither do nor need to sum to 1, and where route efficiency has been measured it spans orders of magnitude (influenza intranasal vs aerosol ID50). Absent \u2192 all 1.0 (identity). This is the model's only parameterisation of route efficiency: a measured per-route clearance rate enters through engines.transmission_core.route_efficiency_from_clearance_rates and is declared here, never as a clearance layer beside it.",
           "properties": {
-            "direct_contact": {"type": "number", "minimum": 0},
-            "droplet": {"type": "number", "minimum": 0},
-            "hvac_airborne": {"type": "number", "minimum": 0},
-            "emesis_aerosol": {"type": "number", "minimum": 0},
-            "flush_aerosol": {"type": "number", "minimum": 0},
-            "fomite": {"type": "number", "minimum": 0},
-            "food_contamination": {"type": "number", "minimum": 0},
-            "environmental_source": {"type": "number", "minimum": 0}
+            "direct_contact": {
+              "type": "number",
+              "minimum": 0
+            },
+            "droplet": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hvac_airborne": {
+              "type": "number",
+              "minimum": 0
+            },
+            "emesis_aerosol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "flush_aerosol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fomite": {
+              "type": "number",
+              "minimum": 0
+            },
+            "food_contamination": {
+              "type": "number",
+              "minimum": 0
+            },
+            "environmental_source": {
+              "type": "number",
+              "minimum": 0
+            }
           },
           "additionalProperties": false
         },
@@ -966,14 +1462,38 @@
           "type": "object",
           "description": "DEPRECATED alias for route_efficiency_multipliers, still honoured. The name invites reading these numbers as normalised shares, which they are not.",
           "properties": {
-            "direct_contact": {"type": "number", "minimum": 0},
-            "droplet": {"type": "number", "minimum": 0},
-            "hvac_airborne": {"type": "number", "minimum": 0},
-            "emesis_aerosol": {"type": "number", "minimum": 0},
-            "flush_aerosol": {"type": "number", "minimum": 0},
-            "fomite": {"type": "number", "minimum": 0},
-            "food_contamination": {"type": "number", "minimum": 0},
-            "environmental_source": {"type": "number", "minimum": 0}
+            "direct_contact": {
+              "type": "number",
+              "minimum": 0
+            },
+            "droplet": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hvac_airborne": {
+              "type": "number",
+              "minimum": 0
+            },
+            "emesis_aerosol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "flush_aerosol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fomite": {
+              "type": "number",
+              "minimum": 0
+            },
+            "food_contamination": {
+              "type": "number",
+              "minimum": 0
+            },
+            "environmental_source": {
+              "type": "number",
+              "minimum": 0
+            }
           },
           "additionalProperties": false
         },
@@ -1001,54 +1521,127 @@
         },
         "dose_response": {
           "type": "object",
-          "required": ["model"],
+          "required": [
+            "model"
+          ],
           "properties": {
-            "model": {"type": "string", "enum": ["beta_poisson", "exponential", "cumulative_toxicity"]},
+            "model": {
+              "type": "string",
+              "enum": [
+                "beta_poisson",
+                "exponential",
+                "cumulative_toxicity"
+              ]
+            },
             "haber_ct_threshold": {
               "type": "number",
               "exclusiveMinimum": 0,
-              "description": "ENV-HAZARD-01 (ship_function_capacity_spec §8): the Haber c·t threshold the cumulative_exposure ledger must reach for non-infectious onset. Declared in agent dose-units accumulated over epochs; deterministic — the crossing draws nothing, produces a symptomatic presentation on the §7 seam with zero shedding and no incubation, and never creates an infection record."
+              "description": "ENV-HAZARD-01 (ship_function_capacity_spec \u00a78): the Haber c\u00b7t threshold the cumulative_exposure ledger must reach for non-infectious onset. Declared in agent dose-units accumulated over epochs; deterministic \u2014 the crossing draws nothing, produces a symptomatic presentation on the \u00a77 seam with zero shedding and no incubation, and never creates an infection record."
             },
             "symptomatic": {
               "type": "boolean",
               "description": "For cumulative_toxicity only: whether the threshold crossing presents symptomatically. Defaults true; false records the onset epoch without a presentation (the hazard still books cumulative dose)."
             },
-            "alpha": {"type": "number", "exclusiveMinimum": 0},
-            "beta": {"type": "number", "exclusiveMinimum": 0},
+            "alpha": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "beta": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
             "susceptibility_scale": {
               "type": "number",
               "exclusiveMinimum": 0,
               "description": "Positive scale applied to each beta-Poisson host susceptibility draw; defaults to 1.0."
             },
-            "k": {"type": "number", "exclusiveMinimum": 0, "description": "Rate parameter for exponential model"},
+            "k": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Rate parameter for exponential model"
+            },
             "frailty": {
               "type": "object",
-              "required": ["enabled", "distribution", "cv"],
+              "required": [
+                "enabled",
+                "distribution",
+                "cv"
+              ],
               "additionalProperties": false,
               "properties": {
-                "enabled": {"type": "boolean"},
-                "distribution": {"type": "string", "enum": ["gamma", "lognormal"]},
-                "cv": {"type": "number", "minimum": 0}
+                "enabled": {
+                  "type": "boolean"
+                },
+                "distribution": {
+                  "type": "string",
+                  "enum": [
+                    "gamma",
+                    "lognormal"
+                  ]
+                },
+                "cv": {
+                  "type": "number",
+                  "minimum": 0
+                }
               },
               "description": "FRAILTY-V1: a declared continuous per-host frailty multiplier on the infection hazard, drawn lazily per challenged host on a dedicated RNG stream with mean pinned at 1.0 (gamma: shape 1/cv^2, scale cv^2; lognormal: sigma^2 = ln(1+cv^2), mu = -sigma^2/2). Only dispersion is declared; E[susceptibility] is untouched. Absent or enabled false is the shipped behaviour, bit-identical; cv 0 is the degenerate inert corner. Surfaces on the campaign arm grammar as hazard_frailty {distribution, cv}."
             }
           },
-          "if": {"properties": {"model": {"const": "beta_poisson"}}},
-          "then": {"required": ["alpha", "beta"]},
+          "if": {
+            "properties": {
+              "model": {
+                "const": "beta_poisson"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "alpha",
+              "beta"
+            ]
+          },
           "else": {
-            "if": {"properties": {"model": {"const": "exponential"}}},
-            "then": {"required": ["k"]},
+            "if": {
+              "properties": {
+                "model": {
+                  "const": "exponential"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "k"
+              ]
+            },
             "else": {
-              "if": {"properties": {"model": {"const": "cumulative_toxicity"}}},
-              "then": {"required": ["haber_ct_threshold"]}
+              "if": {
+                "properties": {
+                  "model": {
+                    "const": "cumulative_toxicity"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "haber_ct_threshold"
+                ]
+              }
             }
           }
         },
         "illness_probability": {
           "type": "object",
           "properties": {
-            "eta": {"type": "number", "minimum": 0, "maximum": 1},
-            "gamma": {"type": "number", "minimum": 0, "maximum": 1}
+            "eta": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "gamma": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
           }
         },
         "symptomatic_fraction_notes": {
@@ -1064,23 +1657,38 @@
         },
         "presentation_draw_mode": {
           "type": "string",
-          "enum": ["once_per_course"],
+          "enum": [
+            "once_per_course"
+          ],
           "description": "Single active presentation-draw mechanism: spends the declared presentation probability once at the epoch crossing incubation. Legacy 'daily_hazard' was retired in PR-06 (see git tag pre-legacy-toggle-cleanup)."
         },
         "presentation_age_mode": {
           "type": "string",
-          "enum": ["by_age_band"],
+          "enum": [
+            "by_age_band"
+          ],
           "description": "Single active age-graded presentation mode (HOST-AGE-02). Legacy 'flat' was retired in PR-06 (see git tag pre-legacy-toggle-cleanup)."
         },
         "severity_age_mode": {
           "type": "string",
-          "enum": ["by_age_band"],
+          "enum": [
+            "by_age_band"
+          ],
           "description": "Single active age-graded severity mode (HOST-AGE-03). Legacy 'flat' was retired in PR-06 (see git tag pre-legacy-toggle-cleanup)."
         },
-        "severity_model": {"$ref": "#/$defs/SeverityModel"},
-        "observation_model": {"$ref": "#/$defs/ObservationModel"},
-        "recovery_day": {"type": "integer", "minimum": 0},
-        "illness_duration": {"$ref": "#/$defs/IllnessDuration"},
+        "severity_model": {
+          "$ref": "#/$defs/SeverityModel"
+        },
+        "observation_model": {
+          "$ref": "#/$defs/ObservationModel"
+        },
+        "recovery_day": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "illness_duration": {
+          "$ref": "#/$defs/IllnessDuration"
+        },
         "shedding_duration_days": {
           "type": "number",
           "minimum": 0,
@@ -1100,17 +1708,39 @@
         "chronic_shedding_duration_days": {
           "type": "object",
           "description": "Chronic shedding duration in days from onset for hosts drawn as chronic shedders, overriding shedding_duration_days for those hosts. median/min/max are van Beek 2017's measured median and range (218 days, 32-1,164), Grade B. sigma_log is a declared distributional assumption, not a measured figure: treating the reported range as an approximate 90% interval, ln(1164/218) = 1.674 and ln(218/32) = 1.919, mean 1.797, divided by 1.645 gives 1.09. Draws are lognormal about the median and truncated to [min, max].",
-          "required": ["median", "min", "max", "sigma_log"],
+          "required": [
+            "median",
+            "min",
+            "max",
+            "sigma_log"
+          ],
           "properties": {
-            "median": {"type": "number", "minimum": 0},
-            "min": {"type": "number", "minimum": 0},
-            "max": {"type": "number", "minimum": 0},
-            "sigma_log": {"type": "number", "minimum": 0}
+            "median": {
+              "type": "number",
+              "minimum": 0
+            },
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sigma_log": {
+              "type": "number",
+              "minimum": 0
+            }
           },
           "additionalProperties": false
         },
-        "symptom_onset_day": {"type": "number", "minimum": 0},
-        "incubation": {"$ref": "#/$defs/Incubation"},
+        "symptom_onset_day": {
+          "type": "number",
+          "minimum": 0
+        },
+        "incubation": {
+          "$ref": "#/$defs/Incubation"
+        },
         "airborne_emission_fraction": {
           "type": "number",
           "minimum": 0,
@@ -1119,8 +1749,11 @@
         },
         "airborne_emission_mode": {
           "type": "string",
-          "enum": ["continuous_fraction", "emesis_conditioned"],
-          "description": "Which quantity feeds the zone airborne reservoir. 'continuous_fraction' (the default when the key is absent) multiplies every epoch's continuous shedding by airborne_emission_fraction. 'emesis_conditioned' declares that the arm emits to air only during an emesis event, at the per-event fraction drawn log-uniformly from emesis_aerosol_fraction_range, and forbids airborne_emission_fraction and its surface_deposition_fraction alias on the same profile. norwalk_gi carries 'emesis_conditioned': as a fraction of continuous shedding the quantity has no commensurable numerator and denominator (shedding is copies/g of stool or vomitus, airborne virus copies/m3 of room air, never measured in the same subjects), while conditioned on one expelled bolus it is measured — Tung-Thompson 2015 (MS2 in simulated vomiting, n = 3 per condition, 41 L chamber, corrected for 8.5% sampler efficiency) gives 7.2e-7 to 2.67e-4 of the virus in one bolus, evidence grade B. That source's table is in percent (7.2e-5% to 2.67e-2%); read as fractions it would overstate by two decades. The deleted 1e-4 fell inside the interval by coincidence across incompatible denominators, which is not corroboration."
+          "enum": [
+            "continuous_fraction",
+            "emesis_conditioned"
+          ],
+          "description": "Which quantity feeds the zone airborne reservoir. 'continuous_fraction' (the default when the key is absent) multiplies every epoch's continuous shedding by airborne_emission_fraction. 'emesis_conditioned' declares that the arm emits to air only during an emesis event, at the per-event fraction drawn log-uniformly from emesis_aerosol_fraction_range, and forbids airborne_emission_fraction and its surface_deposition_fraction alias on the same profile. norwalk_gi carries 'emesis_conditioned': as a fraction of continuous shedding the quantity has no commensurable numerator and denominator (shedding is copies/g of stool or vomitus, airborne virus copies/m3 of room air, never measured in the same subjects), while conditioned on one expelled bolus it is measured \u2014 Tung-Thompson 2015 (MS2 in simulated vomiting, n = 3 per condition, 41 L chamber, corrected for 8.5% sampler efficiency) gives 7.2e-7 to 2.67e-4 of the virus in one bolus, evidence grade B. That source's table is in percent (7.2e-5% to 2.67e-2%); read as fractions it would overstate by two decades. The deleted 1e-4 fell inside the interval by coincidence across incompatible denominators, which is not corroboration."
         },
         "surface_deposition_fraction": {
           "type": "number",
@@ -1154,11 +1787,16 @@
         "environmental_contamination": {
           "$ref": "#/$defs/EnvironmentalContamination"
         },
-        "base_susceptibility": {"type": "number", "minimum": 0},
+        "base_susceptibility": {
+          "type": "number",
+          "minimum": 0
+        },
         "microflora_disruption": {
           "type": "object",
           "properties": {
-            "causes_disruption": {"type": "boolean"},
+            "causes_disruption": {
+              "type": "boolean"
+            },
             "disruption_type": {
               "type": "string",
               "enum": [
@@ -1173,21 +1811,51 @@
                 "systemic_gastrointestinal"
               ]
             },
-            "disruption_magnitude": {"type": "number", "minimum": 0, "maximum": 1},
+            "disruption_magnitude": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
             "affected_kingdoms": {
               "type": "object",
               "properties": {
-                "Bacteria": {"type": "object", "additionalProperties": {"type": "number"}},
-                "Archaea": {"type": "object", "additionalProperties": {"type": "number"}},
-                "Fungi": {"type": "object", "additionalProperties": {"type": "number"}},
-                "Virus": {"type": "object", "additionalProperties": {"type": "number"}}
+                "Bacteria": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "Archaea": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "Fungi": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "Virus": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
               }
             }
           }
         },
-        "introduction_epoch": {"type": "integer", "minimum": 0},
+        "introduction_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
         "initial_infected": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0,
           "description": "Fiat epoch-0 index cases. Null means the profile states none, which is required of any pathogen the initiation engine owns: engines/initiation.py refuses a boarding block or an explicit seed over a profile index case."
         },
@@ -1195,107 +1863,245 @@
           "type": "object",
           "description": "The pathogen's default boarding channel for engines/initiation.py: either an independent per-person prevalence (mode 'prevalence', the default) or one clustered travelling party (mode 'party'). Campaign config initiation.boarding.<pathogen_id> overrides these coordinates key by key; a profile carrying this block must carry initial_infected null. Values are campaign defaults, adjustable by season and port status, graded in docs/parameter_provenance_register.md.",
           "additionalProperties": false,
-          "required": ["state_split"],
+          "required": [
+            "state_split"
+          ],
           "properties": {
-            "mode": {"type": "string", "enum": ["prevalence", "party"]},
-            "enabled": {"type": "boolean"},
+            "mode": {
+              "type": "string",
+              "enum": [
+                "prevalence",
+                "party"
+              ]
+            },
+            "enabled": {
+              "type": "boolean"
+            },
             "rate_mode": {
               "type": "string",
-              "enum": ["screening_prevalence", "renewal"],
+              "enum": [
+                "screening_prevalence",
+                "renewal"
+              ],
               "description": "How the per-person boarding probability is supplied. 'screening_prevalence' (default) reads prevalence.passenger/.crew directly. 'renewal' derives it in code from renewal.case_incidence_per_1000_py and renewal.detectable_duration_days under the identity prevalence = infection incidence x mean detectable duration; a renewal block may not carry prevalence."
             },
             "age_draw": {
               "type": "string",
-              "enum": ["engine_window", "stationary_detectable"],
+              "enum": [
+                "engine_window",
+                "stationary_detectable"
+              ],
               "description": "How a boarding host's days-since-infection is drawn within its state. 'engine_window' (default) is the authored state window. 'stationary_detectable' widens the never_symptomatic and convalescent high edges to max(incubation + shedding duration, detectable_duration_days) and marks hosts beyond the shedding window as cleared (RNA-positive but non-shedding, a representability boundary)."
             },
             "prevalence": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["passenger", "crew"],
+              "required": [
+                "passenger",
+                "crew"
+              ],
               "properties": {
-                "passenger": {"type": "number", "minimum": 0, "maximum": 1},
-                "crew": {"type": "number", "minimum": 0, "maximum": 1}
+                "passenger": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "crew": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
               }
             },
             "renewal": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["case_incidence_per_1000_py", "detectable_duration_days"],
+              "required": [
+                "case_incidence_per_1000_py",
+                "detectable_duration_days"
+              ],
               "properties": {
                 "case_incidence_per_1000_py": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["passenger", "crew"],
+                  "required": [
+                    "passenger",
+                    "crew"
+                  ],
                   "properties": {
-                    "passenger": {"type": "number", "minimum": 0},
-                    "crew": {"type": "number", "minimum": 0}
+                    "passenger": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "crew": {
+                      "type": "number",
+                      "minimum": 0
+                    }
                   }
                 },
-                "detectable_duration_days": {"type": "number", "minimum": 0}
+                "detectable_duration_days": {
+                  "type": "number",
+                  "minimum": 0
+                }
               }
             },
             "symptomatic_stream": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["enabled", "notes"],
+              "required": [
+                "enabled",
+                "notes"
+              ],
               "description": "Partition the renewal-derived import rate into ill-at-embarkation and not-ill streams (docs/norovirus/symptomatic_boarding_stream.md). Requires rate_mode 'renewal': p_sym = case incidence x mean illness duration, and p_asym = p_total - p_sym is what the asymptomatic draw uses. Default off.",
               "properties": {
-                "enabled": {"type": "boolean"},
-                "notes": {"type": "string", "minLength": 1}
+                "enabled": {
+                  "type": "boolean"
+                },
+                "notes": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             },
             "preboarding_assessment": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["lookback_days", "crew", "passenger", "notes"],
+              "required": [
+                "lookback_days",
+                "crew",
+                "passenger",
+                "notes"
+              ],
               "description": "The VSP 2018 Operations Manual 4.1.1.2 pre-boarding symptom assessment (manual p. 31; docs/norovirus/preboarding_assessment.md): a boarder whose symptom onset is within lookback_days is eligible for the declaration screen, a declared crew case is a reportable AGE case at epoch 0 (crew-only; passenger reportable is a load error), and a declared host of either role is denied boarding at denial_probability. declaration_compliance, recall_halflife_days and denial_probability are operational sweep coordinates, not measurements; 0 is the no-screen corner and null halflife is perfect recall. Default off.",
               "properties": {
-                "lookback_days": {"type": "number", "minimum": 0},
+                "lookback_days": {
+                  "type": "number",
+                  "minimum": 0
+                },
                 "crew": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["enabled", "declaration_compliance", "recall_halflife_days", "reportable", "denial_probability"],
+                  "required": [
+                    "enabled",
+                    "declaration_compliance",
+                    "recall_halflife_days",
+                    "reportable",
+                    "denial_probability"
+                  ],
                   "properties": {
-                    "enabled": {"type": "boolean"},
-                    "declaration_compliance": {"type": "number", "minimum": 0, "maximum": 1},
-                    "recall_halflife_days": {"type": ["number", "null"], "exclusiveMinimum": 0},
-                    "reportable": {"type": "boolean"},
-                    "denial_probability": {"type": "number", "minimum": 0, "maximum": 1}
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "declaration_compliance": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "recall_halflife_days": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0
+                    },
+                    "reportable": {
+                      "type": "boolean"
+                    },
+                    "denial_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
                   }
                 },
                 "passenger": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["enabled", "declaration_compliance", "recall_halflife_days", "reportable", "denial_probability"],
+                  "required": [
+                    "enabled",
+                    "declaration_compliance",
+                    "recall_halflife_days",
+                    "reportable",
+                    "denial_probability"
+                  ],
                   "properties": {
-                    "enabled": {"type": "boolean"},
-                    "declaration_compliance": {"type": "number", "minimum": 0, "maximum": 1},
-                    "recall_halflife_days": {"type": ["number", "null"], "exclusiveMinimum": 0},
-                    "reportable": {"type": "boolean"},
-                    "denial_probability": {"type": "number", "minimum": 0, "maximum": 1}
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "declaration_compliance": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "recall_halflife_days": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0
+                    },
+                    "reportable": {
+                      "type": "boolean"
+                    },
+                    "denial_probability": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
                   }
                 },
-                "notes": {"type": "string", "minLength": 1}
+                "notes": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             },
             "party": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["probability", "size"],
+              "required": [
+                "probability",
+                "size"
+              ],
               "properties": {
-                "probability": {"type": "number", "minimum": 0, "maximum": 1, "description": "Per-voyage chance that an infected party embarks at all."},
-                "size": {"type": "integer", "minimum": 1, "description": "Infected members of the party when one embarks."},
-                "role": {"type": "string", "enum": ["passenger", "crew"]}
+                "probability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Per-voyage chance that an infected party embarks at all."
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Infected members of the party when one embarks."
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "passenger",
+                    "crew"
+                  ]
+                }
               }
             },
             "state_split": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["never_symptomatic_fraction", "presymptomatic_share_of_presenting"],
+              "required": [
+                "never_symptomatic_fraction",
+                "presymptomatic_share_of_presenting"
+              ],
               "properties": {
-                "never_symptomatic_fraction": {"type": "number", "minimum": 0, "maximum": 1},
-                "presymptomatic_share_of_presenting": {"type": "number", "minimum": 0, "maximum": 1}
+                "never_symptomatic_fraction": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "presymptomatic_share_of_presenting": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
               }
             }
           }
@@ -1332,20 +2138,39 @@
             },
             "sample_types": {
               "type": "array",
-              "items": {"type": "string"}
+              "items": {
+                "type": "string"
+              }
             },
             "phases": {
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["name", "dpi_min", "features"],
+                "required": [
+                  "name",
+                  "dpi_min",
+                  "features"
+                ],
                 "properties": {
-                  "name": {"type": "string"},
-                  "dpi_min": {"type": "integer", "minimum": 0},
-                  "dpi_max": {"type": ["integer", "null"], "minimum": 0},
+                  "name": {
+                    "type": "string"
+                  },
+                  "dpi_min": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "dpi_max": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
                   "features": {
                     "type": "array",
-                    "items": {"type": "string"}
+                    "items": {
+                      "type": "string"
+                    }
                   },
                   "syndromes": {
                     "type": "array",
@@ -1368,10 +2193,24 @@
               "type": "object",
               "description": "Illness-class shares for a symptomatic host: which symptom axes it expresses. Absent means every feature the phase declares applies to every symptomatic host.",
               "properties": {
-                "vomiting": {"type": "number", "minimum": 0, "maximum": 1},
-                "diarrhoea_given_vomiting": {"type": "number", "minimum": 0, "maximum": 1},
-                "diarrhoea_given_no_vomiting": {"type": "number", "minimum": 0, "maximum": 1},
-                "notes": {"type": "string"}
+                "vomiting": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "diarrhoea_given_vomiting": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "diarrhoea_given_no_vomiting": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "notes": {
+                  "type": "string"
+                }
               },
               "additionalProperties": false
             }
@@ -1383,8 +2222,14 @@
           "type": "object",
           "description": "Defecation events per day by symptom class; the only channel through which symptom status reaches the faecal-hand-fomite-food chain. Absent means the hand load relaxes continuously toward its ceiling instead.",
           "properties": {
-            "baseline": {"type": "number", "exclusiveMinimum": 0},
-            "diarrhoeal": {"type": "number", "exclusiveMinimum": 0}
+            "baseline": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "diarrhoeal": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           },
           "additionalProperties": false
         },
@@ -1400,46 +2245,128 @@
       },
       "allOf": [
         {
-          "if": {"required": ["severity_model"]},
-          "then": {"required": ["observation_model"]}
+          "if": {
+            "required": [
+              "severity_model"
+            ]
+          },
+          "then": {
+            "required": [
+              "observation_model"
+            ]
+          }
         },
         {
-          "if": {"required": ["observation_model"]},
-          "then": {"required": ["severity_model"]}
+          "if": {
+            "required": [
+              "observation_model"
+            ]
+          },
+          "then": {
+            "required": [
+              "severity_model"
+            ]
+          }
         },
         {
-          "if": {"properties": {"airborne_emission_mode": {"const": "emesis_conditioned"}}, "required": ["airborne_emission_mode"]},
-          "then": {"not": {"anyOf": [{"required": ["airborne_emission_fraction"]}, {"required": ["surface_deposition_fraction"]}]}}
+          "if": {
+            "properties": {
+              "airborne_emission_mode": {
+                "const": "emesis_conditioned"
+              }
+            },
+            "required": [
+              "airborne_emission_mode"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "airborne_emission_fraction"
+                  ]
+                },
+                {
+                  "required": [
+                    "surface_deposition_fraction"
+                  ]
+                }
+              ]
+            }
+          }
         },
         {
-          "not": {"required": ["illness_probability", "symptomatic_fraction"]}
+          "not": {
+            "required": [
+              "illness_probability",
+              "symptomatic_fraction"
+            ]
+          }
         },
         {
           "description": "symptomatic_fraction_notes documents a field, so it may not be present without it.",
-          "if": {"required": ["symptomatic_fraction_notes"]},
-          "then": {"required": ["symptomatic_fraction"]}
+          "if": {
+            "required": [
+              "symptomatic_fraction_notes"
+            ]
+          },
+          "then": {
+            "required": [
+              "symptomatic_fraction"
+            ]
+          }
         },
         {
           "description": "Route efficiency has one parameterisation. route_efficiency_multipliers and its deprecated alias transmission_route_weights are the same field, and declaring both hides which one the loader reads.",
-          "not": {"required": ["route_efficiency_multipliers", "transmission_route_weights"]}
+          "not": {
+            "required": [
+              "route_efficiency_multipliers",
+              "transmission_route_weights"
+            ]
+          }
         },
         {
           "description": "A per-route clearance rate and a route efficiency multiplier parameterise the same quantity, so neither is identifiable while both exist. Convert rates with engines.transmission_core.route_efficiency_from_clearance_rates and declare the result as route_efficiency_multipliers.",
           "not": {
             "anyOf": [
-              {"required": ["pre_establishment_clearance"]},
-              {"required": ["route_clearance_rate_per_hour"]},
-              {"required": ["route_clearance_rates_per_hour"]},
-              {"required": ["gastric_survival_fraction"]}
+              {
+                "required": [
+                  "pre_establishment_clearance"
+                ]
+              },
+              {
+                "required": [
+                  "route_clearance_rate_per_hour"
+                ]
+              },
+              {
+                "required": [
+                  "route_clearance_rates_per_hour"
+                ]
+              },
+              {
+                "required": [
+                  "gastric_survival_fraction"
+                ]
+              }
             ]
           }
         },
         {
           "description": "contact_transfer_fraction scaled the direct-contact pathway dose from the same position as route_efficiency_multipliers['direct_contact'], so only their product was identifiable. Declare direct-contact efficiency once, there (#22).",
-          "not": {"required": ["contact_transfer_fraction"]}
+          "not": {
+            "required": [
+              "contact_transfer_fraction"
+            ]
+          }
         }
       ],
-      "not": {"required": ["symptom_severity"]}
+      "not": {
+        "required": [
+          "symptom_severity"
+        ]
       }
     }
   }
+}

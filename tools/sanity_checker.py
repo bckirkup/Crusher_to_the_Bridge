@@ -498,6 +498,8 @@ class ObservationModel(BaseModel):
     lab_sampling_probability_by_severity: list[float] = []
     assay_sensitivity: float | None = None
     assay_sensitivity_by_time_since_infection: Any | None = None
+    detectable_duration_days: float | None = None
+    detectable_duration_notes: str | None = None
     episode_reporting_window_days: float
     reporting_belief_scaling: Literal["none"] = "none"
 
@@ -538,6 +540,13 @@ class ObservationModel(BaseModel):
         its last entry is held. A scalar declared beside it is refused as a
         second parameterisation of the same quantity.
         """
+        if self.detectable_duration_days is not None and (
+            not math.isfinite(float(self.detectable_duration_days))
+            or float(self.detectable_duration_days) <= 0.0
+        ):
+            raise ValueError(
+                "detectable_duration_days must be finite and positive",
+            )
         curve = self.assay_sensitivity_by_time_since_infection
         if curve is None:
             return
@@ -558,6 +567,12 @@ class ObservationModel(BaseModel):
                 "assay_sensitivity and "
                 "assay_sensitivity_by_time_since_infection are one quantity: "
                 "declare the curve or the scalar, not both",
+            )
+        if self.detectable_duration_days is None:
+            raise ValueError(
+                "observation_model.detectable_duration_days is required "
+                "whenever assay_sensitivity_by_time_since_infection is "
+                "declared (ADV-050: prevents indefinite tail hold)",
             )
 
     def _validate_active_screening(self) -> None:
@@ -1844,6 +1859,26 @@ def _check_pathogen_route_efficiencies(p: Any, report: Report) -> None:
     else:
         field = "transmission_route_weights"
         efficiencies = p.transmission_route_weights or {}
+    if p.category == "respiratory_viral" and "food" not in (p.transmission_routes or []):
+        if not p.route_efficiency_multipliers:
+            report.error(
+                _ACTIVE_PROFILES_JSON,
+                "LOGIC_ROUTE",
+                f"{p.pathogen_id} (respiratory_viral) must declare explicit "
+                "route_efficiency_multipliers with food_contamination == 0.0 "
+                "(ADV-064)",
+            )
+            return
+        if "food_contamination" not in p.route_efficiency_multipliers or (
+            float(p.route_efficiency_multipliers["food_contamination"]) != 0.0
+        ):
+            report.error(
+                _ACTIVE_PROFILES_JSON,
+                "LOGIC_ROUTE",
+                f"{p.pathogen_id} (respiratory_viral) must set "
+                "route_efficiency_multipliers['food_contamination'] == 0.0 "
+                "(ADV-064)",
+            )
     if not efficiencies:
         return
     allowed = {

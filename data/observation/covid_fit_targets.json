@@ -4,9 +4,23 @@
   "split": {
     "fixed_by": "docs/proposals/covid_trajectory_fit_spec.md section 7",
     "fixed_before_implementation": true,
-    "training_anchors": ["covid.T1", "covid.T2", "covid.T3", "covid.T4"],
-    "fitted_against": ["covid.T1", "covid.T3"],
-    "held_out_anchors": ["covid.H1", "covid.H2", "covid.H3", "covid.H4", "covid.H5"],
+    "training_anchors": [
+      "covid.T1",
+      "covid.T2",
+      "covid.T3",
+      "covid.T4"
+    ],
+    "fitted_against": [
+      "covid.T1",
+      "covid.T3"
+    ],
+    "held_out_anchors": [
+      "covid.H1",
+      "covid.H2",
+      "covid.H3",
+      "covid.H4",
+      "covid.H5"
+    ],
     "note": "covid.T2 and covid.T4 are training-side diagnostics and are reported, not summed into the objective: the fit spec section 5 fits the one composite against covid.T1 and covid.T3 only, and a diagnostic that entered the objective would stop being a test of the mechanism."
   },
   "anchors": [
@@ -18,7 +32,10 @@
       "channel": "onset_observations",
       "values": {
         "recorded_onsets": 197,
-        "recorded_onsets_range": [197, 199],
+        "recorded_onsets_range": [
+          197,
+          199
+        ],
         "onsets_before_day": 34,
         "onsets_on_or_after_day": 163,
         "split_day_index": 17,
@@ -55,13 +72,36 @@
         "cumulative_positives": 634,
         "through_day_index": 31,
         "daily_examples": [
-          {"date": "2020-02-05", "tests": 31, "positives": 10},
-          {"date": "2020-02-18", "tests": 681, "positives": 88}
+          {
+            "date": "2020-02-05",
+            "tests": 31,
+            "positives": 10
+          },
+          {
+            "date": "2020-02-18",
+            "tests": 681,
+            "positives": 88
+          }
         ]
       },
       "source": "Mizumoto 2020, Eurosurveillance 25(10):2000180, Table 1.",
-      "evidence_grade": "A",
-      "notes": "The test volumes are the campaign record's capacities and are reproduced by construction, so only the positives are a model output. Secondary to covid.T1 because it moves with test volume: if the campaign replica is wrong the fit absorbs the error into biology (fit spec section 8)."
+      "evidence_grade": "B - unit-crosswalk blocked (Mizumoto 634 specimens vs NIID 619 certified distinct cases / 621 positive specimens / 3,011 specimens; ADV-033)",
+      "notes": "The test volumes are the campaign record's capacities and are reproduced by construction, so only the positives are a model output. Secondary to covid.T1 because it moves with test volume: if the campaign replica is wrong the fit absorbs the error into biology (fit spec section 8). ADV-033 downgrade: Mizumoto 2020's 634/3,063 and Yamahata 2020's 691/3,894 mix specimen counts with individual cases and differ from NIID's 2020-02-20 Field Briefing certified individual count (619 cases: 537 pax + 82 crew; 621 positive specimens / 3,011 specimens). Downgraded from Grade A to Grade B (crosswalk_status=blocked) and removed from hard selection legs in DP-UNION-04.",
+      "crosswalk_status": "blocked",
+      "crosswalk_ref": "docs/covid/dp_union_02_testing_endpoint_crosswalk.json",
+      "governance_status": "diagnostic_only_until_unit_crosswalk_resolved_ADV-033",
+      "unit_uncertainty_bounds": {
+        "niid_certified_cases_day30": 619,
+        "niid_certified_passengers": 537,
+        "niid_certified_crew": 82,
+        "niid_positive_specimens_day30": 621,
+        "niid_total_specimens_day30": 3011,
+        "mizumoto_published_positives_day31": 634,
+        "mizumoto_published_tests_day31": 3063,
+        "yamahata_published_positives_day34": 691,
+        "yamahata_published_tests_day34": 3894,
+        "source": "NIID Field Briefing 2020-02-20 (619 distinct confirmed cases [537 passengers + 82 crew], 621 positive specimens including double tests, 3,011 specimens); Mizumoto 2020 Table 1 (634 / 3,063 through 20 Feb); Yamahata & Shibata 2020 Table 1 (691 / 3,894 through 23 Feb, footnote c excludes emergency disembarkations)."
+      }
     },
     {
       "anchor_id": "covid.T4",
@@ -106,7 +146,10 @@
         "share": 0.8125
       },
       "source": "Ing 2020 (104 of 128 asymptomatic at the time of testing; 24 symptomatic).",
-      "evidence_grade": "A"
+      "evidence_grade": "A",
+      "crosswalk_status": "case_definition_parity_required",
+      "governance_status": "diagnostic_only_under_any_symptom_wang_2022_ADV-056",
+      "notes": "ADV-056 case-definition parity audit: Ing 2020 Results counts 24/128 symptomatic positives (104/128 = 0.8125 asymptomatic) using clinical fever, medical evacuation, and ventilation endpoints through day 28. Under the active Wang 2022 any-symptom presentation model (symptomatic_fraction_by_age_band 0.64-0.88), never-symptomatic share is algebraically bounded within [0.12, 0.36] (~0.246-0.259 on Greg Mortimer's age mix), which cannot reach [0.7125, 0.9125], whereas non-moderate/non-severe share 1 - (moderate + severe_critical) spans 0.829-0.956 for ages 50-74. Kept diagnostic-only under Wang 2022 any-symptom biology in GM-BLIND-VAL-02 until an Ing-matched clinical ascertainment instrument is built."
     },
     {
       "anchor_id": "covid.H3",
@@ -118,10 +161,16 @@
         "ships": 79,
         "voyages": 104,
         "median_attack_rate": 0.002,
-        "iqr_attack_rate": [0.0003, 0.015],
+        "iqr_attack_rate": [
+          0.0003,
+          0.015
+        ],
         "mean_attack_rate": 0.037,
         "median_cases_per_ship": 3,
-        "outlier_case_counts": {"diamond_princess": 712, "ruby_princess": 907}
+        "outlier_case_counts": {
+          "diamond_princess": 712,
+          "ruby_princess": 907
+        }
       },
       "source": "Willebrand 2022, Eurosurveillance 27(1):2100213.",
       "evidence_grade": "A for the aggregate, C for any single ship",
@@ -152,13 +201,16 @@
       "channel": "infections_total",
       "values": {
         "infections_total": 840,
-        "admissible_band": [712, 960],
+        "admissible_band": [
+          712,
+          960
+        ],
         "pcr_confirmed": 712,
         "estimated_missed": 128
       },
-      "source": "Hung et al., Lancet Infectious Diseases 2020 — 9 of 215 PCR-negative repatriated Hong Kong passengers seroconverted (~4%, CI ~2–8%); extrapolated to the ~3,000 PCR-negatives aboard it implies ~120 missed infections on top of the 712 PCR-confirmed, ≈ 840 total with a CI-driven band [712, 960]. Declared in docs/covid/covid_channel_anchor_handoff_2026_09_25.md section 8.",
+      "source": "Hung et al., Lancet Infectious Diseases 2020 \u2014 9 of 215 PCR-negative repatriated Hong Kong passengers seroconverted (~4%, CI ~2\u20138%); extrapolated to the ~3,000 PCR-negatives aboard it implies ~120 missed infections on top of the 712 PCR-confirmed, \u2248 840 total with a CI-driven band [712, 960]. Declared in docs/covid/covid_channel_anchor_handoff_2026_09_25.md section 8.",
       "evidence_grade": "B - subgroup extrapolation, declared",
-      "notes": "Scored against the truth channel because the anchor itself is a truth-quantity estimate: serology approximates ever-infected, which the model emits as infections_total, so the anchor is scorable without a serology instrument. The band carries the extrapolation's uncertainty; the point does not. Held out forever — a Theta chosen against it would re-run the tuning the split exists to forbid. Scored only on takeoff seeds (the anchor is a burn-seed draw: a voyage that took off, not the set of all voyages)."
+      "notes": "Scored against the truth channel because the anchor itself is a truth-quantity estimate: serology approximates ever-infected, which the model emits as infections_total, so the anchor is scorable without a serology instrument. The band carries the extrapolation's uncertainty; the point does not. Held out forever \u2014 a Theta chosen against it would re-run the tuning the split exists to forbid. Scored only on takeoff seeds (the anchor is a burn-seed draw: a voyage that took off, not the set of all voyages)."
     }
   ]
 }
