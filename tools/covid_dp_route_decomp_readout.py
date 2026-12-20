@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -26,6 +27,12 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from simulation_utils.paths import (  # noqa: E402
+    prepare_output_directory,
+    resolve_repo_path,
+    safe_listdir,
+    validated_open,
+)
 from tools.covid_capture_ceiling import (  # noqa: E402
     load_inputs,
     serial_roster_ceiling,
@@ -357,14 +364,23 @@ def capture_ceiling_for_rows(
     }
 
 
+def _allowed_roots() -> tuple[str, ...]:
+    return (str(_REPO_ROOT),)
+
+
 def load_cell_payloads(cells_dir: Path) -> list[dict[str, Any]]:
     """Load instrumented worker JSON objects from one local directory."""
     payloads = []
-    for path in sorted(cells_dir.glob("*.json")):
-        raw = path.read_bytes()
+    root = str(cells_dir)
+    for name in safe_listdir(root, allowed_roots=_allowed_roots()):
+        if not name.endswith(".json"):
+            continue
+        path = os.path.join(root, name)
+        with validated_open(path, "rb", allowed_roots=_allowed_roots()) as handle:
+            raw = handle.read()
         payload = json.loads(raw.decode("utf-8"))
         if "onsets" in payload and "cell" in payload:
-            payload["_artifact_path"] = str(path)
+            payload["_artifact_path"] = os.path.realpath(path)
             payload["_artifact_sha256"] = hashlib.sha256(raw).hexdigest()
             payloads.append(payload)
     return payloads
@@ -410,8 +426,15 @@ def stream_neutrality_comparison(
 def load_reference_cells(reference_dir: Path) -> dict[int, dict[str, Any]]:
     """Compact DP-UNION-03 artifacts keyed by their cell seed."""
     refs = {}
-    for path in sorted(reference_dir.glob("cell_*.json")):
-        payload = json.loads(path.read_text(encoding="utf-8"))
+    root = str(reference_dir)
+    for name in safe_listdir(root, allowed_roots=_allowed_roots()):
+        if not name.startswith("cell_") or not name.endswith(".json"):
+            continue
+        path = os.path.join(root, name)
+        with validated_open(
+            path, "r", allowed_roots=_allowed_roots(), encoding="utf-8",
+        ) as handle:
+            payload = json.load(handle)
         seed = int((payload.get("cell") or {}).get("seed"))
         refs[seed] = payload
     return refs
@@ -595,7 +618,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reference-cells-dir", default=None)
     args = parser.parse_args(argv)
 
-    payloads = load_cell_payloads(Path(args.cells_dir))
+    repo_root = str(_REPO_ROOT)
+    payloads = load_cell_payloads(
+        Path(resolve_repo_path(repo_root, args.cells_dir)),
+    )
     measurement_payloads = [
         payload for payload in payloads if cell_matches_frozen_measurement(payload)
     ]
@@ -603,7 +629,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"no frozen measurement cell payloads under {args.cells_dir}")
     result = pool_payloads(measurement_payloads)
     if args.reference_cells_dir:
-        references = load_reference_cells(Path(args.reference_cells_dir))
+        references = load_reference_cells(
+            Path(resolve_repo_path(repo_root, args.reference_cells_dir)),
+        )
         measurement_seeds = sorted(
             int(payload["cell"]["seed"]) for payload in measurement_payloads
         )
@@ -685,11 +713,17 @@ def main(argv: list[str] | None = None) -> int:
         "image_digest": args.image_digest,
         "engine_sha": args.engine_sha,
     }
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    out_path = resolve_repo_path(repo_root, args.out)
+    prepare_output_directory(
+        os.path.dirname(out_path) or repo_root,
+        allowed_roots=(repo_root,),
+    )
+    with validated_open(
+        out_path, "w", allowed_roots=(repo_root,), encoding="utf-8",
+    ) as handle:
+        handle.write(json.dumps(result, indent=1) + "\n")
     print(
-        f"wrote {out}: {result['pooled']['target_passenger_infections']} "
+        f"wrote {out_path}: {result['pooled']['target_passenger_infections']} "
         "target passenger infections",
     )
     return 0

@@ -8,6 +8,9 @@ from tools.covid_capture_ceiling import (
     single_swab_ceiling,
     summarize,
 )
+from tools.covid_capture_ceiling import (
+    main as capture_main,
+)
 
 
 def test_declared_curve_peak_and_calendar() -> None:
@@ -34,6 +37,16 @@ def test_serial_roster_can_exceed_single_swab_peak() -> None:
     serial = serial_roster_ceiling(curve, 16, test_days["passenger"])
     assert serial["capture_probability"] > 0.8
     assert serial["n_swabs"] == len(test_days["passenger"])
+
+
+def test_main_rejects_output_outside_repository_root(tmp_path, monkeypatch) -> None:
+    repo_root = tmp_path / "repo"
+    repo_root.mkdir()
+    monkeypatch.setattr(
+        "tools.covid_capture_ceiling._REPO_ROOT", repo_root,
+    )
+    with pytest.raises(ValueError, match="escapes repository root"):
+        capture_main(["--out", str(tmp_path / "outside.json")])
 
 
 def test_summary_separates_single_and_serial_implications() -> None:

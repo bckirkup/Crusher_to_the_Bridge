@@ -12,10 +12,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import sys
 from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from simulation_utils.paths import (  # noqa: E402
+    prepare_output_directory,
+    resolve_repo_path,
+    validated_open,
+)
+
 PATHOGEN_ID = "sars_cov2_resp"
 PASSENGER_COUNT = 2666
 REACHABLE_DAY_MAX = 29
@@ -188,10 +199,17 @@ def main(argv: list[str] | None = None) -> int:
     payload = summarize(curve, test_days)
     text = json.dumps(payload, indent=1) + "\n"
     if args.out:
-        out = Path(args.out)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text, encoding="utf-8")
-        print(f"wrote {out}")
+        repo_root = str(_REPO_ROOT)
+        out_path = resolve_repo_path(repo_root, args.out)
+        prepare_output_directory(
+            os.path.dirname(out_path) or repo_root,
+            allowed_roots=(repo_root,),
+        )
+        with validated_open(
+            out_path, "w", allowed_roots=(repo_root,), encoding="utf-8",
+        ) as handle:
+            handle.write(text)
+        print(f"wrote {out_path}")
     else:
         print(text, end="")
     return 0

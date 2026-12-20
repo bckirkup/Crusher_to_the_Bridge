@@ -173,7 +173,10 @@ def test_exempt_crew_source_overlap_weights_only_exempt_crew_credit() -> None:
     assert overlap["unique_exempt_crew_source_ids"] == [2700]
 
 
-def test_main_fails_closed_when_reference_seed_is_missing(tmp_path) -> None:
+def test_main_fails_closed_when_reference_seed_is_missing(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "tools.covid_dp_route_decomp_readout._REPO_ROOT", tmp_path,
+    )
     cells_dir = tmp_path / "cells"
     references_dir = tmp_path / "references"
     cells_dir.mkdir()
@@ -189,6 +192,26 @@ def test_main_fails_closed_when_reference_seed_is_missing(tmp_path) -> None:
             "--cells-dir", str(cells_dir),
             "--reference-cells-dir", str(references_dir),
             "--out", str(tmp_path / "out.json"),
+        ])
+
+
+def test_main_rejects_output_outside_repository_root(tmp_path, monkeypatch) -> None:
+    repo_root = tmp_path / "repo"
+    cells_dir = repo_root / "cells"
+    cells_dir.mkdir(parents=True)
+    monkeypatch.setattr(
+        "tools.covid_dp_route_decomp_readout._REPO_ROOT", repo_root,
+    )
+    payload = {
+        "cell": {"arm_id": "union_niid", "theta": 3160000.0, "seed": 1},
+        "summary": {"mechanism": {"droplet_unattributed_onsets": 0}},
+        "onsets": [_row()],
+    }
+    (cells_dir / "cell.json").write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="escapes repository root"):
+        main([
+            "--cells-dir", str(cells_dir),
+            "--out", str(tmp_path / "outside.json"),
         ])
 
 
