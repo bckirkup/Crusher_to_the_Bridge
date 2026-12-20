@@ -31,12 +31,12 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
-
-from scipy.stats import beta as _beta_dist
 import zipfile
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
+
+from scipy.stats import beta as _beta_dist
 
 from engines.sim_clock import HOURS, HOURS_PER_DAY, LEGACY_EPOCH_DAY, SimClock
 from simulation_utils.paths import validated_open

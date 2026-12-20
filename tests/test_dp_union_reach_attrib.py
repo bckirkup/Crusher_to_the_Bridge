@@ -27,7 +27,7 @@ from engines.sim_clock import HOURS, SimClock
 
 class _Clock:
     def days_elapsed(self, epochs: int) -> float:
-        return epochs / 24.0
+        return epochs / 24.0  # clock-exempt: minimal test clock stub
 
 
 def _host_day_rows(**kwargs) -> list[list]:
@@ -137,8 +137,12 @@ def test_modality_records_positive_and_unreported_campaign_host_days() -> None:
     modality.enable_reach_provenance()
     agents = [_agent(1), _agent(2), _agent(3, infected=False)]
 
-    roster, _context = modality._campaign_roster(agents, 16 * 24, "covid")
-    modality._campaign_roster(agents, 17 * 24, "covid")
+    roster, _context = modality._campaign_roster(
+        agents, modality.clock.epochs_for_days(16), "covid",
+    )
+    modality._campaign_roster(
+        agents, modality.clock.epochs_for_days(17), "covid",
+    )
 
     assert len(roster) == 2
     assert set(roster) <= {1, 2, 3}
@@ -194,8 +198,8 @@ def _roster_day(day: int, **infected_counts: int) -> dict:
 
 def _payload() -> dict:
     host_rows = [
-        [17, "", 1, "passenger", 0, 1, 17, "never_rostered", "", "none", False, False],
-        [18, "", 1, "passenger", 0, 1, 18, "unreached_capacity_exhausted", "", "none", False, False],
+        [17, "", 1, "passenger", 0, 1, 17, "never_rostered", "", "none", False, False, "infected", "2.0.0"],
+        [18, "", 1, "passenger", 0, 1, 18, "unreached_capacity_exhausted", "", "none", False, False, "infected", "2.0.0"],
     ]
     return {
         "acquisition_curve": {"total_by_day": {"0": 1}},
@@ -414,7 +418,7 @@ def test_full_reported_disposition_breakdown_includes_crew_wave() -> None:
     payload = _payload()
     row = [
         34, "crew_wave", 1, "passenger", 100, 1, 3,
-        "rostered", "crew", "none", False, False,
+        "rostered", "crew", "none", False, False, "infected", "2.0.0",
     ]
     rows = [dict(zip(readout.INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA, row, strict=True))]
     secondary = readout._secondary_diagnostics(payload, [], rows)
@@ -585,3 +589,57 @@ def test_exact_materiality_delta_remains_directional_through_classification() ->
             for seed in readout.FROZEN_SEEDS
         }
         assert readout._classification(seeds)["classification"] == direction
+
+
+def test_archived_v1_12_column_host_day_schema_decodes_and_reconciles_cleanly() -> None:
+    """Devin #1: archived 12-column v1 reach cells remain readable and reconcilable."""
+    from campaigns.covid.dp_union_02_reach_01 import validate as reach_validate
+    from crusher_labs.specimen_provenance import INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1
+
+    payload = _payload()
+    payload["reach_provenance"]["infected_roster_host_day_tuple_schema"] = list(
+        INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1,
+    )
+    payload["reach_provenance"]["infected_roster_host_days"] = [
+        row[:12] for row in payload["reach_provenance"]["infected_roster_host_days"]
+    ]
+
+    summary = reach_validate._reach_summary(payload)
+    assert summary["infected_roster_host_day_tuple_schema_matches"] is True
+
+    decoded = readout._host_day_records(payload)
+    assert len(decoded) == 2
+    assert all(row["infection_status"] == "infected" for row in decoded)
+    assert all(row["roster_semantics_version"] == "1.0.0" for row in decoded)
+
+    reduced = readout.reduce_cell_payload(payload)
+    assert reduced["reconciliation"]["passed"] is True
+    assert reduced["reconciliation"]["failures"] == []
+
+
+def test_v2_mixed_active_and_recovered_pcr_detectable_reconciles_cleanly() -> None:
+    """Devin #2: v2 mixed active + recovered_pcr_detectable rows reconcile per status."""
+    payload = _payload()
+    payload["acquisition_curve"] = {"total_by_day": {"0": 2}}
+    payload["infections_total"] = 2
+    payload["reach_provenance"]["infected_hosts"].append(
+        [2, "passenger", "age_60_69", 0, 0],
+    )
+    payload["reach_provenance"]["infected_roster_host_days"].append(
+        [
+            17, "", 2, "passenger", 0, 1, 17, "rostered", "all", "none",
+            False, False, "recovered_pcr_detectable", "2.0.0",
+        ],
+    )
+    day17 = payload["observation_provenance"]["roster_days"][0]
+    day17["rostered_recovered_pcr_detectable"] = 1
+
+    reduced = readout.reduce_cell_payload(payload)
+    assert reduced["reconciliation"]["passed"] is True
+    assert reduced["reconciliation"]["failures"] == []
+
+    # A mismatch in recovered_pcr_detectable aggregate count must fail reconciliation.
+    day17["rostered_recovered_pcr_detectable"] = 2
+    failed = readout.reduce_cell_payload(payload)
+    assert failed["reconciliation"]["passed"] is False
+    assert "positive_capacity_host_day_count_mismatch_day_17" in failed["reconciliation"]["failures"]

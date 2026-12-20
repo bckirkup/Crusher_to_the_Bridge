@@ -1,0 +1,85 @@
+{
+  "verification": "pinned_analysis_container_v1",
+  "generated_at_utc": "2026-12-20T16:08:01.126519+00:00",
+  "non_simulation": true,
+  "host": {
+    "ec2_instance_type": "c6i.4xlarge",
+    "cpu_architecture": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+    "openblas_coretype": "NEHALEM",
+    "openblas_num_threads": "1",
+    "pythonhashseed": "1",
+    "engine_tree_sha256": "9c8527bf9b2563e563b7096f53c32411a51fe6fc4c46518b669240390ded06be"
+  },
+  "execution_provenance_witness": {
+    "engine_git_sha": null,
+    "campaign_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:ac606b36039f3a56aa078fd054ed8038560d2a9d2b5c976e8bde8df8bd31eace",
+    "campaign_image_digest": "sha256:ac606b36039f3a56aa078fd054ed8038560d2a9d2b5c976e8bde8df8bd31eace",
+    "completed_at_utc": "2026-12-20T16:08:01.116295+00:00",
+    "batch": {
+      "compute_environment": "picard-analysis-compute-ondemand",
+      "job_id": "b497219f-b5fe-43b5-b275-a1fb61a58d0f",
+      "job_name": null,
+      "job_queue": "picard-analysis-queue",
+      "job_attempt": "1",
+      "array_index": null,
+      "array_size": null
+    },
+    "host": {
+      "ec2_instance_type": "c6i.4xlarge",
+      "cpu_architecture": "x86_64",
+      "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+      "openblas_coretype": "NEHALEM",
+      "openblas_num_threads": "1",
+      "pythonhashseed": "1",
+      "engine_tree_sha256": "9c8527bf9b2563e563b7096f53c32411a51fe6fc4c46518b669240390ded06be"
+    },
+    "entrypoint": {
+      "path": "deploy/aws/campaign_entrypoint.py",
+      "block_args_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
+  },
+  "cmdstan": {
+    "compile_ok": true,
+    "executable": "trivial",
+    "compile_seconds": 4.883,
+    "cmdstan_path": "/opt/cmdstan/cmdstan-2.39.0",
+    "cmdstan_version": "2.39.0"
+  },
+  "campaign_fail_closed": {
+    "missing_digest": {
+      "rejected": true,
+      "message": "error: image_digest is required before rendering this campaign jobdef (or embed '@sha256:<64 hex>' in image_tag)"
+    },
+    "missing_canary_receipt": {
+      "rejected": true,
+      "message": "error: --canary-receipt <validated_json> is required before a non-dry-run non-canary array submission",
+      "aws_invocations_before_rejection": 0
+    }
+  },
+  "checks": {
+    "campaign_entrypoint_host_integrated": true,
+    "host_provenance_complete": true,
+    "openblas_coretype_pinned": true,
+    "openblas_num_threads_pinned": true,
+    "pythonhashseed_pinned": true,
+    "cmdstan_compile_ok": true,
+    "missing_digest_fail_closed": true,
+    "missing_canary_fail_closed": true,
+    "no_aws_before_canary_rejection": true,
+    "ec2_instance_type_present": true
+  },
+  "required_checks": {
+    "campaign_entrypoint_host_integrated": true,
+    "host_provenance_complete": true,
+    "openblas_coretype_pinned": true,
+    "openblas_num_threads_pinned": true,
+    "pythonhashseed_pinned": true,
+    "cmdstan_compile_ok": true,
+    "missing_digest_fail_closed": true,
+    "missing_canary_fail_closed": true,
+    "no_aws_before_canary_rejection": true,
+    "ec2_instance_type_present": true
+  },
+  "valid": true
+}

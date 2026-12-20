@@ -1,0 +1,54 @@
+{
+  "artifacts": [
+    {
+      "commit_containing_artifact": "b6aebf15895dcb1cd8acba1380cfe437d79281b1",
+      "endpoint": "repaired_baseline",
+      "engine_git_sha": "953c6eab619ad1b5db694c4ad46a2efce8ce6b45",
+      "epochs": 288,
+      "event_count": 4,
+      "mode": "event_pulse",
+      "path": "docs/norovirus/noro_emesis_plume_fallback_01/classic_cruise_1900/seed8105_event_pulse.json.gz",
+      "payload_sha256": "c2baddb805b22da47190ffa34659daa2c7484df68811f63ee7826254b1a2d440",
+      "python_version": "3.11.18",
+      "recipient_inhaled_dose_gec": 497.03532214003815,
+      "seed": 8105
+    },
+    {
+      "commit_containing_artifact": "1e88e1de",
+      "endpoint": "zero_event_witness",
+      "engine_git_sha": "f07c97a30b398ef4e2419d2db7bd6da0c3e121d7",
+      "epochs": 288,
+      "event_count": 0,
+      "mode": "event_pulse",
+      "path": "docs/norovirus/noro_emesis_plume_sensitivity_01/classic_cruise_1900/seed8105_event_pulse_p15_v1.json.gz",
+      "payload_sha256": "6932045200f0594225be267ffcdc11c73efe5bf9af7d274b4b09132bae716dae",
+      "python_version": "3.11.18",
+      "recipient_inhaled_dose_gec": 0.0,
+      "seed": 8105
+    }
+  ],
+  "generated_at_utc": "2026-12-20T15:39:20.205857+00:00",
+  "method": "committed artifact payload comparison plus targeted live-S3 prefix enumeration; no simulation run",
+  "s3_checksum_availability": "no seed-8105 emesis measurement objects found in the targeted S3 prefixes; committed payload SHA-256 checksums are therefore the artifact checksums",
+  "s3_prefix_checks": [
+    {
+      "object_count": 0,
+      "objects": [],
+      "prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_emesis_plume_dose_01/",
+      "truncated": false
+    },
+    {
+      "object_count": 0,
+      "objects": [],
+      "prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_emesis_plume_fallback_01/",
+      "truncated": false
+    },
+    {
+      "object_count": 0,
+      "objects": [],
+      "prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_emesis_plume_sensitivity_01/",
+      "truncated": false
+    }
+  ],
+  "witness": "seed8105_artifact_provenance_v1"
+}

@@ -196,7 +196,7 @@ def test_all_production_dockerfiles_pin_determinism_and_source_hashes(
         "OPENBLAS_NUM_THREADS=1",
         "OMP_NUM_THREADS=1",
         "MKL_NUM_THREADS=1",
-        "OPENBLAS_CORETYPE=HASWELL",
+        "OPENBLAS_CORETYPE=NEHALEM",
         "ENGINE_GIT_SHA=",
     ):
         assert env_pin in content, f"{dockerfile.name} missing {env_pin}"
@@ -221,6 +221,6 @@ def test_analysis_dockerfile_pins_cmdstan_version_and_verifies_install() -> None
         encoding="utf-8",
     )
     assert "ARG CMDSTAN_VERSION=2.39.0" in content
-    assert "CMDSTAN=/opt/cmdstan/cmdstan-2.39.0" in content
-    assert "version='${CMDSTAN_VERSION}'" in content
+    assert "CMDSTAN=/opt/cmdstan/cmdstan-${CMDSTAN_VERSION}" in content
+    assert "version=os.environ['CMDSTAN_VERSION']" in content
     assert 'test -d "${CMDSTAN}"' in content

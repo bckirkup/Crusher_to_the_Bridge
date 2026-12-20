@@ -302,15 +302,21 @@ def cmd_run(args: argparse.Namespace) -> int:
 def _render_jobdef(spec: dict, account: str, region: str) -> dict:
     template = _read_confined_text(_JOBDEF_TEMPLATE, allowed_roots=(str(_JOBDEF_TEMPLATE),))
     resources = spec.get("resources") or {}
+    image_sep, image_ref = ":", str(spec.get("image_tag") or "")
     digest = spec.get("image_digest")
-    if not digest:
+    if digest:
+        if not _DIGEST_RE.match(digest):
+            raise _die("image_digest must be 'sha256:<64 hex>'")
+        image_sep, image_ref = "@", digest
+    elif "@" in image_ref:
+        embedded = image_ref.rsplit("@", 1)[1]
+        if not _DIGEST_RE.match(embedded):
+            raise _die("image_tag digest must be 'sha256:<64 hex>'")
+    else:
         raise _die(
             "image_digest is required before rendering this campaign jobdef "
-            "(fail-closed default; bare mutable tags are rejected)",
+            "(or embed '@sha256:<64 hex>' in image_tag)",
         )
-    if not _DIGEST_RE.match(digest):
-        raise _die("image_digest must be 'sha256:<64 hex>'")
-    image_sep, image_ref = "@", digest
     campaign_image = (
         f"{account}.dkr.ecr.{region}.amazonaws.com/picard-campaign"
         f"{image_sep}{image_ref}"
@@ -362,6 +368,8 @@ def _render_analysis_jobdef(binding: dict, account: str, region: str) -> dict:
             "memory": str(binding.get("memory_mib", "4096")),
         },
     }
+    if binding.get("image_digest"):
+        spec["image_digest"] = binding["image_digest"]
     jobdef = _render_jobdef(spec, account, region)
     _apply_analysis_binding(jobdef, binding, account, region)
     return jobdef
@@ -376,10 +384,7 @@ def _apply_analysis_binding(
     registry = f"{account}.dkr.ecr.{region}.amazonaws.com"
     digest = binding.get("image_digest")
     if not digest:
-        raise _die(
-            "image_digest is required for analysis jobdef binding "
-            "(fail-closed default; bare mutable tags are rejected)",
-        )
+        raise _die("image_digest is required before rendering this analysis jobdef")
     if not _DIGEST_RE.match(digest):
         raise _die("image_digest must be 'sha256:<64 hex>'")
     cp["image"] = f"{registry}/{repo}@{digest}"

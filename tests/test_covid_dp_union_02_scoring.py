@@ -318,7 +318,7 @@ def test_representativeness_interpretations_disagree_and_stay_unadopted():
         infections = 800 if seed < 20 else 10000
         cells.append(_cell(seed, infections=infections, founders=12, p31=634))
     assert (20 * 800 + 4 * 10000) == 56000
-    mean = 56000 / 24
+    mean = 56000 / 24  # clock-exempt: 24 seeds in row
     assert 800 < 0.5 * mean
     assert 10000 > 2.0 * mean
     row = _reduce(cells)
@@ -405,12 +405,12 @@ def test_representativeness_shows_all_seed_and_predeclared_conditional_side_by_s
     assert pops["founder"]["share_of_row"] == pytest.approx(0.5)
     assert pops["takeoff"]["kind"] == "predeclared_conditional"
     assert pops["takeoff"]["n"] == 8
-    assert pops["takeoff"]["share_of_row"] == pytest.approx(8 / 24)
+    assert pops["takeoff"]["share_of_row"] == pytest.approx(8 / 24)  # clock-exempt: 24 seeds in row
 
     inf_side = sbs["metrics_side_by_side"]["infections_total"]
     assert inf_side["all"]["zero_count"] == 12
     assert inf_side["all"]["median"] == pytest.approx(60.0)
-    assert inf_side["all"]["mean"] == pytest.approx((8 * 900 + 4 * 120) / 24)
+    assert inf_side["all"]["mean"] == pytest.approx((8 * 900 + 4 * 120) / 24)  # clock-exempt: 24 seeds in row
     assert inf_side["founder"]["zero_count"] == 0
     assert inf_side["founder"]["min"] == pytest.approx(120.0)
     assert inf_side["founder"]["median"] == pytest.approx(900.0)
@@ -450,7 +450,8 @@ def test_h5_attack_band_removed_without_replacement_and_scoring_remains_blocked(
     assert flag["band_used_in_selection"] is None
     assert flag["substitute_band"] is None
     assert flag["frozen_design_attack_infections_band"] is None
-    assert flag["h5_admissible_band"] == [712, 960]
+    assert flag["h5_admissible_band"] is None
+    assert flag["held_out_targets_read"] is False
     assert flag["same_band_as_h5"] is False
     assert flag["h5_remains_held_out"] is True
     assert flag["h5_remains_post_hoc"] is True

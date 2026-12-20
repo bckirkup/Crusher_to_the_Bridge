@@ -59,7 +59,6 @@ _SIDE_BY_SIDE_METRICS = (
     "day_31_campaign_positives",
     "day_34_campaign_positives",
 )
-_FIT_TARGETS = _REPO_ROOT / "data/observation/covid_fit_targets.json"
 _ATTACK_BAND_REMOVAL_SITE = (
     "campaigns/covid/dp_union_01/readout.py _class_legs attack leg; "
     "stop reading joint_contract.attack_infections_band into the scored "
@@ -491,22 +490,16 @@ def _reported_only(
     }
 
 
-def _held_out_h5_band() -> list[int]:
-    """Read covid.H5's admissible band. Does not write the targets file."""
-    payload = json.loads(_FIT_TARGETS.read_text(encoding="utf-8"))
-    for anchor in payload["anchors"]:
-        if anchor["anchor_id"] == "covid.H5":
-            return [int(edge) for edge in anchor["values"]["admissible_band"]]
-    raise RuntimeError("covid.H5 admissible_band missing")
-
-
 def attack_selector_h5_dependency(contract: dict[str, Any]) -> dict[str, Any]:
-    """Record removal of the H5-derived [712, 960] band from future selection."""
+    """Record removal of the H5-derived band without reading held-out targets.
+
+    ADV-033 / holdout firewall: training readouts must never open
+    ``data/observation/covid_fit_targets.json`` or read ``covid.H5``.
+    """
     raw_band = contract.get("attack_infections_band")
     frozen_band = (
         [int(edge) for edge in raw_band] if raw_band is not None else None
     )
-    h5_band = _held_out_h5_band()
     return {
         "selector": "joint attack leg",
         "status": "removed_from_selection",
@@ -516,8 +509,9 @@ def attack_selector_h5_dependency(contract: dict[str, Any]) -> dict[str, Any]:
         "substitute_band": None,
         "frozen_design_attack_infections_band": frozen_band,
         "h5_anchor_id": "covid.H5",
-        "h5_admissible_band": h5_band,
-        "same_band_as_h5": frozen_band == h5_band,
+        "h5_admissible_band": None,
+        "held_out_targets_read": False,
+        "same_band_as_h5": False if frozen_band is None else None,
         "h5_remains_held_out": True,
         "h5_remains_post_hoc": True,
         "independent_validation": False,

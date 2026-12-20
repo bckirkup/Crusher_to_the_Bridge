@@ -498,6 +498,8 @@ class ObservationModel(BaseModel):
     lab_sampling_probability_by_severity: list[float] = []
     assay_sensitivity: float | None = None
     assay_sensitivity_by_time_since_infection: Any | None = None
+    detectable_duration_days: float | None = None
+    detectable_duration_notes: str | None = None
     episode_reporting_window_days: float
     reporting_belief_scaling: Literal["none"] = "none"
 
@@ -538,6 +540,13 @@ class ObservationModel(BaseModel):
         its last entry is held. A scalar declared beside it is refused as a
         second parameterisation of the same quantity.
         """
+        if self.detectable_duration_days is not None and (
+            not math.isfinite(float(self.detectable_duration_days))
+            or float(self.detectable_duration_days) <= 0.0
+        ):
+            raise ValueError(
+                "detectable_duration_days must be finite and positive",
+            )
         curve = self.assay_sensitivity_by_time_since_infection
         if curve is None:
             return
@@ -558,6 +567,12 @@ class ObservationModel(BaseModel):
                 "assay_sensitivity and "
                 "assay_sensitivity_by_time_since_infection are one quantity: "
                 "declare the curve or the scalar, not both",
+            )
+        if self.detectable_duration_days is None:
+            raise ValueError(
+                "observation_model.detectable_duration_days is required "
+                "whenever assay_sensitivity_by_time_since_infection is "
+                "declared (ADV-050: prevents indefinite tail hold)",
             )
 
     def _validate_active_screening(self) -> None:
@@ -1834,7 +1849,13 @@ def _check_pathogen_routes(p: Any, report: Report) -> None:
             )
 
 
-def _check_pathogen_route_efficiencies(p: Any, report: Report) -> None:
+def _check_pathogen_route_efficiencies(
+    p: Any,
+    report: Report,
+    *,
+    require_explicit: bool = True,
+    source_label: str = _ACTIVE_PROFILES_JSON,
+) -> None:
     # Route efficiencies are independent per-route dose multipliers,
     # unbounded above; there is deliberately no sum rule. Non-negativity
     # is enforced by the field validator on both key spellings.
@@ -1844,6 +1865,29 @@ def _check_pathogen_route_efficiencies(p: Any, report: Report) -> None:
     else:
         field = "transmission_route_weights"
         efficiencies = p.transmission_route_weights or {}
+    if p.category == "respiratory_viral" and "food" not in (p.transmission_routes or []):
+        if not p.route_efficiency_multipliers:
+            if require_explicit:
+                report.error(
+                    source_label,
+                    "LOGIC_ROUTE",
+                    f"{p.pathogen_id} (respiratory_viral) must declare explicit "
+                    "route_efficiency_multipliers with food_contamination == 0.0 "
+                    "(ADV-064)",
+                )
+                return
+        elif "food_contamination" not in p.route_efficiency_multipliers or not math.isclose(
+            float(p.route_efficiency_multipliers["food_contamination"]),
+            0.0,
+            abs_tol=1e-12,
+        ):
+            report.error(
+                source_label,
+                "LOGIC_ROUTE",
+                f"{p.pathogen_id} (respiratory_viral) must set "
+                "route_efficiency_multipliers['food_contamination'] == 0.0 "
+                "(ADV-064)",
+            )
     if not efficiencies:
         return
     allowed = {
@@ -1854,7 +1898,7 @@ def _check_pathogen_route_efficiencies(p: Any, report: Report) -> None:
     unknown = set(efficiencies) - allowed
     if unknown:
         report.warn(
-            _ACTIVE_PROFILES_JSON,
+            source_label,
             "LOGIC_ROUTE",
             f"{p.pathogen_id} {field} has "
             f"unknown keys {sorted(unknown)}",
@@ -2081,6 +2125,9 @@ def _check_logical_contradictions(
     resource_costs: ResourceCosts | None,
     pathogens: PathogensFile | None,
     report: Report,
+    *,
+    require_explicit_respiratory_multipliers: bool = True,
+    pathogen_label: str = _ACTIVE_PROFILES_JSON,
 ) -> None:
     """Check for logical contradictions between config files."""
 
@@ -2091,7 +2138,12 @@ def _check_logical_contradictions(
     if pathogens:
         for p in pathogens.pathogens:
             _check_pathogen_routes(p, report)
-            _check_pathogen_route_efficiencies(p, report)
+            _check_pathogen_route_efficiencies(
+                p,
+                report,
+                require_explicit=require_explicit_respiratory_multipliers,
+                source_label=pathogen_label,
+            )
             _check_pathogen_shedding_curve(p, report)
             _check_pathogen_timing_bounds(p, report)
             _check_pathogen_food_contamination(p, report)
@@ -4288,7 +4340,14 @@ def run_checks(
         "logical contradiction checks",
         "No contradictions detected",
         lambda: _check_logical_contradictions(
-            inputs.protocols, inputs.resource_costs, inputs.pathogens, report,
+            inputs.protocols,
+            inputs.resource_costs,
+            inputs.pathogens,
+            report,
+            require_explicit_respiratory_multipliers=(
+                pathogen_label == _ACTIVE_PROFILES_JSON
+            ),
+            pathogen_label=pathogen_label,
         ),
     )
     _run_check_phase(

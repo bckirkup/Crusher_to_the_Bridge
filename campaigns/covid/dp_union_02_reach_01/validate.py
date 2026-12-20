@@ -11,7 +11,7 @@ from typing import Any
 
 from crusher_labs.specimen_provenance import (
     INFECTED_HOST_TUPLE_SCHEMA,
-    INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
+    SUPPORTED_INFECTED_ROSTER_HOST_DAY_SCHEMAS,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -55,7 +55,7 @@ def _reach_summary(payload: dict[str, Any]) -> dict[str, Any]:
         ),
         "infected_roster_host_day_tuple_schema_matches": (
             reach.get("infected_roster_host_day_tuple_schema")
-            == INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA
+            in SUPPORTED_INFECTED_ROSTER_HOST_DAY_SCHEMAS
         ),
         "infected_host_rows": len(reach.get("infected_hosts") or []),
         "infected_roster_host_day_rows": len(

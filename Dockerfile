@@ -21,9 +21,9 @@ ENV PYTHONPATH=/app \
     PYTHONUTF8=1 \
     PYTHONHASHSEED=1 \
     OPENBLAS_NUM_THREADS=1 \
+    OPENBLAS_CORETYPE=NEHALEM \
     OMP_NUM_THREADS=1 \
     MKL_NUM_THREADS=1 \
-    OPENBLAS_CORETYPE=HASWELL \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_NO_CACHE=1 \
     UV_PYTHON_DOWNLOADS=never \
@@ -55,9 +55,11 @@ COPY presidio/data/ ./presidio/data/
 COPY orchestrator.py ./
 COPY orchestrator_chronic.py orchestrator_display.py orchestrator_epoch.py ./
 COPY orchestrator_init.py orchestrator_record.py orchestrator_types.py ./
+COPY deploy/aws/write_engine_tree_sha256.py ./deploy/aws/write_engine_tree_sha256.py
 
 # Run as a non-root user; it owns /app so the runner can write telemetry.
-RUN useradd --create-home --uid 10001 campaign && chown -R campaign:campaign /app
+RUN python3 deploy/aws/write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256 \
+    && useradd --create-home --uid 10001 campaign && chown -R campaign:campaign /app
 USER campaign
 
 ENTRYPOINT ["python3", "-m", "picard_framework.runs.mega_cruise_campaign.campaign_runner"]

@@ -76,16 +76,16 @@
         "value": "1"
       },
       {
+        "name": "OPENBLAS_CORETYPE",
+        "value": "NEHALEM"
+      },
+      {
         "name": "OMP_NUM_THREADS",
         "value": "1"
       },
       {
         "name": "MKL_NUM_THREADS",
         "value": "1"
-      },
-      {
-        "name": "OPENBLAS_CORETYPE",
-        "value": "HASWELL"
       }
     ],
     "logConfiguration": {

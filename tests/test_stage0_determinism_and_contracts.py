@@ -21,9 +21,9 @@ REPO = Path(__file__).resolve().parent.parent
 REQUIRED_ENV_PINS = {
     "PYTHONHASHSEED": "1",
     "OPENBLAS_NUM_THREADS": "1",
+    "OPENBLAS_CORETYPE": "NEHALEM",
     "OMP_NUM_THREADS": "1",
     "MKL_NUM_THREADS": "1",
-    "OPENBLAS_CORETYPE": "HASWELL",
 }
 
 
@@ -86,8 +86,37 @@ def test_covid_theta_fit_deep_merges_pathogen_overrides(monkeypatch) -> None:
     assert "susceptibility_scale" in po["dose_response"]
 
 
+def _load_tree_sha_writer():
+    module_path = REPO / "deploy/aws/write_engine_tree_sha256.py"
+    loader = importlib.machinery.SourceFileLoader("tree_sha_writer", str(module_path))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def test_engine_tree_sha_tracks_content_and_ignores_order(tmp_path: Path) -> None:
+    writer = _load_tree_sha_writer()
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    for root in (first, second):
+        (root / "engines").mkdir(parents=True)
+        (root / "engines" / "a.py").write_text("alpha\n", encoding="utf-8")
+        (root / "engines" / "b.py").write_text("beta\n", encoding="utf-8")
+        (root / "__pycache__").mkdir()
+        (root / "__pycache__" / "ignored.pyc").write_bytes(b"ignored")
+    generated = second / "deploy" / "aws"
+    generated.mkdir(parents=True)
+    (generated / "jobdef_picard-campaign.rendered.json").write_text(
+        '{"generated": true}\n', encoding="utf-8",
+    )
+    assert writer.engine_tree_sha256(first) == writer.engine_tree_sha256(second)
+    (second / "engines" / "b.py").write_text("beta changed\n", encoding="utf-8")
+    assert writer.engine_tree_sha256(first) != writer.engine_tree_sha256(second)
+
+
 def test_dockerfiles_and_jobdef_pin_determinism_env() -> None:
-    """ADV-021: root Dockerfile, campaign overlay, and Batch jobdef pin hash & BLAS threads."""
+    """ADV-021/ADV-065: simulation, design, and analysis images plus Batch pin numerics identity."""
     for rel in (
         "Dockerfile",
         "deploy/aws/Dockerfile.design",
@@ -108,6 +137,15 @@ def test_dockerfiles_and_jobdef_pin_determinism_env() -> None:
     for key, val in REQUIRED_ENV_PINS.items():
         assert env_map.get(key) == val, f"campaign_jobdef.json missing {key}={val}"
     assert env_map.get("CAMPAIGN_IMAGE") == "<CAMPAIGN_IMAGE>"
+
+    for rel in ("Dockerfile", "deploy/aws/Dockerfile.campaign", "deploy/aws/Dockerfile.analysis"):
+        text = (REPO / rel).read_text(encoding="utf-8")
+        assert "write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256" in text
+
+    analysis = (REPO / "deploy/aws/Dockerfile.analysis").read_text(encoding="utf-8")
+    assert "python:3.11-slim-bookworm@sha256:" in analysis
+    assert "ghcr.io/astral-sh/uv:0.7.9@sha256:" in analysis
+    assert "cmdstanpy.install_cmdstan(version=os.environ['CMDSTAN_VERSION']" in analysis
 
 
 def test_campaign_overlay_compares_distinct_overlay_sha_to_base_env() -> None:
@@ -421,6 +459,7 @@ def test_campaign_entrypoint_injects_pinned_execution_provenance(
     monkeypatch.setenv("ENGINE_TREE_SHA256", "d" * 64)
     monkeypatch.setenv("AWS_BATCH_JOB_ID", "batch-job-test")
     monkeypatch.setenv("AWS_BATCH_JQ_NAME", "picard-campaign-queue")
+    monkeypatch.setenv("OPENBLAS_NUM_THREADS", "1")
     artifact = tmp_path / "cell_20200208.json"
     artifact.write_text(json.dumps({
         "cell": {"seed": 20200208},
@@ -445,6 +484,9 @@ def test_campaign_entrypoint_injects_pinned_execution_provenance(
     assert provenance["entrypoint"]["block_args_sha256"] == (
         hashlib.sha256(expected_args).hexdigest()
     )
+    assert provenance["host"]["cpu_architecture"]
+    assert provenance["host"]["openblas_num_threads"] == "1"
+    assert "engine_tree_sha256" in provenance["host"]
 
 
 def test_campaign_jobdef_digest_requirement_blocks_bare_tags() -> None:
@@ -463,6 +505,14 @@ def test_campaign_jobdef_digest_requirement_blocks_bare_tags() -> None:
     assert "@sha256:" in container["image"]
     env_map = {entry["name"]: entry["value"] for entry in container["environment"]}
     assert env_map["CAMPAIGN_IMAGE"] == container["image"]
+
+    embedded = dict(spec)
+    embedded.pop("image_digest")
+    embedded["image_tag"] = "covid-embedded@sha256:" + "b" * 64
+    rendered = launcher._render_jobdef(embedded, "123456789012", "us-east-1")
+    assert rendered["containerProperties"]["image"].endswith(
+        "picard-campaign:covid-embedded@sha256:" + "b" * 64,
+    )
 
 
 def test_campaign_entrypoint_overwrites_partial_subsidiary_artifacts_on_spot_retry(

@@ -65,3 +65,38 @@ readout, requires the selection to declare training-only inputs, refuses
 `NO-ADMISSIBLE` or a different pre-existing lock, writes the same scalar into
 both GM designs and both campaign blocks, and emits a hash receipt. It does
 not evaluate any held-out target.
+
+## Cycle 3 Supersession & Pre-Registration Addendum (ADV-056)
+
+`GM-BLIND-VAL-01` remains **closed and unexecuted** (`theta = null`, zero AWS
+Batch runs submitted). Advisory Board Cycle 3 audit (`ADV-056`) identified three
+structural defects in the frozen `GM-BLIND-VAL-01` contract that are resolved in
+the superseding pre-registered design
+`picard_framework/runs/covid_gm_blind_val_02_design.json` (`GM-BLIND-VAL-02`,
+likewise **unexecuted**, `theta = null` pending `DP-UNION-04` lock):
+
+1. **Algebraically unreachable `covid.H2` gate resolved:** Under shipped
+   `sars_cov2_resp.symptomatic_fraction_by_age_band` (Wang et al. 2022,
+   `0.64–0.88` any-symptom presentation), `never_symptomatic_through_day28` is
+   algebraically bounded in `[0.12, 0.36]` (`~0.246–0.259` on the *Greg
+   Mortimer* age mix), which has zero overlap with the `[0.7125, 0.9125]` pass
+   band read from Ing et al. 2020's clinical-severity definition (fever, medical
+   evacuation, and ventilation: `104/128 = 0.8125`). `GM-BLIND-VAL-02`
+   explicitly downgrades `covid.H2` (`never_symptomatic_through_day28`) to
+   diagnostic-only (removing it from the `replays` verdict gate so `replays` is
+   algebraically reachable via `lands_h1`) and reports a clinical-severity
+   comparator (`1 - (moderate + severe_critical)`, spanning `0.829–0.956` for
+   ages 50–74) as secondary diagnostic pending an Ing-matched clinical
+   ascertainment instrument.
+2. **Guaranteed `n = 0` ascertainment class eliminated:** `GM-BLIND-VAL-01`
+   seeded `infection_age_days = 0.0 < min_latent_days = 1.7 d`, making
+   `index_shedding_at_day0` impossible by construction. `GM-BLIND-VAL-02`
+   pre-registers `infection_age_days = 2.0` (inside the pre-symptomatic
+   non-febrile boarding window `[1.7, 5.8]` days, consistent with Keeley et al.
+   2020 boarding screening) so the `ascertainment_conditioned` class is
+   reachable.
+3. **DP-UNION-04 intervention & rhythm stack parity:** `GM-BLIND-VAL-02` adds
+   the `gm_dp_parity` arm enabling `crew_duty_exclusion` (`VSP 2018 OM
+   4.4.1.1.1`) and `port_day_onboard_midday_residual = 0.5` to match the
+   `DP-UNION-04` intervention/rhythm stack while explicitly documenting
+   hull-specific itinerary and testing-event deltas.
