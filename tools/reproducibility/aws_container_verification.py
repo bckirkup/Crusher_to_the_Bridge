@@ -61,6 +61,7 @@ def _missing_digest_gate(campaign: Any) -> dict[str, Any]:
     spec_path = _REPO_ROOT / "campaigns/covid/gm_blind_val_01/campaign.json"
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     spec.pop("image_digest", None)
+    spec.pop("require_image_digest", None)
     spec["image_tag"] = "repro-verification-bare-tag"
     try:
         campaign._render_jobdef(spec, _ACCOUNT, _REGION)
