@@ -29,7 +29,8 @@ the legacy layout; the *gates* are the same either way. Mapping:
   each block submit bumps it — expected, not a bug; record the rev per array);
 - step 5 → `scripts/campaign submit <pathogen>/<name> --block B --canary`
   for one operational child, plus `--size N` when the frozen design's
-  receipt-producing pilot/canary stage is itself an array;
+  receipt-producing pilot/canary stage is itself an array and the block
+  declares that exact N in `prereceipt_canary_sizes`;
 - step 6 → `scripts/campaign submit --canary-receipt <validated_json>` per
   non-canary scored/production block.
 
@@ -202,14 +203,21 @@ AWS_PROFILE=picard ./deploy/aws/submit_array_job.sh <N> s3://<bucket>/campaign/<
 ```
 
 Under the `campaigns/` grammar, use `--canary --size N` for a pilot or
-scientific-canary array whose output is intended to produce the receipt, then
-write the canary validator's JSON report with its `--out` option and pass that
-file as `--canary-receipt <validated_json>` on every non-canary scored or
-production array submit. The launcher requires `valid: true`, `errors: []`,
-positive `cells_present`, `canary_cells_validated >= 20` at one parameter
-cell, `canary_nondegenerate: true`, matching
+scientific-canary array whose output is intended to produce the receipt. The
+exact `N` must be declared in the block's `prereceipt_canary_sizes`; a
+`_rest` or otherwise undeclared block cannot use the canary exemption as a
+scored-array bypass. Write the canary validator's JSON report with its
+`--out` option and pass that file as `--canary-receipt <validated_json>` on
+every non-canary scored or production array submit. The launcher requires
+`valid: true`, `errors: []`, positive `cells_present`,
+`canary_cells_validated >= 20` at one parameter cell,
+`canary_nondegenerate: true`, matching
 `campaign_queue`/`campaign_s3_prefix`, and matching declared image/source
-pins before it registers or submits anything; `--canary`,
+pins before it registers or submits anything. For DP-UNION-03 the validator
+counts the frozen first-20 cohort only at the canary theta re-derived from
+complete pilot evidence; non-degeneracy ignores execution provenance,
+cell-coordinate echoes, seed labels, and the per-seed input-spec digest so
+duplicated results are not independent evidence. `--canary`,
 `--dry-run` and `--register-only` remain exempt so inspection and the
 receipt-producing stage cannot become circular.
 

@@ -47,6 +47,7 @@ directory, validates the spec, runs the preflight gates, and submits.
       "tier": "fl_spr_12d",          // manifest-tier worker: tier for seed->index translation...
       "artifact": "cell_seed{seed}.json",  // ...OR seeds worker: filename the worker writes (done-detection)
       "seeds": [8105, ...],          // flat list; array size = len(seeds)
+      "prereceipt_canary_sizes": [20],  // optional exact --canary --size values allowed before a receipt
       "args": {"platform": "..."}    // extra fixed worker args (optional)
     }
   },
@@ -117,14 +118,22 @@ scripts/campaign readout <pathogen>/<name> [-- <readout args>]
 
 `--size N` submits only the first N seeds of the block as the array
 (N >= 2 — Batch rejects single-element arrays). Use `--canary --index N`
-for one operational canary child, or `--canary --size N` for a pilot or
-scientific-canary array whose output is intended to produce the receipt.
+for one operational canary child. Use `--canary --size N` for a pilot or
+scientific-canary array whose output is intended to produce the receipt;
+that exact size must be declared in the block's `prereceipt_canary_sizes`
+in `campaign.json` (for DP-UNION-03, `[5]` on full-decade pilot blocks and
+`[20]` on half-decade post-pilot canary blocks).
 
 A non-canary array submission requires `--canary-receipt <validated_json>`:
 the canary validator's JSON report must be an object with `valid: true`,
 `errors: []`, a positive integer `cells_present`,
 `canary_cells_validated >= 20` for one parameter cell, and
-`canary_nondegenerate: true`. The report must carry
+`canary_nondegenerate: true`. The DP-UNION-03 validator counts only the
+frozen first-20 cohort at the canary theta re-derived from the complete
+pilot evidence. Non-degeneracy hashes the scientific payloads after
+removing execution provenance and cell-coordinate identity echoes (including
+seed labels and the per-seed input-spec digest), so duplicated results cannot
+masquerade as independent seeds. The report must carry
 `campaign_queue` and `campaign_s3_prefix` matching the submission; when the
 campaign spec pins `image_digest` or `engine_git_sha`, the report must carry
 matching `campaign_image_digest` or `campaign_engine_git_sha` values. The

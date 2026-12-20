@@ -1,6 +1,7 @@
 """Fail-closed GM-BLIND-VAL-01 validator contracts."""
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -24,6 +25,12 @@ VALIDATOR = _load_module(
 FIXTURES = _load_module(
     REPO / "tests/test_covid_gm_blind_val01_readout.py", "gm_blind_validator_fixtures",
 )
+
+
+def test_prereceipt_canary_sizes_are_explicit() -> None:
+    campaign = json.loads(CAMPAIGN_PATH.read_text())
+    assert campaign["blocks"]["gm_primary"]["prereceipt_canary_sizes"] == [20]
+    assert "prereceipt_canary_sizes" not in campaign["blocks"]["gm_imports3_diagnostic"]
 
 
 def _locked_files(tmp_path: Path, *, locked: float | None = 1e7) -> tuple[Path, Path]:
@@ -59,15 +66,27 @@ def _expected_block_args_sha(theta: float, imports: int) -> str:
     })
 
 
-def _write_primary(root: Path, seeds: list[int], design_path: Path) -> Path:
+def _write_primary(
+    root: Path, seeds: list[int], design_path: Path, *, vary: bool = True,
+) -> Path:
     cells = root / "cells"
     cells.mkdir()
     design_sha = (json.loads(design_path.read_text())["theta_lock"])[
         "simulation_input_sha256"
     ]
-    for seed in seeds:
-        payload = FIXTURES.gm_payload(seed, 10, 12, theta=1e7)
-        payload["platform_fidelity"] = {"input_hashes": {"design_sha256": design_sha}}
+    for position, seed in enumerate(seeds):
+        positives = 10 + (position if vary else 0)
+        payload = FIXTURES.gm_payload(seed, positives, 12, theta=1e7)
+        payload["cell"]["index"] = position
+        payload["cell"]["key"] = f"screen_greg_mortimer_seed{seed}.json"
+        payload["platform_fidelity"] = {
+            "input_hashes": {
+                "design_sha256": design_sha,
+                "run_spec_canonical_sha256": hashlib.sha256(
+                    json.dumps({"seed": seed}).encode("utf-8"),
+                ).hexdigest(),
+            },
+        }
         payload["execution_provenance"]["entrypoint"]["block_args_sha256"] = (
             _expected_block_args_sha(1e7, 1)
         )
@@ -89,6 +108,17 @@ def test_validator_accepts_complete_clean_primary_row(tmp_path):
     assert report["campaign_queue"] == "picard-campaign-queue"
     assert report["campaign_s3_prefix"] == "campaign/covid_gm_blind_val_01/"
     assert report["sides"]["primary"]["cells_present"] == 50
+
+
+def test_seed_labels_do_not_make_duplicate_primary_results_nondegenerate(tmp_path):
+    design, campaign = _locked_files(tmp_path)
+    cells = _write_primary(
+        tmp_path, FIXTURES.READOUT.EXPECTED_GM_SEEDS, design, vary=False,
+    )
+    report = VALIDATOR.validate(cells, design, campaign)
+    assert report["valid"] is True
+    assert report["canary_cells_validated"] == 50
+    assert report["canary_nondegenerate"] is False
 
 
 def test_validator_fails_closed_before_lock_or_on_missing_cells(tmp_path):

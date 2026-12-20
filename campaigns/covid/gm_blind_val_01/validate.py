@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -20,6 +21,11 @@ from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from crusher_labs.canonical_json import canonical_json_sha256_without_keys  # noqa: E402
+
 _DESIGN = _REPO_ROOT / "picard_framework/runs/covid_gm_blind_val_01_design.json"
 _IMPORTS3_DESIGN = (
     _REPO_ROOT / "picard_framework/runs/covid_gm_blind_val_01_imports3_design.json"
@@ -57,21 +63,27 @@ def _numeric_nonzero(value: Any) -> bool:
     return (
         not isinstance(value, bool)
         and isinstance(value, (int, float))
+        and math.isfinite(value)
         and value != 0
     )
 
 
 def _scientific_payload_sha256(payload: dict[str, Any]) -> str:
-    scientific = {
-        key: value for key, value in payload.items()
-        if key != "execution_provenance"
-    }
-    canonical = json.dumps(scientific, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    scientific = dict(payload)
+    scientific.pop("cell", None)
+    return canonical_json_sha256_without_keys(
+        scientific, {
+            "execution_provenance", "random_seed",
+            "run_spec_canonical_sha256", "seed",
+        },
+    )
 
 
 def _payloads_nondegenerate(payloads: list[dict[str, Any]]) -> bool:
-    hashes = [_scientific_payload_sha256(payload) for payload in payloads]
+    try:
+        hashes = [_scientific_payload_sha256(payload) for payload in payloads]
+    except (TypeError, ValueError):
+        return False
     nonzero = any(
         _numeric_nonzero((payload.get("observables") or {}).get("campaign_positives"))
         for payload in payloads
