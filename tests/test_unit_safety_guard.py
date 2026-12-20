@@ -74,6 +74,10 @@ ALLOWED_EPOCH_KEYS = (
     ("picard_framework/analysis/sentinel/data/*.json", "reembark_window_epochs"),  # Sentinel itinerary consumer; defer to separate unit pass required by AGENTS.md
     ("picard_framework/analysis/sentinel/data/*.json", "service_window_epochs"),  # Sentinel provisioning consumer; defer to separate unit pass required by AGENTS.md
     ("presidio/data/experiences/smoke_runs/*.json", "num_epochs"),  # gitignored presidio smoke output; run-length bookkeeping
+    ("reports/dp_union03_theta3e6_cells/*.json", "active_epochs"),  # compact campaign artifact: protocol activation bookkeeping
+    ("reports/dp_union03_theta3e6_cells/*.json", "smoke_num_epochs"),  # compact campaign artifact: declared run-length bookkeeping
+    ("reports/dp_union03_theta3e6_cells/*.json", "host_epochs"),  # compact campaign artifact: occupancy bookkeeping
+    ("reports/dp_union03_theta3e6_cells/*.json", "cabin_host_epochs"),  # compact campaign artifact: cabin occupancy bookkeeping
     ("docs/campaign_reduction/phase_b/*.json", "num_epochs"),  # report artifact: declared run-length bookkeeping echoed for clock_status reconciliation
 )
 

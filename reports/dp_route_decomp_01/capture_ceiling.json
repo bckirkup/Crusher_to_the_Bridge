@@ -1,0 +1,818 @@
+{
+ "curve_max_sensitivity": 0.8,
+ "curve_peak_dpi": 8,
+ "test_days": {
+  "passenger": [
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   23,
+   24,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31
+  ],
+  "crew": [
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   23,
+   24,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   34
+  ]
+ },
+ "reachable_day_max": 29,
+ "by_role": {
+  "crew": {
+   "last_test_day": 34,
+   "latest_infection_day_reaching_dpi5": 29,
+   "mean_ideal_single_swab_days_0_29": 0.7400333333333334,
+   "mean_ideal_single_swab_days_16_29": 0.7649999999999999,
+   "mean_ideal_serial_days_16_29": 0.9474661168896702,
+   "single_swab_less_than_0p8_days_0_29": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    14,
+    17,
+    24,
+    25,
+    27,
+    28,
+    29
+   ]
+  },
+  "passenger": {
+   "last_test_day": 31,
+   "latest_infection_day_reaching_dpi5": 26,
+   "mean_ideal_single_swab_days_0_29": 0.6852,
+   "mean_ideal_single_swab_days_16_29": 0.6475,
+   "mean_ideal_serial_days_16_29": 0.8355615023757768,
+   "single_swab_less_than_0p8_days_0_29": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    14,
+    17,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ]
+  }
+ },
+ "tables": {
+  "crew": [
+   {
+    "infection_day": 0,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 16,
+     "sensitivity": 0.517
+    },
+    "serial_roster": {
+     "capture_probability": 0.9991997580339621,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 1,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 15,
+     "sensitivity": 0.552
+    },
+    "serial_roster": {
+     "capture_probability": 0.9994568054533561,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 2,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 14,
+     "sensitivity": 0.588
+    },
+    "serial_roster": {
+     "capture_probability": 0.9996419261548524,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 3,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 13,
+     "sensitivity": 0.623
+    },
+    "serial_roster": {
+     "capture_probability": 0.9997829625205461,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 4,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 12,
+     "sensitivity": 0.658
+    },
+    "serial_roster": {
+     "capture_probability": 0.9998804299426041,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 5,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 11,
+     "sensitivity": 0.694
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999373899786564,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 6,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 10,
+     "sensitivity": 0.729
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999707438914496,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 7,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 9,
+     "sensitivity": 0.765
+    },
+    "serial_roster": {
+     "capture_probability": 0.999988059702923,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 8,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.999995792133088,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 9,
+    "single_swab": {
+     "test_day": 17,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999980571919129,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 10,
+    "single_swab": {
+     "test_day": 18,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999988805097739,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 11,
+    "single_swab": {
+     "test_day": 19,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999992166687638,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 12,
+    "single_swab": {
+     "test_day": 20,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999989637889203,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 13,
+    "single_swab": {
+     "test_day": 21,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999982556074937,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 14,
+    "single_swab": {
+     "test_day": 23,
+     "dpi": 9,
+     "sensitivity": 0.765
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999965149975943,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 15,
+    "single_swab": {
+     "test_day": 23,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999944929707497,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 16,
+    "single_swab": {
+     "test_day": 24,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999899517710797,
+     "n_swabs": 15
+    }
+   },
+   {
+    "infection_day": 17,
+    "single_swab": {
+     "test_day": 26,
+     "dpi": 9,
+     "sensitivity": 0.765
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999792491567402,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 18,
+    "single_swab": {
+     "test_day": 26,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999795109724421,
+     "n_swabs": 13
+    }
+   },
+   {
+    "infection_day": 19,
+    "single_swab": {
+     "test_day": 27,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999648184921289,
+     "n_swabs": 12
+    }
+   },
+   {
+    "infection_day": 20,
+    "single_swab": {
+     "test_day": 28,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.999930180212448,
+     "n_swabs": 11
+    }
+   },
+   {
+    "infection_day": 21,
+    "single_swab": {
+     "test_day": 29,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9998946098479075,
+     "n_swabs": 10
+    }
+   },
+   {
+    "infection_day": 22,
+    "single_swab": {
+     "test_day": 30,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9996969629732608,
+     "n_swabs": 9
+    }
+   },
+   {
+    "infection_day": 23,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.99898882167808,
+     "n_swabs": 9
+    }
+   },
+   {
+    "infection_day": 24,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 7,
+     "sensitivity": 0.74
+    },
+    "serial_roster": {
+     "capture_probability": 0.996014933015296,
+     "n_swabs": 8
+    }
+   },
+   {
+    "infection_day": 25,
+    "single_swab": {
+     "test_day": 34,
+     "dpi": 9,
+     "sensitivity": 0.765
+    },
+    "serial_roster": {
+     "capture_probability": 0.9867089023360001,
+     "n_swabs": 7
+    }
+   },
+   {
+    "infection_day": 26,
+    "single_swab": {
+     "test_day": 34,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.964651336,
+     "n_swabs": 7
+    }
+   },
+   {
+    "infection_day": 27,
+    "single_swab": {
+     "test_day": 34,
+     "dpi": 7,
+     "sensitivity": 0.74
+    },
+    "serial_roster": {
+     "capture_probability": 0.87907036,
+     "n_swabs": 6
+    }
+   },
+   {
+    "infection_day": 28,
+    "single_swab": {
+     "test_day": 34,
+     "dpi": 6,
+     "sensitivity": 0.68
+    },
+    "serial_roster": {
+     "capture_probability": 0.777856,
+     "n_swabs": 5
+    }
+   },
+   {
+    "infection_day": 29,
+    "single_swab": {
+     "test_day": 34,
+     "dpi": 5,
+     "sensitivity": 0.62
+    },
+    "serial_roster": {
+     "capture_probability": 0.6617999999999999,
+     "n_swabs": 4
+    }
+   }
+  ],
+  "passenger": [
+   {
+    "infection_day": 0,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 16,
+     "sensitivity": 0.517
+    },
+    "serial_roster": {
+     "capture_probability": 0.9987875121726698,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 1,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 15,
+     "sensitivity": 0.552
+    },
+    "serial_roster": {
+     "capture_probability": 0.9991769779596305,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 2,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 14,
+     "sensitivity": 0.588
+    },
+    "serial_roster": {
+     "capture_probability": 0.9994574638709883,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 3,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 13,
+     "sensitivity": 0.623
+    },
+    "serial_roster": {
+     "capture_probability": 0.9996711553341607,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 4,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 12,
+     "sensitivity": 0.658
+    },
+    "serial_roster": {
+     "capture_probability": 0.9998188332463699,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 5,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 11,
+     "sensitivity": 0.694
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999051363312976,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 6,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 10,
+     "sensitivity": 0.729
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999556725628024,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 7,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 9,
+     "sensitivity": 0.765
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999819086407925,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 8,
+    "single_swab": {
+     "test_day": 16,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999936244440728,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 9,
+    "single_swab": {
+     "test_day": 17,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999970563513833,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 10,
+    "single_swab": {
+     "test_day": 18,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999983038026877,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 11,
+    "single_swab": {
+     "test_day": 19,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999988131344906,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 12,
+    "single_swab": {
+     "test_day": 20,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999984299832126,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 13,
+    "single_swab": {
+     "test_day": 21,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999973569810511,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 14,
+    "single_swab": {
+     "test_day": 23,
+     "dpi": 9,
+     "sensitivity": 0.765
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999944239961509,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 15,
+    "single_swab": {
+     "test_day": 23,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999906502050079,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 16,
+    "single_swab": {
+     "test_day": 24,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999818624026711,
+     "n_swabs": 14
+    }
+   },
+   {
+    "infection_day": 17,
+    "single_swab": {
+     "test_day": 26,
+     "dpi": 9,
+     "sensitivity": 0.765
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999599404570274,
+     "n_swabs": 13
+    }
+   },
+   {
+    "infection_day": 18,
+    "single_swab": {
+     "test_day": 26,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999575796530893,
+     "n_swabs": 12
+    }
+   },
+   {
+    "infection_day": 19,
+    "single_swab": {
+     "test_day": 27,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9999214698485019,
+     "n_swabs": 11
+    }
+   },
+   {
+    "infection_day": 20,
+    "single_swab": {
+     "test_day": 28,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9998305344962329,
+     "n_swabs": 10
+    }
+   },
+   {
+    "infection_day": 21,
+    "single_swab": {
+     "test_day": 29,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9997204505249536,
+     "n_swabs": 9
+    }
+   },
+   {
+    "infection_day": 22,
+    "single_swab": {
+     "test_day": 30,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.9991139268224,
+     "n_swabs": 8
+    }
+   },
+   {
+    "infection_day": 23,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 8,
+     "sensitivity": 0.8
+    },
+    "serial_roster": {
+     "capture_probability": 0.99669549568,
+     "n_swabs": 8
+    }
+   },
+   {
+    "infection_day": 24,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 7,
+     "sensitivity": 0.74
+    },
+    "serial_roster": {
+     "capture_probability": 0.985294955776,
+     "n_swabs": 7
+    }
+   },
+   {
+    "infection_day": 25,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 6,
+     "sensitivity": 0.68
+    },
+    "serial_roster": {
+     "capture_probability": 0.9434421376000001,
+     "n_swabs": 6
+    }
+   },
+   {
+    "infection_day": 26,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 5,
+     "sensitivity": 0.62
+    },
+    "serial_roster": {
+     "capture_probability": 0.8232566800000001,
+     "n_swabs": 6
+    }
+   },
+   {
+    "infection_day": 27,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 4,
+     "sensitivity": 0.33
+    },
+    "serial_roster": {
+     "capture_probability": 0.534886,
+     "n_swabs": 5
+    }
+   },
+   {
+    "infection_day": 28,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 3,
+     "sensitivity": 0.22
+    },
+    "serial_roster": {
+     "capture_probability": 0.30579999999999996,
+     "n_swabs": 4
+    }
+   },
+   {
+    "infection_day": 29,
+    "single_swab": {
+     "test_day": 31,
+     "dpi": 2,
+     "sensitivity": 0.11
+    },
+    "serial_roster": {
+     "capture_probability": 0.10999999999999999,
+     "n_swabs": 3
+    }
+   }
+  ]
+ },
+ "contract_implication": "A strict single-swab capture floor at 0.80 is an equality boundary, reachable only if every reachable host is swabbed at dpi 8 with no other loss. The union_niid serial retest structure is not a strict single-swab process, so its measured shortfall is not bounded by the Kucirka maximum alone."
+}
