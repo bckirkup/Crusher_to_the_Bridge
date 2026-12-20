@@ -38,21 +38,22 @@ SERIES_HEADER = (
 # `vsp_outbreak_series_extraction_log.md`. Change-detector: a move means the
 # series was re-extracted, and every A4 target moved with it.
 EXPECTED_COUNTS = {
-    ("expedition_cruise_450", "pre"): 21,
-    ("expedition_cruise_450", "post"): 12,
-    ("classic_cruise_1900", "pre"): 95,
-    ("classic_cruise_1900", "post"): 8,
-    ("spirit_cruise_3000", "pre"): 130,
-    ("spirit_cruise_3000", "post"): 43,
-    ("mega_cruise_5000", "pre"): 16,
-    ("mega_cruise_5000", "post"): 3,
+    ("expedition_cruise_450", "pre"): 5,
+    ("expedition_cruise_450", "post"): 2,
+    ("classic_cruise_1900", "pre"): 62,
+    ("classic_cruise_1900", "post"): 5,
+    ("spirit_cruise_3000", "pre"): 112,
+    ("spirit_cruise_3000", "post"): 41,
+    ("mega_cruise_5000", "pre"): 14,
+    ("mega_cruise_5000", "post"): 2,
 }
 
 # The one hull-era cell whose quantiles are pinned outright: the spirit pre
-# arm carries 130 postings, so it is the least noise-sensitive of the eight.
-SPIRIT_PRE_Q1 = 0.0418
-SPIRIT_PRE_MEDIAN = 0.0526
-SPIRIT_PRE_Q3 = 0.0724
+# arm carries 112 curated pure-norovirus (>=100 pax) postings, so it is the
+# least noise-sensitive of the eight.
+SPIRIT_PRE_Q1 = 0.04595
+SPIRIT_PRE_MEDIAN = 0.05651
+SPIRIT_PRE_Q3 = 0.07742
 QUANTILE_TOLERANCE = 5e-5
 
 
@@ -280,10 +281,14 @@ def test_targets_withheld_where_the_postings_are_too_thin() -> None:
 def test_targets_are_ordered_quantiles_with_their_postings(hull: str) -> None:
     """Every issued target is a real IQR and carries the n behind it."""
     target = scoring.vsp_attack_rate_targets("pre")[hull]
+    expected_n = EXPECTED_COUNTS[(hull, "pre")]
 
-    assert target is not None
-    assert target["q1"] < target["median"] < target["q3"]
-    assert target["n"] == EXPECTED_COUNTS[(hull, "pre")]
+    if expected_n < scoring.MIN_POSTINGS_FOR_TARGET:
+        assert target is None
+    else:
+        assert target is not None
+        assert target["q1"] < target["median"] < target["q3"]
+        assert target["n"] == expected_n
 
 
 def test_targets_reject_an_unknown_era() -> None:
@@ -347,7 +352,7 @@ def test_anchor_report_identifies_era_and_target_sample_sizes() -> None:
     report = score_anchors.render({}, "pre", targets)
 
     assert "`pre` era" in report
-    assert "| spirit_cruise_3000 | 0.0418-0.0724 (median 0.0526) | 130 |" in report
+    assert "| spirit_cruise_3000 | 0.0459-0.0774 (median 0.0565) | 112 |" in report
 
 
 def test_anchor_report_names_the_cells_with_too_few_postings() -> None:
@@ -454,7 +459,7 @@ def test_crew_alone_almost_never_carries_a_posting_in_the_cdc_record() -> None:
 
     channels = scoring.observed_posting_channels(window)
     assert channels["crew_only"] == 1
-    assert channels["passenger_only"] + channels["both"] == 204
+    assert channels["passenger_only"] + channels["both"] == 159
     assert scoring.observed_crew_only_share(window) < 0.01
 
 
@@ -463,3 +468,27 @@ def test_the_series_and_the_scorer_share_one_posting_threshold() -> None:
     assert score_anchors.A9_POSTING_THRESHOLD is (
         vsp_class_era_scoring.POSTING_THRESHOLD
     )
+
+
+def test_shipped_series_has_cdc_transcription_corrections_and_norovirus_curation() -> None:
+    """ADV-019/ADV-062: verify 3 CDC transcription fixes and pure-norovirus >=100 pax default."""
+    import csv
+
+    rows_by_key: dict[tuple[str, str, str], dict[str, str]] = {}
+    with scoring.SERIES.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            rows_by_key[(row["year"], row["ship"], row["voyage_dates_raw"])] = row
+
+    # 3 documented CDC transcription fixes
+    assert rows_by_key[("2013", "Celebrity Millennium", "04/25/2013-05/10/2013")]["pax_ill"] == "123"
+    assert rows_by_key[("2011", "Sea Princess", "05/30/2011-06/09/2011")]["pax_ill"] == "144"
+    assert rows_by_key[("2012", "Voyager of the Seas", "01/28/2012-02/04/2012")]["pax_total"] == "3139"
+
+    curated = scoring.load_postings()
+    unfiltered = scoring.load_postings(norovirus_only=False, min_passengers=0)
+    assert len(curated) < len(unfiltered)
+    assert all(p.pax_total >= scoring.MIN_PASSENGERS_ELIGIBLE for p in curated)
+    assert scoring.is_norovirus_agent("Norovirus")
+    assert not scoring.is_norovirus_agent("Unknown")
+    assert not scoring.is_norovirus_agent("Norovirus, E. coli")
+    assert not scoring.is_norovirus_agent("Salmonella")

@@ -98,6 +98,8 @@ class ClinicalCase:
     hours_ashore: Mapping[str, float]
     reported_via: str
     report_epoch: int | None
+    dominant_route: str | None = None
+    symptom_tier: str | None = None
 
     @property
     def went_ashore(self) -> bool:
@@ -234,6 +236,12 @@ def _case_from_dict(raw: dict[str, Any]) -> ClinicalCase:
         hours_ashore=MappingProxyType(hours),
         reported_via=channel,
         report_epoch=None if report_epoch is None else int(report_epoch),
+        dominant_route=(
+            None if raw.get("dominant_route") is None else str(raw["dominant_route"])
+        ),
+        symptom_tier=(
+            None if raw.get("symptom_tier") is None else str(raw["symptom_tier"])
+        ),
     )
 
 

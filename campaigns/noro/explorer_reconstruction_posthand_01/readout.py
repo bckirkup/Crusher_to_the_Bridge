@@ -71,6 +71,132 @@ def quantile(values: list[float], q: float) -> float | None:
     return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
 
 
+def _reported_onboard_excluding_preboarding(
+    payload: dict[str, Any], reported: dict[str, list[int]],
+) -> dict[str, int]:
+    """Onboard cumulative reported counts net of preboarding declarations.
+
+    Post-ADV-062/ADV-043 archives already exclude preboarding crew declarations
+    from onboard ``ever_reported_ids``; legacy archives folded VSP 4.1.1.2
+    crew preboarding declarations into ``cumulative_reported_cases_crew``.
+    """
+    audit = payload.get("preboarding_asymmetry_audit") or {}
+    already_excluded = bool(
+        audit.get("crew_preboarding_excluded_from_onboard_reported", False),
+    )
+    preboard = payload["introduction"].get("preboarding_reportable") or {}
+    out: dict[str, int] = {}
+    for role in ROLES:
+        total = int(reported[role][-1])
+        deduct = 0 if already_excluded else int(preboard.get(role, 0))
+        out[role] = max(0, total - deduct)
+    return out
+
+
+def _infirmary_cell_fields(
+    payload: dict[str, Any],
+    complement: dict[str, int],
+    aboard7: dict[str, list[int]],
+    every: dict[str, list[int]],
+    reported: dict[str, list[int]],
+) -> dict[str, Any]:
+    """CDC Appendix C comparable infirmary fields, kept separate from latent GI."""
+    inf_cens = payload.get("infirmary_onsets_by_day_censored")
+    lat_cens = payload.get("latent_onsets_by_day_censored")
+    rep_inf_cens = payload.get("reported_infirmary_counts_censored")
+    reconcile = payload.get("channel_reconciliation")
+    reported_onboard = _reported_onboard_excluding_preboarding(payload, reported)
+
+    if lat_cens is not None:
+        latent_total_censored = {
+            role: sum(lat_cens["all"][role]) for role in ROLES
+        }
+        latent_total_aboard_censored = {
+            role: sum(lat_cens["excluding_declared_seeds"][role])
+            for role in ROLES
+        }
+    else:
+        latent_total_censored = {
+            role: sum(every[role][:ELAPSED_DAYS]) for role in ROLES
+        }
+        latent_total_aboard_censored = {
+            role: sum(aboard7[role]) for role in ROLES
+        }
+
+    out: dict[str, Any] = {
+        "comparability_mode": (
+            "cdc_appendix_c_infirmary_censored"
+            if inf_cens is not None
+            else "legacy_latent_first_seven"
+        ),
+        "disembarkation_censor_epoch": payload.get("disembarkation_censor_epoch"),
+        "latent_total_censored": latent_total_censored,
+        "latent_total_aboard_censored": latent_total_aboard_censored,
+        "reported_onboard_excluding_preboarding": reported_onboard,
+        "reported_infirmary_excluding_declared": (
+            {
+                role: int(rep_inf_cens["excluding_declared_seeds"][role])
+                for role in ROLES
+            }
+            if rep_inf_cens is not None
+            else None
+        ),
+        "channel_reconciled": (
+            bool(reconcile.get("reconciled"))
+            if isinstance(reconcile, dict)
+            else None
+        ),
+        "preboarding_asymmetry_audit": payload.get("preboarding_asymmetry_audit"),
+    }
+    if inf_cens is None:
+        out.update({
+            "infirmary_aboard_curve_censored": None,
+            "infirmary_total_censored": None,
+            "infirmary_total_aboard_censored": None,
+            "infirmary_attack_rate_censored": None,
+            "infirmary_peak_day_censored": None,
+            "infirmary_lag_days_censored": None,
+            "infirmary_evaluable": False,
+        })
+        return out
+
+    inf_aboard = inf_cens["excluding_declared_seeds"]
+    inf_all = inf_cens["all"]
+    inf_peaks = {role: peak_day(inf_aboard[role]) for role in ROLES}
+    inf_eval = all(
+        sum(inf_aboard[role]) >= MIN_ABOARD_ONSETS[role] for role in ROLES
+    )
+    inf_lag = (
+        None
+        if not inf_eval or None in inf_peaks.values()
+        else int(inf_peaks["crew"]) - int(inf_peaks["passenger"])
+    )
+    out.update({
+        "infirmary_aboard_curve_censored": inf_aboard,
+        "infirmary_total_censored": {role: sum(inf_all[role]) for role in ROLES},
+        "infirmary_total_aboard_censored": {
+            role: sum(inf_aboard[role]) for role in ROLES
+        },
+        "infirmary_attack_rate_censored": {
+            role: sum(inf_all[role]) / complement[role] for role in ROLES
+        },
+        "infirmary_peak_day_censored": inf_peaks,
+        "infirmary_lag_days_censored": inf_lag,
+        "infirmary_evaluable": inf_eval,
+    })
+    return out
+
+
+def _audit_comparability(payload: dict[str, Any]) -> list[str]:
+    reconcile = payload.get("channel_reconciliation")
+    if isinstance(reconcile, dict) and not reconcile.get("reconciled", True):
+        return [
+            "line-list sick_call does not reconcile with onboard reported total "
+            "(ll_sick_call != rep_sum)",
+        ]
+    return []
+
+
 def cell_metrics(payload: dict[str, Any]) -> dict[str, Any]:
     """One cell's curve metrics, from its archive summary.
 
@@ -141,6 +267,7 @@ def cell_metrics(payload: dict[str, Any]) -> dict[str, Any]:
         "response_sop_first_epoch": {
             sop: first_active.get(sop) for sop in RESPONSE_SOPS
         },
+        **_infirmary_cell_fields(payload, complement, aboard7, every, reported),
     }
 
 
@@ -187,6 +314,7 @@ def audit_cell(
     if payload["introduction"]["preboarding_reportable"]["passenger"]:
         problems.append("passenger in the embarkation report counter")
     problems += audit_arm(payload, tier)
+    problems += _audit_comparability(payload)
     if expect_sha and not str(payload["engine_git_sha"]).startswith(expect_sha):
         problems.append(f"engine {payload['engine_git_sha']}")
     return problems
@@ -239,6 +367,51 @@ def _covers(interval: dict[str, Any], value: float) -> bool | None:
     if interval["q05"] is None:
         return None
     return interval["q05"] <= value <= interval["q95"]
+
+
+def _infirmary_tier_summary(
+    cells: list[dict[str, Any]], target: dict[str, Any],
+) -> dict[str, Any] | None:
+    censored = [
+        c for c in cells if c.get("infirmary_attack_rate_censored") is not None
+    ]
+    if not censored:
+        return None
+    inf_eval = [c for c in censored if c.get("infirmary_evaluable")]
+    lags = [
+        float(c["infirmary_lag_days_censored"])
+        for c in inf_eval
+        if c.get("infirmary_lag_days_censored") is not None
+    ]
+    target_lag = target["crew_minus_passenger_peak_lag_days"]
+    block: dict[str, Any] = {
+        "cells_with_censored_infirmary": len(censored),
+        "evaluable_infirmary": len(inf_eval),
+        "lag_days_censored": {
+            **_interval(lags),
+            "target": target_lag,
+            "target_in_central_90": _covers(_interval(lags), target_lag),
+        },
+    }
+    for role in ROLES:
+        finals = target["investigation_finals"][role]
+        rates = [float(c["infirmary_attack_rate_censored"][role]) for c in censored]
+        peaks = [
+            float(c["infirmary_peak_day_censored"][role])
+            for c in inf_eval
+            if c["infirmary_peak_day_censored"][role] is not None
+        ]
+        block[role] = {
+            "attack_rate_censored": {
+                **_interval(rates),
+                "target": finals["cases"] / finals["denominator"],
+            },
+            "peak_day_censored": {
+                **_interval(peaks),
+                "target": target["peak_day_index"][role],
+            },
+        }
+    return block
 
 
 def tier_summary(
@@ -377,6 +550,9 @@ def tier_summary(
                 for c in evaluable
             ])
         out[role] = block
+    inf_summary = _infirmary_tier_summary(cells, target)
+    if inf_summary is not None:
+        out["infirmary_censored"] = inf_summary
     return out
 
 

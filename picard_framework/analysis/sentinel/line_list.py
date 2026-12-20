@@ -4,8 +4,8 @@ The ABM's epoch history keeps aggregate counts (and, under ``compact``
 retention, nothing per agent at all), so onset epochs and hours ashore do not
 survive a run. ``SentinelLedger`` accumulates exactly the per-person fields the
 attribution model needs — first symptom epoch, crew status, hours ashore per
-port, detection channel — plus the person-hour denominators that make a hazard
-a rate rather than a share (spec §2).
+port, detection channel, and dominant acquisition route — plus the person-hour
+denominators that make a hazard a rate rather than a share (spec §2).
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from telemetry_buffer.agent_axes import agent_has_symptomatic_presentation
 # the one reported, since the observation model conditions on it.
 CHANNEL_PRIORITY: tuple[str, ...] = ("sick_call", "screening", "cascade", "wearable")
 UNREPORTED = "unreported"
+NON_REPORTING_TIERS: frozenset[str] = frozenset({"subclinical", "asymptomatic"})
+ROLES: tuple[str, ...] = ("passenger", "crew")
 
 
 @dataclass(frozen=True)
@@ -33,10 +35,12 @@ class LineListRecord:
     hours_ashore: dict[str, float]
     reported_via: str
     report_epoch: int | None
+    dominant_route: str | None = None
+    symptom_tier: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Schema-shaped clinical case record."""
-        return {
+        out: dict[str, Any] = {
             "person_id": self.person_id,
             "onset_epoch": self.onset_epoch,
             "crew": self.crew,
@@ -45,7 +49,11 @@ class LineListRecord:
             "hours_ashore": dict(sorted(self.hours_ashore.items())),
             "reported_via": self.reported_via,
             "report_epoch": self.report_epoch,
+            "dominant_route": self.dominant_route,
         }
+        if self.symptom_tier is not None:
+            out["symptom_tier"] = self.symptom_tier
+        return out
 
 
 @dataclass(frozen=True)
@@ -116,6 +124,146 @@ def active_pathogen(agent: Mapping[str, Any]) -> str | None:
     return min(active, default=None)
 
 
+def active_symptom_tier(agent: Mapping[str, Any]) -> str | None:
+    """Return symptom tier/presentation label when explicitly present."""
+    explicit = agent.get("symptom_tier")
+    if explicit is not None and str(explicit).strip():
+        return str(explicit).strip().lower()
+    infections = agent.get("pathogen_infections") or {}
+    if isinstance(infections, Mapping):
+        pid = active_pathogen(agent)
+        info = infections.get(pid) if pid is not None else None
+        if isinstance(info, Mapping):
+            tier = info.get("symptom_tier") or info.get("symptom_severity") or info.get("severity")
+            if tier is not None and str(tier).strip():
+                return str(tier).strip().lower()
+    pres = agent.get("symptom_presentation")
+    if pres is not None and str(pres).strip():
+        return str(pres).strip().lower()
+    return None
+
+
+def _case_role(case: Mapping[str, Any]) -> str:
+    return "crew" if bool(case.get("crew")) else "passenger"
+
+
+def _case_is_non_reporting_tier(case: Mapping[str, Any]) -> bool:
+    tier = str(case.get("symptom_tier") or case.get("symptom_presentation") or "").strip().lower()
+    return tier in NON_REPORTING_TIERS
+
+
+def filter_infirmary_cases(
+    cases: Sequence[Mapping[str, Any]],
+    *,
+    exclude_unreported: bool = True,
+    exclude_subclinical: bool = True,
+    require_sick_call: bool = True,
+    max_epoch: int | None = None,
+) -> list[dict[str, Any]]:
+    """Filter line-list rows to CDC VSP / infirmary-comparable clinical cases.
+
+    Strictly separates reported infirmary cases from latent GI onsets:
+    - excludes ``reported_via == "unreported"`` (and non-sick-call channels
+      such as wearable/cascade when ``require_sick_call=True``);
+    - excludes ``"subclinical"`` / ``"asymptomatic"`` non-reporting cases;
+    - applies optional right-censoring at ``max_epoch`` (e.g., Day-7 morning
+      disembarkation at ~175 epochs).
+    """
+    kept: list[dict[str, Any]] = []
+    for raw in cases:
+        channel = str(raw.get("reported_via") or UNREPORTED)
+        if exclude_unreported and channel == UNREPORTED:
+            continue
+        if require_sick_call and channel != "sick_call":
+            continue
+        if exclude_subclinical and _case_is_non_reporting_tier(raw):
+            continue
+        if max_epoch is not None:
+            onset = int(raw["onset_epoch"])
+            rep = raw.get("report_epoch")
+            if onset > max_epoch or (rep is not None and int(rep) > max_epoch):
+                continue
+        kept.append(dict(raw))
+    return kept
+
+
+def channel_breakdown_from_cases(
+    cases: Sequence[Mapping[str, Any]],
+) -> dict[str, dict[str, int]]:
+    """Count line-list cases by role and reporting channel."""
+    all_channels = (*CHANNEL_PRIORITY, UNREPORTED)
+    out: dict[str, dict[str, int]] = {
+        key: {ch: 0 for ch in all_channels}
+        for key in (*ROLES, "total")
+    }
+    for case in cases:
+        role = _case_role(case)
+        ch = str(case.get("reported_via") or UNREPORTED)
+        if ch not in out[role]:
+            out[role][ch] = 0
+            out["total"][ch] = 0
+        out[role][ch] += 1
+        out["total"][ch] += 1
+    for key in (*ROLES, "total"):
+        out[key]["ll_sick_call"] = out[key]["sick_call"]
+        out[key]["ll_total"] = sum(out[key][ch] for ch in all_channels)
+    return out
+
+
+def reconcile_line_list_channels(
+    cases: Sequence[Mapping[str, Any]],
+    *,
+    reported_totals_by_role: Mapping[str, int],
+    preboarding_declared_by_role: Mapping[str, int] | None = None,
+    strict: bool = False,
+) -> dict[str, Any]:
+    """Reconcile line-list sick-call counts against onboard infirmary totals.
+
+    Computes ``ll_sick_call - rep_sum`` per role and overall (ADV-042).
+    When ``strict=True``, raises ``AssertionError`` if any role fails
+    ``ll_sick_call == rep_sum``.
+    """
+    breakdown = channel_breakdown_from_cases(cases)
+    preboard = preboarding_declared_by_role or {}
+    per_role: dict[str, dict[str, int | bool]] = {}
+    all_ok = True
+    for role in ROLES:
+        ll_sc = int(breakdown[role]["sick_call"])
+        rep_sum = int(reported_totals_by_role.get(role, 0))
+        diff = ll_sc - rep_sum
+        ok = diff == 0
+        all_ok = all_ok and ok
+        per_role[role] = {
+            "ll_sick_call": ll_sc,
+            "ll_screening": int(breakdown[role]["screening"]),
+            "ll_cascade": int(breakdown[role]["cascade"]),
+            "ll_wearable": int(breakdown[role]["wearable"]),
+            "ll_unreported": int(breakdown[role][UNREPORTED]),
+            "rep_sum": rep_sum,
+            "preboarding_declared_excluded": int(preboard.get(role, 0)),
+            "ll_sick_call_minus_rep_sum": diff,
+            "reconciled": ok,
+        }
+    total_ll_sc = sum(int(per_role[r]["ll_sick_call"]) for r in ROLES)
+    total_rep = sum(int(per_role[r]["rep_sum"]) for r in ROLES)
+    witness = {
+        "by_role": per_role,
+        "total": {
+            "ll_sick_call": total_ll_sc,
+            "rep_sum": total_rep,
+            "ll_sick_call_minus_rep_sum": total_ll_sc - total_rep,
+            "reconciled": all_ok and (total_ll_sc == total_rep),
+        },
+        "reconciled": all_ok and (total_ll_sc == total_rep),
+    }
+    if strict and not witness["reconciled"]:
+        raise AssertionError(
+            "Sentinel line-list sick_call count does not reconcile with "
+            f"onboard infirmary rep_sum: {witness}",
+        )
+    return witness
+
+
 class SentinelLedger:
     """Accumulate per-person sentinel observations across epochs.
 
@@ -132,6 +280,8 @@ class SentinelLedger:
         self._hours: dict[int, dict[str, float]] = {}
         self._channel: dict[int, tuple[int, int]] = {}
         self._genotype: dict[int, str] = {}
+        self._dominant_route: dict[int, str] = {}
+        self._symptom_tier: dict[int, str] = {}
         self._exposure: dict[str, _PortExposure] = {}
         self._introductions: list[IntroductionRecord] = []
 
@@ -144,6 +294,7 @@ class SentinelLedger:
         ashore_ids: Iterable[int] = (),
         detections: Mapping[str, Iterable[int]] | None = None,
         genotypes: Mapping[int, str] | None = None,
+        dominant_routes: Mapping[int, str] | None = None,
     ) -> None:
         """Fold one epoch of agent records into the ledger.
 
@@ -166,10 +317,17 @@ class SentinelLedger:
             if aid not in self._onset and agent_has_symptomatic_presentation(dict(agent)):
                 self._onset[aid] = int(epoch)
                 self._pathogen[aid] = active_pathogen(agent)
+                tier = active_symptom_tier(agent)
+                if tier is not None:
+                    self._symptom_tier[aid] = tier
+                inline_route = agent.get("dominant_route")
+                if inline_route is not None and str(inline_route).strip():
+                    self._dominant_route[aid] = str(inline_route).strip()
         if port_id and ashore:
             self._accumulate_ashore(port_id, ashore, crew_by_id)
         self._record_detections(epoch, detections)
         self._record_genotypes(genotypes)
+        self._record_dominant_routes(dominant_routes)
 
     def _accumulate_ashore(
         self,
@@ -208,13 +366,7 @@ class SentinelLedger:
                     self._channel[aid] = (rank, int(epoch))
 
     def _record_genotypes(self, genotypes: Mapping[int, str] | None) -> None:
-        """Keep each person's first typed genotype call.
-
-        First rather than latest: the epidemiological question is which lineage
-        a case was typed as when it was investigated, and a later re-type of
-        the same person would otherwise silently overwrite the call the
-        response actually acted on.
-        """
+        """Keep each person's first typed genotype call."""
         if not genotypes:
             return
         for raw_id, genotype in genotypes.items():
@@ -222,6 +374,19 @@ class SentinelLedger:
             if not label:
                 continue
             self._genotype.setdefault(int(raw_id), label)
+
+    def _record_dominant_routes(
+        self,
+        dominant_routes: Mapping[int, str] | None,
+    ) -> None:
+        """Record each symptomatic agent's dominant establishing route."""
+        if not dominant_routes:
+            return
+        for raw_id, route in dominant_routes.items():
+            label = str(route or "").strip()
+            if not label:
+                continue
+            self._dominant_route[int(raw_id)] = label
 
     def note_introduction(
         self,
@@ -267,9 +432,30 @@ class SentinelLedger:
                     hours_ashore=dict(self._hours.get(aid, {})),
                     reported_via=reported_via,
                     report_epoch=report_epoch,
+                    dominant_route=self._dominant_route.get(aid),
+                    symptom_tier=self._symptom_tier.get(aid),
                 ),
             )
         return tuple(sorted(rows, key=lambda r: (r.onset_epoch, int(r.person_id))))
+
+    def channel_breakdown(self) -> dict[str, dict[str, int]]:
+        """Per-role counts across detection channels and unreported rows."""
+        return channel_breakdown_from_cases([r.to_dict() for r in self.records()])
+
+    def reconcile_channels(
+        self,
+        *,
+        reported_totals_by_role: Mapping[str, int],
+        preboarding_declared_by_role: Mapping[str, int] | None = None,
+        strict: bool = False,
+    ) -> dict[str, Any]:
+        """Reconcile sick-call line-list rows against onboard reported totals."""
+        return reconcile_line_list_channels(
+            [r.to_dict() for r in self.records()],
+            reported_totals_by_role=reported_totals_by_role,
+            preboarding_declared_by_role=preboarding_declared_by_role,
+            strict=strict,
+        )
 
     def exposure_totals(self) -> dict[str, dict[str, Any]]:
         """Person-hours ashore per port (the hazard denominator)."""
@@ -288,8 +474,10 @@ class SentinelLedger:
         platform_class: str | None = None,
         observation_end_epoch: int | None = None,
         wastewater_samples: Sequence[Mapping[str, Any]] = (),
+        channel_reconciliation: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Build a ``sentinel_observations.schema.json`` document."""
+        cases = [r.to_dict() for r in self.records()]
         payload: dict[str, Any] = {
             "schema_version": "1.0.0",
             "voyage_id": voyage_id,
@@ -298,12 +486,15 @@ class SentinelLedger:
             "n_crew": int(n_crew),
             "epoch_duration_hours": self.epoch_duration_hours,
             "observation_end_epoch": int(observation_end_epoch or self.last_epoch or 1),
-            "clinical_cases": [r.to_dict() for r in self.records()],
+            "clinical_cases": cases,
             "wastewater_samples": [dict(s) for s in wastewater_samples],
             "exposure_totals": self.exposure_totals(),
+            "channel_breakdown": channel_breakdown_from_cases(cases),
         }
         if platform_class:
             payload["platform_class"] = platform_class
+        if channel_reconciliation is not None:
+            payload["channel_reconciliation"] = dict(channel_reconciliation)
         introductions = self.introductions()
         if introductions:
             payload["truth_introductions"] = [r.to_dict() for r in introductions]

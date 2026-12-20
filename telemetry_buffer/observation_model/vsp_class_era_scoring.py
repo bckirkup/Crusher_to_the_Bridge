@@ -122,8 +122,21 @@ def _capacity_band(pax_total: float) -> str:
     raise AssertionError("unreachable: last edge is infinite")
 
 
-def load_postings(path: Path = SERIES) -> list[Posting]:
-    """Postings with a usable passenger denominator and rate."""
+MIN_PASSENGERS_ELIGIBLE = 100
+
+
+def is_norovirus_agent(agent: str) -> bool:
+    """True only for confirmed pure-norovirus VSP postings (ADV-019 curation)."""
+    return agent.strip().lower() == "norovirus"
+
+
+def load_postings(
+    path: Path = SERIES,
+    *,
+    norovirus_only: bool = True,
+    min_passengers: int = MIN_PASSENGERS_ELIGIBLE,
+) -> list[Posting]:
+    """Curated VSP postings (default: pure norovirus, >=100 passengers)."""
     out: list[Posting] = []
     safe_path = resolve_repo_path(str(SERIES.parent), str(path))
     with validated_open(
@@ -134,12 +147,14 @@ def load_postings(path: Path = SERIES) -> list[Posting]:
         newline="",
     ) as handle:
         for row in csv.DictReader(handle):
+            if norovirus_only and not is_norovirus_agent(row.get("causative_agent", "")):
+                continue
             pax_total = row["pax_total"].strip()
             pax_ill = row["pax_ill"].strip()
             if not pax_total or not pax_ill:
                 continue
             total = int(float(pax_total))
-            if total <= 0:
+            if total < min_passengers or total <= 0:
                 continue
             crew_ill = row["crew_ill"].strip()
             crew_total = row["crew_total"].strip()
@@ -372,13 +387,11 @@ def render(postings: list[Posting]) -> str:
         "one of these sets and must say which. Crew alone almost never "
         "carries a posting in CDC's own record.",
         "",
-        "Classified on rates recomputed from the published counts. Two rows in "
-        "the MIDRS window (2013 Celebrity Millennium, 2011 Sea Princess) land "
-        "in `neither` only because CDC's hosted table dropped a leading digit "
-        "from `pax_ill`, already recorded in the extraction log against the "
-        "archived per-outbreak pages; on the printed percentages both are "
-        "passenger-channel, giving 206 of 208. The crew-only count is 1 under "
-        "either reading.",
+        "Classified on rates recomputed from the curated norovirus-only "
+        "(>=100 passengers) series with the three documented CDC archive "
+        "transcription corrections applied (2013 Celebrity Millennium pax_ill "
+        "23->123, 2011 Sea Princess pax_ill 14->144, 2012 Voyager of the Seas "
+        "pax_total 3310->3139). Crew-only postings remain rare (<1% share).",
         "",
         "| subset | n | passenger only | crew only | both | neither | "
         "crew % unpublished | crew-only share |",

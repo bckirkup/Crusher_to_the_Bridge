@@ -1,0 +1,272 @@
+"""Reproducible Simulation-Based Calibration (SBC) and prior-shift invariance harness.
+
+Validates ``norovirus_outbreak.stan`` / ``_hmc_outbreak`` rank uniformity under
+exact prior-predictive draws (Talts et al. 2018) and checks that posterior
+inferences remain invariant to centering shifts without gauge drift (ADV-020,
+ADV-062).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+from scipy.special import expit
+from scipy.stats import chisquare, kstest
+
+from picard_framework.analysis.stan._hmc_outbreak import (
+    DEFAULT_ADAPT_DELTA,
+    build_outbreak_design,
+    fit_outbreak_hmc,
+)
+
+
+@dataclass(frozen=True)
+class SbcResult:
+    """Rank-uniformity diagnostics across prior-predictive SBC replicates."""
+
+    n_replicates: int
+    n_draws: int
+    n_bins: int
+    ranks: dict[str, list[int]]
+    chi2_pvalues: dict[str, float]
+    ks_pvalues: dict[str, float]
+    min_chi2_p: float
+    min_ks_p: float
+    total_divergences: int
+    max_rhat: float
+
+
+def _sample_zero_sum_delta(
+    rng: np.random.Generator,
+    n_surveillances: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Sample ``delta_surveillance`` matching ``delta ~ N(0, 1)`` on sum(delta)=0."""
+    if n_surveillances <= 1:
+        return np.zeros(0, dtype=float), np.zeros(1, dtype=float)
+    k = n_surveillances - 1
+    # Precision = I_k + 1 1^T => Covariance = I_k - (1 / S) 1 1^T.
+    cov = np.eye(k, dtype=float) - np.full((k, k), 1.0 / n_surveillances, dtype=float)
+    raw = rng.multivariate_normal(np.zeros(k, dtype=float), cov)
+    full = np.concatenate([raw, [-float(np.sum(raw))]])
+    return raw, full
+
+
+def build_balanced_sbc_template(
+    *,
+    n_platforms: int = 2,
+    n_surveillances: int = 2,
+    reps_per_cell: int = 6,
+    vary_vsp: bool = True,
+    d0: float = 10.6,
+    vsp_ref: float = 0.05,
+) -> dict[str, Any]:
+    """Deterministic balanced factorial design template for SBC."""
+    platforms: list[int] = []
+    surveillances: list[int] = []
+    dose_adj: list[float] = []
+    vsp_threshold: list[float] = []
+    vsp_levels = (0.03, 0.05, 1.0) if vary_vsp else (0.05,)
+    dose_levels = (d0 - 0.8, d0, d0 + 0.8)
+
+    for p in range(1, n_platforms + 1):
+        for s in range(1, n_surveillances + 1):
+            for d_val in dose_levels:
+                for v_val in vsp_levels:
+                    for _ in range(reps_per_cell):
+                        platforms.append(p)
+                        surveillances.append(s)
+                        dose_adj.append(float(d_val))
+                        vsp_threshold.append(float(v_val))
+
+    return {
+        "N_runs": len(platforms),
+        "P": n_platforms,
+        "S": n_surveillances,
+        "outbreak": [0] * len(platforms),
+        "platform": platforms,
+        "surveillance": surveillances,
+        "dose_adj": dose_adj,
+        "vsp_threshold": vsp_threshold,
+        "d0": float(d0),
+        "vsp_ref": float(vsp_ref),
+    }
+
+
+def _draw_prior_and_simulate(
+    template: dict[str, Any],
+    rng: np.random.Generator,
+) -> tuple[dict[str, float], dict[str, Any]]:
+    design = build_outbreak_design(template)
+    alpha = rng.normal(0.0, 2.0, size=design.n_platforms)
+    beta_d = float(rng.normal(0.0, 1.0))
+    delta_raw, delta = _sample_zero_sum_delta(rng, design.n_surveillances)
+    eta = float(abs(rng.normal(0.0, 1.0))) if design.has_vsp_variation else 0.0
+
+    logit_p = (
+        alpha[design.platform]
+        + beta_d * design.dose_term
+        - delta[design.surveillance]
+        - eta * design.vsp_term
+    )
+    outbreak = (rng.random(design.outbreak.shape[0]) < expit(logit_p)).astype(int)
+    sim_data = dict(template)
+    sim_data["outbreak"] = outbreak.tolist()
+
+    truth: dict[str, float] = {
+        f"alpha_platform[{idx + 1}]": float(val) for idx, val in enumerate(alpha)
+    }
+    truth["beta_d"] = beta_d
+    for idx, val in enumerate(delta_raw):
+        truth[f"delta_surveillance_raw[{idx + 1}]"] = float(val)
+    if design.has_vsp_variation:
+        truth["eta_vsp"] = eta
+    return truth, sim_data
+
+
+def _extract_thinned_draws(
+    fit: Any,
+    param_names: list[str],
+    n_keep: int,
+) -> dict[str, np.ndarray]:
+    variables = fit.stan_variables()
+    out: dict[str, np.ndarray] = {}
+    for name in param_names:
+        if name.startswith("alpha_platform["):
+            idx = int(name[name.index("[") + 1 : -1]) - 1
+            arr = np.asarray(variables["alpha_platform"][:, idx], dtype=float)
+        elif name.startswith("delta_surveillance_raw["):
+            idx = int(name[name.index("[") + 1 : -1]) - 1
+            arr = np.asarray(variables["delta_surveillance"][:, idx], dtype=float)
+        else:
+            arr = np.asarray(variables[name], dtype=float)
+        stride = max(1, arr.shape[0] // n_keep)
+        out[name] = arr[::stride][:n_keep]
+    return out
+
+
+def run_outbreak_sbc(
+    *,
+    n_replicates: int = 32,
+    reps_per_cell: int = 3,
+    chains: int = 2,
+    iter_warmup: int = 200,
+    iter_sampling: int = 200,
+    n_thinned_draws: int = 39,
+    n_bins: int = 4,
+    seed: int = 1701,
+    vary_vsp: bool = True,
+    adapt_delta: float = DEFAULT_ADAPT_DELTA,
+) -> SbcResult:
+    """Run Simulation-Based Calibration on ``norovirus_outbreak.stan`` via HMC."""
+    rng = np.random.default_rng(seed)
+    template = build_balanced_sbc_template(
+        reps_per_cell=reps_per_cell, vary_vsp=vary_vsp,
+    )
+    ranks: dict[str, list[int]] = {}
+    total_div = 0
+    max_rhat = 1.0
+
+    for rep in range(n_replicates):
+        truth, sim_data = _draw_prior_and_simulate(template, rng)
+        fit = fit_outbreak_hmc(
+            sim_data,
+            chains=chains,
+            iter_warmup=iter_warmup,
+            iter_sampling=iter_sampling,
+            seed=seed + 10007 * (rep + 1),
+            adapt_delta=adapt_delta,
+        )
+        total_div += fit.divergences
+        if fit.parameter_diagnostics:
+            rep_rhat = max(s["rhat"] for s in fit.parameter_diagnostics.values())
+            max_rhat = max(max_rhat, rep_rhat)
+        thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
+        for name, true_val in truth.items():
+            ranks.setdefault(name, []).append(int(np.sum(thinned[name] < true_val)))
+
+    chi2_p: dict[str, float] = {}
+    ks_p: dict[str, float] = {}
+    edges = np.linspace(0.0, n_thinned_draws + 1.0, n_bins + 1)
+    for name, r_list in ranks.items():
+        r_arr = np.asarray(r_list, dtype=float)
+        counts, _ = np.histogram(r_arr, bins=edges)
+        chi2_p[name] = float(chisquare(counts).pvalue)
+        u = (r_arr + 0.5) / (n_thinned_draws + 1.0)
+        ks_p[name] = float(kstest(u, "uniform").pvalue)
+
+    return SbcResult(
+        n_replicates=n_replicates,
+        n_draws=n_thinned_draws,
+        n_bins=n_bins,
+        ranks=ranks,
+        chi2_pvalues=chi2_p,
+        ks_pvalues=ks_p,
+        min_chi2_p=min(chi2_p.values()),
+        min_ks_p=min(ks_p.values()),
+        total_divergences=total_div,
+        max_rhat=max_rhat,
+    )
+
+
+def run_prior_shift_invariance(
+    *,
+    shift_d0: float = 0.5,
+    chains: int = 2,
+    iter_warmup: int = 300,
+    iter_sampling: int = 400,
+    seed: int = 1701,
+    adapt_delta: float = DEFAULT_ADAPT_DELTA,
+) -> dict[str, float]:
+    """Check invariance of slope/contrast posteriors under covariate centering shift."""
+    rng = np.random.default_rng(seed)
+    template = build_balanced_sbc_template(reps_per_cell=12, vary_vsp=True)
+    design = build_outbreak_design(template)
+    alpha_true = np.array([-0.4, 0.5], dtype=float)
+    beta_true = 1.1
+    delta_true = np.array([0.45, -0.45], dtype=float)
+    eta_true = 0.65
+    logit_p = (
+        alpha_true[design.platform]
+        + beta_true * design.dose_term
+        - delta_true[design.surveillance]
+        - eta_true * design.vsp_term
+    )
+    outbreak = (rng.random(design.outbreak.shape[0]) < expit(logit_p)).astype(int).tolist()
+
+    base_data = dict(template)
+    base_data["outbreak"] = outbreak
+    shifted_data = dict(base_data)
+    shifted_data["d0"] = float(base_data["d0"]) + shift_d0
+    shifted_data["dose_adj"] = [float(x) + shift_d0 for x in base_data["dose_adj"]]
+
+    fit_base = fit_outbreak_hmc(
+        base_data,
+        chains=chains,
+        iter_warmup=iter_warmup,
+        iter_sampling=iter_sampling,
+        seed=seed,
+        adapt_delta=adapt_delta,
+    )
+    fit_shift = fit_outbreak_hmc(
+        shifted_data,
+        chains=chains,
+        iter_warmup=iter_warmup,
+        iter_sampling=iter_sampling,
+        seed=seed,
+        adapt_delta=adapt_delta,
+    )
+
+    v_base = fit_base.stan_variables()
+    v_shift = fit_shift.stan_variables()
+    return {
+        "max_alpha_diff": float(
+            np.max(np.abs(np.mean(v_base["alpha_platform"], axis=0) - np.mean(v_shift["alpha_platform"], axis=0)))
+        ),
+        "beta_d_diff": float(abs(np.mean(v_base["beta_d"]) - np.mean(v_shift["beta_d"]))),
+        "delta_diff": float(
+            np.max(np.abs(np.mean(v_base["delta_surveillance"], axis=0) - np.mean(v_shift["delta_surveillance"], axis=0)))
+        ),
+        "eta_vsp_diff": float(abs(np.mean(v_base["eta_vsp"]) - np.mean(v_shift["eta_vsp"]))),
+    }

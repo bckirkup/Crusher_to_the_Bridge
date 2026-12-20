@@ -132,16 +132,13 @@ def coordinate_key(coordinates: Mapping[str, float]) -> str:
 
 
 def passes_posting_rule(row: dict[str, Any]) -> bool:
-    """VSP's published posting rule, applied to one simulated voyage."""
+    """VSP's published posting rule, shared with ``score_anchors``."""
     low, high = POSTING_VOYAGE_DAYS
     if row["passenger_complement"] < POSTING_MIN_PASSENGERS:
         return False
     if not low <= row["voyage_days"] <= high:
         return False
-    return (
-        row["reported_case_attack_rate_passenger"] >= POSTING_RATE_THRESHOLD
-        or row["reported_case_attack_rate_crew"] >= POSTING_RATE_THRESHOLD
-    )
+    return score_anchors.passes_vsp_posting_rule(row)
 
 
 def posted(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:

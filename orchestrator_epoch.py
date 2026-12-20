@@ -564,9 +564,9 @@ def _run_port_call_initiation(
     record_boarding_reports(engine, reports)
     if state is not None:
         # A pathogen boarding at a later port call can still declare a
-        # crew reportable case; it joins the live set the sailing-port
-        # construction seeded.
-        state.ever_reported_ids.update(
+        # crew reportable case; keep preboarding declarations separate from
+        # onboard incident ever_reported_ids (ADV-062 / ADV-043).
+        state.preboarding_declared_ids.update(
             preboarding_reportable_ids(engine),
         )
     return initiation_owned_pathogens(plan)
@@ -1847,7 +1847,11 @@ def step_crew_duty_exclusion(
         aid = agent_id(agent)
         if aid not in tracker.crew_ids or aid in tracker.excluded_ids:
             continue
-        if aid not in still_symptomatic or aid not in state.ever_reported_ids:
+        identified = (
+            aid in state.ever_reported_ids
+            or aid in state.preboarding_declared_ids
+        )
+        if aid not in still_symptomatic or not identified:
             continue
         _admit_to_duty_exclusion(epoch, aid, state, tracker)
 

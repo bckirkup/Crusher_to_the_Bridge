@@ -15,7 +15,13 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from readout import ROLES, cell_metrics, quantile
+import sys
+
+_CAMPAIGN_DIR = Path(__file__).resolve().parent
+if str(_CAMPAIGN_DIR) not in sys.path:
+    sys.path.insert(0, str(_CAMPAIGN_DIR))
+
+from readout import ROLES, cell_metrics, quantile  # noqa: E402
 
 MIN_CANARY_SEEDS = 20
 
@@ -34,12 +40,44 @@ def load_cells(results: Path) -> dict[int, dict[str, Any]]:
     return cells
 
 
+def capture_ratio_mode(cell: dict[str, Any]) -> str:
+    """Return which population-matched numerator/denominator pair is available."""
+    if (
+        cell.get("reported_infirmary_excluding_declared") is not None
+        and cell.get("latent_total_aboard_censored") is not None
+    ):
+        return "censored_infirmary_excluding_declared"
+    return "legacy_reported_onboard_over_all_onsets"
+
+
 def capture_ratio(cell: dict[str, Any], role: str) -> float | None:
-    """Final cumulative reported / onsets excluding declared seeds."""
-    onsets = int(cell["onset_total_aboard"][role])
+    """Population-matched infirmary capture ratio (strictly <= 1.0).
+
+    Fixes the ADV-042 3.0000 denominator bug where ``reported_final`` (which
+    included declared boarding seeds and preboarding crew declarations) was
+    divided by ``onset_total_aboard`` (which excluded declared seeds).
+
+    - When Day-7 right-censored infirmary counts are present, divides
+      ``reported_infirmary_excluding_declared[role]`` by
+      ``latent_total_aboard_censored[role]`` (matched subset/superset).
+    - On legacy archives lacking censored infirmary counts, divides
+      ``reported_onboard_excluding_preboarding[role]`` (or ``reported_final``)
+      by ``onset_total[role]`` (all line-list onsets including declared seeds).
+    """
+    if capture_ratio_mode(cell) == "censored_infirmary_excluding_declared":
+        onsets = int(cell["latent_total_aboard_censored"][role])
+        reported = int(cell["reported_infirmary_excluding_declared"][role])
+    else:
+        onsets = int(cell["onset_total"][role])
+        onboard_rep = cell.get("reported_onboard_excluding_preboarding")
+        reported = int(
+            onboard_rep[role]
+            if onboard_rep is not None
+            else cell["reported_final"][role]
+        )
     if onsets <= 0:
         return None
-    return int(cell["reported_final"][role]) / onsets
+    return reported / onsets
 
 
 def interval(values: list[float]) -> dict[str, Any]:
@@ -84,8 +122,10 @@ def arm_summary(cells_by_seed: dict[int, dict[str, Any]]) -> dict[str, Any]:
         float(cell["lag_days"]) for cell in evaluable
         if cell["lag_days"] is not None
     ]
+    modes = sorted({capture_ratio_mode(c) for c in cells})
     return {
         "cells": len(cells),
+        "capture_ratio_modes": modes,
         "seeds": sorted(cells_by_seed),
         "evaluable_fraction": len(evaluable) / len(cells) if cells else None,
         "evaluable_seeds": sorted(cell["seed"] for cell in evaluable),

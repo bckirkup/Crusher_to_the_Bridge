@@ -780,10 +780,10 @@ class ShipSimulation:
             chronic_behavioral_mods=self.chronic_behavioral_mods,
             voyage_config=voyage_cfg,
             room_air_map_arm=self.room_air_map_arm,
-            # VSP 4.1.1.2 reportable AGE cases at boarding never pass the
-            # sick-call ladder; the initiation draw records them, and the
-            # state starts out already holding them.
-            ever_reported_ids=preboarding_reportable_ids(self.engine),
+            # VSP 4.1.1.2 reportable AGE declarations at boarding are tracked
+            # separately from onboard incident ever_reported_ids (ADV-062/ADV-043)
+            # so epoch-0 crew declarations never contaminate voyage A4/A5 rates.
+            preboarding_declared_ids=preboarding_reportable_ids(self.engine),
         )
         self.state = sim_state
         return self._attach_initialized_world(cfg, voyage_cfg, ship, sim_state)
@@ -1029,12 +1029,13 @@ class ShipSimulation:
         syn = syn_result or {}
         screening = self._channel_ids(syn.get("crew_screening_ids"))
         screening_set = set(screening)
+        noise_set = set(self._channel_ids(syn.get("noise_ids")))
         cascade = cascade_result or {}
         channels = {
             "sick_call": [
                 agent
                 for agent in self._channel_ids(syn.get("sick_call_agents"))
-                if agent not in screening_set
+                if agent not in screening_set and agent not in noise_set
             ],
             "screening": screening,
             "cascade": [
@@ -1063,6 +1064,19 @@ class ShipSimulation:
             return
         epoch_voyage = self.state.epoch_voyage if self.state else None
         port_name = str(epoch_voyage.port or "") if epoch_voyage else ""
+        dominant_routes: dict[int, str] = {}
+        if self.state is not None:
+            from orchestrator_record import _reported_route_and_channel
+
+            route_ledgers = getattr(self.state, "infection_route_ledger_by_agent", {}) or {}
+            supply_doses = getattr(self.state, "infection_supply_dose_by_agent", {}) or {}
+            ever_inf = getattr(self.state, "ever_infected_ids", ()) or ()
+            for aid in set(route_ledgers) | set(supply_doses) | {int(x) for x in ever_inf}:
+                route, _ = _reported_route_and_channel(
+                    route_ledgers.get(aid),
+                    float(supply_doses.get(aid, 0.0)),
+                )
+                dominant_routes[int(aid)] = route
         ledger.observe_epoch(
             epoch,
             agents,
@@ -1072,6 +1086,7 @@ class ShipSimulation:
                 syn_result, cascade_result, wearable_result,
             ),
             genotypes=typed_genotypes(long_read_results),
+            dominant_routes=dominant_routes or None,
         )
         self._observe_wastewater(epoch)
 
@@ -1085,6 +1100,22 @@ class ShipSimulation:
 
         agents = self.engine.agents if self.engine else []
         n_crew = sum(1 for a in agents if a.role == "crew")
+        role_by_id = {int(a.agent_id): str(a.role) for a in agents}
+        channel_reconciliation = None
+        if self.state is not None:
+            reported_by_role = {"passenger": 0, "crew": 0}
+            for aid in self.state.ever_reported_ids:
+                role = role_by_id.get(int(aid), "passenger")
+                reported_by_role[role] = reported_by_role.get(role, 0) + 1
+            preboard_by_role = {"passenger": 0, "crew": 0}
+            for aid in self.state.preboarding_declared_ids:
+                role = role_by_id.get(int(aid), "passenger")
+                preboard_by_role[role] = preboard_by_role.get(role, 0) + 1
+            channel_reconciliation = ledger.reconcile_channels(
+                reported_totals_by_role=reported_by_role,
+                preboarding_declared_by_role=preboard_by_role,
+                strict=False,
+            )
         sampler = self.wastewater_sampler
         payload = ledger.to_payload(
             voyage_id=str(self.cfg.get("voyage_id") or f"seed{self.seed}"),
@@ -1094,6 +1125,7 @@ class ShipSimulation:
             platform_class=self.run_spec.platform_id,
             observation_end_epoch=max(self._epoch, 1),
             wastewater_samples=() if sampler is None else sampler.samples(),
+            channel_reconciliation=channel_reconciliation,
         )
         write_json(safe_path(paths.sentinel_line_list), payload)
 

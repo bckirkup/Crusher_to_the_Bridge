@@ -1,6 +1,8 @@
 // Boundary pipeline Stage A: P(outbreak | k, platform, surveillance, dose).
 // Bernoulli-logit; k enters as log(k) (introductions). Distinct from the
 // norovirus monograph outbreak.stan (dose/VSP-focused, no k index).
+// Identifiability (ADV-020): delta_surveillance carries a zero-sum constraint
+// so alpha_platform[p] - delta_surveillance[s] has no additive gauge invariance.
 
 data {
   int<lower=1> N_runs;
@@ -18,14 +20,26 @@ parameters {
   vector[P] alpha_platform;
   real beta_k;
   real beta_d;
+  vector[S - 1] delta_surveillance_raw; // S-1 free contrasts; zero-sum across S arms
+}
+
+transformed parameters {
   vector[S] delta_surveillance;
+  if (S == 1) {
+    delta_surveillance[1] = 0.0;
+  } else {
+    delta_surveillance[1:(S - 1)] = delta_surveillance_raw;
+    delta_surveillance[S] = -sum(delta_surveillance_raw);
+  }
 }
 
 model {
   alpha_platform ~ normal(0, 2);
   beta_k ~ normal(0, 1);
   beta_d ~ normal(0, 1);
-  delta_surveillance ~ normal(0, 1);
+  if (S > 1) {
+    delta_surveillance ~ normal(0, 1);
+  }
 
   for (r in 1:N_runs) {
     real logit_p =

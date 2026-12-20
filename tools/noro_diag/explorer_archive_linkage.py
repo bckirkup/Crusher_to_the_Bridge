@@ -13,6 +13,7 @@ from typing import Any
 
 from engines.transmission_core import CABIN_COMPARTMENT_SEPARATOR
 from orchestrator_record import _reported_route_and_channel
+from picard_framework.analysis.sentinel.line_list import filter_infirmary_cases
 
 ROLES = ("passenger", "crew")
 # Engine ledgers use both labels for provisioned / plated food dose.
@@ -69,7 +70,14 @@ def build_cabin_roster(sim: Any) -> dict[str, Any]:
 
 
 def _day_index(clock: Any, epoch: int, n_days: int) -> int:
-    return min(max(0, int(clock.days_elapsed(int(epoch)))), max(0, n_days - 1))
+    """Return 0-based voyage day, or -1 for preboarding epochs (< 0)."""
+    ep = int(epoch)
+    if ep < 0:
+        return -1
+    day = int(clock.days_elapsed(ep))
+    if day < 0:
+        return -1
+    return min(day, max(0, n_days - 1))
 
 
 def _summarize_onset_rows(
@@ -127,7 +135,30 @@ def _count_onset(
         bucket["food"] += 1
     else:
         bucket["non_food"] += 1
-        nonfood_daily[day] += 1
+        if 0 <= day < len(nonfood_daily):
+            nonfood_daily[day] += 1
+
+
+def _select_provenance_cases(
+    line_list: dict[str, Any],
+    *,
+    censor_epoch: int | None,
+    infirmary_only: bool,
+) -> list[dict[str, Any]]:
+    raw_cases = list(line_list.get("clinical_cases") or [])
+    if infirmary_only:
+        return filter_infirmary_cases(
+            raw_cases,
+            exclude_unreported=True,
+            exclude_subclinical=True,
+            require_sick_call=True,
+            max_epoch=censor_epoch,
+        )
+    if censor_epoch is not None:
+        return [
+            dict(c) for c in raw_cases if int(c["onset_epoch"]) <= int(censor_epoch)
+        ]
+    return raw_cases
 
 
 def build_onset_provenance(
@@ -137,14 +168,20 @@ def build_onset_provenance(
     prevalent_ids: set[int],
     clock: Any,
     n_days: int,
+    *,
+    censor_epoch: int | None = None,
+    infirmary_only: bool = False,
 ) -> dict[str, Any]:
     """Attach dominant route, channel, import flags, and cabin_id per clinical onset."""
     agents_by_id = {int(a.agent_id): a for a in sim.engine.agents}
     route_ledgers = getattr(sim.state, "infection_route_ledger_by_agent", {}) or {}
     supply_doses = getattr(sim.state, "infection_supply_dose_by_agent", {}) or {}
+    selected = _select_provenance_cases(
+        line_list, censor_epoch=censor_epoch, infirmary_only=infirmary_only,
+    )
 
     rows: list[dict[str, Any]] = []
-    for case in line_list.get("clinical_cases") or []:
+    for case in selected:
         pid = int(case["person_id"])
         agent = agents_by_id.get(pid)
         role = "crew" if case["crew"] else "passenger"
@@ -152,6 +189,8 @@ def build_onset_provenance(
             route_ledgers.get(pid),
             float(supply_doses.get(pid, 0.0)),
         )
+        if dominant == "imported" and case.get("dominant_route"):
+            dominant = str(case["dominant_route"])
         is_declared = pid in declared_ids
         is_initial = pid in prevalent_ids
         is_food = dominant in FOOD_ROUTES
@@ -164,8 +203,10 @@ def build_onset_provenance(
             "cabin_id": cabin_id_for_agent(agent) if agent is not None else None,
             "onset_epoch": onset_epoch,
             "onset_day": onset_day,
+            "is_preboarding_onset": onset_day < 0,
             "report_epoch": case.get("report_epoch"),
             "reported_via": case.get("reported_via"),
+            "symptom_tier": case.get("symptom_tier"),
             "dominant_route": dominant,
             "channel": channel,
             "is_declared_seed": is_declared,
@@ -177,6 +218,8 @@ def build_onset_provenance(
 
     return {
         "schema": "explorer_onset_provenance/1.0",
+        "censor_epoch": censor_epoch,
+        "infirmary_only": bool(infirmary_only),
         "summary": _summarize_onset_rows(rows, n_days),
         "cases": rows,
     }

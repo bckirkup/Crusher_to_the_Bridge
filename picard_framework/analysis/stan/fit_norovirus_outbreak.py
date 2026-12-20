@@ -45,6 +45,7 @@ def fit_model(
     vsp_ref: float = DEFAULT_VSP_REF,
     show_progress: bool = True,
     backend: str = "cmdstan",
+    adapt_delta: float = 0.95,
 ) -> dict[str, Any]:
     """Compile/fit outbreak Bernoulli model and write posterior summaries."""
     analysis_dir = safe_path(analysis_dir)
@@ -99,6 +100,7 @@ def fit_model(
             iter_warmup=iter_warmup,
             iter_sampling=iter_sampling,
             seed=seed,
+            adapt_delta=adapt_delta,
         )
     else:
         from cmdstanpy import CmdStanModel
@@ -118,6 +120,7 @@ def fit_model(
                 iter_sampling=iter_sampling,
                 iter_warmup=iter_warmup,
                 seed=seed,
+                adapt_delta=adapt_delta,
                 show_progress=show_progress,
             )
         except Exception as exc:
