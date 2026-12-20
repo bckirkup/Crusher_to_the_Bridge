@@ -48,6 +48,7 @@ LABEL org.opencontainers.image.revision=${OVERLAY_GIT_SHA}
 ENV ENGINE_GIT_SHA=${OVERLAY_GIT_SHA} \
     PYTHONHASHSEED=1 \
     OPENBLAS_NUM_THREADS=1 \
+    OPENBLAS_CORETYPE=NEHALEM \
     OMP_NUM_THREADS=1 \
     MKL_NUM_THREADS=1
 
@@ -55,6 +56,7 @@ USER root
 COPY --chown=campaign:campaign deploy/aws/ ./deploy/aws/
 COPY --chown=campaign:campaign tools/ ./tools/
 COPY --chown=campaign:campaign campaigns/ ./campaigns/
+RUN python3 deploy/aws/write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256
 USER campaign
 
 # Job definitions supply the worker script as argv[0].
