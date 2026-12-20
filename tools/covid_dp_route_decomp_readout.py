@@ -442,6 +442,18 @@ def pool_payloads(payloads: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def reference_capture_summary(reference: dict[str, Any]) -> dict[str, Any] | None:
+    """Compact DP-UNION-03 conditioned-capture block, when present."""
+    capture = ((reference.get("dp_union") or {}).get("capture") or {})
+    if not capture:
+        return None
+    return {
+        "infections_reachable": capture.get("infections_reachable"),
+        "confirmed_reachable": capture.get("confirmed_reachable"),
+        "conditioned_capture": capture.get("conditioned_capture"),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cells-dir", required=True)
@@ -460,6 +472,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.reference_cells_dir:
         references = load_reference_cells(Path(args.reference_cells_dir))
         comparisons = []
+        capture_totals = {"infections_reachable": 0, "confirmed_reachable": 0}
         for payload in payloads:
             seed = int(payload["cell"]["seed"])
             if seed not in references:
@@ -467,6 +480,22 @@ def main(argv: list[str] | None = None) -> int:
             comparison = stream_neutrality_comparison(payload, references[seed])
             comparison["seed"] = seed
             comparisons.append(comparison)
+            capture = reference_capture_summary(references[seed])
+            if capture is None:
+                continue
+            for row in result["per_seed"]:
+                if row["seed"] == seed:
+                    row["reference_capture"] = capture
+            for key in capture_totals:
+                capture_totals[key] += int(capture.get(key) or 0)
+        if capture_totals["infections_reachable"]:
+            result["pooled"]["reference_capture"] = {
+                **capture_totals,
+                "conditioned_capture": (
+                    capture_totals["confirmed_reachable"]
+                    / capture_totals["infections_reachable"]
+                ),
+            }
         result["stream_neutrality"] = {
             "n_compared": len(comparisons),
             "all_compared_bit_identical": bool(comparisons) and all(
