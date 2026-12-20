@@ -498,8 +498,19 @@ def _submission_size(args: argparse.Namespace, block: dict) -> int | None:
     """Resolve and validate the Batch array size for this submission shape."""
     if args.register_only or (args.canary and args.size is None):
         return None
-    if args.canary and args.size is not None and args.index != 0:
-        raise _die("--index applies only to a single-job --canary submission")
+    if args.canary and args.size is not None:
+        declared = block.get("prereceipt_canary_sizes")
+        allowed_sizes = (
+            {size for size in declared if isinstance(size, int) and not isinstance(size, bool)}
+            if isinstance(declared, list) else set()
+        )
+        if args.size not in allowed_sizes:
+            raise _die(
+                "--canary --size must be declared in the block's "
+                "prereceipt_canary_sizes",
+            )
+        if args.index != 0:
+            raise _die("--index applies only to a single-job --canary submission")
     size = args.size if args.size is not None else len(block["seeds"])
     if not 2 <= size <= len(block["seeds"]):
         raise _die(
@@ -644,7 +655,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                              "credentials (e.g. OIDC in CI)")
     submit.add_argument("--canary", action="store_true",
                         help="receipt-producing canary/pilot submission: "
-                             "single job with --index, or an array with --size")
+                             "single job with --index, or an array whose "
+                             "--size is declared in prereceipt_canary_sizes")
     submit.add_argument(
         "--canary-receipt", default=None,
         help="validator JSON with valid=true, errors=[], positive "

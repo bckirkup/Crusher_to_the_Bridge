@@ -298,15 +298,33 @@ def test_campaign_preflight_inspection_modes_do_not_require_receipt(
     canary_args = launcher.parse_args([*base, "--canary", "--index", "0"])
     assert launcher.cmd_submit(canary_args) == 0
 
-    canary_array_args = launcher.parse_args([*base, "--canary", "--size", "2"])
+    canary_array_args = launcher.parse_args([
+        "submit", "covid/dp_union_03", "--block", "union_t1e5_canary",
+        "--bucket", "campaign-bucket", "--account", "994254241749",
+        "--canary", "--size", "5",
+    ])
     assert launcher.cmd_submit(canary_array_args) == 0
     payload = json.loads(submitted[-1][-1])
-    assert payload["arrayProperties"] == {"size": 2}
+    assert payload["arrayProperties"] == {"size": 5}
     assert "--index" not in payload["containerOverrides"]["command"]
 
-    indexed_array_args = launcher.parse_args(
-        [*base, "--canary", "--size", "2", "--index", "1"],
-    )
+    rest_array_args = launcher.parse_args([*base, "--canary", "--size", "4"])
+    with pytest.raises(SystemExit, match="prereceipt_canary_sizes"):
+        launcher.cmd_submit(rest_array_args)
+
+    oversized_canary_args = launcher.parse_args([
+        "submit", "covid/dp_union_03", "--block", "union_t1e5_canary",
+        "--bucket", "campaign-bucket", "--account", "994254241749",
+        "--canary", "--size", "20",
+    ])
+    with pytest.raises(SystemExit, match="prereceipt_canary_sizes"):
+        launcher.cmd_submit(oversized_canary_args)
+
+    indexed_array_args = launcher.parse_args([
+        "submit", "covid/dp_union_03", "--block", "union_t1e5_canary",
+        "--bucket", "campaign-bucket", "--account", "994254241749",
+        "--canary", "--size", "5", "--index", "1",
+    ])
     with pytest.raises(SystemExit, match="--index"):
         launcher.cmd_submit(indexed_array_args)
 

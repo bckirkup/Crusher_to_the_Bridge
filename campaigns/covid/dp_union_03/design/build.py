@@ -33,12 +33,15 @@ def build_blocks(design: dict) -> dict:
     if len(seeds) != int(design["seeds"]):
         raise ValueError("design seed_values length must equal seeds")
     arm = design["theta_grid"]["arm_id"]
+    pilot_thetas = {
+        float(theta) for theta in design["theta_grid"]["pilot"]["thetas"]
+    }
     blocks = {}
     for theta in design["thetas"]:
         for suffix, chunk in (
             ("canary", seeds[:_CANARY_SEEDS]), ("rest", seeds[_CANARY_SEEDS:]),
         ):
-            blocks[f"union_t{theta_label(theta)}_{suffix}"] = {
+            block = {
                 "worker": "campaigns/covid/dp_union_01/cell.py",
                 "artifact": "cell_{seed}.json",
                 "args": {
@@ -49,6 +52,11 @@ def build_blocks(design: dict) -> dict:
                 },
                 "seeds": chunk,
             }
+            if suffix == "canary":
+                block["prereceipt_canary_sizes"] = (
+                    [5] if float(theta) in pilot_thetas else [20]
+                )
+            blocks[f"union_t{theta_label(theta)}_{suffix}"] = block
     return blocks
 
 

@@ -74,6 +74,9 @@
         20200252,
         20200253,
         20200254
+      ],
+      "prereceipt_canary_sizes": [
+        20
       ]
     },
     "gm_imports3_diagnostic": {

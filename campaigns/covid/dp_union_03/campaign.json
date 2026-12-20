@@ -45,6 +45,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        5
       ]
     },
     "union_t1e5_rest": {
@@ -93,6 +96,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        20
       ]
     },
     "union_t3e5_rest": {
@@ -141,6 +147,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        5
       ]
     },
     "union_t1e6_rest": {
@@ -189,6 +198,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        20
       ]
     },
     "union_t3e6_rest": {
@@ -237,6 +249,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        5
       ]
     },
     "union_t1e7_rest": {
@@ -285,6 +300,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        20
       ]
     },
     "union_t3e7_rest": {
@@ -333,6 +351,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        5
       ]
     },
     "union_t1e8_rest": {
@@ -381,6 +402,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        20
       ]
     },
     "union_t3e8_rest": {
@@ -429,6 +453,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        5
       ]
     },
     "union_t1e9_rest": {
@@ -477,6 +504,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        20
       ]
     },
     "union_t3e9_rest": {
@@ -525,6 +555,9 @@
         20200713,
         20200715,
         20200721
+      ],
+      "prereceipt_canary_sizes": [
+        5
       ]
     },
     "union_t1e10_rest": {
