@@ -386,12 +386,14 @@ def precompute_platform(platform_id: str) -> None:
         if plan_rel:
             plan_abs = os.path.join(pdir, "graphics", plan_rel)
             if os.path.isfile(plan_abs):
-                # Prefer plan plate as the Plotly/legacy underlay source of truth.
-                from shutil import copyfile
-
-                copyfile(plan_abs, bg_path)
+                # Reference the architectural plan plate directly without
+                # duplicating it into deck_blueprint_bg.png.
+                if os.path.isfile(bg_path):
+                    os.remove(bg_path)
                 manifest["background_plate"] = "architectural_plan"
-                manifest.setdefault("assets", {})["plan_overview"] = f"graphics/{plan_rel}"
+                assets = manifest.setdefault("assets", {})
+                assets["plan_overview"] = f"graphics/{plan_rel}"
+                assets["deck_blueprint_bg"] = f"graphics/{plan_rel}"
         elev_rel = (arch.get("elevation") or {}).get("file")
         if elev_rel and os.path.isfile(os.path.join(pdir, "graphics", elev_rel)):
             manifest.setdefault("assets", {})["elevation"] = f"graphics/{elev_rel}"

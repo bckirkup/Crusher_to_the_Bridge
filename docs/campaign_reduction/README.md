@@ -23,20 +23,21 @@ registered campaign specs, without running any new simulation.
 | `ACCEPTANCE_MATRIX.json` | Acceptance fixtures as proposed in the October survey; not a live test report |
 | `EXECUTIVE_SUMMARY.json` | Machine executive summary (scope counts, readiness states) |
 | `ALIAS_AND_AUTHORITY_MAP.json` | Resolves every overlap between the four original lane proposals |
-| `SOURCE_FAMILIES.json` | 11 source-schema families and their field capabilities |
-| `FAMILY_GROUP_REGISTER.json` | 19 program groups over the 218 scope records |
-| `ATTEMPT_FAMILY_MAP.json` | 118 attempt/token families |
+| [`SOURCE_FAMILIES.json`](../../picard_framework/analysis/campaign_reducer/contracts/SOURCE_FAMILIES.json) | 11 source-schema families and their field capabilities (canonical copy in `contracts/`) |
+| [`FAMILY_GROUP_REGISTER.json`](../../picard_framework/analysis/campaign_reducer/contracts/FAMILY_GROUP_REGISTER.json) | 19 program groups over the 218 scope records (canonical copy in `contracts/`) |
+| [`ATTEMPT_FAMILY_MAP.json`](../../picard_framework/analysis/campaign_reducer/contracts/ATTEMPT_FAMILY_MAP.json) | 118 attempt/token families (canonical copy in `contracts/`) |
 | `TOOLS_OVERVIEW.json` | Existing-tool reuse/extend map |
-| `COVERAGE_COUNTS.json` / `CAMPAIGN_COVERAGE.csv` | Scope-register counts / human-readable 218-row register |
+| [`COVERAGE_COUNTS.json`](../../picard_framework/analysis/campaign_reducer/contracts/COVERAGE_COUNTS.json) / [`CAMPAIGN_COVERAGE.json`](../../picard_framework/analysis/campaign_reducer/contracts/CAMPAIGN_COVERAGE.json) | Scope-register counts and 218-row typed register (canonical copies in `contracts/`; derived CSV pruned from `docs/`) |
 | `EVIDENCE_REGISTER.json` | Source-lane evidence IDs, grades and correction anchors |
 | `INPUT_EVIDENCE_MANIFEST.json` | Frozen list of files/hashes the survey read |
-| `VALIDATION.json` / `SHA256SUMS.json` | Package self-validation results + artifact hashes |
+| `VALIDATION.json` / `SHA256SUMS.json` | Package self-validation results + original delivery hashes |
 | `FIELD_CONTRACTS.md` / `STATUS_NAMESPACES.md` | Reading views of the machine contracts |
 | `references.bib` | Primary repository BibTeX |
 | `D6_MEASURED_COST_BENEFIT.md` | Measured pilot cost-benefit (run 40802806913 + `quote-5a98544c742ef4a4`): the live-measured quote that gates the D7 envelope decision |
 | `FIRST_PAPER_SCALAR_PANEL.md` | Phase A specimen panel + extraction quote for the `first_paper_scalar` mode (16 ranged-read specimens × 4 hulls; field-presence matrix and phase-B/C quote terms) |
 | `FIRST_PAPER_PHASE_B_REPORT.md` | Phase B measured result (attempt `red-fps01-b2`): 8,000-vector cohort reconciliation, paired-seed counts, ceiling-vs-actual metering, correction-spec dispositions, verification layer and delivery receipts |
-| `phase_b/` | Phase B request/cohort/check artifacts per attempt (`red-fps01-b`, `red-fps01-b2`, `red-fps01-b-obsclock`) |
+| `phase_b/` | Phase B request/cohort/check artifacts per attempt (`red-fps01-b`, `red-fps01-b2`, `red-fps01-b-obsclock`); full S3 object list `red-fps01-b-sources.json` lives at the `sources_uri` in `red-fps01-b-request.json` |
+| `phase_qgrid/` | Q-grid request/receipt artifacts; full 38,038-object list `red-fps01-qgrid-sources.json` lives at the `sources_uri` in `red-fps01-qgrid-request.json` |
 | `OBSERVATION_CLOCK_PANEL.md` | Observation/clock sidecar panel + extraction quote for `first_paper_observation_clock` (16 ranged-read specimens; availability matrix, validation-definition corrections, envelope terms for `red-fps01-b-obsclock`) |
 | `OBSERVATION_CLOCK_REPORT.md` | Observation/clock sidecar measured result (attempt `red-fps01-b-obsclock-v2`): 8,000-vector sidecar joined to `red-fps01-b2` identity, observed-vs-configured clock, crossing coverage, correction dispositions, typed-availability matrix, metering and delivery receipts |
 | `FIRST_PAPER_SENSITIVITY01_REPORT.md` | Paper-1 sensitivity screen measured result (attempts `red-fps01-sens01-scout3` + `red-fps01-sens01-main`): 12,672-vector cohort on `first_paper_scalar/1.5.0` (16 Res-V profiles × 4 hulls × 3 venue arms, n = 96/96/48/24), wave execution, ceiling-vs-actual metering, page layer and Edison delivery receipts; raw vectors only, Edison owns the factorial analysis |
@@ -49,16 +50,17 @@ Relative links inside the checksum-listed survey, handoff and contract views
 refer to the **original delivery layout**, not this checkout. For source-lane
 artifacts not vendored here, consult the [input evidence manifest](INPUT_EVIDENCE_MANIFEST.json).
 
-The original contract inventory included `FIELD_CONTRACTS.json`
-(34 tables / 505 fields / 33 metric definitions),
-`TABLE_ROWS.schema.json`, `QUERY.schema.json`, `REQUEST.schema.json`,
-`BOOTSTRAP_REQUEST.schema.json`, `CANONICAL_INTERFACE.json`,
-`STATUS_NAMESPACES.json`, `CAMPAIGN_COVERAGE.json` (the dated 218-record cold
-scope), plus the three `BLOCKED*`/`blocked_example` invalid-request fixtures.
-`SOURCE_FAMILIES.json`, `ATTEMPT_FAMILY_MAP.json`, `FAMILY_GROUP_REGISTER.json`
-and `COVERAGE_COUNTS.json` are also mirrored there byte-for-byte (hashes in
-`SHA256SUMS.json`) so the adapter index travels with the code into the image;
-this directory's copies remain the canonical survey artifacts.
+The contract inventory in `picard_framework/analysis/campaign_reducer/contracts/`
+is the single in-tree copy of `FIELD_CONTRACTS.json` (34 tables / 505 fields /
+33 metric definitions), `TABLE_ROWS.schema.json`, `QUERY.schema.json`,
+`REQUEST.schema.json`, `BOOTSTRAP_REQUEST.schema.json`,
+`CANONICAL_INTERFACE.json`, `STATUS_NAMESPACES.json`, `CAMPAIGN_COVERAGE.json`
+(the dated 218-record cold scope), `SOURCE_FAMILIES.json`,
+`ATTEMPT_FAMILY_MAP.json`, `FAMILY_GROUP_REGISTER.json`, `COVERAGE_COUNTS.json`,
+plus the three `BLOCKED*`/`blocked_example` invalid-request fixtures. Duplicate
+copies of the four adapter-index JSONs and derived `CAMPAIGN_COVERAGE.csv` were
+removed from this directory to avoid drift; their original delivery digests
+remain recorded in `SHA256SUMS.json`.
 
 ## Program rules carried forward
 
