@@ -6,6 +6,7 @@ import os
 from typing import Any
 
 from picard_framework.analysis._io import allowed_roots, ensure_out_dir
+from picard_framework.analysis.boundary.screening import evaluate_p3_disqualification
 from simulation_utils.calibration_status import (
     RESEARCH_ONLY_BANNER,
     SYNTHETIC_FIXTURE_BANNER,
@@ -61,6 +62,48 @@ def _is_synthetic_run(meta: dict[str, Any], cal_status: str) -> bool:
     )
 
 
+def _role_equity_section(rows: list[dict[str, Any]]) -> list[str]:
+    """Render role-stratified FP/PPV equity table and P3 disqualification flags (ADV-026)."""
+    lines = [
+        "",
+        "## Role-Stratified False-Positive Equity, PPV & P3 Disqualification (`ADV-026`)",
+        "",
+        "Unconfirmed wearable-only boarding denial (**P3**) is **disqualified** whenever",
+        "false positives exceed 10 per true positive (`FP/TP > 10`). Exploratory economic",
+        "scenarios do not model crew wage-loss coercion under maritime employment contracts,",
+        "informed consent/opt-out rights, or optical-sensor skin-tone/age specificity",
+        "disparities (`Sp_w_crew` sensitivity); see `docs/preboarding_wearable_decision_model_spec.md`.",
+        "",
+        "| scenario_id | policy | π_inf | E[FP_pax] | E[FP_crew] | PPV | PPV_pax | PPV_crew | FP/TP | P3 gate |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for r in rows:
+        policy = str(r.get("policy") or "")
+        disq = r.get("p3_disqualified")
+        if disq is None:
+            disq, _ = evaluate_p3_disqualification(
+                policy,
+                float(r.get("expected_n_fp") or 0.0),
+                float(r.get("expected_n_tp") or 0.0),
+            )
+        p3_label = "DISQUALIFIED (FP/TP>10)" if disq else ("PASS" if policy == "P3" else "n/a")
+        lines.append(
+            "| {sid} | {pol} | {pi} | {fp_p} | {fp_c} | {ppv} | {ppv_p} | {ppv_c} | {fptp} | {gate} |".format(
+                sid=r.get("scenario_id"),
+                pol=policy,
+                pi=_fmt(r.get("pi_inf")),
+                fp_p=_fmt(r.get("expected_n_fp_pax")),
+                fp_c=_fmt(r.get("expected_n_fp_crew")),
+                ppv=_fmt(r.get("ppv")),
+                ppv_p=_fmt(r.get("ppv_pax")),
+                ppv_c=_fmt(r.get("ppv_crew")),
+                fptp=_fmt(r.get("false_positives_per_true_positive")),
+                gate=p3_label,
+            )
+        )
+    return lines
+
+
 def write_report(
     out_dir: str,
     rows: list[dict[str, Any]],
@@ -109,6 +152,7 @@ def write_report(
         f"- Seed: {meta.get('seed', '—')}",
         f"- Outbreak surface: `{meta.get('surface_source', '—')}`",
         f"- Calibration status: `{cal_status}`",
+        f"- Economic cost basis: `{meta.get('economic_basis', 'ROM_unanchored')}` (rough-order-of-magnitude proxies; not audited commercial accounting)",
         f"- Active commit SHA: `{git_sha}`",
         "",
         "## Policy comparison (means and Monte Carlo 5th–95th percentiles)",
@@ -130,6 +174,7 @@ def write_report(
             )
         )
 
+    lines.extend(_role_equity_section(rows))
     lines.extend([
         "",
         "## Interpretation",

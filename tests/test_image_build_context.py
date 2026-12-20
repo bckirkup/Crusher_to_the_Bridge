@@ -29,6 +29,7 @@ IMAGES = (
     REPO_ROOT / "Dockerfile",
     REPO_ROOT / "deploy" / "aws" / "Dockerfile.design",
     REPO_ROOT / "deploy" / "aws" / "Dockerfile.analysis",
+    REPO_ROOT / "deploy" / "aws" / "Dockerfile.campaign",
 )
 
 # Tracked files a container is meant to run without: simulation output committed
@@ -100,6 +101,8 @@ def _copied_directories(dockerfile: Path) -> list[str]:
 
 
 def _tracked_files() -> list[str]:
+    if not (REPO_ROOT / ".git").exists():
+        pytest.skip("git metadata absent in exported source snapshot")
     listing = subprocess.run(
         ["git", "ls-files", "-z"],
         cwd=REPO_ROOT,
@@ -180,3 +183,38 @@ def test_the_ignore_matcher_reads_docker_rules_as_docker_does() -> None:
     assert _dockerignored("third_party/contamx/bin/contamx3")
     assert not _dockerignored("telemetry_buffer/observation_model/admissible_region.py")
     assert not _dockerignored("engines/transmission_core.py")
+
+
+@pytest.mark.parametrize("dockerfile", IMAGES, ids=lambda path: path.name)
+def test_all_production_dockerfiles_pin_determinism_and_source_hashes(
+    dockerfile: Path,
+) -> None:
+    """ADV-065 / ADV-046: all 4 production Dockerfiles pin determinism, BLAS, and tree hashes."""
+    content = dockerfile.read_text(encoding="utf-8")
+    for env_pin in (
+        "PYTHONHASHSEED=1",
+        "OPENBLAS_NUM_THREADS=1",
+        "OMP_NUM_THREADS=1",
+        "MKL_NUM_THREADS=1",
+        "OPENBLAS_CORETYPE=HASWELL",
+        "ENGINE_GIT_SHA=",
+        "ENGINE_TREE_SHA256=",
+    ):
+        assert env_pin in content, f"{dockerfile.name} missing {env_pin}"
+    if dockerfile.name != "Dockerfile.campaign":
+        assert re.search(
+            r"^FROM\s+\S+@sha256:[0-9a-f]{64}\b",
+            content,
+            flags=re.MULTILINE,
+        ), f"{dockerfile.name} must pin its base image with @sha256:<64 hex>"
+
+
+def test_analysis_dockerfile_pins_cmdstan_version_and_verifies_install() -> None:
+    """ADV-065: Dockerfile.analysis must pin CmdStan version matching ENV CMDSTAN."""
+    content = (REPO_ROOT / "deploy" / "aws" / "Dockerfile.analysis").read_text(
+        encoding="utf-8",
+    )
+    assert "ARG CMDSTAN_VERSION=2.39.0" in content
+    assert "CMDSTAN=/opt/cmdstan/cmdstan-2.39.0" in content
+    assert "version='${CMDSTAN_VERSION}'" in content
+    assert 'test -d "${CMDSTAN}"' in content

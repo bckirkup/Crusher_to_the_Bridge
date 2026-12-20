@@ -8,6 +8,10 @@ from typing import Any, Callable
 
 from picard_framework.analysis._io import allowed_roots, ensure_out_dir
 from picard_framework.analysis.boundary.costs import break_even_prevalence
+from simulation_utils.calibration_status import (
+    active_git_sha,
+    extract_calibration_status,
+)
 from simulation_utils.paths import prepare_output_directory, validated_open
 
 LABEL_EXPECTED_TOTAL_COST = "Expected total cost"
@@ -23,7 +27,59 @@ def _have_matplotlib() -> bool:
         return False
 
 
-def _savefig(path: str, fig: Any) -> None:
+def build_figure_watermark(
+    rows: list[dict[str, Any]],
+    meta: dict[str, Any] | None = None,
+) -> str:
+    """Build mandatory ADV-025/061 research-only & synthetic-fixture watermark text."""
+    meta = meta or {}
+    cal_status = extract_calibration_status(meta, default="")
+    if not cal_status and rows:
+        cal_status = extract_calibration_status(rows[0])
+    cal_status = cal_status or "research_only_open_ledger"
+    surface_source = str(meta.get("surface_source") or "")
+    row_prov = rows[0].get("provenance") if rows and isinstance(rows[0].get("provenance"), dict) else {}
+    meta_prov = meta.get("provenance") if isinstance(meta.get("provenance"), dict) else {}
+    synthetic = (
+        cal_status == "synthetic_fixture"
+        or surface_source.startswith("fixture:")
+        or bool(meta_prov.get("synthetic_fixture"))
+        or bool(row_prov.get("synthetic_fixture"))
+    )
+    git_sha = str(meta.get("git_sha") or row_prov.get("git_sha") or active_git_sha())
+    prefix = "SYNTHETIC FIXTURE / RESEARCH ONLY" if synthetic else "RESEARCH ONLY — NOT FOR OPERATIONAL USE"
+    return f"{prefix} | status={cal_status} | ROM costs | commit={git_sha}"
+
+
+def _apply_watermark(fig: Any, watermark: str) -> None:
+    """Stamp visible footer and subtle diagonal watermark on every figure (ADV-025/061)."""
+    fig.text(
+        0.5,
+        0.005,
+        watermark,
+        ha="center",
+        va="bottom",
+        fontsize=7,
+        color="#7a1c1c",
+        fontweight="bold",
+        bbox={"facecolor": "#fff3cd", "edgecolor": "#d39e00", "alpha": 0.9, "pad": 2.0},
+    )
+    fig.text(
+        0.5,
+        0.5,
+        "RESEARCH ONLY",
+        ha="center",
+        va="center",
+        fontsize=24,
+        color="#888888",
+        alpha=0.14,
+        rotation=25,
+    )
+
+
+def _savefig(path: str, fig: Any, *, watermark: str | None = None) -> None:
+    if watermark:
+        _apply_watermark(fig, watermark)
     parent = os.path.dirname(path)
     if parent:
         prepare_output_directory(parent, allowed_roots=allowed_roots())
@@ -81,6 +137,7 @@ def _plot_line_series(
     hline: float | None = None,
     figsize: tuple[float, float] = (7, 4.5),
     log_x: bool = True,
+    watermark: str | None = None,
 ) -> str:
     import matplotlib.pyplot as plt
 
@@ -96,7 +153,7 @@ def _plot_line_series(
     ax.set_title(title)
     ax.legend(fontsize=7, ncol=2)
     path = os.path.join(fig_dir, filename)
-    _savefig(path, fig)
+    _savefig(path, fig, watermark=watermark)
     plt.close(fig)
     return path
 
@@ -132,7 +189,7 @@ def _breakeven_by_platform(rows: list[dict[str, Any]]) -> tuple[list[str], list[
     return labels, values
 
 
-def _write_breakeven(fig_dir: str, rows: list[dict[str, Any]]) -> str:
+def _write_breakeven(fig_dir: str, rows: list[dict[str, Any]], *, watermark: str | None = None) -> str:
     import matplotlib.pyplot as plt
 
     labels, values = _breakeven_by_platform(rows)
@@ -142,12 +199,12 @@ def _write_breakeven(fig_dir: str, rows: list[dict[str, Any]]) -> str:
     ax.set_ylabel("Break-even π_inf")
     ax.set_title("Break-even prevalence by platform (P2 vs P0)")
     path = os.path.join(fig_dir, "03_breakeven_by_platform.png")
-    _savefig(path, fig)
+    _savefig(path, fig, watermark=watermark)
     plt.close(fig)
     return path
 
 
-def _write_heatmap(fig_dir: str, se_sp_grid: list[dict[str, Any]]) -> str:
+def _write_heatmap(fig_dir: str, se_sp_grid: list[dict[str, Any]], *, watermark: str | None = None) -> str:
     import matplotlib.pyplot as plt
     import numpy as np
 
@@ -172,12 +229,12 @@ def _write_heatmap(fig_dir: str, se_sp_grid: list[dict[str, Any]]) -> str:
     ax.set_title("Net benefit heatmap (Se × Sp)")
     fig.colorbar(im, ax=ax, fraction=0.046)
     path = os.path.join(fig_dir, "06_se_sp_heatmap.png")
-    _savefig(path, fig)
+    _savefig(path, fig, watermark=watermark)
     plt.close(fig)
     return path
 
 
-def _write_platform_comparison(fig_dir: str, rows: list[dict[str, Any]]) -> str:
+def _write_platform_comparison(fig_dir: str, rows: list[dict[str, Any]], *, watermark: str | None = None) -> str:
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(7, 4.5))
@@ -208,12 +265,12 @@ def _write_platform_comparison(fig_dir: str, rows: list[dict[str, Any]]) -> str:
         ax.set_title(f"Platform comparison at π_inf={target_pi}")
         ax.set_ylabel(LABEL_EXPECTED_TOTAL_COST)
     path = os.path.join(fig_dir, "07_platform_comparison.png")
-    _savefig(path, fig)
+    _savefig(path, fig, watermark=watermark)
     plt.close(fig)
     return path
 
 
-def _write_policy_frontier(fig_dir: str, rows: list[dict[str, Any]]) -> str:
+def _write_policy_frontier(fig_dir: str, rows: list[dict[str, Any]], *, watermark: str | None = None) -> str:
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(7, 4.5))
@@ -244,7 +301,7 @@ def _write_policy_frontier(fig_dir: str, rows: list[dict[str, Any]]) -> str:
     uniq = dict(zip(labels, handles))
     ax.legend(uniq.values(), uniq.keys(), fontsize=7, ncol=2)
     path = os.path.join(fig_dir, "08_policy_frontier.png")
-    _savefig(path, fig)
+    _savefig(path, fig, watermark=watermark)
     plt.close(fig)
     return path
 
@@ -254,8 +311,9 @@ def write_boundary_figures(
     rows: list[dict[str, Any]],
     *,
     se_sp_grid: list[dict[str, Any]] | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Write spec plots 1–8 when matplotlib is available."""
+    """Write spec plots 1–8 with mandatory ADV-025/061 research-only watermarks."""
     if not _have_matplotlib() or not rows:
         return []
 
@@ -263,6 +321,7 @@ def write_boundary_figures(
 
     matplotlib.use("Agg")
 
+    watermark = build_figure_watermark(rows, meta)
     fig_dir = ensure_out_dir(os.path.join(out_dir, "figures"))
     writers: list[Callable[[], str]] = [
         lambda: _plot_line_series(
@@ -271,6 +330,7 @@ def write_boundary_figures(
             "Expected total cost vs prevalence",
             LABEL_EXPECTED_TOTAL_COST,
             _series_by_platform_policy(rows, "expected_total_cost"),
+            watermark=watermark,
         ),
         lambda: _plot_line_series(
             fig_dir,
@@ -278,8 +338,9 @@ def write_boundary_figures(
             "VSP trigger probability vs prevalence",
             "P(VSP trigger)",
             _series_by_platform_policy(rows, "expected_P_trigger"),
+            watermark=watermark,
         ),
-        lambda: _write_breakeven(fig_dir, rows),
+        lambda: _write_breakeven(fig_dir, rows, watermark=watermark),
         lambda: _plot_line_series(
             fig_dir,
             "04_fp_per_vsp_avoided.png",
@@ -288,6 +349,7 @@ def write_boundary_figures(
             _series_by_platform_policy(
                 rows, "false_positives_per_vsp_avoided", skip_p0=True, require_y=True
             ),
+            watermark=watermark,
         ),
         lambda: _plot_line_series(
             fig_dir,
@@ -298,11 +360,12 @@ def write_boundary_figures(
                 rows, "value_of_information_per_pax", skip_p0=True, require_y=True
             ),
             hline=0.0,
+            watermark=watermark,
         ),
-        lambda: _write_platform_comparison(fig_dir, rows),
-        lambda: _write_policy_frontier(fig_dir, rows),
+        lambda: _write_platform_comparison(fig_dir, rows, watermark=watermark),
+        lambda: _write_policy_frontier(fig_dir, rows, watermark=watermark),
     ]
     written = [fn() for fn in writers]
     if se_sp_grid:
-        written.insert(5, _write_heatmap(fig_dir, se_sp_grid))
+        written.insert(5, _write_heatmap(fig_dir, se_sp_grid, watermark=watermark))
     return written

@@ -5,6 +5,10 @@ without intervals is the specific over-claim the spec review objected to: with
 one week of person-hours ashore the intervals overlap almost entirely, and a bar
 chart of means would hide that.
 
+Real-world port names are gated via ``apply_port_identifiability_gate``
+(ADV-027) so non-identifiable or uncalibrated fits render synthetic port codes
+(``PORT_01``, ``PORT_02``, ...) and a visible research-only / redacted note.
+
 matplotlib is an optional dependency here as it is for the boundary figures, so
 each entry point returns the paths it actually wrote and an empty list is a valid
 outcome rather than an error.
@@ -23,6 +27,10 @@ from picard_framework.analysis.sentinel.artifacts import (
     as_bool,
     as_float,
 )
+from picard_framework.analysis.sentinel.identifiability_gate import (
+    PortIdentifiabilityVerdict,
+    apply_port_identifiability_gate,
+)
 from simulation_utils.paths import prepare_output_directory, validated_open
 
 _HAZARD_LABEL = "Introduction hazard per person-hour ashore"
@@ -39,7 +47,34 @@ def have_matplotlib() -> bool:
         return False
 
 
-def _savefig(path: str, fig: Any) -> None:
+def _apply_gate_watermark(fig: Any, verdict: PortIdentifiabilityVerdict) -> None:
+    """Stamp a visible research-only / identifiability-gate watermark on figures."""
+    if verdict.passed:
+        note = "RESEARCH ONLY — Sentinel model output (identifiability gate passed)"
+    elif verdict.real_ports_redacted:
+        note = (
+            "RESEARCH ONLY — IDENTIFIABILITY GATE FAILED (ADV-027): "
+            "REAL PORT NAMES REDACTED TO SYNTHETIC CODES"
+        )
+    else:
+        note = (
+            "RESEARCH ONLY — IDENTIFIABILITY GATE FAILED (ADV-027): "
+            "SYNTHETIC PORT CODES ONLY — NOT FOR OPERATIONAL ATTRIBUTION"
+        )
+    fig.text(
+        0.5,
+        0.01,
+        note,
+        ha="center",
+        va="bottom",
+        fontsize=7.5,
+        color="#8b1e1e" if not verdict.passed else "#555555",
+        fontweight="bold" if not verdict.passed else "normal",
+    )
+
+
+def _savefig(path: str, fig: Any, verdict: PortIdentifiabilityVerdict) -> None:
+    _apply_gate_watermark(fig, verdict)
     parent = os.path.dirname(path)
     if parent:
         prepare_output_directory(parent, allowed_roots=allowed_roots())
@@ -61,7 +96,11 @@ def _port_label(row: dict[str, Any]) -> str:
     return f"{label} *" if as_bool(row.get("fleet_time_confounded")) else label
 
 
-def _plot_port_hazards(fig_dir: str, rows: Sequence[dict[str, Any]]) -> str:
+def _plot_port_hazards(
+    fig_dir: str,
+    rows: Sequence[dict[str, Any]],
+    verdict: PortIdentifiabilityVerdict,
+) -> str:
     """Ranked pooled hazards with 90% intervals, worst port at the top."""
     import matplotlib.pyplot as plt
 
@@ -81,12 +120,16 @@ def _plot_port_hazards(fig_dir: str, rows: Sequence[dict[str, Any]]) -> str:
     ax.set_title("Port introduction hazards (mean, 90% CrI)")
     ax.grid(axis="x", alpha=0.3)
     path = os.path.join(fig_dir, "port_hazards.png")
-    _savefig(path, fig)
+    _savefig(path, fig, verdict)
     _close(fig)
     return path
 
 
-def _plot_visit_hazards(fig_dir: str, rows: Sequence[dict[str, Any]]) -> str:
+def _plot_visit_hazards(
+    fig_dir: str,
+    rows: Sequence[dict[str, Any]],
+    verdict: PortIdentifiabilityVerdict,
+) -> str:
     """Per-visit hazards by week, one series per port.
 
     This is the plot to read for a particular call: the per-visit hazard carries
@@ -114,12 +157,16 @@ def _plot_visit_hazards(fig_dir: str, rows: Sequence[dict[str, Any]]) -> str:
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.3)
     path = os.path.join(fig_dir, "visit_hazards.png")
-    _savefig(path, fig)
+    _savefig(path, fig, verdict)
     _close(fig)
     return path
 
 
-def _plot_fleet_time(fig_dir: str, rows: Sequence[dict[str, Any]]) -> str:
+def _plot_fleet_time(
+    fig_dir: str,
+    rows: Sequence[dict[str, Any]],
+    verdict: PortIdentifiabilityVerdict,
+) -> str:
     """Weekly fleet-wide hazard multiplier — the rival to "that port is bad"."""
     import matplotlib.pyplot as plt
 
@@ -137,7 +184,7 @@ def _plot_fleet_time(fig_dir: str, rows: Sequence[dict[str, Any]]) -> str:
     ax.set_title("Fleet-wide weekly effect (0 = no fleet-wide shift)")
     ax.grid(axis="y", alpha=0.3)
     path = os.path.join(fig_dir, "fleet_time.png")
-    _savefig(path, fig)
+    _savefig(path, fig, verdict)
     _close(fig)
     return path
 
@@ -146,6 +193,7 @@ def _plot_decomposition(
     fig_dir: str,
     port_rows: Sequence[dict[str, Any]],
     onboard: dict[str, Any],
+    verdict: PortIdentifiabilityVerdict,
 ) -> str | None:
     """Imported vs aboard-baseline vs secondary expected cases.
 
@@ -175,7 +223,7 @@ def _plot_decomposition(
     ax.set_title(f"Incidence decomposition (import share {share:.2f})")
     ax.grid(axis="y", alpha=0.3)
     path = os.path.join(fig_dir, "incidence_decomposition.png")
-    _savefig(path, fig)
+    _savefig(path, fig, verdict)
     _close(fig)
     return path
 
@@ -184,17 +232,20 @@ def write_sentinel_figures(out_dir: str, artifacts: SentinelArtifacts) -> list[s
     """Draw every figure the artifacts support; empty list without matplotlib."""
     if not have_matplotlib():
         return []
+    verdict, _mapping, gated_ports, gated_visits = apply_port_identifiability_gate(
+        artifacts,
+    )
     fig_dir = ensure_out_dir(os.path.join(out_dir, _FIG_DIR))
     paths: list[str] = []
-    if artifacts.port_rows:
-        paths.append(_plot_port_hazards(fig_dir, artifacts.port_rows))
-    if artifacts.mode == MODE_FLEET and artifacts.visit_rows:
-        paths.append(_plot_visit_hazards(fig_dir, artifacts.visit_rows))
+    if gated_ports:
+        paths.append(_plot_port_hazards(fig_dir, gated_ports, verdict))
+    if artifacts.mode == MODE_FLEET and gated_visits:
+        paths.append(_plot_visit_hazards(fig_dir, gated_visits, verdict))
     if artifacts.week_rows:
-        paths.append(_plot_fleet_time(fig_dir, artifacts.week_rows))
+        paths.append(_plot_fleet_time(fig_dir, artifacts.week_rows, verdict))
     if artifacts.onboard:
         decomposition = _plot_decomposition(
-            fig_dir, artifacts.port_rows, artifacts.onboard,
+            fig_dir, gated_ports, artifacts.onboard, verdict,
         )
         if decomposition:
             paths.append(decomposition)

@@ -65,6 +65,7 @@ _FALSY_ENV = frozenset({"", "0", "false", "no", "off"})
 class JobAccepted(BaseModel):
     job_id: str
     status: str
+    provenance: dict[str, Any]
 
 
 class JobStatusView(BaseModel):
@@ -344,7 +345,11 @@ def _register_routes(app: FastAPI, root: str) -> None:
             raise HTTPException(
                 _HTTP_422_UNPROCESSABLE_CONTENT, str(exc),
             ) from exc
-        return JobAccepted(job_id=record.job_id, status=record.status)
+        return JobAccepted(
+            job_id=record.job_id,
+            status=record.status,
+            provenance=dict(record.provenance),
+        )
 
     @app.get(
         f"/{_API_VERSION}/runs",

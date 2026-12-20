@@ -338,23 +338,22 @@ def test_analysis_jobdef_blocks_unsupported_and_incomplete() -> None:
 
 
 def test_analysis_jobdef_tagged_image_form() -> None:
+    """ADV-065: bare mutable tags are rejected by default without image_digest."""
     launcher = _load_launcher()
     binding = {k: v for k, v in _BINDING.items() if k != "image_digest"}
     binding["image_tag"] = "reducer-v1"
-    jobdef = launcher._render_analysis_jobdef(
-        binding, "994254241749", "us-east-1",
-    )
-    assert jobdef["containerProperties"]["image"].endswith(
-        "picard-boundary-analysis:reducer-v1"
-    )
+    with pytest.raises(SystemExit, match="image_digest is required"):
+        launcher._render_analysis_jobdef(
+            binding, "994254241749", "us-east-1",
+        )
 
 
 def test_campaign_jobdef_render_unchanged() -> None:
-    """The shared template still renders the campaign binding verbatim."""
+    """The shared template renders the digest-pinned campaign binding verbatim."""
     launcher = _load_launcher()
     spec = {
         "name": "noro_probe",
-        "image_tag": "campaign-x",
+        "image_digest": "sha256:" + "b" * 64,
         "resources": {"vcpu": "4", "memory": "16384"},
     }
     jobdef = launcher._render_jobdef(spec, "994254241749", "us-east-1")
@@ -362,6 +361,7 @@ def test_campaign_jobdef_render_unchanged() -> None:
     assert jobdef["jobDefinitionName"] == "picard-noro-probe"
     assert cp["command"][0] == "deploy/aws/campaign_entrypoint.py"
     assert cp["jobRoleArn"].endswith(":role/picard-campaign-job-role")
+    assert "@sha256:" in cp["image"]
 
 
 def test_analysis_spec_dry_run_writes_rendered(

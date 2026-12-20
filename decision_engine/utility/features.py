@@ -28,9 +28,21 @@ class UtilityFeatureExtractor:
         )
         infected_rate = float(summary.get("infected", 0)) / pop
         symptomatic_rate = float(summary.get("symptomatic", 0)) / pop
+        equity = command_obs.get("equity_metrics") or {}
+        ar_crew = float(equity.get("AR_crew", summary.get("crew_attack_rate", 0.0) or 0.0))
+        ar_pax = float(equity.get("AR_pax", summary.get("passenger_attack_rate", 0.0) or 0.0))
+        conf_crew = float(equity.get("confinement_rate_crew", 0.0) or 0.0)
+        conf_pax = float(equity.get("confinement_rate_pax", 0.0) or 0.0)
+        ratio_raw = equity.get("crew_pax_confinement_ratio")
+        conf_ratio = float(ratio_raw) if ratio_raw is not None else float("nan")
         return {
             "infected_rate": infected_rate,
             "symptomatic_rate": symptomatic_rate,
+            "AR_crew": ar_crew,
+            "AR_pax": ar_pax,
+            "confinement_rate_crew": conf_crew,
+            "confinement_rate_pax": conf_pax,
+            "crew_pax_confinement_ratio": conf_ratio,
             "budget_spent_usd": float(cost.get("total_financial_usd", 0.0)),
             "operational_impact_epoch": float(cost.get("operational_impact_epoch", 0.0)),
             "operational_impact_cumulative": float(
@@ -107,6 +119,16 @@ class UtilityFeatureExtractor:
                 "observation_ref": "medical_view",
             },
             "economics_weights": economics_weights,
+            "equity_metrics": dict(command_obs.get("equity_metrics") or {
+                "AR_crew": cmd_f["AR_crew"],
+                "AR_pax": cmd_f["AR_pax"],
+                "confinement_rate_crew": cmd_f["confinement_rate_crew"],
+                "confinement_rate_pax": cmd_f["confinement_rate_pax"],
+                "crew_pax_confinement_ratio": (
+                    None if cmd_f["crew_pax_confinement_ratio"] != cmd_f["crew_pax_confinement_ratio"]
+                    else cmd_f["crew_pax_confinement_ratio"]
+                ),
+            }),
         }
         info_agents = information_state.get("agents", {})
         if agent_granularity == "per_agent":

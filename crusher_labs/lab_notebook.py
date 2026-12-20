@@ -38,6 +38,7 @@ from crusher_labs.stoplight import (
     stoplight_from_disruption,
     stoplight_from_rdt,
 )
+from simulation_utils.calibration_status import calibration_provenance_envelope
 from simulation_utils.paths import (
     is_path_under_base,
     load_validated_json,
@@ -614,7 +615,11 @@ class ArtificialLabNotebook:
         pathogens: list[str],
         zones: list[str],
         trigger_timeline: list[dict[str, Any]] | None = None,
+        provenance: dict[str, Any] | None = None,
     ) -> None:
+        prov = dict(provenance) if isinstance(provenance, dict) else calibration_provenance_envelope(
+            pathogen_ids=pathogens or None,
+        )
         self._metadata = {
             "num_agents": num_agents,
             "num_epochs": num_epochs,
@@ -622,6 +627,8 @@ class ArtificialLabNotebook:
             "zones": zones,
             "trigger_timeline": trigger_timeline or [],
             "logging_fidelity": self.fidelity_name,
+            "calibration_status": prov["calibration_status"],
+            "provenance": prov,
         }
 
     # ── Environmental instruments ────────────────────────────────────
@@ -781,9 +788,18 @@ class ArtificialLabNotebook:
         financial_audit: dict[str, Any] | None = None,
         protocol_summary: dict[str, Any] | None = None,
     ) -> str:
+        prov = (
+            self._metadata.get("provenance")
+            if isinstance(self._metadata.get("provenance"), dict)
+            else calibration_provenance_envelope(
+                pathogen_ids=self._metadata.get("active_pathogens"),
+            )
+        )
         notebook: dict[str, Any] = {
             "notebook_type": "artificial_lab_notebook",
             "version": "3.0",
+            "calibration_status": prov["calibration_status"],
+            "provenance": prov,
             "run_metadata": self._metadata,
             "total_records": len(self.records),
             "fidelity_tier_definitions": {

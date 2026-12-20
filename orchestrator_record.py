@@ -35,6 +35,10 @@ from orchestrator_types import (
     SimulationState,
 )
 from simulation_utils import asset_defaults
+from simulation_utils.calibration_status import (
+    calibration_provenance_envelope,
+    extract_calibration_status,
+)
 from simulation_utils.paths import (
     is_path_under_base,
     prepare_output_directory,
@@ -445,6 +449,20 @@ class EpochRecordRequest:
     final_epoch: bool = False
 
 
+def _epoch_provenance(
+    pathogen_profiles: dict[str, dict[str, Any]] | None,
+    cfg: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build live calibration provenance stamped on every epoch & notebook (ADV-025/061)."""
+    pids = list(pathogen_profiles.keys()) if pathogen_profiles else []
+    explicit = extract_calibration_status(cfg, default="") if isinstance(cfg, dict) else ""
+    return calibration_provenance_envelope(
+        calibration_status=explicit or None,
+        pathogen_ids=pids or None,
+        repo_root=REPO_ROOT,
+    )
+
+
 def record_epoch(request: EpochRecordRequest) -> dict[str, Any]:
     """Build an epoch record for simulation_history.
 
@@ -492,11 +510,14 @@ def record_epoch(request: EpochRecordRequest) -> dict[str, Any]:
         spaces, contam_engine, pathogen_profiles, compact=compact,
     )
     multi_pathogen_summary = _multi_pathogen_summary(engine, pathogen_profiles)
+    provenance = _epoch_provenance(pathogen_profiles, cfg)
 
     if compact:
         return {
             "epoch": epoch,
             "trigger_status": trigger_status,
+            "calibration_status": provenance["calibration_status"],
+            "provenance": provenance,
             "summary": summary,
             "spaces": space_map,
             "multi_pathogen": multi_pathogen_summary,
@@ -519,6 +540,8 @@ def record_epoch(request: EpochRecordRequest) -> dict[str, Any]:
     epoch_record: dict[str, Any] = {
         "epoch": epoch,
         "trigger_status": trigger_status,
+        "calibration_status": provenance["calibration_status"],
+        "provenance": provenance,
         "agents": [_agent_record(a, pathogen_profiles) for a in agents],
         "spaces": space_map,
         "summary": summary,
@@ -594,12 +617,14 @@ def finalize_simulation(
     _, _, logging_config = load_logging_profile(logging_config_path)
 
     if obs.lab_notebook_enabled:
+        provenance = _epoch_provenance(pathogen_profiles)
         obs.notebook.set_run_metadata(
             num_agents=num_agents,
             num_epochs=num_epochs,
             pathogens=list(pathogen_profiles.keys()) if pathogen_profiles else [],
             zones=zone_names,
             trigger_timeline=state.escalation_log,
+            provenance=provenance,
         )
         if lab_notebook_path:
             nb_path = _resolve_telemetry_output(

@@ -11,6 +11,10 @@ from decision_engine.lived_experience import AgentLivedExperienceStore
 from decision_engine.observation.command import build_command_observation
 from decision_engine.observation.medical import build_medical_observation
 from decision_engine.policy import Policy, RuleBasedPolicy
+from decision_engine.regulatory_floor import (
+    RegulatoryFloorConfig,
+    validate_action_against_regulatory_floor,
+)
 from decision_engine.utility.features import UtilityFeatureExtractor
 from decision_engine.utility.io import export_utility_bundle, import_action_envelope
 from decision_engine.views import ObservationModel
@@ -33,6 +37,7 @@ class StackelbergRound:
         economics_weights: dict[str, float] | None = None,
         all_protocol_ids: list[str] | None = None,
         agent_granularity: str = "per_agent",
+        regulatory_floor: RegulatoryFloorConfig | None = None,
     ) -> None:
         self.command_policy = command_policy or RuleBasedPolicy()
         self.medical_policy = medical_policy or RuleBasedPolicy()
@@ -45,6 +50,9 @@ class StackelbergRound:
         self.economics_weights = economics_weights or {}
         self.all_protocol_ids = all_protocol_ids or []
         self.agent_granularity = agent_granularity
+        self.regulatory_floor = (
+            regulatory_floor if regulatory_floor is not None else RegulatoryFloorConfig()
+        )
         self.feature_extractor = UtilityFeatureExtractor()
         self.last_bundle: dict[str, Any] | None = None
 
@@ -135,7 +143,9 @@ class StackelbergRound:
         )
         cmd_view = ObservationModel.build(public, "command", "commanding_officer")
         cmd_actions = self.command_policy.decide(cmd_view, experience)
-        self._apply_command_actions(cmd_actions, decision_ctx)
+        self._apply_command_actions(
+            cmd_actions, decision_ctx, eligible_sops=stoplight_eligible_sop_ids,
+        )
 
         medical_obs = build_medical_observation(
             epoch, epoch_snapshot, decision_ctx, global_health_timeline,
@@ -180,6 +190,13 @@ class StackelbergRound:
                 self.import_actions_dir, epoch, self.cruise_id,
             )
             if imported is not None:
+                for actions_list in imported.actions.values():
+                    for act in actions_list:
+                        validate_action_against_regulatory_floor(
+                            act,
+                            self.regulatory_floor,
+                            eligible_sops=stoplight_eligible_sop_ids,
+                        )
                 return imported
 
         return envelope
@@ -217,8 +234,13 @@ class StackelbergRound:
         self,
         actions: list[Action],
         ctx: EpochDecisionContext,
+        *,
+        eligible_sops: list[str] | None = None,
     ) -> None:
         for act in actions:
+            validate_action_against_regulatory_floor(
+                act, self.regulatory_floor, eligible_sops=eligible_sops,
+            )
             kind = act.get("kind", "")
             if kind == "directive_to_medical":
                 ctx.command_directives.append(act.get("directive", act))

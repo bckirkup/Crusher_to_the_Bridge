@@ -44,12 +44,24 @@ RUN if [ "${OVERLAY_GIT_SHA}" != "unknown" ]; then \
         echo "ERROR: overlay SHA mismatch base=${ENGINE_GIT_SHA} overlay=${OVERLAY_GIT_SHA}" >&2; exit 1; \
       fi; \
     fi
-LABEL org.opencontainers.image.revision=${OVERLAY_GIT_SHA}
+ARG OVERLAY_TREE_SHA256=unknown
+RUN if [ "${OVERLAY_TREE_SHA256}" != "unknown" ]; then \
+      if [ -z "${ENGINE_TREE_SHA256}" ] || [ "${ENGINE_TREE_SHA256}" = "unknown" ]; then \
+        echo "ERROR: base image ENGINE_TREE_SHA256 unavailable or unknown" >&2; exit 1; \
+      fi; \
+      if [ "${ENGINE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}" ]; then \
+        echo "ERROR: overlay tree SHA mismatch base=${ENGINE_TREE_SHA256} overlay=${OVERLAY_TREE_SHA256}" >&2; exit 1; \
+      fi; \
+    fi
+LABEL org.opencontainers.image.revision=${OVERLAY_GIT_SHA} \
+      org.crusher.engine_tree_sha256=${OVERLAY_TREE_SHA256}
 ENV ENGINE_GIT_SHA=${OVERLAY_GIT_SHA} \
+    ENGINE_TREE_SHA256=${OVERLAY_TREE_SHA256} \
     PYTHONHASHSEED=1 \
     OPENBLAS_NUM_THREADS=1 \
     OMP_NUM_THREADS=1 \
-    MKL_NUM_THREADS=1
+    MKL_NUM_THREADS=1 \
+    OPENBLAS_CORETYPE=HASWELL
 
 USER root
 COPY --chown=campaign:campaign deploy/aws/ ./deploy/aws/

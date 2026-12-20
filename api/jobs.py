@@ -53,6 +53,22 @@ _CATALOG_PATH_KEYS = (
 )
 
 
+def _spec_pathogen_ids(spec: dict[str, Any], parsed_spec: PicardRunSpec) -> list[str]:
+    """Extract active pathogen IDs from a Picard run spec for provenance stamping."""
+    ids: list[str] = []
+    if isinstance(spec.get("pathogens"), list):
+        for entry in spec["pathogens"]:
+            if isinstance(entry, str) and entry.strip():
+                ids.append(entry.strip())
+            elif isinstance(entry, dict) and entry.get("pathogen_id"):
+                ids.append(str(entry["pathogen_id"]).strip())
+    if not ids and isinstance(parsed_spec.legacy_cfg, dict):
+        mp = parsed_spec.legacy_cfg.get("multi_pathogen") or {}
+        if isinstance(mp, dict) and isinstance(mp.get("active_pathogens"), list):
+            ids.extend(str(p).strip() for p in mp["active_pathogens"] if str(p).strip())
+    return ids
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -251,7 +267,8 @@ class JobManager:
                 f"({self._limits.max_epochs})"
             )
 
-        PicardRunSpec.from_picard_dict(self._repo_root, spec)
+        parsed_spec = PicardRunSpec.from_picard_dict(self._repo_root, spec)
+        pathogen_ids = _spec_pathogen_ids(spec, parsed_spec)
 
         job_id = uuid.uuid4().hex[:12]
         merged_spec = _assign_job_telemetry(spec, job_id)
@@ -262,7 +279,10 @@ class JobManager:
             created_at=_utc_now(),
             num_epochs=num_epochs,
             telemetry={key: run_block[key] for key in _TELEMETRY_KEYS},
-            provenance=calibration_provenance_envelope(repo_root=self._repo_root),
+            provenance=calibration_provenance_envelope(
+                pathogen_ids=pathogen_ids or None,
+                repo_root=self._repo_root,
+            ),
         )
         with self._lock:
             if self._shutdown:

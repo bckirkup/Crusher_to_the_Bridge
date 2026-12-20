@@ -11,6 +11,11 @@ from typing import Any, Callable
 from crusher_labs.protocol_engine import UnknownProtocolError
 from decision_engine.actions import ActionEnvelope
 from decision_engine.context import EpochDecisionContext
+from decision_engine.regulatory_floor import (
+    RegulatoryFloorConfig,
+    resolve_regulatory_floor,
+    validate_action_against_regulatory_floor,
+)
 from orchestrator_types import SimulationState
 
 _ActionHandler = Callable[..., str]
@@ -213,7 +218,12 @@ def _dispatch_action(
     zones_ok: set[str],
     envelope: ActionEnvelope,
     valid_protocol_ids: set[str] | frozenset[str] | None = None,
+    regulatory_floor: RegulatoryFloorConfig | None = None,
+    eligible_sops: list[str] | None = None,
 ) -> str | None:
+    validate_action_against_regulatory_floor(
+        action, regulatory_floor, eligible_sops=eligible_sops,
+    )
     kind = str(action.get("kind") or "")
     handler = _ACTION_HANDLERS.get(kind)
     if handler is None:
@@ -238,6 +248,7 @@ def apply_action_envelope(
     decision_ctx: EpochDecisionContext | None = None,
     valid_zones: set[str] | None = None,
     valid_protocol_ids: set[str] | frozenset[str] | None = None,
+    eligible_sops: list[str] | None = None,
 ) -> dict[str, Any]:
     """Merge envelope into simulation state and epoch-local overrides."""
     if envelope is None or not envelope.actions:
@@ -246,6 +257,12 @@ def apply_action_envelope(
     applied: dict[str, Any] = {"by_actor": {}}
     overrides = cfg.setdefault("_picard_epoch_overrides", {})
     zones_ok = valid_zones or set()
+    reg_floor = resolve_regulatory_floor(cfg.get("decision_engine"))
+    effective_eligible = (
+        eligible_sops
+        if eligible_sops is not None
+        else (sorted(valid_protocol_ids) if valid_protocol_ids is not None else [])
+    )
 
     for actor_id, actions in envelope.actions.items():
         actor_log: list[str] = []
@@ -258,6 +275,8 @@ def apply_action_envelope(
                 zones_ok=zones_ok,
                 envelope=envelope,
                 valid_protocol_ids=valid_protocol_ids,
+                regulatory_floor=reg_floor,
+                eligible_sops=effective_eligible,
             )
             if label:
                 actor_log.append(label)

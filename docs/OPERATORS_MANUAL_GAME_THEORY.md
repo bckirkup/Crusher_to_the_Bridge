@@ -1,5 +1,7 @@
 # Crusher-to-the-Bridge — Game Theory & Fleet Operator's Manual (Presidio)
 
+> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. Default `crusher_labs/config.yaml` outputs are uncalibrated research fixtures. Pathogen calibration status: **SARS-CoV-2** `DP-UNION-03` returned `NO-ADMISSIBLE` with no fitted operating point (`docs/covid/covid_open_ledger.md`); **Norovirus** pre-refit dose figures are withdrawn and the measured Stage-2A fleet refit predates `ADV-014` voluntary withdrawal (`docs/norovirus/norovirus_open_ledger.md`); **Influenza** remains unverified post-`ADV-014` (`docs/flu/flu_open_ledger.md`). Consult all three open ledgers before citing any quantitative output.
+
 **Scope:** Stackelberg decisions, information diffusion, reputation, operational impact (OIS), and external utility optimization.
 
 Single-ship Picard operations: [OPERATORS_MANUAL_SHIP.md](OPERATORS_MANUAL_SHIP.md).  
@@ -206,3 +208,41 @@ Skills:
 - `.agents/skills/testing-picard-presidio/SKILL.md`
 
 CI: `.github/workflows/ci.yml` and `.github/workflows/picard-presidio.yml`.
+
+---
+
+## Regulatory Floor, Equity Ratios & OIS Heuristic Disclaimer (`ADV-028`)
+
+### VSP 4.4.1.1.1 Regulatory Floor (Fail-Closed Default)
+
+`decision_engine.regulatory_floor` in `crusher_labs/config.yaml` is **enabled by
+default** (`enabled: true`, `standard_ref: "CDC VSP 4.4.1.1.1"`,
+`required_sops: ["SOP-008", "SOP-010"]`). Both `StackelbergRound` and
+`apply_action_envelope` enforce this floor fail-closed:
+
+- Any `deactivate_sop` targeting a mandated floor SOP raises
+  `RegulatoryFloorViolationError`.
+- Any `authorize_sop_subset` that omits a stoplight-eligible mandated floor SOP
+  raises `RegulatoryFloorViolationError`.
+
+External optimizers and imported action envelopes cannot trade away legally
+mandated symptomatic crew duty exclusion or CDC VSP reporting to minimize OIS.
+
+### Crew vs. Passenger Equity Ratios in Utility Observation Bundles
+
+Every exported `utility_observation_bundle` includes role-stratified attack and
+confinement equity metrics (`command.features` and top-level `equity_metrics`):
+
+- `AR_crew` and `AR_pax` (role-specific cumulative attack rates)
+- `confinement_rate_crew` and `confinement_rate_pax`
+- `crew_pax_confinement_ratio` (`confinement_rate_crew / confinement_rate_pax`)
+
+### OIS `3.0×` Essential-Crew Weight Heuristic-Proxy Disclaimer
+
+The default Operational Impact Score (`CostLedger.DEFAULT_OIS_WEIGHTS`) assigns
+`per_essential_crew_quarantined: 3.0` versus `per_passenger_quarantined: 1.0`.
+This `3.0×` weight is an **uncalibrated heuristic proxy** (`ois_weight_basis:
+"heuristic_proxy_uncalibrated"`) for watchstanding/hotel staffing disruption —
+it is **not** an empirical economic valuation or ethical preference for exposing
+crew versus passengers. Always evaluate OIS alongside the VSP 4.4.1.1.1
+regulatory floor and `crew_pax_confinement_ratio`.

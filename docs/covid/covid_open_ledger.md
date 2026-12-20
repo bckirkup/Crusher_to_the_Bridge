@@ -24,6 +24,8 @@ instructions.
 
 ## 1. Currently withdrawn
 
+**`DP-UNION-03` (`NO-ADMISSIBLE` — no fitted operating point):** All `116` audit-clean cells returned `NO-ADMISSIBLE` (`docs/covid/covid_dp_union_03_readout.md`); `GM-BLIND-VAL-01` unblinding remains halted pending Cycle 4 remediation.
+
 **`STAGE2C-ADV002-ADV003-ADV014` (closed ledger entry): every pre-ADV-014 symptomatic-host location, contact, and outbreak measurement remains historical on the voluntary cabin-withdrawal channel.** ADV-014 is default-on from the independent top-level `symptom_withdrawal` block and applies whether rhythm is enabled or not; the labelled pre-change baseline is `symptom_withdrawal.enabled: false`. The [closed ledger entry](../ledger/STAGE2C-ADV002-ADV003-ADV014.md) cross-links [DP-UNION-03](covid_dp_union_03_readout.md) (`116` post-review audit-clean artifacts on engine SHA `c6037d8`) and the cross-pathogen rhythm-on/off withdrawal parity invariant; the pre-repair Stage-2C decomposition remains diagnostic context, not current effect estimates.
 
 **Index symptomatic at boarding.** The 19 January cough is the history in

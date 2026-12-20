@@ -393,3 +393,33 @@ This model supports the thesis:
 - the right evaluation metric is expected cost and decision quality, not attack-rate reduction alone
 
 Advanced surveillance should be framed as **decision support for avoiding unnecessary VSP escalation and preventing boundary introductions**, not as a simple mid-outbreak attack-rate reducer.
+
+## ELSEI, Privacy, Consent, and Non-Discrimination Governance (`ADV-026`)
+
+This specification models exploratory rough-order-of-magnitude (`ROM_unanchored`)
+economic trade-offs and is **separate from legally or ethically deployable
+maritime screening**. Any stakeholder briefing or policy evaluation over P3–P5
+MUST satisfy four governance safeguards:
+
+1. **Role-Stratified False-Positive Burden & PPV Reporting:** Outputs MUST report
+   passenger and crew false-positive boarding denials (`expected_n_fp_pax`,
+   `expected_n_fp_crew`) and positive predictive values (`ppv`, `ppv_pax`,
+   `ppv_crew`) separately across `pi_inf in [0.0005, 0.01]`.
+2. **Mandatory P3 (`FP/TP > 10`) Disqualification Rule:** Unconfirmed
+   wearable-only boarding denial (`P3`) is automatically flagged and
+   **disqualified** whenever `FP/TP > 10` (for example, `~461:1` at `pi_inf = 0.0005`
+   with `Se_w = 0.65`, `Sp_w = 0.85`). Operational deployment requires
+   confirmatory diagnostic testing (`P2`/`P4`/`P5`) with rapid turnaround.
+3. **Informed Consent & Maritime Crew Anti-Coercion Safeguards:** Mandatory
+   crew wearable adoption (`P5`, `adoption_crew = 1.0`) carries asymmetric
+   contractual coercion and wage-loss risks under maritime employment law (MLC
+   2006). Economic cost models do not capture unpaid isolation, embarkation
+   refusal, or contract termination burdens; any real-world program requires
+   explicit informed consent, paid medical hold / non-punitive re-accommodation,
+   data minimization, and strict post-voyage telemetry deletion.
+4. **Subgroup & Optical-Sensor Disparity Sensitivity:** Photoplethysmography
+   (PPG) wearables exhibit documented specificity and signal-quality disparities
+   across skin pigmentation, age, shift-work fatigue, and occupational heat
+   stress. Analysts evaluating crew vs. passenger policies MUST run subgroup
+   specificity sensitivity (`Sp_w_crew` vs. `Sp_w`) and verify false-positive
+   denials do not disproportionately burden protected subgroups or working crew.

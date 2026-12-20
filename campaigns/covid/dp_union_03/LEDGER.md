@@ -6,11 +6,7 @@ Declared 2026-12-19 before any AWS cell. Design doc
 
 ## State
 
-**AWS execution has started: the required operational single-child canary is
-running, but no pilot array has been submitted.** This ledger is the durable
-handoff for the campaign; execution rows are appended with job IDs,
-job-definition revisions, immutable image digest, and readout SHAs as each
-gated stage completes.
+**Status: measured / `NO-ADMISSIBLE` (complete; 116 unique artifacts synced; no theta lock; `GM-BLIND-VAL-01` stopped under the frozen stop rule).** Canonical readout: `docs/covid/covid_dp_union_03_readout.md` and `.json`; reconciled with `docs/ledger/DP-UNION-03.md`. Execution rows below record the full gated stage history (job IDs, job-definition revisions, immutable image digest, and readout SHAs).
 
 ## Execution log
 

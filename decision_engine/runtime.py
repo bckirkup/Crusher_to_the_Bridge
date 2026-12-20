@@ -24,6 +24,7 @@ from decision_engine.information.diffusion import InformationDiffusionEngine
 from decision_engine.intelligence import default_timeline_path, load_global_health_timeline
 from decision_engine.lived_experience import AgentLivedExperienceStore
 from decision_engine.policy import build_policies_from_config
+from decision_engine.regulatory_floor import resolve_regulatory_floor
 from decision_engine.social.class_interactions import ClassInteractionMatrix
 from decision_engine.social.contact_graph import ContactGraphBuilder
 from decision_engine.stackelberg.round import StackelbergRound
@@ -146,6 +147,7 @@ class DecisionRuntime:
         export_dir = social.get("export_utility_dir")
         import_dir = social.get("import_actions_dir")
         cmd_pol, med_pol, pop_pol = build_policies_from_config(resolved.policy_config())
+        reg_floor = resolve_regulatory_floor(resolved.decision_engine)
         rt.stackelberg = StackelbergRound(
             command_policy=cmd_pol,
             medical_policy=med_pol,
@@ -158,6 +160,7 @@ class DecisionRuntime:
             economics_weights=economics_weights,
             all_protocol_ids=rt.all_protocol_ids,
             agent_granularity=rt.agent_granularity,
+            regulatory_floor=reg_floor,
         )
         return rt
 

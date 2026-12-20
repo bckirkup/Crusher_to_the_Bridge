@@ -33,6 +33,14 @@ RESOURCE_COSTS_SCHEMA = "resource_costs.schema.json"
 
 
 # ── Ledger entry categories ──────────────────────────────────────────────
+OIS_HEURISTIC_DISCLAIMER: str = (
+    "Heuristic proxy only (ADV-028): the 3.0x essential-crew quarantine weight "
+    "(per_essential_crew_quarantined=3.0 vs per_passenger_quarantined=1.0) is an "
+    "uncalibrated operational-disruption proxy, not an empirical economic or ethical "
+    "valuation of crew confinement. External optimizers must pair OIS with CDC VSP "
+    "4.4.1.1.1 regulatory-floor constraints and crew/passenger equity ratios."
+)
+
 CATEGORY_SURVEILLANCE = "surveillance"
 CATEGORY_INTERVENTION = "intervention"
 
@@ -529,6 +537,8 @@ class CostLedger:
                 "remaining_balance_usd": round(self.financial_balance, 2),
                 "surveillance_cost_usd": round(self._total_surveillance_usd, 2),
                 "intervention_cost_usd": round(self._total_intervention_usd, 2),
+                "ois_weight_basis": "heuristic_proxy_uncalibrated",
+                "ois_heuristic_disclaimer": OIS_HEURISTIC_DISCLAIMER,
                 "starting_labor_capacity_hours": round(self.starting_labor_hours, 2),
                 "total_labor_consumed_hours": round(total_labor, 2),
                 "remaining_labor_hours": round(self.labor_remaining, 2),

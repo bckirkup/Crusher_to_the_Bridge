@@ -209,6 +209,11 @@ def main() -> None:
                 )
 
     if not history:
+        empty_cal = inspect_telemetry_calibration([], notebook)
+        st.warning(
+            f"{empty_cal['notice']} "
+            f"[calibration_status={empty_cal['calibration_status']} | commit={empty_cal['git_sha']}]"
+        )
         st.error(
             "No sensor telemetry found. Run `python orchestrator.py`, use the "
             "Operations Console tab, or point Telemetry directory at a Presidio cruise folder."

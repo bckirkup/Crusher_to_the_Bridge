@@ -247,7 +247,7 @@ The orchestrator picks up the new pathogen automatically and simulates multi-pat
 | Pathogen ID | Model | Notes |
 |-------------|-------|-------|
 | `norwalk_gi` | beta_poisson | Norovirus arm with GII clinical-presentation kinetics (`symptomatic_fraction` 0.75 adult, pediatric age bands), `shedding_variance_log10`: 1.0, age-graded severity, per-surface/flush fomite physics, and food contamination enabled |
-| `sars_cov2_resp` | beta_poisson | Respiratory SARS-CoV-2; Zhou `emission_shape` plus mean-normalized `shedding_multiplier_mixture`; HVAC airborne route |
+| `sars_cov2_resp` | beta_poisson | Respiratory SARS-CoV-2; Zhou `emission_shape` with per-positive-day `episodic_burst` and `min_latent_days`; HVAC airborne route |
 | `influenza_a` | exponential | Influenza A; Carrat `symptomatic_fraction` 0.669 with Hoy 2022 age bands, CDC age-graded severity, continuous respiratory emission |
 
 For the extended 10-pathogen set, see `data/pathogens/edison_10pathogen_profiles.json`.

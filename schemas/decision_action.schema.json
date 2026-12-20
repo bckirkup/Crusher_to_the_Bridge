@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://crusher-to-the-bridge/schemas/decision_action.schema.json",
   "title": "DecisionAction",
+  "description": "Strategic decision action subject to fail-closed CDC VSP 4.4.1.1.1 regulatory_floor validation (ADV-028): authorize_sop_subset and deactivate_sop cannot suppress mandated floor SOPs.",
   "type": "object",
   "required": ["kind"],
   "properties": {

@@ -19,6 +19,8 @@ from picard_framework.analysis.boundary.prevalence import (
     scenario_prevalence_params,
 )
 from picard_framework.analysis.boundary.screening import (
+    evaluate_p3_disqualification,
+    positive_predictive_value,
     run_screening,
     screening_params_from_scenario,
 )
@@ -86,6 +88,10 @@ def simulate_one_voyage(
         "intercepted": float(screening.intercepted),
         "n_fp": float(screening.n_fp),
         "n_tp": float(screening.n_tp),
+        "n_fp_crew": float(screening.n_fp_crew),
+        "n_fp_pax": float(screening.n_fp_pax),
+        "n_tp_crew": float(screening.n_tp_crew),
+        "n_tp_pax": float(screening.n_tp_pax),
         "n_adopted": float(screening.adopted.sum()),
         "n_secondary": float(screening.n_secondary),
         "P_trigger": float(point.p_trigger),
@@ -139,6 +145,10 @@ def run_monte_carlo(
         "intercepted": [],
         "n_fp": [],
         "n_tp": [],
+        "n_fp_crew": [],
+        "n_fp_pax": [],
+        "n_tp_crew": [],
+        "n_tp_pax": [],
         "P_trigger": [],
         "P_accel": [],
         "attack_rate": [],
@@ -156,6 +166,13 @@ def run_monte_carlo(
 
     mean_fp = _mean(buckets["n_fp"])
     mean_tp = _mean(buckets["n_tp"])
+    mean_fp_crew = _mean(buckets["n_fp_crew"])
+    mean_fp_pax = _mean(buckets["n_fp_pax"])
+    mean_tp_crew = _mean(buckets["n_tp_crew"])
+    mean_tp_pax = _mean(buckets["n_tp_pax"])
+    p3_disq, p3_reason = evaluate_p3_disqualification(
+        str(scenario["policy"]), mean_fp, mean_tp,
+    )
     cost_p05, cost_p50, cost_p95 = _quantiles(buckets["total_cost"])
     kb_p05, kb_p50, kb_p95 = _quantiles(buckets["K_board"])
     pv_p05, pv_p50, pv_p95 = _quantiles(buckets["P_trigger"])
@@ -163,6 +180,7 @@ def run_monte_carlo(
     provenance = calibration_provenance_envelope(
         source=surface.source,
         calibration_status=surface.calibration_status,
+        pathogen_ids=scenario.get("pathogen"),
     )
 
     summary: dict[str, Any] = {
@@ -199,6 +217,18 @@ def run_monte_carlo(
         "expected_true_positive_cost": _mean(buckets["true_positive_cost"]),
         "expected_onboard_cost": _mean(buckets["onboard_cost"]),
         "expected_reputational_cost": _mean(buckets["reputational_cost"]),
+        "expected_n_fp": mean_fp,
+        "expected_n_tp": mean_tp,
+        "expected_n_fp_crew": mean_fp_crew,
+        "expected_n_fp_pax": mean_fp_pax,
+        "expected_n_tp_crew": mean_tp_crew,
+        "expected_n_tp_pax": mean_tp_pax,
+        "ppv": positive_predictive_value(mean_tp, mean_fp),
+        "ppv_crew": positive_predictive_value(mean_tp_crew, mean_fp_crew),
+        "ppv_pax": positive_predictive_value(mean_tp_pax, mean_fp_pax),
+        "p3_disqualified": p3_disq,
+        "disqualification_reason": p3_reason,
+        "economic_basis": "ROM_unanchored",
         "false_positives_per_true_positive": false_positives_per_true_positive(
             mean_fp, mean_tp
         ),
