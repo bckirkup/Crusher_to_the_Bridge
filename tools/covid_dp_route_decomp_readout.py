@@ -118,10 +118,18 @@ def classify_infection(row: dict[str, Any]) -> str:
     return "other_or_mixed"
 
 
+def cell_matches_frozen_measurement(payload: dict[str, Any]) -> bool:
+    """Whether a payload is the frozen union arm at the frozen theta."""
+    cell = payload.get("cell") or {}
+    return (
+        cell.get("arm_id") == ARM_ID
+        and abs(float(cell.get("theta", 0.0)) - THETA) <= 1.0
+    )
+
+
 def target_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """Passenger infection rows inside the frozen during-quarantine window."""
-    cell = payload.get("cell") or {}
-    if cell.get("arm_id") != ARM_ID or abs(float(cell.get("theta", 0.0)) - THETA) > 1.0:
+    if not cell_matches_frozen_measurement(payload):
         return []
     lo, hi = WINDOW_DAYS
     return [
@@ -412,10 +420,13 @@ def load_reference_cells(reference_dir: Path) -> dict[int, dict[str, Any]]:
 def pool_payloads(payloads: list[dict[str, Any]]) -> dict[str, Any]:
     """Pool the eight frozen cells and calculate both diagnostic halves."""
     curve, test_days = load_inputs()
+    matching_payloads = [
+        payload for payload in payloads if cell_matches_frozen_measurement(payload)
+    ]
     per_seed = []
     pooled_rows = []
     all_rows = []
-    for payload in payloads:
+    for payload in matching_payloads:
         rows = target_rows(payload)
         cell = payload["cell"]
         summary = accumulate_rows(rows)
@@ -450,7 +461,7 @@ def pool_payloads(payloads: list[dict[str, Any]]) -> dict[str, Any]:
                 int((payload.get("summary") or {}).get("mechanism", {}).get(
                     "droplet_unattributed_onsets", 0,
                 ))
-                for payload in payloads
+                for payload in matching_payloads
             ),
         },
     }

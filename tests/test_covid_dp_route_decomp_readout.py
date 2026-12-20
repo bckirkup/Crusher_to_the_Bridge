@@ -115,6 +115,24 @@ def test_accumulate_and_pool_counts_categories() -> None:
     assert "ideal_single_swab_expected_capture" in result["pooled"]["capture_ceiling"]
 
 
+def test_pool_payloads_excludes_wrong_arm_from_capture_scope() -> None:
+    row = _row()
+    correct = {
+        "cell": {"arm_id": "union_niid", "theta": 3160000.0, "seed": 1},
+        "summary": {"mechanism": {"droplet_unattributed_onsets": 0}},
+        "onsets": [row],
+    }
+    wrong_arm = {
+        "cell": {"arm_id": "replay_baseline", "theta": 3160000.0, "seed": 1},
+        "summary": {"mechanism": {"droplet_unattributed_onsets": 99}},
+        "onsets": [row, row, row],
+    }
+    result = pool_payloads([correct, wrong_arm])
+    assert result["n_cells"] == 1
+    assert result["pooled"]["capture_ceiling"]["reachable_rows"] == 1
+    assert result["instrument_quality"]["droplet_unattributed_onsets_total"] == 0
+
+
 def test_stream_neutrality_comparison_reports_mismatch() -> None:
     instrumented = {
         "payload_observables": {"a": 1},
