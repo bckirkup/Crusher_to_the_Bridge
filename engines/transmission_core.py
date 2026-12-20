@@ -2722,8 +2722,8 @@ def platform_in_exposure_cap_scope(platform_id: str) -> bool:
     if manifest:
         if manifest.get("superseded_by"):
             return False
-        if "vessel_class" in manifest:
-            return str(manifest.get("vessel_class")) == "passenger_cruise"
+        if str(manifest.get("vessel_class", "")) == "passenger_cruise":
+            return True
     return platform_has_rhythm_catalog(platform_id)
 
 
@@ -7390,21 +7390,33 @@ class TransmissionCore:
 
     def _near_field_flushed_volume(self, zone_name: str) -> float:
         """Epoch-flushed near-field volume (m^3), adding Q_wind on weather decks (ADV-052)."""
-        q_m3_per_hour = self.near_field_air.interzonal_airflow_m3_per_hour
+        near = self.near_field_air
+        flushed_m3 = float(self.near_field_flushed_volume_m3_per_epoch)
         parent = self.compartment_parent(zone_name)
+        zone_exposure = getattr(self, "zone_exposure", None) or {}
+        zone_wind = getattr(self, "zone_wind_speed_m_s", None) or {}
         is_weather = (
-            self.zone_exposure.get(parent) == "weather"
-            or parent in self.zone_wind_speed_m_s
+            zone_exposure.get(parent) == "weather"
+            or parent in zone_wind
         )
         if is_weather:
             wind_m_s = float(
-                self.zone_wind_speed_m_s.get(
+                zone_wind.get(
                     parent, DEFAULT_WEATHER_DECK_WIND_SPEED_M_S,
                 )
             )
             if wind_m_s > 0.0:
-                q_m3_per_hour += wind_m_s * NEAR_FIELD_CROSS_SECTION_M2 * 3600.0
-        return q_m3_per_hour * self.clock.hours_per_epoch
+                clock = getattr(self, "clock", None)
+                if clock is not None:
+                    hours_per_epoch = float(clock.hours_per_epoch)
+                elif near.interzonal_airflow_m3_per_hour > 0.0:
+                    hours_per_epoch = flushed_m3 / float(near.interzonal_airflow_m3_per_hour)
+                else:
+                    hours_per_epoch = 0.0
+                flushed_m3 += (
+                    wind_m_s * NEAR_FIELD_CROSS_SECTION_M2 * 3600.0 * hours_per_epoch
+                )
+        return flushed_m3
 
     def _near_field_droplet_dose(
         self,
