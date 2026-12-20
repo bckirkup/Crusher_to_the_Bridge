@@ -132,7 +132,7 @@ def ceiling_tables(
     out: dict[str, Any] = {}
     for role, days in sorted(test_days.items()):
         rows = []
-        for infection_day in range(REACHABLE_DAY_MAX + 1):
+        for infection_day in range(day_max + 1):
             single = single_swab_ceiling(curve, infection_day, days)
             serial = serial_roster_ceiling(curve, infection_day, days)
             rows.append({

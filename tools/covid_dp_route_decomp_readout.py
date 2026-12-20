@@ -609,6 +609,107 @@ def crew_window_activation_summary(
     }
 
 
+def measurement_seeds(payloads: list[dict[str, Any]]) -> list[int]:
+    """Sorted founder seeds represented by instrumented measurement payloads."""
+    return sorted(int(payload["cell"]["seed"]) for payload in payloads)
+
+
+def compare_reference_payload(
+    payload: dict[str, Any],
+    reference: dict[str, Any],
+    per_seed: list[dict[str, Any]],
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Compare one instrumented payload with its compact reference cell."""
+    seed = int(payload["cell"]["seed"])
+    comparison = stream_neutrality_comparison(payload, reference)
+    comparison["seed"] = seed
+    seed_summary = next(item for item in per_seed if item["seed"] == seed)
+    reference_role_counts = reference.get("during_window_by_role") or {}
+    comparison["target_passenger_count_matches_reference"] = (
+        seed_summary["target_passenger_infections"]
+        == reference_role_counts.get("passenger")
+    )
+    comparison["confined_target_count_matches_reference"] = (
+        seed_summary["confined_counts"].get("confined", 0)
+        == reference.get("confined_passenger_infections_during_window")
+    )
+    seed_summary["exempt_crew_source_overlap"] = exempt_crew_source_overlap(
+        target_rows(payload), reference,
+    )
+    capture = reference_capture_summary(reference)
+    if capture is not None:
+        seed_summary["reference_capture"] = capture
+    return comparison, capture
+
+
+def apply_reference_measurements(
+    result: dict[str, Any],
+    measurement_payloads: list[dict[str, Any]],
+    references: dict[int, dict[str, Any]],
+) -> None:
+    """Attach compact-reference validation and capture evidence to the result."""
+    seeds = measurement_seeds(measurement_payloads)
+    missing_references = [seed for seed in seeds if seed not in references]
+    if missing_references:
+        raise SystemExit(
+            "missing compact reference cells for seeds "
+            + ",".join(str(seed) for seed in missing_references)
+        )
+    result["reference_crew_window_activation"] = crew_window_activation_summary(
+        references, seeds,
+    )
+    comparisons = []
+    capture_totals = {"infections_reachable": 0, "confirmed_reachable": 0}
+    for payload in measurement_payloads:
+        seed = int(payload["cell"]["seed"])
+        comparison, capture = compare_reference_payload(
+            payload, references[seed], result["per_seed"],
+        )
+        comparisons.append(comparison)
+        if capture is None:
+            continue
+        for key in capture_totals:
+            capture_totals[key] += int(capture.get(key) or 0)
+    if capture_totals["infections_reachable"]:
+        result["pooled"]["reference_capture"] = {
+            **capture_totals,
+            "conditioned_capture": (
+                capture_totals["confirmed_reachable"]
+                / capture_totals["infections_reachable"]
+            ),
+        }
+    result["pooled"]["exempt_crew_source_overlap"] = pooled_exempt_overlap(
+        result["per_seed"],
+    )
+    result["stream_neutrality"] = {
+        "n_compared": len(comparisons),
+        "all_compared_bit_identical": bool(comparisons) and all(
+            row["all_shared_fields_bit_identical"] for row in comparisons
+        ),
+        "all_target_counts_match_reference": bool(comparisons) and all(
+            row["target_passenger_count_matches_reference"] for row in comparisons
+        ),
+        "all_confined_counts_match_reference": bool(comparisons) and all(
+            row["confined_target_count_matches_reference"] for row in comparisons
+        ),
+        "per_seed": comparisons,
+    }
+
+
+def write_result(result: dict[str, Any], out_arg: str, repo_root: str) -> str:
+    """Write the report JSON below the repository root and return its path."""
+    out_path = resolve_repo_path(repo_root, out_arg)
+    prepare_output_directory(
+        os.path.dirname(out_path) or repo_root,
+        allowed_roots=(repo_root,),
+    )
+    with validated_open(
+        out_path, "w", allowed_roots=(repo_root,), encoding="utf-8",
+    ) as handle:
+        handle.write(json.dumps(result, indent=1) + "\n")
+    return out_path
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cells-dir", required=True)
@@ -634,78 +735,7 @@ def main(argv: list[str] | None = None) -> int:
         references = load_reference_cells(
             Path(resolve_repo_path(repo_root, args.reference_cells_dir)),
         )
-        measurement_seeds = sorted(
-            int(payload["cell"]["seed"]) for payload in measurement_payloads
-        )
-        missing_references = [
-            seed for seed in measurement_seeds if seed not in references
-        ]
-        if missing_references:
-            raise SystemExit(
-                "missing compact reference cells for seeds "
-                + ",".join(str(seed) for seed in missing_references)
-            )
-        result["reference_crew_window_activation"] = crew_window_activation_summary(
-            references, measurement_seeds,
-        )
-        comparisons = []
-        capture_totals = {"infections_reachable": 0, "confirmed_reachable": 0}
-        for payload in measurement_payloads:
-            seed = int(payload["cell"]["seed"])
-            comparison = stream_neutrality_comparison(payload, references[seed])
-            comparison["seed"] = seed
-            seed_summary = next(
-                item for item in result["per_seed"] if item["seed"] == seed
-            )
-            reference_role_counts = references[seed].get("during_window_by_role") or {}
-            comparison["target_passenger_count_matches_reference"] = (
-                seed_summary["target_passenger_infections"]
-                == reference_role_counts.get("passenger")
-            )
-            comparison["confined_target_count_matches_reference"] = (
-                seed_summary["confined_counts"].get("confined", 0)
-                == references[seed].get(
-                    "confined_passenger_infections_during_window",
-                )
-            )
-            seed_summary["exempt_crew_source_overlap"] = exempt_crew_source_overlap(
-                target_rows(payload), references[seed],
-            )
-            comparisons.append(comparison)
-            capture = reference_capture_summary(references[seed])
-            if capture is None:
-                continue
-            for row in result["per_seed"]:
-                if row["seed"] == seed:
-                    row["reference_capture"] = capture
-            for key in capture_totals:
-                capture_totals[key] += int(capture.get(key) or 0)
-        if capture_totals["infections_reachable"]:
-            result["pooled"]["reference_capture"] = {
-                **capture_totals,
-                "conditioned_capture": (
-                    capture_totals["confirmed_reachable"]
-                    / capture_totals["infections_reachable"]
-                ),
-            }
-        result["pooled"]["exempt_crew_source_overlap"] = pooled_exempt_overlap(
-            result["per_seed"],
-        )
-        result["stream_neutrality"] = {
-            "n_compared": len(comparisons),
-            "all_compared_bit_identical": bool(comparisons) and all(
-                row["all_shared_fields_bit_identical"] for row in comparisons
-            ),
-            "all_target_counts_match_reference": bool(comparisons) and all(
-                row["target_passenger_count_matches_reference"]
-                for row in comparisons
-            ),
-            "all_confined_counts_match_reference": bool(comparisons) and all(
-                row["confined_target_count_matches_reference"]
-                for row in comparisons
-            ),
-            "per_seed": comparisons,
-        }
+        apply_reference_measurements(result, measurement_payloads, references)
     result["provenance"] = {
         "s3_prefix": args.s3_prefix,
         "job_ids": (
@@ -715,21 +745,12 @@ def main(argv: list[str] | None = None) -> int:
         "image_digest": args.image_digest,
         "engine_sha": args.engine_sha,
     }
-    out_path = resolve_repo_path(repo_root, args.out)
-    prepare_output_directory(
-        os.path.dirname(out_path) or repo_root,
-        allowed_roots=(repo_root,),
-    )
-    with validated_open(
-        out_path, "w", allowed_roots=(repo_root,), encoding="utf-8",
-    ) as handle:
-        handle.write(json.dumps(result, indent=1) + "\n")
+    out_path = write_result(result, args.out, repo_root)
     print(
         f"wrote {out_path}: {result['pooled']['target_passenger_infections']} "
         "target passenger infections",
     )
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
