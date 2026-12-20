@@ -771,28 +771,6 @@
   ],
   "cross_zone_links": [
     {
-      "from": "AHU_Network_Cabins_Port",
-      "to": "AHU_Network_Midship_Atrium",
-      "flow_rate_m3h": 8000.0,
-      "is_hvac_ducted": true,
-      "path": "Corridor_Relief_Exhaust",
-      "description": "Cabin exhaust partially relieved into public corridors/atrium to maintain positive cabin pressure.",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
-    },
-    {
-      "from": "AHU_Network_Cabins_Stbd_Central",
-      "to": "AHU_Network_Midship_Atrium",
-      "flow_rate_m3h": 12000.0,
-      "is_hvac_ducted": true,
-      "path": "Corridor_Relief_Exhaust_Stbd",
-      "description": "Cabin exhaust partially relieved into public corridors/atrium.",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
-    },
-    {
       "from": "AHU_Network_Aft_Dining_Rec",
       "to": "ambient",
       "flow_rate_m3h": 15000.0,

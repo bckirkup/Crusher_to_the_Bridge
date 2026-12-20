@@ -1,5 +1,6 @@
 {
   "platform_id": "cobalt_k124",
+  "vessel_class": "naval",
   "ship_class_label": "Cobalt K124",
   "footprint_tier": "representative",
   "representative_of": "HMCS Cobalt K124, Flower-class corvette (Port Arthur Shipbuilding, Nov 1941): single screw, triple-expansion, 4in gun fwd, depth-charge rails + minesweeping gear aft. Zones read from maritime.org k124",

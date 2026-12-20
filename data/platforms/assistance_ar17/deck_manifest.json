@@ -1,5 +1,6 @@
 {
   "platform_id": "assistance_ar17",
+  "vessel_class": "naval",
   "ship_class_label": "Assistance Ar17",
   "footprint_tier": "representative",
   "representative_of": "AR-17 USS Assistance, EC2-S-C1 Liberty-hull conversion repair ship, maritime.org booklet ar17.pdf (Maryland Drydock J-5917/5918, 1944). 441ft OA x 57ft, single screw; double-height machine + shipfitte",

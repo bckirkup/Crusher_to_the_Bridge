@@ -1,5 +1,6 @@
 {
   "platform_id": "wasp_cv7",
+  "vessel_class": "naval",
   "ship_class_label": "Wasp Cv7",
   "footprint_tier": "representative",
   "representative_of": "USS Wasp (CV-7), one-off treaty carrier",

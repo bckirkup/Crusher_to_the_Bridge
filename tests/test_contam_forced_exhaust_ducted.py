@@ -28,18 +28,18 @@ ROW5_PATHS = {
     "galley_exhaust_to_mess",
     "medical_exhaust",
 }
+# Cycle 3 ADV-057 (SOLAS II-2 / ISO 7547) removed the 35 unphysical cruise
+# cabin/corridor-to-public AHU relief ducts across classic_cruise_1900,
+# diamond_princess, explorer_seas_06, mega_cruise_5000, messy_cruise_500, and
+# spirit_cruise_3000, leaving the 15 retained row-5 links below.
 EXPECTED_PLATFORM_COUNTS = {
-    "classic_cruise_1900": 6,
-    "diamond_princess": 5,
     "enterprise_constitution_tos": 3,
     "enterprise_galaxy_tng": 6,
     "expedition_cruise_300": 1,
-    "explorer_seas_06": 5,
     "legend_class_nsc": 1,
-    "mega_cruise_5000": 10,
-    "messy_cruise_500": 3,
+    "mega_cruise_5000": 1,
+    "messy_cruise_500": 1,
     "san_antonio_class_lpd": 2,
-    "spirit_cruise_3000": 8,
 }
 EXPECTED_FILTERED_FALSE = {
     ("legend_class_nsc", "medical_exhaust"),
@@ -125,7 +125,7 @@ def _prescribed_link(
 class TestDuctedReliefClassDeclaration:
     def test_row5_class_is_the_expected_45_links(self) -> None:
         rows = _row5_links()
-        assert len(rows) == 50
+        assert len(rows) == 15
         counts: dict[str, int] = {}
         for platform, _index, link in rows:
             counts[platform] = counts.get(platform, 0) + 1

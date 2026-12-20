@@ -20,7 +20,15 @@ from typing import Any
 from engines.sim_clock import HOURS, SimClock
 from simulation_utils.paths import REPO_ROOT, load_validated_json
 
-DAY_TYPES = frozenset({"sea_day", "port_day", "embarkation", "disembarkation"})
+DAY_TYPES = frozenset({
+    "sea_day",
+    "port_day",
+    "embarkation",
+    "disembarkation",
+    "quarantine_berthed",
+    "anchorage_quarantine",
+})
+QUARANTINE_DAY_TYPES = frozenset({"quarantine_berthed", "anchorage_quarantine"})
 
 IDENTITY_DINING: dict[str, float] = {
     "breakfast": 1.0,
@@ -57,6 +65,20 @@ DEFAULT_DAY_DEFAULTS: dict[str, dict[str, Any]] = {
             "lunch": 0.1,
             "dinner": 0.1,
         },
+    },
+    "quarantine_berthed": {
+        "onboard_passenger_fraction": 1.0,
+        "contact_rate_multiplier": 1.0,
+        "dining_demand_multiplier": 1.0,
+        "shore_excursions_allowed": False,
+        "quarantine_active": True,
+    },
+    "anchorage_quarantine": {
+        "onboard_passenger_fraction": 1.0,
+        "contact_rate_multiplier": 1.0,
+        "dining_demand_multiplier": 1.0,
+        "shore_excursions_allowed": False,
+        "quarantine_active": True,
     },
 }
 
@@ -313,7 +335,11 @@ def _effects_epoch_state(
     epoch_of_day: float,
 ) -> EpochState:
     """The effects-active branch of :func:`resolve_epoch_state`."""
-    day_type, day_entry = _day_type_and_entry(itinerary, voyage_day)
+    day_type, day_entry = _day_type_and_entry(
+        itinerary,
+        voyage_day,
+        quarantine_mode=bool(voyage.get("quarantine_mode", False)),
+    )
 
     defaults = (voyage.get("defaults") or {}).get(day_type) or DEFAULT_DAY_DEFAULTS.get(
         day_type, DEFAULT_DAY_DEFAULTS["sea_day"],
@@ -394,13 +420,22 @@ def _effects_epoch_state(
 def _day_type_and_entry(
     itinerary: list[dict[str, Any]],
     voyage_day: int,
+    *,
+    quarantine_mode: bool = False,
 ) -> tuple[str, dict[str, Any]]:
-    """The configured day entry and its type; sea day when unconfigured."""
+    """The configured day entry and its type; quarantine_berthed under quarantine."""
     day_entry = _day_entry_for(itinerary, voyage_day)
     if day_entry is None:
-        # Past / before configured days → treat as sea day with effects on
-        return "sea_day", {"day": voyage_day, "type": "sea_day"}
-    return str(day_entry.get("type", "sea_day")), day_entry
+        fallback = "quarantine_berthed" if quarantine_mode else "sea_day"
+        return fallback, {"day": voyage_day, "type": fallback}
+    explicit = day_entry.get("type")
+    if explicit:
+        return str(explicit), day_entry
+    is_quar = bool(day_entry.get("quarantine", False)) or quarantine_mode
+    if not is_quar and "quarantine" in str(day_entry.get("notes") or "").lower():
+        is_quar = True
+    fallback = "quarantine_berthed" if is_quar else "sea_day"
+    return fallback, day_entry
 
 
 def _between_ashore_windows(

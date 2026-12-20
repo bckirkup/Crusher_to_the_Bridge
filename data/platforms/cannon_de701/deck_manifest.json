@@ -1,5 +1,6 @@
 {
   "platform_id": "cannon_de701",
+  "vessel_class": "naval",
   "ship_class_label": "Cannon De701",
   "footprint_tier": "representative",
   "representative_of": "Cannon-class destroyer escort, 306 ft, diesel-electric, ~216 crew. Zones read from maritime.org DE-701 booklet plates 5-10.",

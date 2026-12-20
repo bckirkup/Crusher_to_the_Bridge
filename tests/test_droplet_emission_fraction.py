@@ -158,11 +158,8 @@ class TestTheContinuousArmsAreUntouched:
         assert dose > 0.0
         assert pool > 0.0
 
-    def test_the_route_still_ignores_a_declared_emission_fraction(self) -> None:
-        """Pinned as a known gap, not an endorsement: the droplet route does
-        not read ``airborne_emission_fraction``. Deleting this test is part of
-        the separate change that makes it read the profile."""
+    def test_the_route_reads_declared_airborne_emission_fraction(self) -> None:
+        """Cycle 3 ADV-017 reconciles droplet and HVAC airborne emission into a
+        single mass-conserving budget reading ``airborne_emission_fraction``."""
         declared = dict(CONTINUOUS, airborne_emission_fraction=0.76)
-        assert _core()._droplet_emission_fraction(declared) == pytest.approx(
-            DROPLET_AEROSOL_FRACTION,
-        )
+        assert _core()._droplet_emission_fraction(declared) == pytest.approx(0.76)

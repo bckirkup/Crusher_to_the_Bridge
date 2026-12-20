@@ -101,7 +101,27 @@
         "y": 2.1
       },
       "max_occupancy": 4,
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "Paravane_Handling",
+        "Ammo_Stowage_Aft",
+        "Store_Aft",
+        "Paravane_Smoke_Stow",
+        "Winch_Room",
+        "Boat_Deck_Uptakes",
+        "Battery_Locker",
+        "Vegetable_Lockers",
+        "Galley",
+        "Ship_Fitters_Shop",
+        "Berthing_Mid",
+        "Engineering_Office",
+        "CPO_Berthing_Main",
+        "Radio_Room",
+        "Sound_Compt",
+        "Officers_Cabins",
+        "Wardroom",
+        "Focsle_Chain"
+      ]
     },
     {
       "id": "Crew_Head",
@@ -117,7 +137,27 @@
         "y": 4.61
       },
       "max_occupancy": 3,
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "Paravane_Handling",
+        "Ammo_Stowage_Aft",
+        "Store_Aft",
+        "Paravane_Smoke_Stow",
+        "Winch_Room",
+        "Boat_Deck_Uptakes",
+        "Battery_Locker",
+        "Vegetable_Lockers",
+        "Galley",
+        "Ship_Fitters_Shop",
+        "Berthing_Mid",
+        "Engineering_Office",
+        "CPO_Berthing_Main",
+        "Radio_Room",
+        "Sound_Compt",
+        "Officers_Cabins",
+        "Wardroom",
+        "Focsle_Chain"
+      ]
     },
     {
       "id": "Store_Aft",

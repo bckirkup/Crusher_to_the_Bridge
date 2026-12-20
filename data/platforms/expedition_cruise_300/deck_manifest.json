@@ -1,5 +1,6 @@
 {
   "platform_id": "expedition_cruise_300",
+  "vessel_class": "passenger_cruise",
   "ship_class_label": "Expedition cruise — legacy well-mixed berthing",
   "footprint_tier": "representative",
   "representative_of": "LEGACY platform (archived Aug 2026). Small expedition cruise with well-mixed Room berthing blocks (~50 pax per cabin block) and a single Crew_Quarters zone. Retained for regression and comparison only",

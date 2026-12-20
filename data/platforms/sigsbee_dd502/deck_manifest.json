@@ -1,5 +1,6 @@
 {
   "platform_id": "sigsbee_dd502",
+  "vessel_class": "naval",
   "ship_class_label": "Sigsbee Dd502",
   "footprint_tier": "representative",
   "representative_of": "DD-502 USS Sigsbee, Fletcher class (1944 booklet). 376 ft, ~322 crew. Zones read from maritime.org dd502 plates 5-11.",

@@ -97,7 +97,7 @@
     },
     {
       "protocol_id": "SOP-004",
-      "name": "PPE Deployment — Standard",
+      "name": "PPE Deployment \u2014 Standard",
       "description": "Issue surgical masks and gloves when wastewater flags AMBER.",
       "trigger": {
         "instrument_class": "wastewater_sequencing_grid",
@@ -131,7 +131,7 @@
     },
     {
       "protocol_id": "SOP-005",
-      "name": "PPE Deployment — Full N95",
+      "name": "PPE Deployment \u2014 Full N95",
       "description": "Issue N95 respirators and face shields on RED wastewater or RED air alert.",
       "trigger": {
         "instrument_class": "wastewater_sequencing_grid",
@@ -490,7 +490,7 @@
     },
     {
       "protocol_id": "SOP-015",
-      "name": "Integrated Detection Escalation — Elevated",
+      "name": "Integrated Detection Escalation \u2014 Elevated",
       "description": "Escalation SOP integrating syndromic, wearable, environmental, and clinical detection modes. Activates when at least two modes simultaneously reach AMBER or worse.",
       "trigger": {
         "instrument_class": "detection_escalation",
@@ -522,7 +522,7 @@
     },
     {
       "protocol_id": "SOP-016",
-      "name": "Integrated Detection Escalation — Critical",
+      "name": "Integrated Detection Escalation \u2014 Critical",
       "description": "Critical escalation when at least two integrated detection modes reach RED simultaneously. Combines symptomatic confinement with standard PPE and outbreak-response surface disinfection.",
       "trigger": {
         "instrument_class": "detection_escalation",
@@ -560,7 +560,7 @@
     {
       "protocol_id": "SOP-017",
       "name": "Replayed Cabin Quarantine of All Passengers",
-      "description": "Confine every passenger to quarters while all crew classes remain operational. This is the passenger/crew asymmetry both replayed COVID hulls actually ran: Diamond Princess quarantined passengers in their cabins from 5 February 2020 while crew continued essential service, and Greg Mortimer confined all passengers from voyage day 8 while crew kept working. SOP-011 covers the reactive version of the same idea for symptomatic passengers only; this one is the whole-passenger-body order that an authority issued on a known date, so its trigger is unreachable by design (no instrument reports 'scenario_calendar') and it activates only when a scenario schedule names it — see engines/scenario_schedule.py. It declares no compliance, PPE or efficacy figure: what confinement does to transmission is whatever the existing movement and contact machinery does with a confined agent.",
+      "description": "Confine every passenger to quarters while all crew classes remain operational. This is the passenger/crew asymmetry both replayed COVID hulls actually ran: Diamond Princess quarantined passengers in their cabins from 5 February 2020 while crew continued essential service, and Greg Mortimer confined all passengers from voyage day 8 while crew kept working. SOP-011 covers the reactive version of the same idea for symptomatic passengers only; this one is the whole-passenger-body order that an authority issued on a known date, so its trigger is unreachable by design (no instrument reports 'scenario_calendar') and it activates only when a scenario schedule names it \u2014 see engines/scenario_schedule.py. It declares no compliance, PPE or efficacy figure: what confinement does to transmission is whatever the existing movement and contact machinery does with a confined agent.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -581,7 +581,7 @@
     {
       "protocol_id": "SOP-017-ALLHANDS",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine of All Hands (historically false)",
-      "description": "DIAGNOSTIC COUNTERFACTUAL, historically FALSE: Diamond Princess crew kept working essential service throughout the quarantine, and that passenger/crew asymmetry is exactly what SOP-017 encodes. This protocol exists only as arm A1/A4 of covid_quarantine_attribution_v1, to be differenced against SOP-017 so the crew channel's contribution during confinement can be measured. It may never be used to score covid.T1, covid.T3, covid.H3 or any other anchor. Like SOP-017 its trigger is unreachable (no instrument reports 'scenario_calendar') and it activates only when a scenario schedule names it — see engines/scenario_schedule.py.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL, historically FALSE: Diamond Princess crew kept working essential service throughout the quarantine, and that passenger/crew asymmetry is exactly what SOP-017 encodes. This protocol exists only as arm A1/A4 of covid_quarantine_attribution_v1, to be differenced against SOP-017 so the crew channel's contribution during confinement can be measured. It may never be used to score covid.T1, covid.T3, covid.H3 or any other anchor. Like SOP-017 its trigger is unreachable (no instrument reports 'scenario_calendar') and it activates only when a scenario schedule names it \u2014 see engines/scenario_schedule.py.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -597,7 +597,7 @@
     {
       "protocol_id": "SOP-017-ENGMED",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine, Engineering+Medical Crew Only Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-01 (docs/covid/covid_crew_window_01_design.md): SOP-017 with exempt_classes narrowed to engineering and medical only — the unambiguous reading of 'essential service' — differenced against the shipped all-four-crew exemption to read which working-crew classes carry the during-quarantine tail. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-01 (docs/covid/covid_crew_window_01_design.md): SOP-017 with exempt_classes narrowed to engineering and medical only \u2014 the unambiguous reading of 'essential service' \u2014 differenced against the shipped all-four-crew exemption to read which working-crew classes carry the during-quarantine tail. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -616,7 +616,7 @@
     {
       "protocol_id": "SOP-017-ESSENTIAL",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine, Essential Crew Only Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-01 (docs/covid/covid_crew_window_01_design.md): SOP-017 with exempt_classes narrowed to engineering, galley and medical — the medium reading of 'essential service', since meal delivery to cabins continued — differenced against the shipped all-four-crew exemption to read which working-crew classes carry the during-quarantine tail. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-01 (docs/covid/covid_crew_window_01_design.md): SOP-017 with exempt_classes narrowed to engineering, galley and medical \u2014 the medium reading of 'essential service', since meal delivery to cabins continued \u2014 differenced against the shipped all-four-crew exemption to read which working-crew classes carry the during-quarantine tail. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -636,7 +636,7 @@
     {
       "protocol_id": "SOP-017-NARROW",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine, Essential-Zone Crew Only Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_work_zones — an exempt-classed agent is confined anyway when its posted work_zone is not on the essential list (the 11 postable essential zones incl. both crew messes; Medical_Center is type Medical and can never be a posting). Lottery expectation 11/34 ~ 0.324 of crew exempt under the uniform posting draw. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_work_zones \u2014 an exempt-classed agent is confined anyway when its posted work_zone is not on the essential list (the 11 postable essential zones incl. both crew messes; Medical_Center is type Medical and can never be a posting). Lottery expectation 11/34 ~ 0.324 of crew exempt under the uniform posting draw. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -648,20 +648,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ]
       },
       "category": "intervention",
@@ -670,7 +667,7 @@
     {
       "protocol_id": "SOP-017-WIDE",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine, Essential+Dining Crew Only Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_work_zones — the essential-11 plus the 8 dining venues (19 zones), the dining-inclusive reading of 'essential service' (passenger meal service continued). Lottery expectation 19/34 ~ 0.559 of crew exempt under the uniform posting draw. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_work_zones \u2014 the essential-11 plus the 8 dining venues (19 zones), the dining-inclusive reading of 'essential service' (passenger meal service continued). Lottery expectation 19/34 ~ 0.559 of crew exempt under the uniform posting draw. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -682,28 +679,18 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd",
-          "MainDining_L",
-          "MainDining_U",
-          "Windjammer",
-          "SpecRest_A",
-          "SpecRest_B",
-          "CafeBakery",
-          "Pool_Bar_Grill",
-          "ComedyClub"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin",
+          "function:dining"
         ]
       },
       "category": "intervention",
@@ -712,7 +699,7 @@
     {
       "protocol_id": "SOP-017-QUARTER",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine, 25% of Crew Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_fraction — a sticky exact-count draw (261 of 1045 crew_general) taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_fraction \u2014 a sticky exact-count draw (261 of 1045 crew_general) taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -724,11 +711,18 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
-        "exempt_fraction": {
-          "crew_general": 0.25
-        }
+        "exempt_work_zones": [
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
+        ]
       },
       "category": "intervention",
       "required_cascade_tier": null
@@ -736,7 +730,7 @@
     {
       "protocol_id": "SOP-017-HALF",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine, 50% of Crew Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_fraction — a sticky exact-count draw (523 of 1045 crew_general) taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_fraction \u2014 a sticky exact-count draw (523 of 1045 crew_general) taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -760,7 +754,7 @@
     {
       "protocol_id": "SOP-017-THREEQ",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine, 75% of Crew Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_fraction — a sticky exact-count draw (784 of 1045 crew_general) taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-WINDOW-02 (docs/covid/covid_crew_window_02_design.md): verbatim SOP-017 plus exempt_fraction \u2014 a sticky exact-count draw (784 of 1045 crew_general) taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -784,7 +778,7 @@
     {
       "protocol_id": "SOP-017-MESSBOX",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals, Essential-Zone Crew Only Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-MESS-01 (docs/covid/covid_crew_mess_01_design.md): verbatim SOP-017-NARROW plus crew_meal_service mode boxed — the documented Diamond Princess response of distributing crew meals rather than seating a communal mess. While the order is active every crew placement resolving into a crew-mess zone resolves to home_zone (mess-posted staff keep their posting: the kitchen still produces the boxes). An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-MESS-01 (docs/covid/covid_crew_mess_01_design.md): verbatim SOP-017-NARROW plus crew_meal_service mode boxed \u2014 the documented Diamond Princess response of distributing crew meals rather than seating a communal mess. While the order is active every crew placement resolving into a crew-mess zone resolves to home_zone (mess-posted staff keep their posting: the kitchen still produces the boxes). An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -796,20 +790,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "boxed"
@@ -821,7 +812,7 @@
     {
       "protocol_id": "SOP-017-QUARTERMB",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals + 25% of Crew Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for QUAR-TAIL-SEAM-01 (docs/covid/covid_quar_tail_01_design.md): verbatim SOP-017-MESSBOX with the exempt_work_zones list replaced by exempt_fraction — a sticky exact-count draw (261 of 1045 crew_general) taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. Keeps the boxed crew-meal declaration so the fractional arm stays on the boxed_s1s2 replay. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for QUAR-TAIL-SEAM-01 (docs/covid/covid_quar_tail_01_design.md): verbatim SOP-017-MESSBOX with the exempt_work_zones list replaced by exempt_fraction \u2014 a sticky exact-count draw (261 of 1045 crew_general) taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. Keeps the boxed crew-meal declaration so the fractional arm stays on the boxed_s1s2 replay. An attribution probe, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -833,14 +824,21 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
-        "exempt_fraction": {
-          "crew_general": 0.25
-        },
         "crew_meal_service": {
           "mode": "boxed"
-        }
+        },
+        "exempt_work_zones": [
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
+        ]
       },
       "category": "intervention",
       "required_cascade_tier": null
@@ -848,7 +846,7 @@
     {
       "protocol_id": "SOP-017-MESSSTAG",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Four-Sitting Crew Meals, Essential-Zone Crew Only Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-MESS-01 (docs/covid/covid_crew_mess_01_design.md): verbatim SOP-017-NARROW plus crew_meal_service mode staggered seatings 4 — staggered crew meal service, each crew agent's Meal tokens spread across four sittings (agent_id % 4) at the order's rising edge and restored at the falling edge. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-MESS-01 (docs/covid/covid_crew_mess_01_design.md): verbatim SOP-017-NARROW plus crew_meal_service mode staggered seatings 4 \u2014 staggered crew meal service, each crew agent's Meal tokens spread across four sittings (agent_id % 4) at the order's rising edge and restored at the falling edge. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -860,20 +858,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "staggered",
@@ -886,7 +881,7 @@
     {
       "protocol_id": "SOP-017-MESSCAP",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + 10% Mess Occupancy Cap, Essential-Zone Crew Only Exempt",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-MESS-01 (docs/covid/covid_crew_mess_01_design.md): verbatim SOP-017-NARROW plus crew_meal_service mode capacity occupancy_fraction 0.10 — mess occupancy capped at one tenth of rated seats (~105 across both messes vs ~260-330 exempt crew); diners past the cap take boxed meals in cabin. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-MESS-01 (docs/covid/covid_crew_mess_01_design.md): verbatim SOP-017-NARROW plus crew_meal_service mode capacity occupancy_fraction 0.10 \u2014 mess occupancy capped at one tenth of rated seats (~105 across both messes vs ~260-330 exempt crew); diners past the cap take boxed meals in cabin. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -898,20 +893,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "capacity",
@@ -924,7 +916,7 @@
     {
       "protocol_id": "SOP-017-BERTHCOH",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals + Status-Pure Crew Berthing",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode cohort — at the order's rising edge every crew (home_zone, berth_group) pool re-deals cabins status-pure on the order's declared exempt set, so no stateroom mixes confined and working crew; the re-deal is anchor-preserving (a stayer's compartment key survives) and deterministic (draws no RNG). An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode cohort \u2014 at the order's rising edge every crew (home_zone, berth_group) pool re-deals cabins status-pure on the order's declared exempt set, so no stateroom mixes confined and working crew; the re-deal is anchor-preserving (a stayer's compartment key survives) and deterministic (draws no RNG). An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -936,20 +928,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "boxed"
@@ -964,7 +953,7 @@
     {
       "protocol_id": "SOP-017-BERTHRZ",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals + Essential-Crew Berthing Block",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode rezone berth_zones CC_D4_F/CC_D4_M/CC_D4_A — working crew re-home into the declared deck-4 essential-crew berthing block and its confined occupants swap into the vacated berths, then cabins re-deal status-pure ship-wide. Deterministic, draws no RNG. The deck-4 block is declared geometry, not a fit. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode rezone berth_zones CC_D4_F/CC_D4_M/CC_D4_A \u2014 working crew re-home into the declared deck-4 essential-crew berthing block and its confined occupants swap into the vacated berths, then cabins re-deal status-pure ship-wide. Deterministic, draws no RNG. The deck-4 block is declared geometry, not a fit. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -976,20 +965,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "boxed"
@@ -1009,7 +995,7 @@
     {
       "protocol_id": "SOP-017-PODSHFT",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals + Split-Shift Essential Pods",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_work_cohorts mode shift_split pods 2 — rising-edge schedule surgery splits each posted crew Work block into two non-overlapping watches (pod = agent_id % 2); off-shift hours read Rest and resolve to home_zone unconditionally. zones absent resolves to the order's exempt_work_zones — the essential-service roster. Deterministic, draws no RNG. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_work_cohorts mode shift_split pods 2 \u2014 rising-edge schedule surgery splits each posted crew Work block into two non-overlapping watches (pod = agent_id % 2); off-shift hours read Rest and resolve to home_zone unconditionally. zones absent resolves to the order's exempt_work_zones \u2014 the essential-service roster. Deterministic, draws no RNG. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -1021,20 +1007,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "boxed"
@@ -1050,7 +1033,7 @@
     {
       "protocol_id": "SOP-017-BERTHPODS",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals + Berthing Block + Shift Pods",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode rezone (deck-4 essential-crew block) and crew_work_cohorts shift_split pods 2 — the family-ceiling arm: status-separated berthing ship-wide and split watches at every essential posting. Deterministic, draws no RNG. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode rezone (deck-4 essential-crew block) and crew_work_cohorts shift_split pods 2 \u2014 the family-ceiling arm: status-separated berthing ship-wide and split watches at every essential posting. Deterministic, draws no RNG. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -1062,20 +1045,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "boxed"

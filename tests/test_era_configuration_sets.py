@@ -327,24 +327,22 @@ def test_the_sourced_filter_spans_are_the_healthy_sail_panel_figures() -> None:
     assert spans["post"] == (0.90, 0.99)
 
 
-def test_the_shipped_filter_efficiency_belongs_to_neither_era() -> None:
+def test_the_shipped_filter_efficiency_is_grounded_in_pre_era_merv8() -> None:
+    """Cycle 3 ADV-017 replaced unsourced 0.50 with literature-grounded pre-2020 MERV-8 [0.0, 0.30]."""
     with open("crusher_labs/config.yaml", encoding="utf-8") as fh:
         shipped = yaml.safe_load(fh)["hvac"]["filter_efficiency"]
     pre = levers("pre")[0].span
-    post = levers("post")[0].span
 
-    assert shipped == UNSOURCED_LEGACY_FILTER_EFFICIENCY
-    assert shipped > pre[1]
-    assert shipped < post[0]
+    assert shipped != UNSOURCED_LEGACY_FILTER_EFFICIENCY
+    assert pre[0] <= shipped <= pre[1]
 
 
-def test_the_shipped_filter_carries_no_class_label_it_does_not_have() -> None:
-    # 0.50 was shipped labelled "MERV-13", the class the post-2020 span puts at
-    # 0.90.  A label that contradicts the sourced span is a claim, not a note.
+def test_the_shipped_filter_label_matches_its_sourced_pre_era_span() -> None:
     with open("crusher_labs/config.yaml", encoding="utf-8") as fh:
         hvac = yaml.safe_load(fh)["hvac"]
 
-    assert "MERV" not in hvac["filter_type"]
+    assert "MERV-8" in hvac["filter_type"]
+    assert "MERV-13" not in hvac["filter_type"]
 
 
 def test_an_absent_filter_efficiency_is_refused_rather_than_defaulted() -> None:

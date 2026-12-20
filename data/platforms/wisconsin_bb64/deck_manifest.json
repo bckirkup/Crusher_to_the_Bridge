@@ -1,5 +1,6 @@
 {
   "platform_id": "wisconsin_bb64",
+  "vessel_class": "naval",
   "ship_class_label": "Wisconsin Bb64",
   "footprint_tier": "representative",
   "representative_of": "USS Wisconsin (BB-64), Iowa-class battleship — 1956 Booklet of General Plans (15 plates, Korean-war configuration). Agent-read GA import; zone layout affine-transferred from the BB-63 sheet-read diges",

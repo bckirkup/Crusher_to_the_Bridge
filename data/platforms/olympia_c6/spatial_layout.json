@@ -395,7 +395,24 @@
       },
       "description": "wash room labeled on main deck, starboard",
       "base_ach": 19.1,
-      "max_occupancy": 10
+      "max_occupancy": 10,
+      "serves": [
+        "MD_Stern_Fantail",
+        "MD_Aft_Barbette",
+        "MD_Admirals_Cabin",
+        "MD_Admirals_State_Room",
+        "MD_Captains_Cabin",
+        "MD_Officers_Cabins_Port",
+        "MD_Officers_Cabins_Stb",
+        "MD_Signal_Yeoman",
+        "MD_Engine_Hatch",
+        "MD_Galley",
+        "MD_Issuing_Room",
+        "MD_Casemate_Port",
+        "MD_Casemate_Stb",
+        "MD_Fwd_Barbette",
+        "MD_Forecastle_Open"
+      ]
     },
     {
       "id": "MD_Casemate_Port",
@@ -473,7 +490,19 @@
       },
       "description": "OFFICERS W.C. at stern",
       "base_ach": 19.1,
-      "max_occupancy": 6
+      "max_occupancy": 6,
+      "serves": [
+        "MD_Admirals_Cabin",
+        "MD_Admirals_State_Room",
+        "MD_Captains_Cabin",
+        "MD_Officers_Cabins_Port",
+        "MD_Officers_Cabins_Stb",
+        "BD_Wardroom_Pantry",
+        "BD_Ward_Room",
+        "BD_JnrOfficers_Mess",
+        "BD_JnrOfficers_Rooms",
+        "PD_Officers_Lockers"
+      ]
     },
     {
       "id": "BD_Wardroom_Pantry",
@@ -673,7 +702,22 @@
       },
       "description": "CREWS W.C. at bow",
       "base_ach": 19.1,
-      "max_occupancy": 10
+      "max_occupancy": 10,
+      "serves": [
+        "BD_Wardroom_Pantry",
+        "BD_State_Rooms_Port",
+        "BD_State_Rooms_Stb",
+        "BD_Ward_Room",
+        "BD_Dining_Passage",
+        "BD_Cabins_Stb",
+        "BD_JnrOfficers_Mess",
+        "BD_JnrOfficers_Rooms",
+        "BD_Engine_Hatch",
+        "BD_Crews_Berthing_Port",
+        "BD_Crews_Berthing_Stb",
+        "BD_Sick_Bay",
+        "BD_Torpedo_Office"
+      ]
     },
     {
       "id": "BD_Crews_Lavatory",
@@ -690,7 +734,22 @@
       },
       "description": "CREWS LAVATORY at bow tip",
       "base_ach": 19.1,
-      "max_occupancy": 12
+      "max_occupancy": 12,
+      "serves": [
+        "BD_Wardroom_Pantry",
+        "BD_State_Rooms_Port",
+        "BD_State_Rooms_Stb",
+        "BD_Ward_Room",
+        "BD_Dining_Passage",
+        "BD_Cabins_Stb",
+        "BD_JnrOfficers_Mess",
+        "BD_JnrOfficers_Rooms",
+        "BD_Engine_Hatch",
+        "BD_Crews_Berthing_Port",
+        "BD_Crews_Berthing_Stb",
+        "BD_Sick_Bay",
+        "BD_Torpedo_Office"
+      ]
     },
     {
       "id": "BD_Torpedo_Office",

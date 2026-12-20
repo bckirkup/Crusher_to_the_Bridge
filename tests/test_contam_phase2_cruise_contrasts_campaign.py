@@ -375,12 +375,15 @@ class TestV2SuccessorDesign:
         # record (expedition 1, classic 1, spirit 3, mega 5).
         # CONTAM-SPIRIT-CABIN-RELIEF-01: +288 room-pair return paths for the
         # eight Cabin_Return_D# compensating links.
+        # ADV-057 SOLAS II-2 / ISO 7547 stateroom & isolation-to-public AHU
+        # relief duct removal: expedition -28 (319), classic -180 (660),
+        # spirit -576 (1023), mega -405 (2198).
         panel = design_v2["hull_panel"]
-        assert panel["expedition_cruise_450"]["path_map_entries"] == 345 + 2
-        assert panel["classic_cruise_1900"]["path_map_entries"] == 838 + 2
-        assert panel["spirit_cruise_3000"]["path_map_entries"] == 1305 + 6 + 288
-        assert panel["mega_cruise_5000"]["path_map_entries"] == 2593 + 10
-        assert sum(row["path_map_entries"] for row in panel.values()) == 5081 + 20 + 288
+        assert panel["expedition_cruise_450"]["path_map_entries"] == 319
+        assert panel["classic_cruise_1900"]["path_map_entries"] == 660
+        assert panel["spirit_cruise_3000"]["path_map_entries"] == 1023
+        assert panel["mega_cruise_5000"]["path_map_entries"] == 2198
+        assert sum(row["path_map_entries"] for row in panel.values()) == 319 + 660 + 1023 + 2198
         for hull, (zones, volume, _entries, supply, duty0) in HULL_PANEL.items():
             assert panel[hull]["zones"] == zones
             assert panel[hull]["volume_m3"] == pytest.approx(volume, abs=0.005)

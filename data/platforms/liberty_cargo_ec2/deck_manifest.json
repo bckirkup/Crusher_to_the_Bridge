@@ -1,5 +1,6 @@
 {
   "platform_id": "liberty_cargo_ec2",
+  "vessel_class": "merchant",
   "ship_class_label": "Liberty Cargo Ec2",
   "footprint_tier": "representative",
   "representative_of": "WWII EC2-S-C1 Liberty cargo ship (BUSHIPS code 460 booklet, partial 5-sheet set): profile + upper/second-deck plans + inner bottom. Merchant crew + naval armed guard.",

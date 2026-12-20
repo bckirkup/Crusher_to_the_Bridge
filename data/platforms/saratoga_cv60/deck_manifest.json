@@ -1,5 +1,6 @@
 {
   "platform_id": "saratoga_cv60",
+  "vessel_class": "naval",
   "ship_class_label": "Saratoga Cv60",
   "footprint_tier": "representative",
   "representative_of": "USS Saratoga CV-60, Forrestal-class supercarrier in post-SLEP 1993 configuration, from maritime.org Booklet of General Plans cv60.pdf (19 plates). Bow at right on plan sheets.",

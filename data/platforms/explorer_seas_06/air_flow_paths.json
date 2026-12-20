@@ -554,14 +554,15 @@
       "filtered": false
     },
     {
-      "from": "AHU_Medical",
-      "to": "AHU_Public_Fwd",
+      "from": "AHU_Public_Fwd",
+      "to": "AHU_Medical",
       "flow_rate_m3h": 100.0,
       "is_hvac_ducted": false,
       "path": "Medical_Door_Leakage",
-      "direction": "bidirectional",
+      "direction": "oneway",
       "mechanism": "pressure_opening",
-      "filtered": false
+      "filtered": false,
+      "description": "One-way inward leakage under the medical negative-pressure regime: surrounding corridor/public air enters the medical AHU only, with zero outward recirculation back to public spaces (SOLAS II-2 / ISO 7547; CDC VSP 2025 §33.2.1-§33.2.2; ISO 9943:2009 A.2.3). Magnitude unchanged, Grade C."
     },
     {
       "from": "Windjammer",
@@ -619,56 +620,6 @@
       "flow_rate_m3h": 900.0,
       "is_hvac_ducted": true,
       "path": "Crew_Trunk_D0_D1",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
-    },
-    {
-      "from": "AHU_Pax_D6",
-      "to": "AHU_Public_Mid",
-      "flow_rate_m3h": 2000.0,
-      "is_hvac_ducted": true,
-      "path": "Cabin_Relief_D6",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
-    },
-    {
-      "from": "AHU_Pax_D7",
-      "to": "AHU_Public_Mid",
-      "flow_rate_m3h": 2000.0,
-      "is_hvac_ducted": true,
-      "path": "Cabin_Relief_D7",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
-    },
-    {
-      "from": "AHU_Pax_D8",
-      "to": "AHU_Public_Mid",
-      "flow_rate_m3h": 2000.0,
-      "is_hvac_ducted": true,
-      "path": "Cabin_Relief_D8",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
-    },
-    {
-      "from": "AHU_Pax_D9",
-      "to": "AHU_Public_Mid",
-      "flow_rate_m3h": 2000.0,
-      "is_hvac_ducted": true,
-      "path": "Cabin_Relief_D9",
-      "direction": "oneway",
-      "mechanism": "prescribed_flow",
-      "filtered": true
-    },
-    {
-      "from": "AHU_Pax_D10",
-      "to": "AHU_Public_Mid",
-      "flow_rate_m3h": 2000.0,
-      "is_hvac_ducted": true,
-      "path": "Cabin_Relief_D10",
       "direction": "oneway",
       "mechanism": "prescribed_flow",
       "filtered": true

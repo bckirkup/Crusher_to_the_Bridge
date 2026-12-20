@@ -184,7 +184,21 @@
       },
       "max_occupancy": 4,
       "description": "CREW'S W.C.: urinal, wash bowls, ditty-box racks",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "Officers_Country",
+        "Wardroom",
+        "Boiler_Room_Aft",
+        "Engine_Rooms",
+        "Boiler_Room_Fwd",
+        "Coal_Bunker_B3",
+        "Coal_Bunker_B5",
+        "Crew_Quarters",
+        "Berthing_Fwd",
+        "Medical_Electrical_Stores",
+        "Shell_Room",
+        "Chain_Hawse"
+      ]
     },
     {
       "id": "Crew_Quarters",

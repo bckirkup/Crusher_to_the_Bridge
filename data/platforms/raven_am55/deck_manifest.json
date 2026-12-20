@@ -1,5 +1,6 @@
 {
   "platform_id": "raven_am55",
+  "vessel_class": "naval",
   "ship_class_label": "Raven Am55",
   "footprint_tier": "representative",
   "representative_of": "Auk/Raven-class fleet minesweeper, 220 ft, twin diesel, ~105 crew. Zones read from maritime.org AM-55 sheets 3-5.",

@@ -1,5 +1,6 @@
 {
   "platform_id": "fletcher_class_destroyer",
+  "vessel_class": "naval",
   "ship_class_label": "Fletcher-class DD (representative)",
   "footprint_tier": "representative",
   "representative_of": "WWII Fletcher-class destroyer (DD-445 class). 114.7m LOA, 12.0m beam, ~329 crew. Forced-draft ventilation, no HVAC filtration. Hot-bunking in enlisted berthing.",

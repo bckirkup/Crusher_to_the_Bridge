@@ -1,5 +1,6 @@
 {
   "platform_id": "keppler_dd765",
+  "vessel_class": "naval",
   "ship_class_label": "Keppler Dd765",
   "footprint_tier": "representative",
   "representative_of": "DD-765 USS Keppler, Gearing-class FRAM II configuration (1969 booklet, 12 plates). 390 ft LOA, ~308 crew. Zones read from maritime.org dd765 plates 5-11.",

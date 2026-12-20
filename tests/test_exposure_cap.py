@@ -191,8 +191,11 @@ def test_cap_scope_excludes_naval_and_legacy(platform_id: str) -> None:
     assert not platform_in_exposure_cap_scope(platform_id)
 
 
-def test_uncatalogued_cruise_hull_gains_no_rhythm_catalog() -> None:
-    assert not platform_has_rhythm_catalog(UNCATALOGUED_CRUISE_HULL)
+def test_explorer_seas_has_registered_rhythm_catalog() -> None:
+    """Cycle 3 ADV-018/ADV-040 registered explorer_seas_06 in event_catalogs.json,
+    while exposure_cap scope is driven by deck_manifest.json vessel_class (ADV-051)."""
+    assert platform_has_rhythm_catalog(UNCATALOGUED_CRUISE_HULL)
+    assert platform_in_exposure_cap_scope(UNCATALOGUED_CRUISE_HULL)
 
 
 # ── engine construction ─────────────────────────────────────────────

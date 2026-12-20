@@ -1,5 +1,6 @@
 {
   "platform_id": "mega_cruise_5000",
+  "vessel_class": "passenger_cruise",
   "ship_class_label": "Mega cruise (representative)",
   "footprint_tier": "representative",
   "representative_of": "Mega cruise ship (~5,000 passengers, ~2,000 crew), Oasis-class scale. Cabin-corridor resolution: 81 passenger corridor sections (~67 pax each) and 12 crew corridor sections (~170 crew each). See docs/",

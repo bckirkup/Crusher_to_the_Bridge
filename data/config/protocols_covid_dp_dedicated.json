@@ -4,7 +4,7 @@
     {
       "protocol_id": "SOP-017-DEDICATED",
       "name": "Diamond Princess Cabin Quarantine (2020-02-05)",
-      "description": "Historical reference for DP-REPLAY-ENVIRON-01: cabin confinement of all passengers, essential-zone crew exempt, crew meals served in staggered mess seatings (the documented historical crew feeding mode; boxed delivery is the named diagnostic alternative in protocols_covid_pf_dp.json). Crew movement to work zones is granted by the rhythm layer's service_route commitments on the confinement variant (meal delivery, galley production, medical, service) — this file only declares who is exempt from the cabin rule and which zones remain work destinations. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "Historical reference for DP-REPLAY-ENVIRON-01: cabin confinement of all passengers, essential-zone crew exempt, crew meals served in staggered mess seatings (the documented historical crew feeding mode; boxed delivery is the named diagnostic alternative in protocols_covid_pf_dp.json). Crew movement to work zones is granted by the rhythm layer's service_route commitments on the confinement variant (meal delivery, galley production, medical, service) \u2014 this file only declares who is exempt from the cabin rule and which zones remain work destinations. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -13,18 +13,20 @@
         "confine_all_to_quarters": true,
         "confinement_enforced": true,
         "exempt_classes": [
-          "crew_general"
+          "crew_general",
+          "Hotel_Steward",
+          "crew_medical",
+          "crew_engineering",
+          "crew_galley"
         ],
         "exempt_work_zones": [
-          "MainGalley",
-          "CrewMess",
-          "CrewMessOff",
-          "MedicalCenter",
-          "IsolWard",
-          "Engine_Room",
-          "Bridge",
-          "Stores",
-          "Laundry"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "staggered",
@@ -46,15 +48,25 @@
         "confine_all_to_quarters": true,
         "confinement_enforced": true,
         "exempt_classes": [
-          "crew_general"
+          "crew_general",
+          "Hotel_Steward",
+          "crew_medical",
+          "crew_engineering",
+          "crew_galley"
         ],
-        "exempt_fraction": {
-          "crew_general": 0.25
-        },
         "crew_meal_service": {
           "mode": "staggered",
           "seatings": 4
-        }
+        },
+        "exempt_work_zones": [
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
+        ]
       },
       "category": "intervention",
       "required_cascade_tier": null

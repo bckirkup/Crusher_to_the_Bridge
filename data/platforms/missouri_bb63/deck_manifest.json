@@ -1,5 +1,6 @@
 {
   "platform_id": "missouri_bb63",
+  "vessel_class": "naval",
   "ship_class_label": "Missouri Bb63",
   "footprint_tier": "representative",
   "representative_of": "USS Missouri (BB-63), Iowa-class battleship — 1950 New York Naval Shipyard Booklet of General Plans (17 plates, peacetime flagship configuration). Agent-read GA import.",

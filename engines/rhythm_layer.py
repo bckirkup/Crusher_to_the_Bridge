@@ -180,6 +180,8 @@ class _Commitment:
     is_meal: bool
     # (depart_min, return_min) ashore interval for port_call, else None.
     port_span: tuple[int, int] | None
+    # ADV-052: fractional epoch dwell weight (e.g. 10/60 for 10-min transit).
+    dwell_fraction: float = 1.0
 
     def covers(self, hour: int) -> bool:
         lo, hi = hour * 60, hour * 60 + 60
@@ -268,6 +270,10 @@ class RhythmLayer:
         self.symptom_withdrawal = symptom_withdrawal
 
         self._zone_by_name = {str(z["name"]): z for z in zones}
+        self._zone_deck = {str(z["name"]): str(z.get("deck") or "") for z in zones}
+        self._zone_function = {
+            str(z["name"]): str(z.get("zone_function") or "") for z in zones
+        }
         self._zone_capacity = {
             str(z["name"]): max(float(z.get("max_occupancy") or 100.0), 1.0)
             for z in zones
@@ -407,6 +413,8 @@ class RhythmLayer:
             if catalog_name
             else cls._catalog_for(platform_id)
         )
+        if catalog is None and not catalog_name:
+            catalog = cls._role_based_cruise_fallback(platform_id, zones)
         if catalog is None:
             return None
         return cls(
@@ -441,6 +449,61 @@ class RhythmLayer:
             if platform_id in catalog.get("platforms", []):
                 return catalog
         return None
+
+    @classmethod
+    def _is_opt_in_platform(cls, platform_id: str) -> bool:
+        for catalog in cls._catalog_doc().get("ship_class_catalogs", {}).values():
+            if catalog.get("opt_in") and platform_id in catalog.get("platforms", []):
+                return True
+        return False
+
+    @classmethod
+    def _role_based_cruise_fallback(
+        cls,
+        platform_id: str,
+        zones: list[dict[str, Any]],
+    ) -> dict[str, Any] | None:
+        """Synthesize a validated role-based catalog for uncatalogued active cruise hulls (ADV-018)."""
+        if not platform_id or cls._is_opt_in_platform(platform_id):
+            return None
+        manifest_path = _EVENT_CATALOG_PATH.parent.parent / "platforms" / platform_id / "deck_manifest.json"
+        if not manifest_path.is_file():
+            return None
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if manifest.get("superseded_by") or manifest.get("vessel_class") != "passenger_cruise":
+            return None
+        base_key = "expedition_cruise" if len(zones) < 70 else "contemporary_cruise"
+        base = cls._catalog_named(base_key)
+        if not base:
+            return None
+        role_map = {
+            "dining_mdr": "mdr",
+            "dining_buffet": "buffet",
+            "dining_specialty": "specialty",
+            "crew_mess": "crew_mess",
+            "outdoor_recreation": "pool_deck",
+            "public_atrium": "promenade",
+            "public_entertainment": "main_theater",
+            "fitness": "spa_fitness",
+        }
+        venue_map: dict[str, list[str]] = {"cabin_corridor": ["Cabin_Corridor"]}
+        for z in zones:
+            role = role_map.get(str(z.get("zone_function") or ""))
+            if role:
+                zid = str(z.get("name") or z.get("id") or "")
+                if zid:
+                    venue_map.setdefault(role, []).append(zid)
+        if "promenade" in venue_map:
+            venue_map.setdefault("gangway_corridor", list(venue_map["promenade"]))
+        if "pool_deck" in venue_map:
+            venue_map.setdefault("exercise_deck", list(venue_map["pool_deck"]))
+        synthesized = dict(base)
+        synthesized["platforms"] = [platform_id]
+        synthesized["venue_map"] = venue_map
+        return synthesized
 
     def _resolve_corridor_zones(
         self, catalog: dict[str, Any]
@@ -523,7 +586,17 @@ class RhythmLayer:
         self.meals_to_cabin = False
         self.embarkation_covered = False
         self._excursion_window = excursion_window
-        template = self.catalog.get("baseline_day_templates", {}).get(day_type)
+        templates = self.catalog.get("baseline_day_templates", {})
+        template = templates.get(day_type)
+        if not template and day_type in {"quarantine_berthed", "anchorage_quarantine"}:
+            sea = templates.get("sea_day") or {}
+            keep = {"watch_turnover", "cleaning_rotation", "meal_seating"}
+            template = {
+                "events": [
+                    e for e in (sea.get("events") or [])
+                    if e.get("event_class") in keep
+                ],
+            }
         if not template:
             return
         variant = self._active_sop_variant(sop_names, sop_ids=sop_ids)
@@ -684,11 +757,12 @@ class RhythmLayer:
             "alternate": bool(block.get("alternate_day", True)),
             "willing_p": float(block.get("willingness_fraction", 0.5)),
             "dwell_min": int(block.get("dwell_minutes", 60)),
-            "transit_min": int(block.get("transit_minutes", 10)),
-            # Epoch-resolution approximation: whole epochs, at least one.
-            "transit_epochs": max(
-                1, (int(block.get("transit_minutes", 10)) + 59) // 60,
+            "transit_min": max(0, int(block.get("transit_minutes", 10))),
+            # ADV-052: fractional minute-weighted transit dwell (10 min == 1/6 epoch).
+            "transit_fraction": min(
+                1.0, max(0, int(block.get("transit_minutes", 10))) / 60.0,
             ),
+            "transit_epochs": 1 if int(block.get("transit_minutes", 10)) > 0 else 0,
             "slots": slots,
             "parallel": max(1, int(block.get("parallel_groups", 4))),
             "cap": max(1, int(block.get("group_cap", 125))),
@@ -786,7 +860,6 @@ class RhythmLayer:
             dwell_start = plan["slots"][slot_i] + plan["transit_min"]
             dwell_end = dwell_start + plan["dwell_min"]
             zone = plan["zones"][group_i % len(plan["zones"])]
-            corridor = self._pick_corridor()
             best_hour, best_overlap = dwell_start // 60, -1
             for hour in range(dwell_start // 60, dwell_end // 60 + 1):
                 overlap = min(dwell_end, (hour + 1) * 60) - max(
@@ -794,6 +867,8 @@ class RhythmLayer:
                 )
                 if overlap > best_overlap:
                     best_hour, best_overlap = hour % 24, overlap
+            transit_min = plan["transit_min"]
+            transit_frac = plan["transit_fraction"]
             for agent in bucket:
                 entries = self._commitments.setdefault(agent.agent_id, [])
                 entries.append(_Commitment(
@@ -808,23 +883,59 @@ class RhythmLayer:
                     is_meal=False,
                     port_span=None,
                 ))
-                for back in range(1, plan["transit_epochs"] + 1):
-                    t_hour = (best_hour - back) % 24
+                if transit_min > 0:
+                    t_hour = (best_hour - 1) % 24
+                    t_end = (t_hour + 1) * 60
+                    t_start = max(t_hour * 60, t_end - transit_min)
+                    local_corridor = self._deck_local_transit_zone(agent, zone)
                     entries.append(_Commitment(
                         priority=_EVENT_PRIORITY["exercise_transit"],
-                        start_min=t_hour * 60,
-                        end_min=t_hour * 60 + 60,
-                        zone=corridor or zone,
+                        start_min=t_start,
+                        end_min=t_end,
+                        zone=local_corridor,
                         event_id=f"exercise_transit_d{voyage_day}_g{idx}",
                         event_class="exercise_transit",
                         egress_min=None,
                         corridor_zone=None,
                         is_meal=False,
                         port_span=None,
+                        dwell_fraction=transit_frac,
                     ))
                 attended += 1
         return attended
 
+    def _deck_local_transit_zone(self, agent: Any, destination: str) -> str:
+        """Route confinement exercise transit locally by deck topology (ADV-052).
+
+        Uses the host's own cabin corridor deck rather than dumping transit
+        occupants into public atriums (e.g. GrandPlaza) or random decks.
+        """
+        home = str(getattr(agent, "home_zone", "") or "")
+        if home and home in self._zone_by_name:
+            return home
+        dest_deck = self._zone_deck.get(destination, "")
+        corridors = self._type_zones.get(_CORRIDOR_ZONE_TYPE, [])
+        if dest_deck:
+            for z in corridors:
+                if self._zone_deck.get(z) == dest_deck:
+                    return z
+        return corridors[0] if corridors else destination
+
+    def transit_dwell_fraction(self, agent: Any, hour: int) -> float:
+        """Fractional epoch dwell weight for an exercise_transit hour (ADV-052)."""
+        entries = self._commitments.get(agent.agent_id)
+        if not entries:
+            return 1.0
+        covering = [
+            c for c in entries
+            if c.event_class in _OUTING_CLASSES and c.covers(hour)
+        ]
+        if not covering:
+            return 1.0
+        best = min(covering, key=lambda c: c.start_min)
+        if best.event_class == "exercise_transit":
+            return float(best.dwell_fraction)
+        return 1.0
 
     def outing_zone_for(self, agent: Any, hour: int) -> str | None:
         """The authorized destination a confined agent may visit this epoch.

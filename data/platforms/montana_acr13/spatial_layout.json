@@ -420,7 +420,33 @@
       },
       "max_occupancy": 5,
       "description": "mosaic-tiled washroom",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "MD_Aft_Open",
+        "MD_Ordnance_Chests",
+        "MD_Torpedo_Hatch_Aft",
+        "MD_Radio_Room",
+        "MD_Machinery_Hatches",
+        "MD_Band_Room",
+        "MD_Offices_Port",
+        "MD_Arc_Room",
+        "MD_Battalion_Berthing",
+        "MD_Exec_Office",
+        "MD_CMAA",
+        "MD_Officers_Galley",
+        "MD_Dynamo_Trunk",
+        "MD_Aft_Barbette",
+        "MD_Laundry_Port",
+        "MD_General_Mess",
+        "MD_Galley_Issuing",
+        "MD_Butcher_Shop",
+        "MD_Crews_Galley",
+        "MD_Laundry_Stb",
+        "MD_Conning_Tube",
+        "MD_Torpedo_Hatch_Fwd",
+        "MD_Fwd_Barbette",
+        "MD_Forecastle_Open"
+      ]
     },
     {
       "id": "MD_Conning_Tube",
@@ -515,7 +541,22 @@
       },
       "max_occupancy": 5,
       "description": "captains bath",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "MD_Exec_Office",
+        "MD_Officers_Galley",
+        "GD_Captains_Quarters",
+        "GD_Wardroom_Dining",
+        "GD_Wardroom_Pantry",
+        "GD_Officers_Staterooms_Port",
+        "GD_Officers_Staterooms_Stb",
+        "BD_Aft_Staterooms_Port",
+        "BD_Aft_Staterooms_Stb",
+        "BD_Officers_Quarters_Ctr",
+        "BD_Warrant_Mess",
+        "BD_JnrOfficers_Mess",
+        "LPA_Wardroom_Stores"
+      ]
     },
     {
       "id": "GD_Wardroom_Dining",
@@ -611,7 +652,22 @@
       },
       "max_occupancy": 11,
       "description": "junior + warrant officers lavatory + W.C. + mosaic tiling",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "MD_Exec_Office",
+        "MD_Officers_Galley",
+        "GD_Captains_Quarters",
+        "GD_Wardroom_Dining",
+        "GD_Wardroom_Pantry",
+        "GD_Officers_Staterooms_Port",
+        "GD_Officers_Staterooms_Stb",
+        "BD_Aft_Staterooms_Port",
+        "BD_Aft_Staterooms_Stb",
+        "BD_Officers_Quarters_Ctr",
+        "BD_Warrant_Mess",
+        "BD_JnrOfficers_Mess",
+        "LPA_Wardroom_Stores"
+      ]
     },
     {
       "id": "GD_Wardroom_Sanitary",
@@ -628,7 +684,22 @@
       },
       "max_occupancy": 14,
       "description": "wardroom officers baths + showers + lavatory",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "MD_Exec_Office",
+        "MD_Officers_Galley",
+        "GD_Captains_Quarters",
+        "GD_Wardroom_Dining",
+        "GD_Wardroom_Pantry",
+        "GD_Officers_Staterooms_Port",
+        "GD_Officers_Staterooms_Stb",
+        "BD_Aft_Staterooms_Port",
+        "BD_Aft_Staterooms_Stb",
+        "BD_Officers_Quarters_Ctr",
+        "BD_Warrant_Mess",
+        "BD_JnrOfficers_Mess",
+        "LPA_Wardroom_Stores"
+      ]
     },
     {
       "id": "GD_Engineers_Office",
@@ -753,7 +824,34 @@
       },
       "max_occupancy": 3,
       "description": "servants wash room",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "GD_Captains_Quarters",
+        "GD_Wardroom_Dining",
+        "GD_Wardroom_Pantry",
+        "GD_Officers_Staterooms_Port",
+        "GD_Officers_Staterooms_Stb",
+        "GD_Aft_Barbette",
+        "GD_Engineers_Office",
+        "GD_Printing_Office",
+        "GD_Engine_Hatches",
+        "GD_Armory",
+        "GD_Dynamo_Trunks",
+        "GD_Uptakes",
+        "GD_Temp_Coal_Bunker",
+        "GD_Band_Room",
+        "GD_Drying_Room",
+        "GD_Air_Compressor",
+        "GD_Bakery",
+        "GD_Post_Office",
+        "GD_Gen_Mess_Store",
+        "GD_Fwd_Barbette",
+        "GD_Windlass_Engine",
+        "GD_Prison",
+        "GD_Master_At_Arms",
+        "GD_Freezer",
+        "GD_Tailor_Carpenter_Shops"
+      ]
     },
     {
       "id": "GD_Firemens_Washroom",
@@ -770,7 +868,34 @@
       },
       "max_occupancy": 11,
       "description": "firemens wash room, mosaic tiling",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "GD_Captains_Quarters",
+        "GD_Wardroom_Dining",
+        "GD_Wardroom_Pantry",
+        "GD_Officers_Staterooms_Port",
+        "GD_Officers_Staterooms_Stb",
+        "GD_Aft_Barbette",
+        "GD_Engineers_Office",
+        "GD_Printing_Office",
+        "GD_Engine_Hatches",
+        "GD_Armory",
+        "GD_Dynamo_Trunks",
+        "GD_Uptakes",
+        "GD_Temp_Coal_Bunker",
+        "GD_Band_Room",
+        "GD_Drying_Room",
+        "GD_Air_Compressor",
+        "GD_Bakery",
+        "GD_Post_Office",
+        "GD_Gen_Mess_Store",
+        "GD_Fwd_Barbette",
+        "GD_Windlass_Engine",
+        "GD_Prison",
+        "GD_Master_At_Arms",
+        "GD_Freezer",
+        "GD_Tailor_Carpenter_Shops"
+      ]
     },
     {
       "id": "GD_Band_Room",
@@ -834,7 +959,16 @@
       },
       "max_occupancy": 11,
       "description": "chief petty officers wash room, mosaic tiling",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "GD_Captains_Quarters",
+        "GD_Wardroom_Dining",
+        "GD_Wardroom_Pantry",
+        "GD_Officers_Staterooms_Port",
+        "GD_Officers_Staterooms_Stb",
+        "BD_CPO_Quarters_Port",
+        "BD_CPO_Quarters_Stb"
+      ]
     },
     {
       "id": "GD_Bakery",
@@ -992,7 +1126,34 @@
       },
       "max_occupancy": 31,
       "description": "petty officers W.C. x2 + crews water closet",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "GD_Captains_Quarters",
+        "GD_Wardroom_Dining",
+        "GD_Wardroom_Pantry",
+        "GD_Officers_Staterooms_Port",
+        "GD_Officers_Staterooms_Stb",
+        "GD_Aft_Barbette",
+        "GD_Engineers_Office",
+        "GD_Printing_Office",
+        "GD_Engine_Hatches",
+        "GD_Armory",
+        "GD_Dynamo_Trunks",
+        "GD_Uptakes",
+        "GD_Temp_Coal_Bunker",
+        "GD_Band_Room",
+        "GD_Drying_Room",
+        "GD_Air_Compressor",
+        "GD_Bakery",
+        "GD_Post_Office",
+        "GD_Gen_Mess_Store",
+        "GD_Fwd_Barbette",
+        "GD_Windlass_Engine",
+        "GD_Prison",
+        "GD_Master_At_Arms",
+        "GD_Freezer",
+        "GD_Tailor_Carpenter_Shops"
+      ]
     },
     {
       "id": "GD_Crews_Showers",
@@ -1009,7 +1170,34 @@
       },
       "max_occupancy": 15,
       "description": "crews showers + sand locker, bow tip",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "GD_Captains_Quarters",
+        "GD_Wardroom_Dining",
+        "GD_Wardroom_Pantry",
+        "GD_Officers_Staterooms_Port",
+        "GD_Officers_Staterooms_Stb",
+        "GD_Aft_Barbette",
+        "GD_Engineers_Office",
+        "GD_Printing_Office",
+        "GD_Engine_Hatches",
+        "GD_Armory",
+        "GD_Dynamo_Trunks",
+        "GD_Uptakes",
+        "GD_Temp_Coal_Bunker",
+        "GD_Band_Room",
+        "GD_Drying_Room",
+        "GD_Air_Compressor",
+        "GD_Bakery",
+        "GD_Post_Office",
+        "GD_Gen_Mess_Store",
+        "GD_Fwd_Barbette",
+        "GD_Windlass_Engine",
+        "GD_Prison",
+        "GD_Master_At_Arms",
+        "GD_Freezer",
+        "GD_Tailor_Carpenter_Shops"
+      ]
     },
     {
       "id": "BD_Blower_Showers",
@@ -1026,7 +1214,40 @@
       },
       "max_occupancy": 14,
       "description": "blower room + showers at stern",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "BD_Aft_Staterooms_Port",
+        "BD_Aft_Staterooms_Stb",
+        "BD_Officers_Quarters_Ctr",
+        "BD_Warrant_Mess",
+        "BD_JnrOfficers_Mess",
+        "BD_Aft_Barbette",
+        "BD_Central_Passage_Aft",
+        "BD_Engine_Hatches",
+        "BD_Engine_Hatches_S",
+        "BD_General_Store",
+        "BD_General_Workshop",
+        "BD_Crews_Space",
+        "BD_Coal_Port",
+        "BD_Coal_Stb",
+        "BD_Evaporator_Port",
+        "BD_Evaporator_Stb",
+        "BD_Uptakes",
+        "BD_Uptakes_S",
+        "BD_Crew_Berthing_Port",
+        "BD_Crew_Berthing_Stb",
+        "BD_Central_Passage_Fwd",
+        "BD_CPO_Quarters_Port",
+        "BD_CPO_Quarters_Stb",
+        "BD_Conning_Support",
+        "BD_Ordnance_Stores",
+        "BD_Medical_Stores",
+        "BD_Paymaster_Issuing",
+        "BD_Cold_Stores",
+        "BD_Lamp_Room",
+        "BD_Paint_Room",
+        "BD_Fore_Peak"
+      ]
     },
     {
       "id": "BD_Aft_Staterooms_Port",
@@ -1525,7 +1746,13 @@
       },
       "max_occupancy": 4,
       "description": "sick bay bath, mosaic",
-      "base_ach": 19.1
+      "base_ach": 19.1,
+      "serves": [
+        "BD_Medical_Stores",
+        "BD_Operating_Dispensary",
+        "BD_Sick_Bay",
+        "BD_Isolation_Ward"
+      ]
     },
     {
       "id": "BD_Lamp_Room",
@@ -1540,7 +1767,7 @@
         "x": 139.23,
         "y": 17.14
       },
-      "description": "lamp room \u2014 overlaps sick bay bath edge, small"
+      "description": "lamp room — overlaps sick bay bath edge, small"
     },
     {
       "id": "BD_Paint_Room",

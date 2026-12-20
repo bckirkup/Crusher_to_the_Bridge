@@ -1,5 +1,6 @@
 {
   "platform_id": "savannah_ns",
+  "vessel_class": "merchant",
   "ship_class_label": "Savannah Ns",
   "footprint_tier": "representative",
   "representative_of": "Nuclear-powered merchant demonstration/passenger ship: PWR, geared turbine; ~60 passengers + ~110 crew. Booklet GA sheets 1-13: promenade/A/B/C/D deck plans, hold, reactor flats.",

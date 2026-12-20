@@ -1,5 +1,6 @@
 {
   "platform_id": "saratoga_cv3",
+  "vessel_class": "naval",
   "ship_class_label": "Saratoga Cv3",
   "footprint_tier": "representative",
   "representative_of": "CV-3 USS Saratoga wartime fit, Aug 1944 (Navy Yard Puget Sound booklet, 19 sheets); sister hull to CV-2 with wartime armament and berthing changes.",

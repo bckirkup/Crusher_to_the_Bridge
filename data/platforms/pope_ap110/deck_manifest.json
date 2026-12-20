@@ -1,5 +1,6 @@
 {
   "platform_id": "pope_ap110",
+  "vessel_class": "naval",
   "ship_class_label": "Pope Ap110",
   "footprint_tier": "representative",
   "representative_of": "AP-110 USS General John Pope, General John Pope class transport (1943): 622'7\" x 75'6\", ~479 ship's company + ~5313 troops (incl. 188 NCO + 261 troop officers). Zones read from maritime.org 14-plate b",

@@ -529,7 +529,11 @@
       },
       "max_occupancy": 4,
       "serves": [
-        "Crew_Quarters"
+        "Crew_Quarters",
+        "Sick_Bay",
+        "Isolation_Ward",
+        "Dental_Office",
+        "Dispensary_Lab"
       ],
       "description": "CREW'S W.R.-W.L. + 3 SEAT W.C.",
       "base_ach": 19.1

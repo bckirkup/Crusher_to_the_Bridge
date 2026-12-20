@@ -1,5 +1,6 @@
 {
   "platform_id": "san_antonio_class_lpd",
+  "vessel_class": "naval",
   "ship_class_label": "San Antonio-class LPD (representative)",
   "footprint_tier": "representative",
   "representative_of": "San Antonio-class amphibious transport dock (LPD-17). 208.5m LOA, 31.9m beam. ~360 ship's company + ~800 embarked Marines. Modern HVAC with NBC filtration capability. Well deck and flight deck for amp",

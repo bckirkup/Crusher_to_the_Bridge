@@ -29,7 +29,8 @@
       },
       "description": "Deck 3 port cabin block (plan cabins 301-318 side); inferred 9 twin-share staterooms.",
       "cabin_ventilation_type": "interior_hvac",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D3_S",
@@ -44,7 +45,8 @@
       },
       "description": "Deck 3 starboard cabin block (plan cabins 301-318 side); inferred 9 twin-share staterooms.",
       "cabin_ventilation_type": "interior_hvac",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D4_F",
@@ -59,7 +61,8 @@
       },
       "description": "Deck 4 forward cabin block (plan cabins 401-434 forward group); balcony/suite mix.",
       "cabin_ventilation_type": "balcony_partial",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D4_A",
@@ -74,7 +77,8 @@
       },
       "description": "Deck 4 aft cabin block (plan cabins 401-434 aft group); balcony/suite mix.",
       "cabin_ventilation_type": "balcony_partial",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D6_F",
@@ -89,7 +93,8 @@
       },
       "description": "Deck 6 forward cabin block (plan cabins 601-630 forward group); balcony staterooms.",
       "cabin_ventilation_type": "balcony_partial",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D6_A",
@@ -104,7 +109,8 @@
       },
       "description": "Deck 6 aft cabin block (plan cabins 601-630 aft group); balcony staterooms.",
       "cabin_ventilation_type": "balcony_partial",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "PC_D7_Suites",
@@ -119,7 +125,8 @@
       },
       "description": "Deck 7 suite block (plan cabins 701-704: balcony suites / Captains Suite area).",
       "cabin_ventilation_type": "balcony_partial",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "CC_D1_F",
@@ -134,7 +141,8 @@
       },
       "description": "Inferred crew cabin corridor, deck 1 forward (below published deck plan).",
       "cabin_ventilation_type": "interior_hvac",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D1_A",
@@ -149,7 +157,8 @@
       },
       "description": "Inferred crew cabin corridor, deck 1 aft (below published deck plan).",
       "cabin_ventilation_type": "interior_hvac",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D2_F",
@@ -164,7 +173,8 @@
       },
       "description": "Inferred crew cabin corridor, deck 2 forward (below published deck plan).",
       "cabin_ventilation_type": "interior_hvac",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_crew"
     },
     {
       "id": "CC_D2_A",
@@ -179,7 +189,8 @@
       },
       "description": "Inferred crew cabin corridor, deck 2 aft (below published deck plan).",
       "cabin_ventilation_type": "interior_hvac",
-      "cabin_size": 2
+      "cabin_size": 2,
+      "zone_function": "cabin_crew"
     },
     {
       "id": "Mudroom",
@@ -192,7 +203,8 @@
         "x": 18.0,
         "y": 58.0
       },
-      "description": "Change room / mudroom (feature 1), Deck 3."
+      "description": "Change room / mudroom (feature 1), Deck 3.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "ZodiacPlatforms",
@@ -206,7 +218,8 @@
         "x": 12.0,
         "y": 66.0
       },
-      "description": "Zodiac-loading platforms (feature 2), Deck 3 semi-open working area."
+      "description": "Zodiac-loading platforms (feature 2), Deck 3 semi-open working area.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "ActivityPlat",
@@ -220,7 +233,8 @@
         "x": 88.0,
         "y": 56.0
       },
-      "description": "Activity launching platform (feature 3), Deck 3 semi-open working area."
+      "description": "Activity launching platform (feature 3), Deck 3 semi-open working area.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "MedicalClinic",
@@ -233,7 +247,8 @@
         "x": 55.0,
         "y": 64.0
       },
-      "description": "Medical clinic (feature 22), Deck 3; fully stocked remote-area clinic per operator description."
+      "description": "Medical clinic (feature 22), Deck 3; fully stocked remote-area clinic per operator description.",
+      "zone_function": "medical_clinic"
     },
     {
       "id": "LectureLounge",
@@ -246,7 +261,8 @@
         "x": 65.0,
         "y": 40.0
       },
-      "description": "Lounge / lecture theatre (feature 4), Deck 5."
+      "description": "Lounge / lecture theatre (feature 4), Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "AssemblyStation",
@@ -259,7 +275,8 @@
         "x": 42.0,
         "y": 43.0
       },
-      "description": "Assembly station (feature 5), Deck 5 muster point."
+      "description": "Assembly station (feature 5), Deck 5 muster point.",
+      "zone_function": "public_atrium"
     },
     {
       "id": "Reception",
@@ -272,7 +289,8 @@
         "x": 52.0,
         "y": 45.0
       },
-      "description": "Reception (feature 6), Deck 5."
+      "description": "Reception (feature 6), Deck 5.",
+      "zone_function": "public_atrium"
     },
     {
       "id": "ShipShop",
@@ -285,7 +303,8 @@
         "x": 78.0,
         "y": 45.0
       },
-      "description": "Ship shop (feature 7), Deck 5."
+      "description": "Ship shop (feature 7), Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "DiningRoom",
@@ -301,7 +320,8 @@
       "description": "Main dining room (feature 8), Deck 5; buffet-style family meals with a la carte dinner per operator copy.",
       "dining_service_type": "buffet",
       "food_contamination_multiplier": 3.0,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_buffet"
     },
     {
       "id": "PrivateDining",
@@ -317,7 +337,8 @@
       "description": "Optional private dining area (feature 9), Deck 5.",
       "dining_service_type": "specialty",
       "food_contamination_multiplier": 0.5,
-      "meal_seatings": 2
+      "meal_seatings": 2,
+      "zone_function": "dining_specialty"
     },
     {
       "id": "BarsDeck5",
@@ -331,7 +352,8 @@
         "x": 72.0,
         "y": 41.0
       },
-      "description": "Bars (feature 17), Deck 5."
+      "description": "Bars (feature 17), Deck 5.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "ViewPlatforms",
@@ -345,7 +367,8 @@
         "x": 18.0,
         "y": 34.0
       },
-      "description": "Viewing platforms (feature 18), Deck 5 semi-open bow/shoulder areas."
+      "description": "Viewing platforms (feature 18), Deck 5 semi-open bow/shoulder areas.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "ExpedOffice",
@@ -358,7 +381,8 @@
         "x": 80.0,
         "y": 20.0
       },
-      "description": "Expedition team office (feature 10), Deck 7."
+      "description": "Expedition team office (feature 10), Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Library",
@@ -371,7 +395,8 @@
         "x": 74.0,
         "y": 23.0
       },
-      "description": "Library and multi-media room (feature 11), Deck 7."
+      "description": "Library and multi-media room (feature 11), Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Gym",
@@ -384,7 +409,8 @@
         "x": 86.0,
         "y": 17.0
       },
-      "description": "Gym (feature 12), Deck 7."
+      "description": "Gym (feature 12), Deck 7.",
+      "zone_function": "fitness"
     },
     {
       "id": "SaunaWellness",
@@ -397,7 +423,8 @@
         "x": 68.0,
         "y": 17.0
       },
-      "description": "Sauna / wellness centre (feature 13), Deck 7."
+      "description": "Sauna / wellness centre (feature 13), Deck 7.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "SunDeck",
@@ -411,7 +438,8 @@
         "x": 58.0,
         "y": 13.0
       },
-      "description": "Sun deck (feature 14), Deck 7 semi-open."
+      "description": "Sun deck (feature 14), Deck 7 semi-open.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "Bridge",
@@ -424,7 +452,8 @@
         "x": 92.0,
         "y": 10.0
       },
-      "description": "Bridge (feature 23), Deck 7."
+      "description": "Bridge (feature 23), Deck 7.",
+      "zone_function": "bridge"
     },
     {
       "id": "ObsDeck7",
@@ -438,7 +467,8 @@
         "x": 48.0,
         "y": 16.0
       },
-      "description": "Observation deck (feature 20), Deck 7."
+      "description": "Observation deck (feature 20), Deck 7.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "TopDeck",
@@ -452,7 +482,8 @@
         "x": 70.0,
         "y": 8.0
       },
-      "description": "Top deck (feature 16), Deck 8 semi-open."
+      "description": "Top deck (feature 16), Deck 8 semi-open.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "BarsDeck8",
@@ -466,7 +497,8 @@
         "x": 82.0,
         "y": 8.0
       },
-      "description": "Bars (feature 17), Deck 8."
+      "description": "Bars (feature 17), Deck 8.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "ObsLounge",
@@ -479,7 +511,8 @@
         "x": 60.0,
         "y": 10.0
       },
-      "description": "Observation lounge (feature 15), Deck 8."
+      "description": "Observation lounge (feature 15), Deck 8.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Jacuzzis",
@@ -492,7 +525,8 @@
         "x": 42.0,
         "y": 9.0
       },
-      "description": "Jacuzzis / plunge pools (feature 21), Deck 8."
+      "description": "Jacuzzis / plunge pools (feature 21), Deck 8.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "ObsDeck8",
@@ -506,7 +540,8 @@
         "x": 55.0,
         "y": 6.0
       },
-      "description": "Observation deck (feature 20), Deck 8."
+      "description": "Observation deck (feature 20), Deck 8.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "CrewMess",
@@ -522,7 +557,8 @@
       "description": "Inferred crew mess, deck 2 (below published passenger deck plan).",
       "dining_service_type": "crew_mess",
       "food_contamination_multiplier": 1.0,
-      "meal_seatings": 3
+      "meal_seatings": 3,
+      "zone_function": "crew_mess"
     },
     {
       "id": "MainGalley",
@@ -537,7 +573,8 @@
       },
       "description": "Inferred main galley, deck 2 (below published passenger deck plan).",
       "dining_service_type": "galley",
-      "food_contamination_multiplier": 0.5
+      "food_contamination_multiplier": 0.5,
+      "zone_function": "galley"
     },
     {
       "id": "Laundry",
@@ -550,7 +587,8 @@
         "x": 45.0,
         "y": 88.0
       },
-      "description": "Inferred laundry / stores space, deck 2 (below published passenger deck plan)."
+      "description": "Inferred laundry / stores space, deck 2 (below published passenger deck plan).",
+      "zone_function": "crew_service"
     },
     {
       "id": "Engine_Room",
@@ -563,7 +601,8 @@
         "x": 50.0,
         "y": 95.0
       },
-      "description": "Inferred machinery space below deck 1 (not shown on passenger deck plan)."
+      "description": "Inferred machinery space below deck 1 (not shown on passenger deck plan).",
+      "zone_function": "engineering"
     },
     {
       "id": "HD_0E_M",
@@ -582,7 +621,8 @@
         "x": 50.0,
         "y": 91.0
       },
-      "description": "Public head (male, 1 water closet) serving Engine_Room."
+      "description": "Public head (male, 1 water closet) serving Engine_Room.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_2C_M",
@@ -597,13 +637,16 @@
       "serves": [
         "CrewMess",
         "MainGalley",
-        "Laundry"
+        "Laundry",
+        "Bridge",
+        "MedicalClinic"
       ],
       "display": {
         "x": 30.0,
         "y": 84.0
       },
-      "description": "Public head (male, 3 water closets) serving CrewMess, MainGalley, Laundry."
+      "description": "Public head (male, 3 water closets) serving CrewMess, MainGalley, Laundry.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_2C_F",
@@ -618,13 +661,16 @@
       "serves": [
         "CrewMess",
         "MainGalley",
-        "Laundry"
+        "Laundry",
+        "Bridge",
+        "MedicalClinic"
       ],
       "display": {
         "x": 30.0,
         "y": 84.0
       },
-      "description": "Public head (female, 2 water closets) serving CrewMess, MainGalley, Laundry."
+      "description": "Public head (female, 2 water closets) serving CrewMess, MainGalley, Laundry.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_3P_M",
@@ -639,14 +685,14 @@
       "serves": [
         "Mudroom",
         "ZodiacPlatforms",
-        "ActivityPlat",
-        "MedicalClinic"
+        "ActivityPlat"
       ],
       "display": {
         "x": 43.25,
         "y": 57.0
       },
-      "description": "Public head (male, 4 water closets) serving Mudroom, ZodiacPlatforms, ActivityPlat, MedicalClinic."
+      "description": "Public head (male, 4 water closets) serving Mudroom, ZodiacPlatforms, ActivityPlat, MedicalClinic.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_3P_F",
@@ -661,14 +707,14 @@
       "serves": [
         "Mudroom",
         "ZodiacPlatforms",
-        "ActivityPlat",
-        "MedicalClinic"
+        "ActivityPlat"
       ],
       "display": {
         "x": 43.25,
         "y": 57.0
       },
-      "description": "Public head (female, 4 water closets) serving Mudroom, ZodiacPlatforms, ActivityPlat, MedicalClinic."
+      "description": "Public head (female, 4 water closets) serving Mudroom, ZodiacPlatforms, ActivityPlat, MedicalClinic.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_M",
@@ -694,7 +740,8 @@
         "x": 58.875,
         "y": 36.375
       },
-      "description": "Public head (male, 8 water closets) serving LectureLounge, AssemblyStation, Reception, ShipShop, +4 more."
+      "description": "Public head (male, 8 water closets) serving LectureLounge, AssemblyStation, Reception, ShipShop, +4 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_F",
@@ -720,7 +767,8 @@
         "x": 58.875,
         "y": 36.375
       },
-      "description": "Public head (female, 9 water closets) serving LectureLounge, AssemblyStation, Reception, ShipShop, +4 more."
+      "description": "Public head (female, 9 water closets) serving LectureLounge, AssemblyStation, Reception, ShipShop, +4 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_7P_M",
@@ -738,14 +786,14 @@
         "Gym",
         "SaunaWellness",
         "SunDeck",
-        "Bridge",
         "ObsDeck7"
       ],
       "display": {
         "x": 72.28571428571429,
         "y": 12.571428571428573
       },
-      "description": "Public head (male, 7 water closets) serving ExpedOffice, Library, Gym, SaunaWellness, +3 more."
+      "description": "Public head (male, 7 water closets) serving ExpedOffice, Library, Gym, SaunaWellness, +3 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_7P_F",
@@ -763,14 +811,14 @@
         "Gym",
         "SaunaWellness",
         "SunDeck",
-        "Bridge",
         "ObsDeck7"
       ],
       "display": {
         "x": 72.28571428571429,
         "y": 12.571428571428573
       },
-      "description": "Public head (female, 6 water closets) serving ExpedOffice, Library, Gym, SaunaWellness, +3 more."
+      "description": "Public head (female, 6 water closets) serving ExpedOffice, Library, Gym, SaunaWellness, +3 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_8T_M",
@@ -793,7 +841,8 @@
         "x": 61.8,
         "y": 4.199999999999999
       },
-      "description": "Public head (male, 5 water closets) serving TopDeck, BarsDeck8, ObsLounge, Jacuzzis, +1 more."
+      "description": "Public head (male, 5 water closets) serving TopDeck, BarsDeck8, ObsLounge, Jacuzzis, +1 more.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_8T_F",
@@ -816,7 +865,8 @@
         "x": 61.8,
         "y": 4.199999999999999
       },
-      "description": "Public head (female, 5 water closets) serving TopDeck, BarsDeck8, ObsLounge, Jacuzzis, +1 more."
+      "description": "Public head (female, 5 water closets) serving TopDeck, BarsDeck8, ObsLounge, Jacuzzis, +1 more.",
+      "zone_function": "sanitary_passenger"
     }
   ]
 }

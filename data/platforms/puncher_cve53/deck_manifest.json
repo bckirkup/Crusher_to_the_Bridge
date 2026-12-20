@@ -1,5 +1,6 @@
 {
   "platform_id": "puncher_cve53",
+  "vessel_class": "naval",
   "ship_class_label": "Puncher Cve53",
   "footprint_tier": "representative",
   "representative_of": "HMS Puncher (D79), ex-USS Willapa AVG-53, Bogue-class escort carrier, imported from the maritime.org Booklet of General Plans CVE-53-D79 (Bu.Ships plan CVE 53-S0103-397230, 1944, 17 plates). Same C3-h",

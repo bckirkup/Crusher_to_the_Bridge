@@ -1,5 +1,6 @@
 {
   "platform_id": "independence_cvl26",
+  "vessel_class": "naval",
   "ship_class_label": "Independence Cvl26",
   "footprint_tier": "representative",
   "representative_of": "CVL-26 Independence-class light carrier imported from the maritime.org Booklet of General Plans (17 plates). Cruiser-hull conversion: flight deck over hangar, island to starboard, complement 1566 incl",

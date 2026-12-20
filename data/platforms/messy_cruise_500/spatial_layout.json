@@ -18,7 +18,8 @@
         "x": 340,
         "y": 5
       },
-      "description": "Navigation bridge and operations center. ~140 m\u00b2 \u00d7 3.0m."
+      "description": "Navigation bridge and operations center. ~140 m² × 3.0m.",
+      "zone_function": "bridge"
     },
     {
       "id": "Solarium",
@@ -31,7 +32,8 @@
         "x": 300,
         "y": 12
       },
-      "description": "Forward adults-only solarium/glazed lounge. ~1,200 m\u00b2 \u00d7 3.5m effective volume."
+      "description": "Forward adults-only solarium/glazed lounge. ~1,200 m² × 3.5m effective volume.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Main_Pool_Deck",
@@ -44,7 +46,8 @@
         "x": 210,
         "y": 18
       },
-      "description": "Main pool deck with several pools and sun-lounger zones. ~3,000 m\u00b2 semi-open \u00d7 3m effective."
+      "description": "Main pool deck with several pools and sun-lounger zones. ~3,000 m² semi-open × 3m effective.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "Sports_Court",
@@ -57,7 +60,8 @@
         "x": 125,
         "y": 18
       },
-      "description": "Sports court and outdoor recreation deck. ~600 m\u00b2 semi-open \u00d7 3m."
+      "description": "Sports court and outdoor recreation deck. ~600 m² semi-open × 3m.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "Waterpark",
@@ -70,7 +74,8 @@
         "x": 80,
         "y": 18
       },
-      "description": "Splash/waterpark complex. ~1,200 m\u00b2 semi-open \u00d7 3m effective aerosol volume."
+      "description": "Splash/waterpark complex. ~1,200 m² semi-open × 3m effective aerosol volume.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "Pool_Bar_Grill",
@@ -83,7 +88,9 @@
         "x": 170,
         "y": 18
       },
-      "description": "Pool bars and grill / casual service. ~400 m\u00b2 \u00d7 3.5m."
+      "description": "Pool bars and grill / casual service. ~400 m² × 3.5m.",
+      "dining_service_type": "buffet",
+      "zone_function": "dining_buffet"
     },
     {
       "id": "Spa_Fitness_Complex",
@@ -96,7 +103,8 @@
         "x": 310,
         "y": 25
       },
-      "description": "Large spa, salon, thermal suite, and fitness center. ~1,200 m\u00b2 \u00d7 3.5m."
+      "description": "Large spa, salon, thermal suite, and fitness center. ~1,200 m² × 3.5m.",
+      "zone_function": "fitness"
     },
     {
       "id": "Kids_Club",
@@ -109,7 +117,8 @@
         "x": 240,
         "y": 25
       },
-      "description": "Children's club and activity rooms. ~600 m\u00b2 \u00d7 3.0m."
+      "description": "Children's club and activity rooms. ~600 m² × 3.0m.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Teen_Zone",
@@ -122,7 +131,8 @@
         "x": 205,
         "y": 25
       },
-      "description": "Teen lounge and games space. ~400 m\u00b2 \u00d7 3.0m."
+      "description": "Teen lounge and games space. ~400 m² × 3.0m.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Central_Park_Open_Atrium",
@@ -135,7 +145,8 @@
         "x": 180,
         "y": 42
       },
-      "description": "Open-air Central Park / atrium canyon spanning multiple decks. Effective mixing volume ~6,000 m\u00b2 \u00d7 6m."
+      "description": "Open-air Central Park / atrium canyon spanning multiple decks. Effective mixing volume ~6,000 m² × 6m.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "Royal_Promenade",
@@ -148,7 +159,8 @@
         "x": 190,
         "y": 55
       },
-      "description": "Indoor shopping promenade / central street, multi-deck void. ~7,000 m\u00b2 \u00d7 6m."
+      "description": "Indoor shopping promenade / central street, multi-deck void. ~7,000 m² × 6m.",
+      "zone_function": "public_atrium"
     },
     {
       "id": "Shopping_Retail_Block",
@@ -161,7 +173,8 @@
         "x": 230,
         "y": 55
       },
-      "description": "Retail and duty-free shopping areas along promenade. ~1,800 m\u00b2 \u00d7 3.5m."
+      "description": "Retail and duty-free shopping areas along promenade. ~1,800 m² × 3.5m.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Casino",
@@ -174,7 +187,8 @@
         "x": 150,
         "y": 62
       },
-      "description": "Large casino floor. ~1,500 m\u00b2 \u00d7 3.5m."
+      "description": "Large casino floor. ~1,500 m² × 3.5m.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Library_Card_Room",
@@ -187,7 +201,8 @@
         "x": 270,
         "y": 50
       },
-      "description": "Library/card room/quiet lounge. ~120 m\u00b2 \u00d7 3.5m."
+      "description": "Library/card room/quiet lounge. ~120 m² × 3.5m.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Main_Dining_Room_Lower",
@@ -200,7 +215,9 @@
         "x": 85,
         "y": 70
       },
-      "description": "Main dining room lower tier. ~3,000 m\u00b2 \u00d7 3.5m."
+      "description": "Main dining room lower tier. ~3,000 m² × 3.5m.",
+      "dining_service_type": "mdr",
+      "zone_function": "dining_mdr"
     },
     {
       "id": "Main_Dining_Room_Upper",
@@ -213,7 +230,9 @@
         "x": 85,
         "y": 62
       },
-      "description": "Main dining room upper tier/balcony. ~2,400 m\u00b2 \u00d7 3.5m."
+      "description": "Main dining room upper tier/balcony. ~2,400 m² × 3.5m.",
+      "dining_service_type": "mdr",
+      "zone_function": "dining_mdr"
     },
     {
       "id": "Windjammer_Buffet",
@@ -226,7 +245,9 @@
         "x": 120,
         "y": 8
       },
-      "description": "Large buffet/lido restaurant. ~3,000 m\u00b2 \u00d7 3.5m."
+      "description": "Large buffet/lido restaurant. ~3,000 m² × 3.5m.",
+      "dining_service_type": "buffet",
+      "zone_function": "dining_buffet"
     },
     {
       "id": "Specialty_Restaurant_Block_A",
@@ -239,7 +260,9 @@
         "x": 140,
         "y": 42
       },
-      "description": "Central Park specialty restaurants group. ~800 m\u00b2 \u00d7 3.5m."
+      "description": "Central Park specialty restaurants group. ~800 m² × 3.5m.",
+      "dining_service_type": "specialty",
+      "zone_function": "dining_specialty"
     },
     {
       "id": "Specialty_Restaurant_Block_B",
@@ -252,7 +275,9 @@
         "x": 215,
         "y": 50
       },
-      "description": "Promenade/Boardwalk specialty restaurants group. ~700 m\u00b2 \u00d7 3.5m."
+      "description": "Promenade/Boardwalk specialty restaurants group. ~700 m² × 3.5m.",
+      "dining_service_type": "specialty",
+      "zone_function": "dining_specialty"
     },
     {
       "id": "Cafe_Bakery_Block",
@@ -265,7 +290,9 @@
         "x": 260,
         "y": 55
       },
-      "description": "Cafes, bakery, and quick-service venues. ~360 m\u00b2 \u00d7 3.5m."
+      "description": "Cafes, bakery, and quick-service venues. ~360 m² × 3.5m.",
+      "dining_service_type": "buffet",
+      "zone_function": "dining_buffet"
     },
     {
       "id": "Crew_Mess_Main",
@@ -278,7 +305,9 @@
         "x": 130,
         "y": 82
       },
-      "description": "Primary crew mess for multiple sittings. ~600 m\u00b2 \u00d7 3.5m."
+      "description": "Primary crew mess for multiple sittings. ~600 m² × 3.5m.",
+      "dining_service_type": "crew_mess",
+      "zone_function": "crew_mess"
     },
     {
       "id": "Crew_Mess_Forward",
@@ -291,7 +320,9 @@
         "x": 260,
         "y": 74
       },
-      "description": "Forward crew mess / staff cafeteria. ~300 m\u00b2 \u00d7 3.5m."
+      "description": "Forward crew mess / staff cafeteria. ~300 m² × 3.5m.",
+      "dining_service_type": "crew_mess",
+      "zone_function": "crew_mess"
     },
     {
       "id": "Main_Theater",
@@ -304,7 +335,8 @@
         "x": 315,
         "y": 60
       },
-      "description": "Main theater spanning multiple decks. ~5,000 m\u00b2 \u00d7 6m effective height."
+      "description": "Main theater spanning multiple decks. ~5,000 m² × 6m effective height.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Aqua_Theater",
@@ -317,7 +349,8 @@
         "x": 45,
         "y": 50
       },
-      "description": "Open-aft aqua theater and seating. ~3,000 m\u00b2 \u00d7 6m effective volume."
+      "description": "Open-aft aqua theater and seating. ~3,000 m² × 6m effective volume.",
+      "zone_function": "outdoor_recreation"
     },
     {
       "id": "Ice_Rink_Studio",
@@ -330,7 +363,8 @@
         "x": 200,
         "y": 72
       },
-      "description": "Ice rink / studio theater. ~2,100 m\u00b2 \u00d7 6m."
+      "description": "Ice rink / studio theater. ~2,100 m² × 6m.",
+      "zone_function": "public_entertainment"
     },
     {
       "id": "Comedy_Club_Lounge",
@@ -343,7 +377,9 @@
         "x": 245,
         "y": 64
       },
-      "description": "Comedy club, nightclub, and lounges. ~600 m\u00b2 \u00d7 3.5m."
+      "description": "Comedy club, nightclub, and lounges. ~600 m² × 3.5m.",
+      "dining_service_type": "specialty",
+      "zone_function": "dining_specialty"
     },
     {
       "id": "Medical_Center",
@@ -356,7 +392,8 @@
         "x": 310,
         "y": 82
       },
-      "description": "Ship medical center with treatment rooms, pharmacy, and sick bay. ~400 m\u00b2 \u00d7 3.0m."
+      "description": "Ship medical center with treatment rooms, pharmacy, and sick bay. ~400 m² × 3.0m.",
+      "zone_function": "medical_clinic"
     },
     {
       "id": "Isolation_Ward",
@@ -369,7 +406,8 @@
         "x": 335,
         "y": 82
       },
-      "description": "Dedicated isolation ward/negative-pressure cabins. ~150 m\u00b2 \u00d7 3.0m."
+      "description": "Dedicated isolation ward/negative-pressure cabins. ~150 m² × 3.0m.",
+      "zone_function": "medical_isolation"
     },
     {
       "id": "Main_Galley_Aft",
@@ -382,7 +420,9 @@
         "x": 80,
         "y": 78
       },
-      "description": "Main galley supporting main dining rooms. ~1,600 m\u00b2 \u00d7 3.5m."
+      "description": "Main galley supporting main dining rooms. ~1,600 m² × 3.5m.",
+      "dining_service_type": "galley",
+      "zone_function": "galley"
     },
     {
       "id": "Buffet_Galley_Upper",
@@ -395,7 +435,9 @@
         "x": 110,
         "y": 16
       },
-      "description": "Upper galley serving Windjammer and pool deck. ~1,000 m\u00b2 \u00d7 3.5m."
+      "description": "Upper galley serving Windjammer and pool deck. ~1,000 m² × 3.5m.",
+      "dining_service_type": "galley",
+      "zone_function": "galley"
     },
     {
       "id": "Specialty_Galley_Block",
@@ -408,7 +450,9 @@
         "x": 175,
         "y": 50
       },
-      "description": "Distributed specialty restaurant galleys. ~700 m\u00b2 \u00d7 3.5m."
+      "description": "Distributed specialty restaurant galleys. ~700 m² × 3.5m.",
+      "dining_service_type": "galley",
+      "zone_function": "galley"
     },
     {
       "id": "Central_Stores",
@@ -421,7 +465,8 @@
         "x": 120,
         "y": 90
       },
-      "description": "Central dry/cold/freezer stores and provisioning area. ~3,000 m\u00b2 \u00d7 2.8m."
+      "description": "Central dry/cold/freezer stores and provisioning area. ~3,000 m² × 2.8m.",
+      "zone_function": "crew_service"
     },
     {
       "id": "Laundry_Main",
@@ -434,7 +479,8 @@
         "x": 190,
         "y": 90
       },
-      "description": "Main industrial laundry. ~1,500 m\u00b2 \u00d7 2.8m."
+      "description": "Main industrial laundry. ~1,500 m² × 2.8m.",
+      "zone_function": "crew_service"
     },
     {
       "id": "Waste_Treatment_Plant",
@@ -447,7 +493,8 @@
         "x": 250,
         "y": 96
       },
-      "description": "Advanced wastewater treatment plant and garbage processing. ~2,000 m\u00b2 \u00d7 2.8m."
+      "description": "Advanced wastewater treatment plant and garbage processing. ~2,000 m² × 2.8m.",
+      "zone_function": "engineering"
     },
     {
       "id": "Engine_Room_Aft",
@@ -460,7 +507,8 @@
         "x": 65,
         "y": 96
       },
-      "description": "Main machinery space spanning lower decks. ~5,000 m\u00b2 footprint \u00d7 8.4m."
+      "description": "Main machinery space spanning lower decks. ~5,000 m² footprint × 8.4m.",
+      "zone_function": "engineering"
     },
     {
       "id": "Engine_Control_Room",
@@ -473,7 +521,8 @@
         "x": 105,
         "y": 90
       },
-      "description": "Engine control room and engineering office. ~200 m\u00b2 \u00d7 3.0m."
+      "description": "Engine control room and engineering office. ~200 m² × 3.0m.",
+      "zone_function": "engineering"
     },
     {
       "id": "Passenger_Cabins_D6_Port",
@@ -486,7 +535,8 @@
         "x": 320,
         "y": 50.0
       },
-      "description": "Passenger cabin block, Deck 6 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 6 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D6_Stbd",
@@ -499,7 +549,8 @@
         "x": 320,
         "y": 53.0
       },
-      "description": "Passenger cabin block, Deck 6 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 6 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D6_Central",
@@ -512,7 +563,8 @@
         "x": 270,
         "y": 51.5
       },
-      "description": "Passenger cabin block, Deck 6 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 6 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D7_Port",
@@ -525,7 +577,8 @@
         "x": 320,
         "y": 45.5
       },
-      "description": "Passenger cabin block, Deck 7 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 7 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D7_Stbd",
@@ -538,7 +591,8 @@
         "x": 320,
         "y": 48.5
       },
-      "description": "Passenger cabin block, Deck 7 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 7 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D7_Central",
@@ -551,7 +605,8 @@
         "x": 270,
         "y": 47.0
       },
-      "description": "Passenger cabin block, Deck 7 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 7 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D8_Port",
@@ -564,7 +619,8 @@
         "x": 320,
         "y": 41.0
       },
-      "description": "Passenger cabin block, Deck 8 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 8 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D8_Stbd",
@@ -577,7 +633,8 @@
         "x": 320,
         "y": 44.0
       },
-      "description": "Passenger cabin block, Deck 8 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 8 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D8_Central",
@@ -590,7 +647,8 @@
         "x": 270,
         "y": 42.5
       },
-      "description": "Passenger cabin block, Deck 8 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 8 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D9_Port",
@@ -603,7 +661,8 @@
         "x": 320,
         "y": 36.5
       },
-      "description": "Passenger cabin block, Deck 9 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 9 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D9_Stbd",
@@ -616,7 +675,8 @@
         "x": 320,
         "y": 39.5
       },
-      "description": "Passenger cabin block, Deck 9 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 9 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D9_Central",
@@ -629,7 +689,8 @@
         "x": 270,
         "y": 38.0
       },
-      "description": "Passenger cabin block, Deck 9 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 9 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D10_Port",
@@ -642,7 +703,8 @@
         "x": 320,
         "y": 32.0
       },
-      "description": "Passenger cabin block, Deck 10 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 10 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D10_Stbd",
@@ -655,7 +717,8 @@
         "x": 320,
         "y": 35.0
       },
-      "description": "Passenger cabin block, Deck 10 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 10 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D10_Central",
@@ -668,7 +731,8 @@
         "x": 270,
         "y": 33.5
       },
-      "description": "Passenger cabin block, Deck 10 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 10 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D11_Port",
@@ -681,7 +745,8 @@
         "x": 320,
         "y": 27.5
       },
-      "description": "Passenger cabin block, Deck 11 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 11 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D11_Stbd",
@@ -694,7 +759,8 @@
         "x": 320,
         "y": 30.5
       },
-      "description": "Passenger cabin block, Deck 11 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 11 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D11_Central",
@@ -707,7 +773,8 @@
         "x": 270,
         "y": 29.0
       },
-      "description": "Passenger cabin block, Deck 11 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 11 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D12_Port",
@@ -720,7 +787,8 @@
         "x": 320,
         "y": 23.0
       },
-      "description": "Passenger cabin block, Deck 12 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 12 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D12_Stbd",
@@ -733,7 +801,8 @@
         "x": 320,
         "y": 26.0
       },
-      "description": "Passenger cabin block, Deck 12 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 12 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D12_Central",
@@ -746,7 +815,8 @@
         "x": 270,
         "y": 24.5
       },
-      "description": "Passenger cabin block, Deck 12 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 12 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D13_Port",
@@ -759,7 +829,8 @@
         "x": 320,
         "y": 18.5
       },
-      "description": "Passenger cabin block, Deck 13 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 13 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D13_Stbd",
@@ -772,7 +843,8 @@
         "x": 320,
         "y": 21.5
       },
-      "description": "Passenger cabin block, Deck 13 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 13 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D13_Central",
@@ -785,7 +857,8 @@
         "x": 270,
         "y": 20.0
       },
-      "description": "Passenger cabin block, Deck 13 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 13 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D14_Port",
@@ -798,7 +871,8 @@
         "x": 320,
         "y": 14.0
       },
-      "description": "Passenger cabin block, Deck 14 port. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 14 port. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D14_Stbd",
@@ -811,7 +885,8 @@
         "x": 320,
         "y": 17.0
       },
-      "description": "Passenger cabin block, Deck 14 starboard. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 14 starboard. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Passenger_Cabins_D14_Central",
@@ -824,7 +899,8 @@
         "x": 270,
         "y": 15.5
       },
-      "description": "Passenger cabin block, Deck 14 central/inside-facing. Represents ~100 cabins \u00d7 19 m\u00b2 \u00d7 2.8m."
+      "description": "Passenger cabin block, Deck 14 central/inside-facing. Represents ~100 cabins × 19 m² × 2.8m.",
+      "zone_function": "cabin_passenger"
     },
     {
       "id": "Crew_Quarters_D1",
@@ -837,7 +913,8 @@
         "x": 300,
         "y": 88
       },
-      "description": "Crew accommodation Deck 1. Represents ~500 crew in cabins/berths, ~5,600 m\u00b3."
+      "description": "Crew accommodation Deck 1. Represents ~500 crew in cabins/berths, ~5,600 m³.",
+      "zone_function": "cabin_crew"
     },
     {
       "id": "Crew_Quarters_D2",
@@ -850,7 +927,8 @@
         "x": 300,
         "y": 82
       },
-      "description": "Crew accommodation Deck 2. Represents ~500 crew in cabins/berths, ~5,600 m\u00b3."
+      "description": "Crew accommodation Deck 2. Represents ~500 crew in cabins/berths, ~5,600 m³.",
+      "zone_function": "cabin_crew"
     },
     {
       "id": "Crew_Quarters_D3",
@@ -863,7 +941,8 @@
         "x": 300,
         "y": 76
       },
-      "description": "Crew accommodation Deck 3. Represents ~500 crew in cabins/berths, ~5,600 m\u00b3."
+      "description": "Crew accommodation Deck 3. Represents ~500 crew in cabins/berths, ~5,600 m³.",
+      "zone_function": "cabin_crew"
     },
     {
       "id": "Crew_Quarters_D4",
@@ -876,7 +955,8 @@
         "x": 300,
         "y": 70
       },
-      "description": "Crew accommodation Deck 4. Represents ~500 crew in cabins/berths, ~5,600 m\u00b3."
+      "description": "Crew accommodation Deck 4. Represents ~500 crew in cabins/berths, ~5,600 m³.",
+      "zone_function": "cabin_crew"
     },
     {
       "id": "HD_0E_M",
@@ -895,7 +975,8 @@
         "x": 65.0,
         "y": 92.0
       },
-      "description": "Public head (male, 1 water closet) serving Engine_Room_Aft."
+      "description": "Public head (male, 1 water closet) serving Engine_Room_Aft.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_0T_M",
@@ -914,7 +995,8 @@
         "x": 250.0,
         "y": 92.0
       },
-      "description": "Public head (male, 1 water closet) serving Waste_Treatment_Plant."
+      "description": "Public head (male, 1 water closet) serving Waste_Treatment_Plant.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_0T_F",
@@ -933,7 +1015,8 @@
         "x": 250.0,
         "y": 92.0
       },
-      "description": "Public head (female, 1 water closet) serving Waste_Treatment_Plant."
+      "description": "Public head (female, 1 water closet) serving Waste_Treatment_Plant.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_14S_M",
@@ -952,7 +1035,8 @@
         "x": 310.0,
         "y": 21.0
       },
-      "description": "Public head (male, 2 water closets) serving Spa_Fitness_Complex."
+      "description": "Public head (male, 2 water closets) serving Spa_Fitness_Complex.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_14S_F",
@@ -971,7 +1055,8 @@
         "x": 310.0,
         "y": 21.0
       },
-      "description": "Public head (female, 4 water closets) serving Spa_Fitness_Complex."
+      "description": "Public head (female, 4 water closets) serving Spa_Fitness_Complex.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_14Y_M",
@@ -991,7 +1076,8 @@
         "x": 222.5,
         "y": 21.0
       },
-      "description": "Public head (male, 8 water closets) serving Kids_Club, Teen_Zone."
+      "description": "Public head (male, 8 water closets) serving Kids_Club, Teen_Zone.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_14Y_F",
@@ -1011,7 +1097,8 @@
         "x": 222.5,
         "y": 21.0
       },
-      "description": "Public head (female, 8 water closets) serving Kids_Club, Teen_Zone."
+      "description": "Public head (female, 8 water closets) serving Kids_Club, Teen_Zone.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15P_M_1",
@@ -1033,7 +1120,8 @@
         "x": 146.25,
         "y": 14.0
       },
-      "description": "Public head (male, 9 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill."
+      "description": "Public head (male, 9 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15P_M_2",
@@ -1055,7 +1143,8 @@
         "x": 146.25,
         "y": 14.0
       },
-      "description": "Public head (male, 9 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill."
+      "description": "Public head (male, 9 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15P_F_1",
@@ -1077,7 +1166,8 @@
         "x": 146.25,
         "y": 14.0
       },
-      "description": "Public head (female, 8 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill."
+      "description": "Public head (female, 8 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15P_F_2",
@@ -1099,7 +1189,8 @@
         "x": 146.25,
         "y": 14.0
       },
-      "description": "Public head (female, 8 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill."
+      "description": "Public head (female, 8 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15P_F_3",
@@ -1121,7 +1212,8 @@
         "x": 146.25,
         "y": 14.0
       },
-      "description": "Public head (female, 8 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill."
+      "description": "Public head (female, 8 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15P_F_4",
@@ -1143,7 +1235,8 @@
         "x": 146.25,
         "y": 14.0
       },
-      "description": "Public head (female, 8 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill."
+      "description": "Public head (female, 8 water closets) serving Main_Pool_Deck, Sports_Court, Waterpark, Pool_Bar_Grill.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_15S_M",
@@ -1162,7 +1255,8 @@
         "x": 110.0,
         "y": 12.0
       },
-      "description": "Public head (male, 3 water closets) serving Buffet_Galley_Upper."
+      "description": "Public head (male, 3 water closets) serving Buffet_Galley_Upper.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_15S_F",
@@ -1181,7 +1275,8 @@
         "x": 110.0,
         "y": 12.0
       },
-      "description": "Public head (female, 2 water closets) serving Buffet_Galley_Upper."
+      "description": "Public head (female, 2 water closets) serving Buffet_Galley_Upper.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_16B_M",
@@ -1200,7 +1295,8 @@
         "x": 340.0,
         "y": 1.0
       },
-      "description": "Public head (male, 1 water closet) serving Bridge."
+      "description": "Public head (male, 1 water closet) serving Bridge.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_16BU_M_1",
@@ -1219,7 +1315,8 @@
         "x": 120.0,
         "y": 4.0
       },
-      "description": "Public head (male, 6 water closets) serving Windjammer_Buffet."
+      "description": "Public head (male, 6 water closets) serving Windjammer_Buffet.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_16BU_M_2",
@@ -1238,7 +1335,8 @@
         "x": 120.0,
         "y": 4.0
       },
-      "description": "Public head (male, 6 water closets) serving Windjammer_Buffet."
+      "description": "Public head (male, 6 water closets) serving Windjammer_Buffet.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_16BU_F_1",
@@ -1257,7 +1355,8 @@
         "x": 120.0,
         "y": 4.0
       },
-      "description": "Public head (female, 6 water closets) serving Windjammer_Buffet."
+      "description": "Public head (female, 6 water closets) serving Windjammer_Buffet.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_16BU_F_2",
@@ -1276,7 +1375,8 @@
         "x": 120.0,
         "y": 4.0
       },
-      "description": "Public head (female, 6 water closets) serving Windjammer_Buffet."
+      "description": "Public head (female, 6 water closets) serving Windjammer_Buffet.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_16S_M",
@@ -1295,7 +1395,8 @@
         "x": 300.0,
         "y": 8.0
       },
-      "description": "Public head (male, 4 water closets) serving Solarium."
+      "description": "Public head (male, 4 water closets) serving Solarium.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_16S_F",
@@ -1314,7 +1415,8 @@
         "x": 300.0,
         "y": 8.0
       },
-      "description": "Public head (female, 7 water closets) serving Solarium."
+      "description": "Public head (female, 7 water closets) serving Solarium.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_1E_M",
@@ -1333,7 +1435,8 @@
         "x": 105.0,
         "y": 86.0
       },
-      "description": "Public head (male, 1 water closet) serving Engine_Control_Room."
+      "description": "Public head (male, 1 water closet) serving Engine_Control_Room.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_1S_M",
@@ -1352,7 +1455,8 @@
         "x": 190.0,
         "y": 86.0
       },
-      "description": "Public head (male, 2 water closets) serving Laundry_Main."
+      "description": "Public head (male, 2 water closets) serving Laundry_Main.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_1S_F",
@@ -1371,7 +1475,8 @@
         "x": 190.0,
         "y": 86.0
       },
-      "description": "Public head (female, 2 water closets) serving Laundry_Main."
+      "description": "Public head (female, 2 water closets) serving Laundry_Main.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_1ST_M",
@@ -1390,7 +1495,8 @@
         "x": 120.0,
         "y": 86.0
       },
-      "description": "Public head (male, 1 water closet) serving Central_Stores."
+      "description": "Public head (male, 1 water closet) serving Central_Stores.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_1ST_F",
@@ -1409,7 +1515,8 @@
         "x": 120.0,
         "y": 86.0
       },
-      "description": "Public head (female, 1 water closet) serving Central_Stores."
+      "description": "Public head (female, 1 water closet) serving Central_Stores.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_2C_M",
@@ -1428,7 +1535,8 @@
         "x": 130.0,
         "y": 78.0
       },
-      "description": "Public head (male, 5 water closets) serving Crew_Mess_Main."
+      "description": "Public head (male, 5 water closets) serving Crew_Mess_Main.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_2C_F",
@@ -1447,7 +1555,8 @@
         "x": 130.0,
         "y": 78.0
       },
-      "description": "Public head (female, 5 water closets) serving Crew_Mess_Main."
+      "description": "Public head (female, 5 water closets) serving Crew_Mess_Main.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_2M_M",
@@ -1460,13 +1569,15 @@
       "base_ach": 19.2,
       "max_occupancy": 2,
       "serves": [
-        "Medical_Center"
+        "Medical_Center",
+        "Isolation_Ward"
       ],
       "display": {
         "x": 310.0,
         "y": 78.0
       },
-      "description": "Public head (male, 2 water closets) serving Medical_Center."
+      "description": "Public head (male, 2 water closets) serving Medical_Center.",
+      "zone_function": "sanitary_medical"
     },
     {
       "id": "HD_2M_F",
@@ -1479,13 +1590,15 @@
       "base_ach": 19.2,
       "max_occupancy": 2,
       "serves": [
-        "Medical_Center"
+        "Medical_Center",
+        "Isolation_Ward"
       ],
       "display": {
         "x": 310.0,
         "y": 78.0
       },
-      "description": "Public head (female, 2 water closets) serving Medical_Center."
+      "description": "Public head (female, 2 water closets) serving Medical_Center.",
+      "zone_function": "sanitary_medical"
     },
     {
       "id": "HD_3C_M",
@@ -1504,7 +1617,8 @@
         "x": 260.0,
         "y": 70.0
       },
-      "description": "Public head (male, 3 water closets) serving Crew_Mess_Forward."
+      "description": "Public head (male, 3 water closets) serving Crew_Mess_Forward.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_3C_F",
@@ -1523,7 +1637,8 @@
         "x": 260.0,
         "y": 70.0
       },
-      "description": "Public head (female, 3 water closets) serving Crew_Mess_Forward."
+      "description": "Public head (female, 3 water closets) serving Crew_Mess_Forward.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_3D_M",
@@ -1542,7 +1657,8 @@
         "x": 85.0,
         "y": 66.0
       },
-      "description": "Public head (male, 10 water closets) serving Main_Dining_Room_Lower."
+      "description": "Public head (male, 10 water closets) serving Main_Dining_Room_Lower.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_3D_F",
@@ -1561,7 +1677,8 @@
         "x": 85.0,
         "y": 66.0
       },
-      "description": "Public head (female, 10 water closets) serving Main_Dining_Room_Lower."
+      "description": "Public head (female, 10 water closets) serving Main_Dining_Room_Lower.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_3E_M",
@@ -1580,7 +1697,8 @@
         "x": 200.0,
         "y": 68.0
       },
-      "description": "Public head (male, 6 water closets) serving Ice_Rink_Studio."
+      "description": "Public head (male, 6 water closets) serving Ice_Rink_Studio.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_3E_F_1",
@@ -1599,7 +1717,8 @@
         "x": 200.0,
         "y": 68.0
       },
-      "description": "Public head (female, 6 water closets) serving Ice_Rink_Studio."
+      "description": "Public head (female, 6 water closets) serving Ice_Rink_Studio.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_3E_F_2",
@@ -1618,7 +1737,8 @@
         "x": 200.0,
         "y": 68.0
       },
-      "description": "Public head (female, 6 water closets) serving Ice_Rink_Studio."
+      "description": "Public head (female, 6 water closets) serving Ice_Rink_Studio.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_3S_M",
@@ -1637,7 +1757,8 @@
         "x": 80.0,
         "y": 74.0
       },
-      "description": "Public head (male, 4 water closets) serving Main_Galley_Aft."
+      "description": "Public head (male, 4 water closets) serving Main_Galley_Aft.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_3S_F",
@@ -1656,7 +1777,8 @@
         "x": 80.0,
         "y": 74.0
       },
-      "description": "Public head (female, 3 water closets) serving Main_Galley_Aft."
+      "description": "Public head (female, 3 water closets) serving Main_Galley_Aft.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_4D_M",
@@ -1675,7 +1797,8 @@
         "x": 85.0,
         "y": 58.0
       },
-      "description": "Public head (male, 8 water closets) serving Main_Dining_Room_Upper."
+      "description": "Public head (male, 8 water closets) serving Main_Dining_Room_Upper.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_4D_F",
@@ -1694,7 +1817,8 @@
         "x": 85.0,
         "y": 58.0
       },
-      "description": "Public head (female, 8 water closets) serving Main_Dining_Room_Upper."
+      "description": "Public head (female, 8 water closets) serving Main_Dining_Room_Upper.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_4E_M",
@@ -1714,7 +1838,8 @@
         "x": 197.5,
         "y": 59.0
       },
-      "description": "Public head (male, 6 water closets) serving Casino, Comedy_Club_Lounge."
+      "description": "Public head (male, 6 water closets) serving Casino, Comedy_Club_Lounge.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_4E_F",
@@ -1734,7 +1859,8 @@
         "x": 197.5,
         "y": 59.0
       },
-      "description": "Public head (female, 9 water closets) serving Casino, Comedy_Club_Lounge."
+      "description": "Public head (female, 9 water closets) serving Casino, Comedy_Club_Lounge.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_4T_M",
@@ -1753,7 +1879,8 @@
         "x": 315.0,
         "y": 56.0
       },
-      "description": "Public head (male, 8 water closets) serving Main_Theater."
+      "description": "Public head (male, 8 water closets) serving Main_Theater.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_4T_F_1",
@@ -1772,7 +1899,8 @@
         "x": 315.0,
         "y": 56.0
       },
-      "description": "Public head (female, 8 water closets) serving Main_Theater."
+      "description": "Public head (female, 8 water closets) serving Main_Theater.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_4T_F_2",
@@ -1791,7 +1919,8 @@
         "x": 315.0,
         "y": 56.0
       },
-      "description": "Public head (female, 8 water closets) serving Main_Theater."
+      "description": "Public head (female, 8 water closets) serving Main_Theater.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_M_1",
@@ -1812,7 +1941,8 @@
         "x": 226.66666666666666,
         "y": 51.0
       },
-      "description": "Public head (male, 8 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block."
+      "description": "Public head (male, 8 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_M_2",
@@ -1833,7 +1963,8 @@
         "x": 226.66666666666666,
         "y": 51.0
       },
-      "description": "Public head (male, 8 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block."
+      "description": "Public head (male, 8 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_F_1",
@@ -1854,7 +1985,8 @@
         "x": 226.66666666666666,
         "y": 51.0
       },
-      "description": "Public head (female, 10 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block."
+      "description": "Public head (female, 10 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_F_2",
@@ -1875,7 +2007,8 @@
         "x": 226.66666666666666,
         "y": 51.0
       },
-      "description": "Public head (female, 10 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block."
+      "description": "Public head (female, 10 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_5P_F_3",
@@ -1896,7 +2029,8 @@
         "x": 226.66666666666666,
         "y": 51.0
       },
-      "description": "Public head (female, 10 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block."
+      "description": "Public head (female, 10 water closets) serving Royal_Promenade, Shopping_Retail_Block, Cafe_Bakery_Block.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6A_M",
@@ -1915,7 +2049,8 @@
         "x": 45.0,
         "y": 46.0
       },
-      "description": "Public head (male, 8 water closets) serving Aqua_Theater."
+      "description": "Public head (male, 8 water closets) serving Aqua_Theater.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6A_F_1",
@@ -1934,7 +2069,8 @@
         "x": 45.0,
         "y": 46.0
       },
-      "description": "Public head (female, 8 water closets) serving Aqua_Theater."
+      "description": "Public head (female, 8 water closets) serving Aqua_Theater.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6A_F_2",
@@ -1953,7 +2089,8 @@
         "x": 45.0,
         "y": 46.0
       },
-      "description": "Public head (female, 8 water closets) serving Aqua_Theater."
+      "description": "Public head (female, 8 water closets) serving Aqua_Theater.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6P_M",
@@ -1973,7 +2110,8 @@
         "x": 242.5,
         "y": 46.0
       },
-      "description": "Public head (male, 4 water closets) serving Library_Card_Room, Specialty_Restaurant_Block_B."
+      "description": "Public head (male, 4 water closets) serving Library_Card_Room, Specialty_Restaurant_Block_B.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6P_F",
@@ -1993,7 +2131,8 @@
         "x": 242.5,
         "y": 46.0
       },
-      "description": "Public head (female, 4 water closets) serving Library_Card_Room, Specialty_Restaurant_Block_B."
+      "description": "Public head (female, 4 water closets) serving Library_Card_Room, Specialty_Restaurant_Block_B.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_6S_M",
@@ -2012,7 +2151,8 @@
         "x": 175.0,
         "y": 46.0
       },
-      "description": "Public head (male, 2 water closets) serving Specialty_Galley_Block."
+      "description": "Public head (male, 2 water closets) serving Specialty_Galley_Block.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_6S_F",
@@ -2031,7 +2171,8 @@
         "x": 175.0,
         "y": 46.0
       },
-      "description": "Public head (female, 2 water closets) serving Specialty_Galley_Block."
+      "description": "Public head (female, 2 water closets) serving Specialty_Galley_Block.",
+      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_8C_M_1",
@@ -2051,7 +2192,8 @@
         "x": 160.0,
         "y": 38.0
       },
-      "description": "Public head (male, 6 water closets) serving Central_Park_Open_Atrium, Specialty_Restaurant_Block_A."
+      "description": "Public head (male, 6 water closets) serving Central_Park_Open_Atrium, Specialty_Restaurant_Block_A.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_8C_M_2",
@@ -2071,7 +2213,8 @@
         "x": 160.0,
         "y": 38.0
       },
-      "description": "Public head (male, 6 water closets) serving Central_Park_Open_Atrium, Specialty_Restaurant_Block_A."
+      "description": "Public head (male, 6 water closets) serving Central_Park_Open_Atrium, Specialty_Restaurant_Block_A.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_8C_F_1",
@@ -2091,7 +2234,8 @@
         "x": 160.0,
         "y": 38.0
       },
-      "description": "Public head (female, 9 water closets) serving Central_Park_Open_Atrium, Specialty_Restaurant_Block_A."
+      "description": "Public head (female, 9 water closets) serving Central_Park_Open_Atrium, Specialty_Restaurant_Block_A.",
+      "zone_function": "sanitary_passenger"
     },
     {
       "id": "HD_8C_F_2",
@@ -2111,7 +2255,8 @@
         "x": 160.0,
         "y": 38.0
       },
-      "description": "Public head (female, 9 water closets) serving Central_Park_Open_Atrium, Specialty_Restaurant_Block_A."
+      "description": "Public head (female, 9 water closets) serving Central_Park_Open_Atrium, Specialty_Restaurant_Block_A.",
+      "zone_function": "sanitary_passenger"
     }
   ],
   "legacy": true,

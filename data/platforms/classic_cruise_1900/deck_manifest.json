@@ -1,5 +1,6 @@
 {
   "platform_id": "classic_cruise_1900",
+  "vessel_class": "passenger_cruise",
   "ship_class_label": "Classic cruise (cabin-corridor)",
   "footprint_tier": "representative",
   "representative_of": "Large classic cruise (~1,350 passengers + ~560 crew = 1,910). Holland America Veendam / Celebrity Century archetype: ~238m LOA × 32m beam, ~57,000 GT. Cabin-corridor resolution (36 pax + 6 crew corrid",

@@ -1,5 +1,6 @@
 {
   "platform_id": "eagle_pe60",
+  "vessel_class": "naval",
   "ship_class_label": "Eagle Pe60",
   "footprint_tier": "representative",
   "representative_of": "USS Eagle No.60 (PE-60), Ford-built Eagle-class 200ft patrol boat, 1918: geared steam turbine, 2 express boilers, 2x4in RF guns + Y-gun/depth charges. maritime.org booklet, 10 pages incl. data sheet +",

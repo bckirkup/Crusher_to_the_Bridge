@@ -16,20 +16,17 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward"
         ],
         "exempt_work_zones": [
-          "Main_Galley_Aft",
-          "SpecGalley",
-          "BuffetGal_U",
-          "Engine_Room_Aft",
-          "EngControl",
-          "Bridge",
-          "Central_Stores",
-          "Laundry_Main",
-          "WasteTreat",
-          "Crew_Mess_Main",
-          "CrewMess_Fwd"
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
         ],
         "crew_meal_service": {
           "mode": "boxed"

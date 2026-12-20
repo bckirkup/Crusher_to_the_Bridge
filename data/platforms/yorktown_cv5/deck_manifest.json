@@ -1,5 +1,6 @@
 {
   "platform_id": "yorktown_cv5",
+  "vessel_class": "naval",
   "ship_class_label": "Yorktown Cv5",
   "footprint_tier": "representative",
   "representative_of": "USS Yorktown CV-5, lead ship of the Yorktown class — 1940 Puget Sound BoGP (17 plates). LOA 809' (246.6m), beam 83' WL (25.3m), flight deck 822'x98' (251.4x29.9m). Complement 2279 when squadrons are a",

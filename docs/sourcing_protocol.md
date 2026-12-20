@@ -146,3 +146,23 @@ anti-asymptote rule: repeated failure escalates in *kind*, never in volume.
 6. **The count of parameters fitted rather than sourced stays visible**, as does
    the count sitting at a boundary. One knob absorbing several mechanism errors
    is the defect this whole discipline exists to prevent.
+
+## 8. Individual-Identity & Case-Privacy Governance Rule (`ADV-037`)
+
+Empirical outbreak records sourced for model validation, calibration checks, or
+scenario documentation are restricted to **aggregate, published, de-identified
+epidemiological statistics** (e.g., overall/role attack rates, aggregate daily
+confirmation totals, pooled test positivity, and published summary tables):
+
+1. **No PII or identifiable case line-lists:** Never ingest, commit, or cache
+   passenger/crew names, identifiable cabin-to-person mappings, medical-evacuation
+   identities, or unpublished clinical line-lists in the repository, tests, or
+   scratch artifacts.
+2. **Small-cell re-identification guard:** Do not construct or commit
+   multi-attribute cross-tabulations (age × deck × nationality × onset date)
+   producing cell counts `< 5` that could re-identify real individuals from
+   historical voyages (e.g., *Diamond Princess*, *Explorer of the Seas*,
+   *Greg Mortimer*).
+3. **Synthetic simulation outputs only:** All agent-level simulation outputs
+   remain strictly synthetic and decoupled from real-world identities, matching
+   the policy in `SECURITY.md`.

@@ -1,5 +1,6 @@
 {
   "platform_id": "messy_cruise_500",
+  "vessel_class": "passenger_cruise",
   "ship_class_label": "Mega cruise — legacy well-mixed berthing",
   "footprint_tier": "representative",
   "representative_of": "LEGACY platform (archived from mega_cruise_5000, Feb 2026). Berthing is represented as 27 large well-mixed passenger cabin blocks (~200 occupants each) and 4 crew-quarter blocks. Each block models dir",

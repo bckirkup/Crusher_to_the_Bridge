@@ -388,15 +388,44 @@ def _zone_capacities(platform_layout: dict[str, Any]) -> dict[str, int]:
 
 def _sanitary_zone_map(
     platform_layout: dict[str, Any],
-) -> dict[str, dict[str, str]]:
-    sanitary_zone_map: dict[str, dict[str, str]] = {}
+) -> dict[str, dict[str, list[str]]]:
+    """Map served zone -> sex -> ordered sibling Sanitary head IDs (ADV-045).
+
+    Preserves every sibling head serving the same (zone, sex) so no sanitary
+    block is stranded by scalar overwrite.
+    """
+    sanitary_zone_map: dict[str, dict[str, list[str]]] = {}
     for z in platform_layout.get("zones", []):
         if z.get("type") != "Sanitary":
             continue
-        sex = _head_sex(str(z["id"]))
+        head_id = str(z["id"])
+        sex = _head_sex(head_id)
         for served in z.get("serves", []):
-            sanitary_zone_map.setdefault(served, {})[sex] = z["id"]
+            siblings = sanitary_zone_map.setdefault(served, {}).setdefault(sex, [])
+            if head_id not in siblings:
+                siblings.append(head_id)
     return sanitary_zone_map
+
+
+def _zone_weather_wind_speeds(
+    airflow_data: dict[str, Any] | None,
+) -> dict[str, float]:
+    """Extract outdoor wind speeds (m/s) for open_deck ambient openings (ADV-052)."""
+    if not airflow_data:
+        return {}
+    winds: dict[str, float] = {}
+    for rec in airflow_data.get("ambient_openings", []) or ():
+        if str(rec.get("type") or "") != "open_deck":
+            continue
+        zone = str(rec.get("zone") or "")
+        if not zone:
+            continue
+        speed = rec.get("wind_speed_m_s")
+        if speed is not None:
+            winds[zone] = max(winds.get(zone, 0.0), float(speed))
+        elif float(rec.get("exchange_m3h") or 0.0) > 0.0:
+            winds.setdefault(zone, 1.0)
+    return winds
 
 
 class ShipSimulation:
@@ -538,6 +567,10 @@ class ShipSimulation:
         )
         self.tx_core.zone_air_exchange_per_hour = zone_air_exchange
         self.tx_core.room_air_changed_zones = changed_zones
+        self.tx_core.set_zone_metadata(
+            platform_layout.get("zones", []),
+            zone_wind_speed_m_s=_zone_weather_wind_speeds(airflow_data),
+        )
         # ENV-SOURCE-01 emitter model parsed from the merged hazard_sources
         # declaration (None on the labelled baseline).
         self.tx_core.hazard_model = self.hazard_model
@@ -1345,6 +1378,7 @@ class ShipSimulation:
         # multi-epoch run reports the same totals the core holds.
         state.sanitary_activity = dict(self.tx_core.sanitary_telemetry)
         state.room_air_witness = self.tx_core.room_air_witness()
+        state.exposure_cap_status = self.tx_core.exposure_cap_echo()
         self._transport_airborne_pools()
         self._transport_hazard_source_pools()
         if self.pathogen_profiles and self.enable_dual_signal:
@@ -2047,6 +2081,7 @@ class ShipSimulation:
             work.state, work.syndromic, active_mods=work.active_mods,
             run_seed=self.seed,
             zone_types=self.zone_types,
+            zones=getattr(self.engine, "zones", None),
         )
         counter_defs = self.graph_cfg.get("infection_counters", [])
         work.counter_results = compute_infection_counters(

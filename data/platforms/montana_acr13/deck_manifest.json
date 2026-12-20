@@ -1,5 +1,6 @@
 {
   "platform_id": "montana_acr13",
+  "vessel_class": "naval",
   "ship_class_label": "Montana Acr13",
   "footprint_tier": "representative",
   "representative_of": "ACR-13 USS Montana, Tennessee-class armored cruiser, 504 ft, 1917 booklet (maritime.org acr13.pdf, 9 plates). Coal-fired, twin 10-in superfiring turret pairs fore and aft, 6-in casemate battery, ~1000",

@@ -1,5 +1,6 @@
 {
   "platform_id": "bolster_ars38",
+  "vessel_class": "naval",
   "ship_class_label": "Bolster Ars38",
   "footprint_tier": "representative",
   "representative_of": "Bolster-class rescue & salvage ship, 213.5 ft, diesel-electric, ~90 crew incl. divers. Zones read from maritime.org ARS-38 single-sheet multi-view plan.",

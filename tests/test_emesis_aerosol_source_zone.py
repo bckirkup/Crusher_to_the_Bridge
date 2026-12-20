@@ -189,8 +189,8 @@ class TestSensitivity:
 
         deck = "Cabin_Deck"
 
-        def compartment_dose(reduction: float) -> float:
-            monkeypatch.setattr(tc, "BALCONY_AEROSOL_REDUCTION", reduction)
+        def compartment_dose(extra_ach: float) -> float:
+            monkeypatch.setattr(tc, "BALCONY_OUTDOOR_AIR_EXCHANGE_PER_HOUR", extra_ach)
             core = TransmissionCore(
                 rng=np.random.default_rng(11),
                 zone_volumes={deck: 500.0},
@@ -211,7 +211,7 @@ class TestSensitivity:
             assert rows[0]["target_zone"] == f"{deck}::cabin1"
             return rows[0]["dose"]
 
-        doses = [compartment_dose(r) for r in (0.9, 0.5, 0.1)]
+        doses = [compartment_dose(ach) for ach in (0.0, 4.0, 20.0)]
         assert all(d > 0.0 for d in doses)
         assert doses[0] > doses[1] > doses[2]
 

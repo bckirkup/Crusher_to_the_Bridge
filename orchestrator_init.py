@@ -133,6 +133,8 @@ def load_spatial_layout(cfg: dict[str, Any]) -> list[dict[str, Any]] | None:
             "max_occupancy": z.get("max_occupancy"),
             "description": z.get("description", ""),
             "dining_service_type": z.get("dining_service_type", ""),
+            "zone_function": z.get("zone_function", ""),
+            "exposure": z.get("exposure", ""),
             "food_contamination_multiplier": z.get("food_contamination_multiplier"),
             "meal_seatings": z.get("meal_seatings"),
             "dining_table_size": z.get("dining_table_size"),
