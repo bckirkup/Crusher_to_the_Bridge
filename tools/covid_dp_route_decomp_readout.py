@@ -454,6 +454,37 @@ def reference_capture_summary(reference: dict[str, Any]) -> dict[str, Any] | Non
     }
 
 
+def crew_window_activation_summary(
+    references: dict[int, dict[str, Any]], seeds: list[int],
+) -> dict[str, Any]:
+    """Reference witness for where exempt crew were posted at activation."""
+    per_seed = []
+    pooled_zones = Counter()
+    for seed in seeds:
+        activation = (
+            ((references.get(seed) or {}).get("crew_window") or {})
+            .get("at_activation") or {}
+        )
+        zones = {
+            str(zone): int(count)
+            for zone, count in (
+                activation.get("working_crew_by_posted_zone") or {}
+            ).items()
+        }
+        pooled_zones.update(zones)
+        per_seed.append({
+            "seed": seed,
+            "working_crew_count": activation.get("working_crew_count"),
+            "confined_crew_count": activation.get("confined_crew_count"),
+            "realized_exempt_share": activation.get("realized_exempt_share"),
+            "working_crew_by_posted_zone": dict(sorted(zones.items())),
+        })
+    return {
+        "per_seed": per_seed,
+        "pooled_working_crew_by_posted_zone": dict(sorted(pooled_zones.items())),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cells-dir", required=True)
@@ -471,6 +502,9 @@ def main(argv: list[str] | None = None) -> int:
     result = pool_payloads(payloads)
     if args.reference_cells_dir:
         references = load_reference_cells(Path(args.reference_cells_dir))
+        result["reference_crew_window_activation"] = crew_window_activation_summary(
+            references, sorted(int(payload["cell"]["seed"]) for payload in payloads),
+        )
         comparisons = []
         capture_totals = {"infections_reachable": 0, "confirmed_reachable": 0}
         for payload in payloads:
