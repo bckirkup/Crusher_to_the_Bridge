@@ -479,6 +479,20 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             comparison = stream_neutrality_comparison(payload, references[seed])
             comparison["seed"] = seed
+            seed_summary = next(
+                item for item in result["per_seed"] if item["seed"] == seed
+            )
+            reference_role_counts = references[seed].get("during_window_by_role") or {}
+            comparison["target_passenger_count_matches_reference"] = (
+                seed_summary["target_passenger_infections"]
+                == reference_role_counts.get("passenger")
+            )
+            comparison["confined_target_count_matches_reference"] = (
+                seed_summary["confined_counts"].get("confined", 0)
+                == references[seed].get(
+                    "confined_passenger_infections_during_window",
+                )
+            )
             comparisons.append(comparison)
             capture = reference_capture_summary(references[seed])
             if capture is None:
@@ -500,6 +514,14 @@ def main(argv: list[str] | None = None) -> int:
             "n_compared": len(comparisons),
             "all_compared_bit_identical": bool(comparisons) and all(
                 row["all_shared_fields_bit_identical"] for row in comparisons
+            ),
+            "all_target_counts_match_reference": bool(comparisons) and all(
+                row["target_passenger_count_matches_reference"]
+                for row in comparisons
+            ),
+            "all_confined_counts_match_reference": bool(comparisons) and all(
+                row["confined_target_count_matches_reference"]
+                for row in comparisons
             ),
             "per_seed": comparisons,
         }
