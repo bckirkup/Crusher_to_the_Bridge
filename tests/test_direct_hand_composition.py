@@ -16,6 +16,7 @@ from engines.sim_clock import HOURS, SimClock
 from engines.transmission_core import (
     HAND_TO_HAND_TRANSFER_RANGE,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 PATHOGEN = "test_pathogen"
@@ -66,7 +67,7 @@ def _core(*, seed: int = 7, profile: dict | None = None) -> TransmissionCore:
         zone_volumes={ZONE: 50.0},
         pathogen_profiles={PATHOGEN: profile or _profile()},
         zone_types={ZONE: "Free"},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": {"contact_mode": "per_partner_contact"}},
     )
     core.initialize_zones([ZONE])

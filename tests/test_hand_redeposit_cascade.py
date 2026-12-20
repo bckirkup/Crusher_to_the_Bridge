@@ -18,7 +18,7 @@ from engines.strain_dose_ledger import (
     attribution,
     single_strain_mix,
 )
-from engines.transmission_core import ContactTracingMatrix, TransmissionCore
+from engines.transmission_core import ContactTracingMatrix, TransmissionCore, TransmissionRuntime
 
 PATHOGEN = "test_pathogen"
 ZONE = "MainDining_L"
@@ -73,7 +73,7 @@ def _core(
         zone_volumes={ZONE: 50.0},
         pathogen_profiles={PATHOGEN: profile or _profile()},
         zone_types={ZONE: "Dining"},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": tx} if tx is not None else None,
     )
     core.initialize_zones([ZONE])
@@ -108,7 +108,7 @@ def _sanitary_substeps_core() -> TransmissionCore:
         pathogen_profiles={PATHOGEN: _profile()},
         zone_types={ZONE: "Dining", HEAD: "Sanitary"},
         sanitary_zone_map={ZONE: {"any": HEAD}},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={
             "transmission": {
                 "hand_redeposit_mode": "carriers",

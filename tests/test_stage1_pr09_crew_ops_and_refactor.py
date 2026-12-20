@@ -41,7 +41,7 @@ from engines.crew_duty_exclusion import (
 )
 from engines.infection_dynamics_bridge import KorkinAgent
 from engines.sim_clock import HOURS_PER_DAY, SimClock
-from engines.transmission_core import TransmissionCore
+from engines.transmission_core import TransmissionCore, TransmissionRuntime
 from orchestrator_epoch import (
     step_crew_duty_exclusion,
     step_quarantine_confinement,
@@ -142,7 +142,7 @@ def _make_core(
         pathogen_profiles={PATHOGEN: _noro_profile()},
         rng=np.random.default_rng(seed),
         zone_types=ztypes,
-        clock=CLOCK,
+        runtime=TransmissionRuntime(clock=CLOCK),
     )
     core.initialize_zones(list(ztypes))
     return core

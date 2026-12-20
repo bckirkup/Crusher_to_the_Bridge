@@ -17,7 +17,7 @@ import pytest
 
 from engines.infection_dynamics_bridge import IllnessStatus, KorkinAgent
 from engines.sim_clock import HOURS, SimClock
-from engines.transmission_core import TransmissionCore
+from engines.transmission_core import TransmissionCore, TransmissionRuntime
 
 PATHOGEN = "norwalk_gi"
 ZONE = "Cabin_A"
@@ -91,7 +91,6 @@ def _core(
         zone_volumes={ZONE: volume, DOWNSTREAM: volume},
         pathogen_profiles={PATHOGEN: profile},
         zone_types={ZONE: "Room", DOWNSTREAM: "Room"},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
         # Hold droplet on the pre-change uniform arm so the emesis switch
         # (presence of airborne_emission_mode) no longer also moves the
         # droplet share — the invariants below isolate the emesis route.
@@ -100,7 +99,10 @@ def _core(
         # carries only far_field_share — the route-separation invariant is
         # asserted on the labelled pre-change pool.
         cfg={"transmission": tx},
-        rhythm_layer=rhythm_layer,
+        runtime=TransmissionRuntime(
+            clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+            rhythm_layer=rhythm_layer,
+        ),
     )
     core.initialize_zones([ZONE, DOWNSTREAM])
     return core
@@ -195,7 +197,7 @@ class TestSensitivity:
                 pathogen_profiles={PATHOGEN: _profile()},
                 zone_types={deck: "Cabin_Corridor"},
                 zone_ventilation={deck: "balcony_partial"},
-                clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+                runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
             )
             core.initialize_zones([deck])
             shedder = _emetic_shedder(core)

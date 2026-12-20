@@ -24,6 +24,7 @@ from engines.transmission_core import (
     CONTACT_ACTIVITIES,
     CONTACT_RATE_PER_HOUR_BOUNDS,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from engines.voyage_itinerary import LOCATION_ASHORE
 from orchestrator_init import load_spatial_layout
@@ -315,7 +316,7 @@ class TestPlacementAndActivityAgree:
         core = TransmissionCore(
             rng=np.random.default_rng(0),
             zone_types={z["name"]: z["type"] for z in engine.zones},
-            clock=engine.clock,
+            runtime=TransmissionRuntime(clock=engine.clock),
         )
         seen: set[str] = set()
         for epoch in range(48):
@@ -473,7 +474,7 @@ class TestDwellSaturation:
                 rng=rng,
                 zone_types=zone_types,
                 cfg={"transmission": transmission},
-                clock=clock,
+                runtime=TransmissionRuntime(clock=clock),
             )
 
     def test_the_first_hour_starts_at_the_declared_rate(self) -> None:
@@ -812,7 +813,7 @@ class TestTheSaturationArmOfTheGate:
             TransmissionCore(
                 cfg={"transmission": merged["transmission"]},
                 rng=rng,
-                clock=clock,
+                runtime=TransmissionRuntime(clock=clock),
             )
 
     def test_the_arm_reaches_the_engine_through_the_merged_config(self) -> None:
@@ -824,7 +825,7 @@ class TestTheSaturationArmOfTheGate:
         core = TransmissionCore(
             cfg={"transmission": merged["transmission"]},
             rng=np.random.default_rng(1),
-            clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+            runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         )
         assert core.activity_saturation_hours == {
             "leisure": pytest.approx(2.0),

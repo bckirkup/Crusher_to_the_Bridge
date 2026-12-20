@@ -23,6 +23,7 @@ from engines.transmission_core import (
     DIARRHOEAL_STOOL_EVENTS_PER_DAY,
     VOMITING_AXIS,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 PATHOGEN = "test_pathogen"
@@ -91,7 +92,7 @@ def _core(
         zone_volumes={ZONE: 50.0},
         pathogen_profiles={PATHOGEN: profile or _profile()},
         zone_types={ZONE: "Free"},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core.initialize_zones([ZONE])
     return core

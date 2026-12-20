@@ -23,6 +23,7 @@ from engines.transmission_core import (
     DEFAULT_ROOM_AIR_MAP_ARM,
     ROOM_AIR_MAP_ARMS,
     TransmissionCore,
+    TransmissionRuntime,
     build_zone_air_exchange_map,
     parse_room_air_map_arm,
 )
@@ -95,7 +96,7 @@ def _exposures(arm: str | None, mode: str) -> list:
     core = TransmissionCore(
         rng=np.random.default_rng(42),
         zone_volumes={ZONE: VOLUMES[ZONE]},
-        clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode="hours")),
         cfg={
             "transmission": {
                 "droplet_field_split": {"far_field_share": 1.0},

@@ -30,6 +30,7 @@ from engines.transmission_core import (
     COMMON_SOURCE_LOT_ITEM_LINES,
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
     _provisioning_source_registry,
 )
 from tests.test_common_source_events import (
@@ -478,7 +479,7 @@ def _two_zone_core(cfg_cs: dict, seed: int = 7) -> TransmissionCore:
         pathogen_profiles={PATHOGEN: _profile()},
         zone_types={ZONE: "Dining", MDR_ZONE: "Dining"},
         cfg={"transmission": {"common_source": cfg_cs}},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core.initialize_zones([ZONE, MDR_ZONE])
     core._quarantined_ids = set()

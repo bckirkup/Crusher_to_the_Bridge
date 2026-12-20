@@ -18,6 +18,7 @@ from engines.transmission_core import (
     FOOD_HAND_CONTACTS_PER_DAY,
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 PATHOGEN = "test_pathogen"
@@ -80,7 +81,7 @@ def _core(
         zone_volumes={ZONE: 50.0},
         pathogen_profiles={PATHOGEN: profile or _profile()},
         zone_types={ZONE: "Dining"},
-        clock=SimClock(epoch_duration_hours=hours, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=hours, mode=HOURS)),
     )
     core.initialize_zones([ZONE])
     return core

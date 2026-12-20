@@ -460,7 +460,7 @@ def simulate_engine_park_gradient(
         zone_volumes={cabin_zone: 60.0, lounge_zone: 600.0},
         zone_types={cabin_zone: "Cabin_Corridor", lounge_zone: "Free"},
         pathogen_profiles={"norwalk_gi": noro_no_emesis},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=tc.TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={
             "transmission": {
                 "fomite_representation": fomite_representation,

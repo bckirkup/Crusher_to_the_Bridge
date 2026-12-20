@@ -21,6 +21,7 @@ from engines.infection_dynamics_bridge import (
 from engines.sim_clock import SimClock
 from engines.transmission_core import (
     TransmissionCore,
+    TransmissionRuntime,
     build_zone_air_exchange_map,
     room_air_changed_zones,
 )
@@ -96,7 +97,7 @@ def _run(
     core = TransmissionCore(
         rng=np.random.default_rng(42),
         zone_volumes=dict(VOLUMES),
-        clock=SimClock(epoch_duration_hours=hours, mode="hours"),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=hours, mode="hours")),
         cfg={
             "transmission": {
                 "droplet_field_split": {"far_field_share": 1.0},

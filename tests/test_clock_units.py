@@ -7,16 +7,17 @@ import pytest
 
 from crusher_labs import _warn_legacy_config_units, build_modalities
 from crusher_labs.cost_ledger import CostLedger
-from engines.transmission_core import (
-    ContactTracingMatrix,
-    TransmissionCore,
-    surface_fraction_per_day,
-)
 from engines.sim_clock import (
     HOURS,
     SimClock,
     config_epochs_for_days,
     config_epochs_for_hours,
+)
+from engines.transmission_core import (
+    ContactTracingMatrix,
+    TransmissionCore,
+    TransmissionRuntime,
+    surface_fraction_per_day,
 )
 from orchestrator_epoch import step_cost_accounting
 from orchestrator_types import ProtocolContext
@@ -146,7 +147,7 @@ def test_log10_surface_decay_key_converts_to_fraction_once() -> None:
     clock = SimClock(epoch_duration_hours=1.0, mode="hours")
     core = TransmissionCore(
         np.random.default_rng(13),
-        clock=clock,
+        runtime=TransmissionRuntime(clock=clock),
     )
     expected = 1.0 - clock.decay_per_epoch(1.0 - 10.0 ** -0.25)
     assert core._surface_survival(
@@ -158,7 +159,7 @@ def test_deprecated_fraction_alias_is_inert() -> None:
     clock = SimClock(epoch_duration_hours=1.0, mode="hours")
     core = TransmissionCore(
         np.random.default_rng(13),
-        clock=clock,
+        runtime=TransmissionRuntime(clock=clock),
     )
     default = core._surface_survival({})
     assert core._surface_survival(
@@ -187,7 +188,7 @@ def test_surface_survival_uses_the_single_conversion(
     log10_per_day: float,
 ) -> None:
     clock = SimClock(epoch_duration_hours=1.0, mode="hours")
-    core = TransmissionCore(np.random.default_rng(13), clock=clock)
+    core = TransmissionCore(np.random.default_rng(13), runtime=TransmissionRuntime(clock=clock))
     expected = 1.0 - clock.decay_per_epoch(
         surface_fraction_per_day(log10_per_day),
     )
@@ -210,7 +211,7 @@ def _reservoir_core(clock: SimClock) -> TransmissionCore:
         np.random.default_rng(41),
         pathogen_profiles={"test": profile},
         zone_types={"Dining": "Dining"},
-        clock=clock,
+        runtime=TransmissionRuntime(clock=clock),
     )
     core.initialize_zones(["Dining"])
     core.food_pools["test"]["Dining"] = 10.0
@@ -339,12 +340,12 @@ def test_retired_food_rates_convert_on_the_active_clock() -> None:
 def test_engine_contacts_match_daily_mean_at_hourly_resolution() -> None:
     hourly = TransmissionCore(
         np.random.default_rng(7),
-        clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode="hours")),
         cfg={"transmission": {"contact_mode": "density_dependent"}},
     )
     legacy = TransmissionCore(
         np.random.default_rng(8),
-        clock=SimClock(mode="legacy_epoch_day"),
+        runtime=TransmissionRuntime(clock=SimClock(mode="legacy_epoch_day")),
         cfg={"transmission": {"contact_mode": "density_dependent"}},
     )
     target = type("Target", (), {"current_location": "", "role": "passenger"})()

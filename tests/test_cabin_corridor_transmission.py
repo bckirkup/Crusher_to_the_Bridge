@@ -13,7 +13,7 @@ from engines.infection_dynamics_bridge import (
 )
 from engines.sim_clock import SimClock
 from engines.stateroom_air import partition_block_air
-from engines.transmission_core import TransmissionCore
+from engines.transmission_core import TransmissionCore, TransmissionRuntime
 
 
 def _agent(aid: int, loc: str, infected: bool = False) -> KorkinAgent:
@@ -88,7 +88,7 @@ def _droplet_doses(
     core = TransmissionCore(
         rng=np.random.default_rng(42),
         zone_volumes={zone: volume},
-        clock=clock,
+        runtime=TransmissionRuntime(clock=clock),
         cfg={
             "transmission": {
                 "droplet_field_split": {"far_field_share": 1.0},
@@ -898,7 +898,7 @@ class TestRoomAirRemoval:
         core = TransmissionCore(
             rng=np.random.default_rng(42),
             zone_volumes={zone: 20.0},
-            clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
+            runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode="hours")),
             cfg={
                 "transmission": {
                     "droplet_field_split": {"far_field_share": 1.0},
@@ -1054,7 +1054,7 @@ class TestRoomAirRemoval:
         core = TransmissionCore(
             rng=np.random.default_rng(42),
             zone_volumes={zone: 20.0},
-            clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
+            runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode="hours")),
             cfg={
                 "transmission": {
                     "droplet_field_split": {"far_field_share": 1.0},

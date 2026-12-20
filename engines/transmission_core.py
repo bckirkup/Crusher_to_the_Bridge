@@ -3392,9 +3392,10 @@ class TransmissionCore:
     zone_types : dict, optional
         Zone name → type string (from spatial_layout.json).
     runtime : TransmissionRuntime, optional
-        Grouped services. Legacy arguments after cfg are food_zone_multipliers,
-        strain_registry, clock, rhythm_layer and zone_capacities, in that order.
-        The food map can also be supplied alongside a grouped runtime.
+        Grouped strain-registry, clock, rhythm and occupancy services. New
+        callers should use this grouped form. Legacy arguments after cfg are
+        food_zone_multipliers, strain_registry, clock, rhythm_layer and
+        zone_capacities, in that order; that compatibility surface is frozen.
     """
 
     def __init__(

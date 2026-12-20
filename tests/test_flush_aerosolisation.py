@@ -37,6 +37,7 @@ from engines.transmission_core import (  # noqa: E402
     SANITARY_FLOOR_AREA_M2_PER_WC,
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
     _parse_flush_aerosol_fraction,
     _parse_flush_cabin_emission,
 )
@@ -84,7 +85,7 @@ def _core(
         zone_floor_areas={HEAD: 27.0},
         sanitary_zone_map={THEATER: {"male": HEAD}},
         pathogen_profiles={PATHOGEN: _profile()},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": tx},
     )
     return core
@@ -201,7 +202,7 @@ def test_off_arm_is_bit_identical_to_absent_key_on_agent_doses() -> None:
             zone_floor_areas={HEAD: 27.0},
             sanitary_zone_map={THEATER: {"male": HEAD}},
             pathogen_profiles={PATHOGEN: _profile()},
-            clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+            runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
             cfg={"transmission": tx},
         )
         agents = [_shedder(core, 1), _agent(2, THEATER), _agent(3, THEATER)]
