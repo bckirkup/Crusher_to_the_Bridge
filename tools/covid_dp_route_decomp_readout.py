@@ -14,6 +14,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from collections import Counter, defaultdict
@@ -338,8 +339,11 @@ def load_cell_payloads(cells_dir: Path) -> list[dict[str, Any]]:
     """Load instrumented worker JSON objects from one local directory."""
     payloads = []
     for path in sorted(cells_dir.glob("*.json")):
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_bytes()
+        payload = json.loads(raw.decode("utf-8"))
         if "onsets" in payload and "cell" in payload:
+            payload["_artifact_path"] = str(path)
+            payload["_artifact_sha256"] = hashlib.sha256(raw).hexdigest()
             payloads.append(payload)
     return payloads
 
@@ -404,6 +408,8 @@ def pool_payloads(payloads: list[dict[str, Any]]) -> dict[str, Any]:
         summary["seed"] = int(cell["seed"])
         summary["arm_id"] = cell.get("arm_id")
         summary["theta"] = float(cell.get("theta", 0.0))
+        summary["artifact_path"] = payload.get("_artifact_path")
+        summary["artifact_sha256"] = payload.get("_artifact_sha256")
         summary["capture_ceiling"] = capture_ceiling_for_rows(
             list(payload.get("onsets") or []), curve, test_days,
         )
