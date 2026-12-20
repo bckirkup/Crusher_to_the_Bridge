@@ -51,9 +51,13 @@ runtime files. The full comparison is preserved at
 
 ## Root-cause attribution
 
-The mechanism-introducing commit is
-`4616049558563deddf67ee9dae032909ef18e250` (“Implement COVID zero-inflated
-emission shape”), inside PR #1430. It activates two coupled changes on the
+The narrowest commit boundary verified by artifact provenance is merge
+`49b1226e50e58717bcd4a568ed5edadf42dfe44a` (#1430): the baseline artifact
+self-reports a tree without that runtime diff, the zero-event artifact
+self-reports a descendant tree containing it, and no intermediate seed-8105
+artifact exists. Within that verified boundary, the mechanism-introducing
+commit is `4616049558563deddf67ee9dae032909ef18e250` (“Implement COVID
+zero-inflated emission shape”). It activates two coupled changes on the
 always-present `sars_cov2_resp` profile:
 
 1. `shedding_variance_log10: 1.2` is replaced by the mean-normalized
@@ -65,27 +69,29 @@ always-present `sars_cov2_resp` profile:
 That change alters the magnitude and timing of SARS-CoV-2 emission in the same
 multi-pathogen voyage in which norovirus, influenza, susceptibility, boarding,
 occupancy, withdrawal, and contact dynamics remain active. This is the only
-epidemiological runtime mechanism introduced in the artifact bracket. The seed
-therefore did not disappear because of artifact corruption, an S3 overwrite,
+new epidemiological runtime mechanism introduced in the artifact bracket. The
+seed therefore did not disappear because of artifact corruption, an S3 overwrite,
 or the emesis-plume measurement wrapper: the endpoint artifacts are intact and
 the zero-event witness is a valid realization of the post-#1430 engine.
 
 The exact numerical path inside the PR is not separable from the later shape
-edge-case repairs (`b37bb47c` through `70702451`) by artifact provenance alone.
-Under the repository's stochastic-attribution rule, one seed cannot distinguish
+implementation and repair commits (`b37bb47c` through `70702451`) by artifact
+provenance alone. Under the repository's stochastic-attribution rule, one seed cannot distinguish
 a population effect from trajectory re-rolling after a live mechanism changes
 downstream random consumption; a decisive bisect would need matched seed
 distributions at adjacent commits. That run is a diagnostic campaign and is not
 authorized under ADV-048. Accordingly, the verified attribution is:
 
 - **Measured:** endpoint artifacts bracket the divergence to the PR #1430
-  runtime diff; `4616049558563deddf67ee9dae032909ef18e250` is the commit that
-  introduced the active mechanism.
+  runtime diff, with merge `49b1226e50e58717bcd4a568ed5edadf42dfe44a` as the
+  verified provenance boundary; `4616049558563deddf67ee9dae032909ef18e250`
+  is the commit that introduced the active mechanism, not an independently
+  verified sufficient cause for this seed.
 - **Inferred:** altered COVID emission/incidence changed the simulated shipboard
   state enough that this particular seed-8105 realization no longer produced a
   norovirus emesis event.
 - **Not measured:** any population-level increase or decrease in emesis-event
-  probability, and any claim that one later edge-case repair was numerically
+  probability, and any claim that one later implementation or repair commit was numerically
   sufficient or necessary for this exact zero.
 
 The historical 497.035/64.3715 GEC pair remains revision-scoped to
