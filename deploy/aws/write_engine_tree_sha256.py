@@ -19,6 +19,8 @@ def iter_runtime_files(root: Path):
             continue
         if path.suffix in _EXCLUDED_SUFFIXES or not path.is_file():
             continue
+        if path.name.startswith("jobdef_") and path.name.endswith(".rendered.json"):
+            continue
         paths.append(path)
     yield from sorted(paths, key=lambda item: item.relative_to(root).as_posix())
 

@@ -105,6 +105,11 @@ def test_engine_tree_sha_tracks_content_and_ignores_order(tmp_path: Path) -> Non
         (root / "engines" / "b.py").write_text("beta\n", encoding="utf-8")
         (root / "__pycache__").mkdir()
         (root / "__pycache__" / "ignored.pyc").write_bytes(b"ignored")
+    generated = second / "deploy" / "aws"
+    generated.mkdir(parents=True)
+    (generated / "jobdef_picard-campaign.rendered.json").write_text(
+        '{"generated": true}\n', encoding="utf-8",
+    )
     assert writer.engine_tree_sha256(first) == writer.engine_tree_sha256(second)
     (second / "engines" / "b.py").write_text("beta changed\n", encoding="utf-8")
     assert writer.engine_tree_sha256(first) != writer.engine_tree_sha256(second)
