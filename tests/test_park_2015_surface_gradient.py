@@ -30,6 +30,7 @@ from engines.transmission_core import (
     FLUSH_SURFACE_REF_AREA_M2,
     FLUSH_SURFACE_TARGET_CLASSES,
     TransmissionCore,
+    TransmissionRuntime,
     _parse_flush_surface_deposition_fraction,
 )
 from telemetry_buffer.observation_model import park_surface_check as psc
@@ -89,7 +90,7 @@ def _flush_core(
         zone_floor_areas={HEAD_ZONE: 27.0},
         sanitary_zone_map={THEATER_ZONE: {"male": HEAD_ZONE}},
         pathogen_profiles={PATHOGEN: _noro_profile()},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": tx},
     )
 
@@ -355,15 +356,17 @@ def test_emesis_seating_interception_reduces_dining_floor_loss_and_conserves_mas
         zone_volumes=volumes,
         zone_types=ztypes,
         pathogen_profiles={PATHOGEN: profile},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core_with_cap = TransmissionCore(
         rng=np.random.default_rng(41),
         zone_volumes=volumes,
         zone_types=ztypes,
-        zone_capacities=caps,
         pathogen_profiles={PATHOGEN: profile},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(
+            zone_capacities=caps,
+            clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        ),
     )
 
     records_no_cap = {}

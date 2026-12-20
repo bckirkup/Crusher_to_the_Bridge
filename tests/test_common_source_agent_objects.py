@@ -25,6 +25,7 @@ from engines.strain_state import StrainRegistry
 from engines.transmission_core import (
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from tests.test_common_source_events import (
     MDR_ZONE,
@@ -68,7 +69,7 @@ def _core_zones(
         pathogen_profiles={PATHOGEN: _profile()},
         zone_types=zone_types,
         cfg={"transmission": {"common_source": cfg_cs}},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core.initialize_zones(list(zone_types))
     core._quarantined_ids = set()

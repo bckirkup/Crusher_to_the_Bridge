@@ -22,7 +22,7 @@ from engines.infection_dynamics_bridge import (
 from engines.natural_history import advance_infections
 from engines.sim_clock import HOURS, SimClock
 from engines.strain_state import IMMUNITY_FROM_INFECTION, StrainRegistry
-from engines.transmission_core import TransmissionCore
+from engines.transmission_core import TransmissionCore, TransmissionRuntime
 
 PATHOGEN = "norwalk_gi"
 OTHER = "sars_cov2_resp"
@@ -71,7 +71,7 @@ def _core(profiles: dict[str, dict], seed: int = 7) -> TransmissionCore:
         pathogen_profiles=profiles,
         zone_types={ZONE: "Cabin_Corridor"},
         cfg={},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     assert core.strain_registry is None
     return core

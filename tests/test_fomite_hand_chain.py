@@ -16,6 +16,7 @@ from engines.sim_clock import HOURS, SimClock
 from engines.transmission_core import (
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 PATHOGEN = "test_pathogen"
@@ -77,7 +78,7 @@ def _core(
         zone_volumes={zone: 50.0},
         pathogen_profiles={PATHOGEN: profile or _profile()},
         zone_types={zone: zone_type},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": tx} if tx else None,
     )
     core.initialize_zones([zone])
@@ -381,7 +382,7 @@ def _core_with_scale(
         zone_floor_areas={
             "Head_A": 2 * transmission_core.SANITARY_FLOOR_AREA_M2_PER_WC,
         },
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg=cfg,
     )
     core.initialize_zones(list(_SCALE_ZONES))

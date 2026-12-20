@@ -31,6 +31,7 @@ from engines.transmission_core import (
     HAND_TO_FOOD_TRANSFER_FRACTION_RANGE,
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 PATHOGEN = "test_pathogen"
@@ -118,7 +119,7 @@ def _core(
         pathogen_profiles={PATHOGEN: profile or _profile()},
         zone_types={zone: "Dining"},
         cfg={"transmission": {"common_source": cs}},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core.initialize_zones([zone])
     core._quarantined_ids = set()

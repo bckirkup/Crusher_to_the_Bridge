@@ -17,6 +17,7 @@ from engines.sim_clock import HOURS, SimClock
 from engines.transmission_core import (
     COMMON_SOURCE_LOT_ITEM_LINES,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from tests.test_common_source_events import (
     MDR_ZONE,
@@ -48,7 +49,7 @@ def _two_zone_core(cfg_cs: dict) -> TransmissionCore:
         pathogen_profiles={PATHOGEN: _profile()},
         zone_types={ZONE: "Dining", MDR_ZONE: "Dining"},
         cfg={"transmission": {"common_source": cfg_cs}},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core.initialize_zones([ZONE, MDR_ZONE])
     core._quarantined_ids = set()

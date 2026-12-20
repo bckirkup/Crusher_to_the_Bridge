@@ -23,7 +23,7 @@ from engines.infection_dynamics_bridge import (
 )
 from engines.natural_history import advance_infections
 from engines.sim_clock import HOURS, SimClock
-from engines.transmission_core import TransmissionCore
+from engines.transmission_core import TransmissionCore, TransmissionRuntime
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PATHOGEN = "test_pathogen"
@@ -412,7 +412,7 @@ class TestEmesisStaysIllnessLinked:
             zone_volumes={ZONE: 50.0},
             pathogen_profiles={PATHOGEN: profile},
             zone_types={ZONE: "Cabin_Corridor"},
-            clock=clock,
+            runtime=TransmissionRuntime(clock=clock),
         )
         core.initialize_zones([ZONE])
         return core

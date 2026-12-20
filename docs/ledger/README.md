@@ -50,7 +50,7 @@ to them as ledger `<ID>`.
 
 New ledger entries should be registered here as they land; the filename remains the stable identifier. This curated registry is currently behind the directory, so the directory — not this section — is the complete inventory.
 
-- [STAGE2C-ADV002-ADV003-ADV014](STAGE2C-ADV002-ADV003-ADV014.md) — open after review repair: ADV-014 is now an engine-owned top-level mechanism independent of rhythm, the ONSET-REC control is explicitly pinned, and pre-repair Stage-2C measurements are diagnostic context pending remeasurement.
+- [STAGE2C-ADV002-ADV003-ADV014](STAGE2C-ADV002-ADV003-ADV014.md) — closed after review repair: ADV-014 is an engine-owned top-level mechanism independent of rhythm, the ONSET-REC control is explicitly pinned, DP-UNION-03 supplies post-review SARS-CoV-2 machinery diagnostics, the cross-pathogen withdrawal parity invariant covers norovirus/flu, and pre-repair Stage-2C measurements remain diagnostic context rather than current effect estimates.
 - [NORO-ZERO-STRUCTURAL-AUDIT-01](NORO-ZERO-STRUCTURAL-AUDIT-01.md) — measured structural classification of the accumulated norovirus zeros: H1 refuted, expedition aboard-source zeros upstream-starved, `q_source=0.0005` legitimately rare, emesis starvation of the onboard acute window, and the pre-repair empty-hand defect confirmed as the one true structural defect.
 - [NORO-EXPLORER-POSTHAND-01](NORO-EXPLORER-POSTHAND-01.md) — measured full post-hand-correction Explorer reconstruction tier: 100/100 seeds complete and audit-clean, 5/100 evaluable on both pre/post seed-label arms, no material take-off-distribution change, and the single open decision is whether to accept the hand correction as a measured null and move to the next resolver.
 

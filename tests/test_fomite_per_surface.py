@@ -32,6 +32,7 @@ from engines.sim_clock import HOURS, SimClock  # noqa: E402
 from engines.transmission_core import (  # noqa: E402
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from tools.noro_diag import high_touch_area_envelope as htae  # noqa: E402
 
@@ -84,7 +85,7 @@ def _core(tx: dict, seed: int = 11) -> TransmissionCore:
         zone_floor_areas={
             "Head_A": 2 * transmission_core.SANITARY_FLOOR_AREA_M2_PER_WC,
         },
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": tx},
     )
     core.initialize_zones(list(ZONES))
@@ -100,7 +101,7 @@ def _sanitary_core(tx: dict, seed: int = 11) -> TransmissionCore:
         zone_types=dict(SANITARY_ZONES),
         zone_floor_areas=dict(SANITARY_FLOORS),
         sanitary_zone_map=dict(SANITARY_MAP),
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": merged},
     )
     core.initialize_zones(list(SANITARY_ZONES))
@@ -749,7 +750,7 @@ def test_derived_basis_rollup_differs_from_shipped_and_is_the_item_sum(
         zone_floor_areas={
             "Head_B": transmission_core.SANITARY_FLOOR_AREA_M2_PER_WC,
         },
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={
             "transmission": {
                 **PER_SURFACE, "fomite_area_basis": "derived",

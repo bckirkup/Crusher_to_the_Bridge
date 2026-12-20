@@ -22,6 +22,7 @@ from engines.transmission_core import (
     FOOD_INGESTION_FRACTION_PER_DAY,
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from orchestrator_epoch import _airborne_emission_fraction, step_infection_progression
 from picard_framework.covid_theta_fit import (
@@ -101,7 +102,7 @@ def _core(
         zone_volumes={ZONE: volume},
         pathogen_profiles={PATHOGEN: _profile(food=food)},
         zone_types={ZONE: "Dining"},
-        clock=clock,
+        runtime=TransmissionRuntime(clock=clock),
         cfg=(
             {"transmission": {"hand_reservoir_mode": reservoir_mode}}
             if reservoir_mode is not None
@@ -206,7 +207,7 @@ def test_confined_shedder_airborne_deposition_is_attenuated() -> None:
             rng=np.random.default_rng(19),
             zone_volumes={ZONE: 50.0},
             zone_types={ZONE: "Cabin_Corridor"},
-            clock=clock,
+            runtime=TransmissionRuntime(clock=clock),
         )
         core.initialize_zones([ZONE])
         if quarantined:
@@ -753,7 +754,7 @@ def _cabin_drain_engine() -> tuple[KorkinShipEngine, TransmissionCore]:
         rng=np.random.default_rng(19),
         zone_volumes={ZONE: 50.0},
         zone_types={ZONE: "Cabin_Corridor"},
-        clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode="hours")),
     )
     core.initialize_zones([ZONE])
     return engine, core
@@ -841,7 +842,7 @@ def _emesis_cabin_concentration(
         zone_volumes={deck: block_volume},
         pathogen_profiles={PATHOGEN: _profile()},
         zone_types={deck: "Cabin_Corridor"},
-        clock=SimClock(epoch_duration_hours=1.0, mode="hours"),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode="hours")),
     )
     core.initialize_zones([deck])
     occupants = [

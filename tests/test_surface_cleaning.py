@@ -13,6 +13,7 @@ from engines.transmission_core import (
     ROUTINE_CLEANING_COVERAGE,
     ROUTINE_CLEANING_LOG10_REDUCTION,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,7 @@ def _core(
             },
         },
         zone_types={ZONE: "Work"},
-        clock=clock,
+        runtime=TransmissionRuntime(clock=clock),
         cfg={
             "transmission": {
                 "surface_cleaning": {

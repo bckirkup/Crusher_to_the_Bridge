@@ -30,6 +30,7 @@ from engines.sim_clock import HOURS, SimClock  # noqa: E402
 from engines.transmission_core import (  # noqa: E402
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from tools.noro_diag import per_host_dose_challenge as pdc  # noqa: E402
 
@@ -84,7 +85,7 @@ def _core(tx: dict, seed: int = 7) -> TransmissionCore:
         zone_volumes={ZONE: 50.0},
         pathogen_profiles={PATHOGEN: _profile()},
         zone_types={ZONE: "Free"},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": merged},
     )
     core.initialize_zones([ZONE])

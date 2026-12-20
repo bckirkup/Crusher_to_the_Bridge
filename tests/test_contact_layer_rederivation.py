@@ -12,6 +12,7 @@ from engines.transmission_core import (
     POLYMOD_CONTACTS_PER_DAY,
     SURFACE_CONTACTS_PER_HOUR,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 
@@ -46,7 +47,7 @@ def _core(
     return TransmissionCore(
         rng=np.random.default_rng(7),
         zone_types={zone: zone_type},
-        clock=SimClock(epoch_duration_hours=hours, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=hours, mode=HOURS)),
     )
 
 
@@ -103,11 +104,11 @@ def test_surface_touch_rates_scale_with_epoch_hours() -> None:
 def test_default_contact_draws_match_polymod_and_are_timestep_invariant() -> None:
     hourly = TransmissionCore(
         rng=np.random.default_rng(11),
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     daily = TransmissionCore(
         rng=np.random.default_rng(11),
-        clock=SimClock(epoch_duration_hours=24.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=24.0, mode=HOURS)),
     )
     target = _agent(1, "Lounge")
     samples = 4000

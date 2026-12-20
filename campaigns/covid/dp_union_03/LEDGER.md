@@ -125,6 +125,16 @@ observable and is not theta evidence.
   `seed_ring.aboard_window_acquisitions`. Positive-count, timing, capture,
   extinction fraction, and consistency outcomes are scientific readout and
   are not relabelled as machinery degeneracy.
+- Post-review mechanical-enforcement clarification, 2026-12-20: exact cell
+  `seed`/`random_seed` keys, the input-coordinate `cell` echo, and the
+  per-seed `run_spec_canonical_sha256` are operational identity metadata, not
+  independent scientific outcomes, so the receipt validator removes them
+  together with execution provenance before the bitwise comparison. The
+  validator also re-derives the canary theta from complete frozen pilot
+  evidence because the machine design file intentionally remains immutable.
+  This sharpens the pre-canary interpretation; it does not relax the
+  nonzero-acquisition requirement or relabel scientific outcomes as machinery
+  degeneracy.
 - `covid.T3`/`onboard_table` positive counts are scored campaign-only
   side-rule legs on the founder class: neither strictly-above nor
   strictly-below may reach 75% of class cells. Specimen counts remain

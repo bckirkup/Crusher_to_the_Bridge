@@ -8,8 +8,9 @@
 > every number quoted is either a repository constant read at its definition
 > site or a measurement quoted from its ledger entry with that entry's
 > `Measured at` SHA. Norovirus dose figures are revision-scoped: pre-refit
-> figures remain withdrawn, while the Stage-2A refit predates ADV-014 and
-> Stage-2C measurements remain open following the review repair
+> figures remain withdrawn, while the Stage-2A refit predates ADV-014. The
+> Stage-2C ledger is closed as post-review machinery evidence, while its
+> pre-repair effect sizes remain diagnostic context
 > (`docs/norovirus/norovirus_open_ledger.md` §1).
 
 # EXTERNAL-SEQUESTER — hand-reservoir retention for acquired (non-stool) mass

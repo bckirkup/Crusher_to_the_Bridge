@@ -14,12 +14,19 @@ import hashlib
 import json
 import math
 import re
+import statistics
 import sys
 from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from crusher_labs.canonical_json import canonical_json_sha256_without_keys  # noqa: E402
+
 _SHARED_PATH = _REPO_ROOT / "campaigns/covid/dp_union_01/readout.py"
+_SELECTOR_PATH = _REPO_ROOT / "campaigns/covid/dp_union_03/readout.py"
 _DESIGN = _REPO_ROOT / "picard_framework/runs/covid_dp_union_03_design.json"
 _CAMPAIGN = _REPO_ROOT / "campaigns/covid/dp_union_03/campaign.json"
 _DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -43,6 +50,18 @@ def _load_shared():
 
     spec = importlib.util.spec_from_file_location(
         "dp_union_validator_shared", _SHARED_PATH,
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def _load_selector():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "dp_union_validator_selector", _SELECTOR_PATH,
     )
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -120,6 +139,7 @@ def _validate_static_files(
             errors.append("campaign engine_git_sha is not a 40-hex commit SHA")
         campaign_text = campaign_path.read_text(encoding="utf-8")
         report["campaign_queue"] = campaign.get("queue")
+        report["campaign_s3_prefix"] = (campaign.get("s3_prefix") or "").lstrip("/")
         if campaign.get("s3_prefix") != "campaign/covid_dp_union_03/":
             errors.append("campaign s3_prefix is not campaign/covid_dp_union_03/")
         if "campaign/covid_dp_union_02/" in campaign_text:
@@ -206,6 +226,104 @@ def _validate_payload_identity(
     return key
 
 
+def _numeric_nonzero(value: Any) -> bool:
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and math.isfinite(value)
+        and value != 0
+    )
+
+
+def _scientific_payload_sha256(payload: dict[str, Any]) -> str:
+    scientific = dict(payload)
+    scientific.pop("cell", None)
+    return canonical_json_sha256_without_keys(
+        scientific, {
+            "execution_provenance", "random_seed",
+            "run_spec_canonical_sha256", "seed",
+        },
+    )
+
+
+def _row_nondegenerate(payloads: list[dict[str, Any]]) -> bool:
+    try:
+        hashes = [_scientific_payload_sha256(payload) for payload in payloads]
+    except (TypeError, ValueError):
+        return False
+    nonzero = any(
+        _numeric_nonzero((payload.get("seed_ring") or {}).get("aboard_window_acquisitions"))
+        for payload in payloads
+    )
+    return len(set(hashes)) == len(hashes) and nonzero
+
+
+def _p31_value(payload: dict[str, Any]) -> float | None:
+    try:
+        value = payload["dp_union"]["t3"]["positives_through_day"]
+    except (KeyError, TypeError):
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if math.isfinite(value) else None
+
+
+def _pilot_rows(
+    by_key: dict[tuple[float, int], tuple[Path, dict[str, Any]]],
+    pilot: dict[str, Any],
+) -> list[dict[str, Any]]:
+    rows = []
+    pilot_seeds = {int(seed) for seed in pilot.get("seeds", [])}
+    for raw_theta in pilot.get("thetas", []):
+        theta = float(raw_theta)
+        values = []
+        for (cell_theta, cell_seed), (_path, payload) in by_key.items():
+            if cell_seed not in pilot_seeds:
+                continue
+            if not math.isclose(cell_theta, theta, rel_tol=1e-12):
+                continue
+            value = _p31_value(payload)
+            if value is not None:
+                values.append(value)
+        rows.append({
+            "theta": theta,
+            "median_p31": statistics.median(values) if values else None,
+            "n": len(values),
+        })
+    return rows
+
+
+def _canary_evidence(
+    by_key: dict[tuple[float, int], tuple[Path, dict[str, Any]]],
+    design: dict[str, Any], canary_size: int = 20,
+) -> dict[str, Any]:
+    """Measure the frozen first-N cohort at the pilot-selected canary theta."""
+    grid = design.get("theta_grid") or {}
+    pilot = grid.get("pilot") or {}
+    bracket = _load_selector().pilot_bracket(
+        _pilot_rows(by_key, pilot), [float(theta) for theta in design["thetas"]],
+        expected_thetas=[float(theta) for theta in pilot.get("thetas", [])],
+        expected_n=len(pilot.get("seeds", [])),
+    )
+    canary_theta = bracket.get("canary_theta")
+    expected = {int(seed) for seed in design["seed_values"][:canary_size]}
+    payloads = []
+    if canary_theta is not None:
+        payloads = [
+            payload for (theta, seed), (_path, payload) in by_key.items()
+            if seed in expected
+            and math.isclose(theta, float(canary_theta), rel_tol=1e-12)
+        ]
+    return {
+        "theta": canary_theta,
+        "pilot_bracket_status": bracket.get("status"),
+        "cells": len(payloads),
+        "nondegenerate": (
+            len(payloads) >= canary_size and _row_nondegenerate(payloads)
+        ),
+    }
+
+
 def validate(
     cells_dir: Path, design_path: Path, campaign_path: Path | None,
     required_thetas: list[float], seeds_per_theta: int,
@@ -280,10 +398,15 @@ def validate(
                 f"theta {theta}: required complete row missing "
                 f"{len(missing)} seeds (present {len(present)})",
             )
+    canary = _canary_evidence(by_key, design)
     return {
         "valid": not errors,
         "errors": errors,
         "cells_present": len(by_key),
+        "canary_theta": canary["theta"],
+        "pilot_bracket_status": canary["pilot_bracket_status"],
+        "canary_cells_validated": canary["cells"],
+        "canary_nondegenerate": canary["nondegenerate"],
         "required_thetas": required_thetas,
         "completeness": completeness,
         "audit_invariants_expected": sorted(EXPECTED_AUDIT_INVARIANTS),

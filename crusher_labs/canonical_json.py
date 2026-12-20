@@ -22,6 +22,23 @@ def canonical_json_sha256(obj: Any) -> str:
     return hashlib.sha256(canonical_json_bytes(obj)).hexdigest()
 
 
+def _without_keys(value: Any, omitted_keys: set[str]) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: _without_keys(child, omitted_keys)
+            for key, child in value.items()
+            if key not in omitted_keys
+        }
+    if isinstance(value, list):
+        return [_without_keys(child, omitted_keys) for child in value]
+    return value
+
+
+def canonical_json_sha256_without_keys(obj: Any, omitted_keys: set[str]) -> str:
+    """Canonical SHA-256 after recursively omitting metadata keys."""
+    return canonical_json_sha256(_without_keys(obj, omitted_keys))
+
+
 def _object_without_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:

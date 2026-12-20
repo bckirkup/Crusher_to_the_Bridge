@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -20,6 +21,11 @@ from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from crusher_labs.canonical_json import canonical_json_sha256_without_keys  # noqa: E402
+
 _DESIGN = _REPO_ROOT / "picard_framework/runs/covid_gm_blind_val_01_design.json"
 _IMPORTS3_DESIGN = (
     _REPO_ROOT / "picard_framework/runs/covid_gm_blind_val_01_imports3_design.json"
@@ -51,6 +57,38 @@ def _canonical_args_sha256(args: dict[str, Any]) -> str:
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _numeric_nonzero(value: Any) -> bool:
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and math.isfinite(value)
+        and value != 0
+    )
+
+
+def _scientific_payload_sha256(payload: dict[str, Any]) -> str:
+    scientific = dict(payload)
+    scientific.pop("cell", None)
+    return canonical_json_sha256_without_keys(
+        scientific, {
+            "execution_provenance", "random_seed",
+            "run_spec_canonical_sha256", "seed",
+        },
+    )
+
+
+def _payloads_nondegenerate(payloads: list[dict[str, Any]]) -> bool:
+    try:
+        hashes = [_scientific_payload_sha256(payload) for payload in payloads]
+    except (TypeError, ValueError):
+        return False
+    nonzero = any(
+        _numeric_nonzero((payload.get("observables") or {}).get("campaign_positives"))
+        for payload in payloads
+    )
+    return len(set(hashes)) == len(hashes) and nonzero
 
 
 def _validate_static(
@@ -210,6 +248,7 @@ def _validate_one_side(
         "missing_seeds": missing,
         "extra_seeds": extra,
         "audit_failure_count": len(audit_failures),
+        "nondegenerate": _payloads_nondegenerate(list(payloads.values())),
     }
 
 
@@ -275,7 +314,20 @@ def validate(
     return {
         "valid": not errors,
         "errors": errors,
+        "cells_present": sum(
+            int(side.get("cells_present") or 0) for side in sides.values()
+        ),
+        "canary_cells_validated": int(
+            (sides.get("primary") or {}).get("cells_present") or 0,
+        ),
+        "canary_nondegenerate": bool(
+            (sides.get("primary") or {}).get("nondegenerate"),
+        ),
         "locked_theta": locked,
+        "campaign_image_digest": expected_digest,
+        "campaign_engine_git_sha": expected_engine_sha,
+        "campaign_queue": expected_queue,
+        "campaign_s3_prefix": (campaign.get("s3_prefix") or "").lstrip("/"),
         "sides": sides,
     }
 

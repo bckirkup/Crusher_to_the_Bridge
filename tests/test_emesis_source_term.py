@@ -22,6 +22,7 @@ from engines.transmission_core import (
     EMESIS_SINGLE_EPISODE_FRACTION,
     EMESIS_TITRE_GEC_PER_ML_RANGE,
     TransmissionCore,
+    TransmissionRuntime,
     draw_emesis_schedule,
     emesis_episode_weights,
 )
@@ -86,7 +87,7 @@ def _core(seed: int = 11, **kwargs: object) -> TransmissionCore:
         zone_volumes={ZONE: 50.0},
         pathogen_profiles={PATHOGEN: _profile()},
         zone_types={ZONE: "Cabin_Corridor"},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         **kwargs,
     )
     core.initialize_zones([ZONE])

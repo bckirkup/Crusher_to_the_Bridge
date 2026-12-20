@@ -21,6 +21,7 @@ from engines.transmission_core import (
     ContactTracingMatrix,
     EmesisPatch,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 PATHOGEN = "norwalk_gi"
@@ -61,7 +62,7 @@ def _core(
         pathogen_profiles={PATHOGEN: _profile()},
         zone_types={zone: zone_type},
         zone_floor_areas=zone_floor_areas or {},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core.initialize_zones([zone])
     return core

@@ -48,7 +48,7 @@ from engines.strain_state import (  # noqa: E402
     StrainRegistry,
     StrainState,
 )
-from engines.transmission_core import TransmissionCore  # noqa: E402
+from engines.transmission_core import TransmissionCore, TransmissionRuntime  # noqa: E402
 
 PATHOGEN = "norwalk_gi"
 SARS = "sars_cov2_resp"
@@ -116,7 +116,7 @@ def _core(
         pathogen_profiles=profiles or {PATHOGEN: _profile()},
         zone_types={"Cabin_A": "Cabin_Corridor", "MainDining_L": "Dining"},
         cfg=VARIANT_CFG,
-        clock=clock or SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=clock or SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core.initialize_zones(ZONES)
     return core

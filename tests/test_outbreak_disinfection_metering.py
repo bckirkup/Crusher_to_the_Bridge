@@ -19,6 +19,7 @@ from engines.transmission_core import (
     OUTBREAK_CLEANING_COVERAGE,
     EmesisPatch,
     TransmissionCore,
+    TransmissionRuntime,
 )
 
 PATHOGEN = "norwalk_gi"
@@ -41,7 +42,7 @@ def _core(
         rng=np.random.default_rng(11),
         pathogen_profiles={PATHOGEN: {}},
         zone_types={CABIN: "Room", PUBLIC: "Work"},
-        clock=clock,
+        runtime=TransmissionRuntime(clock=clock),
         cfg={
             "transmission": {
                 "surface_cleaning": {

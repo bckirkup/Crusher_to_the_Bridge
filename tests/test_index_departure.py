@@ -23,7 +23,7 @@ from engines.infection_dynamics_bridge import (
 )
 from engines.initiation import apply_explicit_seeds, resolve_initiation_plan
 from engines.sim_clock import SimClock
-from engines.transmission_core import TransmissionCore
+from engines.transmission_core import TransmissionCore, TransmissionRuntime
 from engines.voyage_itinerary import LOCATION_DEPARTED, agent_is_departed
 
 PATHOGEN = "test_pathogen"
@@ -202,7 +202,7 @@ class TestTransmissionGating:
             # pool above SURFACE_PICKUP_MIN_GEC and the route back in play.
             pathogen_profiles={PATHOGEN: _profile(9.0)},
             zone_types={ZONE: "Dining"},
-            clock=_clock(),
+            runtime=TransmissionRuntime(clock=_clock()),
         )
         core.initialize_zones([ZONE])
         return core
@@ -265,7 +265,7 @@ class TestGradedDeparture:
             # shedding level leaves this fixture's pool sub-copy.
             pathogen_profiles={PATHOGEN: _profile(9.0)},
             zone_types={ZONE: "Dining"},
-            clock=_clock(),
+            runtime=TransmissionRuntime(clock=_clock()),
         )
         core.initialize_zones([ZONE])
         total = 0

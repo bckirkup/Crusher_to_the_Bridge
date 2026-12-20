@@ -19,7 +19,7 @@ from crusher_labs import load_config
 from engines.crew_duty_exclusion import food_employee_ids, is_food_employee
 from engines.infection_dynamics_bridge import KorkinAgent, KorkinShipEngine
 from engines.sim_clock import HOURS, SimClock
-from engines.transmission_core import TransmissionCore
+from engines.transmission_core import TransmissionCore, TransmissionRuntime
 
 GALLEY = "Main_Galley"
 MESS = "CrewMess"
@@ -31,7 +31,7 @@ def _core() -> TransmissionCore:
     return TransmissionCore(
         rng=np.random.default_rng(3),
         zone_types=ZONE_TYPES,
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
 
 

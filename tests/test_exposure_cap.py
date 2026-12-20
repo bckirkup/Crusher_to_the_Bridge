@@ -41,6 +41,7 @@ from engines.rhythm_layer import platform_has_rhythm_catalog  # noqa: E402
 from engines.sim_clock import HOURS, SimClock  # noqa: E402
 from engines.transmission_core import (  # noqa: E402
     TransmissionCore,
+    TransmissionRuntime,
     _parse_exposure_cap_enabled,
     _parse_exposure_cap_include_fixed_rings,
     platform_in_exposure_cap_scope,
@@ -91,7 +92,7 @@ def _core(cfg: dict) -> TransmissionCore:
     return TransmissionCore(
         rng=np.random.default_rng(7),
         cfg=cfg,
-        clock=SimClock(mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(mode=HOURS)),
     )
 
 
@@ -325,7 +326,7 @@ def test_cap_draws_do_not_touch_shared_rng() -> None:
     """Budget sampling reads only _exposure_cap_rng; the engine's own
     stream position is unchanged by a cohort draw."""
     rng = np.random.default_rng(11)
-    core = TransmissionCore(rng=rng, cfg=_cfg(), clock=SimClock(mode=HOURS))
+    core = TransmissionCore(rng=rng, cfg=_cfg(), runtime=TransmissionRuntime(clock=SimClock(mode=HOURS)))
     susceptibles = [_shedder(100 + i) for i in range(30)]
     shedder = _shedder(1)
 
@@ -451,7 +452,7 @@ def test_flag_on_still_draws_only_cap_rng() -> None:
     core = TransmissionCore(
         rng=rng,
         cfg=_cfg({"enabled": True, "include_fixed_rings": True}),
-        clock=SimClock(mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(mode=HOURS)),
     )
     shedder = _ring_agent(1, cabin_mate_ids=frozenset({2}))
     core._agent_by_id = {1: shedder, 2: _ring_agent(2)}

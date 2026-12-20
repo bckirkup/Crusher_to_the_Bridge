@@ -27,20 +27,22 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from derive_sanitary_provisioning import (  # noqa: E402
     SANITARY_ACH,
 )
+
 from engines.infection_dynamics_bridge import KorkinAgent  # noqa: E402
 from engines.sim_clock import HOURS, SimClock  # noqa: E402
-from orchestrator_record import _summary_counts  # noqa: E402
-from orchestrator_types import SimulationState  # noqa: E402
 from engines.transmission_core import (  # noqa: E402
-    ContactTracingMatrix,
     SANITARY_CEILING_HEIGHT_M,
     SANITARY_DWELL_SECONDS,
     SANITARY_EXHAUST_M3H_PER_WC,
     SANITARY_FLOOR_AREA_M2_PER_WC,
     SANITARY_VOIDS_PER_DAY,
+    ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
     _parse_sanitary_visit_mode,
 )
+from orchestrator_record import _summary_counts  # noqa: E402
+from orchestrator_types import SimulationState  # noqa: E402
 
 PLATFORMS_DIR = REPO_ROOT / "data" / "platforms"
 PLATFORM_IDS = sorted(
@@ -88,7 +90,7 @@ def _make_core(
             {"TheaterLng": {"male": "HD_5T_M", "female": "HD_5T_F"}}
             if serves is None else serves
         ),
-        clock=SimClock(mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(mode=HOURS)),
         cfg=cfg,
     )
 

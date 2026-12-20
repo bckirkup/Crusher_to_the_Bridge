@@ -93,4 +93,4 @@ For profile JSON changes, also run schema/data-contract validation per `testing-
 
 ## Measurement caution
 
-`docs/ledger/STAGE2C-ADV002-ADV003-ADV014.md` is open after review repair. Pre-repair Stage-2C measurements are diagnostic context, not closure evidence for the repaired implementation; a post-repair remeasurement remains open. Do not cite the pre-repair campaign numbers as current effects.
+`docs/ledger/STAGE2C-ADV002-ADV003-ADV014.md` is closed after review repair: DP-UNION-03 supplies post-review SARS-CoV-2 machinery diagnostics and the cross-pathogen rhythm-on/off withdrawal invariant covers norovirus/flu parity. Pre-repair Stage-2C measurements remain diagnostic context, not current effects of the repaired implementation. Do not cite the pre-repair campaign numbers as current effects.

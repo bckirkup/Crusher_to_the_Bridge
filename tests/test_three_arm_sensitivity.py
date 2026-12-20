@@ -28,6 +28,7 @@ from engines.transmission_core import (
     CREW_SERVICE_SURFACE_CONTACTS_PER_HOUR,
     SURFACE_CONTACTS_PER_HOUR,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from telemetry_buffer.observation_model.admissible_region import Design
 from telemetry_buffer.observation_model.bounded_screen import (
@@ -50,7 +51,7 @@ def _core(*, knockout: bool = False) -> TransmissionCore:
     return TransmissionCore(
         rng=np.random.default_rng(3),
         zone_types=ZONE_TYPES,
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"service_surface_knockout": {"enabled": knockout}},
     )
 
@@ -80,7 +81,7 @@ class TestServiceSurfaceKnockoutIsOffUnlessAsked:
         bare = TransmissionCore(
             rng=np.random.default_rng(3),
             zone_types=ZONE_TYPES,
-            clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+            runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         )
         assert bare.service_surface_knockout is False
 
@@ -92,7 +93,7 @@ class TestServiceSurfaceKnockoutIsOffUnlessAsked:
             TransmissionCore(
                 rng=rng,
                 zone_types=ZONE_TYPES,
-                clock=clock,
+                runtime=TransmissionRuntime(clock=clock),
                 cfg={"service_surface_knockout": block},
             )
 

@@ -19,6 +19,7 @@ from engines.sim_clock import HOURS, SimClock
 from engines.transmission_core import (
     ContactTracingMatrix,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from tests.test_common_source_events import (
     PATHOGEN,
@@ -527,7 +528,7 @@ def _strain_core(
             },
             "variant_surveillance": {"enabled": True},
         },
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
     )
     core.initialize_zones([ZONE])
     core._quarantined_ids = set()

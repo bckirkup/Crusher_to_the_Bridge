@@ -9,6 +9,7 @@ validates the spec, and drives local runs, Batch submits, and readouts:
   scripts/campaign run     noro/hand_occupancy --block fl_spr_12d --index 0
   scripts/campaign submit  noro/hand_occupancy --block fl_spr_12d \\
       --bucket crusherbucket-... [--canary] [--queue Q] [--register-only]
+      [--canary-receipt validated.json]  # required for non-canary array submits
   scripts/campaign readout noro/hand_occupancy [-- <readout args>]
 
 ``submit`` replaces every per-campaign ``deploy/aws/submit_*.sh``: the
@@ -31,6 +32,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from simulation_utils.paths import validated_open  # noqa: E402
+
 _CAMPAIGNS = _REPO_ROOT / "campaigns"
 _ENTRYPOINT = "deploy/aws/campaign_entrypoint.py"
 _JOBDEF_TEMPLATE = _REPO_ROOT / "deploy" / "aws" / "campaign_jobdef.json"
@@ -65,6 +71,20 @@ def _die(msg: str) -> "SystemExit":
     return SystemExit(f"error: {msg}")
 
 
+def _cli_input_roots() -> tuple[str, ...]:
+    return (os.path.realpath(os.getcwd()), str(_REPO_ROOT))
+
+
+def _read_confined_text(path: str | Path, *, allowed_roots: tuple[str, ...]) -> str:
+    with validated_open(str(path), allowed_roots=allowed_roots, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _write_confined_text(path: str | Path, text: str, *, allowed_roots: tuple[str, ...]) -> None:
+    with validated_open(str(path), "w", allowed_roots=allowed_roots, encoding="utf-8") as fh:
+        fh.write(text)
+
+
 def _campaign_dir(name: str) -> Path:
     directory = (_CAMPAIGNS / name).resolve()
     if not directory.is_relative_to(_CAMPAIGNS) or not directory.is_dir():
@@ -78,7 +98,7 @@ def _load_spec(name: str) -> tuple[Path, dict]:
     if not spec_path.is_file():
         raise _die(f"missing {spec_path}")
     try:
-        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        spec = json.loads(_read_confined_text(spec_path, allowed_roots=(str(_CAMPAIGNS),)))
     except json.JSONDecodeError as exc:
         raise _die(f"{spec_path}: invalid JSON — {exc}") from exc
     for field in ("name", "manifest", "pathogen_id", "blocks"):
@@ -141,6 +161,69 @@ def _block_args_argv(spec: dict, block: dict) -> list[str]:
     return ["--block-args-b64", _encode_block_args(block_args)]
 
 
+def _read_canary_receipt(path: str) -> dict:
+    """Load one validator JSON receipt through the confined path primitive."""
+    try:
+        with validated_open(path, allowed_roots=_cli_input_roots(), encoding="utf-8") as fh:
+            receipt = json.load(fh)
+    except json.JSONDecodeError as exc:
+        raise _die(f"--canary-receipt is not valid JSON: {exc}") from exc
+    except (OSError, ValueError) as exc:
+        raise _die(f"--canary-receipt cannot be read inside cwd or the repository: {exc}") from exc
+    if not isinstance(receipt, dict):
+        raise _die("--canary-receipt must be a JSON object")
+    if receipt.get("valid") is not True:
+        raise _die("--canary-receipt validator report does not have valid=true")
+    if receipt.get("errors") != []:
+        raise _die("--canary-receipt validator errors must be an empty list")
+    return receipt
+
+
+def _validate_canary_receipt(path: str, spec: dict, queue: str) -> None:
+    """Require the receipt's scale and execution pins to match this campaign."""
+    receipt = _read_canary_receipt(path)
+    cells_present = receipt.get("cells_present")
+    if (
+        isinstance(cells_present, bool)
+        or not isinstance(cells_present, int)
+        or cells_present < 1
+    ):
+        raise _die("--canary-receipt must report a positive integer cells_present")
+    canary_cells = receipt.get("canary_cells_validated")
+    if (
+        isinstance(canary_cells, bool)
+        or not isinstance(canary_cells, int)
+        or canary_cells < 20
+    ):
+        raise _die(
+            "--canary-receipt must report canary_cells_validated >= 20 "
+            "for one parameter cell",
+        )
+    if receipt.get("canary_nondegenerate") is not True:
+        raise _die("--canary-receipt must report canary_nondegenerate=true")
+    expected = {
+        "campaign_image_digest": spec.get("image_digest"),
+        "campaign_engine_git_sha": spec.get("engine_git_sha"),
+        "campaign_queue": queue,
+        "campaign_s3_prefix": (
+            spec.get("s3_prefix") or f"campaign/{spec['name']}/"
+        ).lstrip("/"),
+    }
+    missing = [
+        key for key, want in expected.items()
+        if want is not None and receipt.get(key) is None
+    ]
+    if missing:
+        raise _die("--canary-receipt missing execution pins: " + ", ".join(missing))
+    mismatches = [
+        f"{key} (receipt {receipt[key]!r}, submission {want!r})"
+        for key, want in expected.items()
+        if want is not None and receipt[key] != want
+    ]
+    if mismatches:
+        raise _die("--canary-receipt does not match this submission: " + "; ".join(mismatches))
+
+
 def _jobdef_name(spec: dict) -> str:
     return f"picard-{spec['name'].replace('_', '-')}"
 
@@ -155,7 +238,7 @@ def cmd_list(_args: argparse.Namespace) -> int:
     for spec_path in sorted(_CAMPAIGNS.glob("*/*/campaign.json")):
         name = spec_path.parent.relative_to(_CAMPAIGNS)
         try:
-            spec = json.loads(spec_path.read_text(encoding="utf-8"))
+            spec = json.loads(_read_confined_text(spec_path, allowed_roots=(str(_CAMPAIGNS),)))
             cells = sum(len(b.get("seeds", [])) for b in spec["blocks"].values())
             rows.append((str(name), spec["name"], len(spec["blocks"]), cells))
         except (json.JSONDecodeError, KeyError) as exc:
@@ -209,7 +292,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def _render_jobdef(spec: dict, account: str, region: str) -> dict:
-    template = _JOBDEF_TEMPLATE.read_text(encoding="utf-8")
+    template = _read_confined_text(_JOBDEF_TEMPLATE, allowed_roots=(str(_JOBDEF_TEMPLATE),))
     resources = spec.get("resources") or {}
     image_sep = ":"
     image_ref = spec.get("image_tag", "campaign")
@@ -352,9 +435,8 @@ def _register_jobdef(
         _REPO_ROOT / "deploy" / "aws" / f"jobdef_{jobdef_name}.rendered.json"
     )
     rendered_path.parent.mkdir(parents=True, exist_ok=True)
-    rendered_path.write_text(
-        json.dumps(jobdef_json, indent=2) + "\n", encoding="utf-8",
-    )
+    rendered_text = json.dumps(jobdef_json, indent=2) + "\n"
+    _write_confined_text(rendered_path, rendered_text, allowed_roots=(str(_REPO_ROOT),))
     print(f"wrote {rendered_path.relative_to(_REPO_ROOT)}")
     if args.dry_run:
         print("dry run — jobdef rendered but not registered")
@@ -362,7 +444,7 @@ def _register_jobdef(
     register = subprocess.run(
         ["aws", "batch", "register-job-definition",
          "--region", args.region,
-         "--cli-input-json", rendered_path.read_text(encoding="utf-8")],
+         "--cli-input-json", rendered_text],
         env=aws_env, capture_output=True, text=True,
     )
     if register.returncode != 0:
@@ -372,6 +454,20 @@ def _register_jobdef(
     return revision
 
 
+def _enforce_canary_receipt(args: argparse.Namespace, spec: dict, queue: str) -> None:
+    """Require validated canary evidence for a non-canary array submission."""
+    if args.canary and args.canary_receipt:
+        raise _die("--canary-receipt applies only to non-canary array submissions")
+    if args.canary or args.register_only or args.dry_run:
+        return
+    if not args.canary_receipt:
+        raise _die(
+            "--canary-receipt <validated_json> is required before "
+            "a non-dry-run non-canary array submission",
+        )
+    _validate_canary_receipt(args.canary_receipt, spec, queue)
+
+
 def cmd_submit_analysis(args: argparse.Namespace) -> int:
     """Render + optionally register the reducer-worker jobdef.
 
@@ -379,10 +475,12 @@ def cmd_submit_analysis(args: argparse.Namespace) -> int:
     through the canonical ``analysis submit`` operation once admitted.
     """
     spec_path = Path(args.analysis_spec).expanduser()
-    if not spec_path.is_file():
-        raise _die(f"analysis spec not found: {spec_path}")
     try:
-        binding = json.loads(spec_path.read_text(encoding="utf-8"))
+        spec_text = _read_confined_text(spec_path, allowed_roots=_cli_input_roots())
+    except (OSError, ValueError) as exc:
+        raise _die(f"analysis spec cannot be read inside cwd or the repository: {exc}") from exc
+    try:
+        binding = json.loads(spec_text)
     except json.JSONDecodeError as exc:
         raise _die(f"{spec_path}: invalid JSON — {exc}") from exc
     aws_env, account = _aws_context(args)
@@ -396,6 +494,33 @@ def cmd_submit_analysis(args: argparse.Namespace) -> int:
     return 0
 
 
+def _submission_size(args: argparse.Namespace, block: dict) -> int | None:
+    """Resolve and validate the Batch array size for this submission shape."""
+    if args.register_only or (args.canary and args.size is None):
+        return None
+    if args.canary and args.size is not None:
+        declared = block.get("prereceipt_canary_sizes")
+        allowed_sizes = (
+            {size for size in declared if isinstance(size, int) and not isinstance(size, bool)}
+            if isinstance(declared, list) else set()
+        )
+        if args.size not in allowed_sizes:
+            raise _die(
+                "--canary --size must be declared in the block's "
+                "prereceipt_canary_sizes",
+            )
+        if args.index != 0:
+            raise _die("--index applies only to a single-job --canary submission")
+    size = args.size if args.size is not None else len(block["seeds"])
+    if not 2 <= size <= len(block["seeds"]):
+        raise _die(
+            f"--size must be in 2..{len(block['seeds'])}"
+            f" for block {args.block} (Batch arrays need >=2;"
+            " use --canary without --size for a single job)"
+        )
+    return size
+
+
 def cmd_submit(args: argparse.Namespace) -> int:
     if args.analysis_spec:
         return cmd_submit_analysis(args)
@@ -407,22 +532,13 @@ def cmd_submit(args: argparse.Namespace) -> int:
     block = _block(spec, args.block)
     # Validate the submission shape before registering anything: a
     # rejected combination must not mint a job-definition revision.
-    if args.canary and args.size is not None:
-        raise _die("--size has no effect with --canary (single job)")
-    size = None
-    if not args.canary and not args.register_only:
-        size = args.size if args.size is not None else len(block["seeds"])
-        if not 2 <= size <= len(block["seeds"]):
-            raise _die(
-                f"--size must be in 2..{len(block['seeds'])}"
-                f" for block {args.block} (Batch arrays need >=2;"
-                " use --canary for a single job)"
-            )
+    size = _submission_size(args, block)
     bucket = args.bucket or os.environ.get("CAMPAIGN_BUCKET")
     if not bucket:
         raise _die("--bucket (or CAMPAIGN_BUCKET) is required")
     region = args.region
     queue = args.queue or spec.get("queue", _DEFAULT_QUEUE)
+    _enforce_canary_receipt(args, spec, queue)
     seeds = ",".join(str(s) for s in block["seeds"])
     s3_prefix = _s3_prefix(spec, bucket)
     jobdef = _jobdef_name(spec)
@@ -458,14 +574,14 @@ def cmd_submit(args: argparse.Namespace) -> int:
         "jobDefinition": jobdef if revision is None else f"{jobdef}:{revision}",
         "containerOverrides": {"command": command},
     }
-    if args.canary:
+    if args.canary and size is None:
         command += ["--index", str(args.index)]
-        if not args.job_name:
-            submit_json["jobName"] += "-canary"
     else:
         submit_json["arrayProperties"] = {"size": size}
         if size != len(block["seeds"]):
             submit_json["jobName"] += f"-first{size}"
+    if args.canary and not args.job_name:
+        submit_json["jobName"] += "-canary"
 
     print(json.dumps(submit_json, indent=2))
     if args.dry_run:
@@ -538,7 +654,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="AWS CLI profile; pass '' to use ambient "
                              "credentials (e.g. OIDC in CI)")
     submit.add_argument("--canary", action="store_true",
-                        help="single job with --index instead of the array")
+                        help="receipt-producing canary/pilot submission: "
+                             "single job with --index, or an array whose "
+                             "--size is declared in prereceipt_canary_sizes")
+    submit.add_argument(
+        "--canary-receipt", default=None,
+        help="validator JSON with valid=true, errors=[], positive "
+             "cells_present, canary_cells_validated >= 20, "
+             "canary_nondegenerate=true, and matching queue/prefix/image/"
+             "source pins; required before a non-dry-run scored array submission",
+    )
     submit.add_argument("--size", type=int, default=None,
                         help="array size cap: submit only the first N seeds "
                              "of the block (default: all seeds)")

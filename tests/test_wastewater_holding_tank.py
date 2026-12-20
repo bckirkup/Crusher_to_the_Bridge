@@ -25,6 +25,7 @@ from engines.transmission_core import (
     CABIN_COMPARTMENT_SEPARATOR,
     FLUSH_STOOL_MASS_G,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from engines.wastewater_plumbing import (
     BLACKWATER_L_PER_PERSON_DAY,
@@ -269,7 +270,7 @@ def _core(
         zone_floor_areas={HEAD: 27.0},
         sanitary_zone_map={THEATER: {"male": HEAD}},
         pathogen_profiles={PATHOGEN: _profile()},
-        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
         cfg={"transmission": tx},
     )
     return core
@@ -335,7 +336,7 @@ class TestEmesisDrainRouting:
             zone_volumes={ZONE: 50.0},
             pathogen_profiles={PATHOGEN: _profile()},
             zone_types={ZONE: "Cabin_Corridor"},
-            clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+            runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
             cfg={"transmission": {"blackwater_plumbing": blackwater}},
         )
         core.initialize_zones([ZONE])
@@ -392,7 +393,7 @@ class TestDefaultOff:
                 zone_floor_areas={HEAD: 27.0},
                 sanitary_zone_map={THEATER: {"male": HEAD}},
                 pathogen_profiles={PATHOGEN: _profile()},
-                clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+                runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
                 cfg={"transmission": tx},
             )
             agents = [_shedder(core, 1), _agent(2, THEATER), _agent(3, THEATER)]

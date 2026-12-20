@@ -11,6 +11,7 @@ from engines.transmission_core import (
     ROUTINE_CLEANING_COVERAGE,
     ROUTINE_CLEANING_LOG10_REDUCTION,
     TransmissionCore,
+    TransmissionRuntime,
 )
 from telemetry_buffer.observation_model import cleaning_schedule_sweep
 
@@ -38,7 +39,7 @@ def _core(
         np.random.default_rng(11),
         pathogen_profiles={PATHOGEN: {"surface_decay_log10_per_day": 0.124939}},
         zone_types=ZONES,
-        clock=clock,
+        runtime=TransmissionRuntime(clock=clock),
         cfg={
             "transmission": {
                 "surface_cleaning": {
