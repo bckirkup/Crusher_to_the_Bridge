@@ -38,7 +38,11 @@ class TestSchemaAgreement:
         assert set(fields.RECORD_REQUIRED) == set(_defs()["EpochRecord"]["required"])
 
     def test_epoch_record_keys_cover_schema_properties(self) -> None:
-        schema_props = set(_defs()["EpochRecord"]["properties"])
+        # calibration_status & provenance are stamped by orchestrator_record.py (ADV-025/ADV-061).
+        schema_props = set(_defs()["EpochRecord"]["properties"]) - {
+            "calibration_status",
+            "provenance",
+        }
         assert schema_props <= _typed_keys(fields.EpochRecord)
 
     def test_agent_state_keys_cover_schema_properties(self) -> None:

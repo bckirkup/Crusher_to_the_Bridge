@@ -475,3 +475,277 @@ def test_dp_union_03_ledger_reconciled_and_zero_2014_explorer_misdating() -> Non
         content = (REPO / rel).read_text(encoding="utf-8")
         assert "2014 Explorer" not in content
         assert "2006 Explorer" in content
+
+
+# ---------------------------------------------------------------------------
+# Regression tests for PR #1527 review findings (Devin Review #1-#7)
+# ---------------------------------------------------------------------------
+
+
+def test_command_threshold_policy_preserves_mandated_floor_sops_under_max_cap(tmp_path: Path) -> None:
+    """Devin #1: built-in CommandThresholdPolicy preserves all VSP floor SOPs under max cap."""
+    from decision_engine.context import EpochDecisionContext
+    from decision_engine.experience import ExperienceStore
+    from decision_engine.information.reputation import ReputationTracker
+    from decision_engine.lived_experience import AgentLivedExperienceStore
+    from decision_engine.policy import CommandThresholdPolicy, RuleBasedPolicy
+    from decision_engine.stackelberg.round import StackelbergRound
+
+    cfg = yaml.safe_load((REPO / "crusher_labs/config.yaml").read_text(encoding="utf-8"))
+    reg_floor = resolve_regulatory_floor(cfg)
+    policy = CommandThresholdPolicy(
+        ois_escalation_threshold=5.0,
+        infected_rate_threshold=0.01,
+        max_authorized_sops=2,
+        regulatory_floor=reg_floor,
+    )
+    # Place mandated SOPs AFTER discretionary ones so naive slicing would drop them
+    eligible = [
+        "DISCRETIONARY_A",
+        "DISCRETIONARY_B",
+        "DISCRETIONARY_C",
+        *sorted(reg_floor.required_sops),
+    ]
+    sr = StackelbergRound(
+        command_policy=policy,
+        medical_policy=RuleBasedPolicy(),
+        population_policy=RuleBasedPolicy(),
+        all_protocol_ids=eligible,
+        regulatory_floor=reg_floor,
+    )
+    agents = [
+        {"id": i, "role": "passenger", "infection_state": "infected", "symptomatic": True}
+        for i in range(10)
+    ]
+    snapshot = {
+        "agents": agents,
+        "trigger_status": "RED",
+        "active_protocols": list(sorted(reg_floor.required_sops)),
+        "cost_accounting": {"operational_impact_cumulative": 25.0},
+        "summary": {"infected": 5, "susceptible": 5},
+    }
+    env = sr.solve_command_medical(
+        epoch=12,
+        epoch_snapshot=snapshot,
+        decision_ctx=EpochDecisionContext(),
+        lived_store=AgentLivedExperienceStore(),
+        information_state={"agents": {}},
+        reputation=ReputationTracker(),
+        global_health_timeline={},
+        experience=ExperienceStore(str(tmp_path / "exp.json")),
+        stoplight_eligible_sop_ids=eligible,
+    )
+    cmd_actions = env.actions.get("command", [])
+    auth_actions = [a for a in cmd_actions if a.get("kind") == "authorize_sop_subset"]
+    assert auth_actions, "expected authorize_sop_subset action on escalated OIS"
+    authorized = set(auth_actions[0]["protocol_ids"])
+    assert set(reg_floor.required_sops) <= authorized
+
+    # External/custom policy that drops a mandated SOP must still fail closed.
+    class _DroppingPolicy(RuleBasedPolicy):
+        def decide(self, obs, experience):
+            return [{"kind": "authorize_sop_subset", "protocol_ids": ["DISCRETIONARY_A"]}]
+
+    sr_bad = StackelbergRound(
+        command_policy=_DroppingPolicy(),
+        medical_policy=RuleBasedPolicy(),
+        population_policy=RuleBasedPolicy(),
+        all_protocol_ids=eligible,
+        regulatory_floor=reg_floor,
+    )
+    with pytest.raises(RegulatoryFloorViolationError):
+        sr_bad.solve_command_medical(
+            epoch=12,
+            epoch_snapshot=snapshot,
+            decision_ctx=EpochDecisionContext(),
+            lived_store=AgentLivedExperienceStore(),
+            information_state={"agents": {}},
+            reputation=ReputationTracker(),
+            global_health_timeline={},
+            experience=ExperienceStore(str(tmp_path / "exp.json")),
+            stoplight_eligible_sop_ids=eligible,
+        )
+
+
+def test_command_observation_reads_canonical_compliance_status_and_emits_null_ratio() -> None:
+    """Devin #2: canonical compliance_status counts confinement and undefined ratios stay JSON null."""
+    from decision_engine.information.reputation import ReputationTracker
+
+    # Engine-schema payload uses compliance_status (not legacy quarantined/isolated booleans).
+    snapshot = {
+        "agents": [
+            {
+                "id": 1,
+                "role": "crew",
+                "infection_state": "infected",
+                "compliance_status": "isolated",
+            },
+            {
+                "id": 2,
+                "role": "crew",
+                "infection_state": "susceptible",
+                "compliance_status": "normal",
+            },
+            {
+                "id": 3,
+                "role": "passenger",
+                "infection_state": "susceptible",
+                "compliance_status": "normal",
+            },
+            {
+                "id": 4,
+                "role": "passenger",
+                "infection_state": "susceptible",
+                "compliance_status": "normal",
+            },
+        ],
+        "trigger_status": "GREEN",
+        "active_protocols": ["SOP-008", "SOP-010"],
+        "summary": {"total_agents": 4},
+    }
+    rep = ReputationTracker()
+    obs = build_command_observation(
+        epoch=5,
+        epoch_snapshot=snapshot,
+        reputation=rep,
+        all_protocol_ids=["SOP-008", "SOP-010"],
+        stoplight_eligible_sop_ids=["SOP-008", "SOP-010"],
+        economics_weights={},
+    )
+    eq = obs["equity_metrics"]
+    assert eq["confinement_rate_crew"] == pytest.approx(0.5)
+    assert eq["confinement_rate_pax"] == pytest.approx(0.0)
+    assert eq["crew_pax_confinement_ratio"] is None
+
+    bundle = UtilityFeatureExtractor().build_bundle(
+        epoch=5,
+        cruise_id="test_cruise",
+        command_obs=obs,
+        medical_obs={"summary": {}, "cost_accounting": {}},
+        reputation=rep,
+        lived=SimpleNamespace(experiences={}),
+        information_state={},
+        incentives={},
+        economics_weights={},
+    )
+    assert bundle["command"]["features"]["crew_pax_confinement_ratio"] is None
+    assert bundle["equity_metrics"]["crew_pax_confinement_ratio"] is None
+    # Must serialize under strict RFC 8259 JSON (no NaN tokens).
+    serialized = json.dumps(bundle, allow_nan=False)
+    assert "NaN" not in serialized
+
+
+def test_sentinel_identifiability_gate_detects_disconnected_fleet_visits_without_meta_flags() -> None:
+    """Devin #3: disconnected fleet visits or missing visit metadata fail closed without meta flags."""
+    from picard_framework.analysis.sentinel.identifiability_gate import (
+        assess_port_identifiability,
+    )
+
+    port_rows = [
+        {"port_id": "MXCZM", "fleet_time_confounded": False, "port_resolution_adequate": True, "hazard_mean": 4e-5},
+        {"port_id": "KYGEC", "fleet_time_confounded": False, "port_resolution_adequate": True, "hazard_mean": 1e-5},
+    ]
+    disconnected_visits = [
+        {"visit_key": "MXCZM@2026-W01", "port_id": "MXCZM", "week": "2026-W01"},
+        {"visit_key": "KYGEC@2026-W02", "port_id": "KYGEC", "week": "2026-W02"},
+    ]
+    disconnected = SentinelArtifacts(
+        fit_dir="synthetic",
+        mode="fleet",
+        status={"status": "ok", "engine": "cmdstan"},
+        meta={"pathogen": "norovirus"},
+        port_rows=port_rows,
+        visit_rows=disconnected_visits,
+    )
+    verdict = assess_port_identifiability(disconnected)
+    assert not verdict.passed
+    assert verdict.design_rank == 2
+    assert verdict.identified_rank == 3
+    gated_verdict, _, redacted_ports, _ = apply_port_identifiability_gate(disconnected)
+    assert gated_verdict.real_ports_redacted
+    assert all(r["port_id"].startswith("PORT_") for r in redacted_ports)
+
+    missing_visits = SentinelArtifacts(
+        fit_dir="synthetic",
+        mode="fleet",
+        status={"status": "ok", "engine": "cmdstan"},
+        meta={"pathogen": "norovirus"},
+        port_rows=port_rows,
+        visit_rows=[],
+    )
+    verdict_missing = assess_port_identifiability(missing_visits)
+    assert not verdict_missing.passed
+    assert any("fail-closed" in reason for reason in verdict_missing.reasons)
+
+
+def test_boundary_report_legacy_p3_row_does_not_false_pass() -> None:
+    """Devin #4: resumed legacy P3 rows missing counts must not falsely print PASS."""
+    from picard_framework.analysis.boundary.report import _p3_gate_label
+
+    legacy_missing = {"scenario_id": "S1", "policy": "P3"}
+    assert _p3_gate_label("P3", legacy_missing) == "UNKNOWN (recompute required)"
+
+    legacy_ratio_high = {
+        "scenario_id": "S2",
+        "policy": "P3",
+        "false_positives_per_true_positive": 14.5,
+    }
+    assert _p3_gate_label("P3", legacy_ratio_high) == "DISQUALIFIED (FP/TP>10)"
+
+    legacy_ratio_low = {
+        "scenario_id": "S3",
+        "policy": "P3",
+        "false_positives_per_true_positive": 3.2,
+    }
+    assert _p3_gate_label("P3", legacy_ratio_low) == "PASS"
+
+
+def test_api_spec_pathogen_ids_extracts_catalog_pathogen_profiles() -> None:
+    """Devin #5: _spec_pathogen_ids extracts pathogen IDs from catalog-resolved pathogen_profiles."""
+    from api.jobs import _spec_pathogen_ids
+
+    parsed = SimpleNamespace(
+        pathogen_profiles={"norovirus": {"r0": 3.2}, "sars_cov_2": {"r0": 2.5}},
+        legacy_cfg={},
+    )
+    ids = _spec_pathogen_ids({"pathogen_catalog": "active_profiles.json"}, parsed)
+    assert ids == ["norovirus", "sars_cov_2"]
+
+
+def test_active_git_sha_honors_engine_git_sha_and_ignores_unknown_sentinel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Devin #6: active_git_sha honors ENGINE_GIT_SHA and ignores 'unknown' sentinels."""
+    from simulation_utils.calibration_status import active_git_sha
+
+    monkeypatch.delenv("CTTB_GIT_SHA", raising=False)
+    monkeypatch.setenv("ENGINE_GIT_SHA", "deadbeef1234")
+    assert active_git_sha(str(REPO)) == "deadbeef1234"
+
+    monkeypatch.setenv("CTTB_GIT_SHA", "unknown")
+    monkeypatch.setenv("ENGINE_GIT_SHA", "unknown")
+    resolved = active_git_sha(str(REPO))
+    assert resolved != "unknown"
+    assert len(resolved) >= 7
+
+
+def test_campaign_dockerfile_requires_overlay_tree_hash_and_preserves_base_tree_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Devin #7: Dockerfile.campaign fails closed without OVERLAY_TREE_SHA256 and preserves base hash."""
+    from deploy.aws.campaign_entrypoint import _runtime_execution_provenance
+
+    text = (REPO / "deploy" / "aws" / "Dockerfile.campaign").read_text(encoding="utf-8")
+    assert "ARG ALLOW_UNPINNED_OVERLAY=0" in text
+    assert "OVERLAY_TREE_SHA256 is required for campaign images" in text
+    assert "OVERLAY_TREE_SHA256=${OVERLAY_TREE_SHA256}" in text
+    assert "ENGINE_TREE_SHA256=${OVERLAY_TREE_SHA256}" not in text
+
+    monkeypatch.setenv("ENGINE_GIT_SHA", "a" * 40)
+    monkeypatch.setenv("ENGINE_TREE_SHA256", "b" * 64)
+    monkeypatch.setenv("OVERLAY_TREE_SHA256", "b" * 64)
+    monkeypatch.setenv("ALLOW_UNPINNED_OVERLAY", "0")
+    prov = _runtime_execution_provenance({"id": "smoke", "seeds": [1]})
+    assert prov["engine_tree_sha256"] == "b" * 64
+    assert prov["overlay_tree_sha256"] == "b" * 64
+    assert prov["overlay_unpinned"] is False

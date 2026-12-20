@@ -186,6 +186,8 @@ def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
     return {
         "engine_git_sha": os.environ.get("ENGINE_GIT_SHA"),
         "engine_tree_sha256": os.environ.get("ENGINE_TREE_SHA256"),
+        "overlay_tree_sha256": os.environ.get("OVERLAY_TREE_SHA256"),
+        "overlay_unpinned": os.environ.get("ALLOW_UNPINNED_OVERLAY") == "1",
         "campaign_image": image,
         "campaign_image_digest": _image_digest(image),
         "completed_at_utc": datetime.now(timezone.utc).isoformat(),

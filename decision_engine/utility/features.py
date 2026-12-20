@@ -16,7 +16,7 @@ class UtilityFeatureExtractor:
         command_obs: dict[str, Any],
         reputation: ReputationTracker,
         incentives: dict[str, float],
-    ) -> dict[str, float]:
+    ) -> dict[str, float | None]:
         summary = command_obs.get("summary", {})
         cost = command_obs.get("cost_accounting", {})
         pop = max(
@@ -34,7 +34,7 @@ class UtilityFeatureExtractor:
         conf_crew = float(equity.get("confinement_rate_crew", 0.0) or 0.0)
         conf_pax = float(equity.get("confinement_rate_pax", 0.0) or 0.0)
         ratio_raw = equity.get("crew_pax_confinement_ratio")
-        conf_ratio = float(ratio_raw) if ratio_raw is not None else float("nan")
+        conf_ratio: float | None = float(ratio_raw) if ratio_raw is not None else None
         return {
             "infected_rate": infected_rate,
             "symptomatic_rate": symptomatic_rate,
@@ -124,10 +124,7 @@ class UtilityFeatureExtractor:
                 "AR_pax": cmd_f["AR_pax"],
                 "confinement_rate_crew": cmd_f["confinement_rate_crew"],
                 "confinement_rate_pax": cmd_f["confinement_rate_pax"],
-                "crew_pax_confinement_ratio": (
-                    None if cmd_f["crew_pax_confinement_ratio"] != cmd_f["crew_pax_confinement_ratio"]
-                    else cmd_f["crew_pax_confinement_ratio"]
-                ),
+                "crew_pax_confinement_ratio": cmd_f["crew_pax_confinement_ratio"],
             }),
         }
         info_agents = information_state.get("agents", {})

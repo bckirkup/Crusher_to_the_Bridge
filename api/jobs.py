@@ -55,6 +55,9 @@ _CATALOG_PATH_KEYS = (
 
 def _spec_pathogen_ids(spec: dict[str, Any], parsed_spec: PicardRunSpec) -> list[str]:
     """Extract active pathogen IDs from a Picard run spec for provenance stamping."""
+    profiles = getattr(parsed_spec, "pathogen_profiles", None)
+    if isinstance(profiles, dict) and profiles:
+        return [str(k).strip() for k in profiles if str(k).strip()]
     ids: list[str] = []
     if isinstance(spec.get("pathogens"), list):
         for entry in spec["pathogens"]:

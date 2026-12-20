@@ -337,6 +337,16 @@ def test_report_preserves_real_port_names_only_when_identifiability_gate_passes(
     fit = _fleet_fit_dir(scratch, engine="cmdstan", name="identifiable_nuts")
     clean_rows = [dict(r, fleet_time_confounded=False) for r in _PORT_ROWS]
     _write_csv(os.path.join(fit, "fleet_port_hazards.csv"), clean_rows, _FLEET_COLUMNS)
+    connected_visits = (
+        *_VISIT_ROWS,
+        dict(_VISIT_ROWS[0], visit_key="MXCTM@2026-W03", port_id="MXCTM", week="2026-W03"),
+        dict(_VISIT_ROWS[1], visit_key="MXCTM@2026-W04", port_id="MXCTM", week="2026-W04"),
+    )
+    _write_csv(
+        os.path.join(fit, "visit_hazards.csv"),
+        connected_visits,
+        tuple(_VISIT_ROWS[0]),
+    )
     artifacts = load_fit_artifacts(_relative(fit))
     text = _read(write_report(_relative(os.path.join(scratch, "ident_out")), artifacts))
     assert "Port identifiability gate (`ADV-027`): `passed`" in text

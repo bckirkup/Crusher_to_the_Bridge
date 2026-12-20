@@ -7,6 +7,10 @@ from typing import Any
 
 from decision_engine.actions import Action, ActionEnvelope
 from decision_engine.experience import ExperienceStore
+from decision_engine.regulatory_floor import (
+    RegulatoryFloorConfig,
+    resolve_regulatory_floor,
+)
 from decision_engine.views import ObservationModel, ObservationView
 from telemetry_buffer.agent_axes import (
     agent_has_symptomatic_presentation,
@@ -80,10 +84,34 @@ class CommandThresholdPolicy(Policy):
         ois_escalation_threshold: float = 15.0,
         infected_rate_threshold: float = 0.05,
         max_authorized_sops: int = 5,
+        regulatory_floor: RegulatoryFloorConfig | None = None,
     ) -> None:
         self.ois_escalation_threshold = ois_escalation_threshold
         self.infected_rate_threshold = infected_rate_threshold
         self.max_authorized_sops = max_authorized_sops
+        self.regulatory_floor = (
+            regulatory_floor if regulatory_floor is not None else RegulatoryFloorConfig()
+        )
+
+    def _select_authorized_sops(
+        self,
+        eligible: list[str],
+        local: dict[str, Any],
+    ) -> list[str]:
+        """Include all eligible mandated VSP floor SOPs before capping discretionary SOPs."""
+        floor_from_obs = local.get("regulatory_floor_sops")
+        if isinstance(floor_from_obs, (list, tuple, set, frozenset)):
+            mandated = {str(s).strip() for s in floor_from_obs if str(s).strip()}
+        elif self.regulatory_floor.enabled:
+            mandated = set(self.regulatory_floor.required_sops)
+        else:
+            mandated = set()
+
+        eligible_mandated = [s for s in eligible if s in mandated]
+        discretionary = [s for s in eligible if s not in mandated]
+        cap = max(0, self.max_authorized_sops - len(eligible_mandated))
+        selected_set = set(eligible_mandated) | set(discretionary[:cap])
+        return [s for s in eligible if s in selected_set]
 
     def decide(self, obs: ObservationView, experience: ExperienceStore) -> list[Action]:
         local = obs.local
@@ -107,7 +135,7 @@ class CommandThresholdPolicy(Policy):
             if eligible:
                 actions.append({
                     "kind": "authorize_sop_subset",
-                    "protocol_ids": eligible[: self.max_authorized_sops],
+                    "protocol_ids": self._select_authorized_sops(eligible, local),
                 })
             actions.append({"kind": "set_surveillance_cadence", "pcr_cadence": 2})
         if not actions:
@@ -152,9 +180,13 @@ def build_policies_from_config(cfg: dict[str, Any]) -> tuple[Policy, Policy, Pol
         if cmd_kind in ("noop", "rule_based"):
             return RuleBasedPolicy()
         params = de_cfg.get("command_threshold", {})
-        return CommandThresholdPolicy(**{k: v for k, v in params.items() if k in (
-            "ois_escalation_threshold", "infected_rate_threshold", "max_authorized_sops",
-        )})
+        reg_floor = resolve_regulatory_floor(de_cfg)
+        return CommandThresholdPolicy(
+            regulatory_floor=reg_floor,
+            **{k: v for k, v in params.items() if k in (
+                "ois_escalation_threshold", "infected_rate_threshold", "max_authorized_sops",
+            )},
+        )
 
     def _med() -> Policy:
         if med_kind in ("noop", "rule_based"):

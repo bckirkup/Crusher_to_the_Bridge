@@ -131,6 +131,11 @@ class StackelbergRound:
             "epoch": epoch,
             "information_state": information_state,
             "stoplight_eligible_sop_ids": stoplight_eligible_sop_ids,
+            "regulatory_floor_sops": (
+                sorted(self.regulatory_floor.required_sops)
+                if self.regulatory_floor.enabled
+                else []
+            ),
         }
 
         command_obs = build_command_observation(

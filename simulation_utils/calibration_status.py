@@ -69,9 +69,10 @@ class MissingSurfaceKeyError(KeyError):
 
 def active_git_sha(repo_root: str | None = None) -> str:
     """Return the active short git commit SHA (or env override / 'unknown')."""
-    env_sha = os.environ.get("CTTB_GIT_SHA", "").strip()
-    if env_sha:
-        return env_sha
+    for var in ("CTTB_GIT_SHA", "ENGINE_GIT_SHA"):
+        env_sha = os.environ.get(var, "").strip()
+        if env_sha and env_sha.lower() != "unknown":
+            return env_sha
     cwd = repo_root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:
         out = subprocess.check_output(

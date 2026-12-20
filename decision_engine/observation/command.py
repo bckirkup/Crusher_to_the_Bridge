@@ -5,6 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from decision_engine.information.reputation import ReputationTracker
+from telemetry_buffer.agent_axes import (
+    COMPLIANCE_ISOLATED,
+    COMPLIANCE_QUARANTINED,
+    INFECTION_INFECTED,
+    INFECTION_RECOVERED,
+    resolve_agent_axes,
+)
 
 
 def _is_crew_agent(agent: dict[str, Any]) -> bool:
@@ -18,6 +25,9 @@ def _is_crew_agent(agent: dict[str, Any]) -> bool:
 
 
 def _is_confined_agent(agent: dict[str, Any]) -> bool:
+    _, _, compliance = resolve_agent_axes(agent)
+    if compliance.strip().lower() in {COMPLIANCE_ISOLATED, COMPLIANCE_QUARANTINED}:
+        return True
     return bool(
         agent.get("quarantined")
         or agent.get("isolated")
@@ -28,6 +38,9 @@ def _is_confined_agent(agent: dict[str, Any]) -> bool:
 
 
 def _is_ever_infected_agent(agent: dict[str, Any]) -> bool:
+    inf_axis, _, _ = resolve_agent_axes(agent)
+    if inf_axis.strip().lower() in {INFECTION_INFECTED, INFECTION_RECOVERED}:
+        return True
     inf_state = str(agent.get("infection_state") or agent.get("status") or "").upper()
     if inf_state in {"INFECTED", "RECOVERED", "SYMPTOMATIC", "ASYMPTOMATIC"}:
         return True

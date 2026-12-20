@@ -198,10 +198,16 @@ def test_all_production_dockerfiles_pin_determinism_and_source_hashes(
         "MKL_NUM_THREADS=1",
         "OPENBLAS_CORETYPE=HASWELL",
         "ENGINE_GIT_SHA=",
-        "ENGINE_TREE_SHA256=",
     ):
         assert env_pin in content, f"{dockerfile.name} missing {env_pin}"
-    if dockerfile.name != "Dockerfile.campaign":
+    if dockerfile.name == "Dockerfile.campaign":
+        assert "ARG OVERLAY_TREE_SHA256=" in content
+        assert "ARG ALLOW_UNPINNED_OVERLAY=0" in content
+        assert "OVERLAY_TREE_SHA256=" in content
+        assert '"${ENGINE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}"' in content
+        assert "ENGINE_TREE_SHA256=${OVERLAY_TREE_SHA256}" not in content
+    else:
+        assert "ENGINE_TREE_SHA256=" in content, f"{dockerfile.name} missing ENGINE_TREE_SHA256="
         assert re.search(
             r"^FROM\s+\S+@sha256:[0-9a-f]{64}\b",
             content,
