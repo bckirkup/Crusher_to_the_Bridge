@@ -32,6 +32,11 @@ IMAGES = (
     REPO_ROOT / "deploy" / "aws" / "Dockerfile.campaign",
 )
 
+# COPY --from=<stage> and COPY --from=<n> name a prior build stage. Anything
+# with a registry slash, tag colon, or digest marker is an external image.
+_COPY_FROM = re.compile(r"--from=(\S+)")
+_SHA256_DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
+
 # Tracked files a container is meant to run without: simulation output committed
 # as a record, and assets only the dashboard renders. Each entry must still match
 # something, so a stale exclusion cannot sit here shielding a future input.
@@ -224,3 +229,79 @@ def test_analysis_dockerfile_pins_cmdstan_version_and_verifies_install() -> None
     assert "CMDSTAN=/opt/cmdstan/cmdstan-${CMDSTAN_VERSION}" in content
     assert "version=os.environ['CMDSTAN_VERSION']" in content
     assert 'test -d "${CMDSTAN}"' in content
+
+
+def _all_dockerfiles() -> tuple[Path, ...]:
+    """Every Dockerfile in the repository, including campaign overlays."""
+    overlays = sorted((REPO_ROOT / "deploy" / "aws").glob("Dockerfile.*"))
+    return (REPO_ROOT / "Dockerfile", *overlays)
+
+
+def _copy_from_refs(dockerfile: Path) -> list[str]:
+    refs: list[str] = []
+    for raw in dockerfile.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line.startswith("COPY "):
+            continue
+        match = _COPY_FROM.search(line)
+        if match:
+            refs.append(match.group(1))
+    return refs
+
+
+def _is_external_copy_from(ref: str) -> bool:
+    """True when ``COPY --from=`` names a registry image rather than a stage."""
+    if ref.isdigit():
+        return False
+    return "/" in ref or ":" in ref or "@" in ref
+
+
+def _unpinned_external_copy_from(dockerfile: Path) -> list[str]:
+    return [
+        ref
+        for ref in _copy_from_refs(dockerfile)
+        if _is_external_copy_from(ref) and _SHA256_DIGEST.search(ref) is None
+    ]
+
+
+@pytest.mark.parametrize(
+    ("ref", "external"),
+    (
+        ("analysis", False),
+        ("0", False),
+        ("builder-1", False),
+        ("ghcr.io/astral-sh/uv:0.7.9", True),
+        (
+            "ghcr.io/astral-sh/uv:0.7.9@sha256:"
+            "563b73ab264117698521303e361fb781a0b421058661b4055750b6c822262d1e",
+            True,
+        ),
+        ("python:3.11-slim", True),
+    ),
+)
+def test_copy_from_classifier_separates_stages_from_images(
+    ref: str,
+    external: bool,
+) -> None:
+    assert _is_external_copy_from(ref) is external
+
+
+def test_unpinned_external_copy_from_is_detected() -> None:
+    pinned = (
+        "ghcr.io/astral-sh/uv:0.7.9@sha256:"
+        "563b73ab264117698521303e361fb781a0b421058661b4055750b6c822262d1e"
+    )
+    assert _SHA256_DIGEST.search("ghcr.io/astral-sh/uv:0.7.9") is None
+    assert _SHA256_DIGEST.search(pinned) is not None
+    truncated = "ghcr.io/astral-sh/uv:0.7.9@sha256:563b73ab"
+    assert _SHA256_DIGEST.search(truncated) is None
+
+
+@pytest.mark.parametrize("dockerfile", _all_dockerfiles(), ids=lambda path: path.name)
+def test_external_copy_from_images_are_digest_pinned(dockerfile: Path) -> None:
+    """ADV-065 follow-up: every external COPY --from= image carries @sha256:."""
+    unpinned = _unpinned_external_copy_from(dockerfile)
+    assert not unpinned, (
+        f"{dockerfile.relative_to(REPO_ROOT)} has unpinned COPY --from= "
+        f"image references: {unpinned}"
+    )
