@@ -224,3 +224,24 @@ def test_analysis_dockerfile_pins_cmdstan_version_and_verifies_install() -> None
     assert "CMDSTAN=/opt/cmdstan/cmdstan-${CMDSTAN_VERSION}" in content
     assert "version=os.environ['CMDSTAN_VERSION']" in content
     assert 'test -d "${CMDSTAN}"' in content
+
+
+def test_all_dockerfiles_pin_external_copy_from_images_by_digest() -> None:
+    """ADV-065: every external COPY --from=ghcr.io/... reference must carry @sha256."""
+    dockerfiles = [REPO_ROOT / "Dockerfile", *sorted((REPO_ROOT / "deploy" / "aws").glob("Dockerfile.*"))]
+    checked = 0
+    unpinned: list[str] = []
+    for dockerfile in dockerfiles:
+        for lineno, raw in enumerate(dockerfile.read_text(encoding="utf-8").splitlines(), 1):
+            stripped = raw.strip()
+            if not stripped.startswith("COPY "):
+                continue
+            for token in stripped.split()[1:]:
+                if not token.startswith("--from=ghcr.io/"):
+                    continue
+                checked += 1
+                ref = token.split("=", 1)[1]
+                if not re.search(r"@sha256:[0-9a-f]{64}$", ref):
+                    unpinned.append(f"{dockerfile.relative_to(REPO_ROOT)}:{lineno}: {ref}")
+    assert checked >= 3, f"Expected at least 3 ghcr.io COPY --from references, found {checked}"
+    assert not unpinned, f"Unpinned external COPY --from image reference(s): {unpinned}"
