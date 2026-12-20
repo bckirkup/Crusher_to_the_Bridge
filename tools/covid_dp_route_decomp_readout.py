@@ -596,20 +596,32 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     payloads = load_cell_payloads(Path(args.cells_dir))
-    if not payloads:
-        raise SystemExit(f"no instrumented cell payloads under {args.cells_dir}")
-    result = pool_payloads(payloads)
+    measurement_payloads = [
+        payload for payload in payloads if cell_matches_frozen_measurement(payload)
+    ]
+    if not measurement_payloads:
+        raise SystemExit(f"no frozen measurement cell payloads under {args.cells_dir}")
+    result = pool_payloads(measurement_payloads)
     if args.reference_cells_dir:
         references = load_reference_cells(Path(args.reference_cells_dir))
+        measurement_seeds = sorted(
+            int(payload["cell"]["seed"]) for payload in measurement_payloads
+        )
+        missing_references = [
+            seed for seed in measurement_seeds if seed not in references
+        ]
+        if missing_references:
+            raise SystemExit(
+                "missing compact reference cells for seeds "
+                + ",".join(str(seed) for seed in missing_references)
+            )
         result["reference_crew_window_activation"] = crew_window_activation_summary(
-            references, sorted(int(payload["cell"]["seed"]) for payload in payloads),
+            references, measurement_seeds,
         )
         comparisons = []
         capture_totals = {"infections_reachable": 0, "confirmed_reachable": 0}
-        for payload in payloads:
+        for payload in measurement_payloads:
             seed = int(payload["cell"]["seed"])
-            if seed not in references:
-                continue
             comparison = stream_neutrality_comparison(payload, references[seed])
             comparison["seed"] = seed
             seed_summary = next(

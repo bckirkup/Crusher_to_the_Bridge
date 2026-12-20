@@ -2,12 +2,15 @@
 
 import json
 
+import pytest
+
 from tools.covid_dp_route_decomp_readout import (
     accumulate_rows,
     classify_infection,
     dominant_lifetime_route,
     exempt_crew_source_overlap,
     infection_age_at_campaign_day,
+    main,
     pool_payloads,
     role_of,
     stream_neutrality_comparison,
@@ -168,6 +171,25 @@ def test_exempt_crew_source_overlap_weights_only_exempt_crew_credit() -> None:
     assert overlap["exempt_fraction_of_crew_credit_mean"] == 0.5
     assert overlap["rows_with_majority_exempt_crew_credit"] == 1
     assert overlap["unique_exempt_crew_source_ids"] == [2700]
+
+
+def test_main_fails_closed_when_reference_seed_is_missing(tmp_path) -> None:
+    cells_dir = tmp_path / "cells"
+    references_dir = tmp_path / "references"
+    cells_dir.mkdir()
+    references_dir.mkdir()
+    payload = {
+        "cell": {"arm_id": "union_niid", "theta": 3160000.0, "seed": 1},
+        "summary": {"mechanism": {"droplet_unattributed_onsets": 0}},
+        "onsets": [_row()],
+    }
+    (cells_dir / "cell.json").write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(SystemExit, match="missing compact reference cells"):
+        main([
+            "--cells-dir", str(cells_dir),
+            "--reference-cells-dir", str(references_dir),
+            "--out", str(tmp_path / "out.json"),
+        ])
 
 
 def test_infection_age_uses_zero_based_epoch_calendar() -> None:
