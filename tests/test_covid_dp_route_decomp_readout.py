@@ -6,6 +6,7 @@ from tools.covid_dp_route_decomp_readout import (
     accumulate_rows,
     classify_infection,
     dominant_lifetime_route,
+    exempt_crew_source_overlap,
     infection_age_at_campaign_day,
     pool_payloads,
     role_of,
@@ -130,6 +131,25 @@ def test_stream_neutrality_comparison_reports_mismatch() -> None:
     comparison = stream_neutrality_comparison(instrumented, reference)
     assert comparison["all_shared_fields_bit_identical"] is False
     assert comparison["mismatched_fields"] == ["infections_total"]
+
+
+def test_exempt_crew_source_overlap_weights_only_exempt_crew_credit() -> None:
+    rows = [
+        _row(shedder_credit={"2700": 0.8, "11": 0.2}),
+        _row(shedder_credit={"2800": 1.0}),
+    ]
+    reference = {
+        "crew_window": {
+            "exempt_fraction_drawn_ids": {
+                "SOP-017-DEDQUARTER": {"crew_general": [2700]},
+            },
+        },
+    }
+    overlap = exempt_crew_source_overlap(rows, reference)
+    assert overlap["crew_mediated_rows"] == 2
+    assert overlap["exempt_fraction_of_crew_credit_mean"] == 0.5
+    assert overlap["rows_with_majority_exempt_crew_credit"] == 1
+    assert overlap["unique_exempt_crew_source_ids"] == [2700]
 
 
 def test_infection_age_uses_zero_based_epoch_calendar() -> None:
