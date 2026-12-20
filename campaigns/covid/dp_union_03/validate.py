@@ -207,6 +207,55 @@ def _validate_payload_identity(
     return key
 
 
+def _numeric_nonzero(value: Any) -> bool:
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and value != 0
+    )
+
+
+def _scientific_payload_sha256(payload: dict[str, Any]) -> str:
+    scientific = {
+        key: value for key, value in payload.items()
+        if key != "execution_provenance"
+    }
+    canonical = json.dumps(scientific, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _row_nondegenerate(payloads: list[dict[str, Any]]) -> bool:
+    hashes = [_scientific_payload_sha256(payload) for payload in payloads]
+    nonzero = any(
+        _numeric_nonzero((payload.get("seed_ring") or {}).get("aboard_window_acquisitions"))
+        for payload in payloads
+    )
+    return len(set(hashes)) == len(hashes) and nonzero
+
+
+def _canary_evidence(
+    by_key: dict[tuple[float, int], tuple[Path, dict[str, Any]]],
+    seed_values: list[int], canary_size: int = 20,
+) -> dict[str, Any]:
+    """Measure the frozen first-N cohort at its best single parameter cell."""
+    expected = {int(seed) for seed in seed_values[:canary_size]}
+    rows: dict[float, list[dict[str, Any]]] = {}
+    for (theta, seed), (_path, payload) in by_key.items():
+        if seed in expected:
+            rows.setdefault(theta, []).append(payload)
+    cells = max((len(payloads) for payloads in rows.values()), default=0)
+    fullest_rows = [
+        payloads for payloads in rows.values() if len(payloads) == cells
+    ]
+    return {
+        "cells": cells,
+        "nondegenerate": (
+            cells >= canary_size
+            and any(_row_nondegenerate(payloads) for payloads in fullest_rows)
+        ),
+    }
+
+
 def validate(
     cells_dir: Path, design_path: Path, campaign_path: Path | None,
     required_thetas: list[float], seeds_per_theta: int,
@@ -281,10 +330,13 @@ def validate(
                 f"theta {theta}: required complete row missing "
                 f"{len(missing)} seeds (present {len(present)})",
             )
+    canary = _canary_evidence(by_key, design["seed_values"])
     return {
         "valid": not errors,
         "errors": errors,
         "cells_present": len(by_key),
+        "canary_cells_validated": canary["cells"],
+        "canary_nondegenerate": canary["nondegenerate"],
         "required_thetas": required_thetas,
         "completeness": completeness,
         "audit_invariants_expected": sorted(EXPECTED_AUDIT_INVARIANTS),

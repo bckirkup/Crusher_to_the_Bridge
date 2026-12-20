@@ -9,7 +9,7 @@ validates the spec, and drives local runs, Batch submits, and readouts:
   scripts/campaign run     noro/hand_occupancy --block fl_spr_12d --index 0
   scripts/campaign submit  noro/hand_occupancy --block fl_spr_12d \\
       --bucket crusherbucket-... [--canary] [--queue Q] [--register-only]
-      [--canary-receipt validated.json]  # required for real array submits
+      [--canary-receipt validated.json]  # required for non-canary array submits
   scripts/campaign readout noro/hand_occupancy [-- <readout args>]
 
 ``submit`` replaces every per-campaign ``deploy/aws/submit_*.sh``: the
@@ -180,7 +180,7 @@ def _read_canary_receipt(path: str) -> dict:
 
 
 def _validate_canary_receipt(path: str, spec: dict, queue: str) -> None:
-    """Require the receipt's declared execution pins to match this campaign."""
+    """Require the receipt's scale and execution pins to match this campaign."""
     receipt = _read_canary_receipt(path)
     cells_present = receipt.get("cells_present")
     if (
@@ -189,6 +189,18 @@ def _validate_canary_receipt(path: str, spec: dict, queue: str) -> None:
         or cells_present < 1
     ):
         raise _die("--canary-receipt must report a positive integer cells_present")
+    canary_cells = receipt.get("canary_cells_validated")
+    if (
+        isinstance(canary_cells, bool)
+        or not isinstance(canary_cells, int)
+        or canary_cells < 20
+    ):
+        raise _die(
+            "--canary-receipt must report canary_cells_validated >= 20 "
+            "for one parameter cell",
+        )
+    if receipt.get("canary_nondegenerate") is not True:
+        raise _die("--canary-receipt must report canary_nondegenerate=true")
     expected = {
         "campaign_image_digest": spec.get("image_digest"),
         "campaign_engine_git_sha": spec.get("engine_git_sha"),
@@ -443,13 +455,15 @@ def _register_jobdef(
 
 
 def _enforce_canary_receipt(args: argparse.Namespace, spec: dict, queue: str) -> None:
-    """Require validated canary evidence only for a real array submission."""
+    """Require validated canary evidence for a non-canary array submission."""
+    if args.canary and args.canary_receipt:
+        raise _die("--canary-receipt applies only to non-canary array submissions")
     if args.canary or args.register_only or args.dry_run:
         return
     if not args.canary_receipt:
         raise _die(
             "--canary-receipt <validated_json> is required before "
-            "a non-dry-run array submission",
+            "a non-dry-run non-canary array submission",
         )
     _validate_canary_receipt(args.canary_receipt, spec, queue)
 
@@ -480,6 +494,22 @@ def cmd_submit_analysis(args: argparse.Namespace) -> int:
     return 0
 
 
+def _submission_size(args: argparse.Namespace, block: dict) -> int | None:
+    """Resolve and validate the Batch array size for this submission shape."""
+    if args.register_only or (args.canary and args.size is None):
+        return None
+    if args.canary and args.size is not None and args.index != 0:
+        raise _die("--index applies only to a single-job --canary submission")
+    size = args.size if args.size is not None else len(block["seeds"])
+    if not 2 <= size <= len(block["seeds"]):
+        raise _die(
+            f"--size must be in 2..{len(block['seeds'])}"
+            f" for block {args.block} (Batch arrays need >=2;"
+            " use --canary without --size for a single job)"
+        )
+    return size
+
+
 def cmd_submit(args: argparse.Namespace) -> int:
     if args.analysis_spec:
         return cmd_submit_analysis(args)
@@ -491,17 +521,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
     block = _block(spec, args.block)
     # Validate the submission shape before registering anything: a
     # rejected combination must not mint a job-definition revision.
-    if args.canary and args.size is not None:
-        raise _die("--size has no effect with --canary (single job)")
-    size = None
-    if not args.canary and not args.register_only:
-        size = args.size if args.size is not None else len(block["seeds"])
-        if not 2 <= size <= len(block["seeds"]):
-            raise _die(
-                f"--size must be in 2..{len(block['seeds'])}"
-                f" for block {args.block} (Batch arrays need >=2;"
-                " use --canary for a single job)"
-            )
+    size = _submission_size(args, block)
     bucket = args.bucket or os.environ.get("CAMPAIGN_BUCKET")
     if not bucket:
         raise _die("--bucket (or CAMPAIGN_BUCKET) is required")
@@ -543,14 +563,14 @@ def cmd_submit(args: argparse.Namespace) -> int:
         "jobDefinition": jobdef if revision is None else f"{jobdef}:{revision}",
         "containerOverrides": {"command": command},
     }
-    if args.canary:
+    if args.canary and size is None:
         command += ["--index", str(args.index)]
-        if not args.job_name:
-            submit_json["jobName"] += "-canary"
     else:
         submit_json["arrayProperties"] = {"size": size}
         if size != len(block["seeds"]):
             submit_json["jobName"] += f"-first{size}"
+    if args.canary and not args.job_name:
+        submit_json["jobName"] += "-canary"
 
     print(json.dumps(submit_json, indent=2))
     if args.dry_run:
@@ -623,12 +643,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="AWS CLI profile; pass '' to use ambient "
                              "credentials (e.g. OIDC in CI)")
     submit.add_argument("--canary", action="store_true",
-                        help="single job with --index instead of the array")
+                        help="receipt-producing canary/pilot submission: "
+                             "single job with --index, or an array with --size")
     submit.add_argument(
         "--canary-receipt", default=None,
         help="validator JSON with valid=true, errors=[], positive "
-             "cells_present, and matching queue/prefix/image/source pins; "
-             "required before a non-dry-run array submission",
+             "cells_present, canary_cells_validated >= 20, "
+             "canary_nondegenerate=true, and matching queue/prefix/image/"
+             "source pins; required before a non-dry-run scored array submission",
     )
     submit.add_argument("--size", type=int, default=None,
                         help="array size cap: submit only the first N seeds "

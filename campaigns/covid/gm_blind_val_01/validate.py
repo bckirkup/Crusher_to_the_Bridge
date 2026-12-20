@@ -53,6 +53,32 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _numeric_nonzero(value: Any) -> bool:
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and value != 0
+    )
+
+
+def _scientific_payload_sha256(payload: dict[str, Any]) -> str:
+    scientific = {
+        key: value for key, value in payload.items()
+        if key != "execution_provenance"
+    }
+    canonical = json.dumps(scientific, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _payloads_nondegenerate(payloads: list[dict[str, Any]]) -> bool:
+    hashes = [_scientific_payload_sha256(payload) for payload in payloads]
+    nonzero = any(
+        _numeric_nonzero((payload.get("observables") or {}).get("campaign_positives"))
+        for payload in payloads
+    )
+    return len(set(hashes)) == len(hashes) and nonzero
+
+
 def _validate_static(
     design_path: Path, campaign_path: Path, errors: list[str],
 ) -> tuple[dict[str, Any], dict[str, Any], float | None]:
@@ -210,6 +236,7 @@ def _validate_one_side(
         "missing_seeds": missing,
         "extra_seeds": extra,
         "audit_failure_count": len(audit_failures),
+        "nondegenerate": _payloads_nondegenerate(list(payloads.values())),
     }
 
 
@@ -277,6 +304,12 @@ def validate(
         "errors": errors,
         "cells_present": sum(
             int(side.get("cells_present") or 0) for side in sides.values()
+        ),
+        "canary_cells_validated": int(
+            (sides.get("primary") or {}).get("cells_present") or 0,
+        ),
+        "canary_nondegenerate": bool(
+            (sides.get("primary") or {}).get("nondegenerate"),
         ),
         "locked_theta": locked,
         "campaign_image_digest": expected_digest,

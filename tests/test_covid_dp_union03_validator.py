@@ -7,6 +7,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 DESIGN_PATH = REPO / "picard_framework/runs/covid_dp_union_03_design.json"
 
@@ -105,6 +107,8 @@ def test_validator_accepts_a_complete_clean_row(tmp_path, monkeypatch):
     assert report["valid"] is True
     assert report["errors"] == []
     assert report["cells_present"] == 24
+    assert report["canary_cells_validated"] == 20
+    assert report["canary_nondegenerate"] is True
     assert report["campaign_image_digest"] == "sha256:" + "a" * 64
     assert report["campaign_engine_git_sha"] == "c" * 40
     assert report["campaign_queue"] == "picard-campaign-queue"
@@ -118,6 +122,56 @@ def test_validator_accepts_a_complete_clean_row(tmp_path, monkeypatch):
     CAMPAIGN_LAUNCHER._validate_canary_receipt(
         str(receipt), campaign, campaign["queue"],
     )
+
+
+@pytest.mark.parametrize(
+    ("seed_count", "accepted"), [(1, False), (5, False), (20, True)],
+)
+def test_canary_receipt_scale_tracks_single_theta_seed_count(tmp_path, monkeypatch, seed_count, accepted):
+    seeds = json.loads(DESIGN_PATH.read_text())["seed_values"][:seed_count]
+    cells = _write_cells(tmp_path, seeds)
+    campaign_path = _campaign_file(tmp_path)
+    report = VALIDATOR.validate(cells, DESIGN_PATH, campaign_path, [], 24)
+    assert report["valid"] is True
+    assert report["cells_present"] == seed_count
+    assert report["canary_cells_validated"] == seed_count
+
+    receipt = tmp_path / "canary-validated.json"
+    receipt.write_text(json.dumps(report), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    campaign = json.loads(campaign_path.read_text(encoding="utf-8"))
+    if accepted:
+        CAMPAIGN_LAUNCHER._validate_canary_receipt(
+            str(receipt), campaign, campaign["queue"],
+        )
+    else:
+        with pytest.raises(SystemExit, match="canary_cells_validated"):
+            CAMPAIGN_LAUNCHER._validate_canary_receipt(
+                str(receipt), campaign, campaign["queue"],
+            )
+
+
+def test_zero_acquisition_canary_is_not_a_valid_launch_receipt(tmp_path, monkeypatch):
+    seeds = json.loads(DESIGN_PATH.read_text())["seed_values"][:20]
+    cells = _write_cells(tmp_path, seeds)
+    for path in cells.glob("cell_*.json"):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["seed_ring"]["aboard_window_acquisitions"] = 0
+        path.write_text(json.dumps(payload), encoding="utf-8")
+    campaign_path = _campaign_file(tmp_path)
+    report = VALIDATOR.validate(cells, DESIGN_PATH, campaign_path, [], 24)
+    assert report["valid"] is True
+    assert report["canary_cells_validated"] == 20
+    assert report["canary_nondegenerate"] is False
+
+    receipt = tmp_path / "canary-validated.json"
+    receipt.write_text(json.dumps(report), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    campaign = json.loads(campaign_path.read_text(encoding="utf-8"))
+    with pytest.raises(SystemExit, match="canary_nondegenerate"):
+        CAMPAIGN_LAUNCHER._validate_canary_receipt(
+            str(receipt), campaign, campaign["queue"],
+        )
 
 
 def test_validator_fails_closed_on_missing_cell(tmp_path):

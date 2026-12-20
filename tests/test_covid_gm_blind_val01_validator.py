@@ -82,6 +82,8 @@ def test_validator_accepts_complete_clean_primary_row(tmp_path):
     assert report["valid"] is True
     assert report["errors"] == []
     assert report["cells_present"] == 50
+    assert report["canary_cells_validated"] == 50
+    assert report["canary_nondegenerate"] is True
     assert report["campaign_image_digest"] == "sha256:" + "b" * 64
     assert report["campaign_engine_git_sha"] == "c" * 40
     assert report["campaign_queue"] == "picard-campaign-queue"

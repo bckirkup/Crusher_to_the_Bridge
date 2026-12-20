@@ -183,6 +183,8 @@ def test_campaign_canary_receipt_must_be_validated(tmp_path: Path, monkeypatch) 
         "valid": True,
         "errors": [],
         "cells_present": 20,
+        "canary_cells_validated": 20,
+        "canary_nondegenerate": True,
         "campaign_image_digest": spec["image_digest"],
         "campaign_engine_git_sha": spec["engine_git_sha"],
         "campaign_queue": "picard-campaign-queue",
@@ -235,6 +237,26 @@ def test_campaign_canary_receipt_must_be_validated(tmp_path: Path, monkeypatch) 
             str(vacuous), spec, "picard-campaign-queue",
         )
 
+    operational_only = tmp_path / "canary-operational-only.json"
+    operational_only.write_text(
+        json.dumps({**valid, "canary_cells_validated": 1}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="canary_cells_validated"):
+        launcher._validate_canary_receipt(
+            str(operational_only), spec, "picard-campaign-queue",
+        )
+
+    degenerate = tmp_path / "canary-degenerate.json"
+    degenerate.write_text(
+        json.dumps({**valid, "canary_nondegenerate": False}),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="canary_nondegenerate"):
+        launcher._validate_canary_receipt(
+            str(degenerate), spec, "picard-campaign-queue",
+        )
+
 
 def test_campaign_array_submit_requires_canary_receipt_before_aws() -> None:
     launcher = _load_campaign_launcher()
@@ -266,9 +288,27 @@ def test_campaign_preflight_inspection_modes_do_not_require_receipt(
             stderr="",
         )
 
-    monkeypatch.setattr(launcher.subprocess, "run", fake_run)
+    submitted = []
+
+    def recording_run(command, **kwargs):
+        submitted.append(command)
+        return fake_run(command, **kwargs)
+
+    monkeypatch.setattr(launcher.subprocess, "run", recording_run)
     canary_args = launcher.parse_args([*base, "--canary", "--index", "0"])
     assert launcher.cmd_submit(canary_args) == 0
+
+    canary_array_args = launcher.parse_args([*base, "--canary", "--size", "2"])
+    assert launcher.cmd_submit(canary_array_args) == 0
+    payload = json.loads(submitted[-1][-1])
+    assert payload["arrayProperties"] == {"size": 2}
+    assert "--index" not in payload["containerOverrides"]["command"]
+
+    indexed_array_args = launcher.parse_args(
+        [*base, "--canary", "--size", "2", "--index", "1"],
+    )
+    with pytest.raises(SystemExit, match="--index"):
+        launcher.cmd_submit(indexed_array_args)
 
 
 def test_campaign_array_submit_accepts_matching_canary_receipt(
@@ -284,6 +324,8 @@ def test_campaign_array_submit_accepts_matching_canary_receipt(
         "valid": True,
         "errors": [],
         "cells_present": 20,
+        "canary_cells_validated": 20,
+        "canary_nondegenerate": True,
         "campaign_image_digest": spec["image_digest"],
         "campaign_engine_git_sha": spec["engine_git_sha"],
         "campaign_queue": spec["queue"],
