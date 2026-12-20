@@ -313,8 +313,8 @@ def capture_ceiling_for_rows(
         "reachable_rows": count,
         "ideal_single_swab_expected_capture": single_exact / count,
         "ideal_serial_roster_expected_capture": serial_exact / count,
-        "ideal_single_swab_day_index_upper_mean": single / count,
-        "ideal_serial_roster_day_index_upper_mean": serial / count,
+        "ideal_single_swab_integer_day_mean": single / count,
+        "ideal_serial_roster_integer_day_mean": serial / count,
         "by_role": {
             role: {
                 "reachable_rows": totals["rows"],
