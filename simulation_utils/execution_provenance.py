@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import os
 import platform
-import urllib.request
+import http.client
 from typing import Any
 
 
@@ -66,34 +66,44 @@ def _looks_like_ec2_host() -> bool:
     return False
 
 
+def _imds_request(
+    host: str,
+    method: str,
+    path: str,
+    headers: dict[str, str],
+) -> str | None:
+    conn = http.client.HTTPConnection(host, timeout=0.5)
+    try:
+        conn.request(method, path, headers=headers)
+        resp = conn.getresponse()
+        if resp.status != 200:
+            return None
+        return resp.read(128).decode("utf-8", errors="replace").strip() or None
+    finally:
+        conn.close()
+
+
 def imds_instance_type(*, force_probe: bool = False) -> str | None:
     """Query EC2 instance type via IMDSv2 (with IMDSv1 fallback); None off EC2."""
     if not force_probe and not _looks_like_ec2_host():
         return None
     imds_host = os.environ.get("AWS_EC2_METADATA_HOST") or ".".join(("169", "254", "169", "254"))
-    imds_base = f"http://{imds_host}/latest"
-    url = f"{imds_base}/meta-data/instance-type"
-    token_url = f"{imds_base}/api/token"
     headers: dict[str, str] = {}
     try:
-        token_request = urllib.request.Request(
-            token_url,
-            method="PUT",
-            headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"},
+        token = _imds_request(
+            imds_host,
+            "PUT",
+            "/latest/api/token",
+            {"X-aws-ec2-metadata-token-ttl-seconds": "60"},
         )
-        with urllib.request.urlopen(token_request, timeout=0.5) as response:  # noqa: S310 - fixed EC2 metadata endpoint
-            token = response.read(128).decode("utf-8").strip()
-        if token:
-            headers["X-aws-ec2-metadata-token"] = token
-    except Exception:  # noqa: BLE001 - fall back to IMDSv1/off-EC2 null below
-        pass
+    except (OSError, http.client.HTTPException):
+        token = None
+    if token:
+        headers["X-aws-ec2-metadata-token"] = token
     try:
-        request = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(request, timeout=0.5) as response:  # noqa: S310 - fixed EC2 metadata endpoint
-            value = response.read(128).decode("utf-8").strip()
-    except Exception:  # noqa: BLE001 - metadata unavailable off EC2
+        return _imds_request(imds_host, "GET", "/latest/meta-data/instance-type", headers)
+    except (OSError, http.client.HTTPException):
         return None
-    return value or None
 
 
 def dmi_instance_type() -> str | None:
