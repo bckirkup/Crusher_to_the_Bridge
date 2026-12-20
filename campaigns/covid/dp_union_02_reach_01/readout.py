@@ -15,6 +15,8 @@ from campaigns.covid.dp_union_02_obs_attrib_02 import readout as obs_cpu
 from crusher_labs.specimen_provenance import (
     INFECTED_HOST_TUPLE_SCHEMA,
     INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
+    INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1,
+    SUPPORTED_INFECTED_ROSTER_HOST_DAY_SCHEMAS,
     UNREPORTED_CAPACITY_DAY,
 )
 
@@ -50,6 +52,7 @@ PRIMARY_REPORTED_STATES = [
 CONTRAST_STATES = ["never_rostered", "unreached_capacity_exhausted"]
 INVALID_FIRST_STATES = {"rostered", "barred_after_confirmation"}
 RETEST_CHANNELS = ["none", "indication", "sweep", "both"]
+HOST_DAY_INFECTION_STATUSES = {"infected", "recovered_pcr_detectable"}
 
 
 def _theta_label(theta: Any) -> str:
@@ -120,9 +123,27 @@ def _infected_hosts(payload: dict[str, Any]) -> dict[int, dict[str, Any]]:
     return hosts
 
 
+def _host_day_records_from(
+    schema: list[str], rows: list[list[Any]],
+) -> list[dict[str, Any]]:
+    if schema not in SUPPORTED_INFECTED_ROSTER_HOST_DAY_SCHEMAS:
+        return []
+    is_v1 = schema == INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1
+    decoded: list[dict[str, Any]] = []
+    for row in rows:
+        if len(row) != len(schema):
+            continue
+        record = dict(zip(schema, row, strict=True))
+        if is_v1:
+            record.setdefault("infection_status", "infected")
+            record.setdefault("roster_semantics_version", "1.0.0")
+        decoded.append(record)
+    return decoded
+
+
 def _host_day_records(payload: dict[str, Any]) -> list[dict[str, Any]]:
     _reach, _host_schema, _host_rows, schema, rows = _reach_parts(payload)
-    return _records(schema, rows, INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA)
+    return _host_day_records_from(schema, rows)
 
 
 def _specimen_records(payload: dict[str, Any]) -> list[dict[str, Any]]:
@@ -219,13 +240,14 @@ def _validate_infected_hosts(payload: dict[str, Any]) -> list[str]:
 def _validate_host_days(payload: dict[str, Any]) -> list[str]:
     _reach, _host_schema, _host_rows, schema, rows = _reach_parts(payload)
     failures: list[str] = []
-    if schema != INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA:
+    if schema not in SUPPORTED_INFECTED_ROSTER_HOST_DAY_SCHEMAS:
         return ["infected_roster_host_day_tuple_schema_not_frozen"]
     if any(len(row) != len(schema) for row in rows):
         failures.append("infected_roster_host_day_tuple_width_mismatch")
-    records = _records(schema, rows, INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA)
+    records = _host_day_records_from(schema, rows)
     if len(records) != len(rows):
         return sorted(set(failures))
+    is_v2 = schema == INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA
     required = [name for name in schema if name not in {"wave", "selected_tier_or_empty"}]
     keys: Counter[tuple[Any, Any, Any]] = Counter()
     host_day_acquisitions: dict[tuple[Any, Any], set[Any]] = defaultdict(set)
@@ -236,6 +258,8 @@ def _validate_host_days(payload: dict[str, Any]) -> list[str]:
             failures.append("disposition_vocabulary_mismatch")
         if record.get("retest_reopen_channel") not in RETEST_CHANNELS:
             failures.append("retest_channel_vocabulary_mismatch")
+        if is_v2 and str(record.get("infection_status") or "").lower() not in HOST_DAY_INFECTION_STATUSES:
+            failures.append("infection_status_vocabulary_mismatch")
         key = (
             record.get("simulated_day"),
             record.get("host_id"),
@@ -252,37 +276,62 @@ def _validate_host_days(payload: dict[str, Any]) -> list[str]:
         failures.append("duplicate_host_day_acquisition_row")
     if any(len(values) > 1 for values in host_day_acquisitions.values()):
         failures.append("overlapping_same_host_same_day_infection_attribution")
-    failures.extend(_positive_capacity_reconciliation(payload, records))
+    failures.extend(_positive_capacity_reconciliation(payload, records, check_recovered=is_v2))
     return sorted(set(failures))
 
 
+def _day_dispositions_match(
+    aggregate: dict[str, Any],
+    inf_counts: Counter,
+    rec_counts: Counter,
+    *,
+    check_recovered: bool,
+) -> bool:
+    for disposition in REPORTED_DISPOSITIONS:
+        if int(inf_counts.get(disposition, 0)) != int(aggregate.get(f"{disposition}_infected") or 0):
+            return False
+        if check_recovered and int(rec_counts.get(disposition, 0)) != int(
+            aggregate.get(f"{disposition}_recovered_pcr_detectable") or 0,
+        ):
+            return False
+    return True
+
+
 def _positive_capacity_reconciliation(
-    payload: dict[str, Any], records: list[dict[str, Any]],
+    payload: dict[str, Any],
+    records: list[dict[str, Any]],
+    *,
+    check_recovered: bool = False,
 ) -> list[str]:
-    """Exact host-row counts against the existing aggregate infected counters."""
+    """Exact host-row counts against aggregate infected and recovered-detectable counters."""
     failures: list[str] = []
     roster_days = {
         int(day["day"]): day
         for day in ((payload.get("observation_provenance") or {}).get("roster_days") or [])
         if isinstance(day.get("day"), int)
     }
-    rows_by_day: dict[int, Counter] = defaultdict(Counter)
+    infected_by_day: dict[int, Counter] = defaultdict(Counter)
+    recovered_by_day: dict[int, Counter] = defaultdict(Counter)
     for record in records:
         disposition = record.get("disposition")
         if disposition == UNREPORTED_CAPACITY_DAY:
             continue
-        rows_by_day[int(record["simulated_day"])][str(disposition)] += 1
-    for day in sorted(set(roster_days) | set(rows_by_day)):
+        status = str(record.get("infection_status") or "infected").lower()
+        target = recovered_by_day if status == "recovered_pcr_detectable" else infected_by_day
+        target[int(record["simulated_day"])][str(disposition)] += 1
+    all_days = sorted(set(roster_days) | set(infected_by_day) | set(recovered_by_day))
+    for day in all_days:
         aggregate = roster_days.get(day)
         if aggregate is None:
             failures.append(f"positive_capacity_rows_without_aggregate_day_{day}")
             continue
-        counts = rows_by_day.get(day, Counter())
-        for disposition in REPORTED_DISPOSITIONS:
-            expected = int(aggregate.get(f"{disposition}_infected") or 0)
-            if int(counts.get(disposition, 0)) != expected:
-                failures.append(f"positive_capacity_host_day_count_mismatch_day_{day}")
-                break
+        if not _day_dispositions_match(
+            aggregate,
+            infected_by_day.get(day, Counter()),
+            recovered_by_day.get(day, Counter()),
+            check_recovered=check_recovered,
+        ):
+            failures.append(f"positive_capacity_host_day_count_mismatch_day_{day}")
     return failures
 
 
@@ -540,7 +589,10 @@ def reduce_cell_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """Reduce one artifact into the frozen cell-level reach quantities."""
     direct = _direct_waterfall(payload)
     hosts = _infected_hosts(payload)
-    day_rows = _host_day_records(payload)
+    day_rows = [
+        row for row in _host_day_records(payload)
+        if str(row.get("infection_status") or "infected").lower() == "infected"
+    ]
     classified, first_failures = _classify_starved_hosts(
         direct["starved_host_ids"], hosts, day_rows,
     )

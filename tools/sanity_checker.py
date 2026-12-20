@@ -1849,7 +1849,13 @@ def _check_pathogen_routes(p: Any, report: Report) -> None:
             )
 
 
-def _check_pathogen_route_efficiencies(p: Any, report: Report) -> None:
+def _check_pathogen_route_efficiencies(
+    p: Any,
+    report: Report,
+    *,
+    require_explicit: bool = True,
+    source_label: str = _ACTIVE_PROFILES_JSON,
+) -> None:
     # Route efficiencies are independent per-route dose multipliers,
     # unbounded above; there is deliberately no sum rule. Non-negativity
     # is enforced by the field validator on both key spellings.
@@ -1861,19 +1867,22 @@ def _check_pathogen_route_efficiencies(p: Any, report: Report) -> None:
         efficiencies = p.transmission_route_weights or {}
     if p.category == "respiratory_viral" and "food" not in (p.transmission_routes or []):
         if not p.route_efficiency_multipliers:
-            report.error(
-                _ACTIVE_PROFILES_JSON,
-                "LOGIC_ROUTE",
-                f"{p.pathogen_id} (respiratory_viral) must declare explicit "
-                "route_efficiency_multipliers with food_contamination == 0.0 "
-                "(ADV-064)",
-            )
-            return
-        if "food_contamination" not in p.route_efficiency_multipliers or (
-            float(p.route_efficiency_multipliers["food_contamination"]) != 0.0
+            if require_explicit:
+                report.error(
+                    source_label,
+                    "LOGIC_ROUTE",
+                    f"{p.pathogen_id} (respiratory_viral) must declare explicit "
+                    "route_efficiency_multipliers with food_contamination == 0.0 "
+                    "(ADV-064)",
+                )
+                return
+        elif "food_contamination" not in p.route_efficiency_multipliers or not math.isclose(
+            float(p.route_efficiency_multipliers["food_contamination"]),
+            0.0,
+            abs_tol=1e-12,
         ):
             report.error(
-                _ACTIVE_PROFILES_JSON,
+                source_label,
                 "LOGIC_ROUTE",
                 f"{p.pathogen_id} (respiratory_viral) must set "
                 "route_efficiency_multipliers['food_contamination'] == 0.0 "
@@ -1889,7 +1898,7 @@ def _check_pathogen_route_efficiencies(p: Any, report: Report) -> None:
     unknown = set(efficiencies) - allowed
     if unknown:
         report.warn(
-            _ACTIVE_PROFILES_JSON,
+            source_label,
             "LOGIC_ROUTE",
             f"{p.pathogen_id} {field} has "
             f"unknown keys {sorted(unknown)}",
@@ -2116,6 +2125,9 @@ def _check_logical_contradictions(
     resource_costs: ResourceCosts | None,
     pathogens: PathogensFile | None,
     report: Report,
+    *,
+    require_explicit_respiratory_multipliers: bool = True,
+    pathogen_label: str = _ACTIVE_PROFILES_JSON,
 ) -> None:
     """Check for logical contradictions between config files."""
 
@@ -2126,7 +2138,12 @@ def _check_logical_contradictions(
     if pathogens:
         for p in pathogens.pathogens:
             _check_pathogen_routes(p, report)
-            _check_pathogen_route_efficiencies(p, report)
+            _check_pathogen_route_efficiencies(
+                p,
+                report,
+                require_explicit=require_explicit_respiratory_multipliers,
+                source_label=pathogen_label,
+            )
             _check_pathogen_shedding_curve(p, report)
             _check_pathogen_timing_bounds(p, report)
             _check_pathogen_food_contamination(p, report)
@@ -4323,7 +4340,14 @@ def run_checks(
         "logical contradiction checks",
         "No contradictions detected",
         lambda: _check_logical_contradictions(
-            inputs.protocols, inputs.resource_costs, inputs.pathogens, report,
+            inputs.protocols,
+            inputs.resource_costs,
+            inputs.pathogens,
+            report,
+            require_explicit_respiratory_multipliers=(
+                pathogen_label == _ACTIVE_PROFILES_JSON
+            ),
+            pathogen_label=pathogen_label,
         ),
     )
     _run_check_phase(

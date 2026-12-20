@@ -50,7 +50,7 @@ INFECTED_HOST_TUPLE_SCHEMA = [
 
 ROSTER_SEMANTICS_VERSION = "2.0.0"
 
-INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA = [
+INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1 = [
     "simulated_day",
     "wave",
     "host_id",
@@ -63,9 +63,18 @@ INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA = [
     "retest_reopen_channel",
     "prior_negative_specimen",
     "already_laboratory_confirmed",
+]
+
+INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA = [
+    *INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1,
     "infection_status",
     "roster_semantics_version",
 ]
+
+SUPPORTED_INFECTED_ROSTER_HOST_DAY_SCHEMAS = (
+    INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1,
+    INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA,
+)
 
 UNREPORTED_CAPACITY_DAY = "unreported_capacity_day"
 REACH_DISPOSITIONS = (UNREPORTED_CAPACITY_DAY, *_DISPOSITIONS)
@@ -172,22 +181,80 @@ def specimen_tuple(
     ]
 
 
+def _elapsed_days_for_recovered(
+    infection: Mapping[str, Any],
+    clock: Any | None,
+    evaluation_epoch: int | None,
+    *,
+    memoized_epoch: int | None = None,
+) -> int | None:
+    """Whole elapsed days since acquisition for a RECOVERED host."""
+    recorded_elapsed = max(0, int(infection.get("time_infected") or 0))
+    acq = infection.get("acquisition_epoch")
+    if acq is None:
+        acq = infection.get("infection_epoch")
+    if acq is None:
+        acq = memoized_epoch
+    if evaluation_epoch is not None and acq is not None:
+        elapsed_epochs = max(recorded_elapsed, int(evaluation_epoch) - int(acq))
+    elif infection.get("time_infected") is not None:
+        elapsed_epochs = recorded_elapsed
+    else:
+        return None
+    if clock is None:
+        return None
+    if hasattr(clock, "day_index"):
+        return int(clock.day_index(elapsed_epochs))
+    return int(math.floor(clock.days_elapsed(elapsed_epochs)))
+
+
+def _is_recovered_pcr_detectable(
+    infection: Mapping[str, Any],
+    *,
+    molecular_model: Mapping[str, Any] | None,
+    clock: Any | None,
+    evaluation_epoch: int | None,
+    memoized_epoch: int | None = None,
+) -> bool:
+    """Whether a RECOVERED host remains within the decoupled PCR detection window."""
+    if molecular_model is None:
+        return True
+    if not (molecular_model.get("sensitivity_by_day") or []):
+        return False
+    age_days = _elapsed_days_for_recovered(
+        infection, clock, evaluation_epoch, memoized_epoch=memoized_epoch,
+    )
+    if age_days is None:
+        return False
+    return assay_sensitivity_at_age(
+        molecular_model, infection, clock, age_days=age_days,
+    ) > 0.0
+
+
 def _partition_host_states(
     ids: set[int],
     infected_ids: set[int],
-    recovered_ids: set[int],
+    recovered_detectable_ids: set[int],
+    recovered_undetectable_ids: set[int] | None = None,
 ) -> dict[str, int]:
-    """Mutually exclusive 3-way host-state partition (ADV-063).
+    """Mutually exclusive host-state partition (ADV-063).
 
-    Guarantees active infected, recovered PCR-detectable, and uninfected
-    counts are pairwise disjoint and sum identically to ``len(ids)``.
+    Guarantees active infected, recovered PCR-detectable, recovered
+    undetectable (post-cutoff), and uninfected counts are pairwise disjoint
+    and sum identically to ``len(ids)``.
     """
     active = ids & infected_ids
-    recovered = (ids & recovered_ids) - active
-    uninfected = ids - active - recovered
+    rec_det = (ids & recovered_detectable_ids) - active
+    rec_undet = (
+        (ids & recovered_undetectable_ids) - active - rec_det
+        if recovered_undetectable_ids
+        else set()
+    )
+    uninfected = ids - active - rec_det - rec_undet
     return {
         "infected": len(active),
-        "recovered_pcr_detectable": len(recovered),
+        "recovered_pcr_detectable": len(rec_det),
+        "recovered_undetectable": len(rec_undet),
         "uninfected": len(uninfected),
     }
 
@@ -244,10 +311,17 @@ def _reopen_channel(
 
 
 def _absolute_acquisition_epoch(
-    infection: Mapping[str, Any], evaluation_epoch: int,
+    infection: Mapping[str, Any],
+    evaluation_epoch: int,
+    *,
+    memoized_epoch: int | None = None,
 ) -> int | None:
     """The current infection episode's absolute acquisition epoch, if known."""
-    epoch = infection.get("infection_epoch")
+    epoch = infection.get("acquisition_epoch")
+    if epoch is None:
+        epoch = infection.get("infection_epoch")
+    if epoch is None:
+        epoch = memoized_epoch
     if epoch is not None:
         return int(epoch)
     elapsed = infection.get("time_infected")
@@ -279,6 +353,8 @@ class InfectedRosterHostDayRequest:
     confirmed_ids: set[int] | None = field(default_factory=set)
     already_sampled: set[int] | None = field(default_factory=set)
     selected_tiers: Mapping[int, str] | None = field(default_factory=dict)
+    molecular_model: Mapping[str, Any] | None = None
+    acquisition_epochs: Mapping[int, int] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -388,8 +464,9 @@ def _infected_host_row(
     """One schema-ordered row; every value is copied from existing state."""
     request = state.request
     aid = int(agent["agent_id"])
+    memoized = (request.acquisition_epochs or {}).get(aid)
     acquisition_epoch = _absolute_acquisition_epoch(
-        infection, request.evaluation_epoch,
+        infection, request.evaluation_epoch, memoized_epoch=memoized,
     )
     days_since = _days_since_infection_at_roster(
         request.clock, request.evaluation_epoch, acquisition_epoch,
@@ -427,20 +504,68 @@ def infected_roster_host_day_rows(
 
     This is a serialization-facing read of the same inputs the aggregate
     counters consume. It does not nominate, sample, draw, or alter engine
-    state. Both active infected and recovered PCR-detectable hosts are emitted
+    state. Both active infected and PCR-detectable recovered hosts are emitted
     verbatim with explicit ``infection_status`` and ``roster_semantics_version``
-    (ADV-063). On an unreported-capacity date every aboard host is the
-    explicit record-gap state; no ladder inference is made for that date.
+    (ADV-063). Recovered hosts past ``detectable_duration_days`` (or on
+    profiles without a day-indexed PCR curve) are excluded when
+    ``molecular_model`` is supplied so emitted rows match
+    ``roster_day_counters``. On an unreported-capacity date every aboard host
+    is the explicit record-gap state; no ladder inference is made for that date.
     """
     state = _roster_host_day_state(request)
+    acq_map = request.acquisition_epochs or {}
     rows: list[list[Any]] = []
     for agent in request.agents:
         infection = _active_infection(
             agent, request.pathogen_id, include_recovered=True,
         )
-        if infection is not None:
-            rows.append(_infected_host_row(agent, infection, state))
+        if infection is None:
+            continue
+        if str(infection.get("status") or "").upper() == "RECOVERED":
+            aid = int(agent["agent_id"])
+            if not _is_recovered_pcr_detectable(
+                infection,
+                molecular_model=request.molecular_model,
+                clock=request.clock,
+                evaluation_epoch=request.evaluation_epoch,
+                memoized_epoch=acq_map.get(aid),
+            ):
+                continue
+        rows.append(_infected_host_row(agent, infection, state))
     return rows
+
+
+def _split_recovered_hosts(
+    aboard: Mapping[int, Mapping[str, Any]],
+    pathogen_id: str,
+    recovered_ids: set[int],
+    *,
+    molecular_model: Mapping[str, Any] | None,
+    clock: Any | None,
+    evaluation_epoch: int | None,
+    acquisition_epochs: Mapping[int, int] | None,
+) -> tuple[set[int], set[int]]:
+    """Split RECOVERED hosts into PCR-detectable vs post-cutoff undetectable."""
+    if molecular_model is None:
+        return set(recovered_ids), set()
+    acq_map = acquisition_epochs or {}
+    detectable: set[int] = set()
+    undetectable: set[int] = set()
+    for aid in recovered_ids:
+        infection = (aboard[aid].get("pathogen_infections") or {}).get(
+            pathogen_id, {},
+        ) or {}
+        if _is_recovered_pcr_detectable(
+            infection,
+            molecular_model=molecular_model,
+            clock=clock,
+            evaluation_epoch=evaluation_epoch,
+            memoized_epoch=acq_map.get(aid),
+        ):
+            detectable.add(aid)
+        else:
+            undetectable.add(aid)
+    return detectable, undetectable
 
 
 def roster_day_counters(
@@ -458,6 +583,10 @@ def roster_day_counters(
     confirmed_ids: set[int],
     already_sampled: set[int],
     capacity_nonbinding: bool = False,
+    molecular_model: Mapping[str, Any] | None = None,
+    evaluation_epoch: int | None = None,
+    clock: Any | None = None,
+    acquisition_epochs: Mapping[int, int] | None = None,
 ) -> dict[str, Any]:
     """Host-disposition and capacity counters for one published roster day.
 
@@ -475,8 +604,17 @@ def roster_day_counters(
         if not agent_is_departed(agent)
     }
     infected_ids = _hosts_with_status(aboard, pathogen_id, "INFECTED")
-    recovered_ids = _hosts_with_status(aboard, pathogen_id, "RECOVERED") - infected_ids
-    uninfected_ids = set(aboard) - infected_ids - recovered_ids
+    all_recovered_ids = _hosts_with_status(aboard, pathogen_id, "RECOVERED") - infected_ids
+    recovered_detectable_ids, recovered_undetectable_ids = _split_recovered_hosts(
+        aboard,
+        pathogen_id,
+        all_recovered_ids,
+        molecular_model=molecular_model,
+        clock=clock,
+        evaluation_epoch=evaluation_epoch,
+        acquisition_epochs=acquisition_epochs,
+    )
+    uninfected_ids = set(aboard) - infected_ids - all_recovered_ids
     candidates = _union_nested(tier_members)
     reopened = _union_nested(reopened_by_tier) & candidates
     distinct_specimens = len({int(aid) for aid in roster})
@@ -503,15 +641,24 @@ def roster_day_counters(
     if capacity_nonbinding:
         payload["capacity_nonbinding"] = True
     payload["active_infected_host_total"] = len(infected_ids)
-    payload["recovered_pcr_detectable_host_total"] = len(recovered_ids)
-    payload["recovered_host_total"] = len(recovered_ids)
+    payload["recovered_pcr_detectable_host_total"] = len(recovered_detectable_ids)
+    payload["recovered_undetectable_host_total"] = len(recovered_undetectable_ids)
+    payload["recovered_host_total"] = len(all_recovered_ids)
     payload["uninfected_host_total"] = len(uninfected_ids)
     dispositions_conserved = True
     for name in _DISPOSITIONS:
-        parts = _partition_host_states(disjoint[name], infected_ids, recovered_ids)
+        parts = _partition_host_states(
+            disjoint[name],
+            infected_ids,
+            recovered_detectable_ids,
+            recovered_undetectable_ids,
+        )
         payload[f"{name}_infected"] = parts["infected"]
         payload[f"{name}_recovered_pcr_detectable"] = parts["recovered_pcr_detectable"]
-        payload[f"{name}_recovered"] = parts["recovered_pcr_detectable"]
+        payload[f"{name}_recovered_undetectable"] = parts["recovered_undetectable"]
+        payload[f"{name}_recovered"] = (
+            parts["recovered_pcr_detectable"] + parts["recovered_undetectable"]
+        )
         payload[f"{name}_uninfected"] = parts["uninfected"]
         payload[f"{name}_total"] = len(disjoint[name])
         if sum(parts.values()) != len(disjoint[name]):
@@ -532,6 +679,7 @@ def roster_day_counters(
         and (
             payload["active_infected_host_total"]
             + payload["recovered_pcr_detectable_host_total"]
+            + payload["recovered_undetectable_host_total"]
             + payload["uninfected_host_total"]
             == len(aboard)
         )

@@ -1261,6 +1261,12 @@ class SyndromicSurveillance:
         sampled = set(trace.get("already_sampled") or (
             aid for (pid, aid) in self._lab_sampled if pid == pathogen_id
         ))
+        molecular_model = self._molecular_models().get(str(pathogen_id))
+        acquisition_epochs = {
+            aid: acq
+            for (pid, aid), acq in self._infection_acquisition_epochs.items()
+            if pid == str(pathogen_id)
+        }
         request = InfectedRosterHostDayRequest(
             agents=agents,
             pathogen_id=pathogen_id,
@@ -1279,6 +1285,8 @@ class SyndromicSurveillance:
             confirmed_ids=confirmed,
             already_sampled=sampled,
             selected_tiers=trace.get("selected_tiers") or {},
+            molecular_model=molecular_model,
+            acquisition_epochs=acquisition_epochs,
         )
         rows = infected_roster_host_day_rows(request)
         self._infected_roster_host_days.setdefault(str(pathogen_id), []).extend(rows)
@@ -1304,6 +1312,12 @@ class SyndromicSurveillance:
                 )
             return {}
         selected = trace.get("selected_tiers") or {}
+        molecular_model = self._molecular_models().get(str(campaign.pathogen_id))
+        acquisition_epochs = {
+            aid: acq
+            for (pid, aid), acq in self._infection_acquisition_epochs.items()
+            if pid == str(campaign.pathogen_id)
+        }
         self._roster_denial_counters[str(day_index)] = roster_day_counters(
             agents=agents,
             pathogen_id=campaign.pathogen_id,
@@ -1320,6 +1334,10 @@ class SyndromicSurveillance:
             roster=roster,
             confirmed_ids=set(trace.get("confirmed_ids") or ()),
             already_sampled=set(trace.get("already_sampled") or ()),
+            molecular_model=molecular_model,
+            evaluation_epoch=int(epoch),
+            clock=self.clock,
+            acquisition_epochs=acquisition_epochs,
         )
         self._record_reach_host_days(
             agents, campaign, day_index, epoch, wave,

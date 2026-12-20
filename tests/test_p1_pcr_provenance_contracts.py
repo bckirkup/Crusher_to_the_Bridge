@@ -334,3 +334,137 @@ def test_adv003_shipped_severity_model_reconciles_with_wang_2022_and_onset_recor
         vec = bands[older_band]
         non_mod_sev = 1.0 - (vec[3] + vec[4])
         assert 0.82 <= non_mod_sev <= 0.96
+
+
+def test_adv050_adv063_post_cutoff_recovered_host_is_undetectable_and_omitted_from_roster_rows() -> None:
+    """Devin #3: RECOVERED host past detectable_duration_days is recovered_undetectable, not detectable."""
+    import numpy as np
+
+    from crusher_labs.modalities.syndromic import SyndromicSurveillance
+    from crusher_labs.testing_campaign import (
+        RULE_EVERYONE,
+        CampaignDay,
+        EligibilityTier,
+        TestingCampaign,
+    )
+
+    profiles_payload = json.loads(
+        (REPO_ROOT / "data/pathogens/active_profiles.json").read_text(encoding="utf-8"),
+    )
+    profiles = {p["pathogen_id"]: p for p in profiles_payload["pathogens"]}
+    clock = SimClock(epoch_duration_hours=1.0, mode="hours")
+    campaign = TestingCampaign(
+        "dp_day31",
+        PATHOGEN,
+        "test",
+        "measured",
+        {"all": EligibilityTier("all", RULE_EVERYONE)},
+        [CampaignDay(day_offset=0, tests=4, tiers=("all",))],
+        start_day=31,
+    )
+    syn = SyndromicSurveillance(
+        testing_campaigns=[campaign],
+        rng=np.random.default_rng(7),
+        clock=clock,
+        symptom_severity_profiles=profiles,
+    )
+    syn.enable_specimen_provenance()
+    syn.enable_reach_provenance()
+
+    agents = [
+        # Host 1: actively infected on day 25 (day 6 of infection at day 31)
+        {
+            "agent_id": 1,
+            "role": "passenger",
+            "pathogen_infections": {
+                PATHOGEN: {
+                    "status": "INFECTED",
+                    "infection_epoch": clock.epochs_for_days(25),
+                    "time_infected": clock.epochs_for_days(6),
+                    "episode": 1,
+                },
+            },
+        },
+        # Host 2: recovered, infected day 15 -> day 16 at day 31 (<= 21 d cutoff: PCR-detectable)
+        {
+            "agent_id": 2,
+            "role": "passenger",
+            "pathogen_infections": {
+                PATHOGEN: {
+                    "status": "RECOVERED",
+                    "infection_epoch": clock.epochs_for_days(15),
+                    "time_infected": clock.epochs_for_days(7),
+                    "episode": 1,
+                },
+            },
+        },
+        # Host 3: recovered, infected day 0 -> day 31 at day 31 (> 21 d cutoff: undetectable)
+        {
+            "agent_id": 3,
+            "role": "passenger",
+            "pathogen_infections": {
+                PATHOGEN: {
+                    "status": "RECOVERED",
+                    "infection_epoch": clock.epochs_for_days(0),
+                    "time_infected": clock.epochs_for_days(7),
+                    "episode": 1,
+                },
+            },
+        },
+        # Host 4: susceptible / uninfected
+        {
+            "agent_id": 4,
+            "role": "crew",
+            "pathogen_infections": {PATHOGEN: {"status": "SUSCEPTIBLE"}},
+        },
+    ]
+
+    syn._campaign_roster(agents, clock.epochs_for_days(31), PATHOGEN)
+    counters = syn._roster_denial_counters["31"]
+
+    assert counters["partition_conserved"] is True
+    assert counters["host_total"] == 4
+    assert counters["active_infected_host_total"] == 1
+    assert counters["recovered_pcr_detectable_host_total"] == 1
+    assert counters["recovered_undetectable_host_total"] == 1
+    assert counters["recovered_host_total"] == 2
+    assert counters["uninfected_host_total"] == 1
+    assert counters["rostered_infected"] == 1
+    assert counters["rostered_recovered_pcr_detectable"] == 1
+    assert counters["rostered_recovered_undetectable"] == 1
+    assert counters["rostered_recovered"] == 2
+    assert counters["rostered_uninfected"] == 1
+
+    rows = syn.infected_roster_host_days(PATHOGEN) or []
+    records = [
+        dict(zip(INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA, row, strict=True))
+        for row in rows
+    ]
+    by_host = {rec["host_id"]: rec for rec in records}
+    assert set(by_host) == {1, 2}
+    assert by_host[1]["infection_status"] == "infected"
+    assert by_host[2]["infection_status"] == "recovered_pcr_detectable"
+    assert 3 not in by_host
+
+
+def test_adv064_legacy_and_fictional_pathogen_bundles_pass_sanity_checker() -> None:
+    """Devin #4: frozen legacy/fictional bundles pass sanity_checker while active_profiles enforces ADV-064."""
+    from tools.sanity_checker import run_checks
+
+    config_dir = str(REPO_ROOT / "data/config")
+    platform_dir = str(REPO_ROOT / "data/platforms/diamond_princess_2020")
+    for bundle in (
+        "active_profiles.json",
+        "edison_10pathogen_profiles.json",
+        "enterprise_tng_profiles.json",
+        "enterprise_tos_profiles.json",
+    ):
+        report = run_checks(
+            config_dir,
+            platform_dir,
+            pathogen_file=str(REPO_ROOT / "data/pathogens" / bundle),
+        )
+        route_errors = [
+            f for f in report.errors if "ADV-064" in f.message
+        ]
+        assert route_errors == [], f"{bundle} raised unexpected ADV-064 errors: {route_errors}"

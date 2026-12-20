@@ -589,3 +589,57 @@ def test_exact_materiality_delta_remains_directional_through_classification() ->
             for seed in readout.FROZEN_SEEDS
         }
         assert readout._classification(seeds)["classification"] == direction
+
+
+def test_archived_v1_12_column_host_day_schema_decodes_and_reconciles_cleanly() -> None:
+    """Devin #1: archived 12-column v1 reach cells remain readable and reconcilable."""
+    from campaigns.covid.dp_union_02_reach_01 import validate as reach_validate
+    from crusher_labs.specimen_provenance import INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1
+
+    payload = _payload()
+    payload["reach_provenance"]["infected_roster_host_day_tuple_schema"] = list(
+        INFECTED_ROSTER_HOST_DAY_TUPLE_SCHEMA_V1,
+    )
+    payload["reach_provenance"]["infected_roster_host_days"] = [
+        row[:12] for row in payload["reach_provenance"]["infected_roster_host_days"]
+    ]
+
+    summary = reach_validate._reach_summary(payload)
+    assert summary["infected_roster_host_day_tuple_schema_matches"] is True
+
+    decoded = readout._host_day_records(payload)
+    assert len(decoded) == 2
+    assert all(row["infection_status"] == "infected" for row in decoded)
+    assert all(row["roster_semantics_version"] == "1.0.0" for row in decoded)
+
+    reduced = readout.reduce_cell_payload(payload)
+    assert reduced["reconciliation"]["passed"] is True
+    assert reduced["reconciliation"]["failures"] == []
+
+
+def test_v2_mixed_active_and_recovered_pcr_detectable_reconciles_cleanly() -> None:
+    """Devin #2: v2 mixed active + recovered_pcr_detectable rows reconcile per status."""
+    payload = _payload()
+    payload["acquisition_curve"] = {"total_by_day": {"0": 2}}
+    payload["infections_total"] = 2
+    payload["reach_provenance"]["infected_hosts"].append(
+        [2, "passenger", "age_60_69", 0, 0],
+    )
+    payload["reach_provenance"]["infected_roster_host_days"].append(
+        [
+            17, "", 2, "passenger", 0, 1, 17, "rostered", "all", "none",
+            False, False, "recovered_pcr_detectable", "2.0.0",
+        ],
+    )
+    day17 = payload["observation_provenance"]["roster_days"][0]
+    day17["rostered_recovered_pcr_detectable"] = 1
+
+    reduced = readout.reduce_cell_payload(payload)
+    assert reduced["reconciliation"]["passed"] is True
+    assert reduced["reconciliation"]["failures"] == []
+
+    # A mismatch in recovered_pcr_detectable aggregate count must fail reconciliation.
+    day17["rostered_recovered_pcr_detectable"] = 2
+    failed = readout.reduce_cell_payload(payload)
+    assert failed["reconciliation"]["passed"] is False
+    assert "positive_capacity_host_day_count_mismatch_day_17" in failed["reconciliation"]["failures"]
