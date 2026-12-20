@@ -380,7 +380,9 @@ def load_cell_payloads(cells_dir: Path) -> list[dict[str, Any]]:
             raw = handle.read()
         payload = json.loads(raw.decode("utf-8"))
         if "onsets" in payload and "cell" in payload:
-            payload["_artifact_path"] = os.path.realpath(path)
+            payload["_artifact_path"] = os.path.relpath(
+                os.path.realpath(path), str(_REPO_ROOT),
+            )
             payload["_artifact_sha256"] = hashlib.sha256(raw).hexdigest()
             payloads.append(payload)
     return payloads

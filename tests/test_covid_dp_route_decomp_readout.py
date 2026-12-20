@@ -10,6 +10,7 @@ from tools.covid_dp_route_decomp_readout import (
     dominant_lifetime_route,
     exempt_crew_source_overlap,
     infection_age_at_campaign_day,
+    load_cell_payloads,
     main,
     pool_payloads,
     role_of,
@@ -171,6 +172,21 @@ def test_exempt_crew_source_overlap_weights_only_exempt_crew_credit() -> None:
     assert overlap["exempt_fraction_of_crew_credit_mean"] == 0.5
     assert overlap["rows_with_majority_exempt_crew_credit"] == 1
     assert overlap["unique_exempt_crew_source_ids"] == [2700]
+
+
+def test_load_cell_payloads_records_checkout_independent_paths(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "tools.covid_dp_route_decomp_readout._REPO_ROOT", tmp_path,
+    )
+    cells_dir = tmp_path / "cells"
+    cells_dir.mkdir()
+    payload = {
+        "cell": {"arm_id": "union_niid", "theta": 3160000.0, "seed": 1},
+        "onsets": [],
+    }
+    (cells_dir / "cell.json").write_text(json.dumps(payload), encoding="utf-8")
+    loaded = load_cell_payloads(cells_dir)
+    assert loaded[0]["_artifact_path"] == "cells/cell.json"
 
 
 def test_main_fails_closed_when_reference_seed_is_missing(tmp_path, monkeypatch) -> None:
