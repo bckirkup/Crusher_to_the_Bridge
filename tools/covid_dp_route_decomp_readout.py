@@ -342,8 +342,9 @@ def capture_ceiling_for_rows(
         },
         "scope": (
             "non-seeded infection rows emitted by the read-only onset observer; "
-            "exact means use infection epochs, day-index upper means use integer "
-            "infection days and are optimistic within-day envelopes"
+            "exact means use infection epochs; integer-day means are the nominal "
+            "calendar approximation, not a strict upper envelope because the "
+            "sensitivity curve is non-monotone"
         ),
     }
 
