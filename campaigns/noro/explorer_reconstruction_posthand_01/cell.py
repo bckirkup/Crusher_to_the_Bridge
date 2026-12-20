@@ -376,7 +376,7 @@ def introduction_witness(sim: Any, introduction: str) -> dict[str, Any]:
 
 
 def compose_historical_observation_guard(spec: dict[str, Any]) -> None:
-    """Disable anachronistic wearables and diagnostic cascades on 2014 Explorer runs."""
+    """Disable anachronistic wearables and diagnostic cascades on 2006 Explorer runs."""
     overrides = spec.setdefault("config_overrides", {})
     overrides.setdefault("wearable_monitoring", {"enabled": False})
     overrides.setdefault("diagnostic_cascade", {"enabled": False})

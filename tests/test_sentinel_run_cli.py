@@ -314,14 +314,44 @@ def test_blank_csv_cells_do_not_become_zero() -> None:
 def test_report_ranks_ports_by_hazard_and_flags_the_confounded_one(
     scratch: str,
 ) -> None:
+    """ADV-027: non-identifiable/confounded real ports redact to PORT_01..03 while preserving rank."""
     artifacts = load_fit_artifacts(_relative(_fleet_fit_dir(scratch)))
     text = _read(write_report(_relative(os.path.join(scratch, "out")), artifacts))
-    order = [text.index(f"| {port} |") for port in ("MXCZM", "MXCTM", "KYGEC")]
+    # Real port IDs must be redacted when reference walker + fleet-time confounding fail gate
+    for raw_port in ("MXCZM", "MXCTM", "KYGEC"):
+        assert raw_port not in text, f"Unidentifiable fit leaked real port {raw_port}"
+    assert "Port Identifiability Gate (`ADV-027`)" in text
+    # Sorted raw ports: KYGEC -> PORT_01, MXCTM -> PORT_02 (confounded), MXCZM -> PORT_03 (highest)
+    order = [text.index(f"| {port} |") for port in ("PORT_03", "PORT_02", "PORT_01")]
     assert order == sorted(order), "highest hazard must be listed first"
-    confounded = next(line for line in text.splitlines() if line.startswith("| MXCTM |"))
-    clean = next(line for line in text.splitlines() if line.startswith("| MXCZM |"))
+    confounded = next(line for line in text.splitlines() if line.startswith("| PORT_02 |"))
+    clean = next(line for line in text.splitlines() if line.startswith("| PORT_03 |"))
     assert confounded.rstrip().endswith("| yes |")
     assert clean.rstrip().endswith("| no |")
+
+
+def test_report_preserves_real_port_names_only_when_identifiability_gate_passes(
+    scratch: str,
+) -> None:
+    """ADV-027: identifiable cmdstan fit with zero confounded ports preserves real port ranking."""
+    fit = _fleet_fit_dir(scratch, engine="cmdstan", name="identifiable_nuts")
+    clean_rows = [dict(r, fleet_time_confounded=False) for r in _PORT_ROWS]
+    _write_csv(os.path.join(fit, "fleet_port_hazards.csv"), clean_rows, _FLEET_COLUMNS)
+    connected_visits = (
+        *_VISIT_ROWS,
+        dict(_VISIT_ROWS[0], visit_key="MXCTM@2026-W03", port_id="MXCTM", week="2026-W03"),
+        dict(_VISIT_ROWS[1], visit_key="MXCTM@2026-W04", port_id="MXCTM", week="2026-W04"),
+    )
+    _write_csv(
+        os.path.join(fit, "visit_hazards.csv"),
+        connected_visits,
+        tuple(_VISIT_ROWS[0]),
+    )
+    artifacts = load_fit_artifacts(_relative(fit))
+    text = _read(write_report(_relative(os.path.join(scratch, "ident_out")), artifacts))
+    assert "Port identifiability gate (`ADV-027`): `passed`" in text
+    order = [text.index(f"| {port} |") for port in ("MXCZM", "MXCTM", "KYGEC")]
+    assert order == sorted(order), "highest hazard must be listed first"
 
 
 def test_report_marks_reference_walker_intervals_as_uncalibrated(

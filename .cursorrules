@@ -1,1 +1,18 @@
-docs/AGENTS.md
+# Crusher-to-the-Bridge — Editor Rules (Pointer Shim)
+
+This file is intentionally a thin pointer to the repository's single source of
+truth so governance rules, holdout registries, and relative links never drift.
+
+- **Authoritative governance, holdout registry, `ADV-048` moratorium, parameter
+  provenance, and validation commands:** read [AGENTS.md](AGENTS.md).
+- **Documentation & skill index:** read [docs/AGENTS.md](docs/AGENTS.md) and
+  [docs/README.md](docs/README.md).
+- **Campaign preflight & holdout gate:** read
+  [.agents/skills/campaign-preflight/SKILL.md](.agents/skills/campaign-preflight/SKILL.md).
+- **Open-ledger calibration status (`ADV-049`):** check
+  [docs/norovirus/norovirus_open_ledger.md](docs/norovirus/norovirus_open_ledger.md),
+  [docs/covid/covid_open_ledger.md](docs/covid/covid_open_ledger.md), and
+  [docs/flu/flu_open_ledger.md](docs/flu/flu_open_ledger.md) before quoting any
+  quantitative output.
+
+Do not duplicate rules from `AGENTS.md` here.

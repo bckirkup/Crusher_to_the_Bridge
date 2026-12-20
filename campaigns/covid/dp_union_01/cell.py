@@ -25,7 +25,6 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 _FIT_CELL = _REPO_ROOT / "campaigns/covid/dp_theta_fit_01/cell.py"
-_PROVENANCE = _REPO_ROOT / "campaigns/covid/dp_union_01/execution_provenance.py"
 _STAGE2C_DIAGNOSTICS = (
     _REPO_ROOT / "campaigns/covid/dp_union_01/stage2c_diagnostics.py"
 )
@@ -198,8 +197,9 @@ def main(argv: list[str] | None = None) -> int:
         "dp_union": block,
     }
     if args.obs_attrib:
-        provenance = _load_module(_PROVENANCE, "dp_union_execution_provenance")
-        payload["execution_provenance"] = provenance.execution_provenance(
+        from simulation_utils.execution_provenance import execution_provenance
+
+        payload["execution_provenance"] = execution_provenance(
             args.replica_index,
             expected_cpu_family=args.cpu_family,
         )

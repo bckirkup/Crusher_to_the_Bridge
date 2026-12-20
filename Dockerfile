@@ -6,14 +6,16 @@
 #   docker run --rm picard-campaign --smoke
 #
 # See deploy/aws/README.md for the full ECR + AWS Batch array-job workflow.
-FROM python:3.11-slim
+FROM python:3.11-slim@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535
 
 WORKDIR /app
 
 # Source revision stamped into every archived run's campaign_parameters;
 # pass --build-arg ENGINE_GIT_SHA=$(git rev-parse HEAD) at build time.
 ARG ENGINE_GIT_SHA=unknown
-LABEL org.opencontainers.image.revision=${ENGINE_GIT_SHA}
+ARG ENGINE_TREE_SHA256=unknown
+LABEL org.opencontainers.image.revision=${ENGINE_GIT_SHA} \
+      org.crusher.engine_tree_sha256=${ENGINE_TREE_SHA256}
 
 ENV PYTHONPATH=/app \
     PYTHONUTF8=1 \
@@ -26,6 +28,7 @@ ENV PYTHONPATH=/app \
     UV_NO_CACHE=1 \
     UV_PYTHON_DOWNLOADS=never \
     ENGINE_GIT_SHA=${ENGINE_GIT_SHA} \
+    ENGINE_TREE_SHA256=${ENGINE_TREE_SHA256} \
     PATH=/app/.venv/bin:$PATH
 
 COPY --from=ghcr.io/astral-sh/uv:0.7.9 /uv /bin/uv

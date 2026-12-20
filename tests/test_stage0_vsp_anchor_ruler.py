@@ -113,7 +113,7 @@ def test_a9_clopper_pearson_eliminates_small_n_false_rejection_bias() -> None:
 
 
 def test_explorer_historical_observation_guard_disables_wearables() -> None:
-    """ADV-042/ADV-043: 2014 Explorer worker forces wearable_monitoring.enabled=False."""
+    """ADV-042/ADV-043: 2006 Explorer worker forces wearable_monitoring.enabled=False."""
     cell_path = REPO / "campaigns/noro/explorer_reconstruction_posthand_01/cell.py"
     spec_mod = importlib.util.spec_from_file_location("explorer_posthand_cell", cell_path)
     mod = importlib.util.module_from_spec(spec_mod)

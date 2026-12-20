@@ -165,8 +165,20 @@ def _image_digest(image: str | None) -> str | None:
     return digest if digest.startswith("sha256:") else None
 
 
+_WORKER_PRESERVED_HARDWARE_KEYS = frozenset({
+    "cpu_architecture",
+    "cpu_model",
+    "cpu_flags_normalized_sorted_sha256",
+    "instance_type",
+})
+
+
 def _imds_text(path: str) -> str | None:
     """Read one EC2 instance-metadata value with IMDSv2, or None off-EC2."""
+    from simulation_utils.execution_provenance import _looks_like_ec2_host
+
+    if not _looks_like_ec2_host():
+        return None
     base = "http://169.254.169.254/latest"
     try:
         token_request = Request(
@@ -225,28 +237,32 @@ def runtime_host_provenance() -> dict[str, Any]:
 
 
 def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
-    """Execution identity available only to the Batch entrypoint wrapper."""
+    """Execution identity available to the Batch entrypoint wrapper (ADV-046 / ADV-065)."""
+    from simulation_utils.execution_provenance import (
+        batch_env_provenance,
+        host_hardware_provenance,
+    )
+
     image = os.environ.get("CAMPAIGN_IMAGE")
     canonical_args = json.dumps(
         block.get("args") or {}, sort_keys=True, separators=(",", ":"),
     )
-    batch_env = {
-        "compute_environment": "AWS_BATCH_CE_NAME",
-        "job_id": "AWS_BATCH_JOB_ID",
-        "job_name": "AWS_BATCH_JOB_NAME",
-        "job_queue": "AWS_BATCH_JQ_NAME",
-        "job_attempt": "AWS_BATCH_JOB_ATTEMPT",
-        "array_index": "AWS_BATCH_JOB_ARRAY_INDEX",
-        "array_size": "AWS_BATCH_JOB_ARRAY_SIZE",
-    }
+    hardware = host_hardware_provenance()
     return {
         "engine_git_sha": os.environ.get("ENGINE_GIT_SHA"),
+        "engine_tree_sha256": _engine_tree_sha256(),
+        "overlay_tree_sha256": os.environ.get("OVERLAY_TREE_SHA256"),
+        "overlay_unpinned": os.environ.get("ALLOW_UNPINNED_OVERLAY") == "1",
         "campaign_image": image,
         "campaign_image_digest": _image_digest(image),
         "completed_at_utc": datetime.now(timezone.utc).isoformat(),
-        "batch": {
-            key: os.environ.get(env) for key, env in batch_env.items()
-        },
+        "cpu_architecture": hardware["cpu_architecture"],
+        "cpu_model": hardware["cpu_model"],
+        "cpu_flags_normalized_sorted_sha256": hardware[
+            "cpu_flags_normalized_sorted_sha256"
+        ],
+        "instance_type": hardware["instance_type"],
+        "batch": batch_env_provenance(),
         "host": runtime_host_provenance(),
         "entrypoint": {
             "path": "deploy/aws/campaign_entrypoint.py",
@@ -255,6 +271,10 @@ def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
             ).hexdigest(),
         },
     }
+
+
+def _has_informative_hardware_value(value: Any) -> bool:
+    return value is not None and value != "" and value != "unknown"
 
 
 def _merge_execution_provenance(
@@ -269,8 +289,14 @@ def _merge_execution_provenance(
         if value is not None or key not in batch:
             batch[key] = value
     for key, value in fresh.items():
-        if key != "batch":
-            existing[key] = value
+        if key == "batch":
+            continue
+        if (
+            key in _WORKER_PRESERVED_HARDWARE_KEYS
+            and _has_informative_hardware_value(existing.get(key))
+        ):
+            continue
+        existing[key] = value
     existing["batch"] = batch
 
 

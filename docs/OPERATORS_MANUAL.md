@@ -1,7 +1,6 @@
 # Crusher-to-the-Bridge — Operator's Manual
 
-> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. All pre-refit norovirus dose figures in this repository are withdrawn. The measured Stage-2A fleet refit predates ADV-014 voluntary withdrawal. The Stage-2C ledger is closed as post-review machinery evidence, while its pre-repair effect sizes remain diagnostic context; consult `docs/norovirus/norovirus_open_ledger.md` before citing any quantitative output.
-
+> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. Default `crusher_labs/config.yaml` outputs are uncalibrated research fixtures. Pathogen calibration status: **SARS-CoV-2** `DP-UNION-03` returned `NO-ADMISSIBLE` with no fitted operating point (`docs/covid/covid_open_ledger.md`); **Norovirus** pre-refit dose figures are withdrawn and the measured Stage-2A fleet refit predates `ADV-014` voluntary withdrawal (`docs/norovirus/norovirus_open_ledger.md`); **Influenza** remains unverified post-`ADV-014` (`docs/flu/flu_open_ledger.md`). Consult all three open ledgers before citing any quantitative output.
 
 **Version:** 2.3  
 **Platform:** Biodefense Digital Twin for Maritime Outbreak Simulation  
@@ -955,7 +954,7 @@ pools per room.  Key properties:
 | `shedding_curve_log10` | array | Day-by-day symptomatic shedding (log10 copies), typically 15 entries |
 | `dose_adjustment` | float | Log10 shedding offset: `10^(curve − dose_adjustment)`; campaigns calibrate via `pathogen_overrides` |
 | `shedding_variance_log10` | float | σ of log-normal host shedding multiplier (0 = no variance; see `docs/SHEDDING_AND_CABINMATES.md`) |
-| `shedding_multiplier_mixture` | object | Optional mean-normalized persistent high/low host emission classes (`high_emitter_fraction`, `high_to_low_ratio`, `notes`); active COVID uses Zhou 2023 overdispersion |
+| `emission_shape.episodic_burst` | object | Optional per-positive-day mean-normalized burst multiplier (`probability`, `burst_to_baseline_ratio`); active COVID uses Zhou 2023 overdispersion under `COVID-LATENT-BURST-01` (persistent host-emitter mixture retired) |
 | `emission_shape` | object | Optional onset-aligned zero-inflated daily emission shape; `detection_probability` controls occurrence and `conditional_positive_relative_shape` scales positive mass |
 | `transmission_route_weights` | object | Relative pathway dose multipliers (sum ≈ 1.0); absent → identity (all 1.0) |
 | `innate_nonsusceptible_fraction` | float | Per-pathogen zero-susceptibility draw (e.g. FUT2); orthogonal to `immune_fraction` |
@@ -1166,7 +1165,7 @@ cost ledger flags a `DEPLETED` warning in the executive summary.
 
 | SOP | Name | Trigger | Min escalation | Modifier |
 |-----|------|---------|----------------|----------|
-| SOP-001 | Enhanced Ventilation | Air sniffer AMBER | SUSPECTED | MERV-16 filter (80%) |
+| SOP-001 | Enhanced Ventilation | Air sniffer AMBER | SUSPECTED | `hvac_filter_efficiency_override: 0.80` (uncalibrated fixture override; legacy `MERV-16` label — note Healthy Sail Panel puts MERV-13 at 0.90) |
 | SOP-002 | HEPA Lockdown Ventilation | Air sniffer RED | CONFIRMED | HEPA filter (99.9%) |
 | SOP-003 | Surface Disinfection | Surface swab AMBER | SUSPECTED | 4.29 log10 surface reduction |
 | SOP-004 | PPE — Standard | Wastewater AMBER | ALERT | Surgical masks, 40% reduction |

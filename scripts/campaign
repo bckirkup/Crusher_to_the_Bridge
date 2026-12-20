@@ -179,7 +179,14 @@ def _read_canary_receipt(path: str) -> dict:
     return receipt
 
 
-def _validate_canary_receipt(path: str, spec: dict, queue: str) -> None:
+def _validate_canary_receipt(
+    path: str,
+    spec: dict,
+    queue: str,
+    *,
+    min_canary_cells: int = 20,
+    require_nondegenerate: bool = True,
+) -> None:
     """Require the receipt's scale and execution pins to match this campaign."""
     receipt = _read_canary_receipt(path)
     cells_present = receipt.get("cells_present")
@@ -189,17 +196,18 @@ def _validate_canary_receipt(path: str, spec: dict, queue: str) -> None:
         or cells_present < 1
     ):
         raise _die("--canary-receipt must report a positive integer cells_present")
-    canary_cells = receipt.get("canary_cells_validated")
-    if (
-        isinstance(canary_cells, bool)
-        or not isinstance(canary_cells, int)
-        or canary_cells < 20
-    ):
-        raise _die(
-            "--canary-receipt must report canary_cells_validated >= 20 "
-            "for one parameter cell",
-        )
-    if receipt.get("canary_nondegenerate") is not True:
+    if min_canary_cells > 1:
+        canary_cells = receipt.get("canary_cells_validated")
+        if (
+            isinstance(canary_cells, bool)
+            or not isinstance(canary_cells, int)
+            or canary_cells < min_canary_cells
+        ):
+            raise _die(
+                f"--canary-receipt must report canary_cells_validated >= {min_canary_cells} "
+                "for one parameter cell",
+            )
+    if require_nondegenerate and receipt.get("canary_nondegenerate") is not True:
         raise _die("--canary-receipt must report canary_nondegenerate=true")
     expected = {
         "campaign_image_digest": spec.get("image_digest"),
@@ -294,8 +302,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 def _render_jobdef(spec: dict, account: str, region: str) -> dict:
     template = _read_confined_text(_JOBDEF_TEMPLATE, allowed_roots=(str(_JOBDEF_TEMPLATE),))
     resources = spec.get("resources") or {}
-    image_sep = ":"
-    image_ref = spec.get("image_tag", "campaign")
+    image_sep, image_ref = ":", str(spec.get("image_tag") or "")
     digest = spec.get("image_digest")
     if digest:
         if not _DIGEST_RE.match(digest):
@@ -354,6 +361,7 @@ def _render_analysis_jobdef(binding: dict, account: str, region: str) -> dict:
         raise _die(f"analysis binding missing keys: {sorted(missing)}")
     spec = {
         "name": binding["name"],
+        "image_digest": binding.get("image_digest"),
         "image_tag": binding.get("image_tag", "latest"),
         "resources": {
             "vcpu": str(binding.get("vcpu", "1")),
@@ -463,10 +471,38 @@ def _register_jobdef(
 
 
 def _enforce_canary_receipt(args: argparse.Namespace, spec: dict, queue: str) -> None:
-    """Require validated canary evidence for a non-canary array submission."""
-    if args.canary and args.canary_receipt:
-        raise _die("--canary-receipt applies only to non-canary array submissions")
-    if args.canary or args.register_only or args.dry_run:
+    """Require validated canary receipts for all multi-child array submissions (ADV-065).
+
+    - Single-child operational canary (``--canary`` without ``--size``) runs
+      pre-receipt to produce the 1-child operational validator receipt.
+    - Multi-child canary/pilot arrays (``--canary --size N`` where ``N`` is in
+      ``prereceipt_canary_sizes``) require an operational 1-child receipt
+      (``valid=true``, ``errors=[]``, ``cells_present >= 1``, matching pins).
+    - Full non-canary array submissions require a full 20-cell non-degenerate
+      canary receipt (``canary_cells_validated >= 20``, ``canary_nondegenerate=true``).
+    """
+    if args.register_only or args.dry_run:
+        return
+    if args.canary and args.size is None:
+        if args.canary_receipt:
+            raise _die(
+                "--canary-receipt applies only to multi-child array submissions "
+                "(not single-child --canary)",
+            )
+        return
+    if args.canary and args.size is not None:
+        if not args.canary_receipt:
+            raise _die(
+                "--canary-receipt <validated_json> (1-child operational canary) is "
+                "required before a multi-child --canary --size array submission",
+            )
+        _validate_canary_receipt(
+            args.canary_receipt,
+            spec,
+            queue,
+            min_canary_cells=1,
+            require_nondegenerate=False,
+        )
         return
     if not args.canary_receipt:
         raise _die(

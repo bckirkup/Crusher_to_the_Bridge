@@ -6,6 +6,10 @@ footnote: a reference-walker run says so in its first line, a pooled hazard that
 is not separable from the week says so in its own row, and the wastewater
 section states that the reads share the clinical incidence curve instead of
 supplying a second, independent hazard.
+
+Real-world port names are automatically gated (ADV-027) and redacted to
+synthetic codes (``PORT_01``, ``PORT_02``, ...) whenever a fit fails
+identifiability or calibration gates.
 """
 
 from __future__ import annotations
@@ -19,6 +23,10 @@ from picard_framework.analysis.sentinel.artifacts import (
     SentinelArtifacts,
     as_bool,
     as_float,
+)
+from picard_framework.analysis.sentinel.identifiability_gate import (
+    PortIdentifiabilityVerdict,
+    apply_port_identifiability_gate,
 )
 from simulation_utils.paths import validated_open
 
@@ -45,8 +53,12 @@ def _interval(summary: dict[str, Any], stem: str, digits: int = 3) -> str:
     return f"{mean} ({_fmt(lo, digits)}–{_fmt(hi, digits)})"
 
 
-def _header(artifacts: SentinelArtifacts) -> list[str]:
+def _header(
+    artifacts: SentinelArtifacts,
+    verdict: PortIdentifiabilityVerdict,
+) -> list[str]:
     scope = "fleet" if artifacts.mode == MODE_FLEET else "single voyage"
+    gate_label = "passed" if verdict.passed else "failed (real port names suppressed)"
     lines = [
         "# Sentinel Port-Hazard Report",
         "",
@@ -56,6 +68,7 @@ def _header(artifacts: SentinelArtifacts) -> list[str]:
         f"- Fit status: `{artifacts.status.get('status', 'unknown')}`",
         f"- Clinical cases in the fit: {artifacts.meta.get('n_cases', _NO_VALUE)}",
         f"- Right-censoring corrected: {artifacts.meta.get('censoring_corrected', _NO_VALUE)}",
+        f"- Port identifiability gate (`ADV-027`): `{gate_label}`",
         "",
     ]
     if artifacts.is_reference_walker:
@@ -66,6 +79,23 @@ def _header(artifacts: SentinelArtifacts) -> list[str]:
                 "> (or from the committed fixture posterior it generated). Point",
                 "> estimates are indicative and the intervals are not calibrated;",
                 "> do not quote them as posterior credible intervals.",
+                "",
+            ],
+        )
+    if not verdict.passed:
+        reasons_text = "; ".join(verdict.reasons)
+        redaction_note = (
+            "Named real-world port identifiers have been redacted to synthetic "
+            "codes (`PORT_01`, `PORT_02`, ...) to prevent vessel/port "
+            "re-identification and non-identifiable commercial attribution."
+            if verdict.real_ports_redacted
+            else "All port identifiers are synthetic codes; real-world port "
+            "rankings remain blocked until identifiability gates pass."
+        )
+        lines.extend(
+            [
+                f"> **Port Identifiability Gate (`ADV-027`) — Real-Port Ranking Suppressed.** "
+                f"Gate failed: {reasons_text}. {redaction_note}",
                 "",
             ],
         )
@@ -105,9 +135,12 @@ def _hazard_table(rows: Sequence[dict[str, Any]]) -> list[str]:
     return lines
 
 
-def _visit_section(artifacts: SentinelArtifacts) -> list[str]:
+def _visit_section(
+    artifacts: SentinelArtifacts,
+    visit_rows: Sequence[dict[str, Any]],
+) -> list[str]:
     """Per-visit hazards — the number to quote for one specific port call."""
-    if artifacts.mode != MODE_FLEET or not artifacts.visit_rows:
+    if artifacts.mode != MODE_FLEET or not visit_rows:
         return []
     lines = [
         "## Per-visit hazards",
@@ -118,7 +151,7 @@ def _visit_section(artifacts: SentinelArtifacts) -> list[str]:
         "| visit | port | week | hazard (90% CrI) | attributed cases |",
         "|---|---|---|---:|---:|",
     ]
-    for row in artifacts.visit_rows:
+    for row in visit_rows:
         lines.append(
             "| {key} | {port} | {week} | {hz} ({lo}–{hi}) | {cases} |".format(
                 key=row.get("visit_key", _NO_VALUE),
@@ -280,10 +313,13 @@ def write_report(
     """Write ``report.md`` for a loaded fit; returns the path written."""
     out = ensure_out_dir(out_dir)
     path = os.path.join(out, _REPORT_NAME)
+    verdict, _mapping, gated_ports, gated_visits = apply_port_identifiability_gate(
+        artifacts,
+    )
     lines: list[str] = []
-    lines.extend(_header(artifacts))
-    lines.extend(_hazard_table(artifacts.port_rows))
-    lines.extend(_visit_section(artifacts))
+    lines.extend(_header(artifacts, verdict))
+    lines.extend(_hazard_table(gated_ports))
+    lines.extend(_visit_section(artifacts, gated_visits))
     lines.extend(_fleet_time_section(artifacts))
     lines.extend(_onboard_section(artifacts))
     lines.extend(_crew_section(artifacts))

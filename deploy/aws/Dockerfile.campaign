@@ -25,7 +25,9 @@
 #   docker build -f deploy/aws/Dockerfile.campaign \
 #     --build-arg BASE_IMAGE=picard-campaign:<base-tag> \
 #     --build-arg OVERLAY_GIT_SHA=$(git rev-parse HEAD) \
+#     --build-arg OVERLAY_TREE_SHA256=$(git rev-parse HEAD^{tree}) \
 #     -t <acct>.dkr.ecr.<region>.amazonaws.com/picard-campaign:<tag> .
+#   (For local unpinned smoke builds only, pass --build-arg ALLOW_UNPINNED_OVERLAY=1.)
 ARG BASE_IMAGE=picard-campaign
 FROM ${BASE_IMAGE}
 
@@ -44,8 +46,25 @@ RUN if [ "${OVERLAY_GIT_SHA}" != "unknown" ]; then \
         echo "ERROR: overlay SHA mismatch base=${ENGINE_GIT_SHA} overlay=${OVERLAY_GIT_SHA}" >&2; exit 1; \
       fi; \
     fi
-LABEL org.opencontainers.image.revision=${OVERLAY_GIT_SHA}
+ARG OVERLAY_TREE_SHA256=unknown
+ARG ALLOW_UNPINNED_OVERLAY=0
+RUN if [ "${OVERLAY_TREE_SHA256}" = "unknown" ] || [ -z "${OVERLAY_TREE_SHA256}" ]; then \
+      if [ "${ALLOW_UNPINNED_OVERLAY}" != "1" ]; then \
+        echo "ERROR: OVERLAY_TREE_SHA256 is required for campaign images (pass --build-arg OVERLAY_TREE_SHA256=<digest> or ALLOW_UNPINNED_OVERLAY=1 for local smoke)" >&2; exit 1; \
+      fi; \
+    else \
+      if [ -z "${ENGINE_TREE_SHA256}" ] || [ "${ENGINE_TREE_SHA256}" = "unknown" ]; then \
+        echo "ERROR: base image ENGINE_TREE_SHA256 unavailable or unknown" >&2; exit 1; \
+      fi; \
+      if [ "${ENGINE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}" ]; then \
+        echo "ERROR: overlay tree SHA mismatch base=${ENGINE_TREE_SHA256} overlay=${OVERLAY_TREE_SHA256}" >&2; exit 1; \
+      fi; \
+    fi
+LABEL org.opencontainers.image.revision=${OVERLAY_GIT_SHA} \
+      org.crusher.overlay_tree_sha256=${OVERLAY_TREE_SHA256}
 ENV ENGINE_GIT_SHA=${OVERLAY_GIT_SHA} \
+    OVERLAY_TREE_SHA256=${OVERLAY_TREE_SHA256} \
+    ALLOW_UNPINNED_OVERLAY=${ALLOW_UNPINNED_OVERLAY} \
     PYTHONHASHSEED=1 \
     OPENBLAS_NUM_THREADS=1 \
     OPENBLAS_CORETYPE=NEHALEM \

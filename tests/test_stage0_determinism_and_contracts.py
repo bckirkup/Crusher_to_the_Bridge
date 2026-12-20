@@ -116,8 +116,13 @@ def test_engine_tree_sha_tracks_content_and_ignores_order(tmp_path: Path) -> Non
 
 
 def test_dockerfiles_and_jobdef_pin_determinism_env() -> None:
-    """ADV-021/ADV-065: simulation and analysis images plus Batch pin numerics identity."""
-    for rel in ("Dockerfile", "deploy/aws/Dockerfile.campaign", "deploy/aws/Dockerfile.analysis"):
+    """ADV-021/ADV-065: simulation, design, and analysis images plus Batch pin numerics identity."""
+    for rel in (
+        "Dockerfile",
+        "deploy/aws/Dockerfile.design",
+        "deploy/aws/Dockerfile.analysis",
+        "deploy/aws/Dockerfile.campaign",
+    ):
         text = (REPO / rel).read_text(encoding="utf-8")
         for key, val in REQUIRED_ENV_PINS.items():
             assert f"{key}={val}" in text, f"{rel} missing {key}={val}"
@@ -337,10 +342,32 @@ def test_campaign_preflight_inspection_modes_do_not_require_receipt(
     canary_args = launcher.parse_args([*base, "--canary", "--index", "0"])
     assert launcher.cmd_submit(canary_args) == 0
 
-    canary_array_args = launcher.parse_args([
+    # ADV-065: multi-child --canary --size N fails closed without an operational 1-child receipt
+    canary_array_no_receipt = launcher.parse_args([
         "submit", "covid/dp_union_03", "--block", "union_t1e5_canary",
         "--bucket", "campaign-bucket", "--account", "994254241749",
         "--canary", "--size", "5",
+    ])
+    with pytest.raises(SystemExit, match="--canary-receipt"):
+        launcher.cmd_submit(canary_array_no_receipt)
+
+    spec = json.loads(
+        (REPO / "campaigns/covid/dp_union_03/campaign.json").read_text(encoding="utf-8"),
+    )
+    op_receipt = tmp_path / "operational-canary-validated.json"
+    op_receipt.write_text(json.dumps({
+        "valid": True,
+        "errors": [],
+        "cells_present": 1,
+        "campaign_image_digest": spec["image_digest"],
+        "campaign_engine_git_sha": spec["engine_git_sha"],
+        "campaign_queue": spec["queue"],
+        "campaign_s3_prefix": spec["s3_prefix"],
+    }), encoding="utf-8")
+    canary_array_args = launcher.parse_args([
+        "submit", "covid/dp_union_03", "--block", "union_t1e5_canary",
+        "--bucket", "campaign-bucket", "--account", "994254241749",
+        "--canary", "--size", "5", "--canary-receipt", str(op_receipt),
     ])
     assert launcher.cmd_submit(canary_array_args) == 0
     payload = json.loads(submitted[-1][-1])
@@ -429,6 +456,7 @@ def test_campaign_entrypoint_injects_pinned_execution_provenance(
     image = "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:" + "a" * 64
     monkeypatch.setenv("CAMPAIGN_IMAGE", image)
     monkeypatch.setenv("ENGINE_GIT_SHA", "c" * 40)
+    monkeypatch.setenv("ENGINE_TREE_SHA256", "d" * 64)
     monkeypatch.setenv("AWS_BATCH_JOB_ID", "batch-job-test")
     monkeypatch.setenv("AWS_BATCH_JQ_NAME", "picard-campaign-queue")
     monkeypatch.setenv("OPENBLAS_NUM_THREADS", "1")
@@ -441,7 +469,11 @@ def test_campaign_entrypoint_injects_pinned_execution_provenance(
     entrypoint._augment_json_artifact_provenance(artifact, block)
     provenance = json.loads(artifact.read_text())["execution_provenance"]
     assert provenance["cpu_model"] == "worker-cpu"
+    assert provenance["cpu_architecture"]
+    assert len(provenance["cpu_flags_normalized_sorted_sha256"]) == 64
+    assert "instance_type" in provenance
     assert provenance["engine_git_sha"] == "c" * 40
+    assert provenance["engine_tree_sha256"] == "d" * 64
     assert provenance["campaign_image_digest"] == "sha256:" + "a" * 64
     assert provenance["batch"]["job_id"] == "batch-job-test"
     assert provenance["batch"]["job_queue"] == "picard-campaign-queue"
@@ -458,10 +490,11 @@ def test_campaign_entrypoint_injects_pinned_execution_provenance(
 
 
 def test_campaign_jobdef_digest_requirement_blocks_bare_tags() -> None:
+    """ADV-065: image_digest is required by default (fail-closed) without any opt-in flag."""
     launcher = _load_campaign_launcher()
     spec = {
         "name": "digest_required_test",
-        "require_image_digest": True,
+        "image_tag": "mutable-bare-tag",
         "resources": {"vcpu": "1", "memory": "1024"},
     }
     with pytest.raises(SystemExit, match="image_digest is required"):

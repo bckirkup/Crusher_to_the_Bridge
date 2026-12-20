@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import math
 import os
 from typing import Any
 
 from picard_framework.analysis._io import allowed_roots, ensure_out_dir
+from picard_framework.analysis.boundary.screening import (
+    P3_MAX_FP_PER_TP,
+    evaluate_p3_disqualification,
+)
 from simulation_utils.calibration_status import (
     RESEARCH_ONLY_BANNER,
     SYNTHETIC_FIXTURE_BANNER,
@@ -61,6 +66,68 @@ def _is_synthetic_run(meta: dict[str, Any], cal_status: str) -> bool:
     )
 
 
+def _p3_gate_label(policy: str, row: dict[str, Any]) -> str:
+    """Resolve P3 disqualification label without substituting zero for missing legacy counts."""
+    if policy != "P3":
+        return "n/a"
+    disq: bool | None = row.get("p3_disqualified")
+    if disq is None:
+        saved_ratio = row.get("false_positives_per_true_positive")
+        if saved_ratio is not None:
+            try:
+                ratio_val = float(saved_ratio)
+            except (TypeError, ValueError):
+                ratio_val = float("nan")
+            if not math.isnan(ratio_val):
+                disq = ratio_val > P3_MAX_FP_PER_TP
+        elif row.get("expected_n_fp") is not None and row.get("expected_n_tp") is not None:
+            disq, _ = evaluate_p3_disqualification(
+                policy,
+                float(row["expected_n_fp"]),
+                float(row["expected_n_tp"]),
+            )
+    if disq is True:
+        return "DISQUALIFIED (FP/TP>10)"
+    if disq is False:
+        return "PASS"
+    return "UNKNOWN (recompute required)"
+
+
+def _role_equity_section(rows: list[dict[str, Any]]) -> list[str]:
+    """Render role-stratified FP/PPV equity table and P3 disqualification flags (ADV-026)."""
+    lines = [
+        "",
+        "## Role-Stratified False-Positive Equity, PPV & P3 Disqualification (`ADV-026`)",
+        "",
+        "Unconfirmed wearable-only boarding denial (**P3**) is **disqualified** whenever",
+        "false positives exceed 10 per true positive (`FP/TP > 10`). Exploratory economic",
+        "scenarios do not model crew wage-loss coercion under maritime employment contracts,",
+        "informed consent/opt-out rights, or optical-sensor skin-tone/age specificity",
+        "disparities (`Sp_w_crew` sensitivity); see `docs/preboarding_wearable_decision_model_spec.md`.",
+        "",
+        "| scenario_id | policy | π_inf | E[FP_pax] | E[FP_crew] | PPV | PPV_pax | PPV_crew | FP/TP | P3 gate |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for r in rows:
+        policy = str(r.get("policy") or "")
+        p3_label = _p3_gate_label(policy, r)
+        lines.append(
+            "| {sid} | {pol} | {pi} | {fp_p} | {fp_c} | {ppv} | {ppv_p} | {ppv_c} | {fptp} | {gate} |".format(
+                sid=r.get("scenario_id"),
+                pol=policy,
+                pi=_fmt(r.get("pi_inf")),
+                fp_p=_fmt(r.get("expected_n_fp_pax")),
+                fp_c=_fmt(r.get("expected_n_fp_crew")),
+                ppv=_fmt(r.get("ppv")),
+                ppv_p=_fmt(r.get("ppv_pax")),
+                ppv_c=_fmt(r.get("ppv_crew")),
+                fptp=_fmt(r.get("false_positives_per_true_positive")),
+                gate=p3_label,
+            )
+        )
+    return lines
+
+
 def write_report(
     out_dir: str,
     rows: list[dict[str, Any]],
@@ -109,6 +176,7 @@ def write_report(
         f"- Seed: {meta.get('seed', '—')}",
         f"- Outbreak surface: `{meta.get('surface_source', '—')}`",
         f"- Calibration status: `{cal_status}`",
+        f"- Economic cost basis: `{meta.get('economic_basis', 'ROM_unanchored')}` (rough-order-of-magnitude proxies; not audited commercial accounting)",
         f"- Active commit SHA: `{git_sha}`",
         "",
         "## Policy comparison (means and Monte Carlo 5th–95th percentiles)",
@@ -130,6 +198,7 @@ def write_report(
             )
         )
 
+    lines.extend(_role_equity_section(rows))
     lines.extend([
         "",
         "## Interpretation",

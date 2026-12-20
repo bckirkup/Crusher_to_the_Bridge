@@ -39,6 +39,30 @@ the generated manifest (Rule A still applies — freeze criteria in the design
 file before the first cell runs, and check generated artifacts into the image
 build, never hand-edit them).
 
+## Authoritative Holdout Registry & `ADV-048` Moratorium Gate (before Rule A)
+
+Mirror of root `AGENTS.md` (single source of truth). Held-out anchors MUST NEVER
+enter calibration targets, campaign `joint_contract` selection bands, or
+parameter-tuning sweeps:
+
+- **SARS-CoV-2 held-out anchors:** `covid.H5` (*Diamond Princess* total
+  infections `[712, 960]` in `data/observation/covid_fit_targets.json`),
+  *Greg Mortimer* `covid.H1`–`covid.H2` (`GM-BLIND-VAL-01`).
+- **Norovirus held-out anchors:** *Explorer of the Seas* external comparators
+  (*Isakbaeva 2005*, *Chimonas 2008*, *Wikswo 2011*) and *Park 2015* cabin-vs-
+  public surface gradients.
+- **Influenza held-out / regression anchor:** `flu.F1` external regression
+  anchor (`docs/flu/flu_open_ledger.md`).
+
+**`ADV-048` Cycle 3 Moratorium:** Production calibration/validation grids and
+*Greg Mortimer* (`GM-BLIND-VAL-01`) unblinding remain **blocked until Cycle 4**
+prerequisites close. Only pre-registered `<= 24`-seed mechanistic
+counterfactuals targeting an open `ADV-*` code repair are permitted.
+
+**Fail-closed launcher defaults (`ADV-065`):** `scripts/campaign submit`
+enforces an immutable `image_digest` (`@sha256:...`, never a bare tag) and a
+validated `--canary-receipt` by default on all non-single-child submissions.
+
 ## Rule A (before step 1): freeze the criteria in the design file
 
 Every admissibility criterion, threshold, interval and selection rule must be
@@ -53,7 +77,7 @@ Write into the design file:
 
 - the selection criterion and its threshold (e.g. `covid.T1` as sole selector);
 - the audit invariants that make a deviation a defect rather than a failed
-  criterion (e.g. `index_onset_day == -1.0` on every seed);
+  criterion (e.g. `index_onset_day == 3.0` and `index_shedding_at_day0 == True` on every seed);
 - the diagnostics that are reported and never selected on;
 - later stages and what gates them (e.g. stage 2 gated on a non-empty stage-1
   shortlist).

@@ -23,11 +23,14 @@ read `.agents/skills/model-parameter-provenance/SKILL.md`. Constants carry a
 source and an evidence grade at their definition, and none of them may be
 chosen to make VSP, Park, or the passenger/crew ratio come out right.
 
-`docs/norovirus/norovirus_open_ledger.md` records what is currently withdrawn.
-Norovirus dose figures are revision-scoped: the Stage-2A fleet refit is measured,
-but it predates ADV-014 voluntary withdrawal. The Stage-2C ledger is closed as
-post-review machinery evidence, while its pre-repair effect sizes remain
-diagnostic context. Check the ledger before quoting any dose figure.
+Check all three open ledgers before quoting any quantitative output:
+- **Norovirus** (`docs/norovirus/norovirus_open_ledger.md`): pre-refit dose
+  figures are withdrawn; the measured Stage-2A fleet refit predates `ADV-014`
+  voluntary withdrawal; Stage-2C is closed as post-review machinery evidence.
+- **SARS-CoV-2** (`docs/covid/covid_open_ledger.md`): `DP-UNION-03` returned
+  `NO-ADMISSIBLE` with no fitted operating point.
+- **Influenza** (`docs/flu/flu_open_ledger.md`): unverified post-`ADV-014`
+  (`flu.F1` regression unrun after Cycle 3 repairs).
 
 Crusher's local Ruff pre-commit hook uses the repository `C901` ceiling of 56.
 Sonar's new-code gate holds new functions to cognitive complexity 15. Dedicated
@@ -43,16 +46,20 @@ Held-out validation anchors MUST NEVER enter calibration targets, campaign
 
 - **SARS-CoV-2 held-out anchors:** `covid.H5` (*Diamond Princess* total
   infections `[712, 960]` in `data/observation/covid_fit_targets.json`),
-  *Greg Mortimer* `covid.H1`–`covid.H2`.
+  *Greg Mortimer* `covid.H1`–`covid.H2` (`GM-BLIND-VAL-01`).
 - **Norovirus held-out anchors:** *Explorer of the Seas* external comparators
   (*Isakbaeva 2005*, *Chimonas 2008*, *Wikswo 2011*) and *Park 2015* cabin-vs-
   public surface gradients.
+- **Influenza held-out / regression anchor:** `flu.F1` external regression
+  anchor (`docs/flu/flu_open_ledger.md`).
 
-Operational guardrails (Advisory Board Cycle 2):
+Operational guardrails (Advisory Board Cycle 3):
 
-1. **Stage-0 Diagnostic Campaign Moratorium (`ADV-048`):** Do not launch new
-   `>10`-seed diagnostic campaigns until Stage-0 code blockers (`PR-01`–`PR-05`)
-   are merged and verified.
+1. **Diagnostic & Calibration Campaign Moratorium (`ADV-048`):** Production
+   calibration/validation grids and *Greg Mortimer* (`GM-BLIND-VAL-01`)
+   unblinding remain blocked until Cycle 4 prerequisites close. Only
+   pre-registered `<= 24`-seed mechanistic counterfactuals that directly test
+   an open `ADV-*` code repair are permitted in Cycle 3.
 2. **Delete Superseded Legacy Toggles:** When repairing a physical or
    observation defect, remove superseded `"labelled pre-change baseline"`
    toggles outright (rely on git history) rather than carrying combinatorial

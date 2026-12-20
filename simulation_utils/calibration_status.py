@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 WITHDRAWN_BASELINE_STATUSES: frozenset[str] = frozenset({
@@ -20,6 +20,19 @@ WITHDRAWN_BASELINE_STATUSES: frozenset[str] = frozenset({
     "failed_validation",
 })
 
+PATHOGEN_CALIBRATION_STATUS: dict[str, str] = {
+    "sars_cov2_resp": "dp_union_03_no_admissible",
+    "covid": "dp_union_03_no_admissible",
+    "covid19": "dp_union_03_no_admissible",
+    "sars_cov_2": "dp_union_03_no_admissible",
+    "norwalk_gi": "stage2a_pre_adv014_historical",
+    "norovirus": "stage2a_pre_adv014_historical",
+    "norovirus_gii4": "stage2a_pre_adv014_historical",
+    "influenza_a": "unverified_post_adv014",
+    "influenza": "unverified_post_adv014",
+    "flu": "unverified_post_adv014",
+}
+
 OPEN_LEDGER_PATHS: dict[str, str] = {
     "norovirus": "docs/norovirus/norovirus_open_ledger.md",
     "covid": "docs/covid/covid_open_ledger.md",
@@ -28,12 +41,11 @@ OPEN_LEDGER_PATHS: dict[str, str] = {
 
 RESEARCH_ONLY_BANNER: str = (
     "Research-Only / Open-Ledger Withdrawal Notice (ADV-049): "
-    "All three pathogen calibrations (norovirus, COVID-19, influenza) are "
-    "withdrawn or open-ledger research artifacts "
-    "(docs/norovirus/norovirus_open_ledger.md, "
-    "docs/covid/covid_open_ledger.md, "
-    "docs/flu/flu_open_ledger.md). "
-    "Do not use outputs for operational or stakeholder decisions."
+    "SARS-CoV-2 DP-UNION-03 returned NO-ADMISSIBLE (docs/covid/covid_open_ledger.md); "
+    "Norovirus pre-refit dose figures are withdrawn and Stage-2A predates ADV-014 "
+    "(docs/norovirus/norovirus_open_ledger.md); Influenza is unverified post-ADV-014 "
+    "(docs/flu/flu_open_ledger.md). Default config.yaml outputs are uncalibrated "
+    "research fixtures. Do not use outputs for operational or stakeholder decisions."
 )
 
 SYNTHETIC_FIXTURE_BANNER: str = (
@@ -57,9 +69,10 @@ class MissingSurfaceKeyError(KeyError):
 
 def active_git_sha(repo_root: str | None = None) -> str:
     """Return the active short git commit SHA (or env override / 'unknown')."""
-    env_sha = os.environ.get("CTTB_GIT_SHA", "").strip()
-    if env_sha:
-        return env_sha
+    for var in ("CTTB_GIT_SHA", "ENGINE_GIT_SHA"):
+        env_sha = os.environ.get(var, "").strip()
+        if env_sha and env_sha.lower() != "unknown":
+            return env_sha
     cwd = repo_root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:
         out = subprocess.check_output(
@@ -162,18 +175,61 @@ def check_baseline_not_withdrawn(
         )
 
 
+def _normalize_pathogen_ids(
+    pathogen_ids: Iterable[str] | str | None,
+) -> list[str]:
+    if pathogen_ids is None:
+        return []
+    if isinstance(pathogen_ids, str):
+        cleaned = pathogen_ids.strip()
+        return [cleaned] if cleaned else []
+    return [str(pid).strip() for pid in pathogen_ids if str(pid).strip()]
+
+
+def pathogen_calibration_statuses(
+    pathogen_ids: Iterable[str] | str | None,
+) -> dict[str, str]:
+    """Map each pathogen identifier to its current open-ledger calibration status."""
+    out: dict[str, str] = {}
+    for pid in _normalize_pathogen_ids(pathogen_ids):
+        out[pid] = PATHOGEN_CALIBRATION_STATUS.get(
+            pid.lower(), "research_only_open_ledger",
+        )
+    return out
+
+
+def resolve_pathogen_calibration_status(
+    pathogen_ids: Iterable[str] | str | None,
+    *,
+    default: str = "research_only_open_ledger",
+) -> str:
+    """Resolve an aggregate calibration status from one or more pathogen IDs."""
+    statuses = pathogen_calibration_statuses(pathogen_ids)
+    if not statuses:
+        return default
+    unique = set(statuses.values())
+    if len(unique) == 1:
+        return next(iter(unique))
+    return default
+
+
 def calibration_provenance_envelope(
     *,
     source: str = "",
     calibration_status: str | None = None,
+    pathogen_ids: Iterable[str] | str | None = None,
     repo_root: str | None = None,
 ) -> dict[str, Any]:
     """Standard provenance metadata attached to reports, API responses, and dashboards."""
     synthetic = source.startswith("fixture:")
-    status = calibration_status or (
-        "synthetic_fixture" if synthetic else "research_only_open_ledger"
-    )
-    return {
+    resolved_pathogens = pathogen_calibration_statuses(pathogen_ids)
+    if calibration_status:
+        status = calibration_status
+    elif synthetic:
+        status = "synthetic_fixture"
+    else:
+        status = resolve_pathogen_calibration_status(pathogen_ids)
+    envelope: dict[str, Any] = {
         "calibration_status": status,
         "research_only": True,
         "synthetic_fixture": synthetic,
@@ -181,6 +237,9 @@ def calibration_provenance_envelope(
         "git_sha": active_git_sha(repo_root),
         "open_ledgers": dict(OPEN_LEDGER_PATHS),
     }
+    if resolved_pathogens:
+        envelope["pathogen_statuses"] = resolved_pathogens
+    return envelope
 
 
 def inspect_telemetry_calibration(

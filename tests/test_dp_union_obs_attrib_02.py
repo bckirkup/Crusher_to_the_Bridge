@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from campaigns.covid.dp_union_01.execution_provenance import execution_provenance
+from simulation_utils.execution_provenance import execution_provenance
 from campaigns.covid.dp_union_02_obs_attrib_02 import entry, readout, validate
 from crusher_labs.specimen_provenance import SPECIMEN_TUPLE_SCHEMA
 

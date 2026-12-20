@@ -17,6 +17,12 @@
           "type": "string",
           "enum": ["BASELINE", "SUSPECTED", "CONFIRMED"]
         },
+        "calibration_status": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "object"
+        },
         "summary": {
           "type": "object",
           "required": ["susceptible", "infected", "isolated", "recovered", "immune"],

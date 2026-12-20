@@ -1392,3 +1392,14 @@ decision_engine:
     infected_rate_threshold: 0.05
   medical_threshold:
     sick_call_threshold: 3
+  regulatory_floor:
+    # ADV-028: Fail-closed CDC VSP 4.4.1.1.1 non-suppressible floor.
+    # External/Stackelberg optimizers cannot omit or deactivate mandated
+    # symptomatic exclusion/reporting SOPs when stoplight-eligible.
+    enabled: true
+    standard_ref: "CDC VSP 4.4.1.1.1"
+    required_sops:
+      - SOP-008
+      - SOP-010
+    require_crew_duty_exclusion: true
+    require_vsp_reporting: true

@@ -338,6 +338,7 @@ def test_analysis_jobdef_blocks_unsupported_and_incomplete() -> None:
 
 
 def test_analysis_jobdef_bare_tag_blocks_fail_closed() -> None:
+    """ADV-065: bare mutable tags are rejected by default without image_digest."""
     launcher = _load_launcher()
     binding = {k: v for k, v in _BINDING.items() if k != "image_digest"}
     binding["image_tag"] = "reducer-v1"
@@ -348,7 +349,7 @@ def test_analysis_jobdef_bare_tag_blocks_fail_closed() -> None:
 
 
 def test_campaign_jobdef_render_unchanged() -> None:
-    """The shared template still renders the campaign binding verbatim."""
+    """The shared template renders the digest-pinned campaign binding verbatim."""
     launcher = _load_launcher()
     spec = {
         "name": "noro_probe",
@@ -361,6 +362,7 @@ def test_campaign_jobdef_render_unchanged() -> None:
     assert jobdef["jobDefinitionName"] == "picard-noro-probe"
     assert cp["command"][0] == "deploy/aws/campaign_entrypoint.py"
     assert cp["jobRoleArn"].endswith(":role/picard-campaign-job-role")
+    assert "@sha256:" in cp["image"]
 
 
 def test_analysis_spec_dry_run_writes_rendered(
