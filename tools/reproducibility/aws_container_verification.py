@@ -20,6 +20,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from simulation_utils.paths import validated_open
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _ACCOUNT = "994254241749"
 _REGION = "us-east-1"
@@ -179,6 +181,7 @@ def _upload_receipt(receipt: dict[str, Any], s3_uri: str) -> str:
         Key=key,
         Body=(json.dumps(receipt, indent=2) + "\n").encode("utf-8"),
         ContentType="application/json",
+        ExpectedBucketOwner=_ACCOUNT,
     )
     return s3_uri
 
@@ -197,7 +200,10 @@ def main(argv: list[str] | None = None) -> int:
     rendered = json.dumps(receipt, indent=2) + "\n"
     print(rendered, end="")
     if args.out:
-        Path(args.out).write_text(rendered, encoding="utf-8")
+        with validated_open(
+            args.out, "w", allowed_roots=(str(Path.cwd()),), encoding="utf-8",
+        ) as handle:
+            handle.write(rendered)
     if args.s3_uri:
         print(f"uploaded receipt: {_upload_receipt(receipt, args.s3_uri)}")
     return 0 if receipt["valid"] else 2
