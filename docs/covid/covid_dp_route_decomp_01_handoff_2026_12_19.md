@@ -62,7 +62,9 @@ process; the next contract must state which observation process it means.
   audit whether a particular passenger was participating in a particular
   outing slot.
 - `shedder_credit` is dose-share attribution, not proof of individual infector
-  identity. Matrix rows carry offer sets rather than exact per-source doses.
+  identity and not upstream lineage attribution. Matrix rows carry offer sets
+  rather than exact per-source doses; a proximal passenger-source row can sit
+  downstream of earlier crew amplification.
 - The onset observer excludes the explicit seeded host while reference capture
   denominators include one explicit seed per cell. The readout quantifies the
   scope difference rather than silently rescoring DP-UNION-03.

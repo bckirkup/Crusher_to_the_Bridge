@@ -574,7 +574,8 @@ airborne (9.0%), 89 crew-mediated (4.1%), and 408 other/mixed (18.7%). The
 crew-mediated class is not a steward-delivery signature: explicit
 `service_to_host` is absent from pooled dominant lifetime routes over target
 passenger rows, while the row-mean exempt fraction of crew source credit is
-86.8%. The non-cabin rows
+86.8%. That source credit is proximal acquisition attribution, not upstream
+lineage attribution. The non-cabin rows
 concentrate in public/open-deck and transit venues associated with declared
 confinement exercise outings. Strict single-swab Kucirka sensitivity peaks at
 exactly 0.80, so `capture >= 0.80` is an equality-edge floor; realized-row

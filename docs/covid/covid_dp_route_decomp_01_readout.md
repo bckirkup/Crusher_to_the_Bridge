@@ -59,7 +59,9 @@ Counts are mutually exclusive under the frozen precedence in
 | **pooled** | **2183** | **1490 (68.3%)** | **196 (9.0%)** | **89 (4.1%)** | **408 (18.7%)** | **0.707** |
 
 Mean normalized shedder credit inside each class (dose-share attribution,
-not individual infector identity):
+not individual infector identity). This is proximal acquisition credit, not
+lineage attribution: a passenger-source row can still sit downstream of
+earlier crew amplification:
 
 | class | passenger-source credit | crew-source credit |
 |---|---:|---:|

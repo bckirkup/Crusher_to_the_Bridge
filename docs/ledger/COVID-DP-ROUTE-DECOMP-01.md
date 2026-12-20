@@ -45,6 +45,8 @@ is:
 `other/mixed` is not an unidentified cabin-service residual: mean normalized
 source credit in that class is 99.6% passenger / 0.4% crew, and its dominant
 channels are predominantly `near_field_plume` in public/open-deck venues.
+That credit is proximal acquisition attribution, not lineage attribution; a
+passenger-source row can still sit downstream of earlier crew amplification.
 Crew-mediated rows carry 97.6% mean crew source credit, but explicit
 `service_to_host` is absent from pooled dominant lifetime-route counts. Within
 crew-mediated rows, the row-mean share of crew source credit belonging to the
