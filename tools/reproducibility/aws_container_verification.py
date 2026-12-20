@@ -132,6 +132,9 @@ def build_receipt(*, require_ec2: bool = False) -> dict[str, Any]:
                 "engine_tree_sha256",
             )
         ),
+        "openblas_coretype_pinned": host.get("openblas_coretype") == "NEHALEM",
+        "openblas_num_threads_pinned": host.get("openblas_num_threads") == "1",
+        "pythonhashseed_pinned": host.get("pythonhashseed") == "1",
         "cmdstan_compile_ok": stan["compile_ok"],
         "missing_digest_fail_closed": digest_gate["rejected"],
         "missing_canary_fail_closed": canary_gate["rejected"],
