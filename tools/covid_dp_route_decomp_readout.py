@@ -454,6 +454,80 @@ def reference_capture_summary(reference: dict[str, Any]) -> dict[str, Any] | Non
     }
 
 
+def exempt_crew_source_overlap(
+    rows: list[dict[str, Any]], reference: dict[str, Any],
+) -> dict[str, Any]:
+    """Share of crew-mediated source credit belonging to the quarter-exempt draw."""
+    drawn = (
+        ((reference.get("crew_window") or {}).get("exempt_fraction_drawn_ids") or {})
+        .get("SOP-017-DEDQUARTER") or {}
+    ).get("crew_general") or []
+    exempt_ids = {int(agent_id) for agent_id in drawn}
+    crew_rows = [
+        row for row in rows if classify_infection(row) == "crew_mediated"
+    ]
+    ratios = []
+    source_ids = set()
+    exempt_source_ids = set()
+    majority_rows = 0
+    for row in crew_rows:
+        credit = {
+            int(agent_id): float(value)
+            for agent_id, value in (row.get("shedder_credit") or {}).items()
+        }
+        crew_total = sum(
+            value for agent_id, value in credit.items() if agent_id >= PASSENGER_COUNT
+        )
+        if crew_total <= 0.0:
+            continue
+        exempt = sum(
+            value for agent_id, value in credit.items() if agent_id in exempt_ids
+        )
+        ratio = exempt / crew_total
+        ratios.append(ratio)
+        majority_rows += int(ratio >= 0.5)
+        row_sources = {
+            agent_id for agent_id, value in credit.items()
+            if agent_id >= PASSENGER_COUNT and value > 0.0
+        }
+        source_ids.update(row_sources)
+        exempt_source_ids.update(row_sources & exempt_ids)
+    return {
+        "crew_mediated_rows": len(crew_rows),
+        "rows_with_credit": len(ratios),
+        "exempt_fraction_of_crew_credit_mean": (
+            sum(ratios) / len(ratios) if ratios else None
+        ),
+        "rows_with_majority_exempt_crew_credit": majority_rows,
+        "unique_crew_source_ids": sorted(source_ids),
+        "unique_exempt_crew_source_ids": sorted(exempt_source_ids),
+    }
+
+
+def pooled_exempt_overlap(per_seed: list[dict[str, Any]]) -> dict[str, Any]:
+    """Row-weighted pool of the per-seed exempt-source overlap witness."""
+    overlaps = [
+        row["exempt_crew_source_overlap"] for row in per_seed
+        if row.get("exempt_crew_source_overlap")
+    ]
+    rows = sum(int(row["rows_with_credit"]) for row in overlaps)
+    if not rows:
+        return {"rows_with_credit": 0}
+    weighted = sum(
+        float(row["exempt_fraction_of_crew_credit_mean"] or 0.0)
+        * int(row["rows_with_credit"])
+        for row in overlaps
+    )
+    return {
+        "crew_mediated_rows": sum(int(row["crew_mediated_rows"]) for row in overlaps),
+        "rows_with_credit": rows,
+        "exempt_fraction_of_crew_credit_mean": weighted / rows,
+        "rows_with_majority_exempt_crew_credit": sum(
+            int(row["rows_with_majority_exempt_crew_credit"]) for row in overlaps
+        ),
+    }
+
+
 def crew_window_activation_summary(
     references: dict[int, dict[str, Any]], seeds: list[int],
 ) -> dict[str, Any]:
@@ -527,6 +601,9 @@ def main(argv: list[str] | None = None) -> int:
                     "confined_passenger_infections_during_window",
                 )
             )
+            seed_summary["exempt_crew_source_overlap"] = exempt_crew_source_overlap(
+                target_rows(payload), references[seed],
+            )
             comparisons.append(comparison)
             capture = reference_capture_summary(references[seed])
             if capture is None:
@@ -544,6 +621,9 @@ def main(argv: list[str] | None = None) -> int:
                     / capture_totals["infections_reachable"]
                 ),
             }
+        result["pooled"]["exempt_crew_source_overlap"] = pooled_exempt_overlap(
+            result["per_seed"],
+        )
         result["stream_neutrality"] = {
             "n_compared": len(comparisons),
             "all_compared_bit_identical": bool(comparisons) and all(
