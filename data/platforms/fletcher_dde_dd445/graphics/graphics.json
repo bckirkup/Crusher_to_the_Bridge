@@ -10,7 +10,7 @@
   "deck_plans": {
     "bridge_deck": "deck_bridge_deck.png",
     "superstructure_deck": "deck_superstructure_deck.png",
-    "main_deck": "deck_main_deck.png",
+    "main_deck": "plan_overview.png",
     "first_platform": "deck_first_platform.png",
     "second_platform": "deck_second_platform.png",
     "hold": "deck_hold.png"
