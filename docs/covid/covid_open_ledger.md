@@ -564,6 +564,25 @@ reconcile founder establishment, pre-quarantine growth, post-quarantine
 incidence, and specimen capture. No retune is permitted; the next step is a
 newly frozen model/contract diagnostic.
 
+`COVID-DP-ROUTE-DECOMP-01` is measured at
+`4e9cbd0afb760ca2ef2d42dad46a741be62c7f23` (`docs/ledger/COVID-DP-ROUTE-DECOMP-01.md`,
+canonical readout `docs/covid/covid_dp_route_decomp_01_readout.md`): all eight
+theta-`3.16e6` founder-class `union_niid` cells rerun realization-identically
+under the read-only attribution instrument. Pooled post-activation passenger
+infections decompose as 1,490/2,183 cabinmate (68.3%), 196 corridor/HVAC
+airborne (9.0%), 89 crew-mediated (4.1%), and 408 other/mixed (18.7%). The
+crew-mediated class is not a steward-delivery signature: explicit
+`service_to_host` is absent from pooled dominant lifetime routes over target
+passenger rows, while the row-mean exempt fraction of crew source credit is
+86.8%. The non-cabin rows
+concentrate in public/open-deck and transit venues associated with declared
+confinement exercise outings. Strict single-swab Kucirka sensitivity peaks at
+exactly 0.80, so `capture >= 0.80` is an equality-edge floor; realized-row
+oracle strict single-swab capture is 0.760 pooled, while the independent-assay
+serial envelope is 0.963. The union serial shortfall therefore is not capped
+by the Kucirka single-swab maximum alone. No theta, mechanism, testing,
+quarantine, intervention, or held-out evaluation changed.
+
 `COVID-EMIT-LEVEL-01` (item #30 resolution, `7b7f0ea0`,
 `docs/ledger/COVID-EMIT-LEVEL-01.md`,
 `docs/literature/consensus_tranche_54_covid_emission_level.md`):
@@ -812,14 +831,16 @@ before `AERO-CABIN-04`). Six-seed probe at the same Θ: 3, 2,759, 2,011, 1, 4,
 
 ## 3. Outstanding
 
-- **Post-`DP-UNION-03` owner decision: choose the next newly frozen
-  model/contract diagnostic for the measured composite-scaling conflict
-  (`docs/ledger/DP-UNION-03-BLIND-VAL-01.md`).** Candidate seams named only as
-  investigation boundaries, not as conclusions, are founder-channel
-  participation, voyage-stage contact structure, intervention response, and
-  the capture/timing observation contract. Another theta sweep inside the
-  completed campaign is not an admissible next step, and GM remains closed
-  because no operating point exists.
+- **Post-`COVID-DP-ROUTE-DECOMP-01` owner decision: choose whether the next
+  newly frozen step is a paired-seed confinement-structure counterfactual or
+  an observation-contract rewrite before further mechanism work
+  (`docs/covid/covid_dp_route_decomp_01_handoff_2026_12_19.md`).** The
+  diagnostic narrows the seam to public exercise/transit structure and makes
+  strict single-swab `capture >= 0.80` inadmissible as a robust contract
+  floor, but it does not run a counterfactual or repair the serial observation
+  contract. Another theta sweep inside the completed campaign is not an
+  admissible next step, and GM remains closed because no operating point
+  exists.
 - **`VOYAGE-ELAPSED-HOUR-01` — the boundary clock convention is corrected;
   the Diamond Princess cascade contribution and direct attribution remain open
   (`docs/ledger/VOYAGE-ELAPSED-HOUR-01.md`).** The correction retires the

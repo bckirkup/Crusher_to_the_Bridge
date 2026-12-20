@@ -1,0 +1,4014 @@
+{
+ "diagnostic_id": "COVID-DP-ROUTE-DECOMP-01",
+ "window_days": [
+  16,
+  30
+ ],
+ "theta": 3160000.0,
+ "arm_id": "union_niid",
+ "n_cells": 8,
+ "seeds": [
+  20200323,
+  20200324,
+  20200507,
+  20200509,
+  20200525,
+  20200610,
+  20200703,
+  20200713
+ ],
+ "target_passenger_infections_median": 278.0,
+ "pooled": {
+  "target_passenger_infections": 2183,
+  "category_counts": {
+   "crew_mediated": 89,
+   "cabinmate": 1490,
+   "corridor_hvac_airborne": 196,
+   "other_or_mixed": 408
+  },
+  "category_shares": {
+   "crew_mediated": 0.0407695831424645,
+   "cabinmate": 0.6825469537333944,
+   "corridor_hvac_airborne": 0.08978469995419149,
+   "other_or_mixed": 0.1868987631699496
+  },
+  "dominant_lifetime_route_counts": {
+   "droplet": 1967,
+   "hvac_airborne": 216
+  },
+  "dominant_channel_counts": {
+   "cabin_mate_ring": 1490,
+   "dining_ring": 5,
+   "hvac_airborne": 205,
+   "near_field_plume": 459,
+   "zone_pool": 24
+  },
+  "mean_channel_shares": {
+   "cabin_mate_ring": 0.6823269628934171,
+   "dining_ring": 0.002290426019239578,
+   "near_field_plume": 0.2104112193126927,
+   "zone_pool": 0.011102403193751574,
+   "hvac_airborne": 0.09386888166867001,
+   "contact": 1.0691222918208881e-07,
+   "other": 0.0
+  },
+  "mean_shedder_credit_by_role": {
+   "passenger": 0.9554253026289461,
+   "crew": 0.04457469737105374
+  },
+  "rows_without_shedder_credit": 0,
+  "venue_counts": {
+   "Aerobics": 3,
+   "BeautySalon": 1,
+   "CalypsoBar": 2,
+   "CaptainCircle": 8,
+   "ChurchillLounge": 1,
+   "ClubFusion": 5,
+   "ExplorersLounge": 1,
+   "GrandPlaza": 228,
+   "GuestServices": 6,
+   "International": 1,
+   "InternetCafe": 1,
+   "NeptunePool": 90,
+   "OasisBar": 1,
+   "OceanFront": 103,
+   "OpenAirCinema": 100,
+   "OutriggerBar": 1,
+   "PC_D10_P_A": 37,
+   "PC_D10_P_F": 35,
+   "PC_D10_P_M": 40,
+   "PC_D10_S_A": 33,
+   "PC_D10_S_F": 36,
+   "PC_D10_S_M": 26,
+   "PC_D11_P_A": 36,
+   "PC_D11_P_F": 35,
+   "PC_D11_P_M": 33,
+   "PC_D11_S_A": 47,
+   "PC_D11_S_F": 32,
+   "PC_D11_S_M": 38,
+   "PC_D12_P_A": 34,
+   "PC_D12_P_F": 35,
+   "PC_D12_P_M": 33,
+   "PC_D12_S_A": 30,
+   "PC_D12_S_F": 38,
+   "PC_D12_S_M": 38,
+   "PC_D14_P_F": 26,
+   "PC_D14_S_F": 25,
+   "PC_D5_P_A": 42,
+   "PC_D5_P_F": 29,
+   "PC_D5_P_M": 37,
+   "PC_D5_S_A": 37,
+   "PC_D5_S_F": 29,
+   "PC_D5_S_M": 43,
+   "PC_D6_P_A": 30,
+   "PC_D6_P_F": 41,
+   "PC_D6_P_M": 40,
+   "PC_D6_S_A": 29,
+   "PC_D6_S_F": 35,
+   "PC_D6_S_M": 24,
+   "PC_D8_P_A": 28,
+   "PC_D8_P_F": 44,
+   "PC_D8_P_M": 26,
+   "PC_D8_S_A": 29,
+   "PC_D8_S_F": 23,
+   "PC_D8_S_M": 36,
+   "PC_D9_P_A": 48,
+   "PC_D9_P_F": 27,
+   "PC_D9_P_M": 34,
+   "PC_D9_S_A": 41,
+   "PC_D9_S_F": 35,
+   "PC_D9_S_M": 38,
+   "PrincessTheater": 3,
+   "PromGalleria": 18,
+   "SantaFe": 3,
+   "Savoy": 1,
+   "TerracePool": 92,
+   "Vivaldi": 1,
+   "WakeViewBar": 1
+  },
+  "unit_class_counts": {
+   "cabin_compartment": 1490,
+   "passenger_cabin_corridor_parent": 22,
+   "public_or_other_zone": 671
+  },
+  "category_by_unit_class": {
+   "crew_mediated": {
+    "public_or_other_zone": 89
+   },
+   "cabinmate": {
+    "cabin_compartment": 1490
+   },
+   "corridor_hvac_airborne": {
+    "passenger_cabin_corridor_parent": 22,
+    "public_or_other_zone": 174
+   },
+   "other_or_mixed": {
+    "public_or_other_zone": 408
+   }
+  },
+  "category_by_venue": {
+   "crew_mediated": {
+    "Aerobics": 3,
+    "BeautySalon": 1,
+    "CalypsoBar": 2,
+    "GrandPlaza": 6,
+    "GuestServices": 2,
+    "NeptunePool": 14,
+    "OasisBar": 1,
+    "OceanFront": 22,
+    "OpenAirCinema": 16,
+    "OutriggerBar": 1,
+    "PrincessTheater": 3,
+    "PromGalleria": 5,
+    "TerracePool": 12,
+    "WakeViewBar": 1
+   },
+   "cabinmate": {
+    "PC_D10_P_A": 36,
+    "PC_D10_P_F": 35,
+    "PC_D10_P_M": 39,
+    "PC_D10_S_A": 33,
+    "PC_D10_S_F": 36,
+    "PC_D10_S_M": 26,
+    "PC_D11_P_A": 36,
+    "PC_D11_P_F": 35,
+    "PC_D11_P_M": 33,
+    "PC_D11_S_A": 47,
+    "PC_D11_S_F": 32,
+    "PC_D11_S_M": 38,
+    "PC_D12_P_A": 34,
+    "PC_D12_P_F": 35,
+    "PC_D12_P_M": 33,
+    "PC_D12_S_A": 28,
+    "PC_D12_S_F": 37,
+    "PC_D12_S_M": 38,
+    "PC_D14_P_F": 26,
+    "PC_D14_S_F": 25,
+    "PC_D5_P_A": 40,
+    "PC_D5_P_F": 29,
+    "PC_D5_P_M": 32,
+    "PC_D5_S_A": 37,
+    "PC_D5_S_F": 29,
+    "PC_D5_S_M": 38,
+    "PC_D6_P_A": 28,
+    "PC_D6_P_F": 41,
+    "PC_D6_P_M": 39,
+    "PC_D6_S_A": 29,
+    "PC_D6_S_F": 35,
+    "PC_D6_S_M": 23,
+    "PC_D8_P_A": 27,
+    "PC_D8_P_F": 44,
+    "PC_D8_P_M": 26,
+    "PC_D8_S_A": 29,
+    "PC_D8_S_F": 23,
+    "PC_D8_S_M": 36,
+    "PC_D9_P_A": 48,
+    "PC_D9_P_F": 27,
+    "PC_D9_P_M": 34,
+    "PC_D9_S_A": 41,
+    "PC_D9_S_F": 35,
+    "PC_D9_S_M": 38
+   },
+   "corridor_hvac_airborne": {
+    "CaptainCircle": 8,
+    "ClubFusion": 5,
+    "GrandPlaza": 159,
+    "International": 1,
+    "PC_D10_P_A": 1,
+    "PC_D10_P_M": 1,
+    "PC_D12_S_A": 2,
+    "PC_D12_S_F": 1,
+    "PC_D5_P_A": 2,
+    "PC_D5_P_M": 5,
+    "PC_D5_S_M": 5,
+    "PC_D6_P_A": 2,
+    "PC_D6_P_M": 1,
+    "PC_D6_S_M": 1,
+    "PC_D8_P_A": 1,
+    "PromGalleria": 1
+   },
+   "other_or_mixed": {
+    "ChurchillLounge": 1,
+    "ExplorersLounge": 1,
+    "GrandPlaza": 63,
+    "GuestServices": 4,
+    "InternetCafe": 1,
+    "NeptunePool": 76,
+    "OceanFront": 81,
+    "OpenAirCinema": 84,
+    "PromGalleria": 12,
+    "SantaFe": 3,
+    "Savoy": 1,
+    "TerracePool": 80,
+    "Vivaldi": 1
+   }
+  },
+  "category_by_dominant_channel": {
+   "crew_mediated": {
+    "hvac_airborne": 9,
+    "near_field_plume": 74,
+    "zone_pool": 6
+   },
+   "cabinmate": {
+    "cabin_mate_ring": 1490
+   },
+   "corridor_hvac_airborne": {
+    "hvac_airborne": 196
+   },
+   "other_or_mixed": {
+    "dining_ring": 5,
+    "near_field_plume": 385,
+    "zone_pool": 18
+   }
+  },
+  "category_by_day": {
+   "crew_mediated": {
+    "16": 16,
+    "18": 4,
+    "19": 9,
+    "20": 7,
+    "21": 3,
+    "22": 7,
+    "23": 5,
+    "24": 3,
+    "25": 8,
+    "26": 6,
+    "27": 5,
+    "28": 2,
+    "29": 12,
+    "30": 2
+   },
+   "cabinmate": {
+    "16": 136,
+    "17": 148,
+    "18": 169,
+    "19": 155,
+    "20": 140,
+    "21": 154,
+    "22": 99,
+    "23": 76,
+    "24": 82,
+    "25": 81,
+    "26": 50,
+    "27": 65,
+    "28": 49,
+    "29": 44,
+    "30": 42
+   },
+   "corridor_hvac_airborne": {
+    "16": 23,
+    "17": 1,
+    "18": 3,
+    "19": 10,
+    "20": 12,
+    "21": 5,
+    "22": 16,
+    "23": 5,
+    "24": 23,
+    "25": 25,
+    "26": 9,
+    "27": 13,
+    "28": 3,
+    "29": 23,
+    "30": 25
+   },
+   "other_or_mixed": {
+    "16": 11,
+    "18": 5,
+    "19": 3,
+    "20": 35,
+    "21": 39,
+    "22": 40,
+    "23": 33,
+    "24": 30,
+    "25": 49,
+    "26": 28,
+    "27": 30,
+    "28": 34,
+    "29": 36,
+    "30": 35
+   }
+  },
+  "confined_counts": {
+   "confined": 2087,
+   "not_confined": 96
+  },
+  "category_by_confined": {
+   "crew_mediated": {
+    "confined": 73,
+    "not_confined": 16
+   },
+   "cabinmate": {
+    "confined": 1444,
+    "not_confined": 46
+   },
+   "corridor_hvac_airborne": {
+    "confined": 173,
+    "not_confined": 23
+   },
+   "other_or_mixed": {
+    "confined": 397,
+    "not_confined": 11
+   }
+  },
+  "mean_shedder_credit_by_category": {
+   "crew_mediated": {
+    "passenger": 0.02376922134306051,
+    "crew": 0.9762307786569395
+   },
+   "cabinmate": {
+    "passenger": 1.0,
+    "crew": 0.0
+   },
+   "corridor_hvac_airborne": {
+    "passenger": 0.9547849784328174,
+    "crew": 0.04521502156718128
+   },
+   "other_or_mixed": {
+    "passenger": 0.9961767626632957,
+    "crew": 0.0038232373367041287
+   }
+  },
+  "capture_ceiling": {
+   "reachable_rows": 11730,
+   "ideal_single_swab_expected_capture": 0.7601101449275881,
+   "ideal_serial_roster_expected_capture": 0.9626969062739209,
+   "ideal_single_swab_integer_day_mean": 0.7671896845695262,
+   "ideal_serial_roster_integer_day_mean": 0.9753355488341261,
+   "by_role": {
+    "crew": {
+     "reachable_rows": 5345,
+     "ideal_single_swab_expected_capture": 0.781869971936431,
+     "ideal_serial_roster_expected_capture": 0.9836979182432373
+    },
+    "passenger": {
+     "reachable_rows": 6385,
+     "ideal_single_swab_expected_capture": 0.741894596711106,
+     "ideal_serial_roster_expected_capture": 0.9451165759723096
+    }
+   },
+   "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+  },
+  "reference_capture": {
+   "infections_reachable": 11739,
+   "confirmed_reachable": 8295,
+   "conditioned_capture": 0.7066189624329159
+  },
+  "exempt_crew_source_overlap": {
+   "crew_mediated_rows": 89,
+   "rows_with_credit": 89,
+   "exempt_fraction_of_crew_credit_mean": 0.8683520599250931,
+   "rows_with_majority_exempt_crew_credit": 76
+  }
+ },
+ "per_seed": [
+  {
+   "target_passenger_infections": 230,
+   "category_counts": {
+    "crew_mediated": 22,
+    "cabinmate": 139,
+    "corridor_hvac_airborne": 22,
+    "other_or_mixed": 47
+   },
+   "category_shares": {
+    "crew_mediated": 0.09565217391304348,
+    "cabinmate": 0.6043478260869565,
+    "corridor_hvac_airborne": 0.09565217391304348,
+    "other_or_mixed": 0.20434782608695654
+   },
+   "dominant_lifetime_route_counts": {
+    "droplet": 208,
+    "hvac_airborne": 22
+   },
+   "dominant_channel_counts": {
+    "cabin_mate_ring": 139,
+    "hvac_airborne": 23,
+    "near_field_plume": 67,
+    "zone_pool": 1
+   },
+   "mean_channel_shares": {
+    "cabin_mate_ring": 0.6039363681967256,
+    "dining_ring": 0.0,
+    "near_field_plume": 0.2932379786648792,
+    "zone_pool": 0.0022964640835484644,
+    "hvac_airborne": 0.10052918687205493,
+    "contact": 2.1827918115771692e-09,
+    "other": 0.0
+   },
+   "mean_shedder_credit_by_role": {
+    "passenger": 0.8975177535581963,
+    "crew": 0.10248224644180336
+   },
+   "rows_without_shedder_credit": 0,
+   "venue_counts": {
+    "GrandPlaza": 22,
+    "GuestServices": 1,
+    "NeptunePool": 11,
+    "OceanFront": 17,
+    "OpenAirCinema": 16,
+    "PC_D10_P_A": 4,
+    "PC_D10_P_F": 9,
+    "PC_D10_P_M": 5,
+    "PC_D10_S_A": 2,
+    "PC_D10_S_F": 3,
+    "PC_D10_S_M": 2,
+    "PC_D11_P_A": 3,
+    "PC_D11_P_F": 7,
+    "PC_D11_P_M": 4,
+    "PC_D11_S_A": 8,
+    "PC_D11_S_F": 3,
+    "PC_D11_S_M": 6,
+    "PC_D12_P_A": 2,
+    "PC_D12_P_F": 4,
+    "PC_D12_P_M": 1,
+    "PC_D12_S_A": 2,
+    "PC_D12_S_F": 4,
+    "PC_D12_S_M": 3,
+    "PC_D14_P_F": 2,
+    "PC_D14_S_F": 3,
+    "PC_D5_P_A": 3,
+    "PC_D5_P_F": 2,
+    "PC_D5_P_M": 6,
+    "PC_D5_S_A": 2,
+    "PC_D5_S_F": 3,
+    "PC_D5_S_M": 6,
+    "PC_D6_P_A": 4,
+    "PC_D6_P_F": 4,
+    "PC_D6_P_M": 3,
+    "PC_D6_S_A": 2,
+    "PC_D6_S_F": 1,
+    "PC_D8_P_A": 2,
+    "PC_D8_P_F": 4,
+    "PC_D8_P_M": 3,
+    "PC_D8_S_A": 3,
+    "PC_D8_S_F": 4,
+    "PC_D8_S_M": 3,
+    "PC_D9_P_A": 3,
+    "PC_D9_P_F": 2,
+    "PC_D9_P_M": 1,
+    "PC_D9_S_A": 1,
+    "PC_D9_S_F": 2,
+    "PC_D9_S_M": 2,
+    "PromGalleria": 5,
+    "TerracePool": 15
+   },
+   "unit_class_counts": {
+    "cabin_compartment": 139,
+    "passenger_cabin_corridor_parent": 4,
+    "public_or_other_zone": 87
+   },
+   "category_by_unit_class": {
+    "crew_mediated": {
+     "public_or_other_zone": 22
+    },
+    "cabinmate": {
+     "cabin_compartment": 139
+    },
+    "corridor_hvac_airborne": {
+     "passenger_cabin_corridor_parent": 4,
+     "public_or_other_zone": 18
+    },
+    "other_or_mixed": {
+     "public_or_other_zone": 47
+    }
+   },
+   "category_by_venue": {
+    "crew_mediated": {
+     "GuestServices": 1,
+     "NeptunePool": 2,
+     "OceanFront": 8,
+     "OpenAirCinema": 4,
+     "PromGalleria": 2,
+     "TerracePool": 5
+    },
+    "cabinmate": {
+     "PC_D10_P_A": 4,
+     "PC_D10_P_F": 9,
+     "PC_D10_P_M": 4,
+     "PC_D10_S_A": 2,
+     "PC_D10_S_F": 3,
+     "PC_D10_S_M": 2,
+     "PC_D11_P_A": 3,
+     "PC_D11_P_F": 7,
+     "PC_D11_P_M": 4,
+     "PC_D11_S_A": 8,
+     "PC_D11_S_F": 3,
+     "PC_D11_S_M": 6,
+     "PC_D12_P_A": 2,
+     "PC_D12_P_F": 4,
+     "PC_D12_P_M": 1,
+     "PC_D12_S_A": 2,
+     "PC_D12_S_F": 4,
+     "PC_D12_S_M": 3,
+     "PC_D14_P_F": 2,
+     "PC_D14_S_F": 3,
+     "PC_D5_P_A": 3,
+     "PC_D5_P_F": 2,
+     "PC_D5_P_M": 4,
+     "PC_D5_S_A": 2,
+     "PC_D5_S_F": 3,
+     "PC_D5_S_M": 6,
+     "PC_D6_P_A": 3,
+     "PC_D6_P_F": 4,
+     "PC_D6_P_M": 3,
+     "PC_D6_S_A": 2,
+     "PC_D6_S_F": 1,
+     "PC_D8_P_A": 2,
+     "PC_D8_P_F": 4,
+     "PC_D8_P_M": 3,
+     "PC_D8_S_A": 3,
+     "PC_D8_S_F": 4,
+     "PC_D8_S_M": 3,
+     "PC_D9_P_A": 3,
+     "PC_D9_P_F": 2,
+     "PC_D9_P_M": 1,
+     "PC_D9_S_A": 1,
+     "PC_D9_S_F": 2,
+     "PC_D9_S_M": 2
+    },
+    "corridor_hvac_airborne": {
+     "GrandPlaza": 17,
+     "PC_D10_P_M": 1,
+     "PC_D5_P_M": 2,
+     "PC_D6_P_A": 1,
+     "PromGalleria": 1
+    },
+    "other_or_mixed": {
+     "GrandPlaza": 5,
+     "NeptunePool": 9,
+     "OceanFront": 9,
+     "OpenAirCinema": 12,
+     "PromGalleria": 2,
+     "TerracePool": 10
+    }
+   },
+   "category_by_dominant_channel": {
+    "crew_mediated": {
+     "hvac_airborne": 1,
+     "near_field_plume": 21
+    },
+    "cabinmate": {
+     "cabin_mate_ring": 139
+    },
+    "corridor_hvac_airborne": {
+     "hvac_airborne": 22
+    },
+    "other_or_mixed": {
+     "near_field_plume": 46,
+     "zone_pool": 1
+    }
+   },
+   "category_by_day": {
+    "crew_mediated": {
+     "16": 2,
+     "18": 3,
+     "19": 5,
+     "20": 3,
+     "21": 1,
+     "22": 2,
+     "23": 2,
+     "25": 3,
+     "27": 1
+    },
+    "cabinmate": {
+     "16": 12,
+     "17": 10,
+     "18": 17,
+     "19": 13,
+     "20": 13,
+     "21": 17,
+     "22": 13,
+     "23": 5,
+     "24": 10,
+     "25": 7,
+     "26": 2,
+     "27": 5,
+     "28": 6,
+     "29": 4,
+     "30": 5
+    },
+    "corridor_hvac_airborne": {
+     "18": 1,
+     "20": 1,
+     "22": 1,
+     "24": 2,
+     "26": 4,
+     "27": 1,
+     "29": 10,
+     "30": 2
+    },
+    "other_or_mixed": {
+     "16": 1,
+     "18": 1,
+     "20": 3,
+     "21": 2,
+     "22": 3,
+     "23": 1,
+     "24": 3,
+     "25": 3,
+     "26": 3,
+     "27": 5,
+     "28": 2,
+     "29": 12,
+     "30": 8
+    }
+   },
+   "confined_counts": {
+    "confined": 223,
+    "not_confined": 7
+   },
+   "category_by_confined": {
+    "crew_mediated": {
+     "confined": 20,
+     "not_confined": 2
+    },
+    "cabinmate": {
+     "confined": 135,
+     "not_confined": 4
+    },
+    "corridor_hvac_airborne": {
+     "confined": 22
+    },
+    "other_or_mixed": {
+     "confined": 46,
+     "not_confined": 1
+    }
+   },
+   "mean_shedder_credit_by_category": {
+    "crew_mediated": {
+     "passenger": 1.9930769732120162e-05,
+     "crew": 0.9999800692302678
+    },
+    "cabinmate": {
+     "passenger": 1.0,
+     "crew": 0.0
+    },
+    "corridor_hvac_airborne": {
+     "passenger": 0.9285970835023704,
+     "crew": 0.07140291649762867
+    },
+    "other_or_mixed": {
+     "passenger": 0.999989553285084,
+     "crew": 1.0446714916063952e-05
+    }
+   },
+   "seed": 20200323,
+   "arm_id": "union_niid",
+   "theta": 3160000.0,
+   "artifact_path": "reports/dp_route_decomp_01/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200323_armunion_niid.json",
+   "artifact_sha256": "ff702e19cbe49b947f87b94f6c1840b39b76373a52ddc889b300d6aea40e54d8",
+   "capture_ceiling": {
+    "reachable_rows": 1131,
+    "ideal_single_swab_expected_capture": 0.7513218390804495,
+    "ideal_serial_roster_expected_capture": 0.9488158422965017,
+    "ideal_single_swab_integer_day_mean": 0.760274977895656,
+    "ideal_serial_roster_integer_day_mean": 0.9632925278503167,
+    "by_role": {
+     "crew": {
+      "reachable_rows": 661,
+      "ideal_single_swab_expected_capture": 0.7849742813918357,
+      "ideal_serial_roster_expected_capture": 0.9861357283620085
+     },
+     "passenger": {
+      "reachable_rows": 470,
+      "ideal_single_swab_expected_capture": 0.7039936170212817,
+      "ideal_serial_roster_expected_capture": 0.8963297897660727
+     }
+    },
+    "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+   },
+   "exempt_crew_source_overlap": {
+    "crew_mediated_rows": 22,
+    "rows_with_credit": 22,
+    "exempt_fraction_of_crew_credit_mean": 0.9545454545454546,
+    "rows_with_majority_exempt_crew_credit": 21,
+    "unique_crew_source_ids": [
+     2709,
+     2775,
+     2798,
+     2802,
+     2941,
+     3093,
+     3114,
+     3373,
+     3510,
+     3519,
+     3538,
+     3543,
+     3604,
+     3692
+    ],
+    "unique_exempt_crew_source_ids": [
+     2709,
+     2798,
+     2802,
+     2941,
+     3093,
+     3114,
+     3373,
+     3510,
+     3519,
+     3538,
+     3543,
+     3604,
+     3692
+    ]
+   },
+   "reference_capture": {
+    "infections_reachable": 1132,
+    "confirmed_reachable": 846,
+    "conditioned_capture": 0.7473498233215548
+   }
+  },
+  {
+   "target_passenger_infections": 279,
+   "category_counts": {
+    "crew_mediated": 14,
+    "cabinmate": 188,
+    "corridor_hvac_airborne": 20,
+    "other_or_mixed": 57
+   },
+   "category_shares": {
+    "crew_mediated": 0.05017921146953405,
+    "cabinmate": 0.6738351254480287,
+    "corridor_hvac_airborne": 0.07168458781362007,
+    "other_or_mixed": 0.20430107526881722
+   },
+   "dominant_lifetime_route_counts": {
+    "droplet": 253,
+    "hvac_airborne": 26
+   },
+   "dominant_channel_counts": {
+    "cabin_mate_ring": 188,
+    "dining_ring": 1,
+    "hvac_airborne": 20,
+    "near_field_plume": 67,
+    "zone_pool": 3
+   },
+   "mean_channel_shares": {
+    "cabin_mate_ring": 0.673370438423633,
+    "dining_ring": 0.0035842293906810036,
+    "near_field_plume": 0.23739749537329624,
+    "zone_pool": 0.012194642748975956,
+    "hvac_airborne": 0.07345311527344235,
+    "contact": 7.878997125144805e-08,
+    "other": 0.0
+   },
+   "mean_shedder_credit_by_role": {
+    "passenger": 0.9483621796711179,
+    "crew": 0.05163782032888205
+   },
+   "rows_without_shedder_credit": 0,
+   "venue_counts": {
+    "CaptainCircle": 2,
+    "GrandPlaza": 27,
+    "GuestServices": 1,
+    "NeptunePool": 11,
+    "OasisBar": 1,
+    "OceanFront": 23,
+    "OpenAirCinema": 14,
+    "PC_D10_P_A": 3,
+    "PC_D10_P_F": 3,
+    "PC_D10_P_M": 4,
+    "PC_D10_S_F": 5,
+    "PC_D10_S_M": 2,
+    "PC_D11_P_A": 4,
+    "PC_D11_P_F": 2,
+    "PC_D11_P_M": 4,
+    "PC_D11_S_A": 4,
+    "PC_D11_S_F": 3,
+    "PC_D11_S_M": 8,
+    "PC_D12_P_A": 5,
+    "PC_D12_P_F": 3,
+    "PC_D12_P_M": 6,
+    "PC_D12_S_A": 5,
+    "PC_D12_S_F": 5,
+    "PC_D12_S_M": 1,
+    "PC_D14_P_F": 4,
+    "PC_D14_S_F": 2,
+    "PC_D5_P_A": 6,
+    "PC_D5_P_F": 5,
+    "PC_D5_P_M": 6,
+    "PC_D5_S_A": 6,
+    "PC_D5_S_F": 5,
+    "PC_D5_S_M": 3,
+    "PC_D6_P_A": 4,
+    "PC_D6_P_F": 5,
+    "PC_D6_P_M": 7,
+    "PC_D6_S_A": 2,
+    "PC_D6_S_F": 4,
+    "PC_D6_S_M": 3,
+    "PC_D8_P_A": 2,
+    "PC_D8_P_F": 6,
+    "PC_D8_P_M": 4,
+    "PC_D8_S_A": 5,
+    "PC_D8_S_F": 1,
+    "PC_D8_S_M": 9,
+    "PC_D9_P_A": 6,
+    "PC_D9_P_F": 5,
+    "PC_D9_P_M": 7,
+    "PC_D9_S_A": 3,
+    "PC_D9_S_F": 6,
+    "PC_D9_S_M": 5,
+    "PromGalleria": 5,
+    "Savoy": 1,
+    "TerracePool": 6
+   },
+   "unit_class_counts": {
+    "cabin_compartment": 188,
+    "public_or_other_zone": 91
+   },
+   "category_by_unit_class": {
+    "crew_mediated": {
+     "public_or_other_zone": 14
+    },
+    "cabinmate": {
+     "cabin_compartment": 188
+    },
+    "corridor_hvac_airborne": {
+     "public_or_other_zone": 20
+    },
+    "other_or_mixed": {
+     "public_or_other_zone": 57
+    }
+   },
+   "category_by_venue": {
+    "crew_mediated": {
+     "GuestServices": 1,
+     "NeptunePool": 4,
+     "OasisBar": 1,
+     "OceanFront": 7,
+     "PromGalleria": 1
+    },
+    "cabinmate": {
+     "PC_D10_P_A": 3,
+     "PC_D10_P_F": 3,
+     "PC_D10_P_M": 4,
+     "PC_D10_S_F": 5,
+     "PC_D10_S_M": 2,
+     "PC_D11_P_A": 4,
+     "PC_D11_P_F": 2,
+     "PC_D11_P_M": 4,
+     "PC_D11_S_A": 4,
+     "PC_D11_S_F": 3,
+     "PC_D11_S_M": 8,
+     "PC_D12_P_A": 5,
+     "PC_D12_P_F": 3,
+     "PC_D12_P_M": 6,
+     "PC_D12_S_A": 5,
+     "PC_D12_S_F": 5,
+     "PC_D12_S_M": 1,
+     "PC_D14_P_F": 4,
+     "PC_D14_S_F": 2,
+     "PC_D5_P_A": 6,
+     "PC_D5_P_F": 5,
+     "PC_D5_P_M": 6,
+     "PC_D5_S_A": 6,
+     "PC_D5_S_F": 5,
+     "PC_D5_S_M": 3,
+     "PC_D6_P_A": 4,
+     "PC_D6_P_F": 5,
+     "PC_D6_P_M": 7,
+     "PC_D6_S_A": 2,
+     "PC_D6_S_F": 4,
+     "PC_D6_S_M": 3,
+     "PC_D8_P_A": 2,
+     "PC_D8_P_F": 6,
+     "PC_D8_P_M": 4,
+     "PC_D8_S_A": 5,
+     "PC_D8_S_F": 1,
+     "PC_D8_S_M": 9,
+     "PC_D9_P_A": 6,
+     "PC_D9_P_F": 5,
+     "PC_D9_P_M": 7,
+     "PC_D9_S_A": 3,
+     "PC_D9_S_F": 6,
+     "PC_D9_S_M": 5
+    },
+    "corridor_hvac_airborne": {
+     "CaptainCircle": 2,
+     "GrandPlaza": 18
+    },
+    "other_or_mixed": {
+     "GrandPlaza": 9,
+     "NeptunePool": 7,
+     "OceanFront": 16,
+     "OpenAirCinema": 14,
+     "PromGalleria": 4,
+     "Savoy": 1,
+     "TerracePool": 6
+    }
+   },
+   "category_by_dominant_channel": {
+    "crew_mediated": {
+     "near_field_plume": 13,
+     "zone_pool": 1
+    },
+    "cabinmate": {
+     "cabin_mate_ring": 188
+    },
+    "corridor_hvac_airborne": {
+     "hvac_airborne": 20
+    },
+    "other_or_mixed": {
+     "dining_ring": 1,
+     "near_field_plume": 54,
+     "zone_pool": 2
+    }
+   },
+   "category_by_day": {
+    "crew_mediated": {
+     "16": 2,
+     "19": 2,
+     "20": 1,
+     "26": 3,
+     "28": 1,
+     "29": 5
+    },
+    "cabinmate": {
+     "16": 23,
+     "17": 22,
+     "18": 13,
+     "19": 12,
+     "20": 20,
+     "21": 17,
+     "22": 13,
+     "23": 17,
+     "24": 8,
+     "25": 11,
+     "26": 6,
+     "27": 9,
+     "28": 9,
+     "29": 5,
+     "30": 3
+    },
+    "corridor_hvac_airborne": {
+     "16": 2,
+     "20": 7,
+     "21": 1,
+     "22": 1,
+     "23": 1,
+     "24": 1,
+     "25": 2,
+     "27": 1,
+     "28": 1,
+     "30": 3
+    },
+    "other_or_mixed": {
+     "16": 1,
+     "20": 3,
+     "21": 8,
+     "22": 3,
+     "23": 3,
+     "24": 3,
+     "25": 8,
+     "26": 3,
+     "27": 10,
+     "28": 3,
+     "29": 4,
+     "30": 8
+    }
+   },
+   "confined_counts": {
+    "confined": 267,
+    "not_confined": 12
+   },
+   "category_by_confined": {
+    "crew_mediated": {
+     "confined": 12,
+     "not_confined": 2
+    },
+    "cabinmate": {
+     "confined": 181,
+     "not_confined": 7
+    },
+    "corridor_hvac_airborne": {
+     "confined": 18,
+     "not_confined": 2
+    },
+    "other_or_mixed": {
+     "confined": 56,
+     "not_confined": 1
+    }
+   },
+   "mean_shedder_credit_by_category": {
+    "crew_mediated": {
+     "passenger": 0.017718253350693106,
+     "crew": 0.9822817466493069
+    },
+    "cabinmate": {
+     "passenger": 1.0,
+     "crew": 0.0
+    },
+    "corridor_hvac_airborne": {
+     "passenger": 0.9684596900131547,
+     "crew": 0.031540309986844026
+    },
+    "other_or_mixed": {
+     "passenger": 0.9995754172117387,
+     "crew": 0.0004245827882616676
+    }
+   },
+   "seed": 20200324,
+   "arm_id": "union_niid",
+   "theta": 3160000.0,
+   "artifact_path": "reports/dp_route_decomp_01/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200324_armunion_niid.json",
+   "artifact_sha256": "450fdecc566da89479223a17f7e9c101852fc47582f8350ae8b995713cc83537",
+   "capture_ceiling": {
+    "reachable_rows": 1412,
+    "ideal_single_swab_expected_capture": 0.7535424929178296,
+    "ideal_serial_roster_expected_capture": 0.9525563180697629,
+    "ideal_single_swab_integer_day_mean": 0.7652967422096117,
+    "ideal_serial_roster_integer_day_mean": 0.968887484684968,
+    "by_role": {
+     "crew": {
+      "reachable_rows": 667,
+      "ideal_single_swab_expected_capture": 0.7771259370314882,
+      "ideal_serial_roster_expected_capture": 0.9753221953284223
+     },
+     "passenger": {
+      "reachable_rows": 745,
+      "ideal_single_swab_expected_capture": 0.7324281879194675,
+      "ideal_serial_roster_expected_capture": 0.9321739823227321
+     }
+    },
+    "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+   },
+   "exempt_crew_source_overlap": {
+    "crew_mediated_rows": 14,
+    "rows_with_credit": 14,
+    "exempt_fraction_of_crew_credit_mean": 0.8571428571428571,
+    "rows_with_majority_exempt_crew_credit": 12,
+    "unique_crew_source_ids": [
+     2702,
+     2786,
+     2851,
+     3195,
+     3352,
+     3658
+    ],
+    "unique_exempt_crew_source_ids": [
+     2702,
+     2786,
+     2851,
+     3195
+    ]
+   },
+   "reference_capture": {
+    "infections_reachable": 1413,
+    "confirmed_reachable": 1000,
+    "conditioned_capture": 0.7077140835102619
+   }
+  },
+  {
+   "target_passenger_infections": 276,
+   "category_counts": {
+    "crew_mediated": 10,
+    "cabinmate": 185,
+    "corridor_hvac_airborne": 12,
+    "other_or_mixed": 69
+   },
+   "category_shares": {
+    "crew_mediated": 0.036231884057971016,
+    "cabinmate": 0.6702898550724637,
+    "corridor_hvac_airborne": 0.043478260869565216,
+    "other_or_mixed": 0.25
+   },
+   "dominant_lifetime_route_counts": {
+    "droplet": 264,
+    "hvac_airborne": 12
+   },
+   "dominant_channel_counts": {
+    "cabin_mate_ring": 185,
+    "dining_ring": 2,
+    "hvac_airborne": 13,
+    "near_field_plume": 68,
+    "zone_pool": 8
+   },
+   "mean_channel_shares": {
+    "cabin_mate_ring": 0.6700861883478535,
+    "dining_ring": 0.0072463768115941995,
+    "near_field_plume": 0.2461962379012404,
+    "zone_pool": 0.029202769617542118,
+    "hvac_airborne": 0.047268195573635395,
+    "contact": 2.3174813450449965e-07,
+    "other": 0.0
+   },
+   "mean_shedder_credit_by_role": {
+    "passenger": 0.9634270368981472,
+    "crew": 0.036572963101852755
+   },
+   "rows_without_shedder_credit": 0,
+   "venue_counts": {
+    "CaptainCircle": 1,
+    "GrandPlaza": 27,
+    "GuestServices": 1,
+    "NeptunePool": 15,
+    "OceanFront": 15,
+    "OpenAirCinema": 11,
+    "PC_D10_P_A": 5,
+    "PC_D10_P_F": 5,
+    "PC_D10_P_M": 5,
+    "PC_D10_S_A": 1,
+    "PC_D10_S_F": 5,
+    "PC_D10_S_M": 4,
+    "PC_D11_P_A": 6,
+    "PC_D11_P_F": 3,
+    "PC_D11_P_M": 2,
+    "PC_D11_S_A": 5,
+    "PC_D11_S_F": 6,
+    "PC_D11_S_M": 4,
+    "PC_D12_P_A": 6,
+    "PC_D12_P_F": 4,
+    "PC_D12_S_A": 5,
+    "PC_D12_S_F": 4,
+    "PC_D12_S_M": 6,
+    "PC_D14_P_F": 4,
+    "PC_D14_S_F": 3,
+    "PC_D5_P_A": 4,
+    "PC_D5_P_F": 4,
+    "PC_D5_P_M": 3,
+    "PC_D5_S_A": 7,
+    "PC_D5_S_F": 2,
+    "PC_D5_S_M": 6,
+    "PC_D6_P_A": 3,
+    "PC_D6_P_F": 5,
+    "PC_D6_P_M": 5,
+    "PC_D6_S_A": 2,
+    "PC_D6_S_F": 5,
+    "PC_D6_S_M": 5,
+    "PC_D8_P_A": 3,
+    "PC_D8_P_F": 8,
+    "PC_D8_P_M": 2,
+    "PC_D8_S_A": 3,
+    "PC_D8_S_F": 1,
+    "PC_D8_S_M": 4,
+    "PC_D9_P_A": 10,
+    "PC_D9_P_F": 4,
+    "PC_D9_P_M": 6,
+    "PC_D9_S_A": 5,
+    "PC_D9_S_F": 4,
+    "PC_D9_S_M": 5,
+    "SantaFe": 2,
+    "TerracePool": 15
+   },
+   "unit_class_counts": {
+    "cabin_compartment": 185,
+    "passenger_cabin_corridor_parent": 4,
+    "public_or_other_zone": 87
+   },
+   "category_by_unit_class": {
+    "crew_mediated": {
+     "public_or_other_zone": 10
+    },
+    "cabinmate": {
+     "cabin_compartment": 185
+    },
+    "corridor_hvac_airborne": {
+     "passenger_cabin_corridor_parent": 4,
+     "public_or_other_zone": 8
+    },
+    "other_or_mixed": {
+     "public_or_other_zone": 69
+    }
+   },
+   "category_by_venue": {
+    "crew_mediated": {
+     "GrandPlaza": 3,
+     "NeptunePool": 3,
+     "OceanFront": 3,
+     "TerracePool": 1
+    },
+    "cabinmate": {
+     "PC_D10_P_A": 5,
+     "PC_D10_P_F": 5,
+     "PC_D10_P_M": 5,
+     "PC_D10_S_A": 1,
+     "PC_D10_S_F": 5,
+     "PC_D10_S_M": 4,
+     "PC_D11_P_A": 6,
+     "PC_D11_P_F": 3,
+     "PC_D11_P_M": 2,
+     "PC_D11_S_A": 5,
+     "PC_D11_S_F": 6,
+     "PC_D11_S_M": 4,
+     "PC_D12_P_A": 6,
+     "PC_D12_P_F": 4,
+     "PC_D12_S_A": 4,
+     "PC_D12_S_F": 4,
+     "PC_D12_S_M": 6,
+     "PC_D14_P_F": 4,
+     "PC_D14_S_F": 3,
+     "PC_D5_P_A": 2,
+     "PC_D5_P_F": 4,
+     "PC_D5_P_M": 3,
+     "PC_D5_S_A": 7,
+     "PC_D5_S_F": 2,
+     "PC_D5_S_M": 6,
+     "PC_D6_P_A": 3,
+     "PC_D6_P_F": 5,
+     "PC_D6_P_M": 5,
+     "PC_D6_S_A": 2,
+     "PC_D6_S_F": 5,
+     "PC_D6_S_M": 4,
+     "PC_D8_P_A": 3,
+     "PC_D8_P_F": 8,
+     "PC_D8_P_M": 2,
+     "PC_D8_S_A": 3,
+     "PC_D8_S_F": 1,
+     "PC_D8_S_M": 4,
+     "PC_D9_P_A": 10,
+     "PC_D9_P_F": 4,
+     "PC_D9_P_M": 6,
+     "PC_D9_S_A": 5,
+     "PC_D9_S_F": 4,
+     "PC_D9_S_M": 5
+    },
+    "corridor_hvac_airborne": {
+     "CaptainCircle": 1,
+     "GrandPlaza": 7,
+     "PC_D12_S_A": 1,
+     "PC_D5_P_A": 2,
+     "PC_D6_S_M": 1
+    },
+    "other_or_mixed": {
+     "GrandPlaza": 17,
+     "GuestServices": 1,
+     "NeptunePool": 12,
+     "OceanFront": 12,
+     "OpenAirCinema": 11,
+     "SantaFe": 2,
+     "TerracePool": 14
+    }
+   },
+   "category_by_dominant_channel": {
+    "crew_mediated": {
+     "hvac_airborne": 1,
+     "near_field_plume": 6,
+     "zone_pool": 3
+    },
+    "cabinmate": {
+     "cabin_mate_ring": 185
+    },
+    "corridor_hvac_airborne": {
+     "hvac_airborne": 12
+    },
+    "other_or_mixed": {
+     "dining_ring": 2,
+     "near_field_plume": 62,
+     "zone_pool": 5
+    }
+   },
+   "category_by_day": {
+    "crew_mediated": {
+     "23": 1,
+     "24": 1,
+     "25": 2,
+     "26": 3,
+     "29": 3
+    },
+    "cabinmate": {
+     "16": 27,
+     "17": 18,
+     "18": 24,
+     "19": 21,
+     "20": 14,
+     "21": 8,
+     "22": 12,
+     "23": 9,
+     "24": 9,
+     "25": 5,
+     "26": 8,
+     "27": 11,
+     "28": 5,
+     "29": 7,
+     "30": 7
+    },
+    "corridor_hvac_airborne": {
+     "16": 2,
+     "24": 2,
+     "25": 2,
+     "26": 1,
+     "27": 1,
+     "28": 1,
+     "29": 2,
+     "30": 1
+    },
+    "other_or_mixed": {
+     "16": 3,
+     "19": 1,
+     "20": 4,
+     "21": 6,
+     "22": 10,
+     "23": 2,
+     "24": 4,
+     "25": 9,
+     "26": 8,
+     "27": 2,
+     "28": 10,
+     "29": 5,
+     "30": 5
+    }
+   },
+   "confined_counts": {
+    "confined": 265,
+    "not_confined": 11
+   },
+   "category_by_confined": {
+    "crew_mediated": {
+     "confined": 10
+    },
+    "cabinmate": {
+     "confined": 179,
+     "not_confined": 6
+    },
+    "corridor_hvac_airborne": {
+     "confined": 10,
+     "not_confined": 2
+    },
+    "other_or_mixed": {
+     "confined": 66,
+     "not_confined": 3
+    }
+   },
+   "mean_shedder_credit_by_category": {
+    "crew_mediated": {
+     "passenger": 0.03554642619624312,
+     "crew": 0.9644535738037568
+    },
+    "cabinmate": {
+     "passenger": 1.0,
+     "crew": 0.0
+    },
+    "corridor_hvac_airborne": {
+     "passenger": 0.9635381487933077,
+     "crew": 0.03646185120668966
+    },
+    "other_or_mixed": {
+     "passenger": 0.9998252193682099,
+     "crew": 0.00017478063179004932
+    }
+   },
+   "seed": 20200507,
+   "arm_id": "union_niid",
+   "theta": 3160000.0,
+   "artifact_path": "reports/dp_route_decomp_01/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200507_armunion_niid.json",
+   "artifact_sha256": "7928384fc8b355c0aaf14d83a8e4e1849da250f2f29fb44566c78a5f3dd5cf1a",
+   "capture_ceiling": {
+    "reachable_rows": 1240,
+    "ideal_single_swab_expected_capture": 0.7451298387096686,
+    "ideal_serial_roster_expected_capture": 0.9411017679719242,
+    "ideal_single_swab_integer_day_mean": 0.7570806451612772,
+    "ideal_serial_roster_integer_day_mean": 0.9613737246757853,
+    "by_role": {
+     "crew": {
+      "reachable_rows": 610,
+      "ideal_single_swab_expected_capture": 0.7743786885245953,
+      "ideal_serial_roster_expected_capture": 0.967754877687433
+     },
+     "passenger": {
+      "reachable_rows": 630,
+      "ideal_single_swab_expected_capture": 0.7168095238095274,
+      "ideal_serial_roster_expected_capture": 0.915294788723567
+     }
+    },
+    "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+   },
+   "exempt_crew_source_overlap": {
+    "crew_mediated_rows": 10,
+    "rows_with_credit": 10,
+    "exempt_fraction_of_crew_credit_mean": 1.0,
+    "rows_with_majority_exempt_crew_credit": 10,
+    "unique_crew_source_ids": [
+     2673,
+     2675,
+     3021,
+     3135,
+     3266,
+     3270,
+     3284,
+     3328,
+     3439,
+     3522,
+     3645
+    ],
+    "unique_exempt_crew_source_ids": [
+     2673,
+     2675,
+     3021,
+     3135,
+     3266,
+     3270,
+     3284,
+     3328,
+     3439,
+     3522,
+     3645
+    ]
+   },
+   "reference_capture": {
+    "infections_reachable": 1242,
+    "confirmed_reachable": 872,
+    "conditioned_capture": 0.7020933977455717
+   }
+  },
+  {
+   "target_passenger_infections": 304,
+   "category_counts": {
+    "crew_mediated": 9,
+    "cabinmate": 213,
+    "corridor_hvac_airborne": 42,
+    "other_or_mixed": 40
+   },
+   "category_shares": {
+    "crew_mediated": 0.029605263157894735,
+    "cabinmate": 0.7006578947368421,
+    "corridor_hvac_airborne": 0.13815789473684212,
+    "other_or_mixed": 0.13157894736842105
+   },
+   "dominant_lifetime_route_counts": {
+    "droplet": 255,
+    "hvac_airborne": 49
+   },
+   "dominant_channel_counts": {
+    "cabin_mate_ring": 213,
+    "dining_ring": 1,
+    "hvac_airborne": 44,
+    "near_field_plume": 42,
+    "zone_pool": 4
+   },
+   "mean_channel_shares": {
+    "cabin_mate_ring": 0.7006578894227292,
+    "dining_ring": 0.003289473684210526,
+    "near_field_plume": 0.1380797047386422,
+    "zone_pool": 0.013342742641382825,
+    "hvac_airborne": 0.1446301740836798,
+    "contact": 1.5429355395045962e-08,
+    "other": 0.0
+   },
+   "mean_shedder_credit_by_role": {
+    "passenger": 0.9632381440445933,
+    "crew": 0.036761855955406576
+   },
+   "rows_without_shedder_credit": 0,
+   "venue_counts": {
+    "CalypsoBar": 1,
+    "CaptainCircle": 4,
+    "ClubFusion": 1,
+    "GrandPlaza": 35,
+    "InternetCafe": 1,
+    "NeptunePool": 5,
+    "OceanFront": 8,
+    "OpenAirCinema": 9,
+    "OutriggerBar": 1,
+    "PC_D10_P_A": 5,
+    "PC_D10_P_F": 3,
+    "PC_D10_P_M": 6,
+    "PC_D10_S_A": 7,
+    "PC_D10_S_F": 6,
+    "PC_D10_S_M": 4,
+    "PC_D11_P_A": 5,
+    "PC_D11_P_F": 6,
+    "PC_D11_P_M": 2,
+    "PC_D11_S_A": 5,
+    "PC_D11_S_F": 3,
+    "PC_D11_S_M": 7,
+    "PC_D12_P_A": 4,
+    "PC_D12_P_F": 6,
+    "PC_D12_P_M": 4,
+    "PC_D12_S_A": 9,
+    "PC_D12_S_F": 4,
+    "PC_D12_S_M": 11,
+    "PC_D14_P_F": 6,
+    "PC_D14_S_F": 5,
+    "PC_D5_P_A": 5,
+    "PC_D5_P_F": 4,
+    "PC_D5_P_M": 6,
+    "PC_D5_S_A": 6,
+    "PC_D5_S_F": 5,
+    "PC_D5_S_M": 5,
+    "PC_D6_P_A": 7,
+    "PC_D6_P_F": 5,
+    "PC_D6_P_M": 2,
+    "PC_D6_S_A": 7,
+    "PC_D6_S_F": 6,
+    "PC_D6_S_M": 2,
+    "PC_D8_P_A": 5,
+    "PC_D8_P_F": 7,
+    "PC_D8_P_M": 4,
+    "PC_D8_S_A": 5,
+    "PC_D8_S_F": 1,
+    "PC_D8_S_M": 4,
+    "PC_D9_P_A": 4,
+    "PC_D9_P_F": 4,
+    "PC_D9_P_M": 4,
+    "PC_D9_S_A": 6,
+    "PC_D9_S_F": 4,
+    "PC_D9_S_M": 3,
+    "PrincessTheater": 2,
+    "PromGalleria": 4,
+    "TerracePool": 13,
+    "Vivaldi": 1
+   },
+   "unit_class_counts": {
+    "cabin_compartment": 213,
+    "passenger_cabin_corridor_parent": 6,
+    "public_or_other_zone": 85
+   },
+   "category_by_unit_class": {
+    "crew_mediated": {
+     "public_or_other_zone": 9
+    },
+    "cabinmate": {
+     "cabin_compartment": 213
+    },
+    "corridor_hvac_airborne": {
+     "passenger_cabin_corridor_parent": 6,
+     "public_or_other_zone": 36
+    },
+    "other_or_mixed": {
+     "public_or_other_zone": 40
+    }
+   },
+   "category_by_venue": {
+    "crew_mediated": {
+     "CalypsoBar": 1,
+     "OceanFront": 1,
+     "OpenAirCinema": 1,
+     "OutriggerBar": 1,
+     "PrincessTheater": 2,
+     "PromGalleria": 1,
+     "TerracePool": 2
+    },
+    "cabinmate": {
+     "PC_D10_P_A": 5,
+     "PC_D10_P_F": 3,
+     "PC_D10_P_M": 6,
+     "PC_D10_S_A": 7,
+     "PC_D10_S_F": 6,
+     "PC_D10_S_M": 4,
+     "PC_D11_P_A": 5,
+     "PC_D11_P_F": 6,
+     "PC_D11_P_M": 2,
+     "PC_D11_S_A": 5,
+     "PC_D11_S_F": 3,
+     "PC_D11_S_M": 7,
+     "PC_D12_P_A": 4,
+     "PC_D12_P_F": 6,
+     "PC_D12_P_M": 4,
+     "PC_D12_S_A": 8,
+     "PC_D12_S_F": 3,
+     "PC_D12_S_M": 11,
+     "PC_D14_P_F": 6,
+     "PC_D14_S_F": 5,
+     "PC_D5_P_A": 5,
+     "PC_D5_P_F": 4,
+     "PC_D5_P_M": 4,
+     "PC_D5_S_A": 6,
+     "PC_D5_S_F": 5,
+     "PC_D5_S_M": 5,
+     "PC_D6_P_A": 6,
+     "PC_D6_P_F": 5,
+     "PC_D6_P_M": 1,
+     "PC_D6_S_A": 7,
+     "PC_D6_S_F": 6,
+     "PC_D6_S_M": 2,
+     "PC_D8_P_A": 5,
+     "PC_D8_P_F": 7,
+     "PC_D8_P_M": 4,
+     "PC_D8_S_A": 5,
+     "PC_D8_S_F": 1,
+     "PC_D8_S_M": 4,
+     "PC_D9_P_A": 4,
+     "PC_D9_P_F": 4,
+     "PC_D9_P_M": 4,
+     "PC_D9_S_A": 6,
+     "PC_D9_S_F": 4,
+     "PC_D9_S_M": 3
+    },
+    "corridor_hvac_airborne": {
+     "CaptainCircle": 4,
+     "ClubFusion": 1,
+     "GrandPlaza": 31,
+     "PC_D12_S_A": 1,
+     "PC_D12_S_F": 1,
+     "PC_D5_P_M": 2,
+     "PC_D6_P_A": 1,
+     "PC_D6_P_M": 1
+    },
+    "other_or_mixed": {
+     "GrandPlaza": 4,
+     "InternetCafe": 1,
+     "NeptunePool": 5,
+     "OceanFront": 7,
+     "OpenAirCinema": 8,
+     "PromGalleria": 3,
+     "TerracePool": 11,
+     "Vivaldi": 1
+    }
+   },
+   "category_by_dominant_channel": {
+    "crew_mediated": {
+     "hvac_airborne": 2,
+     "near_field_plume": 6,
+     "zone_pool": 1
+    },
+    "cabinmate": {
+     "cabin_mate_ring": 213
+    },
+    "corridor_hvac_airborne": {
+     "hvac_airborne": 42
+    },
+    "other_or_mixed": {
+     "dining_ring": 1,
+     "near_field_plume": 36,
+     "zone_pool": 3
+    }
+   },
+   "category_by_day": {
+    "crew_mediated": {
+     "16": 4,
+     "22": 1,
+     "23": 1,
+     "24": 1,
+     "25": 1,
+     "27": 1
+    },
+    "cabinmate": {
+     "16": 18,
+     "17": 22,
+     "18": 31,
+     "19": 29,
+     "20": 19,
+     "21": 21,
+     "22": 13,
+     "23": 12,
+     "24": 7,
+     "25": 12,
+     "26": 5,
+     "27": 9,
+     "28": 4,
+     "29": 7,
+     "30": 4
+    },
+    "corridor_hvac_airborne": {
+     "16": 7,
+     "17": 1,
+     "18": 1,
+     "20": 1,
+     "22": 1,
+     "23": 2,
+     "24": 5,
+     "25": 18,
+     "26": 1,
+     "27": 3,
+     "29": 1,
+     "30": 1
+    },
+    "other_or_mixed": {
+     "16": 2,
+     "19": 1,
+     "20": 4,
+     "21": 5,
+     "22": 1,
+     "23": 3,
+     "24": 2,
+     "25": 8,
+     "26": 2,
+     "27": 4,
+     "28": 4,
+     "29": 1,
+     "30": 3
+    }
+   },
+   "confined_counts": {
+    "confined": 282,
+    "not_confined": 22
+   },
+   "category_by_confined": {
+    "crew_mediated": {
+     "confined": 5,
+     "not_confined": 4
+    },
+    "cabinmate": {
+     "confined": 204,
+     "not_confined": 9
+    },
+    "corridor_hvac_airborne": {
+     "confined": 35,
+     "not_confined": 7
+    },
+    "other_or_mixed": {
+     "confined": 38,
+     "not_confined": 2
+    }
+   },
+   "mean_shedder_credit_by_category": {
+    "crew_mediated": {
+     "passenger": 0.032894089820800256,
+     "crew": 0.9671059101791999
+    },
+    "cabinmate": {
+     "passenger": 1.0,
+     "crew": 0.0
+    },
+    "corridor_hvac_airborne": {
+     "passenger": 0.9416061048499225,
+     "crew": 0.058393895150077035
+    },
+    "other_or_mixed": {
+     "passenger": 0.9995223144368109,
+     "crew": 0.0004776855631889826
+    }
+   },
+   "seed": 20200509,
+   "arm_id": "union_niid",
+   "theta": 3160000.0,
+   "artifact_path": "reports/dp_route_decomp_01/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200509_armunion_niid.json",
+   "artifact_sha256": "cf0ce3f5933c1f8bbf6d04a29902d426e3875a217e894eb82ea56fd88a0f8ac7",
+   "capture_ceiling": {
+    "reachable_rows": 1651,
+    "ideal_single_swab_expected_capture": 0.7681986674742362,
+    "ideal_serial_roster_expected_capture": 0.9740242838908213,
+    "ideal_single_swab_integer_day_mean": 0.772999394306465,
+    "ideal_serial_roster_integer_day_mean": 0.9833787549078091,
+    "by_role": {
+     "crew": {
+      "reachable_rows": 736,
+      "ideal_single_swab_expected_capture": 0.7867282608695652,
+      "ideal_serial_roster_expected_capture": 0.9950712361877863
+     },
+     "passenger": {
+      "reachable_rows": 915,
+      "ideal_single_swab_expected_capture": 0.7532939890710331,
+      "ideal_serial_roster_expected_capture": 0.9570947135186334
+     }
+    },
+    "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+   },
+   "exempt_crew_source_overlap": {
+    "crew_mediated_rows": 9,
+    "rows_with_credit": 9,
+    "exempt_fraction_of_crew_credit_mean": 0.8703703703703703,
+    "rows_with_majority_exempt_crew_credit": 7,
+    "unique_crew_source_ids": [
+     2738,
+     2749,
+     2813,
+     2972,
+     2980,
+     3144,
+     3188,
+     3252,
+     3363,
+     3365,
+     3427,
+     3458,
+     3571,
+     3632
+    ],
+    "unique_exempt_crew_source_ids": [
+     2749,
+     2972,
+     3144,
+     3188,
+     3252,
+     3365,
+     3458,
+     3571,
+     3632
+    ]
+   },
+   "reference_capture": {
+    "infections_reachable": 1652,
+    "confirmed_reachable": 1180,
+    "conditioned_capture": 0.7142857142857143
+   }
+  },
+  {
+   "target_passenger_infections": 143,
+   "category_counts": {
+    "crew_mediated": 20,
+    "cabinmate": 87,
+    "corridor_hvac_airborne": 3,
+    "other_or_mixed": 33
+   },
+   "category_shares": {
+    "crew_mediated": 0.13986013986013987,
+    "cabinmate": 0.6083916083916084,
+    "corridor_hvac_airborne": 0.02097902097902098,
+    "other_or_mixed": 0.23076923076923078
+   },
+   "dominant_lifetime_route_counts": {
+    "droplet": 141,
+    "hvac_airborne": 2
+   },
+   "dominant_channel_counts": {
+    "cabin_mate_ring": 87,
+    "hvac_airborne": 3,
+    "near_field_plume": 51,
+    "zone_pool": 2
+   },
+   "mean_channel_shares": {
+    "cabin_mate_ring": 0.6083916065349726,
+    "dining_ring": 0.0,
+    "near_field_plume": 0.3566103557368381,
+    "zone_pool": 0.014018924606597389,
+    "hvac_airborne": 0.02097902097902098,
+    "contact": 9.214257097579429e-08,
+    "other": 0.0
+   },
+   "mean_shedder_credit_by_role": {
+    "passenger": 0.8575609105008254,
+    "crew": 0.1424390894991746
+   },
+   "rows_without_shedder_credit": 0,
+   "venue_counts": {
+    "GrandPlaza": 12,
+    "NeptunePool": 8,
+    "OceanFront": 6,
+    "OpenAirCinema": 19,
+    "PC_D10_P_A": 1,
+    "PC_D10_P_F": 2,
+    "PC_D10_P_M": 3,
+    "PC_D10_S_A": 2,
+    "PC_D10_S_F": 4,
+    "PC_D10_S_M": 2,
+    "PC_D11_P_A": 5,
+    "PC_D11_P_F": 1,
+    "PC_D11_P_M": 3,
+    "PC_D11_S_A": 2,
+    "PC_D11_S_F": 3,
+    "PC_D12_P_A": 3,
+    "PC_D12_P_F": 2,
+    "PC_D12_P_M": 1,
+    "PC_D12_S_A": 1,
+    "PC_D12_S_F": 1,
+    "PC_D12_S_M": 1,
+    "PC_D14_P_F": 1,
+    "PC_D14_S_F": 2,
+    "PC_D5_P_A": 2,
+    "PC_D5_P_F": 2,
+    "PC_D5_P_M": 2,
+    "PC_D5_S_A": 1,
+    "PC_D5_S_F": 3,
+    "PC_D5_S_M": 1,
+    "PC_D6_P_A": 3,
+    "PC_D6_P_F": 1,
+    "PC_D6_P_M": 1,
+    "PC_D6_S_A": 3,
+    "PC_D6_S_F": 2,
+    "PC_D6_S_M": 1,
+    "PC_D8_P_A": 2,
+    "PC_D8_P_F": 4,
+    "PC_D8_P_M": 3,
+    "PC_D8_S_F": 1,
+    "PC_D8_S_M": 2,
+    "PC_D9_P_A": 3,
+    "PC_D9_P_F": 1,
+    "PC_D9_P_M": 2,
+    "PC_D9_S_A": 2,
+    "PC_D9_S_F": 4,
+    "PC_D9_S_M": 1,
+    "PromGalleria": 2,
+    "TerracePool": 9
+   },
+   "unit_class_counts": {
+    "cabin_compartment": 87,
+    "public_or_other_zone": 56
+   },
+   "category_by_unit_class": {
+    "crew_mediated": {
+     "public_or_other_zone": 20
+    },
+    "cabinmate": {
+     "cabin_compartment": 87
+    },
+    "corridor_hvac_airborne": {
+     "public_or_other_zone": 3
+    },
+    "other_or_mixed": {
+     "public_or_other_zone": 33
+    }
+   },
+   "category_by_venue": {
+    "crew_mediated": {
+     "NeptunePool": 2,
+     "OceanFront": 3,
+     "OpenAirCinema": 10,
+     "PromGalleria": 1,
+     "TerracePool": 4
+    },
+    "cabinmate": {
+     "PC_D10_P_A": 1,
+     "PC_D10_P_F": 2,
+     "PC_D10_P_M": 3,
+     "PC_D10_S_A": 2,
+     "PC_D10_S_F": 4,
+     "PC_D10_S_M": 2,
+     "PC_D11_P_A": 5,
+     "PC_D11_P_F": 1,
+     "PC_D11_P_M": 3,
+     "PC_D11_S_A": 2,
+     "PC_D11_S_F": 3,
+     "PC_D12_P_A": 3,
+     "PC_D12_P_F": 2,
+     "PC_D12_P_M": 1,
+     "PC_D12_S_A": 1,
+     "PC_D12_S_F": 1,
+     "PC_D12_S_M": 1,
+     "PC_D14_P_F": 1,
+     "PC_D14_S_F": 2,
+     "PC_D5_P_A": 2,
+     "PC_D5_P_F": 2,
+     "PC_D5_P_M": 2,
+     "PC_D5_S_A": 1,
+     "PC_D5_S_F": 3,
+     "PC_D5_S_M": 1,
+     "PC_D6_P_A": 3,
+     "PC_D6_P_F": 1,
+     "PC_D6_P_M": 1,
+     "PC_D6_S_A": 3,
+     "PC_D6_S_F": 2,
+     "PC_D6_S_M": 1,
+     "PC_D8_P_A": 2,
+     "PC_D8_P_F": 4,
+     "PC_D8_P_M": 3,
+     "PC_D8_S_F": 1,
+     "PC_D8_S_M": 2,
+     "PC_D9_P_A": 3,
+     "PC_D9_P_F": 1,
+     "PC_D9_P_M": 2,
+     "PC_D9_S_A": 2,
+     "PC_D9_S_F": 4,
+     "PC_D9_S_M": 1
+    },
+    "corridor_hvac_airborne": {
+     "GrandPlaza": 3
+    },
+    "other_or_mixed": {
+     "GrandPlaza": 9,
+     "NeptunePool": 6,
+     "OceanFront": 3,
+     "OpenAirCinema": 9,
+     "PromGalleria": 1,
+     "TerracePool": 5
+    }
+   },
+   "category_by_dominant_channel": {
+    "crew_mediated": {
+     "near_field_plume": 19,
+     "zone_pool": 1
+    },
+    "cabinmate": {
+     "cabin_mate_ring": 87
+    },
+    "corridor_hvac_airborne": {
+     "hvac_airborne": 3
+    },
+    "other_or_mixed": {
+     "near_field_plume": 32,
+     "zone_pool": 1
+    }
+   },
+   "category_by_day": {
+    "crew_mediated": {
+     "18": 1,
+     "19": 1,
+     "21": 2,
+     "22": 4,
+     "23": 1,
+     "25": 2,
+     "27": 3,
+     "28": 1,
+     "29": 4,
+     "30": 1
+    },
+    "cabinmate": {
+     "16": 9,
+     "17": 8,
+     "18": 10,
+     "19": 13,
+     "20": 9,
+     "21": 7,
+     "22": 4,
+     "23": 4,
+     "24": 2,
+     "25": 6,
+     "26": 2,
+     "27": 2,
+     "28": 2,
+     "29": 6,
+     "30": 3
+    },
+    "corridor_hvac_airborne": {
+     "20": 1,
+     "29": 1,
+     "30": 1
+    },
+    "other_or_mixed": {
+     "20": 1,
+     "21": 2,
+     "22": 3,
+     "23": 6,
+     "24": 4,
+     "25": 1,
+     "26": 4,
+     "28": 4,
+     "29": 2,
+     "30": 6
+    }
+   },
+   "confined_counts": {
+    "confined": 140,
+    "not_confined": 3
+   },
+   "category_by_confined": {
+    "crew_mediated": {
+     "confined": 20
+    },
+    "cabinmate": {
+     "confined": 84,
+     "not_confined": 3
+    },
+    "corridor_hvac_airborne": {
+     "confined": 3
+    },
+    "other_or_mixed": {
+     "confined": 33
+    }
+   },
+   "mean_shedder_credit_by_category": {
+    "crew_mediated": {
+     "passenger": 0.011192271023328098,
+     "crew": 0.9888077289766718
+    },
+    "cabinmate": {
+     "passenger": 1.0,
+     "crew": 0.0
+    },
+    "corridor_hvac_airborne": {
+     "passenger": 0.953348044023102,
+     "crew": 0.046651955976898724
+    },
+    "other_or_mixed": {
+     "passenger": 0.9862824439115808,
+     "crew": 0.013717556088419281
+    }
+   },
+   "seed": 20200525,
+   "arm_id": "union_niid",
+   "theta": 3160000.0,
+   "artifact_path": "reports/dp_route_decomp_01/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200525_armunion_niid.json",
+   "artifact_sha256": "e2afa9eedfe9b74940f64812bd732e2c00b6971dd2ac8d68e39ccd3d0780fe86",
+   "capture_ceiling": {
+    "reachable_rows": 827,
+    "ideal_single_swab_expected_capture": 0.7409250302297483,
+    "ideal_serial_roster_expected_capture": 0.9365117747219741,
+    "ideal_single_swab_integer_day_mean": 0.7575187424425648,
+    "ideal_serial_roster_integer_day_mean": 0.9602953784448218,
+    "by_role": {
+     "crew": {
+      "reachable_rows": 512,
+      "ideal_single_swab_expected_capture": 0.7606171875000042,
+      "ideal_serial_roster_expected_capture": 0.9513654142811582
+     },
+     "passenger": {
+      "reachable_rows": 315,
+      "ideal_single_swab_expected_capture": 0.7089174603174633,
+      "ideal_serial_roster_expected_capture": 0.9123687161368882
+     }
+    },
+    "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+   },
+   "exempt_crew_source_overlap": {
+    "crew_mediated_rows": 20,
+    "rows_with_credit": 20,
+    "exempt_fraction_of_crew_credit_mean": 1.0,
+    "rows_with_majority_exempt_crew_credit": 20,
+    "unique_crew_source_ids": [
+     2885,
+     3159,
+     3160,
+     3184,
+     3208,
+     3386,
+     3528
+    ],
+    "unique_exempt_crew_source_ids": [
+     2885,
+     3159,
+     3160,
+     3184,
+     3208,
+     3386,
+     3528
+    ]
+   },
+   "reference_capture": {
+    "infections_reachable": 828,
+    "confirmed_reachable": 590,
+    "conditioned_capture": 0.7125603864734299
+   }
+  },
+  {
+   "target_passenger_infections": 318,
+   "category_counts": {
+    "crew_mediated": 5,
+    "cabinmate": 226,
+    "corridor_hvac_airborne": 25,
+    "other_or_mixed": 62
+   },
+   "category_shares": {
+    "crew_mediated": 0.015723270440251572,
+    "cabinmate": 0.710691823899371,
+    "corridor_hvac_airborne": 0.07861635220125786,
+    "other_or_mixed": 0.1949685534591195
+   },
+   "dominant_lifetime_route_counts": {
+    "droplet": 289,
+    "hvac_airborne": 29
+   },
+   "dominant_channel_counts": {
+    "cabin_mate_ring": 226,
+    "dining_ring": 1,
+    "hvac_airborne": 27,
+    "near_field_plume": 63,
+    "zone_pool": 1
+   },
+   "mean_channel_shares": {
+    "cabin_mate_ring": 0.7106918198582128,
+    "dining_ring": 0.0031446540880503146,
+    "near_field_plume": 0.19819489848039568,
+    "zone_pool": 0.0035114684664378417,
+    "hvac_airborne": 0.08445698995705911,
+    "contact": 1.6914984436577886e-07,
+    "other": 0.0
+   },
+   "mean_shedder_credit_by_role": {
+    "passenger": 0.9825590746974292,
+    "crew": 0.0174409253025707
+   },
+   "rows_without_shedder_credit": 0,
+   "venue_counts": {
+    "Aerobics": 2,
+    "ChurchillLounge": 1,
+    "ClubFusion": 2,
+    "GrandPlaza": 27,
+    "NeptunePool": 12,
+    "OceanFront": 11,
+    "OpenAirCinema": 15,
+    "PC_D10_P_A": 8,
+    "PC_D10_P_F": 4,
+    "PC_D10_P_M": 7,
+    "PC_D10_S_A": 5,
+    "PC_D10_S_F": 3,
+    "PC_D10_S_M": 4,
+    "PC_D11_P_A": 4,
+    "PC_D11_P_F": 8,
+    "PC_D11_P_M": 5,
+    "PC_D11_S_A": 6,
+    "PC_D11_S_F": 4,
+    "PC_D11_S_M": 7,
+    "PC_D12_P_A": 4,
+    "PC_D12_P_F": 4,
+    "PC_D12_P_M": 6,
+    "PC_D12_S_A": 3,
+    "PC_D12_S_F": 3,
+    "PC_D12_S_M": 7,
+    "PC_D14_P_F": 4,
+    "PC_D14_S_F": 3,
+    "PC_D5_P_A": 9,
+    "PC_D5_P_F": 4,
+    "PC_D5_P_M": 7,
+    "PC_D5_S_A": 8,
+    "PC_D5_S_F": 1,
+    "PC_D5_S_M": 11,
+    "PC_D6_P_A": 2,
+    "PC_D6_P_F": 6,
+    "PC_D6_P_M": 11,
+    "PC_D6_S_A": 5,
+    "PC_D6_S_F": 6,
+    "PC_D6_S_M": 5,
+    "PC_D8_P_A": 6,
+    "PC_D8_P_F": 3,
+    "PC_D8_P_M": 3,
+    "PC_D8_S_A": 6,
+    "PC_D8_S_F": 3,
+    "PC_D8_S_M": 4,
+    "PC_D9_P_A": 7,
+    "PC_D9_P_F": 2,
+    "PC_D9_P_M": 3,
+    "PC_D9_S_A": 7,
+    "PC_D9_S_F": 6,
+    "PC_D9_S_M": 7,
+    "PromGalleria": 1,
+    "SantaFe": 1,
+    "TerracePool": 14,
+    "WakeViewBar": 1
+   },
+   "unit_class_counts": {
+    "cabin_compartment": 226,
+    "passenger_cabin_corridor_parent": 5,
+    "public_or_other_zone": 87
+   },
+   "category_by_unit_class": {
+    "crew_mediated": {
+     "public_or_other_zone": 5
+    },
+    "cabinmate": {
+     "cabin_compartment": 226
+    },
+    "corridor_hvac_airborne": {
+     "passenger_cabin_corridor_parent": 5,
+     "public_or_other_zone": 20
+    },
+    "other_or_mixed": {
+     "public_or_other_zone": 62
+    }
+   },
+   "category_by_venue": {
+    "crew_mediated": {
+     "Aerobics": 2,
+     "NeptunePool": 2,
+     "WakeViewBar": 1
+    },
+    "cabinmate": {
+     "PC_D10_P_A": 8,
+     "PC_D10_P_F": 4,
+     "PC_D10_P_M": 7,
+     "PC_D10_S_A": 5,
+     "PC_D10_S_F": 3,
+     "PC_D10_S_M": 4,
+     "PC_D11_P_A": 4,
+     "PC_D11_P_F": 8,
+     "PC_D11_P_M": 5,
+     "PC_D11_S_A": 6,
+     "PC_D11_S_F": 4,
+     "PC_D11_S_M": 7,
+     "PC_D12_P_A": 4,
+     "PC_D12_P_F": 4,
+     "PC_D12_P_M": 6,
+     "PC_D12_S_A": 3,
+     "PC_D12_S_F": 3,
+     "PC_D12_S_M": 7,
+     "PC_D14_P_F": 4,
+     "PC_D14_S_F": 3,
+     "PC_D5_P_A": 9,
+     "PC_D5_P_F": 4,
+     "PC_D5_P_M": 6,
+     "PC_D5_S_A": 8,
+     "PC_D5_S_F": 1,
+     "PC_D5_S_M": 8,
+     "PC_D6_P_A": 2,
+     "PC_D6_P_F": 6,
+     "PC_D6_P_M": 11,
+     "PC_D6_S_A": 5,
+     "PC_D6_S_F": 6,
+     "PC_D6_S_M": 5,
+     "PC_D8_P_A": 5,
+     "PC_D8_P_F": 3,
+     "PC_D8_P_M": 3,
+     "PC_D8_S_A": 6,
+     "PC_D8_S_F": 3,
+     "PC_D8_S_M": 4,
+     "PC_D9_P_A": 7,
+     "PC_D9_P_F": 2,
+     "PC_D9_P_M": 3,
+     "PC_D9_S_A": 7,
+     "PC_D9_S_F": 6,
+     "PC_D9_S_M": 7
+    },
+    "corridor_hvac_airborne": {
+     "ClubFusion": 2,
+     "GrandPlaza": 18,
+     "PC_D5_P_M": 1,
+     "PC_D5_S_M": 3,
+     "PC_D8_P_A": 1
+    },
+    "other_or_mixed": {
+     "ChurchillLounge": 1,
+     "GrandPlaza": 9,
+     "NeptunePool": 10,
+     "OceanFront": 11,
+     "OpenAirCinema": 15,
+     "PromGalleria": 1,
+     "SantaFe": 1,
+     "TerracePool": 14
+    }
+   },
+   "category_by_dominant_channel": {
+    "crew_mediated": {
+     "hvac_airborne": 2,
+     "near_field_plume": 3
+    },
+    "cabinmate": {
+     "cabin_mate_ring": 226
+    },
+    "corridor_hvac_airborne": {
+     "hvac_airborne": 25
+    },
+    "other_or_mixed": {
+     "dining_ring": 1,
+     "near_field_plume": 60,
+     "zone_pool": 1
+    }
+   },
+   "category_by_day": {
+    "crew_mediated": {
+     "16": 3,
+     "19": 1,
+     "20": 1
+    },
+    "cabinmate": {
+     "16": 10,
+     "17": 20,
+     "18": 22,
+     "19": 29,
+     "20": 23,
+     "21": 28,
+     "22": 10,
+     "23": 10,
+     "24": 19,
+     "25": 14,
+     "26": 9,
+     "27": 6,
+     "28": 11,
+     "29": 5,
+     "30": 10
+    },
+    "corridor_hvac_airborne": {
+     "16": 5,
+     "21": 1,
+     "22": 9,
+     "23": 1,
+     "25": 2,
+     "26": 2,
+     "27": 3,
+     "28": 1,
+     "29": 1
+    },
+    "other_or_mixed": {
+     "16": 3,
+     "18": 2,
+     "19": 1,
+     "20": 7,
+     "21": 5,
+     "22": 8,
+     "23": 3,
+     "24": 6,
+     "25": 9,
+     "26": 6,
+     "27": 1,
+     "28": 3,
+     "29": 6,
+     "30": 2
+    }
+   },
+   "confined_counts": {
+    "confined": 304,
+    "not_confined": 14
+   },
+   "category_by_confined": {
+    "crew_mediated": {
+     "confined": 2,
+     "not_confined": 3
+    },
+    "cabinmate": {
+     "confined": 223,
+     "not_confined": 3
+    },
+    "corridor_hvac_airborne": {
+     "confined": 20,
+     "not_confined": 5
+    },
+    "other_or_mixed": {
+     "confined": 59,
+     "not_confined": 3
+    }
+   },
+   "mean_shedder_credit_by_category": {
+    "crew_mediated": {
+     "passenger": 0.13333333333333333,
+     "crew": 0.8666666666666666
+    },
+    "cabinmate": {
+     "passenger": 1.0,
+     "crew": 0.0
+    },
+    "corridor_hvac_airborne": {
+     "passenger": 0.9730888711848692,
+     "crew": 0.02691112881513106
+    },
+    "other_or_mixed": {
+     "passenger": 0.9912886662499049,
+     "crew": 0.008711333750094743
+    }
+   },
+   "seed": 20200610,
+   "arm_id": "union_niid",
+   "theta": 3160000.0,
+   "artifact_path": "reports/dp_route_decomp_01/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200610_armunion_niid.json",
+   "artifact_sha256": "0d5fe2e9fe86fc9eda206e0234a08cb82a8c471aa2f738ff8776d7e848b5a8ce",
+   "capture_ceiling": {
+    "reachable_rows": 1636,
+    "ideal_single_swab_expected_capture": 0.7627793398532785,
+    "ideal_serial_roster_expected_capture": 0.967528188774735,
+    "ideal_single_swab_integer_day_mean": 0.7677775061124535,
+    "ideal_serial_roster_integer_day_mean": 0.9790081454672735,
+    "by_role": {
+     "crew": {
+      "reachable_rows": 718,
+      "ideal_single_swab_expected_capture": 0.7874707520891382,
+      "ideal_serial_roster_expected_capture": 0.98978264944385
+     },
+     "passenger": {
+      "reachable_rows": 918,
+      "ideal_single_swab_expected_capture": 0.7434673202614335,
+      "ideal_serial_roster_expected_capture": 0.9501221944823467
+     }
+    },
+    "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+   },
+   "exempt_crew_source_overlap": {
+    "crew_mediated_rows": 5,
+    "rows_with_credit": 5,
+    "exempt_fraction_of_crew_credit_mean": 0.4,
+    "rows_with_majority_exempt_crew_credit": 2,
+    "unique_crew_source_ids": [
+     2742,
+     2975,
+     3039,
+     3182,
+     3377,
+     3460
+    ],
+    "unique_exempt_crew_source_ids": [
+     3182
+    ]
+   },
+   "reference_capture": {
+    "infections_reachable": 1637,
+    "confirmed_reachable": 1169,
+    "conditioned_capture": 0.7141111789859499
+   }
+  },
+  {
+   "target_passenger_infections": 356,
+   "category_counts": {
+    "crew_mediated": 3,
+    "cabinmate": 235,
+    "corridor_hvac_airborne": 56,
+    "other_or_mixed": 62
+   },
+   "category_shares": {
+    "crew_mediated": 0.008426966292134831,
+    "cabinmate": 0.6601123595505618,
+    "corridor_hvac_airborne": 0.15730337078651685,
+    "other_or_mixed": 0.17415730337078653
+   },
+   "dominant_lifetime_route_counts": {
+    "droplet": 298,
+    "hvac_airborne": 58
+   },
+   "dominant_channel_counts": {
+    "cabin_mate_ring": 235,
+    "hvac_airborne": 57,
+    "near_field_plume": 61,
+    "zone_pool": 3
+   },
+   "mean_channel_shares": {
+    "cabin_mate_ring": 0.6598348686008426,
+    "dining_ring": 0.0,
+    "near_field_plume": 0.17339943686040502,
+    "zone_pool": 0.008510118735319205,
+    "hvac_airborne": 0.15825556065362517,
+    "contact": 1.5149807883501046e-08,
+    "other": 0.0
+   },
+   "mean_shedder_credit_by_role": {
+    "passenger": 0.9845231978980685,
+    "crew": 0.015476802101931569
+   },
+   "rows_without_shedder_credit": 0,
+   "venue_counts": {
+    "Aerobics": 1,
+    "CaptainCircle": 1,
+    "ClubFusion": 2,
+    "ExplorersLounge": 1,
+    "GrandPlaza": 59,
+    "GuestServices": 1,
+    "NeptunePool": 22,
+    "OceanFront": 11,
+    "OpenAirCinema": 10,
+    "PC_D10_P_A": 5,
+    "PC_D10_P_F": 3,
+    "PC_D10_P_M": 6,
+    "PC_D10_S_A": 9,
+    "PC_D10_S_F": 4,
+    "PC_D10_S_M": 4,
+    "PC_D11_P_A": 5,
+    "PC_D11_P_F": 4,
+    "PC_D11_P_M": 6,
+    "PC_D11_S_A": 9,
+    "PC_D11_S_F": 5,
+    "PC_D11_S_M": 4,
+    "PC_D12_P_A": 6,
+    "PC_D12_P_F": 5,
+    "PC_D12_P_M": 9,
+    "PC_D12_S_A": 4,
+    "PC_D12_S_F": 10,
+    "PC_D12_S_M": 5,
+    "PC_D14_P_F": 3,
+    "PC_D14_S_F": 4,
+    "PC_D5_P_A": 6,
+    "PC_D5_P_F": 4,
+    "PC_D5_P_M": 4,
+    "PC_D5_S_A": 1,
+    "PC_D5_S_F": 6,
+    "PC_D5_S_M": 5,
+    "PC_D6_P_A": 4,
+    "PC_D6_P_F": 9,
+    "PC_D6_P_M": 5,
+    "PC_D6_S_A": 4,
+    "PC_D6_S_F": 9,
+    "PC_D6_S_M": 1,
+    "PC_D8_P_A": 3,
+    "PC_D8_P_F": 10,
+    "PC_D8_P_M": 4,
+    "PC_D8_S_A": 3,
+    "PC_D8_S_F": 8,
+    "PC_D8_S_M": 4,
+    "PC_D9_P_A": 7,
+    "PC_D9_P_F": 3,
+    "PC_D9_P_M": 5,
+    "PC_D9_S_A": 7,
+    "PC_D9_S_F": 5,
+    "PC_D9_S_M": 9,
+    "TerracePool": 12
+   },
+   "unit_class_counts": {
+    "cabin_compartment": 235,
+    "passenger_cabin_corridor_parent": 1,
+    "public_or_other_zone": 120
+   },
+   "category_by_unit_class": {
+    "crew_mediated": {
+     "public_or_other_zone": 3
+    },
+    "cabinmate": {
+     "cabin_compartment": 235
+    },
+    "corridor_hvac_airborne": {
+     "passenger_cabin_corridor_parent": 1,
+     "public_or_other_zone": 55
+    },
+    "other_or_mixed": {
+     "public_or_other_zone": 62
+    }
+   },
+   "category_by_venue": {
+    "crew_mediated": {
+     "Aerobics": 1,
+     "GrandPlaza": 2
+    },
+    "cabinmate": {
+     "PC_D10_P_A": 4,
+     "PC_D10_P_F": 3,
+     "PC_D10_P_M": 6,
+     "PC_D10_S_A": 9,
+     "PC_D10_S_F": 4,
+     "PC_D10_S_M": 4,
+     "PC_D11_P_A": 5,
+     "PC_D11_P_F": 4,
+     "PC_D11_P_M": 6,
+     "PC_D11_S_A": 9,
+     "PC_D11_S_F": 5,
+     "PC_D11_S_M": 4,
+     "PC_D12_P_A": 6,
+     "PC_D12_P_F": 5,
+     "PC_D12_P_M": 9,
+     "PC_D12_S_A": 4,
+     "PC_D12_S_F": 10,
+     "PC_D12_S_M": 5,
+     "PC_D14_P_F": 3,
+     "PC_D14_S_F": 4,
+     "PC_D5_P_A": 6,
+     "PC_D5_P_F": 4,
+     "PC_D5_P_M": 4,
+     "PC_D5_S_A": 1,
+     "PC_D5_S_F": 6,
+     "PC_D5_S_M": 5,
+     "PC_D6_P_A": 4,
+     "PC_D6_P_F": 9,
+     "PC_D6_P_M": 5,
+     "PC_D6_S_A": 4,
+     "PC_D6_S_F": 9,
+     "PC_D6_S_M": 1,
+     "PC_D8_P_A": 3,
+     "PC_D8_P_F": 10,
+     "PC_D8_P_M": 4,
+     "PC_D8_S_A": 3,
+     "PC_D8_S_F": 8,
+     "PC_D8_S_M": 4,
+     "PC_D9_P_A": 7,
+     "PC_D9_P_F": 3,
+     "PC_D9_P_M": 5,
+     "PC_D9_S_A": 7,
+     "PC_D9_S_F": 5,
+     "PC_D9_S_M": 9
+    },
+    "corridor_hvac_airborne": {
+     "CaptainCircle": 1,
+     "ClubFusion": 2,
+     "GrandPlaza": 52,
+     "PC_D10_P_A": 1
+    },
+    "other_or_mixed": {
+     "ExplorersLounge": 1,
+     "GrandPlaza": 5,
+     "GuestServices": 1,
+     "NeptunePool": 22,
+     "OceanFront": 11,
+     "OpenAirCinema": 10,
+     "TerracePool": 12
+    }
+   },
+   "category_by_dominant_channel": {
+    "crew_mediated": {
+     "hvac_airborne": 1,
+     "near_field_plume": 2
+    },
+    "cabinmate": {
+     "cabin_mate_ring": 235
+    },
+    "corridor_hvac_airborne": {
+     "hvac_airborne": 56
+    },
+    "other_or_mixed": {
+     "near_field_plume": 59,
+     "zone_pool": 3
+    }
+   },
+   "category_by_day": {
+    "crew_mediated": {
+     "16": 1,
+     "20": 1,
+     "24": 1
+    },
+    "cabinmate": {
+     "16": 18,
+     "17": 24,
+     "18": 28,
+     "19": 16,
+     "20": 22,
+     "21": 32,
+     "22": 18,
+     "23": 11,
+     "24": 14,
+     "25": 15,
+     "26": 11,
+     "27": 8,
+     "28": 5,
+     "29": 7,
+     "30": 6
+    },
+    "corridor_hvac_airborne": {
+     "16": 3,
+     "18": 1,
+     "19": 10,
+     "21": 2,
+     "23": 1,
+     "24": 12,
+     "25": 1,
+     "27": 3,
+     "29": 8,
+     "30": 15
+    },
+    "other_or_mixed": {
+     "16": 1,
+     "18": 2,
+     "20": 9,
+     "21": 6,
+     "22": 7,
+     "23": 7,
+     "24": 4,
+     "25": 6,
+     "26": 1,
+     "27": 5,
+     "28": 6,
+     "29": 5,
+     "30": 3
+    }
+   },
+   "confined_counts": {
+    "confined": 345,
+    "not_confined": 11
+   },
+   "category_by_confined": {
+    "crew_mediated": {
+     "confined": 2,
+     "not_confined": 1
+    },
+    "cabinmate": {
+     "confined": 229,
+     "not_confined": 6
+    },
+    "corridor_hvac_airborne": {
+     "confined": 53,
+     "not_confined": 3
+    },
+    "other_or_mixed": {
+     "confined": 61,
+     "not_confined": 1
+    }
+   },
+   "mean_shedder_credit_by_category": {
+    "crew_mediated": {
+     "passenger": 0.0555555555555444,
+     "crew": 0.9444444444444556
+    },
+    "cabinmate": {
+     "passenger": 1.0,
+     "crew": 0.0
+    },
+    "corridor_hvac_airborne": {
+     "passenger": 0.9613362691847182,
+     "crew": 0.03866373081528095
+    },
+    "other_or_mixed": {
+     "passenger": 0.9917542050113141,
+     "crew": 0.008245794988685991
+    }
+   },
+   "seed": 20200703,
+   "arm_id": "union_niid",
+   "theta": 3160000.0,
+   "artifact_path": "reports/dp_route_decomp_01/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200703_armunion_niid.json",
+   "artifact_sha256": "cfcff3a27a9615051b5bd8a4f03e75b5f8a1f2d1826012c3755c928c46389458",
+   "capture_ceiling": {
+    "reachable_rows": 1727,
+    "ideal_single_swab_expected_capture": 0.7630133178922791,
+    "ideal_serial_roster_expected_capture": 0.9674542473359808,
+    "ideal_single_swab_integer_day_mean": 0.7687099015633877,
+    "ideal_serial_roster_integer_day_mean": 0.9774081043864907,
+    "by_role": {
+     "crew": {
+      "reachable_rows": 681,
+      "ideal_single_swab_expected_capture": 0.7870675477239382,
+      "ideal_serial_roster_expected_capture": 0.9938435711440625
+     },
+     "passenger": {
+      "reachable_rows": 1046,
+      "ideal_single_swab_expected_capture": 0.7473527724665305,
+      "ideal_serial_roster_expected_capture": 0.9502734351817893
+     }
+    },
+    "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+   },
+   "exempt_crew_source_overlap": {
+    "crew_mediated_rows": 3,
+    "rows_with_credit": 3,
+    "exempt_fraction_of_crew_credit_mean": 0.7333333333333173,
+    "rows_with_majority_exempt_crew_credit": 2,
+    "unique_crew_source_ids": [
+     2788,
+     2856,
+     2866,
+     2875,
+     3272,
+     3392,
+     3498,
+     3655
+    ],
+    "unique_exempt_crew_source_ids": [
+     3272,
+     3392,
+     3655
+    ]
+   },
+   "reference_capture": {
+    "infections_reachable": 1728,
+    "confirmed_reachable": 1213,
+    "conditioned_capture": 0.7019675925925926
+   }
+  },
+  {
+   "target_passenger_infections": 277,
+   "category_counts": {
+    "crew_mediated": 6,
+    "cabinmate": 217,
+    "corridor_hvac_airborne": 16,
+    "other_or_mixed": 38
+   },
+   "category_shares": {
+    "crew_mediated": 0.021660649819494584,
+    "cabinmate": 0.7833935018050542,
+    "corridor_hvac_airborne": 0.05776173285198556,
+    "other_or_mixed": 0.1371841155234657
+   },
+   "dominant_lifetime_route_counts": {
+    "droplet": 259,
+    "hvac_airborne": 18
+   },
+   "dominant_channel_counts": {
+    "cabin_mate_ring": 217,
+    "hvac_airborne": 18,
+    "near_field_plume": 40,
+    "zone_pool": 2
+   },
+   "mean_channel_shares": {
+    "cabin_mate_ring": 0.7830290431446166,
+    "dining_ring": 0.0,
+    "near_field_plume": 0.1443003806743998,
+    "zone_pool": 0.007360795911599092,
+    "hvac_airborne": 0.06530952794962526,
+    "contact": 2.5231975913705665e-07,
+    "other": 0.0
+   },
+   "mean_shedder_credit_by_role": {
+    "passenger": 0.9760497899343124,
+    "crew": 0.023950210065687795
+   },
+   "rows_without_shedder_credit": 0,
+   "venue_counts": {
+    "BeautySalon": 1,
+    "CalypsoBar": 1,
+    "GrandPlaza": 19,
+    "GuestServices": 2,
+    "International": 1,
+    "NeptunePool": 6,
+    "OceanFront": 12,
+    "OpenAirCinema": 6,
+    "PC_D10_P_A": 6,
+    "PC_D10_P_F": 6,
+    "PC_D10_P_M": 4,
+    "PC_D10_S_A": 7,
+    "PC_D10_S_F": 6,
+    "PC_D10_S_M": 4,
+    "PC_D11_P_A": 4,
+    "PC_D11_P_F": 4,
+    "PC_D11_P_M": 7,
+    "PC_D11_S_A": 8,
+    "PC_D11_S_F": 5,
+    "PC_D11_S_M": 2,
+    "PC_D12_P_A": 4,
+    "PC_D12_P_F": 7,
+    "PC_D12_P_M": 6,
+    "PC_D12_S_A": 1,
+    "PC_D12_S_F": 7,
+    "PC_D12_S_M": 4,
+    "PC_D14_P_F": 2,
+    "PC_D14_S_F": 3,
+    "PC_D5_P_A": 7,
+    "PC_D5_P_F": 4,
+    "PC_D5_P_M": 3,
+    "PC_D5_S_A": 6,
+    "PC_D5_S_F": 4,
+    "PC_D5_S_M": 6,
+    "PC_D6_P_A": 3,
+    "PC_D6_P_F": 6,
+    "PC_D6_P_M": 6,
+    "PC_D6_S_A": 4,
+    "PC_D6_S_F": 2,
+    "PC_D6_S_M": 7,
+    "PC_D8_P_A": 5,
+    "PC_D8_P_F": 2,
+    "PC_D8_P_M": 3,
+    "PC_D8_S_A": 4,
+    "PC_D8_S_F": 4,
+    "PC_D8_S_M": 6,
+    "PC_D9_P_A": 8,
+    "PC_D9_P_F": 6,
+    "PC_D9_P_M": 6,
+    "PC_D9_S_A": 10,
+    "PC_D9_S_F": 4,
+    "PC_D9_S_M": 6,
+    "PrincessTheater": 1,
+    "PromGalleria": 1,
+    "TerracePool": 8
+   },
+   "unit_class_counts": {
+    "cabin_compartment": 217,
+    "passenger_cabin_corridor_parent": 2,
+    "public_or_other_zone": 58
+   },
+   "category_by_unit_class": {
+    "crew_mediated": {
+     "public_or_other_zone": 6
+    },
+    "cabinmate": {
+     "cabin_compartment": 217
+    },
+    "corridor_hvac_airborne": {
+     "passenger_cabin_corridor_parent": 2,
+     "public_or_other_zone": 14
+    },
+    "other_or_mixed": {
+     "public_or_other_zone": 38
+    }
+   },
+   "category_by_venue": {
+    "crew_mediated": {
+     "BeautySalon": 1,
+     "CalypsoBar": 1,
+     "GrandPlaza": 1,
+     "NeptunePool": 1,
+     "OpenAirCinema": 1,
+     "PrincessTheater": 1
+    },
+    "cabinmate": {
+     "PC_D10_P_A": 6,
+     "PC_D10_P_F": 6,
+     "PC_D10_P_M": 4,
+     "PC_D10_S_A": 7,
+     "PC_D10_S_F": 6,
+     "PC_D10_S_M": 4,
+     "PC_D11_P_A": 4,
+     "PC_D11_P_F": 4,
+     "PC_D11_P_M": 7,
+     "PC_D11_S_A": 8,
+     "PC_D11_S_F": 5,
+     "PC_D11_S_M": 2,
+     "PC_D12_P_A": 4,
+     "PC_D12_P_F": 7,
+     "PC_D12_P_M": 6,
+     "PC_D12_S_A": 1,
+     "PC_D12_S_F": 7,
+     "PC_D12_S_M": 4,
+     "PC_D14_P_F": 2,
+     "PC_D14_S_F": 3,
+     "PC_D5_P_A": 7,
+     "PC_D5_P_F": 4,
+     "PC_D5_P_M": 3,
+     "PC_D5_S_A": 6,
+     "PC_D5_S_F": 4,
+     "PC_D5_S_M": 4,
+     "PC_D6_P_A": 3,
+     "PC_D6_P_F": 6,
+     "PC_D6_P_M": 6,
+     "PC_D6_S_A": 4,
+     "PC_D6_S_F": 2,
+     "PC_D6_S_M": 7,
+     "PC_D8_P_A": 5,
+     "PC_D8_P_F": 2,
+     "PC_D8_P_M": 3,
+     "PC_D8_S_A": 4,
+     "PC_D8_S_F": 4,
+     "PC_D8_S_M": 6,
+     "PC_D9_P_A": 8,
+     "PC_D9_P_F": 6,
+     "PC_D9_P_M": 6,
+     "PC_D9_S_A": 10,
+     "PC_D9_S_F": 4,
+     "PC_D9_S_M": 6
+    },
+    "corridor_hvac_airborne": {
+     "GrandPlaza": 13,
+     "International": 1,
+     "PC_D5_S_M": 2
+    },
+    "other_or_mixed": {
+     "GrandPlaza": 5,
+     "GuestServices": 2,
+     "NeptunePool": 5,
+     "OceanFront": 12,
+     "OpenAirCinema": 5,
+     "PromGalleria": 1,
+     "TerracePool": 8
+    }
+   },
+   "category_by_dominant_channel": {
+    "crew_mediated": {
+     "hvac_airborne": 2,
+     "near_field_plume": 4
+    },
+    "cabinmate": {
+     "cabin_mate_ring": 217
+    },
+    "corridor_hvac_airborne": {
+     "hvac_airborne": 16
+    },
+    "other_or_mixed": {
+     "near_field_plume": 36,
+     "zone_pool": 2
+    }
+   },
+   "category_by_day": {
+    "crew_mediated": {
+     "16": 4,
+     "20": 1,
+     "30": 1
+    },
+    "cabinmate": {
+     "16": 19,
+     "17": 24,
+     "18": 24,
+     "19": 22,
+     "20": 20,
+     "21": 24,
+     "22": 16,
+     "23": 8,
+     "24": 13,
+     "25": 11,
+     "26": 7,
+     "27": 15,
+     "28": 7,
+     "29": 3,
+     "30": 4
+    },
+    "corridor_hvac_airborne": {
+     "16": 4,
+     "20": 2,
+     "21": 1,
+     "22": 4,
+     "24": 1,
+     "26": 1,
+     "27": 1,
+     "30": 2
+    },
+    "other_or_mixed": {
+     "20": 4,
+     "21": 5,
+     "22": 5,
+     "23": 8,
+     "24": 4,
+     "25": 5,
+     "26": 1,
+     "27": 3,
+     "28": 2,
+     "29": 1
+    }
+   },
+   "confined_counts": {
+    "confined": 261,
+    "not_confined": 16
+   },
+   "category_by_confined": {
+    "crew_mediated": {
+     "confined": 2,
+     "not_confined": 4
+    },
+    "cabinmate": {
+     "confined": 209,
+     "not_confined": 8
+    },
+    "corridor_hvac_airborne": {
+     "confined": 12,
+     "not_confined": 4
+    },
+    "other_or_mixed": {
+     "confined": 38
+    }
+   },
+   "mean_shedder_credit_by_category": {
+    "crew_mediated": {
+     "passenger": 0.02637947525651335,
+     "crew": 0.9736205247434867
+    },
+    "cabinmate": {
+     "passenger": 1.0,
+     "crew": 0.0
+    },
+    "corridor_hvac_airborne": {
+     "passenger": 0.9504696850165888,
+     "crew": 0.04953031498341243
+    },
+    "other_or_mixed": {
+     "passenger": 1.0,
+     "crew": 0.0
+    }
+   },
+   "seed": 20200713,
+   "arm_id": "union_niid",
+   "theta": 3160000.0,
+   "artifact_path": "reports/dp_route_decomp_01/cells/screen_diamond_princess_2020_theta1e6p50_age6p8d_imports1_seed20200713_armunion_niid.json",
+   "artifact_sha256": "8d4200a3247aba4cb838d86806a7221e35c013d25240ce36763efbeb1483f3f2",
+   "capture_ceiling": {
+    "reachable_rows": 2106,
+    "ideal_single_swab_expected_capture": 0.7747920227920024,
+    "ideal_serial_roster_expected_capture": 0.9834137450962326,
+    "ideal_single_swab_integer_day_mean": 0.7756642924976174,
+    "ideal_serial_roster_integer_day_mean": 0.9893949987016843,
+    "by_role": {
+     "crew": {
+      "reachable_rows": 760,
+      "ideal_single_swab_expected_capture": 0.789010526315789,
+      "ideal_serial_roster_expected_capture": 0.9976530798599718
+     },
+     "passenger": {
+      "reachable_rows": 1346,
+      "ideal_single_swab_expected_capture": 0.7667637444279178,
+      "ideal_serial_roster_expected_capture": 0.9753737046649956
+     }
+    },
+    "scope": "non-seeded infection rows emitted by the read-only onset observer; exact means use infection epochs; integer-day means are the nominal calendar approximation, not a strict upper envelope because the sensitivity curve is non-monotone"
+   },
+   "exempt_crew_source_overlap": {
+    "crew_mediated_rows": 6,
+    "rows_with_credit": 6,
+    "exempt_fraction_of_crew_credit_mean": 0.375,
+    "rows_with_majority_exempt_crew_credit": 2,
+    "unique_crew_source_ids": [
+     2700,
+     2747,
+     2763,
+     2822,
+     2823,
+     2971,
+     3039,
+     3047,
+     3069,
+     3134,
+     3195,
+     3284,
+     3293,
+     3326,
+     3390,
+     3427,
+     3457,
+     3462,
+     3505,
+     3555,
+     3644,
+     3681
+    ],
+    "unique_exempt_crew_source_ids": [
+     2971,
+     3047,
+     3462,
+     3644
+    ]
+   },
+   "reference_capture": {
+    "infections_reachable": 2107,
+    "confirmed_reachable": 1425,
+    "conditioned_capture": 0.6763170384432843
+   }
+  }
+ ],
+ "instrument_quality": {
+  "droplet_unattributed_onsets_total": 0
+ },
+ "reference_crew_window_activation": {
+  "per_seed": [
+   {
+    "seed": 20200323,
+    "working_crew_count": 246,
+    "confined_crew_count": 799,
+    "realized_exempt_share": 0.23540669856459331,
+    "working_crew_by_posted_zone": {
+     "Aerobics": 5,
+     "BeautySalon": 6,
+     "Bridge": 3,
+     "CalypsoBar": 5,
+     "CalypsoPool": 4,
+     "CaptainCircle": 6,
+     "CenterCourt": 3,
+     "ChurchillLounge": 6,
+     "Churrascaria": 3,
+     "ClubFusion": 3,
+     "CrewMess": 3,
+     "CrewMessOff": 4,
+     "Crooners": 3,
+     "Engine_Room": 7,
+     "ExplorersLounge": 3,
+     "Facets": 3,
+     "FineArts": 3,
+     "FitnessCenter": 4,
+     "GoodSpirits": 3,
+     "GrandCasino": 2,
+     "GrandPlaza": 5,
+     "GuestServices": 6,
+     "HorizonCourt": 4,
+     "HorizonTerrace": 5,
+     "International": 3,
+     "InternetCafe": 2,
+     "IzumiBath": 4,
+     "KaiSushi": 2,
+     "Laundry": 4,
+     "LotusSpa": 3,
+     "MainGalley": 5,
+     "MeridianBay": 4,
+     "MermaidTail": 2,
+     "NeptunePool": 5,
+     "OasisBar": 2,
+     "OceanFront": 8,
+     "OpenAirCinema": 3,
+     "PacificMoon": 5,
+     "PhotoGallery": 3,
+     "PregoPizza": 1,
+     "PrincessTheater": 6,
+     "PromGalleria": 4,
+     "Sabatini": 2,
+     "SantaFe": 4,
+     "Savoy": 5,
+     "SelfLaundry": 4,
+     "ShoreExcursions": 1,
+     "Skywalkers": 8,
+     "SportsCourt": 4,
+     "SterlingSteak": 4,
+     "Stores": 5,
+     "Swirls": 6,
+     "TerracePool": 4,
+     "TheConservatory": 3,
+     "TheLibrary": 5,
+     "TheSanctuary": 5,
+     "Tradewinds": 5,
+     "Vivaldi": 3,
+     "WakeViewBar": 3,
+     "WeddingChapel": 6,
+     "WheelhouseBar": 1,
+     "YouthCenter": 3
+    }
+   },
+   {
+    "seed": 20200324,
+    "working_crew_count": 248,
+    "confined_crew_count": 797,
+    "realized_exempt_share": 0.23732057416267943,
+    "working_crew_by_posted_zone": {
+     "Aerobics": 3,
+     "BeautySalon": 5,
+     "Bridge": 5,
+     "CalypsoPool": 2,
+     "CaptainCircle": 6,
+     "CenterCourt": 5,
+     "ChurchillLounge": 1,
+     "Churrascaria": 4,
+     "ClubFusion": 4,
+     "CrewMess": 3,
+     "CrewMessOff": 4,
+     "Crooners": 9,
+     "Engine_Room": 3,
+     "ExplorersLounge": 2,
+     "Facets": 2,
+     "FineArts": 3,
+     "FitnessCenter": 4,
+     "GoodSpirits": 7,
+     "GrandCasino": 3,
+     "GrandPlaza": 4,
+     "GuestServices": 2,
+     "HorizonCourt": 5,
+     "HorizonTerrace": 4,
+     "International": 6,
+     "InternetCafe": 1,
+     "IzumiBath": 5,
+     "KaiSushi": 4,
+     "Laundry": 5,
+     "LotusSpa": 4,
+     "MainGalley": 2,
+     "MeridianBay": 3,
+     "MermaidTail": 3,
+     "NeptunePool": 3,
+     "OasisBar": 6,
+     "OceanFront": 4,
+     "OpenAirCinema": 6,
+     "OutriggerBar": 1,
+     "PacificMoon": 6,
+     "PhotoGallery": 3,
+     "PregoPizza": 4,
+     "PrincessTheater": 3,
+     "PromGalleria": 7,
+     "Sabatini": 4,
+     "SantaFe": 5,
+     "Savoy": 3,
+     "SelfLaundry": 6,
+     "ShoreExcursions": 4,
+     "Skywalkers": 3,
+     "SportsCourt": 6,
+     "SterlingSteak": 3,
+     "Stores": 3,
+     "Swirls": 6,
+     "TeenLounge": 3,
+     "TerracePool": 4,
+     "TheConservatory": 2,
+     "TheLibrary": 3,
+     "TheSanctuary": 7,
+     "Tradewinds": 3,
+     "TridentGrill": 3,
+     "Vivaldi": 2,
+     "WakeViewBar": 1,
+     "WeddingChapel": 6,
+     "WheelhouseBar": 3,
+     "YouthCenter": 2
+    }
+   },
+   {
+    "seed": 20200507,
+    "working_crew_count": 255,
+    "confined_crew_count": 790,
+    "realized_exempt_share": 0.24401913875598086,
+    "working_crew_by_posted_zone": {
+     "Aerobics": 3,
+     "BeautySalon": 3,
+     "Bridge": 1,
+     "CalypsoBar": 3,
+     "CalypsoPool": 5,
+     "CaptainCircle": 3,
+     "CenterCourt": 2,
+     "ChurchillLounge": 3,
+     "Churrascaria": 4,
+     "ClubFusion": 3,
+     "CrewMess": 5,
+     "CrewMessOff": 4,
+     "Crooners": 3,
+     "Engine_Room": 4,
+     "ExplorersLounge": 7,
+     "Facets": 5,
+     "FineArts": 1,
+     "FitnessCenter": 9,
+     "GoodSpirits": 4,
+     "GrandCasino": 6,
+     "GrandPlaza": 4,
+     "GuestServices": 5,
+     "HorizonCourt": 2,
+     "HorizonTerrace": 4,
+     "International": 6,
+     "InternetCafe": 4,
+     "IzumiBath": 3,
+     "KaiSushi": 4,
+     "Laundry": 2,
+     "LotusSpa": 2,
+     "MainGalley": 8,
+     "MeridianBay": 3,
+     "MermaidTail": 7,
+     "NeptunePool": 3,
+     "OasisBar": 3,
+     "OceanFront": 4,
+     "OpenAirCinema": 3,
+     "OutriggerBar": 4,
+     "PacificMoon": 3,
+     "PhotoGallery": 2,
+     "PregoPizza": 2,
+     "PrincessTheater": 6,
+     "PromGalleria": 10,
+     "Sabatini": 2,
+     "SantaFe": 1,
+     "Savoy": 3,
+     "ShoreExcursions": 6,
+     "Skywalkers": 5,
+     "SportsCourt": 3,
+     "SterlingSteak": 4,
+     "Stores": 5,
+     "Swirls": 2,
+     "TeenLounge": 7,
+     "TerracePool": 2,
+     "TheConservatory": 5,
+     "TheLibrary": 3,
+     "TheSanctuary": 5,
+     "Tradewinds": 4,
+     "TridentGrill": 3,
+     "Vivaldi": 6,
+     "WakeViewBar": 6,
+     "WeddingChapel": 3,
+     "WheelhouseBar": 1,
+     "YouthCenter": 7
+    }
+   },
+   {
+    "seed": 20200509,
+    "working_crew_count": 220,
+    "confined_crew_count": 825,
+    "realized_exempt_share": 0.21052631578947367,
+    "working_crew_by_posted_zone": {
+     "Aerobics": 3,
+     "BeautySalon": 6,
+     "Bridge": 5,
+     "CalypsoBar": 5,
+     "CalypsoPool": 7,
+     "CaptainCircle": 2,
+     "CenterCourt": 6,
+     "ChurchillLounge": 6,
+     "Churrascaria": 1,
+     "ClubFusion": 2,
+     "CrewMess": 7,
+     "CrewMessOff": 2,
+     "Crooners": 2,
+     "Engine_Room": 2,
+     "ExplorersLounge": 4,
+     "Facets": 3,
+     "FineArts": 2,
+     "FitnessCenter": 3,
+     "GoodSpirits": 7,
+     "GrandCasino": 3,
+     "GrandPlaza": 3,
+     "GuestServices": 4,
+     "HorizonCourt": 4,
+     "HorizonTerrace": 3,
+     "International": 6,
+     "InternetCafe": 2,
+     "IzumiBath": 4,
+     "KaiSushi": 1,
+     "Laundry": 1,
+     "LotusSpa": 5,
+     "MainGalley": 2,
+     "MeridianBay": 2,
+     "MermaidTail": 6,
+     "NeptunePool": 3,
+     "OasisBar": 3,
+     "OceanFront": 5,
+     "OpenAirCinema": 3,
+     "OutriggerBar": 5,
+     "PacificMoon": 1,
+     "PhotoGallery": 5,
+     "PregoPizza": 4,
+     "PrincessTheater": 4,
+     "PromGalleria": 4,
+     "Sabatini": 5,
+     "Savoy": 2,
+     "SelfLaundry": 3,
+     "ShoreExcursions": 2,
+     "Skywalkers": 2,
+     "SportsCourt": 4,
+     "SterlingSteak": 2,
+     "Stores": 2,
+     "Swirls": 1,
+     "TeenLounge": 1,
+     "TerracePool": 4,
+     "TheConservatory": 2,
+     "TheLibrary": 3,
+     "TheSanctuary": 2,
+     "Tradewinds": 3,
+     "TridentGrill": 5,
+     "Vivaldi": 4,
+     "WakeViewBar": 5,
+     "WeddingChapel": 5,
+     "WheelhouseBar": 3,
+     "YouthCenter": 2
+    }
+   },
+   {
+    "seed": 20200525,
+    "working_crew_count": 258,
+    "confined_crew_count": 787,
+    "realized_exempt_share": 0.24688995215311005,
+    "working_crew_by_posted_zone": {
+     "Aerobics": 4,
+     "BeautySalon": 1,
+     "Bridge": 5,
+     "CalypsoBar": 2,
+     "CalypsoPool": 3,
+     "CaptainCircle": 3,
+     "CenterCourt": 3,
+     "ChurchillLounge": 3,
+     "Churrascaria": 5,
+     "ClubFusion": 3,
+     "CrewMess": 7,
+     "CrewMessOff": 1,
+     "Crooners": 4,
+     "Engine_Room": 3,
+     "ExplorersLounge": 5,
+     "Facets": 4,
+     "FineArts": 6,
+     "FitnessCenter": 4,
+     "GoodSpirits": 4,
+     "GrandCasino": 1,
+     "GrandPlaza": 4,
+     "GuestServices": 6,
+     "HorizonCourt": 2,
+     "HorizonTerrace": 4,
+     "International": 8,
+     "InternetCafe": 4,
+     "IzumiBath": 9,
+     "KaiSushi": 4,
+     "Laundry": 7,
+     "LotusSpa": 1,
+     "MainGalley": 6,
+     "MeridianBay": 7,
+     "MermaidTail": 1,
+     "NeptunePool": 5,
+     "OasisBar": 4,
+     "OceanFront": 2,
+     "OpenAirCinema": 5,
+     "OutriggerBar": 6,
+     "PacificMoon": 3,
+     "PhotoGallery": 5,
+     "PregoPizza": 1,
+     "PrincessTheater": 3,
+     "PromGalleria": 5,
+     "Sabatini": 7,
+     "SantaFe": 5,
+     "Savoy": 2,
+     "SelfLaundry": 4,
+     "ShoreExcursions": 2,
+     "Skywalkers": 4,
+     "SportsCourt": 4,
+     "SterlingSteak": 4,
+     "Stores": 11,
+     "Swirls": 3,
+     "TeenLounge": 5,
+     "TerracePool": 7,
+     "TheConservatory": 3,
+     "TheLibrary": 3,
+     "TheSanctuary": 2,
+     "Tradewinds": 1,
+     "TridentGrill": 2,
+     "Vivaldi": 1,
+     "WakeViewBar": 4,
+     "WeddingChapel": 4,
+     "WheelhouseBar": 6,
+     "YouthCenter": 1
+    }
+   },
+   {
+    "seed": 20200610,
+    "working_crew_count": 244,
+    "confined_crew_count": 801,
+    "realized_exempt_share": 0.23349282296650717,
+    "working_crew_by_posted_zone": {
+     "Aerobics": 4,
+     "BeautySalon": 2,
+     "Bridge": 3,
+     "CalypsoBar": 7,
+     "CalypsoPool": 5,
+     "CaptainCircle": 2,
+     "CenterCourt": 2,
+     "ChurchillLounge": 6,
+     "Churrascaria": 3,
+     "ClubFusion": 2,
+     "CrewMess": 4,
+     "CrewMessOff": 3,
+     "Crooners": 5,
+     "Engine_Room": 3,
+     "ExplorersLounge": 2,
+     "Facets": 3,
+     "FineArts": 8,
+     "FitnessCenter": 4,
+     "GoodSpirits": 4,
+     "GrandCasino": 4,
+     "GrandPlaza": 1,
+     "GuestServices": 4,
+     "HorizonCourt": 3,
+     "HorizonTerrace": 3,
+     "International": 1,
+     "InternetCafe": 5,
+     "IzumiBath": 1,
+     "KaiSushi": 2,
+     "Laundry": 2,
+     "LotusSpa": 4,
+     "MainGalley": 8,
+     "MeridianBay": 4,
+     "MermaidTail": 7,
+     "NeptunePool": 5,
+     "OasisBar": 4,
+     "OceanFront": 2,
+     "OpenAirCinema": 6,
+     "OutriggerBar": 2,
+     "PacificMoon": 1,
+     "PhotoGallery": 5,
+     "PregoPizza": 3,
+     "PrincessTheater": 5,
+     "PromGalleria": 1,
+     "Sabatini": 7,
+     "SantaFe": 4,
+     "Savoy": 2,
+     "SelfLaundry": 3,
+     "ShoreExcursions": 2,
+     "Skywalkers": 4,
+     "SportsCourt": 5,
+     "SterlingSteak": 5,
+     "Stores": 2,
+     "Swirls": 3,
+     "TeenLounge": 6,
+     "TerracePool": 2,
+     "TheConservatory": 2,
+     "TheLibrary": 2,
+     "TheSanctuary": 6,
+     "Tradewinds": 9,
+     "TridentGrill": 7,
+     "Vivaldi": 5,
+     "WakeViewBar": 3,
+     "WeddingChapel": 3,
+     "WheelhouseBar": 5,
+     "YouthCenter": 2
+    }
+   },
+   {
+    "seed": 20200703,
+    "working_crew_count": 227,
+    "confined_crew_count": 818,
+    "realized_exempt_share": 0.21722488038277513,
+    "working_crew_by_posted_zone": {
+     "Aerobics": 3,
+     "BeautySalon": 3,
+     "Bridge": 4,
+     "CalypsoBar": 4,
+     "CalypsoPool": 2,
+     "CaptainCircle": 4,
+     "CenterCourt": 4,
+     "ChurchillLounge": 5,
+     "Churrascaria": 4,
+     "ClubFusion": 8,
+     "CrewMess": 7,
+     "CrewMessOff": 4,
+     "Crooners": 4,
+     "Engine_Room": 2,
+     "ExplorersLounge": 2,
+     "Facets": 6,
+     "FineArts": 3,
+     "FitnessCenter": 4,
+     "GoodSpirits": 4,
+     "GrandCasino": 7,
+     "GrandPlaza": 8,
+     "HorizonCourt": 4,
+     "HorizonTerrace": 2,
+     "International": 4,
+     "InternetCafe": 4,
+     "IzumiBath": 4,
+     "KaiSushi": 1,
+     "Laundry": 6,
+     "LotusSpa": 6,
+     "MainGalley": 8,
+     "MeridianBay": 2,
+     "MermaidTail": 3,
+     "NeptunePool": 1,
+     "OpenAirCinema": 1,
+     "OutriggerBar": 1,
+     "PacificMoon": 3,
+     "PregoPizza": 2,
+     "PrincessTheater": 1,
+     "PromGalleria": 7,
+     "SantaFe": 3,
+     "Savoy": 8,
+     "SelfLaundry": 2,
+     "ShoreExcursions": 4,
+     "Skywalkers": 5,
+     "SportsCourt": 3,
+     "SterlingSteak": 3,
+     "Stores": 4,
+     "Swirls": 1,
+     "TeenLounge": 5,
+     "TerracePool": 4,
+     "TheConservatory": 2,
+     "TheLibrary": 3,
+     "TheSanctuary": 4,
+     "Tradewinds": 6,
+     "TridentGrill": 4,
+     "Vivaldi": 3,
+     "WakeViewBar": 1,
+     "WeddingChapel": 5,
+     "WheelhouseBar": 2,
+     "YouthCenter": 3
+    }
+   },
+   {
+    "seed": 20200713,
+    "working_crew_count": 203,
+    "confined_crew_count": 842,
+    "realized_exempt_share": 0.19425837320574163,
+    "working_crew_by_posted_zone": {
+     "Aerobics": 2,
+     "BeautySalon": 5,
+     "Bridge": 1,
+     "CalypsoBar": 1,
+     "CalypsoPool": 4,
+     "CaptainCircle": 1,
+     "CenterCourt": 3,
+     "ChurchillLounge": 4,
+     "Churrascaria": 6,
+     "ClubFusion": 3,
+     "CrewMess": 1,
+     "CrewMessOff": 2,
+     "Crooners": 3,
+     "Engine_Room": 1,
+     "ExplorersLounge": 4,
+     "Facets": 5,
+     "FineArts": 1,
+     "FitnessCenter": 4,
+     "GoodSpirits": 3,
+     "GrandCasino": 3,
+     "GrandPlaza": 5,
+     "GuestServices": 5,
+     "HorizonCourt": 3,
+     "HorizonTerrace": 2,
+     "International": 7,
+     "InternetCafe": 3,
+     "IzumiBath": 2,
+     "KaiSushi": 1,
+     "Laundry": 3,
+     "LotusSpa": 2,
+     "MainGalley": 2,
+     "MeridianBay": 2,
+     "MermaidTail": 4,
+     "NeptunePool": 6,
+     "OasisBar": 2,
+     "OceanFront": 4,
+     "OpenAirCinema": 3,
+     "OutriggerBar": 1,
+     "PacificMoon": 3,
+     "PhotoGallery": 4,
+     "PregoPizza": 2,
+     "PrincessTheater": 6,
+     "PromGalleria": 4,
+     "Sabatini": 2,
+     "SantaFe": 1,
+     "Savoy": 3,
+     "SelfLaundry": 2,
+     "ShoreExcursions": 5,
+     "Skywalkers": 5,
+     "SportsCourt": 4,
+     "SterlingSteak": 2,
+     "Stores": 4,
+     "Swirls": 3,
+     "TeenLounge": 1,
+     "TerracePool": 2,
+     "TheConservatory": 2,
+     "TheLibrary": 7,
+     "TheSanctuary": 4,
+     "Tradewinds": 3,
+     "TridentGrill": 2,
+     "Vivaldi": 5,
+     "WakeViewBar": 2,
+     "WeddingChapel": 3,
+     "WheelhouseBar": 3,
+     "YouthCenter": 5
+    }
+   }
+  ],
+  "pooled_working_crew_by_posted_zone": {
+   "Aerobics": 27,
+   "BeautySalon": 31,
+   "Bridge": 27,
+   "CalypsoBar": 27,
+   "CalypsoPool": 32,
+   "CaptainCircle": 27,
+   "CenterCourt": 28,
+   "ChurchillLounge": 34,
+   "Churrascaria": 30,
+   "ClubFusion": 28,
+   "CrewMess": 37,
+   "CrewMessOff": 24,
+   "Crooners": 33,
+   "Engine_Room": 25,
+   "ExplorersLounge": 29,
+   "Facets": 31,
+   "FineArts": 27,
+   "FitnessCenter": 36,
+   "GoodSpirits": 36,
+   "GrandCasino": 29,
+   "GrandPlaza": 34,
+   "GuestServices": 32,
+   "HorizonCourt": 27,
+   "HorizonTerrace": 27,
+   "International": 41,
+   "InternetCafe": 25,
+   "IzumiBath": 32,
+   "KaiSushi": 19,
+   "Laundry": 30,
+   "LotusSpa": 27,
+   "MainGalley": 41,
+   "MeridianBay": 27,
+   "MermaidTail": 33,
+   "NeptunePool": 31,
+   "OasisBar": 24,
+   "OceanFront": 29,
+   "OpenAirCinema": 30,
+   "OutriggerBar": 20,
+   "PacificMoon": 25,
+   "PhotoGallery": 27,
+   "PregoPizza": 19,
+   "PrincessTheater": 34,
+   "PromGalleria": 42,
+   "Sabatini": 29,
+   "SantaFe": 23,
+   "Savoy": 28,
+   "SelfLaundry": 24,
+   "ShoreExcursions": 26,
+   "Skywalkers": 36,
+   "SportsCourt": 33,
+   "SterlingSteak": 27,
+   "Stores": 36,
+   "Swirls": 25,
+   "TeenLounge": 28,
+   "TerracePool": 29,
+   "TheConservatory": 21,
+   "TheLibrary": 29,
+   "TheSanctuary": 35,
+   "Tradewinds": 34,
+   "TridentGrill": 26,
+   "Vivaldi": 29,
+   "WakeViewBar": 25,
+   "WeddingChapel": 35,
+   "WheelhouseBar": 24,
+   "YouthCenter": 25
+  }
+ },
+ "stream_neutrality": {
+  "n_compared": 8,
+  "all_compared_bit_identical": true,
+  "all_target_counts_match_reference": true,
+  "all_confined_counts_match_reference": true,
+  "per_seed": [
+   {
+    "all_shared_fields_bit_identical": true,
+    "mismatched_fields": [],
+    "compared_fields": [
+     "aboard_total",
+     "attack_rate",
+     "first_onset_day",
+     "index_departed_epoch",
+     "index_onset_day",
+     "infections_total",
+     "lab_confirmed_total",
+     "observables",
+     "onset_curve",
+     "sanitary_activity",
+     "vsp_reported_case_fraction_max"
+    ],
+    "seed": 20200323,
+    "target_passenger_count_matches_reference": true,
+    "confined_target_count_matches_reference": true
+   },
+   {
+    "all_shared_fields_bit_identical": true,
+    "mismatched_fields": [],
+    "compared_fields": [
+     "aboard_total",
+     "attack_rate",
+     "first_onset_day",
+     "index_departed_epoch",
+     "index_onset_day",
+     "infections_total",
+     "lab_confirmed_total",
+     "observables",
+     "onset_curve",
+     "sanitary_activity",
+     "vsp_reported_case_fraction_max"
+    ],
+    "seed": 20200324,
+    "target_passenger_count_matches_reference": true,
+    "confined_target_count_matches_reference": true
+   },
+   {
+    "all_shared_fields_bit_identical": true,
+    "mismatched_fields": [],
+    "compared_fields": [
+     "aboard_total",
+     "attack_rate",
+     "first_onset_day",
+     "index_departed_epoch",
+     "index_onset_day",
+     "infections_total",
+     "lab_confirmed_total",
+     "observables",
+     "onset_curve",
+     "sanitary_activity",
+     "vsp_reported_case_fraction_max"
+    ],
+    "seed": 20200507,
+    "target_passenger_count_matches_reference": true,
+    "confined_target_count_matches_reference": true
+   },
+   {
+    "all_shared_fields_bit_identical": true,
+    "mismatched_fields": [],
+    "compared_fields": [
+     "aboard_total",
+     "attack_rate",
+     "first_onset_day",
+     "index_departed_epoch",
+     "index_onset_day",
+     "infections_total",
+     "lab_confirmed_total",
+     "observables",
+     "onset_curve",
+     "sanitary_activity",
+     "vsp_reported_case_fraction_max"
+    ],
+    "seed": 20200509,
+    "target_passenger_count_matches_reference": true,
+    "confined_target_count_matches_reference": true
+   },
+   {
+    "all_shared_fields_bit_identical": true,
+    "mismatched_fields": [],
+    "compared_fields": [
+     "aboard_total",
+     "attack_rate",
+     "first_onset_day",
+     "index_departed_epoch",
+     "index_onset_day",
+     "infections_total",
+     "lab_confirmed_total",
+     "observables",
+     "onset_curve",
+     "sanitary_activity",
+     "vsp_reported_case_fraction_max"
+    ],
+    "seed": 20200525,
+    "target_passenger_count_matches_reference": true,
+    "confined_target_count_matches_reference": true
+   },
+   {
+    "all_shared_fields_bit_identical": true,
+    "mismatched_fields": [],
+    "compared_fields": [
+     "aboard_total",
+     "attack_rate",
+     "first_onset_day",
+     "index_departed_epoch",
+     "index_onset_day",
+     "infections_total",
+     "lab_confirmed_total",
+     "observables",
+     "onset_curve",
+     "sanitary_activity",
+     "vsp_reported_case_fraction_max"
+    ],
+    "seed": 20200610,
+    "target_passenger_count_matches_reference": true,
+    "confined_target_count_matches_reference": true
+   },
+   {
+    "all_shared_fields_bit_identical": true,
+    "mismatched_fields": [],
+    "compared_fields": [
+     "aboard_total",
+     "attack_rate",
+     "first_onset_day",
+     "index_departed_epoch",
+     "index_onset_day",
+     "infections_total",
+     "lab_confirmed_total",
+     "observables",
+     "onset_curve",
+     "sanitary_activity",
+     "vsp_reported_case_fraction_max"
+    ],
+    "seed": 20200703,
+    "target_passenger_count_matches_reference": true,
+    "confined_target_count_matches_reference": true
+   },
+   {
+    "all_shared_fields_bit_identical": true,
+    "mismatched_fields": [],
+    "compared_fields": [
+     "aboard_total",
+     "attack_rate",
+     "first_onset_day",
+     "index_departed_epoch",
+     "index_onset_day",
+     "infections_total",
+     "lab_confirmed_total",
+     "observables",
+     "onset_curve",
+     "sanitary_activity",
+     "vsp_reported_case_fraction_max"
+    ],
+    "seed": 20200713,
+    "target_passenger_count_matches_reference": true,
+    "confined_target_count_matches_reference": true
+   }
+  ]
+ },
+ "provenance": {
+  "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_01/8e0d1c0c/",
+  "job_ids": [
+   "ea58d9db-46ec-4e8e-9c45-e9060810d28d",
+   "e735a2e1-47ba-409d-b742-a4014460c111"
+  ],
+  "image_digest": "sha256:abbbc228d45506a984a5579afd9e24ea3c0b6c685880c99996947bf7a511c669",
+  "engine_sha": "c6037d8c379fb5bff61edae1176fbbe83f17d597"
+ }
+}
