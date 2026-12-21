@@ -378,12 +378,18 @@ EXPEDITION_CRUISE_450 = CruisePlatformRecipe(
             8.0,
             "Main dining room.",
         ),
-        # Crew corridors + mess share one AHU (expedition scale)
+        # SOLAS II-2 / ISO 7547 (ADV-074): segregate crew cabins from CrewMess
         HvacGroupRecipe(
             "AHU_Crew",
-            (),  # filled by generator with crew corridors + CrewMess
+            (),  # filled by generator with crew cabin corridors only
             6.0,
-            "Crew corridors and mess.",
+            "Crew cabin corridors (SOLAS II-2 / ISO 7547 segregated from CrewMess).",
+        ),
+        HvacGroupRecipe(
+            "AHU_CrewMess",
+            ("CrewMess",),
+            8.0,
+            "Dedicated crew mess dining AHU (SOLAS II-2 / ISO 7547).",
         ),
     ),
     auto_pax_ahu=True,
@@ -721,7 +727,13 @@ CLASSIC_CRUISE_1900 = CruisePlatformRecipe(
             "AHU_Crew",
             (),
             6.0,
-            "Crew corridors and mess.",
+            "Crew cabin corridors (SOLAS II-2 / ISO 7547 segregated from CrewMess).",
+        ),
+        HvacGroupRecipe(
+            "AHU_CrewMess",
+            ("CrewMess",),
+            8.0,
+            "Dedicated crew mess dining AHU (SOLAS II-2 / ISO 7547).",
         ),
     ),
     auto_pax_ahu=True,
@@ -1857,12 +1869,12 @@ def _explorer_vent(deck: int, side: str, section: str) -> str:
 def _explorer_public_zones() -> tuple[PublicZoneRecipe, ...]:
     return (
         PublicZoneRecipe(
-            "MedicalCenter", "Medical", "medium", 350.0, "1_Service", 20,
+            "MedicalCenter", "Medical", "medium", 350.0, "1_Medical", 20,
             {"x": 110, "y": 82},
             "Medical center. Deck 1 (not on the passenger deck plans).",
         ),
         PublicZoneRecipe(
-            "IsolWard", "Medical", "low", 140.0, "1_Service", 4,
+            "IsolWard", "Medical", "low", 140.0, "1_Medical", 4,
             {"x": 130, "y": 82},
             "Isolation ward. Deck 1 (not on the passenger deck plans).",
         ),

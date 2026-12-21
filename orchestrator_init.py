@@ -1387,8 +1387,12 @@ def _effective_alert_sick_call_threshold(
     population_size: int | None,
     clock: SimClock | None = None,
 ) -> int:
-    """Resolve ALERT sick-call threshold, optionally normalized by complement."""
-    from crusher_labs.stoplight import effective_sick_call_thresholds
+    """Resolve ALERT sick-call threshold with exact Poisson voyage-FWER scaling."""
+    from crusher_labs.stoplight import (
+        DEFAULT_NOISE_AMBER_FWER,
+        DEFAULT_VOYAGE_EPOCHS,
+        effective_sick_call_thresholds,
+    )
 
     base = int(
         esc_cfg.get(
@@ -1398,6 +1402,8 @@ def _effective_alert_sick_call_threshold(
     )
     alert_rate = esc_cfg.get("alert_sick_call_rate")
     complement_norm = bool(esc_cfg.get("complement_normalized_alert", False))
+    alert_fwer = float(esc_cfg.get("alert_noise_fwer", DEFAULT_NOISE_AMBER_FWER))
+    voyage_epochs = int(esc_cfg.get("voyage_fwer_epochs", DEFAULT_VOYAGE_EPOCHS))
     expected_noise: float | None = None
     if complement_norm and population_size is not None and population_size > 0:
         bg_rate = float(cfg.get("syndromic", {}).get("background_noise_rate", 0.0))
@@ -1418,6 +1424,9 @@ def _effective_alert_sick_call_threshold(
         amber_rate=float(alert_rate) if alert_rate is not None else None,
         red_rate=float(alert_rate) if alert_rate is not None else None,
         expected_noise_count=expected_noise,
+        noise_amber_fwer=alert_fwer,
+        noise_red_fwer=alert_fwer,
+        voyage_epochs=voyage_epochs,
     )
     return eff_alert
 

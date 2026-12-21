@@ -26,7 +26,8 @@
     "AHU_Service": "MERV11",
     "AHU_Public_Fwd": "MERV11",
     "AHU_Public_Aft": "MERV11",
-    "AHU_Dining": "MERV11"
+    "AHU_Dining": "MERV11",
+    "AHU_CrewMess": "MERV11"
   },
   "oa_fraction": {
     "_default": 0.25,

@@ -150,11 +150,18 @@
         "CC_D2_F",
         "CC_D2_A",
         "CC_D3_F",
-        "CC_D3_A",
-        "CrewMess"
+        "CC_D3_A"
       ],
       "ach": 6.0,
-      "description": "Crew corridors and mess."
+      "description": "Crew cabin corridors (SOLAS II-2 / ISO 7547 segregated from CrewMess)."
+    },
+    {
+      "id": "AHU_CrewMess",
+      "rooms": [
+        "CrewMess"
+      ],
+      "ach": 8.0,
+      "description": "Dedicated crew mess dining AHU (SOLAS II-2 / ISO 7547)."
     },
     {
       "id": "AHU_HD_0E_M",
@@ -444,7 +451,7 @@
       "filtered": false
     },
     {
-      "from": "AHU_Crew",
+      "from": "AHU_CrewMess",
       "to": "AHU_HD_1C_M",
       "flow_rate_m3h": 356.8,
       "is_hvac_ducted": false,
@@ -455,7 +462,7 @@
       "filtered": false
     },
     {
-      "from": "AHU_Crew",
+      "from": "AHU_CrewMess",
       "to": "AHU_HD_1C_F",
       "flow_rate_m3h": 356.8,
       "is_hvac_ducted": false,

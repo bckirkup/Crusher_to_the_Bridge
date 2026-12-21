@@ -13,7 +13,8 @@
     "open_deck": "promenade",
     "open_front": "open_front",
     "ladder_well": "ladder",
-    "multi_deck_void": "multi_deck_void"
+    "multi_deck_void": "multi_deck_void",
+    "sealed_door": "pressure_bulkhead"
   },
   "wind_profile": "ship_hull",
   "filter_preset": "MERV11",
@@ -28,7 +29,8 @@
     "AHU_Public_Main": "MERV11",
     "AHU_Dining": "MERV11",
     "AHU_Observation": "MERV11",
-    "AHU_Service": "MERV11"
+    "AHU_Service": "MERV11",
+    "AHU_CrewMess": "MERV11"
   },
   "oa_fraction": {
     "_default": 0.2,

@@ -165,10 +165,15 @@ class TestADV057FleetHvacExhaustSegregation:
             vessel_class = str(manifest.get("vessel_class") or "")
             if not vessel_class:
                 missing_vessel_class.append(pdir.name)
+            spatial_raw = json.loads((pdir / "spatial_layout.json").read_text(encoding="utf-8"))
+            layout = SpatialLayout.model_validate(spatial_raw)
             airflow_raw = json.loads((pdir / "air_flow_paths.json").read_text(encoding="utf-8"))
             airflow = AirFlowPaths.model_validate(airflow_raw)
+            superseded = bool(manifest.get("superseded_by"))
             report = Report()
-            check_solas_hvac_segregation(airflow, vessel_class, report)
+            check_solas_hvac_segregation(
+                airflow, vessel_class, report, layout=layout, superseded=superseded,
+            )
             if report.errors:
                 violations[pdir.name] = [str(e) for e in report.errors]
         assert missing_vessel_class == []

@@ -637,15 +637,13 @@
       "serves": [
         "CrewMess",
         "MainGalley",
-        "Laundry",
-        "Bridge",
-        "MedicalClinic"
+        "Laundry"
       ],
       "display": {
         "x": 30.0,
         "y": 84.0
       },
-      "description": "Public head (male, 3 water closets) serving CrewMess, MainGalley, Laundry.",
+      "description": "Crew head (male, 3 water closets) serving CrewMess, MainGalley, Laundry (VSP §7.3.1 segregated from MedicalClinic and Bridge).",
       "zone_function": "sanitary_crew"
     },
     {
@@ -661,15 +659,13 @@
       "serves": [
         "CrewMess",
         "MainGalley",
-        "Laundry",
-        "Bridge",
-        "MedicalClinic"
+        "Laundry"
       ],
       "display": {
         "x": 30.0,
         "y": 84.0
       },
-      "description": "Public head (female, 2 water closets) serving CrewMess, MainGalley, Laundry.",
+      "description": "Crew head (female, 2 water closets) serving CrewMess, MainGalley, Laundry (VSP §7.3.1 segregated from MedicalClinic and Bridge).",
       "zone_function": "sanitary_crew"
     },
     {
@@ -867,6 +863,66 @@
       },
       "description": "Public head (female, 5 water closets) serving TopDeck, BarsDeck8, ObsLounge, Jacuzzis, +1 more.",
       "zone_function": "sanitary_passenger"
+    },
+    {
+      "id": "HD_3M_M",
+      "type": "Sanitary",
+      "traffic": "low",
+      "volume_m3": 6.21,
+      "floor_area_m2": 2.7,
+      "ceiling_height_m": 2.3,
+      "deck": "3_Passenger",
+      "base_ach": 19.2,
+      "max_occupancy": 1,
+      "serves": [
+        "MedicalClinic"
+      ],
+      "display": {
+        "x": 55.0,
+        "y": 60.0
+      },
+      "description": "Medical clinic dedicated head (male, 1 water closet) serving MedicalClinic (VSP §7.3.1).",
+      "zone_function": "sanitary_medical"
+    },
+    {
+      "id": "HD_3M_F",
+      "type": "Sanitary",
+      "traffic": "low",
+      "volume_m3": 6.21,
+      "floor_area_m2": 2.7,
+      "ceiling_height_m": 2.3,
+      "deck": "3_Passenger",
+      "base_ach": 19.2,
+      "max_occupancy": 1,
+      "serves": [
+        "MedicalClinic"
+      ],
+      "display": {
+        "x": 55.0,
+        "y": 60.0
+      },
+      "description": "Medical clinic dedicated head (female, 1 water closet) serving MedicalClinic (VSP §7.3.1).",
+      "zone_function": "sanitary_medical"
+    },
+    {
+      "id": "HD_7B_M",
+      "type": "Sanitary",
+      "traffic": "low",
+      "volume_m3": 6.21,
+      "floor_area_m2": 2.7,
+      "ceiling_height_m": 2.3,
+      "deck": "7_Public",
+      "base_ach": 19.2,
+      "max_occupancy": 1,
+      "serves": [
+        "Bridge"
+      ],
+      "display": {
+        "x": 92.0,
+        "y": 6.0
+      },
+      "description": "Bridge dedicated watch head (male/unisex, 1 water closet) serving Bridge (VSP §7.3.1).",
+      "zone_function": "sanitary_crew"
     }
   ]
 }

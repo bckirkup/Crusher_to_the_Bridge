@@ -448,13 +448,9 @@ def build_air_flow_paths(
     for group in recipe.public_hvac:
         rooms = list(group.rooms)
         if group.id == "AHU_Crew" and recipe.crew_ahu_merged:
+            # SOLAS II-2 / ISO 7547: crew cabin corridors must NOT share an AHU
+            # with CrewMess / dining spaces (ADV-074).
             rooms = crew_ids + [r for r in rooms if r]
-            if "CrewMess" in zone_ids and "CrewMess" not in rooms:
-                rooms.append("CrewMess")
-            # Also fold officer mess variants if present
-            for mess in ("CrewMess_Officers", "CrewMessMain"):
-                if mess in zone_ids and mess not in rooms:
-                    rooms.append(mess)
         hvac.append({
             "id": group.id,
             "rooms": rooms,

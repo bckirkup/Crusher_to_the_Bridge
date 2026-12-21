@@ -19,6 +19,9 @@ from typing import Any
 
 from crusher_labs.cost_ledger import CATEGORY_INTERVENTION, CostLedger
 from crusher_labs.stoplight import (
+    DEFAULT_NOISE_AMBER_FWER,
+    DEFAULT_NOISE_RED_FWER,
+    DEFAULT_VOYAGE_EPOCHS,
     aggregate_stoplight_max,
     meets_threshold,
     stoplight_from_anomaly,
@@ -66,6 +69,9 @@ def _default_detection_mode_thresholds(cfg: dict[str, Any] | None) -> dict[str, 
     amber_rate = syndromic.get("amber_sick_call_rate")
     red_rate = syndromic.get("red_sick_call_rate")
     bg_noise_raw = syn_cfg.get("background_noise_rate")
+    voyage_epochs_raw = syndromic.get(
+        "voyage_fwer_epochs", esc.get("voyage_fwer_epochs", DEFAULT_VOYAGE_EPOCHS),
+    )
     return {
         "syndromic_amber": int(syndromic.get("amber_sick_call_count", 2)),
         "syndromic_red": int(syndromic.get("red_sick_call_count", 5)),
@@ -75,6 +81,13 @@ def _default_detection_mode_thresholds(cfg: dict[str, Any] | None) -> dict[str, 
         "background_noise_rate": (
             float(bg_noise_raw) if bg_noise_raw is not None else None
         ),
+        "amber_noise_fwer": float(
+            syndromic.get("amber_noise_fwer", DEFAULT_NOISE_AMBER_FWER),
+        ),
+        "red_noise_fwer": float(
+            syndromic.get("red_noise_fwer", DEFAULT_NOISE_RED_FWER),
+        ),
+        "voyage_fwer_epochs": int(voyage_epochs_raw),
     }
 
 
@@ -156,6 +169,9 @@ def compute_detection_escalation_stoplights(
         amber_rate=mode_thresholds["syndromic_amber_rate"],
         red_rate=mode_thresholds["syndromic_red_rate"],
         expected_noise_count=_expected_syndromic_noise(mode_thresholds, pop, cfg),
+        noise_amber_fwer=mode_thresholds["amber_noise_fwer"],
+        noise_red_fwer=mode_thresholds["red_noise_fwer"],
+        voyage_epochs=mode_thresholds["voyage_fwer_epochs"],
     )
 
     agent_wearable, fleet_wearable = compute_wearable_stoplights(wearable_result, cfg)

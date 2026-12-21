@@ -6,7 +6,7 @@
   "representative_of": "MV Greg Mortimer (IMO 9834648), Aurora Expeditions expedition cruise ship, 104.4 m LOA x 18.4 m beam, Polar Class 6, built 2019. Deck-plan-derived passenger/public zones for published decks 3-8 plus i",
   "provenance": [
     "spatial_layout.json description and deck_dimensions",
-    "zone count: 50",
+    "zone count: 53",
     "per-deck non-overlapping compartment packing"
   ],
   "disclaimer": "Footprints are class-representative for simulation zones, not a surveyed deck plan of one vessel.",
@@ -60,7 +60,10 @@
     "HD_7P_M",
     "HD_7P_F",
     "HD_8T_M",
-    "HD_8T_F"
+    "HD_8T_F",
+    "HD_3M_M",
+    "HD_3M_F",
+    "HD_7B_M"
   ],
   "decks": [
     "0_Engine",

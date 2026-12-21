@@ -17,7 +17,7 @@
       "type": "Medical",
       "traffic": "medium",
       "volume_m3": 350.0,
-      "deck": "1_Service",
+      "deck": "1_Medical",
       "max_occupancy": 20,
       "display": {
         "x": 110,
@@ -31,7 +31,7 @@
       "type": "Medical",
       "traffic": "low",
       "volume_m3": 140.0,
-      "deck": "1_Service",
+      "deck": "1_Medical",
       "max_occupancy": 4,
       "display": {
         "x": 130,
@@ -1653,55 +1653,93 @@
       "zone_function": "sanitary_passenger"
     },
     {
+      "id": "HD_1M_M",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 6.21,
+      "floor_area_m2": 2.7,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Medical",
+      "base_ach": 19.2,
+      "max_occupancy": 1,
+      "serves": [
+        "MedicalCenter",
+        "IsolWard"
+      ],
+      "display": {
+        "x": 120.0,
+        "y": 78.0
+      },
+      "description": "Medical/isolation dedicated head (male, 1 water closet) serving MedicalCenter, IsolWard (VSP §7.3.1).",
+      "zone_function": "sanitary_medical"
+    },
+    {
+      "id": "HD_1M_F",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 6.21,
+      "floor_area_m2": 2.7,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Medical",
+      "base_ach": 19.2,
+      "max_occupancy": 1,
+      "serves": [
+        "MedicalCenter",
+        "IsolWard"
+      ],
+      "display": {
+        "x": 120.0,
+        "y": 78.0
+      },
+      "description": "Medical/isolation dedicated head (female, 1 water closet) serving MedicalCenter, IsolWard (VSP §7.3.1).",
+      "zone_function": "sanitary_medical"
+    },
+    {
       "id": "HD_1S_M",
       "type": "Sanitary",
       "traffic": "high",
-      "volume_m3": 37.26,
-      "floor_area_m2": 16.2,
+      "volume_m3": 31.05,
+      "floor_area_m2": 13.5,
       "ceiling_height_m": 2.3,
       "deck": "1_Service",
       "base_ach": 19.2,
-      "max_occupancy": 6,
+      "max_occupancy": 5,
       "serves": [
-        "MedicalCenter",
         "CrewMess",
         "CrewMessOff",
         "Laundry",
         "Stores",
-        "MainGalley",
-        "IsolWard"
+        "MainGalley"
       ],
       "display": {
         "x": 118.0,
         "y": 78.0
       },
-      "description": "Public head (male, 6 water closets) serving MedicalCenter, CrewMess, CrewMessOff, Laundry, +1 more.",
+      "description": "Crew head (male, 5 water closets) serving CrewMess, CrewMessOff, Laundry, Stores, MainGalley (VSP §7.3.1 segregated from MedicalCenter/IsolWard).",
       "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_1S_F",
       "type": "Sanitary",
       "traffic": "high",
-      "volume_m3": 37.26,
-      "floor_area_m2": 16.2,
+      "volume_m3": 31.05,
+      "floor_area_m2": 13.5,
       "ceiling_height_m": 2.3,
       "deck": "1_Service",
       "base_ach": 19.2,
-      "max_occupancy": 6,
+      "max_occupancy": 5,
       "serves": [
-        "MedicalCenter",
         "CrewMess",
         "CrewMessOff",
         "Laundry",
         "Stores",
-        "MainGalley",
-        "IsolWard"
+        "MainGalley"
       ],
       "display": {
         "x": 118.0,
         "y": 78.0
       },
-      "description": "Public head (female, 6 water closets) serving MedicalCenter, CrewMess, CrewMessOff, Laundry, +1 more.",
+      "description": "Crew head (female, 5 water closets) serving CrewMess, CrewMessOff, Laundry, Stores, MainGalley (VSP §7.3.1 segregated from MedicalCenter/IsolWard).",
       "zone_function": "sanitary_crew"
     },
     {

@@ -45,11 +45,18 @@
         "CC_D1_F",
         "CC_D1_A",
         "CC_D2_F",
-        "CC_D2_A",
-        "CrewMess"
+        "CC_D2_A"
       ],
       "ach": 6.0,
-      "description": "Crew cabin and mess branch."
+      "description": "Crew cabin corridors (SOLAS II-2 / ISO 7547 segregated from CrewMess)."
+    },
+    {
+      "id": "AHU_CrewMess",
+      "rooms": [
+        "CrewMess"
+      ],
+      "ach": 8.0,
+      "description": "Dedicated crew mess dining AHU (SOLAS II-2 / ISO 7547)."
     },
     {
       "id": "AHU_Expedition",
@@ -224,6 +231,36 @@
       "oa_fraction": 1.0,
       "hvac_duty": 0.0,
       "description": "Exhaust-only sanitary branch (HD_8T_F, 5 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_3M_M",
+      "rooms": [
+        "HD_3M_M"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Dedicated exhaust-only head branch for HD_3M_M (VSP \u00a77.3.1 medical)."
+    },
+    {
+      "id": "AHU_HD_3M_F",
+      "rooms": [
+        "HD_3M_F"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Dedicated exhaust-only head branch for HD_3M_F (VSP \u00a77.3.1 medical)."
+    },
+    {
+      "id": "AHU_HD_7B_M",
+      "rooms": [
+        "HD_7B_M"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Dedicated exhaust-only head branch for HD_7B_M (bridge)."
     }
   ],
   "cross_zone_links": [
@@ -233,7 +270,7 @@
       "flow_rate_m3h": 5000.0,
       "is_hvac_ducted": false,
       "path": "Dining_Galley_Exhaust",
-      "description": "One-way make-up transfer into the galley while galley exhaust runs independent to atmosphere (CDC VSP 2025 §33.2.1-§33.2.2; ISO 9943:2009 §4.1/§5.2/A.2.3). Despite the historical path name this is transfer air, not recirculated exhaust; magnitude remains ASSUMED-GALLEY-TRANSFER-MAGNITUDE, Grade C, unchanged.",
+      "description": "One-way make-up transfer into the galley while galley exhaust runs independent to atmosphere (CDC VSP 2025 \u00a733.2.1-\u00a733.2.2; ISO 9943:2009 \u00a74.1/\u00a75.2/A.2.3). Despite the historical path name this is transfer air, not recirculated exhaust; magnitude remains ASSUMED-GALLEY-TRANSFER-MAGNITUDE, Grade C, unchanged.",
       "direction": "oneway",
       "mechanism": "prescribed_flow",
       "filtered": false
@@ -244,7 +281,7 @@
       "flow_rate_m3h": 5000.0,
       "is_hvac_ducted": true,
       "path": "Galley_Hood_Exhaust",
-      "description": "Galley hood exhaust is a once-through prescribed-flow sink to ambient (material leaves the ship/domain), separate from the recirculated HVAC supply and carrying no filtration/recirculation credit (CDC VSP 2025 §33.2.1-§33.2.2; ISO 9943:2009 §4.1/§5.2/A.2.1/A.2.3). Magnitude remains Grade C: no retrieved source gives a separate galley exhaust magnitude and ISO 9943 §5.2 gives no formula, so the declared value is the paired make-up-transfer magnitude with no invented margin; the make-up side remains the authored Dining_Galley_Exhaust/Galley_Service_Exhaust link.",
+      "description": "Galley hood exhaust is a once-through prescribed-flow sink to ambient (material leaves the ship/domain), separate from the recirculated HVAC supply and carrying no filtration/recirculation credit (CDC VSP 2025 \u00a733.2.1-\u00a733.2.2; ISO 9943:2009 \u00a74.1/\u00a75.2/A.2.1/A.2.3). Magnitude remains Grade C: no retrieved source gives a separate galley exhaust magnitude and ISO 9943 \u00a75.2 gives no formula, so the declared value is the paired make-up-transfer magnitude with no invented margin; the make-up side remains the authored Dining_Galley_Exhaust/Galley_Service_Exhaust link.",
       "direction": "oneway",
       "mechanism": "prescribed_flow",
       "filtered": false
@@ -258,7 +295,7 @@
       "direction": "oneway",
       "mechanism": "pressure_opening",
       "filtered": false,
-      "description": "One-way inward leakage under the medical negative-pressure regime: surrounding corridor/public air enters the medical AHU only, with zero outward recirculation back to public spaces (SOLAS II-2 / ISO 7547; CDC VSP 2025 §33.2.1-§33.2.2; ISO 9943:2009 A.2.3). Magnitude unchanged, Grade C."
+      "description": "One-way inward leakage under the medical negative-pressure regime: surrounding corridor/public air enters the medical AHU only, with zero outward recirculation back to public spaces (SOLAS II-2 / ISO 7547; CDC VSP 2025 \u00a733.2.1-\u00a733.2.2; ISO 9943:2009 A.2.3). Magnitude unchanged, Grade C."
     },
     {
       "from": "AHU_Cabins_D6",
@@ -420,6 +457,39 @@
       "description": "Transfer air into HD_8T_F; the head exhausts overboard, never back to the served space.",
       "mechanism": "pressure_opening",
       "filtered": false
+    },
+    {
+      "from": "AHU_Medical",
+      "to": "AHU_HD_3M_M",
+      "flow_rate_m3h": 118.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "One-way make-up air into dedicated exhaust-only medical head HD_3M_M."
+    },
+    {
+      "from": "AHU_Medical",
+      "to": "AHU_HD_3M_F",
+      "flow_rate_m3h": 118.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "One-way make-up air into dedicated exhaust-only medical head HD_3M_F."
+    },
+    {
+      "from": "AHU_Observation",
+      "to": "AHU_HD_7B_M",
+      "flow_rate_m3h": 118.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "One-way make-up air into dedicated exhaust-only bridge head HD_7B_M."
     }
   ],
   "ambient_openings": [
@@ -714,12 +784,12 @@
     {
       "from": "CC_D2_F",
       "to": "CrewMess",
-      "type": "corridor"
+      "type": "sealed_door"
     },
     {
       "from": "CC_D2_A",
       "to": "CrewMess",
-      "type": "corridor"
+      "type": "sealed_door"
     },
     {
       "from": "CrewMess",
