@@ -116,6 +116,10 @@ class CruisePlatformRecipe:
     oa_fraction: float = 0.2
     hvac_duty: float = 0.5
     isolation_unit_capacity: int = 0
+    # Optional VSP §7.3.1 sanitary-head service reassignments: pairs of
+    # (zone_id, target_deck) moving a crew/service zone off a passenger deck's
+    # head into the target crew deck's head without altering fixture counts.
+    sanitary_serves_deck_reassignments: tuple[tuple[str, str], ...] = ()
     # Display layout helpers
     pax_deck_y: dict[int, float] = field(default_factory=dict)
     crew_deck_y: dict[int, float] = field(default_factory=dict)
@@ -1018,6 +1022,7 @@ def _spirit_adjacency() -> tuple[dict[str, str], ...]:
 
 SPIRIT_CRUISE_3000 = CruisePlatformRecipe(
     platform_id="spirit_cruise_3000",
+    sanitary_serves_deck_reassignments=(("CrewMessOff", "1_Crew"),),
     nominal_complement={"passengers": 2100, "crew": 900},
     description=(
         "Extra-large Spirit-class cruise (~2,100 passengers + ~900 crew = 3,000). "
@@ -2297,6 +2302,7 @@ def _explorer_lower_bank(
 
 EXPLORER_SEAS_06 = CruisePlatformRecipe(
     platform_id="explorer_seas_06",
+    sanitary_serves_deck_reassignments=(("MainGalley", "1_Service"),),
     nominal_complement={"passengers": 3245, "crew": 1183},
     description=(
         "Explorer of the Seas, Feb 26 - Mar 5 2006 voyage (3,245 passengers + "

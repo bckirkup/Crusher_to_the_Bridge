@@ -13,8 +13,8 @@ Stoplight levels:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 import math
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 STOPLIGHT_ORDER: dict[str, int] = {"GREEN": 0, "AMBER": 1, "RED": 2}
@@ -22,9 +22,17 @@ STOPLIGHT_ORDER: dict[str, int] = {"GREEN": 0, "AMBER": 1, "RED": 2}
 # Exact Poisson voyage-level FWER defaults (ADV-076 / ADV-015):
 # 7-day voyage at 1-h epochs (T = 168), calibrated so pathogen-free false-alarm
 # family-wise error rate stays strictly below 1.0% for ALERT/AMBER and 0.1% for RED.
+DEFAULT_VOYAGE_FWER_HOURS: float = 168.0
 DEFAULT_VOYAGE_EPOCHS: int = 168
 DEFAULT_NOISE_AMBER_FWER: float = 0.005
 DEFAULT_NOISE_RED_FWER: float = 0.001
+# Mirrors SyndromicSurveillance.__init__ built-in fallback when
+# fred_behavior.healthy_noise_categories is omitted (None).
+DEFAULT_HEALTHY_NOISE_CATEGORIES: tuple[dict[str, Any], ...] = (
+    {"reason": "seasickness", "probability_per_day": 0.0042},
+    {"reason": "fatigue", "probability_per_day": 0.0030},
+    {"reason": "minor_injury", "probability_per_day": 0.0020},
+)
 _POISSON_TAIL_REL_TOL: float = 1e-15
 _POISSON_TAIL_MIN_TERM: float = 1e-300
 
@@ -154,6 +162,90 @@ def poisson_fwer_threshold(
     while poisson_upper_tail_probability(k, expected_noise_count) > p_epoch_max:
         k += 1
     return k
+
+
+def resolve_fwer_alpha(
+    mapping: Mapping[str, Any],
+    key: str,
+    default: float,
+) -> float:
+    """Read an FWER alpha from *mapping*, falling back cleanly on omitted/None."""
+    raw = mapping.get(key)
+    if raw is None:
+        return float(default)
+    return float(raw)
+
+
+def _lookup_first_present(
+    primary: Mapping[str, Any],
+    fallback: Mapping[str, Any] | None,
+    key: str,
+) -> Any:
+    raw = primary.get(key)
+    if raw is not None:
+        return raw
+    if fallback is not None:
+        return fallback.get(key)
+    return None
+
+
+def resolve_voyage_fwer_epochs(
+    mapping: Mapping[str, Any],
+    *,
+    fallback_mapping: Mapping[str, Any] | None = None,
+    clock: Any | None = None,
+    cfg: Mapping[str, Any] | None = None,
+) -> int:
+    """Resolve the voyage FWER horizon in epochs from physical hours (or legacy epochs)."""
+    from engines.sim_clock import SimClock
+
+    sim_clock = clock if clock is not None else SimClock.from_config(cfg or {})
+    raw_hours = _lookup_first_present(mapping, fallback_mapping, "voyage_fwer_hours")
+    if raw_hours is not None:
+        return max(1, int(sim_clock.epochs_for_hours(float(raw_hours))))
+    raw_epochs = _lookup_first_present(mapping, fallback_mapping, "voyage_fwer_epochs")
+    if raw_epochs is not None:
+        return max(1, int(raw_epochs))
+    return max(1, int(sim_clock.epochs_for_hours(DEFAULT_VOYAGE_FWER_HOURS)))
+
+
+def expected_syndromic_noise_per_epoch(
+    cfg: Mapping[str, Any] | None,
+    population_size: int | None,
+    *,
+    clock: Any | None = None,
+) -> float | None:
+    """Expected healthy noise sick calls per epoch matching SyndromicSurveillance.
+
+    ``syndromic.background_noise_rate <= 0`` (or missing) disables background
+    noise entirely. Otherwise each category in
+    ``fred_behavior.healthy_noise_categories`` (defaulting when ``None`` to
+    ``DEFAULT_HEALTHY_NOISE_CATEGORIES``; explicit ``[]`` disables noise)
+    contributes independently via ``clock.probability_per_epoch``.
+    """
+    if population_size is None or population_size <= 0:
+        return None
+    cfg_map = cfg or {}
+    syn_cfg = cfg_map.get("syndromic") or {}
+    bg_raw = syn_cfg.get("background_noise_rate")
+    if bg_raw is None or isinstance(bg_raw, bool) or float(bg_raw) <= 0.0:
+        return None
+    fred_cfg = cfg_map.get("fred_behavior") or {}
+    raw_cats = fred_cfg.get("healthy_noise_categories")
+    cats = DEFAULT_HEALTHY_NOISE_CATEGORIES if raw_cats is None else raw_cats
+    from engines.sim_clock import SimClock
+
+    sim_clock = clock if clock is not None else SimClock.from_config(cfg_map)
+    p_no_hit = 1.0
+    for cat in cats:
+        if not isinstance(cat, Mapping):
+            continue
+        raw_p = cat.get("probability_per_day", cat.get("probability", 0.0))
+        if raw_p is None:
+            continue
+        p_ep = sim_clock.probability_per_epoch(float(raw_p))
+        p_no_hit *= 1.0 - max(0.0, min(1.0, p_ep))
+    return float(population_size) * (1.0 - p_no_hit)
 
 
 def effective_sick_call_thresholds(

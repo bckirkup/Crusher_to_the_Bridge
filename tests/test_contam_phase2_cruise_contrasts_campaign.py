@@ -378,16 +378,20 @@ class TestV2SuccessorDesign:
         # ADV-057 SOLAS II-2 / ISO 7547 stateroom & isolation-to-public AHU
         # relief duct removal: expedition -28 (319), classic -180 (660),
         # spirit -576 (1023), mega -405 (2198).
+        # ADV-074 SOLAS II-2 / ISO 7547 AHU_Crew / AHU_CrewMess split:
+        # expedition +1 supply group (10), -5 path_map entries (314);
+        # classic +1 supply group (14), -9 path_map entries (651).
         panel = design_v2["hull_panel"]
-        assert panel["expedition_cruise_450"]["path_map_entries"] == 319
-        assert panel["classic_cruise_1900"]["path_map_entries"] == 660
+        assert panel["expedition_cruise_450"]["path_map_entries"] == 314
+        assert panel["classic_cruise_1900"]["path_map_entries"] == 651
         assert panel["spirit_cruise_3000"]["path_map_entries"] == 1023
         assert panel["mega_cruise_5000"]["path_map_entries"] == 2198
-        assert sum(row["path_map_entries"] for row in panel.values()) == 319 + 660 + 1023 + 2198
+        assert sum(row["path_map_entries"] for row in panel.values()) == 314 + 651 + 1023 + 2198
+        v2_supply_delta = {"expedition_cruise_450": 1, "classic_cruise_1900": 1}
         for hull, (zones, volume, _entries, supply, duty0) in HULL_PANEL.items():
             assert panel[hull]["zones"] == zones
             assert panel[hull]["volume_m3"] == pytest.approx(volume, abs=0.005)
-            assert panel[hull]["supply_groups"] == supply
+            assert panel[hull]["supply_groups"] == supply + v2_supply_delta.get(hull, 0)
             assert panel[hull]["duty0_groups"] == duty0
 
     def test_v2_field_cache_uses_v2_schema_and_prefix(self, design_v2) -> None:

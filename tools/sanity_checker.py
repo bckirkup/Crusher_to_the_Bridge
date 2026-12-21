@@ -4358,26 +4358,57 @@ def _check_emod_progression(cfg: dict[str, Any], report: Report) -> None:
                              f"emod_progression.phase_durations_days[{i}] = {d} must be positive")
 
 
+def _is_valid_fwer_alpha(val: Any) -> bool:
+    return (
+        val is not None
+        and not isinstance(val, bool)
+        and isinstance(val, (int, float))
+        and math.isfinite(float(val))
+        and 0.0 < float(val) < 1.0
+    )
+
+
+def _is_positive_finite(val: Any) -> bool:
+    return (
+        val is not None
+        and not isinstance(val, bool)
+        and isinstance(val, (int, float))
+        and math.isfinite(float(val))
+        and float(val) > 0.0
+    )
+
+
+def _is_positive_int(val: Any) -> bool:
+    return val is not None and not isinstance(val, bool) and isinstance(val, int) and val >= 1
+
+
 def _check_escalation_fwer_bounds(
     esc: dict[str, Any],
     report: Report,
 ) -> None:
     """Validate exact Poisson voyage-FWER stoplight parameters (ADV-076)."""
-    syn_mode = (esc.get("detection_modes") or {}).get("syndromic") or {}
+    raw_modes = esc.get("detection_modes")
+    syn_mode = (raw_modes.get("syndromic") if isinstance(raw_modes, dict) else None) or {}
     fwer_checks = (
-        ("escalation.alert_noise_fwer", esc.get("alert_noise_fwer")),
-        ("escalation.detection_modes.syndromic.amber_noise_fwer", syn_mode.get("amber_noise_fwer")),
-        ("escalation.detection_modes.syndromic.red_noise_fwer", syn_mode.get("red_noise_fwer")),
+        ("escalation.alert_noise_fwer", esc, "alert_noise_fwer"),
+        ("escalation.detection_modes.syndromic.amber_noise_fwer", syn_mode, "amber_noise_fwer"),
+        ("escalation.detection_modes.syndromic.red_noise_fwer", syn_mode, "red_noise_fwer"),
     )
-    for label, val in fwer_checks:
-        if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float)) or not (0.0 < float(val) < 1.0)):
-            report.error(_CONFIG_YAML, "MATH_BOUND", f"{label} = {val} must be in (0, 1)")
-    for label, val in (
-        ("escalation.voyage_fwer_epochs", esc.get("voyage_fwer_epochs")),
-        ("escalation.detection_modes.syndromic.voyage_fwer_epochs", syn_mode.get("voyage_fwer_epochs")),
+    for label, mapping, key in fwer_checks:
+        if key in mapping and not _is_valid_fwer_alpha(mapping[key]):
+            report.error(_CONFIG_YAML, "MATH_BOUND", f"{label} = {mapping[key]} must be in (0, 1)")
+    for label, mapping, key in (
+        ("escalation.voyage_fwer_hours", esc, "voyage_fwer_hours"),
+        ("escalation.detection_modes.syndromic.voyage_fwer_hours", syn_mode, "voyage_fwer_hours"),
     ):
-        if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val < 1):
-            report.error(_CONFIG_YAML, "MATH_BOUND", f"{label} = {val} must be a positive integer")
+        if key in mapping and not _is_positive_finite(mapping[key]):
+            report.error(_CONFIG_YAML, "MATH_BOUND", f"{label} = {mapping[key]} must be positive")
+    for label, mapping, key in (
+        ("escalation.voyage_fwer_epochs", esc, "voyage_fwer_epochs"),
+        ("escalation.detection_modes.syndromic.voyage_fwer_epochs", syn_mode, "voyage_fwer_epochs"),
+    ):
+        if key in mapping and not _is_positive_int(mapping[key]):
+            report.error(_CONFIG_YAML, "MATH_BOUND", f"{label} = {mapping[key]} must be a positive integer")
 
 
 def _check_escalation_params(cfg: dict[str, Any], report: Report) -> None:

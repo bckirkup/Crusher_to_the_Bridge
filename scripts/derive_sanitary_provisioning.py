@@ -211,6 +211,24 @@ def derive_blocks(zones: list[dict]) -> list[SanitaryBlock]:
         entry["classes"].add(cls)
 
     zones_by_id = {z["id"]: z for z in zones}
+    # Attach same-deck Medical isolation wards/rooms (e.g. IsolWard, IsolRoom)
+    # to their dedicated medical deck cluster without inflating fixture counts
+    # or mixing with galley/passenger clusters (CDC VSP §7.3.1, ADV-045).
+    for zone in zones:
+        if zone.get("type") != "Medical" or "isol" not in str(zone["id"]).lower():
+            continue
+        deck = zone.get("deck", "unknown")
+        entry = clusters.get(deck)
+        if entry is None or zone["id"] in entry["serves"]:
+            continue
+        if entry["classes"] & {"galley", "food_service", "assembly", "rwf", "child"}:
+            continue
+        if any(
+            zones_by_id.get(sid, {}).get("type") == "Medical"
+            for sid in entry["serves"]
+        ):
+            entry["serves"].append(zone["id"])
+
     tokens = _unique_deck_tokens(sorted(clusters))
     blocks: list[SanitaryBlock] = []
     for deck in sorted(clusters):

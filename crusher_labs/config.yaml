@@ -576,7 +576,7 @@ escalation:
   non_omniscient: true
   complement_normalized_alert: true
   alert_noise_fwer: 0.005             # exact upper Poisson voyage FWER (<1.0%)
-  voyage_fwer_epochs: 168             # 7-day baseline horizon at 1-h epochs
+  voyage_fwer_hours: 168              # 7-day baseline horizon (wall-clock hours)
   # Level 0 → 1 ALERT: first signal of possible outbreak
   alert_sick_call_threshold: 3        # ≥N sick calls → ALERT (small-ship floor)
   syndromic_suspect_threshold: 3      # deprecated alias for alert_sick_call_threshold
@@ -609,7 +609,7 @@ escalation:
       red_sick_call_count: 5
       amber_noise_fwer: 0.005         # exact Poisson 7-day voyage FWER (<1.0%)
       red_noise_fwer: 0.001           # exact Poisson 7-day voyage FWER (<0.1%)
-      voyage_fwer_epochs: 168
+      voyage_fwer_hours: 168
 
 # ── Observation pipeline master switch ────────────────────────
 # When false, air/swab/wastewater/clinical sampling and Picard PCR/seq

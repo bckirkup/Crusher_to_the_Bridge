@@ -26,8 +26,10 @@ from crusher_labs.stoplight import (
     DEFAULT_NOISE_RED_FWER,
     DEFAULT_VOYAGE_EPOCHS,
     effective_sick_call_thresholds,
+    expected_syndromic_noise_per_epoch,
     poisson_fwer_threshold,
     poisson_upper_tail_probability,
+    resolve_voyage_fwer_epochs,
     stoplight_from_rolling_sick_calls,
     stoplight_from_sick_call_count,
 )
@@ -41,6 +43,7 @@ from tools.sanity_checker import (
     AirFlowPaths,
     Report,
     SpatialLayout,
+    _check_escalation_fwer_bounds,
     _check_hvac_params,
     check_solas_hvac_segregation,
     check_vsp_sanitary_topology,
@@ -306,20 +309,29 @@ class TestADV076AndADV015ExactPoissonVoyageFwer:
         with pytest.raises(ValueError, match="voyage_epochs"):
             poisson_fwer_threshold(2.0, voyage_epochs=0)
 
+    @pytest.mark.parametrize("rate_profile", ("shipped_categories", "benchmark_015_day"))
     @pytest.mark.parametrize(("hull_name", "complement"), CRUISE_HULL_COMPLEMENTS)
     def test_analytical_168h_pathogen_free_fwer_below_1_percent(
-        self, hull_name: str, complement: int,
+        self, hull_name: str, complement: int, rate_profile: str,
     ) -> None:
         cfg = _load_shipped_cfg()
-        bg_rate = float(cfg["syndromic"]["background_noise_rate"])
-        p_hr = _hourly_bg_prob(bg_rate)
-        mu_hr = complement * p_hr
+        if rate_profile == "benchmark_015_day":
+            cfg["fred_behavior"]["healthy_noise_categories"] = [
+                {"reason": "background", "probability_per_day": 0.015},
+            ]
         clock = SimClock.from_config(cfg)
+        mu_hr = expected_syndromic_noise_per_epoch(cfg, complement, clock=clock)
+        assert mu_hr is not None
+        assert mu_hr > 0.0
 
         alert_k = _effective_alert_sick_call_threshold(
             cfg["escalation"], cfg, complement, clock=clock,
         )
         syn_cfg = cfg["escalation"]["detection_modes"]["syndromic"]
+        voyage_ep = resolve_voyage_fwer_epochs(
+            syn_cfg, fallback_mapping=cfg["escalation"], clock=clock, cfg=cfg,
+        )
+        assert voyage_ep == DEFAULT_VOYAGE_EPOCHS
         amber_k, red_k = effective_sick_call_thresholds(
             amber_threshold=int(syn_cfg["amber_sick_call_count"]),
             red_threshold=int(syn_cfg["red_sick_call_count"]),
@@ -327,24 +339,30 @@ class TestADV076AndADV015ExactPoissonVoyageFwer:
             expected_noise_count=mu_hr,
             noise_amber_fwer=float(syn_cfg["amber_noise_fwer"]),
             noise_red_fwer=float(syn_cfg["red_noise_fwer"]),
-            voyage_epochs=int(syn_cfg["voyage_fwer_epochs"]),
+            voyage_epochs=voyage_ep,
         )
         for label, thresh in (("ALERT", alert_k), ("AMBER", amber_k), ("RED", red_k)):
             p_ep = poisson_upper_tail_probability(thresh, mu_hr)
             fwer_168 = 1.0 - (1.0 - p_ep) ** DEFAULT_VOYAGE_EPOCHS
             assert fwer_168 < 0.01, (
-                f"{hull_name} {label} threshold={thresh} has 168h FWER={fwer_168:.4%}"
+                f"{hull_name}/{rate_profile} {label} k={thresh} FWER={fwer_168:.4%}"
             )
         assert red_k >= amber_k
 
+    @pytest.mark.parametrize("rate_profile", ("shipped_categories", "benchmark_015_day"))
     @pytest.mark.parametrize(("hull_name", "complement"), CRUISE_HULL_COMPLEMENTS)
     def test_simulated_168h_pathogen_free_fwer_below_1_percent(
-        self, hull_name: str, complement: int,
+        self, hull_name: str, complement: int, rate_profile: str,
     ) -> None:
         cfg = _load_shipped_cfg()
-        bg_rate = float(cfg["syndromic"]["background_noise_rate"])
-        p_hr = _hourly_bg_prob(bg_rate)
+        if rate_profile == "benchmark_015_day":
+            cfg["fred_behavior"]["healthy_noise_categories"] = [
+                {"reason": "background", "probability_per_day": 0.015},
+            ]
         clock = SimClock.from_config(cfg)
+        mu_hr = expected_syndromic_noise_per_epoch(cfg, complement, clock=clock)
+        assert mu_hr is not None
+        p_hr = mu_hr / float(complement)
         n_voyages = 2000
         rng = np.random.default_rng(202604 + complement)
         draws = rng.binomial(complement, p_hr, size=(n_voyages, DEFAULT_VOYAGE_EPOCHS))
@@ -384,9 +402,9 @@ class TestADV076AndADV015ExactPoissonVoyageFwer:
                 if voyage_idx < 100:
                     mega_100_red += 1
 
-        assert alert_alarms / n_voyages < 0.01, f"{hull_name}: {alert_alarms}/{n_voyages}"
-        assert amber_alarms / n_voyages < 0.01, f"{hull_name}: {amber_alarms}/{n_voyages}"
-        assert red_alarms / n_voyages < 0.01, f"{hull_name}: {red_alarms}/{n_voyages}"
+        assert alert_alarms / n_voyages < 0.01, f"{hull_name}/{rate_profile}: {alert_alarms}/{n_voyages}"
+        assert amber_alarms / n_voyages < 0.01, f"{hull_name}/{rate_profile}: {amber_alarms}/{n_voyages}"
+        assert red_alarms / n_voyages < 0.01, f"{hull_name}/{rate_profile}: {red_alarms}/{n_voyages}"
         if hull_name == "mega_cruise_5000":
             assert mega_100_alert <= 1
             assert mega_100_amber <= 1
@@ -469,3 +487,137 @@ class TestADV076AndADV015ExactPoissonVoyageFwer:
             clock=clock,
         )
         assert s3 == "CONFIRMED"
+
+
+    def test_syndromic_noise_calibration_matches_healthy_noise_categories(self) -> None:
+        cfg = _load_shipped_cfg()
+        clock = SimClock.from_config(cfg)
+        pop = 5000
+
+        # 1) Shipped categories (0.0042, 0.0030, 0.0020/day) match independent per-epoch product.
+        p_cats = [clock.probability_per_epoch(x) for x in (0.0042, 0.0030, 0.0020)]
+        expected_shipped = pop * (1.0 - math.prod(1.0 - p for p in p_cats))
+        got_shipped = expected_syndromic_noise_per_epoch(cfg, pop, clock=clock)
+        assert got_shipped == pytest.approx(expected_shipped, rel=1e-12)
+
+        # 2) Elevated categories raise both ALERT and AMBER/RED thresholds to stay < 1% FWER.
+        cfg_high = _load_shipped_cfg()
+        cfg_high["fred_behavior"]["healthy_noise_categories"] = [
+            {"reason": "heavy_swell", "probability_per_day": 0.05},
+        ]
+        alert_shipped = _effective_alert_sick_call_threshold(
+            cfg["escalation"], cfg, pop, clock=clock,
+        )
+        alert_high = _effective_alert_sick_call_threshold(
+            cfg_high["escalation"], cfg_high, pop, clock=clock,
+        )
+        assert alert_high > alert_shipped
+        mu_high = expected_syndromic_noise_per_epoch(cfg_high, pop, clock=clock)
+        assert mu_high is not None
+        p_high = poisson_upper_tail_probability(alert_high, mu_high)
+        assert 1.0 - (1.0 - p_high) ** DEFAULT_VOYAGE_EPOCHS < 0.01
+
+        # 3) Explicit empty healthy_noise_categories: [] disables noise inflation -> floor applies.
+        cfg_empty = _load_shipped_cfg()
+        cfg_empty["fred_behavior"]["healthy_noise_categories"] = []
+        assert expected_syndromic_noise_per_epoch(cfg_empty, pop, clock=clock) == pytest.approx(0.0)
+        assert (
+            _effective_alert_sick_call_threshold(
+                cfg_empty["escalation"], cfg_empty, pop, clock=clock,
+            )
+            == int(cfg_empty["escalation"]["alert_sick_call_threshold"])
+        )
+        modes_empty = compute_detection_escalation_stoplights(
+            {}, {"sick_call_count": 2, "population_size": pop}, None, cfg_empty,
+            population_size=pop,
+        )
+        assert modes_empty["syndromic"] == "AMBER"
+
+        # 4) background_noise_rate <= 0 disables noise even with non-empty categories.
+        cfg_off = _load_shipped_cfg()
+        cfg_off["syndromic"]["background_noise_rate"] = 0.0
+        assert expected_syndromic_noise_per_epoch(cfg_off, pop, clock=clock) is None
+
+    def test_blank_fwer_yaml_values_rejected_by_preflight_and_safe_at_runtime(self) -> None:
+        raw_yaml = """
+escalation:
+  complement_normalized_alert: true
+  alert_sick_call_threshold: 3
+  alert_noise_fwer:
+  voyage_fwer_hours:
+  detection_modes:
+    syndromic:
+      complement_normalized: true
+      amber_sick_call_count: 2
+      red_sick_call_count: 5
+      amber_noise_fwer:
+      red_noise_fwer:
+      voyage_fwer_hours:
+syndromic:
+  background_noise_rate: 0.015
+"""
+        parsed = yaml.safe_load(raw_yaml)
+        report = Report()
+        _check_escalation_fwer_bounds(parsed["escalation"], report)
+        assert len(report.errors) == 5
+        assert all(err.rule == "MATH_BOUND" for err in report.errors)
+
+        # Runtime falls back cleanly to defaults rather than raising TypeError.
+        modes = compute_detection_escalation_stoplights(
+            {}, {"sick_call_count": 3, "population_size": 5000}, None, parsed,
+            population_size=5000,
+        )
+        assert modes["syndromic"] == "GREEN"
+        proposed = propose_escalation_level(
+            "BASELINE",
+            {"sick_call_count": 3, "population_size": 5000},
+            parsed,
+            population_size=5000,
+        )
+        assert proposed == "BASELINE"
+
+    def test_cruise_recipe_regeneration_segregates_medical_isolation_and_galley_heads(self) -> None:
+        import sys
+
+        scripts_dir = str(REPO_ROOT / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from cruise_platform_recipes import EXPLORER_SEAS_06, RECIPES
+        from generate_cruise_platform_layout import (
+            build_air_flow_paths,
+            build_spatial_layout,
+        )
+
+        # 1) Explorer regeneration puts IsolWard on HD_1M_M/F, MainGalley on HD_1S_M/F,
+        #    and keeps MainGalley off passenger heads HD_4P_*.
+        exp_layout = build_spatial_layout(EXPLORER_SEAS_06)
+        exp_heads = {
+            z["id"]: z for z in exp_layout["zones"] if z["type"] == "Sanitary"
+        }
+        assert set(exp_heads["HD_1M_M"]["serves"]) == {"MedicalCenter", "IsolWard"}
+        assert set(exp_heads["HD_1M_F"]["serves"]) == {"MedicalCenter", "IsolWard"}
+        assert "MainGalley" in exp_heads["HD_1S_M"]["serves"]
+        assert "MainGalley" in exp_heads["HD_1S_F"]["serves"]
+        assert "IsolWard" not in exp_heads["HD_1S_M"]["serves"]
+        assert "MainGalley" not in exp_heads["HD_4P_M"]["serves"]
+        assert "MainGalley" not in exp_heads["HD_4P_F_1"]["serves"]
+
+        exp_af = build_air_flow_paths(
+            EXPLORER_SEAS_06, {z["id"] for z in exp_layout["zones"]},
+        )
+        makeup_src = {
+            link["to"]: link["from"]
+            for link in exp_af["cross_zone_links"]
+            if link.get("path") == "Sanitary_Makeup"
+        }
+        assert makeup_src["AHU_HD_1M_M"] == "AHU_Medical"
+        assert makeup_src["AHU_HD_1M_F"] == "AHU_Medical"
+
+        # 2) Every cruise recipe in RECIPES regenerates cleanly with 0 VSP topology errors.
+        for rid, recipe in sorted(RECIPES.items()):
+            layout = build_spatial_layout(recipe)
+            rep = Report()
+            check_vsp_sanitary_topology(
+                SpatialLayout.model_validate(layout), "passenger_cruise", rep,
+            )
+            assert rep.errors == [], f"{rid} recipe VSP errors: {rep.errors}"
