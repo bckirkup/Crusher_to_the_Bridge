@@ -205,14 +205,21 @@ def test_all_production_dockerfiles_pin_determinism_and_source_hashes(
         "ENGINE_GIT_SHA=",
     ):
         assert env_pin in content, f"{dockerfile.name} missing {env_pin}"
+    assert (
+        "write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256" in content
+    ), f"{dockerfile.name} must bake /etc/crusher_engine_tree_sha256"
     if dockerfile.name == "Dockerfile.campaign":
         assert "ARG OVERLAY_TREE_SHA256=" in content
         assert "ARG ALLOW_UNPINNED_OVERLAY=0" in content
         assert "OVERLAY_TREE_SHA256=" in content
-        assert '"${ENGINE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}"' in content
+        assert "/etc/crusher_engine_tree_sha256" in content
+        assert '"${BASE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}"' in content
+        assert '"${ENGINE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}"' not in content
         assert "ENGINE_TREE_SHA256=${OVERLAY_TREE_SHA256}" not in content
+        assert "git rev-parse HEAD^{tree}" not in content
     else:
         assert "ENGINE_TREE_SHA256=" in content, f"{dockerfile.name} missing ENGINE_TREE_SHA256="
+        assert "write_engine_tree_sha256.py" in content
         assert re.search(
             r"^FROM\s+\S+@sha256:[0-9a-f]{64}\b",
             content,
@@ -305,3 +312,83 @@ def test_external_copy_from_images_are_digest_pinned(dockerfile: Path) -> None:
         f"{dockerfile.relative_to(REPO_ROOT)} has unpinned COPY --from= "
         f"image references: {unpinned}"
     )
+def _extract_campaign_tree_sha_gate_script() -> str:
+    """Extract the OVERLAY_TREE_SHA256 RUN gate block verbatim from Dockerfile.campaign."""
+    lines = (REPO_ROOT / "deploy" / "aws" / "Dockerfile.campaign").read_text(
+        encoding="utf-8",
+    ).splitlines()
+    start = next(
+        idx
+        for idx, line in enumerate(lines)
+        if line.startswith('RUN if [ "${OVERLAY_TREE_SHA256}"')
+    )
+    block: list[str] = []
+    for line in lines[start:]:
+        stripped = line[4:] if not block else line
+        block.append(stripped.rstrip("\\").strip())
+        if not line.rstrip().endswith("\\"):
+            break
+    return " ".join(block)
+
+
+def _run_campaign_gate(
+    baked_file: Path,
+    *,
+    overlay_sha: str,
+    allow_unpinned: str = "0",
+    env_tree_sha: str = "unknown",
+) -> subprocess.CompletedProcess[str]:
+    script = _extract_campaign_tree_sha_gate_script().replace(
+        "/etc/crusher_engine_tree_sha256",
+        str(baked_file),
+    )
+    return subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={
+            "PATH": "/usr/bin:/bin",
+            "OVERLAY_TREE_SHA256": overlay_sha,
+            "ALLOW_UNPINNED_OVERLAY": allow_unpinned,
+            "ENGINE_TREE_SHA256": env_tree_sha,
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_campaign_overlay_tree_sha_gate_fails_closed_against_baked_file(
+    tmp_path: Path,
+) -> None:
+    """ADV-073 / ADV-065: Dockerfile.campaign validates OVERLAY_TREE_SHA256 against baked file, not ENV."""
+    baked = tmp_path / "crusher_engine_tree_sha256"
+    sha_a = "a" * 64
+    sha_b = "b" * 64
+
+    # 1. Mismatch against baked file must fail EVEN IF ENV ENGINE_TREE_SHA256 matches overlay!
+    baked.write_text(sha_a + "\n", encoding="ascii")
+    mismatch = _run_campaign_gate(baked, overlay_sha=sha_b, env_tree_sha=sha_b)
+    assert mismatch.returncode != 0
+    assert "overlay tree SHA mismatch" in mismatch.stderr
+
+    # 2. Match against baked file must succeed EVEN IF ENV ENGINE_TREE_SHA256 is unset/unknown!
+    matched = _run_campaign_gate(baked, overlay_sha=sha_a, env_tree_sha="unknown")
+    assert matched.returncode == 0, matched.stderr
+
+    # 3. Invalid 40-char git SHA-1 in baked file fails closed.
+    baked.write_text("a" * 40 + "\n", encoding="ascii")
+    short_sha = _run_campaign_gate(baked, overlay_sha="a" * 40)
+    assert short_sha.returncode != 0
+    assert "invalid digest length" in short_sha.stderr
+
+    # 4. Missing baked file fails closed.
+    missing = _run_campaign_gate(tmp_path / "nonexistent_sha", overlay_sha=sha_a)
+    assert missing.returncode != 0
+    assert "missing or empty" in missing.stderr
+
+    # 5. Missing OVERLAY_TREE_SHA256 fails closed unless ALLOW_UNPINNED_OVERLAY=1.
+    unpinned_fail = _run_campaign_gate(baked, overlay_sha="unknown", allow_unpinned="0")
+    assert unpinned_fail.returncode != 0
+    assert "OVERLAY_TREE_SHA256 is required" in unpinned_fail.stderr
+
+    unpinned_ok = _run_campaign_gate(baked, overlay_sha="unknown", allow_unpinned="1")
+    assert unpinned_ok.returncode == 0, unpinned_ok.stderr

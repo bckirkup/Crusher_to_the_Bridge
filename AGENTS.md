@@ -29,8 +29,10 @@ Check all three open ledgers before quoting any quantitative output:
   voluntary withdrawal; Stage-2C is closed as post-review machinery evidence.
 - **SARS-CoV-2** (`docs/covid/covid_open_ledger.md`): `DP-UNION-03` returned
   `NO-ADMISSIBLE` with no fitted operating point.
-- **Influenza** (`docs/flu/flu_open_ledger.md`): unverified post-`ADV-014`
-  (`flu.F1` regression unrun after Cycle 3 repairs).
+- **Influenza** (`docs/flu/flu_open_ledger.md`): full multi-anchor regression
+  remains unverified post-`ADV-014`; 8-seed `FLU-P5-SMOKE-01` confined SAR smoke
+  check passed at `88d42c94` (merged `7e9134c5`, `PR #1531`: `12/102 = 11.76%`,
+  Wilson 95% CI `[0.0686, 0.1945]` inside `flu.F1` `[0.03, 0.38]`).
 
 Crusher's local Ruff pre-commit hook uses the repository `C901` ceiling of 56.
 Sonar's new-code gate holds new functions to cognitive complexity 15. Dedicated

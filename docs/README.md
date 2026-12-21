@@ -1,5 +1,7 @@
 # Crusher-to-the-Bridge — Documentation Index
 
+> **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. Default `crusher_labs/config.yaml` outputs are uncalibrated research fixtures. Pathogen calibration status: **SARS-CoV-2** `DP-UNION-03` returned `NO-ADMISSIBLE` with no fitted operating point (`docs/covid/covid_open_ledger.md`); **Norovirus** pre-refit dose figures are withdrawn and the measured Stage-2A fleet refit predates `ADV-014` voluntary withdrawal (`docs/norovirus/norovirus_open_ledger.md`); **Influenza** remains unverified post-`ADV-014` (`docs/flu/flu_open_ledger.md`). Consult all three open ledgers before citing any quantitative output.
+
 > **Status:** Living documentation index.
 
 **Python 3.11+.** Prefer `python3` on Linux/cloud VMs. Agent-oriented runbook:

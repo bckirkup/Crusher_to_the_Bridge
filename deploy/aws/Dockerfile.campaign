@@ -22,10 +22,11 @@
 #
 # Build (from the repository root; the base image must exist locally or
 # be pullable — pass BASE_IMAGE to pin it):
+#   BASE_TREE_SHA256=$(docker run --rm --entrypoint cat picard-campaign:<base-tag> /etc/crusher_engine_tree_sha256)
 #   docker build -f deploy/aws/Dockerfile.campaign \
 #     --build-arg BASE_IMAGE=picard-campaign:<base-tag> \
 #     --build-arg OVERLAY_GIT_SHA=$(git rev-parse HEAD) \
-#     --build-arg OVERLAY_TREE_SHA256=$(git rev-parse HEAD^{tree}) \
+#     --build-arg OVERLAY_TREE_SHA256="${BASE_TREE_SHA256}" \
 #     -t <acct>.dkr.ecr.<region>.amazonaws.com/picard-campaign:<tag> .
 #   (For local unpinned smoke builds only, pass --build-arg ALLOW_UNPINNED_OVERLAY=1.)
 ARG BASE_IMAGE=picard-campaign
@@ -46,6 +47,9 @@ RUN if [ "${OVERLAY_GIT_SHA}" != "unknown" ]; then \
         echo "ERROR: overlay SHA mismatch base=${ENGINE_GIT_SHA} overlay=${OVERLAY_GIT_SHA}" >&2; exit 1; \
       fi; \
     fi
+# Validate OVERLAY_TREE_SHA256 against the base image's build-baked
+# /etc/crusher_engine_tree_sha256 file rather than an unvalidated ENV var
+# that can drift or be unset (ADV-073 / ADV-065).
 ARG OVERLAY_TREE_SHA256=unknown
 ARG ALLOW_UNPINNED_OVERLAY=0
 RUN if [ "${OVERLAY_TREE_SHA256}" = "unknown" ] || [ -z "${OVERLAY_TREE_SHA256}" ]; then \
@@ -53,11 +57,18 @@ RUN if [ "${OVERLAY_TREE_SHA256}" = "unknown" ] || [ -z "${OVERLAY_TREE_SHA256}"
         echo "ERROR: OVERLAY_TREE_SHA256 is required for campaign images (pass --build-arg OVERLAY_TREE_SHA256=<digest> or ALLOW_UNPINNED_OVERLAY=1 for local smoke)" >&2; exit 1; \
       fi; \
     else \
-      if [ -z "${ENGINE_TREE_SHA256}" ] || [ "${ENGINE_TREE_SHA256}" = "unknown" ]; then \
-        echo "ERROR: base image ENGINE_TREE_SHA256 unavailable or unknown" >&2; exit 1; \
+      if [ ! -s /etc/crusher_engine_tree_sha256 ]; then \
+        echo "ERROR: base image /etc/crusher_engine_tree_sha256 missing or empty" >&2; exit 1; \
       fi; \
-      if [ "${ENGINE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}" ]; then \
-        echo "ERROR: overlay tree SHA mismatch base=${ENGINE_TREE_SHA256} overlay=${OVERLAY_TREE_SHA256}" >&2; exit 1; \
+      BASE_TREE_SHA256="$(tr -d ' \t\r\n' < /etc/crusher_engine_tree_sha256)"; \
+      case "${BASE_TREE_SHA256}" in \
+        *[!0-9a-f]*|'') echo "ERROR: base image /etc/crusher_engine_tree_sha256 unavailable or invalid" >&2; exit 1 ;; \
+      esac; \
+      if [ "${#BASE_TREE_SHA256}" -ne 64 ]; then \
+        echo "ERROR: base image /etc/crusher_engine_tree_sha256 invalid digest length" >&2; exit 1; \
+      fi; \
+      if [ "${BASE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}" ]; then \
+        echo "ERROR: overlay tree SHA mismatch base=${BASE_TREE_SHA256} overlay=${OVERLAY_TREE_SHA256}" >&2; exit 1; \
       fi; \
     fi
 LABEL org.opencontainers.image.revision=${OVERLAY_GIT_SHA} \

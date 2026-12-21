@@ -9,9 +9,9 @@ metadata automatically.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import os
 import platform
-import http.client
 from typing import Any
 
 
@@ -22,10 +22,11 @@ def cpuinfo() -> tuple[str, str]:
     try:
         with open("/proc/cpuinfo", encoding="utf-8") as handle:
             for line in handle:
-                key, _, value = line.partition(":")
-                key = key.strip().lower()
+                raw_key, _, value = line.partition(":")
+                stripped_key = raw_key.strip()
+                key = stripped_key.lower()
                 value = value.strip()
-                if key == "model name" and model == "unknown":
+                if stripped_key in ("model name", "Model", "cpu model") and model == "unknown":
                     model = value or "unknown"
                 elif key == "flags":
                     flags.update(value.lower().split())
@@ -96,6 +97,8 @@ def imds_instance_type(*, force_probe: bool = False) -> str | None:
             "/latest/api/token",
             {"X-aws-ec2-metadata-token-ttl-seconds": "60"},
         )
+    except TimeoutError:
+        return None
     except (OSError, http.client.HTTPException):
         token = None
     if token:
@@ -120,11 +123,14 @@ def dmi_instance_type() -> str | None:
 
 
 def detect_instance_type() -> str | None:
-    """Resolve EC2 instance type via IMDSv2/IMDSv1, falling back to DMI."""
+    """Resolve EC2 instance type via IMDSv2/IMDSv1 first, falling back to env/DMI."""
+    imds_val = imds_instance_type()
+    if imds_val:
+        return imds_val
     env_val = os.environ.get("EC2_INSTANCE_TYPE", "").strip()
     if env_val:
         return env_val
-    return dmi_instance_type() or imds_instance_type()
+    return dmi_instance_type()
 
 
 def host_hardware_provenance() -> dict[str, Any]:

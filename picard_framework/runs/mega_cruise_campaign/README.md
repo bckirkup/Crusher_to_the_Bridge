@@ -188,17 +188,17 @@ campaigns can select the stronger presets or compose the switches directly via
 
 | Preset | Sick-call / cascade | Env observation (air/swab/WW/PCR/seq) | Wearables | VSP counter confinement |
 |--------|---------------------|--------------------------------------|-----------|-------------------------|
-| `none` | off | on | on | on |
-| `none_env` | off | off (`observation.enabled: false`) | on | on |
-| `none_true` | off | off | off | off (`counter_confinement_enabled: false`) |
-| `syndromic` | cascade off; sick-call default | on | on | on |
-| `cascade` / `cascade_mpx` | cascade on | on | on | on |
+| `none` | off | on | off (shipped default `wearable_monitoring.enabled: false`) | on |
+| `none_env` | off | off (`observation.enabled: false`) | off (shipped default `wearable_monitoring.enabled: false`) | on |
+| `none_true` | off | off | off (explicit `wearable_monitoring.enabled: false`) | off (`counter_confinement_enabled: false`) |
+| `syndromic` | cascade off; sick-call default | on | off (shipped default `wearable_monitoring.enabled: false`) | on |
+| `cascade` / `cascade_mpx` | cascade on | on | off (shipped default `wearable_monitoring.enabled: false`) | on |
 
-Composable switches (defaults preserve current behavior):
+Composable switches (shipped `crusher_labs/config.yaml` defaults; `ADV-042` / `ADV-061`):
 
 - `observation.enabled` — master gate for environmental + clinical sampling and Picard PCR/seq cadence
 - `ship_graph.counter_confinement_enabled` — when false, infection counters still log but do not confine
-- `wearable_monitoring.enabled` — existing wearable off switch
+- `wearable_monitoring.enabled` — wearable opt-in switch (shipped default: `false` per `ADV-042` / `ADV-061`; set `true` explicitly only for wearable counterfactual arms)
 
 Example for a true-off baseline tier: `"surveillance": "none_true"` or
 `"surveillance_strategies": ["none_true", "syndromic", "cascade"]`.
