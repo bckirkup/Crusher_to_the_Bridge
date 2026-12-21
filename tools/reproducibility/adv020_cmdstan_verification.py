@@ -90,6 +90,7 @@ MEAN_AGREEMENT_TOLERANCE = 0.15
 SD_AGREEMENT_TOLERANCE = 0.10
 PRIOR_SHIFT_TOLERANCE = 1.0e-6
 CROSS_ADAPT_DELTA = 0.95
+MIN_SBC_REPLICATES = 100
 
 
 def sha256_file(path: Path) -> str:
@@ -424,7 +425,7 @@ def upload_artifacts(
     return uploaded
 
 
-def verification_checks(receipt: dict[str, Any], expected_replicates: int) -> dict[str, bool]:
+def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     cross = receipt["results"]["cross_backend"]
     sbc = receipt["results"]["sbc"]
     shift = receipt["results"]["prior_shift"]
@@ -449,7 +450,7 @@ def verification_checks(receipt: dict[str, Any], expected_replicates: int) -> di
         and cross["adapt_delta"] == CROSS_ADAPT_DELTA,
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
-        "sbc_replicate_count_met": sbc["n_replicates"] >= expected_replicates,
+        "sbc_replicate_count_met": sbc["n_replicates"] >= MIN_SBC_REPLICATES,
         "sbc_zero_divergences": sbc["total_divergences"] == 0,
         "sbc_chi2_uniform": sbc["min_chi2_uniformity_p"] > 0.05,
         "sbc_ks_uniform": sbc["min_ks_uniformity_p"] > 0.05,
@@ -506,7 +507,7 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         "sbc": sbc,
         "prior_shift": shift,
     }
-    receipt["checks"] = verification_checks(receipt, args.sbc_replicates)
+    receipt["checks"] = verification_checks(receipt)
     receipt["valid"] = all(receipt["checks"].values())
     return receipt
 
