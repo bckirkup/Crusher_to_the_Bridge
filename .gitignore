@@ -121,6 +121,12 @@ picard_framework/analysis/stan/*.hpp
 picard_framework/analysis/stan/sentinel_attribution
 picard_framework/analysis/stan/sentinel_fleet
 picard_framework/analysis/stan/norovirus_trajectory
+picard_framework/analysis/stan/norovirus_outbreak
+picard_framework/analysis/stan/synthetic_recovery_latent
+picard_framework/analysis/stan/synthetic_recovery_outbreak
+picard_framework/analysis/stan/synthetic_recovery_ar
+picard_framework/analysis/stan/boundary_outbreak
+picard_framework/analysis/stan/boundary_ar
 # fleet fit outputs (smoke and scratch runs)
 out_fleet_smoke/
 out_test_fleet_fit/
@@ -135,6 +141,7 @@ out_test_sentinel_cli/
 # Diagnostic run output
 out/
 # local diagnostic scratch
+.adv020-cmdstan-verification/
 .smoke_*/
 canary_growth/
 .refit01_cells/

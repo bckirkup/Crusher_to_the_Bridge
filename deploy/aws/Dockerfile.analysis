@@ -77,7 +77,8 @@ COPY deploy/aws/sentinel_nuts_entrypoint.py ./deploy/aws/sentinel_nuts_entrypoin
 COPY deploy/aws/campaign_entrypoint.py ./deploy/aws/campaign_entrypoint.py
 COPY deploy/aws/write_engine_tree_sha256.py ./deploy/aws/write_engine_tree_sha256.py
 COPY deploy/aws/campaign_jobdef.json ./deploy/aws/campaign_jobdef.json
-COPY tools/reproducibility/aws_container_verification.py ./tools/reproducibility/aws_container_verification.py
+COPY tools/reproducibility/ ./tools/reproducibility/
+COPY tests/__init__.py tests/conftest.py tests/test_sentinel_attribution.py tests/test_sentinel_fleet.py tests/test_sentinel_wastewater.py tests/test_stage0_stan_identifiability.py ./tests/
 COPY campaigns/covid/gm_blind_val_01/ ./campaigns/covid/gm_blind_val_01/
 COPY orchestrator.py ./
 COPY orchestrator_chronic.py orchestrator_display.py orchestrator_epoch.py ./
