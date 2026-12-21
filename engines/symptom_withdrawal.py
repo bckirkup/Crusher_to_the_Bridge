@@ -117,14 +117,14 @@ def _is_enteric_infection(pathogen_id: str, infection: Any) -> bool:
 
 
 def _record_matches_day(agent: Any, record: Any, day: int | None) -> bool:
-    """Whether an emesis deposition record belongs to the requested ship day."""
+    """Whether an emesis deposition record belongs to the requested 1-based ship day."""
     if day is None or not isinstance(record, dict) or "epoch" not in record:
         return True
     clock = getattr(agent, "clock", None)
     if clock is not None and hasattr(clock, "day_index"):
-        rec_day = int(clock.day_index(int(record["epoch"])))
+        rec_day = int(clock.day_index(int(record["epoch"]))) + 1
     else:
-        rec_day = int(record["epoch"]) // 24  # clock-exempt: fallback when agent has no clock
+        rec_day = int(record["epoch"]) // 24 + 1  # clock-exempt: fallback when agent has no clock
     return rec_day == int(day)
 
 

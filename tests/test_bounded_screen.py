@@ -1015,11 +1015,11 @@ def _spec(*, crew_duty_exclusion: bool) -> dict[str, object]:
     )
 
 
-def test_the_baseline_arm_carries_no_duty_exclusion_block() -> None:
-    """Every run before this arm existed means what it meant."""
+def test_the_baseline_arm_explicitly_disables_duty_exclusion() -> None:
+    """Control arm overrides shipped config.yaml (which defaults enabled=True)."""
     overrides = _spec(crew_duty_exclusion=False)["config_overrides"]
 
-    assert "crew_duty_exclusion" not in overrides
+    assert overrides["crew_duty_exclusion"] == {"enabled": False}
 
 
 def test_the_regulated_arm_turns_the_duty_exclusion_on() -> None:
@@ -1032,10 +1032,12 @@ def test_the_two_arms_differ_in_that_block_and_nothing_else() -> None:
     """Matched seeds only mean something if the rest of the spec is equal."""
     baseline = _spec(crew_duty_exclusion=False)
     regulated = _spec(crew_duty_exclusion=True)
-    stripped = dict(regulated["config_overrides"])
-    stripped.pop("crew_duty_exclusion")
+    base_stripped = dict(baseline["config_overrides"])
+    reg_stripped = dict(regulated["config_overrides"])
+    base_stripped.pop("crew_duty_exclusion")
+    reg_stripped.pop("crew_duty_exclusion")
 
-    assert stripped == baseline["config_overrides"]
+    assert reg_stripped == base_stripped
     assert {k: v for k, v in regulated.items() if k != "config_overrides"} == {
         k: v for k, v in baseline.items() if k != "config_overrides"
     }

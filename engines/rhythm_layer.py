@@ -32,11 +32,11 @@ from typing import Any
 import numpy as np
 
 from engines.sim_clock import HOURS as _CLOCK_HOURS
+from engines.symptom_withdrawal import SymptomWithdrawal
 from engines.voyage_itinerary import (
     _match_ashore_target,
     crew_shore_leave_group,
 )
-from engines.symptom_withdrawal import SymptomWithdrawal
 from simulation_utils.paths import validate_path_component, validated_open
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]

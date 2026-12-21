@@ -315,9 +315,30 @@ class TestFieldSplit:
         assert checked > 0
 
     def test_proximity_partners_take_the_plume_dose(self) -> None:
-        # A saturated contact draw makes every co-occupant a near partner, so
+        # With open room-wide mixing (dining_party_contact_share=0.0), a
+        # saturated contact draw makes every co-occupant a near partner, so
         # every susceptible must see the near share at plume concentration.
         core = _core(
+            volume=5000.0,
+            split="partition",
+            far_share=0.2,
+            extra_tx={
+                "contact_mode": "per_partner_contact",
+                "dining_party_contact_share": 0.0,
+                "activity_contacts": {
+                    "enabled": True,
+                    "rates_per_hour": self._partner_rates(30.0),
+                },
+            },
+        )
+        rows = _exposures(core, _dining_agents(), DINING)
+        for row in rows:
+            assert row.get("near_field_dose", 0.0) > 0.0
+
+        # Under shipped table-clustered seating (dining_party_contact_share=1.0),
+        # same-table and adjacent-table diners take the plume while distant
+        # table 2 stays far-field only.
+        seated_core = _core(
             volume=5000.0,
             split="partition",
             far_share=0.2,
@@ -329,9 +350,11 @@ class TestFieldSplit:
                 },
             },
         )
-        rows = _exposures(core, _dining_agents(), DINING)
-        for row in rows:
-            assert row.get("near_field_dose", 0.0) > 0.0
+        seated_rows = _exposures(seated_core, _dining_agents(), DINING)
+        by_id = {row["target_id"]: row for row in seated_rows}
+        assert by_id[2].get("near_field_dose", 0.0) > 0.0
+        assert by_id[3].get("near_field_dose", 0.0) > 0.0
+        assert by_id[5].get("near_field_dose", 0.0) == pytest.approx(0.0)
 
 
 class TestMealTables:

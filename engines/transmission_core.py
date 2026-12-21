@@ -9449,6 +9449,13 @@ class TransmissionCore:
             d.agent_id: d.hand_load_by_pathogen.get(ctx.pathogen_id, 0.0)
             for d, _ in ordered_donors
         }
+        donor_strain0 = {
+            d.agent_id: (
+                d.hand_strain_by_pathogen.get(ctx.pathogen_id)
+                or self._resident_strain_id(d, ctx.pathogen_id)
+            )
+            for d, _ in ordered_donors
+        }
         (
             staff_sampled,
             server_donors_for_diner,
@@ -9496,15 +9503,52 @@ class TransmissionCore:
                 0.0, h0 - debited,
             )
 
-        # Pass 3: credit each recipient and book hand-to-mouth doses.
+        # Pass 3: credit each recipient and book hand-to-mouth doses using
+        # starting-epoch donor lineages so simultaneous transfers never leak
+        # newly credited lineages onto outgoing transfers.
         for target, r0_draw, sampled, n_contacts, proposals in target_plans:
             dose, moved = self._credit_partner_target(
-                ctx, target, proposals, donor_scale,
+                ctx, target, proposals, donor_scale, donor_strain0,
             )
             self._book_direct_contact_target(
                 ctx, target, dose, r0_draw, moved, sampled,
                 n_contacts, agent_doses, matrix, agent_pathway_doses, ledger,
+                donor_strain0=donor_strain0,
             )
+
+    def _partner_shedder_mix(
+        self,
+        moved: list[tuple[KorkinAgent, float]],
+        pathogen_id: str,
+        donor_strain0: dict[int, str | None] | None,
+    ) -> EmissionMix | None:
+        """Emission mix for simultaneous hand transfers using starting donor lineages."""
+        if self.strain_registry is None:
+            return None
+        if donor_strain0 is None:
+            return self._shedder_mix(moved, pathogen_id)
+        contributions: list[EmissionContribution] = []
+        for agent, emitted in moved:
+            shares = agent.strain_shedding_shares(
+                pathogen_id, self.pathogen_profiles.get(pathogen_id, {}),
+            )
+            if shares:
+                items = [(sid, emitted * share) for sid, share in shares.items()]
+            else:
+                sid = (
+                    donor_strain0.get(agent.agent_id)
+                    or self._resident_strain_id(agent, pathogen_id)
+                    or UNRESOLVED_STRAIN
+                )
+                items = [(sid, emitted)]
+            for strain_id, mass in items:
+                contributions.append(EmissionContribution(
+                    strain_id=strain_id,
+                    source_agent_id=agent.agent_id,
+                    emitted=mass,
+                    transmissibility=self._transmissibility(strain_id),
+                ))
+        return build_emission_mix(contributions)
 
     def _credit_partner_target(
         self,
@@ -9512,6 +9556,7 @@ class TransmissionCore:
         target: KorkinAgent,
         proposals: list[tuple[KorkinAgent, float, float]],
         donor_scale: dict[int, float],
+        donor_strain0: dict[int, str | None] | None = None,
     ) -> tuple[float, list[tuple[KorkinAgent, float]]]:
         """Apply scaled donor transfers to one recipient and draw mouth dose."""
         pid = ctx.pathogen_id
@@ -9536,8 +9581,12 @@ class TransmissionCore:
         self._hand_prov_note(target, pid, "acquired")
         donor, _amount = max(moved, key=lambda item: item[1])
         strain_id = (
-            donor.hand_strain_by_pathogen.get(pid)
-            or self._resident_strain_id(donor, pid)
+            donor_strain0.get(donor.agent_id)
+            if donor_strain0 is not None
+            else (
+                donor.hand_strain_by_pathogen.get(pid)
+                or self._resident_strain_id(donor, pid)
+            )
         )
         if strain_id:
             target.hand_strain_by_pathogen[pid] = strain_id
@@ -9559,6 +9608,7 @@ class TransmissionCore:
         matrix: ContactTracingMatrix,
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         ledger: StrainDoseLedger | None,
+        donor_strain0: dict[int, str | None] | None = None,
     ) -> None:
         """Scale, attribute, accumulate, and log one direct-contact target."""
         dose *= self.direct_contact_scalar
@@ -9568,7 +9618,8 @@ class TransmissionCore:
             exposure_factor = self._zone_exposure_factor(ctx.zone_name)
             dose *= exposure_factor
         mix = (
-            self._shedder_mix(moved, ctx.pathogen_id) if ctx.use_partner
+            self._partner_shedder_mix(moved, ctx.pathogen_id, donor_strain0)
+            if ctx.use_partner
             else self._direct_contact_mix(
                 target, sampled_shedders, ctx.pathogen_id,
                 ctx.zone_mix, ctx.epoch,
@@ -15347,6 +15398,7 @@ class TransmissionCore:
         )
         surface_pickup = self._flow_surface_pickup_rates(
             epoch, pickup_units, pathogen_id, agents_by_id, primary_unit,
+            surface_deposit=surface_deposit,
         )
         food = self._flow_food_edges(
             epoch, zone_occupants, pathogen_id, profile,
@@ -15464,6 +15516,34 @@ class TransmissionCore:
                 key = f"{unit_name}{self._FLOW_CLASS_SEP}{item_class}"
                 rates[(agent_id, key)] = rate * share
 
+    def _flow_unit_max_deposit(
+        self,
+        surface_deposit: dict[tuple[int, str], float] | None,
+        agents_by_id: dict[int, KorkinAgent],
+        pathogen_id: str,
+        hours: float,
+    ) -> dict[str, float]:
+        """Upper-bound within-epoch hand-to-surface deposit per unit (GEC)."""
+        totals: dict[str, float] = {}
+        if not surface_deposit:
+            return totals
+        by_agent_unit: dict[tuple[int, str], float] = {}
+        for (aid, key), rate in surface_deposit.items():
+            if rate <= 0.0:
+                continue
+            unit = key.split(self._FLOW_CLASS_SEP, 1)[0]
+            by_agent_unit[(aid, unit)] = by_agent_unit.get((aid, unit), 0.0) + rate
+        for (aid, unit), rate in by_agent_unit.items():
+            agent = agents_by_id.get(aid)
+            if agent is None:
+                continue
+            hand0 = float(agent.hand_load_by_pathogen.get(pathogen_id, 0.0))
+            if hand0 <= 0.0:
+                continue
+            dep = hand0 * (-math.expm1(-rate * hours))
+            totals[unit] = totals.get(unit, 0.0) + dep
+        return totals
+
     def _flow_surface_pickup_rates(
         self,
         epoch: int,
@@ -15471,11 +15551,19 @@ class TransmissionCore:
         pathogen_id: str,
         agents_by_id: dict[int, KorkinAgent],
         primary_unit: dict[int, str],
+        *,
+        surface_deposit: dict[tuple[int, str], float] | None = None,
     ) -> dict[tuple[int, str], float]:
         """Surface-to-hand pickup rates (fraction of pool per hour)."""
         rates: dict[tuple[int, str], float] = {}
         hours = self.clock.hours_per_epoch
+        max_dep = self._flow_unit_max_deposit(
+            surface_deposit, agents_by_id, pathogen_id, hours,
+        )
         for unit_name, occupants in pickup_units.items():
+            unit_mass = self._venue_surface_mass(unit_name, pathogen_id)
+            if not pickup_gate_open(unit_mass + max_dep.get(unit_name, 0.0)):
+                continue
             targets = self._hand_carriage_pickup_targets(occupants, pathogen_id)
             area = self._fomite_surface_area(unit_name)
             if area <= 0.0:

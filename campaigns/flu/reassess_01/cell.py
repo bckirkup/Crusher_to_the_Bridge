@@ -215,6 +215,14 @@ def run_cell(
     spec_dict["pathogen_overrides"].setdefault(pathogen_id, {})[
         "observation_model"
     ] = patch
+    # Pin historical uniform responder mode audited by readout.py (PR-09/ADV-015
+    # promoted shipped config.yaml to "section" for cruise defaults).
+    (
+        spec_dict.setdefault("config_overrides", {})
+        .setdefault("transmission", {})
+        .setdefault("caregiver", {})
+        .setdefault("service", {})["service_responder_mode"]
+    ) = "uniform"
     with materialized_picard_spec(spec_dict, _REPO_ROOT) as picard_spec:
         sim = ShipSimulation(picard_spec, display=False)
         result = sim.run()

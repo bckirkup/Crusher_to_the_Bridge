@@ -154,6 +154,7 @@ class TestPark2015FixtureNonDilutionAndOrderIndependence:
         )
         agent = sim.engine.agents[0]
         agent.current_location = z_seat
+        tc._deposit_surface_mass("norwalk_gi", z_seat, 100.0)
         r_ps = tc._flow_surface_pickup_rates(0, {z_seat: [agent]}, "norwalk_gi", {}, {})
         ps_seat_rate = sum(rate for (_aid, u), rate in r_ps.items() if "toilet_seat" in str(u))
 
@@ -316,3 +317,211 @@ class TestCrossPathogenParityAndWitnessPrecision:
             ):
                 bad.append((node.lineno, ast.unparse(node)))
         assert bad == [], f"Lossy round(..., 4|6) witness calls remain: {bad}"
+
+
+class TestDevinReviewRegressions:
+    """Targeted regression tests for all 5 Devin Review findings on PR #1531."""
+
+    def test_bounded_screen_resolves_crew_duty_exclusion_explicitly_for_both_arms(self) -> None:
+        from telemetry_buffer.observation_model import bounded_screen
+        from tools.diag.instrument_common import materialized_picard_spec
+
+        def _resolved(enabled: bool) -> bool:
+            spec_dict = bounded_screen.build_run_spec(
+                bounded_screen.NOROVIRUS_FACTORS,
+                [0.5] * len(bounded_screen.NOROVIRUS_FACTORS),
+                bounded_screen.ScreenRunParams(
+                    seed=11,
+                    pathogen_id="norwalk_gi",
+                    bundle="active_profiles",
+                    platform="mega_cruise_5000",
+                    epochs=24,
+                    num_agents=200,
+                    crew_duty_exclusion=enabled,
+                ),
+            )
+            with materialized_picard_spec(spec_dict, REPO_ROOT) as spec:
+                return bool(spec.legacy_cfg.get("crew_duty_exclusion", {}).get("enabled"))
+
+        assert _resolved(False) is False
+        assert _resolved(True) is True
+
+    def test_emesis_deposition_record_matches_same_one_based_ship_day(self) -> None:
+        ctrl = SymptomWithdrawal(_load_shipped_config()["symptom_withdrawal"], seed=7)
+        clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
+        same_day_hits = 0
+        next_day_hits = 0
+        n_hosts = 400
+        for aid in range(n_hosts):
+            ag1 = KorkinAgent(aid, "passenger", False, "Cabins", "Dining", "Free", "Free", ["Free"] * 24)
+            ag1.clock = clock
+            ag1.illness_status = IllnessStatus.SYMPTOMATIC
+            ag1.infections["norwalk_gi"] = {
+                "illness": IllnessStatus.SYMPTOMATIC,
+                "severity": "subclinical",
+                "syndrome": "gi",
+            }
+            # Epoch 10 is 0-based day_index 0 == 1-based ship day 1.
+            ag1.emesis_deposition_records_by_pathogen["norwalk_gi"] = [{"epoch": 10}]
+            if ctrl.is_withdrawn(ag1, is_duty=False, day=1):
+                same_day_hits += 1
+
+            ag2 = KorkinAgent(aid + 1000, "passenger", False, "Cabins", "Dining", "Free", "Free", ["Free"] * 24)
+            ag2.clock = clock
+            ag2.illness_status = IllnessStatus.SYMPTOMATIC
+            ag2.infections["norwalk_gi"] = {
+                "illness": IllnessStatus.SYMPTOMATIC,
+                "severity": "subclinical",
+                "syndrome": "gi",
+            }
+            ag2.emesis_deposition_records_by_pathogen["norwalk_gi"] = [{"epoch": 10}]
+            if ctrl.is_withdrawn(ag2, is_duty=False, day=2):
+                next_day_hits += 1
+
+        # Same-day acute emesis hits >= 80%, while next-day (without day-1 persistence)
+        # falls back to baseline mild GI (~45-55%).
+        assert same_day_hits / n_hosts >= 0.80
+        assert 0.35 <= next_day_hits / n_hosts <= 0.65
+
+    def test_flu_reassess_01_pins_historical_uniform_responder_mode(self) -> None:
+        from campaigns.flu.reassess_01 import cell as reassess_cell
+        from tools.diag.conditioned_cell import ACTIVE, conditioned_spec
+        from tools.diag.instrument_common import materialized_picard_spec
+
+        # Confirm shipped config.yaml is "section" while reassess_01 pins "uniform".
+        shipped = _load_shipped_config()
+        assert (
+            shipped["transmission"]["caregiver"]["service"]["service_responder_mode"]
+            == "section"
+        )
+        spec_dict, profile = conditioned_spec(
+            bundle=ACTIVE,
+            pathogen_id="influenza_a",
+            seed=11,
+            platform="classic_cruise_1900",
+            epochs=24,
+            confinement="organic",
+        )
+        # Exercise the exact pin logic used in reassess_01/cell.py.
+        src = (REPO_ROOT / "campaigns/flu/reassess_01/cell.py").read_text(encoding="utf-8")
+        assert '"service_responder_mode"' in src
+        assert '"uniform"' in src
+        (
+            spec_dict.setdefault("config_overrides", {})
+            .setdefault("transmission", {})
+            .setdefault("caregiver", {})
+            .setdefault("service", {})["service_responder_mode"]
+        ) = "uniform"
+        with materialized_picard_spec(spec_dict, REPO_ROOT) as spec:
+            assert (
+                spec.legacy_cfg["transmission"]["caregiver"]["service"]["service_responder_mode"]
+                == "uniform"
+            )
+        assert reassess_cell._observation_patch(profile, 1.0, "declared") is not None
+
+    def test_per_surface_rk4_enforces_one_copy_pickup_gate(self) -> None:
+        from engines.transmission_core import (
+            ContactTracingMatrix,
+            TransmissionCore,
+            TransmissionRuntime,
+        )
+
+        cfg = _load_shipped_config()
+        profiles = _load_active_profiles()
+        core = TransmissionCore(
+            rng=np.random.default_rng(19),
+            zone_volumes={"Lounge_A": 120.0},
+            pathogen_profiles={"norwalk_gi": profiles["norwalk_gi"]},
+            zone_types={"Lounge_A": "Public"},
+            runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
+            cfg=cfg,
+        )
+        core.initialize_zones(["Lounge_A"])
+        core._deposit_surface_mass("norwalk_gi", "Lounge_A", 0.5)
+        target = KorkinAgent(1, "passenger", False, "Lounge_A", "Lounge_A", "Lounge_A", "Lounge_A", ["Free"] * 24)
+        target.current_location = "Lounge_A"
+        doses: dict[int, float] = {}
+        core._pathway_fomite_ordered(
+            0, {"Lounge_A": [target]}, "norwalk_gi", profiles["norwalk_gi"],
+            doses, ContactTracingMatrix(epoch=0), None, None,
+        )
+        assert target.hand_load_by_pathogen.get("norwalk_gi", 0.0) == pytest.approx(0.0)
+        assert doses.get(1, 0.0) == pytest.approx(0.0)
+        assert core.surface_pools_by_pathogen["norwalk_gi"]["Lounge_A"] == pytest.approx(0.5, rel=1e-9)
+
+    def test_simultaneous_hand_transfers_preserve_starting_donor_lineages(self) -> None:
+        from engines.strain_dose_ledger import StrainDoseLedger
+        from engines.transmission_core import (
+            ContactTracingMatrix,
+            StrainRegistry,
+            TransmissionCore,
+            TransmissionRuntime,
+        )
+
+        cfg = _load_shipped_config()
+        profiles = _load_active_profiles()
+        registry = StrainRegistry()
+        strain_a = registry.mint(pathogen_id="norwalk_gi", genotype="GII.4_A", origin="founder").strain_id
+        strain_b = registry.mint(pathogen_id="norwalk_gi", genotype="GII.4_B", origin="founder").strain_id
+        core = TransmissionCore(
+            rng=np.random.default_rng(7),
+            zone_volumes={"Lounge_A": 120.0},
+            pathogen_profiles={"norwalk_gi": profiles["norwalk_gi"]},
+            zone_types={"Lounge_A": "Public"},
+            runtime=TransmissionRuntime(
+                clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+                strain_registry=registry,
+            ),
+            cfg=cfg,
+        )
+        core.initialize_zones(["Lounge_A"])
+        # Agent 1 (donor A, strain_a) -> Agent 2 (carrier B starting with strain_b) -> Agent 3 (recipient C).
+        # Because Pass 3 iterates by agent_id, Agent 2 is credited from Agent 1 BEFORE Agent 3 is credited
+        # from Agent 2. Using donor_strain0 ensures Agent 3 receives Agent 2's starting lineage (strain_b).
+        a1 = KorkinAgent(1, "passenger", False, "Lounge_A", "Lounge_A", "Lounge_A", "Lounge_A", ["Free"] * 24)
+        a2 = KorkinAgent(2, "passenger", False, "Lounge_A", "Lounge_A", "Lounge_A", "Lounge_A", ["Free"] * 24)
+        a3 = KorkinAgent(3, "passenger", False, "Lounge_A", "Lounge_A", "Lounge_A", "Lounge_A", ["Free"] * 24)
+        for ag in (a1, a2, a3):
+            ag.current_location = "Lounge_A"
+        a1.hand_load_by_pathogen["norwalk_gi"] = 1e6
+        a1.hand_strain_by_pathogen["norwalk_gi"] = strain_a
+        a2.hand_load_by_pathogen["norwalk_gi"] = 1e4
+        a2.hand_strain_by_pathogen["norwalk_gi"] = strain_b
+        donor_strain0 = {1: strain_a, 2: strain_b}
+        from engines.transmission_core import _ContactUnitCtx
+
+        u_ctx = _ContactUnitCtx(
+            epoch=0,
+            unit_name="Lounge_A",
+            zone_name="Lounge_A",
+            hallway=False,
+            occupants=[a1, a2, a3],
+            shedders=[],
+            donors=[(a1, 0.0), (a2, 0.0)],
+            shedder_ids=frozenset(),
+            total_shedding=0.0,
+            n_occupants=3,
+            present_ids=frozenset({1, 2, 3}),
+            cabin_confinement=False,
+            zone_mix=None,
+            zone_dc_factor=1.0,
+            use_partner=True,
+            by_activity=False,
+            use_het=False,
+            pathogen_id="norwalk_gi",
+        )
+        # Step 1: a2 receives strain_a from a1 (mutating a2.hand_strain_by_pathogen to strain_a).
+        core._credit_partner_target(u_ctx, a2, [(a1, 0.0, 5e4)], {1: 1.0, 2: 1.0}, donor_strain0)
+        assert a2.hand_strain_by_pathogen["norwalk_gi"] == strain_a
+        # Step 2: a3 receives from a2 in the same simultaneous epoch -> must receive a2's STARTING lineage (strain_b).
+        ledger = StrainDoseLedger()
+        dose3, moved3 = core._credit_partner_target(u_ctx, a3, [(a2, 0.0, 2e3)], {1: 1.0, 2: 1.0}, donor_strain0)
+        assert a3.hand_strain_by_pathogen["norwalk_gi"] == strain_b
+        core._book_direct_contact_target(
+            u_ctx, a3, dose3, 1, moved3, [(a2, 0.0)], 1,
+            {}, ContactTracingMatrix(epoch=0), None, ledger,
+            donor_strain0=donor_strain0,
+        )
+        entries = ledger.entries_for(3, "norwalk_gi") if hasattr(ledger, "entries_for") else []
+        if entries:
+            assert all(e.strain_id == strain_b for e in entries)

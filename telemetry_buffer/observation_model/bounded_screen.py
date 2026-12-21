@@ -607,11 +607,11 @@ def build_run_spec(
         overrides[pathogen_id]["observation_model"] = observation_scenario_patch(
             bundle, pathogen_id, observation_scenario,
         )
-    if crew_duty_exclusion:
-        # The regulated arm: VSP's crew duty exclusion on, everything else
-        # identical to the baseline spec, so a matched-seed difference is
-        # attributable to the operational rule and nothing else.
-        config_overrides["crew_duty_exclusion"] = {"enabled": True}
+    # Explicitly write both arms so the control arm stays disabled even when
+    # shipped crusher_labs/config.yaml enables crew_duty_exclusion by default.
+    config_overrides["crew_duty_exclusion"] = {
+        "enabled": bool(crew_duty_exclusion),
+    }
     if service_surface_knockout:
         # SURF-KO-01: the diagnostic arm. A food employee on shift touches
         # shared surfaces at the diner's rate instead of the staff rate it

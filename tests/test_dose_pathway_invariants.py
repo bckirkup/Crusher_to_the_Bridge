@@ -96,18 +96,23 @@ def _core(
     volume: float = 50.0,
     food: bool = False,
     reservoir_mode: str | None = None,
+    fomite_representation: str | None = None,
+    high_touch_area_scale: float | None = None,
 ) -> TransmissionCore:
+    tx: dict[str, object] = {}
+    if reservoir_mode is not None:
+        tx["hand_reservoir_mode"] = reservoir_mode
+    if fomite_representation is not None:
+        tx["fomite_representation"] = fomite_representation
+    if high_touch_area_scale is not None:
+        tx["high_touch_area_scale"] = high_touch_area_scale
     core = TransmissionCore(
         rng=np.random.default_rng(19),
         zone_volumes={ZONE: volume},
         pathogen_profiles={PATHOGEN: _profile(food=food)},
         zone_types={ZONE: "Dining"},
         runtime=TransmissionRuntime(clock=clock),
-        cfg=(
-            {"transmission": {"hand_reservoir_mode": reservoir_mode}}
-            if reservoir_mode is not None
-            else None
-        ),
+        cfg={"transmission": tx} if tx else None,
     )
     core.initialize_zones([ZONE])
     return core
@@ -356,7 +361,8 @@ def test_empty_reservoirs_only_decay() -> None:
 def test_fomite_delivery_is_conservative_and_intensive() -> None:
     import engines.transmission_core as transmission_core
 
-    core = _core()
+    # Exact closed-form check on the pooled representation against HIGH_TOUCH_AREA_M2.
+    core = _core(fomite_representation="pooled")
     core._deposit_surface_mass(PATHOGEN, ZONE, 10.0)
     target = _agent(1)
     doses: dict[int, float] = {}
@@ -413,6 +419,25 @@ def test_fomite_delivery_is_conservative_and_intensive() -> None:
     assert 0.0 <= delivered <= 10.0
     assert core.surface_pools[ZONE] == pytest.approx(10.0 - delivered)
 
+    # Default shipped per_surface representation is also strictly mass-conserving.
+    ps_core = _core()
+    ps_core._deposit_surface_mass(PATHOGEN, ZONE, 10.0)
+    ps_target = _agent(1)
+    ps_doses: dict[int, float] = {}
+    ps_core._pathway_fomite(
+        0,
+        {ZONE: [ps_target]},
+        ps_doses,
+        ContactTracingMatrix(epoch=0),
+        [],
+        pathogen_id=PATHOGEN,
+        profile=ps_core.pathogen_profiles[PATHOGEN],
+    )
+    ps_rem = ps_core.surface_pools_by_pathogen[PATHOGEN][ZONE]
+    ps_delivered = 10.0 - ps_rem
+    assert 0.0 < ps_delivered <= 10.0
+    assert ps_core.surface_pools[ZONE] == pytest.approx(ps_rem)
+
 
 def test_food_delivery_is_conservative_and_intensive() -> None:
     core = _core(food=True)
@@ -451,10 +476,10 @@ def test_reservoir_doses_are_invariant_to_scaled_zone_size(
             "dining",
             high_touch_area,
         )
-        # Under the sole active hygiene_cycle + all_hands mechanism, scaling
+        # Under the pooled representation (area = HIGH_TOUCH_AREA_M2), scaling
         # occupancy, surface mass, and high-touch area together preserves
         # per-agent pickup dose.
-        core = _core(volume=50.0)
+        core = _core(volume=50.0, fomite_representation="pooled")
         core._deposit_surface_mass(PATHOGEN, ZONE, mass)
         occupants = [_agent(1)] + [
             _agent(index, immune=True) for index in range(2, occupancy + 1)
@@ -878,16 +903,39 @@ def _emesis_cabin_concentration(
 
 
 def test_emesis_cabin_dose_uses_berth_share_volume() -> None:
-    """A compartment event dilutes into its berth share, not 100 m3."""
+    """A compartment event dilutes into its berth share under the NF-FF ODE, not 100 m3."""
+    from engines.emesis_plume import solve_two_zone_emesis_plume
+    from engines.transmission_core import (
+        EMESIS_EVENT_PLUME_ADJACENT_VOLUME_M3,
+        EMESIS_EVENT_PLUME_LOCAL_VOLUME_M3,
+        SANITARY_EXHAUST_M3H_PER_WC,
+    )
+
     concentration = _emesis_cabin_concentration(
         block_volume=80.0, cabins=[[1, 2], [3, 4]], mass=1e6,
     )
-    assert concentration == pytest.approx(1e6 / 40.0, rel=1e-9)
-    assert concentration != pytest.approx(1e6 / 100.0, rel=1e-9)
+    expected_40 = solve_two_zone_emesis_plume(
+        aerosol_load=1e6,
+        room_volume_m3=40.0,
+        local_volume_m3=EMESIS_EVENT_PLUME_LOCAL_VOLUME_M3,
+        adjacent_volume_m3=EMESIS_EVENT_PLUME_ADJACENT_VOLUME_M3,
+        ach_per_hour=SANITARY_EXHAUST_M3H_PER_WC / 40.0,
+    ).integrated_concentration("room", 0.0, 15.0) / 0.25
+    fallback_100 = solve_two_zone_emesis_plume(
+        aerosol_load=1e6,
+        room_volume_m3=100.0,
+        local_volume_m3=EMESIS_EVENT_PLUME_LOCAL_VOLUME_M3,
+        adjacent_volume_m3=EMESIS_EVENT_PLUME_ADJACENT_VOLUME_M3,
+        ach_per_hour=SANITARY_EXHAUST_M3H_PER_WC / 100.0,
+    ).integrated_concentration("room", 0.0, 15.0) / 0.25
+    assert concentration == pytest.approx(expected_40, rel=1e-9)
+    assert concentration != pytest.approx(fallback_100, rel=1e-3)
 
 
 def test_emesis_public_zone_dose_unchanged_by_partition() -> None:
-    """A plain zone key still dilutes into the declared zone volume."""
+    """A plain zone key still dilutes into the declared zone volume under the NF-FF ODE."""
+    from engines.emesis_plume import solve_two_zone_emesis_plume
+
     core = _core(clock=SimClock(epoch_duration_hours=1.0, mode="hours"))
     shedder = _agent(1, infected=True)
     core._emesis_aerosol_emitted_by_pathogen[PATHOGEN] = {
@@ -906,18 +954,47 @@ def test_emesis_public_zone_dose_unchanged_by_partition() -> None:
     )
     rows = list(matrix.emesis_aerosol_exposures)
     assert len(rows) == 1
-    assert rows[0]["concentration_per_m3"] == pytest.approx(
-        1e6 / 50.0, rel=1e-9,
-    )
+    row = rows[0]
+    expected = solve_two_zone_emesis_plume(
+        aerosol_load=1e6,
+        room_volume_m3=50.0,
+        local_volume_m3=core.emesis_event_plume.local_volume_m3,
+        adjacent_volume_m3=core.emesis_event_plume.adjacent_volume_m3,
+        ach_per_hour=float(row["removal_per_hour"]),
+    ).integrated_concentration(str(row["distance_class"]), 0.0, 15.0) / 0.25
+    assert row["concentration_per_m3"] == pytest.approx(expected, rel=1e-9)
 
 
 def test_emesis_cabin_concentration_doubles_when_block_berths_double() -> None:
-    """A second registered cabin halves the first's share of the same
-    block volume, so the same emitted mass concentrates twice."""
+    """Halving a cabin's berth-share volume concentrates the NF-FF plume strictly higher."""
+    from engines.emesis_plume import solve_two_zone_emesis_plume
+    from engines.transmission_core import (
+        EMESIS_EVENT_PLUME_ADJACENT_VOLUME_M3,
+        EMESIS_EVENT_PLUME_LOCAL_VOLUME_M3,
+        SANITARY_EXHAUST_M3H_PER_WC,
+    )
+
     single = _emesis_cabin_concentration(
         block_volume=80.0, cabins=[[1, 2]], mass=1e6,
     )
     doubled = _emesis_cabin_concentration(
         block_volume=80.0, cabins=[[1, 2], [3, 4]], mass=1e6,
     )
-    assert doubled == pytest.approx(single * 2.0, rel=1e-9)
+    assert doubled > single * 1.5
+    # Exact analytical match against per-berth volume & en-suite exhaust ACH.
+    exp_single = solve_two_zone_emesis_plume(
+        aerosol_load=1e6,
+        room_volume_m3=80.0,
+        local_volume_m3=EMESIS_EVENT_PLUME_LOCAL_VOLUME_M3,
+        adjacent_volume_m3=EMESIS_EVENT_PLUME_ADJACENT_VOLUME_M3,
+        ach_per_hour=SANITARY_EXHAUST_M3H_PER_WC / 80.0,
+    ).integrated_concentration("room", 0.0, 15.0) / 0.25
+    exp_doubled = solve_two_zone_emesis_plume(
+        aerosol_load=1e6,
+        room_volume_m3=40.0,
+        local_volume_m3=EMESIS_EVENT_PLUME_LOCAL_VOLUME_M3,
+        adjacent_volume_m3=EMESIS_EVENT_PLUME_ADJACENT_VOLUME_M3,
+        ach_per_hour=SANITARY_EXHAUST_M3H_PER_WC / 40.0,
+    ).integrated_concentration("room", 0.0, 15.0) / 0.25
+    assert single == pytest.approx(exp_single, rel=1e-9)
+    assert doubled == pytest.approx(exp_doubled, rel=1e-9)
