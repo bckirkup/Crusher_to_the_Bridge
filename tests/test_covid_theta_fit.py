@@ -140,7 +140,11 @@ def test_every_declared_assumption_says_where_it_came_from():
 
 
 def test_the_implied_per_copy_risk_is_an_interval_not_a_value():
-    low, high = implied_per_copy_risk(1e7)
+    # ADV-030: proxy-denominated emission_shape refuses unit-mismatched RNA-copy interval.
+    assert implied_per_copy_risk(1e7) is None
+    interval = implied_per_copy_risk(1e7, proxy_denominated=False)
+    assert interval is not None
+    low, high = interval
     assert low < high
     assert math.isclose(low, 1e7 / EMISSION_BRACKET_COPIES_PER_EPOCH[1])
     assert math.isclose(high, 1e7 / EMISSION_BRACKET_COPIES_PER_EPOCH[0])
@@ -216,16 +220,17 @@ def test_the_incubation_term_is_referenced_to_the_installed_n50(profile, theta):
     assert model is not None
     assert shipped is not None
     n50 = math.log(2.0) / theta
+    # ADV-005 / ADV-059: respiratory dose_log10_shortening is 0.0 and min_days >= 1.7 d,
+    # keeping incubation neutral across composite-Theta dose scales.
+    assert model.dose_log10_shortening == pytest.approx(0.0)
+    assert model.min_days >= 1.7
     assert model.dose_factor(n50) == pytest.approx(1.0)
-    assert model.dose_factor(n50 * 100) < 1.0 < model.dose_factor(n50 / 100)
+    assert model.dose_factor(n50 * 100) == pytest.approx(1.0)
+    assert model.dose_factor(n50 / 100) == pytest.approx(1.0)
     assert model.dose_log10_shortening == shipped.dose_log10_shortening
     assert model.dose_floor == shipped.dose_floor
     assert model.median_days == shipped.median_days
-    # Under the shipped reference the same infecting dose sat at or near the
-    # ceiling: a typical infection was drawn as the lightest exposure the
-    # term can express.
-    assert shipped.dose_factor(n50) > 2.0
-    assert shipped.dose_factor(n50) <= MAX_DOSE_FACTOR
+    assert shipped.dose_factor(n50) == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize("theta", [0.0, -1.0, float("nan"), float("inf")])
@@ -411,9 +416,8 @@ def test_the_fit_result_serialises_with_its_grid_and_assumptions(objective):
     assert len(payload["grid"]) == 3
     assert len(payload["evaluations"]) == 3
     assert payload["declared_assumptions"]
-    assert payload["implied_per_copy_risk_interval"][0] < (
-        payload["implied_per_copy_risk_interval"][1]
-    )
+    # ADV-030: proxy-denominated fit serializes None (0 unit-mismatched intervals).
+    assert payload["implied_per_copy_risk_interval"] is None
 
 
 # ── held-out scoring ──────────────────────────────────────────────────────

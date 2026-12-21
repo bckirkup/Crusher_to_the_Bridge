@@ -42,9 +42,9 @@
         "family": "lognormal",
         "median_hours": 139.2,
         "sigma": 0.451076,
-        "min_hours": 12.0,
+        "min_hours": 40.8,
         "max_hours": 504.0,
-        "source": "Projected from the sars_cov2_resp profile (median 5.8 d, GSD 1.57, 0.5-21 d): Wei et al. 2021 ancestral lineage via docs/ctb_incubation_spec.md. Discretized IQR is ~86 h, far past any cruise inter-port interval, so a single onset attributes to a port window set rather than a port (spec 1.8). Later lineages incubate faster; change median_days on the profile per scenario, not this file."
+        "source": "Projected from the sars_cov2_resp profile (median 5.8 d, GSD 1.57, 1.7-21 d): Wei et al. 2021 ancestral lineage via docs/ctb_incubation_spec.md. Discretized IQR is ~86 h, far past any cruise inter-port interval, so a single onset attributes to a port window set rather than a port (spec 1.8). Later lineages incubate faster; change median_days on the profile per scenario, not this file."
       },
       "generation": {
         "family": "lognormal",

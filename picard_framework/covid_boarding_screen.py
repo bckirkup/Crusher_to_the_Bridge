@@ -52,6 +52,7 @@ from picard_framework.covid_theta_fit import (
     HullObservables,
     build_fit_run_spec,
     build_fit_sim,
+    compute_effective_susceptibility_summary,
     load_covid_profile,
     observables_from_modality,
     run_fit_spec,
@@ -625,9 +626,9 @@ def apply_boarding_axis(
         seeds[0]["infection_age_days"] = _draw_introduction_age(
             incubation_profile, age_stream,
         )
-        overrides.get("syndromic", {}).pop(
-            "molecular_ascertainment_start_day", None,
-        )
+        syn_overrides = overrides.setdefault("syndromic", {})
+        syn_overrides.pop("molecular_ascertainment_start_day", None)
+        syn_overrides["passive_molecular_sampling_enabled"] = True
     elif voyage_mode == VOYAGE_MODE_DECLARED:
         seeds[0]["infection_age_days"] = float(infection_age_days)
     else:
@@ -2396,6 +2397,24 @@ def cell_payload(
         ),
         KEY_VSP_MAX: float(
             getattr(sim.engine, "vsp_reported_case_fraction_max", 0.0),
+        ),
+        "effective_susceptibility": compute_effective_susceptibility_summary(
+            sim.engine.agents,
+            sim.pathogen_profiles[PATHOGEN_ID],
+            theta=cell.theta,
+        ),
+        "off_budget_passive_pcr_specimens": int(
+            syndromic.off_budget_passive_pcr_specimens(PATHOGEN_ID)
+            if hasattr(syndromic, "off_budget_passive_pcr_specimens")
+            else 0
+        ),
+        "passive_transmission_tree": list(
+            getattr(sim.tx_core, "passive_transmission_tree", ())
+        ),
+        "cabin_roster": (
+            sim.tx_core.cabin_roster()
+            if hasattr(sim.tx_core, "cabin_roster")
+            else []
         ),
     }
     if design.seed_ring_readout:

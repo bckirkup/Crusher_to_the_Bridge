@@ -111,8 +111,8 @@ def test_apply_boarding_axis_edits_only_the_declared_seed_and_visit_mode():
     # infection_age_days moved 0.0 → 6.8 under SEED-ONSET-01: with the
     # declared onset_day (-1.0) it only fixes the implied incubation at the
     # profile median 5.8 d; it is no longer an independent assumption.
-    assert (before["count"], before["infection_age_days"]) == (1, 6.8)
-    assert before["onset_day"] == -1.0
+    assert (before["count"], before["infection_age_days"]) == (1, 2.8)
+    assert before["onset_day"] == pytest.approx(3.0)
     out = apply_boarding_axis(
         raw, infection_age_days=6.0, imports=3, sanitary_visit_mode="dwell_weighted",
     )
@@ -122,7 +122,7 @@ def test_apply_boarding_axis_edits_only_the_declared_seed_and_visit_mode():
     assert seed["epoch"] == before["epoch"]
     # The axis moves infection_age_days only; a declared onset_day is the
     # record's and is carried through untouched.
-    assert seed["onset_day"] == -1.0
+    assert seed["onset_day"] == pytest.approx(3.0)
     assert out["config_overrides"]["transmission"]["sanitary_visit_mode"] == "dwell_weighted"
     assert out is raw
     untouched = build_fit_run_spec("diamond_princess_2020", 1e5, 20200205)
@@ -167,7 +167,7 @@ def test_merge_pairs_every_axis_cell_against_the_baseline(design):
     # imports 1 -> 3 adds exactly 200 total onsets; the seed term cancels
     assert moved["delta_vs_baseline"]["recorded_onsets"]["median"] == 200
     assert moved["delta_vs_baseline"]["seeds_with_more_early_onsets"] == 10
-    assert moved["takeoff_probability"] == 1.0
+    assert moved["takeoff_probability"] == pytest.approx(1.0)
     assert moved["first_onset_day"]["median"] == 14
     assert base["first_onset_day"]["median"] == 20
 
@@ -397,8 +397,8 @@ def test_merge_evaluates_the_v7_admissibility_criteria():
     assert [by_age[a]["index_geometry_ok"] for a in (0.0, 5.0, 9.0)] == [
         False, True, False,
     ]
-    assert by_age[5.0]["index_geometry_pass_fraction"] == 1.0
-    assert by_age[0.0]["index_geometry_pass_fraction"] == 0.0
+    assert by_age[5.0]["index_geometry_pass_fraction"] == pytest.approx(1.0)
+    assert by_age[0.0]["index_geometry_pass_fraction"] == pytest.approx(0.0)
     crossing = by_age[5.0]["vsp_threshold_crossing_fraction"]
     assert 0.0 < crossing < 1.0
     assert by_age[5.0]["attack_rate_quantiles"]["q50"] > 0.0
@@ -572,7 +572,7 @@ def _single_cell_surface(by_seed_onsets: dict[int, int]) -> dict:
 def test_onset_mass_is_one_when_every_seed_lands_on_target():
     seeds = {20200205 + i: 180 + 7 * i for i in range(10)}
     entry = _single_cell_surface(seeds)
-    assert entry["onset_mass_near_target"] == 1.0
+    assert entry["onset_mass_near_target"] == pytest.approx(1.0)
     assert entry["recorded_onsets_per_seed"] == [
         seeds[s] for s in sorted(seeds)
     ]
@@ -588,7 +588,7 @@ def test_onset_mass_is_zero_on_the_bimodal_cell_that_passes_t1():
         **{20200205 + 5 + i: 2950 + 10 * i for i in range(5)},
     }
     entry = _single_cell_surface(seeds)
-    assert entry["onset_mass_near_target"] == 0.0
+    assert entry["onset_mass_near_target"] == pytest.approx(0.0)
     assert entry["t1_ok"] is True  # p10<=197<=p90 and before-share in range
     assert entry["recorded_onsets_per_seed"] == [
         seeds[s] for s in sorted(seeds)
@@ -602,7 +602,7 @@ def test_onset_mass_is_graded_between_the_extremes():
     }
     entry = _single_cell_surface(seeds)
     assert 0.0 < entry["onset_mass_near_target"] < 1.0
-    assert entry["onset_mass_near_target"] == 0.6
+    assert entry["onset_mass_near_target"] == pytest.approx(0.6)
 
 
 def test_v9_design_is_the_declared_recentring_screen():
@@ -614,8 +614,8 @@ def test_v9_design_is_the_declared_recentring_screen():
     cells = enumerate_cells(design)
     assert len(cells) == 600
     assert len({c.key for c in cells}) == 600
-    assert min(design.thetas) == 1e1
-    assert max(design.thetas) == 1e10
+    assert min(design.thetas) == pytest.approx(1e1)
+    assert max(design.thetas) == pytest.approx(1e10)
     assert design.infection_age_days == (3.3, 6.8, 12.8)
     assert design.seeds == 20
 
@@ -885,7 +885,7 @@ def test_seed_patch_arm_writes_the_seed_record():
     patched = next(c for c in cells if c.arm_id == "B1_late_onset")
     seed_b = _generic_seed(prepare_cell_run_spec(design, base))
     seed_p = _generic_seed(prepare_cell_run_spec(design, patched))
-    assert seed_b["onset_day"] == pytest.approx(-1.0)
+    assert seed_b["onset_day"] == pytest.approx(3.0)
     assert seed_b["count"] == 1
     assert seed_p["onset_day"] == pytest.approx(3.0)
     assert seed_p["count"] == 4
@@ -1005,7 +1005,7 @@ def test_a_real_declared_cell_reports_the_seed_ring(design):
     payload = echo_screen_cell(flagged, cell)
     ring = payload["seed_ring"]
     assert ring["seeded_count"] == 1
-    assert ring["seed_spec"]["onset_day"] == pytest.approx(-1.0)
+    assert ring["seed_spec"]["onset_day"] == pytest.approx(3.0)
     assert ring["seed_spec"]["departure_day"] == pytest.approx(5.0)
     assert ring["seed_spec"]["infection_age_days"] == pytest.approx(6.8)
     assert len(ring["seeded_hosts"]) == 1
@@ -1141,7 +1141,7 @@ def test_a_delivery_arm_cell_echoes_the_resolved_delivery_block():
 
     base = next(c for c in cells if c.arm_id == "B0_baseline")
     base_delivery = echo_screen_cell(design, base)["delivery"]
-    assert base_delivery["airborne_half_life_hours"] == pytest.approx(1.1)
+    assert base_delivery["airborne_half_life_hours"] == pytest.approx(1.96)
     assert base_delivery["route_efficiency_multipliers"]["droplet"] == (
         pytest.approx(1.0)
     )
@@ -1290,7 +1290,7 @@ def test_a_secretor_arm_cell_echoes_the_pool_draw():
     base_block = echo_screen_cell(design, base)["secretor_negative"]
     assert base_block["declared"]["secretor_negative_fraction"] is None
     assert base_block["realized"]["secretor_negative_drawn"] == 0
-    assert base_block["realized"]["drawn_fraction"] == 0.0
+    assert base_block["realized"]["drawn_fraction"] == pytest.approx(0.0)
 
 
 # ── SUSCEPT-V1: susceptibility / effective-population arms ───────────────
@@ -1480,7 +1480,8 @@ def test_a_real_immune_arm_cell_reports_the_susceptibility_echoes(monkeypatch):
     cell = next(
         c for c in enumerate_cells(design) if c.arm_id == "B1_imm_split"
     )
-    payload = simulate_screen_cell(design, cell, num_epochs=8)
+    # Embarkation opens at hour 12 on Day 0 (ADV-036), so run past noon.
+    payload = simulate_screen_cell(design, cell, num_epochs=16)
     immune = payload["ship_graph_immune"]
     assert immune["declared"]["immune_fraction"] == pytest.approx(0.25)
     assert immune["declared"]["crew_immune_fraction"] == pytest.approx(0.9)
@@ -1522,7 +1523,7 @@ def test_a_real_frailty_arm_cell_echoes_the_rewritten_dose_response(monkeypatch)
     cell = next(
         c for c in enumerate_cells(design) if c.arm_id == "B1_frail"
     )
-    payload = simulate_screen_cell(design, cell, num_epochs=8)
+    payload = simulate_screen_cell(design, cell, num_epochs=16)
     echo = payload["dose_response"]
     assert echo["model"] == "beta_poisson"
     assert echo["alpha"] == pytest.approx(0.05)
@@ -1795,7 +1796,7 @@ def test_hazard_frailty_cell_reports_the_draw_echoes(monkeypatch):
     cell = next(
         c for c in enumerate_cells(design) if c.arm_id == "B1_frail"
     )
-    payload = simulate_screen_cell(design, cell, num_epochs=8)
+    payload = simulate_screen_cell(design, cell, num_epochs=16)
     echo = payload["dose_response"]["frailty"]
     assert echo == {"enabled": True, "distribution": "gamma", "cv": 1.0}
     draw = payload["frailty_draw"]
@@ -1829,8 +1830,8 @@ def test_hazard_frailty_inert_corner_is_bit_identical_to_baseline(monkeypatch):
     cells = {
         c.arm_id: c for c in enumerate_cells(design) if c.seed == 20200205
     }
-    base = simulate_screen_cell(design, cells["B0_baseline"], num_epochs=8)
-    inert = simulate_screen_cell(design, cells["B1_inert"], num_epochs=8)
+    base = simulate_screen_cell(design, cells["B0_baseline"], num_epochs=16)
+    inert = simulate_screen_cell(design, cells["B1_inert"], num_epochs=16)
     assert inert["frailty_draw"]["n"] > 0
     # Exact 1.0 — the inert corner writes float(1.0), never a draw.
     assert inert["frailty_draw"]["mean"] == pytest.approx(
@@ -2163,7 +2164,7 @@ def test_seed_ring_02_design_loads_and_enumerates():
         d["type"] for d in w5["itinerary"]
     ] == ["embarkation"] + ["sea_day"] * 4
     assert all(
-        d.get("contact_rate_multiplier") == 8.0
+        d.get("contact_rate_multiplier") == pytest.approx(8.0)
         for d in w5["itinerary"][1:]
     )
     assert design.arm_overrides("D0_declared") == {}
@@ -2190,8 +2191,8 @@ def test_itinerary_entry_pins_contact_multiplier_on_a_sea_day():
     }
     day2 = resolve_epoch_state(cfg, 25, epoch_duration_hours=1)
     assert day2.day_type == "sea_day"
-    assert day2.contact_multiplier == 8.0
+    assert day2.contact_multiplier == pytest.approx(8.0)
     # An unpinned day falls back to its day-type default.
     cfg["voyage"]["itinerary"].append({"day": 3, "type": "sea_day"})
     day3 = resolve_epoch_state(cfg, 49, epoch_duration_hours=1)
-    assert day3.contact_multiplier == 1.0
+    assert day3.contact_multiplier == pytest.approx(1.0)

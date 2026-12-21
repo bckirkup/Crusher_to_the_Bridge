@@ -228,19 +228,29 @@ def theta_profile_overrides(
     ]
     peak = max(symptomatic)
     dose_response = profile["dose_response"]
-    alpha = float(dose_response["alpha"])
-    beta = float(dose_response["beta"])
+    dr_model = str(dose_response.get("model", "beta_poisson")).strip().lower()
+    if dr_model == "exponential":
+        k_val = float(dose_response.get("k", 1.0))
+        dr_override: dict[str, Any] = {
+            "model": "exponential",
+            "k": k_val,
+            "susceptibility_scale": theta / k_val,
+        }
+    else:
+        alpha = float(dose_response["alpha"])
+        beta = float(dose_response["beta"])
+        dr_override = {
+            "model": "beta_poisson",
+            "alpha": alpha,
+            "beta": beta,
+            "susceptibility_scale": theta * (alpha + beta) / alpha,
+        }
     overrides: dict[str, Any] = {
         "shedding_curve_log10": [round(v - peak, 6) for v in symptomatic],
         "asymptomatic_shedding_log10": [
             round(v - peak, 6) for v in asymptomatic
         ],
-        "dose_response": {
-            "model": "beta_poisson",
-            "alpha": alpha,
-            "beta": beta,
-            "susceptibility_scale": theta * (alpha + beta) / alpha,
-        },
+        "dose_response": dr_override,
     }
     if "emission_shape" in profile:
         emission_shape = copy.deepcopy(profile["emission_shape"])
@@ -255,14 +265,67 @@ def theta_profile_overrides(
     return overrides
 
 
-def implied_per_copy_risk(theta: float) -> tuple[float, float]:
-    """The per-copy factor the emission bracket would imply, as an interval.
+def exponential_dose_response_overrides(
+    profile: dict[str, Any],
+    theta: float,
+) -> dict[str, Any]:
+    """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005).
 
-    Reported, never adopted: this is what the composite means *if* the
-    emission side sits somewhere in its Grade B bracket, and it is an
-    interval precisely because the composite cannot be attributed to either
-    factor. It is not a fitted beta and must not be quoted as one.
+    Replaces the Beta-Poisson dose-response with a one-parameter exponential
+    hazard ``1 - exp(-dose * Theta)`` while keeping the exact same viable
+    emission shape and composite ``Theta`` scale.
     """
+    exp_profile = copy.deepcopy(profile)
+    exp_profile["dose_response"] = {
+        **{
+            k: v for k, v in (profile.get("dose_response") or {}).items()
+            if k not in ("model", "alpha", "beta", "k")
+        },
+        "model": "exponential",
+        "k": 1.0,
+    }
+    return theta_profile_overrides(exp_profile, theta)
+
+
+def puhach_correlated_emission_overrides(
+    profile: dict[str, Any],
+    theta: float,
+    *,
+    puhach_viable_exponent: float = 0.2403,
+    within_host_correlation: float = 0.5,
+) -> dict[str, Any]:
+    """Puhach 2022 sublinear viable-burst + within-host correlation sensitivity arm (ADV-059).
+
+    Applies Puhach et al. 2022 pre-VOC ``r(log10 RNA, log10(RNA/FFU)) = +0.7597``
+    (default exponent ``gamma = 1 - 0.7597 = 0.2403``) and Gaussian-copula
+    within-host day correlation while strictly preserving ``E[B] = 1.0000`` and
+    ``max_viable_day = 9``.
+    """
+    overrides = theta_profile_overrides(profile, theta)
+    shape = overrides.get("emission_shape")
+    if isinstance(shape, dict):
+        shape["within_host_correlation"] = float(within_host_correlation)
+        burst = shape.get("episodic_burst")
+        if isinstance(burst, dict):
+            burst["puhach_viable_exponent"] = float(puhach_viable_exponent)
+    return overrides
+
+
+def implied_per_copy_risk(
+    theta: float,
+    *,
+    proxy_denominated: bool = True,
+) -> tuple[float, float] | None:
+    """Per-copy risk bracket when physically RNA-denominated, or ``None`` for proxy shapes.
+
+    ADV-030 unit-mismatch guard: under the active ``COVID-SOURCE-PROXY-01``
+    viable-source proxy ``emission_shape``, ``theta`` is composite and NOT
+    RNA-copy-denominated, so dividing by ``EMISSION_BRACKET_COPIES_PER_EPOCH``
+    produces a unit-mismatched quantity. Returns ``None`` by default; pass
+    ``proxy_denominated=False`` only for explicit physical RNA-copy brackets.
+    """
+    if proxy_denominated:
+        return None
     low, high = EMISSION_BRACKET_COPIES_PER_EPOCH
     return (float(theta) / high, float(theta) / low)
 
@@ -698,7 +761,10 @@ class ThetaFitResult:
     evaluations: tuple[ThetaEvaluation, ...]
     boundary_pinned: bool
 
-    def as_dict(self) -> dict[str, Any]:
+    def as_dict(self, *, proxy_denominated: bool = True) -> dict[str, Any]:
+        interval = implied_per_copy_risk(
+            self.theta, proxy_denominated=proxy_denominated,
+        )
         return {
             "contract": FIT_CONTRACT,
             "theta": self.theta,
@@ -706,8 +772,8 @@ class ThetaFitResult:
             "seed": self.seed,
             "grid": list(self.grid),
             "boundary_pinned": self.boundary_pinned,
-            "implied_per_copy_risk_interval": list(
-                implied_per_copy_risk(self.theta),
+            "implied_per_copy_risk_interval": (
+                list(interval) if interval is not None else None
             ),
             "declared_assumptions": [
                 {
@@ -932,3 +998,106 @@ def score_held_out(
         scores=tuple(scores),
         observables=tuple(hulls),
     )
+
+
+# ADV-034: Literature-grounded sensitivity ladders for cross-hull age transfer.
+# Davies et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0962-9): under-20 ~0.5 of
+# adult susceptibility, flat 1.0 across all adult age bands (18+).
+DAVIES_FLAT_ADULT_SUSCEPTIBILITY_BY_AGE_BAND: dict[str, float] = {
+    "0-4": 0.50,
+    "5-17": 0.50,
+    "child": 0.50,
+    "18-24": 1.0,
+    "18-34": 1.0,
+    "young_adult": 1.0,
+    "25-34": 1.0,
+    "35-44": 1.0,
+    "35-49": 1.0,
+    "adult": 1.0,
+    "45-54": 1.0,
+    "50-64": 1.0,
+    "middle_aged": 1.0,
+    "55+": 1.0,
+    "65-74": 1.0,
+    "senior": 1.0,
+    "75+": 1.0,
+}
+
+# Declared expedition-cruise passenger age-composition sensitivity brackets for
+# hulls lacking a published passenger age table (ADV-034; sensitivity prior only).
+EXPEDITION_PASSENGER_AGE_BRACKET: dict[str, dict[str, float]] = {
+    "default_adult_baseline": {"adult": 1.0},
+    "expedition_older_adult_bracket": {
+        "35-49": 0.15,
+        "50-64": 0.40,
+        "65-74": 0.35,
+        "75+": 0.10,
+    },
+}
+
+
+def davies_flat_adult_susceptibility_overrides(
+    pathogen_id: str = PATHOGEN_ID,
+) -> dict[str, Any]:
+    """Return pathogen_overrides switching susceptibility_by_age_band to Davies flat-adult."""
+    return {
+        pathogen_id: {
+            "dose_response": {
+                "susceptibility_by_age_band": dict(
+                    DAVIES_FLAT_ADULT_SUSCEPTIBILITY_BY_AGE_BAND,
+                ),
+            },
+        },
+    }
+
+
+def compute_effective_susceptibility_summary(
+    agents: Sequence[Any],
+    pathogen_profile: dict[str, Any],
+    *,
+    theta: float | None = None,
+) -> dict[str, Any]:
+    """Compute realized hull E[s_i] (pax, crew, ship) and effective_theta (ADV-034)."""
+    from engines.transmission_core import _age_band_multiplier
+
+    dose_response = dict(pathogen_profile.get("dose_response") or {})
+    pax_vals: list[float] = []
+    crew_vals: list[float] = []
+    all_vals: list[float] = []
+    for agent in agents:
+        mult = float(_age_band_multiplier(dose_response, agent, pathogen_profile))
+        all_vals.append(mult)
+        role = str(getattr(agent, "role", "")).lower()
+        if role == "passenger":
+            pax_vals.append(mult)
+        elif role == "crew":
+            crew_vals.append(mult)
+
+    mean_pax = (sum(pax_vals) / len(pax_vals)) if pax_vals else None
+    mean_crew = (sum(crew_vals) / len(crew_vals)) if crew_vals else None
+    mean_ship = (sum(all_vals) / len(all_vals)) if all_vals else None
+    theta_val = float(theta) if theta is not None else None
+    return {
+        "n_pax": len(pax_vals),
+        "n_crew": len(crew_vals),
+        "n_ship": len(all_vals),
+        "mean_susceptibility_pax": mean_pax,
+        "mean_susceptibility_crew": mean_crew,
+        "mean_susceptibility_ship": mean_ship,
+        "theta": theta_val,
+        "effective_theta_pax": (
+            theta_val * mean_pax
+            if theta_val is not None and mean_pax is not None
+            else None
+        ),
+        "effective_theta_crew": (
+            theta_val * mean_crew
+            if theta_val is not None and mean_crew is not None
+            else None
+        ),
+        "effective_theta_ship": (
+            theta_val * mean_ship
+            if theta_val is not None and mean_ship is not None
+            else None
+        ),
+    }

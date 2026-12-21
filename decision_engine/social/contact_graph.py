@@ -31,11 +31,13 @@ class ContactGraphBuilder:
             0.1,
         )
 
+    _NON_COLOCATED_LOCATIONS: frozenset[str] = frozenset({"Not_Yet_Boarded", "Departed"})
+
     def _index_colocation(self, agents: list[dict[str, Any]]) -> None:
         for ag in agents:
             aid = int(ag["agent_id"])
             loc = ag.get("location") or ""
-            if loc:
+            if loc and loc not in self._NON_COLOCATED_LOCATIONS:
                 self.zone_colocation.setdefault(loc, []).append(aid)
                 self.agent_zone[aid] = loc
 

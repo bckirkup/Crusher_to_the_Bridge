@@ -1197,6 +1197,11 @@ class TransmissionEvent:
     # common-source pans (subset of acquired_particles_by_route's mass);
     # ``reported_cases_by_channel``'s supply_chain channel reads this.
     acquired_supply_chain_dose: float = 0.0
+    # ADV-036: passive observation-only infector-edge telemetry drawn on
+    # an isolated RNG stream without mutating self.rng or source_agent_id.
+    passive_source_agent_id: int | None = None
+    generation: int | None = None
+    emitter_class: str | None = None
 
 
 @dataclass
@@ -4776,7 +4781,19 @@ class TransmissionCore:
         # the berthing plan rather than of who happens to be aboard the zone
         # this epoch. Empty until ``register_cabin_berths`` is called.
         self._cabin_berths: dict[str, int] = {}
+        # ADV-036: zero-RNG-diff passive infector-edge + cabin roster state
+        self._passive_telemetry_rng: np.random.Generator = (
+            self._derive_passive_telemetry_rng(self.rng)
+        )
+        self.passive_transmission_tree: list[dict[str, Any]] = []
+        self._passive_infection_generation: dict[tuple[str, int], int] = {}
+        self._passive_cabin_roster: dict[int, dict[str, Any]] = {}
+        self._passive_caregiver_doses: dict[
+            tuple[str, int], dict[int, float]
+        ] = {}
         self._block_berths: dict[str, int] = {}
+        self._stateroom_air_shares_cache: dict[str, dict[str, float]] = {}
+        self._epoch_shedding_cache: dict[tuple[int, str, int], float] | None = None
 
     def _init_sanitary_state(
         self,
@@ -5206,6 +5223,32 @@ class TransmissionCore:
         )
         return founder.strain_id
 
+    @staticmethod
+    def _derive_passive_telemetry_rng(
+        rng: np.random.Generator,
+    ) -> np.random.Generator:
+        """Isolated generator for passive infector attribution (ADV-036).
+
+        Reads the parent seed sequence entropy without calling ``spawn``,
+        so neither the parent stream nor its spawn counter is touched.
+        """
+        spawn_key = 98317
+        seed_seq = getattr(rng.bit_generator, "seed_seq", None)
+        if isinstance(seed_seq, np.random.SeedSequence):
+            child = np.random.SeedSequence(
+                seed_seq.entropy,
+                spawn_key=(*seed_seq.spawn_key, spawn_key),
+            )
+            return np.random.default_rng(child)
+        return np.random.default_rng(spawn_key)
+
+    def cabin_roster(self) -> list[dict[str, Any]]:
+        """Return deterministic 100%-embarked cabin roster sorted by agent_id."""
+        return [
+            dict(self._passive_cabin_roster[aid])
+            for aid in sorted(self._passive_cabin_roster)
+        ]
+
     def register_cabin_berths(self, agents: Iterable[KorkinAgent]) -> None:
         """Record the berthing plan: berths per stateroom and per block.
 
@@ -5218,32 +5261,47 @@ class TransmissionCore:
         self._stateroom_air_shares_cache: dict[str, dict[str, float]] = {}
         self._stateroom_air_shares_sig: tuple[int, int, int] = (-1, -1, -1)
         self._agents_by_home_zone: dict[str, list[KorkinAgent]] = {}
+        self._passive_cabin_roster = {}
         for agent in agents:
             self._agent_by_id[agent.agent_id] = agent
             zone = agent.home_zone
             self._agents_by_home_zone.setdefault(str(zone or ""), []).append(agent)
-            if self.zone_types.get(zone) != "Cabin_Corridor":
-                continue
-            key = self._cabin_compartment_key(zone, agent)
-            if key in self._cabin_berths:
+            is_corridor = self.zone_types.get(zone) == "Cabin_Corridor"
+            cabin_id = (
+                self._cabin_compartment_key(zone, agent)
+                if is_corridor
+                else str(zone)
+            )
+            self._passive_cabin_roster[int(agent.agent_id)] = {
+                "agent_id": int(agent.agent_id),
+                "role": str(getattr(agent, "role", "")),
+                "age_band": str(getattr(agent, "age_band", "")),
+                "home_zone": str(zone),
+                "cabin_id": str(cabin_id),
+                "cabin_mate_ids": sorted(int(m) for m in agent.cabin_mate_ids),
+            }
+            if not is_corridor or cabin_id in self._cabin_berths:
                 continue
             berths = len(set(agent.cabin_mate_ids) | {agent.agent_id})
-            self._cabin_berths[key] = berths
+            self._cabin_berths[cabin_id] = berths
             self._block_berths[zone] = self._block_berths.get(zone, 0) + berths
 
     def register_seeded_founders(self, agents: Iterable[KorkinAgent]) -> None:
-        """Assign founder strains to infections present before transmission.
+        """Assign founder strains and generation-0 passive marks to founders.
 
         Seeded infections have a genome before they become shedders.  Register
         those founders eagerly so short runs still expose their lineage census.
         """
-        if self.strain_registry is None:
-            return
         for agent in agents:
+            self._agent_by_id.setdefault(agent.agent_id, agent)
             for pathogen_id, infection in agent.infections.items():
                 if infection.get("status") != InfectionStatus.INFECTED:
                     continue
-                self._resident_strain_id(agent, pathogen_id)
+                self._passive_infection_generation[
+                    (pathogen_id, int(agent.agent_id))
+                ] = 0
+                if self.strain_registry is not None:
+                    self._resident_strain_id(agent, pathogen_id)
 
     def _environmental_strain_id(self, pathogen_id: str) -> str | None:
         """Founder strain of a pathogen's environmental reservoir."""
@@ -6739,9 +6797,11 @@ class TransmissionCore:
         return zone_name.split(CABIN_COMPARTMENT_SEPARATOR, 1)[0]
 
     def _cabin_compartment_key(self, zone_name: str, agent: KorkinAgent) -> str:
-        label = min(set(agent.cabin_mate_ids) | {agent.agent_id})
+        mates = agent.cabin_mate_ids
+        label = min(agent.agent_id, min(mates)) if mates else agent.agent_id
         key = f"{zone_name}{CABIN_COMPARTMENT_SEPARATOR}{label}"
-        self.zone_types.setdefault(key, "Cabin_Corridor")
+        if key not in self.zone_types:
+            self.zone_types[key] = "Cabin_Corridor"
         return key
 
     def _emesis_deposit_unit(self, agent: KorkinAgent) -> str | None:
@@ -7839,20 +7899,25 @@ class TransmissionCore:
         self._last_pathogen_doses = agent_pathogen_doses
         self._last_pathogen_route_doses = {}
         self._cs_supply_doses = {}
+        self._passive_caregiver_doses = {}
 
         # Determine which pathogens are active this epoch
         active_pathogens = list(self.pathogen_profiles.keys()) if self.pathogen_profiles else ["_default"]
 
         self._tally_room_air_witness_occupancy(zone_occupants, active_pathogens)
 
-        for pathogen_id in active_pathogens:
-            self._execute_pathogen_pathways(
-                epoch, agents, zone_occupants, zone_pathogen_mass,
-                hvac_downstream_zones, multi_pathogen_mass,
-                pathogen_id, agent_doses, agent_pathway_doses, agent_pathogen_doses,
-                matrix, events,
-                agent_coop_doses=agent_coop_doses,
-            )
+        self._epoch_shedding_cache = {}
+        try:
+            for pathogen_id in active_pathogens:
+                self._execute_pathogen_pathways(
+                    epoch, agents, zone_occupants, zone_pathogen_mass,
+                    hvac_downstream_zones, multi_pathogen_mass,
+                    pathogen_id, agent_doses, agent_pathway_doses, agent_pathogen_doses,
+                    matrix, events,
+                    agent_coop_doses=agent_coop_doses,
+                )
+        finally:
+            self._epoch_shedding_cache = None
 
         self._tally_room_air_witness_dose(zone_occupants, agent_pathway_doses)
 
@@ -7975,7 +8040,12 @@ class TransmissionCore:
         zone_occupants: dict[str, list[KorkinAgent]] = {}
         for agent in agents:
             loc = agent.current_location
-            if loc in ("Isolated_In_Quarters", "Ashore", "Departed"):
+            if loc in (
+                "Isolated_In_Quarters",
+                "Ashore",
+                "Departed",
+                "Not_Yet_Boarded",
+            ):
                 continue
             if getattr(agent, "ashore", False) or agent.has_departed(epoch):
                 continue
@@ -8089,7 +8159,7 @@ class TransmissionCore:
         self._record_sukhrie_source_attribution(
             pathogen_id, source_agent_id,
         )
-        self._record_transmission_event(
+        self._record_infection_with_passive_tree(
             epoch, agent, pathogen_id, p_dose, resident,
             parent_strain_id, source_agent_id, dict(route_ledger),
             supply_dose,
@@ -8253,6 +8323,236 @@ class TransmissionCore:
             ),
         }
 
+    def _record_passive_caregiver_dose(
+        self,
+        pathogen_id: str,
+        target_id: int,
+        source_id: int,
+        dose: float,
+    ) -> None:
+        """Book one caregiver/service emitter contribution for passive edges."""
+        if dose <= 0.0 or int(source_id) == int(target_id):
+            return
+        bucket = self._passive_caregiver_doses.setdefault(
+            (pathogen_id, int(target_id)), {},
+        )
+        src = int(source_id)
+        bucket[src] = bucket.get(src, 0.0) + float(dose)
+
+    @staticmethod
+    def _extract_exposure_sources(
+        rec: dict[str, Any], source_key: str, target_id: int,
+    ) -> list[int]:
+        raw_sources = rec.get(source_key)
+        if isinstance(raw_sources, int):
+            return [raw_sources] if raw_sources != target_id else []
+        if isinstance(raw_sources, (list, tuple, set)):
+            return [int(s) for s in raw_sources if int(s) != target_id]
+        return []
+
+    @classmethod
+    def _add_exposure_list_weights(
+        cls,
+        entries: list[dict[str, Any]],
+        pathogen_id: str,
+        target_id: int,
+        source_key: str,
+        weights: dict[int, float],
+        scale: float = 1.0,
+    ) -> None:
+        if scale <= 0.0:
+            return
+        for rec in entries:
+            rec_pid = rec.get("pathogen_id")
+            dose = float(rec.get("dose") or 0.0) * scale
+            if (
+                rec.get("target_id") != target_id
+                or (rec_pid is not None and rec_pid != pathogen_id)
+                or dose <= 0.0
+            ):
+                continue
+            src_list = cls._extract_exposure_sources(rec, source_key, target_id)
+            if not src_list:
+                continue
+            share = dose / float(len(src_list))
+            for src in src_list:
+                weights[src] = weights.get(src, 0.0) + share
+
+    def _indexed_matrix_exposures(
+        self,
+        matrix: ContactTracingMatrix,
+    ) -> list[tuple[dict[int, list[dict[str, Any]]], str, str]]:
+        specs = (
+            (matrix.shared_room_exposures, "source_ids", "direct_contact"),
+            (matrix.droplet_exposures, "source_ids", "droplet"),
+            (matrix.hvac_downstream_exposures, "source_agent_ids", "hvac_airborne"),
+            (matrix.fomite_trailing_exposures, "prev_shedder_ids", "fomite"),
+            (matrix.emesis_aerosol_exposures, "source_agent_ids", "emesis_aerosol"),
+            (matrix.flush_aerosol_exposures, "source_agent_ids", "flush_aerosol"),
+        )
+        sig = (id(matrix), tuple(len(e) for e, _, _ in specs))
+        cached = getattr(self, "_passive_matrix_index_cache", None)
+        if cached is not None and cached[0] == sig:
+            return cached[1]
+        indexed: list[tuple[dict[int, list[dict[str, Any]]], str, str]] = []
+        for entries, key, route_name in specs:
+            by_target: dict[int, list[dict[str, Any]]] = {}
+            for rec in entries:
+                tid = rec.get("target_id")
+                if tid is not None:
+                    by_target.setdefault(tid, []).append(rec)
+            indexed.append((by_target, key, route_name))
+        self._passive_matrix_index_cache = (sig, indexed)
+        return indexed
+
+    def _passive_route_scale(
+        self,
+        route_weights: dict[str, float],
+        npi_reductions: dict[str, float],
+        route_name: str,
+    ) -> float:
+        wkey = PATHWAY_EFFICIENCY_KEYS.get(route_name, route_name)
+        return float(route_weights.get(wkey, 1.0)) * float(
+            npi_reductions.get(wkey, 1.0),
+        )
+
+    def _passive_source_weights(
+        self,
+        pathogen_id: str,
+        target_id: int,
+        matrix: ContactTracingMatrix,
+    ) -> dict[int, float]:
+        weights: dict[int, float] = {}
+        profile = self.pathogen_profiles.get(pathogen_id)
+        route_weights = self._route_efficiencies(profile)
+        target_agent = (
+            self._agent_by_id.get(target_id)
+            or self._agents_by_id.get(target_id)
+        )
+        npi_reductions = (
+            getattr(target_agent, "dose_reduction_multipliers", None) or {}
+        )
+        for by_target, key, route_name in self._indexed_matrix_exposures(matrix):
+            entries = by_target.get(target_id)
+            if not entries:
+                continue
+            scale = self._passive_route_scale(
+                route_weights, npi_reductions, route_name,
+            )
+            self._add_exposure_list_weights(
+                entries, pathogen_id, target_id, key, weights, scale=scale,
+            )
+        cg_scale = self._passive_route_scale(
+            route_weights, npi_reductions, "caregiver",
+        )
+        if cg_scale > 0.0:
+            for src, dose in (
+                self._passive_caregiver_doses.get((pathogen_id, target_id)) or {}
+            ).items():
+                scaled = float(dose) * cg_scale
+                if src != target_id and scaled > 0.0:
+                    weights[src] = weights.get(src, 0.0) + scaled
+        return weights
+
+    def _draw_passive_source_id(
+        self, weights: dict[int, float],
+    ) -> int | None:
+        if not weights:
+            return None
+        ordered = sorted(weights.items())
+        total = sum(w for _, w in ordered)
+        if total <= 0.0:
+            return None
+        threshold = self._passive_telemetry_rng.random() * total
+        acc = 0.0
+        for src, w in ordered:
+            acc += w
+            if threshold < acc:
+                return int(src)
+        return int(ordered[-1][0])
+
+    def _resolve_passive_edge(
+        self,
+        pathogen_id: str,
+        target_id: int,
+        source_agent_id: int | None,
+        matrix: ContactTracingMatrix,
+        *,
+        resident: bool,
+    ) -> tuple[int | None, int | None, str]:
+        if source_agent_id is not None:
+            passive_src: int | None = int(source_agent_id)
+        else:
+            weights = self._passive_source_weights(
+                pathogen_id, target_id, matrix,
+            )
+            passive_src = self._draw_passive_source_id(weights)
+        src_agent = (
+            self._agent_by_id.get(passive_src)
+            or self._agents_by_id.get(passive_src)
+            if passive_src is not None
+            else None
+        )
+        if src_agent is not None:
+            emitter_class = str(getattr(src_agent, "role", "unknown"))
+        elif passive_src is None:
+            emitter_class = "environmental"
+        else:
+            emitter_class = "unknown"
+        parent_gen = (
+            self._passive_infection_generation.get((pathogen_id, passive_src))
+            if passive_src is not None
+            else None
+        )
+        generation = (parent_gen + 1) if parent_gen is not None else 1
+        if not resident:
+            self._passive_infection_generation[(pathogen_id, target_id)] = (
+                generation
+            )
+        return passive_src, generation, emitter_class
+
+    def _record_infection_with_passive_tree(
+        self,
+        epoch: int,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        p_dose: float,
+        resident: bool,
+        parent_strain_id: str,
+        source_agent_id: int | None,
+        route_ledger: dict[str, float],
+        supply_dose: float,
+        pw_doses: dict[str, float],
+        matrix: ContactTracingMatrix,
+        events: list[TransmissionEvent],
+    ) -> None:
+        """Resolve passive lineage edge, archive it, and emit the event."""
+        dominant = max(pw_doses, key=pw_doses.get) if pw_doses else "unknown"
+        passive_src, generation, emitter_class = self._resolve_passive_edge(
+            pathogen_id,
+            int(agent.agent_id),
+            source_agent_id,
+            matrix,
+            resident=resident,
+        )
+        self.passive_transmission_tree.append({
+            "epoch": int(epoch),
+            "pathogen_id": str(pathogen_id),
+            "source_agent_id": passive_src,
+            "target_agent_id": int(agent.agent_id),
+            "dominant_pathway": str(dominant),
+            "zone": str(agent.current_location),
+            "generation": generation,
+            "emitter_class": emitter_class,
+            "superinfection": bool(resident),
+        })
+        self._record_transmission_event(
+            epoch, agent, pathogen_id, p_dose, resident,
+            parent_strain_id, source_agent_id, route_ledger,
+            supply_dose, pw_doses, matrix, events,
+            passive_edge=(passive_src, generation, emitter_class),
+        )
+
     @staticmethod
     def _record_transmission_event(
         epoch: int,
@@ -8267,9 +8567,14 @@ class TransmissionCore:
         pw_doses: dict[str, float],
         matrix: ContactTracingMatrix,
         events: list[TransmissionEvent],
+        *,
+        passive_edge: tuple[int | None, int | None, str] | None = None,
     ) -> None:
         """Append one established infection to ``events`` and ``matrix``."""
         dominant = max(pw_doses, key=pw_doses.get) if pw_doses else "unknown"
+        passive_src, generation, emitter_class = (
+            passive_edge if passive_edge is not None else (None, None, "")
+        )
         events.append(TransmissionEvent(
             epoch=epoch,
             pathway=dominant,
@@ -8280,6 +8585,9 @@ class TransmissionCore:
             source_strain_id=parent_strain_id or None,
             acquired_particles_by_route=route_ledger,
             acquired_supply_chain_dose=supply_dose,
+            passive_source_agent_id=passive_src,
+            generation=generation,
+            emitter_class=emitter_class,
         ))
         matrix.transmission_events.append({
             "target_id": agent.agent_id,
@@ -10339,10 +10647,13 @@ class TransmissionCore:
         _ = shedder_ctx
         residence = self._room_air_residence_factor(unit_name, continuous=False)
 
+        sorted_sources = sorted(source_zones)
+        sorted_shedders = sorted(shedder_ids)
+        vent_factor = self._aerosol_ventilation_factor(target_zone)
         for target in susceptible:
             dose = concentration * self.inhaled_air_volume_m3_per_epoch
             dose *= self.hvac_airborne_scalar
-            dose *= self._aerosol_ventilation_factor(target_zone)
+            dose *= vent_factor
             dose *= residence
             dose *= self._confinement_factor(target)
             dose *= self._cabin_presence_share(target, epoch)
@@ -10354,8 +10665,8 @@ class TransmissionCore:
             exposure: dict[str, Any] = {
                 "target_id": target.agent_id,
                 "target_zone": target_zone,
-                "source_zones": sorted(source_zones),
-                "source_agent_ids": sorted(shedder_ids),
+                "source_zones": sorted_sources.copy(),
+                "source_agent_ids": sorted_shedders.copy(),
                 "pathogen_id": pathogen_id,
                 "dose": float(dose),
                 "airborne_mass": float(mass_in_target),
@@ -10410,14 +10721,11 @@ class TransmissionCore:
                 if self.compartment_parent(unit) == block
             }
         )
-        if not self.stateroom_air_shares(block):
-            sources = set(upstream.get(block, []))
-            if shedding_units:
-                sources.add(block)
-            return [(block, block, sorted(sources))]
         sources = set(upstream.get(block, []))
         if shedding_units:
             sources.add(block)
+        if not self.stateroom_air_shares(block):
+            return [(block, block, sorted(sources))]
         if not sources:
             return []
         ordered_sources = sorted(sources)
@@ -10511,24 +10819,36 @@ class TransmissionCore:
         upstream = self._hvac_upstream_sources(
             zone_shedders, hvac_downstream_zones,
         )
+        source_cache: dict[
+            tuple[str, ...], tuple[list[tuple[KorkinAgent, float]], list[int]]
+        ] = {}
         for air_unit, target_zone, source_zones in self._hvac_air_units(
             upstream, zone_shedders, units, zone_pathogen_mass,
         ):
             mass_in_target = zone_pathogen_mass.get(air_unit, 0.0)
             if mass_in_target <= 0:
                 continue
+            occupants = units.get(air_unit, [])
+            if not self._get_susceptible(occupants, pathogen_id):
+                continue
 
-            shedders = self._hvac_source_shedders(
-                source_zones, zone_shedders, shedders_by_parent=shedders_by_parent,
-            )
+            key = tuple(source_zones)
+            cached = source_cache.get(key)
+            if cached is None:
+                shedders = self._hvac_source_shedders(
+                    source_zones, zone_shedders, shedders_by_parent=shedders_by_parent,
+                )
+                cached = (shedders, [s.agent_id for s, _ in shedders])
+                source_cache[key] = cached
+            shedders, shedder_ids = cached
             mix = self._reservoir_mix(
                 AIRBORNE_RESERVOIR, pathogen_id, target_zone,
             ) or self._shedder_mix(shedders, pathogen_id)
             self._apply_hvac_downstream_doses(
                 target_zone, source_zones,
-                [s.agent_id for s, _ in shedders],
+                shedder_ids,
                 mass_in_target,
-                units.get(air_unit, []), agent_doses, matrix,
+                occupants, agent_doses, matrix,
                 agent_pathway_doses, pathogen_id,
                 attribution(ledger, mix),
                 air_unit=air_unit,
@@ -13759,14 +14079,16 @@ class TransmissionCore:
         if dose > 0.0 and steward in self._get_susceptible(
             [steward], pathogen_id
         ):
-            self.caregiver_telemetry["service_dose_credited"] += (
-                self._accumulate(
-                    steward.agent_id,
-                    "caregiver",
-                    dose,
-                    agent_doses,
-                    agent_pathway_doses,
-                )
+            credited = self._accumulate(
+                steward.agent_id,
+                "caregiver",
+                dose,
+                agent_doses,
+                agent_pathway_doses,
+            )
+            self.caregiver_telemetry["service_dose_credited"] += credited
+            self._record_passive_caregiver_dose(
+                pathogen_id, steward.agent_id, host.agent_id, credited,
             )
         self._credit_service_to_host(
             host, steward, epoch, pathogen_id, profile,
@@ -13858,14 +14180,18 @@ class TransmissionCore:
         if dose > 0.0 and host in self._get_susceptible(
             [host], pathogen_id
         ):
-            self.caregiver_telemetry[
-                "service_dose_to_host_credited"
-            ] += self._accumulate(
+            credited_host = self._accumulate(
                 host.agent_id,
                 "service_to_host",
                 dose,
                 agent_doses,
                 agent_pathway_doses,
+            )
+            self.caregiver_telemetry[
+                "service_dose_to_host_credited"
+            ] += credited_host
+            self._record_passive_caregiver_dose(
+                pathogen_id, host.agent_id, steward.agent_id, credited_host,
             )
 
     def _caregiver_tending_pathogen_epoch(
@@ -13903,14 +14229,16 @@ class TransmissionCore:
             if dose > 0.0 and cg in self._get_susceptible(
                 [cg], pathogen_id
             ):
-                self.caregiver_telemetry["tending_dose_credited"] += (
-                    self._accumulate(
-                        cg.agent_id,
-                        "caregiver",
-                        dose,
-                        agent_doses,
-                        agent_pathway_doses,
-                    )
+                credited_cg = self._accumulate(
+                    cg.agent_id,
+                    "caregiver",
+                    dose,
+                    agent_doses,
+                    agent_pathway_doses,
+                )
+                self.caregiver_telemetry["tending_dose_credited"] += credited_cg
+                self._record_passive_caregiver_dose(
+                    pathogen_id, cg.agent_id, host.agent_id, credited_cg,
                 )
 
     def _caregiver_pathogen_epoch(
@@ -14774,6 +15102,25 @@ class TransmissionCore:
                 self._draw_agent_sanitary_visits(zone_name, agent)
         return self._sanitary_visits
 
+    def _schedule_wake_sleep_hours(self, schedule: list[Any]) -> tuple[float, float]:
+        sched_key = tuple(schedule)
+        cache = getattr(self, "_schedule_sleep_hours_cache", None)
+        if cache is None:
+            cache = {}
+            self._schedule_sleep_hours_cache = cache
+        cached = cache.get(sched_key)
+        if cached is not None:
+            return cached
+        n_slots = len(sched_key)
+        sleep_slots = sum(
+            1 for tok in sched_key
+            if str(tok).split(":", 1)[0] == "Sleep"
+        )
+        sleep_hours = (sleep_slots / n_slots) * HOURS_PER_DAY
+        cached = (HOURS_PER_DAY - sleep_hours, sleep_hours)
+        cache[sched_key] = cached
+        return cached
+
     def _sanitary_epoch_expected_voids(self, agent: KorkinAgent) -> float:
         """Chung 2009 wake/sleep-normalized expected voids per epoch (ADV-045).
 
@@ -14788,16 +15135,14 @@ class TransmissionCore:
             ) * self.clock.day_fraction_per_epoch
         schedule = getattr(agent, "schedule", None) or []
         if schedule:
-            n_slots = len(schedule)
-            sleep_slots = sum(
-                1 for tok in schedule
-                if str(tok).split(":", 1)[0] == "Sleep"
-            )
-            sleep_hours = (sleep_slots / n_slots) * HOURS_PER_DAY
-            awake_hours = HOURS_PER_DAY - sleep_hours
+            awake_hours, sleep_hours = self._schedule_wake_sleep_hours(schedule)
         else:
             awake_hours, sleep_hours = 16.0, 8.0
-        is_sleep = str(getattr(agent, "current_activity", "")).split(":", 1)[0] == "Sleep"
+        act = getattr(agent, "current_activity", "")
+        if type(act) is str:
+            is_sleep = act == "Sleep" or act.startswith("Sleep:")
+        else:
+            is_sleep = str(act).split(":", 1)[0] == "Sleep"
         if is_sleep:
             denom = sleep_hours if sleep_hours > 0.0 else HOURS_PER_DAY
             return SANITARY_VOIDS_PER_NIGHT * (hours / denom)
@@ -15886,21 +16231,24 @@ class TransmissionCore:
         """Hand-to-mouth dose rates (fraction of hand per hour)."""
         rates: dict[int, float] = {}
         hours = self.clock.hours_per_epoch
+        eligible_ids = {
+            a.agent_id
+            for a in self._hand_carriage_pickup_targets(
+                list(agents_by_id.values()), pathogen_id,
+            )
+        }
+        m_lo, m_hi = MOUTH_CONTACT_FRACTION_RANGE
+        h_mu, h_sd = HAND_TO_MOUTH_NORMAL
         for agent_id, agent in agents_by_id.items():
             zone_name = primary_unit.get(agent_id)
-            if not zone_name:
-                continue
-            if agent not in self._hand_carriage_pickup_targets(
-                [agent], pathogen_id,
-            ):
+            if not zone_name or agent_id not in eligible_ids:
                 continue
             if self._surface_unit_blocked(agent, zone_name):
                 continue
             rng = self._fomite_rng(agent, zone_name)
-            used_fraction = rng.uniform(*MOUTH_CONTACT_FRACTION_RANGE)
-            transfer = float(np.clip(
-                rng.normal(*HAND_TO_MOUTH_NORMAL), 0.0, 1.0,
-            ))
+            used_fraction = rng.uniform(m_lo, m_hi)
+            raw_transfer = float(rng.normal(h_mu, h_sd))
+            transfer = min(1.0, max(0.0, raw_transfer))
             contacts = (
                 self._fomite_mouth_contacts(agent, epoch, rng) / hours
             )
@@ -19183,15 +19531,32 @@ class TransmissionCore:
         profile: dict | None,
     ) -> list[tuple[KorkinAgent, float]]:
         """Return (agent, shedding_value) for agents shedding this pathogen."""
+        if pathogen_id == "_default":
+            return [
+                (a, a.current_shedding)
+                for a in occupants
+                if a.is_infected and a.current_shedding > 0
+            ]
+        prof = profile or {}
+        cache = self._epoch_shedding_cache
+        if cache is None:
+            return [
+                (a, sv)
+                for a in occupants
+                if (sv := a.get_pathogen_shedding(pathogen_id, prof)) > 0
+            ]
+        prof_key = id(profile) if profile else 0
         result = []
         for a in occupants:
-            if pathogen_id == "_default":
-                if a.is_infected and a.current_shedding > 0:
-                    result.append((a, a.current_shedding))
-            else:
-                sv = a.get_pathogen_shedding(pathogen_id, profile or {})
-                if sv > 0:
-                    result.append((a, sv))
+            if not a.infections or pathogen_id not in a.infections:
+                continue
+            ckey = (a.agent_id, pathogen_id, prof_key)
+            sv = cache.get(ckey)
+            if sv is None:
+                sv = a.get_pathogen_shedding(pathogen_id, prof)
+                cache[ckey] = sv
+            if sv > 0:
+                result.append((a, sv))
         return result
 
     def _get_susceptible(

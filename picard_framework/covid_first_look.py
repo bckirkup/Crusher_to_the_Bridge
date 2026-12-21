@@ -424,7 +424,11 @@ class ReplicatedFitResult:
                 {"theta": theta, "frequency": freq}
                 for theta, freq in sorted(self.selection_frequency.items())
             ],
-            "implied_per_copy_risk_interval": list(implied_per_copy_risk(self.theta)),
+            "implied_per_copy_risk_interval": (
+                list(interval)
+                if (interval := implied_per_copy_risk(self.theta)) is not None
+                else None
+            ),
             "candidates": [c.as_dict() for c in self.candidates],
             "coverage": self.coverage,
             "partial": self.partial,

@@ -50,15 +50,22 @@ PRESENTATION_SYMPTOMATIC_LEVELS = frozenset({
 })
 
 
+def _as_axis_str(value: Any) -> str:
+    return value if type(value) is str else str(value)
+
+
 def resolve_agent_axes(raw: dict[str, Any]) -> tuple[str, str, str]:
     """Return (infection_state, symptom_presentation, compliance_status).
 
     Missing axes default to a susceptible, asymptomatic, compliant agent.
     """
+    inf = raw.get(AGENT_INFECTION_STATE, INFECTION_SUSCEPTIBLE)
+    pres = raw.get(AGENT_SYMPTOM_PRESENTATION, PRESENTATION_ASYMPTOMATIC)
+    comp = raw.get(AGENT_COMPLIANCE_STATUS, COMPLIANCE_COMPLIANT)
     return (
-        str(raw.get(AGENT_INFECTION_STATE, INFECTION_SUSCEPTIBLE)),
-        str(raw.get(AGENT_SYMPTOM_PRESENTATION, PRESENTATION_ASYMPTOMATIC)),
-        str(raw.get(AGENT_COMPLIANCE_STATUS, COMPLIANCE_COMPLIANT)),
+        inf if type(inf) is str else str(inf),
+        pres if type(pres) is str else str(pres),
+        comp if type(comp) is str else str(comp),
     )
 
 
@@ -75,26 +82,27 @@ def agent_axes_dict(
 
 
 def agent_is_infected(agent: dict[str, Any]) -> bool:
-    infection, _, _ = resolve_agent_axes(agent)
-    return infection == INFECTION_INFECTED
+    inf = agent.get(AGENT_INFECTION_STATE, INFECTION_SUSCEPTIBLE)
+    return _as_axis_str(inf) == INFECTION_INFECTED
 
 
 def agent_has_symptomatic_presentation(agent: dict[str, Any]) -> bool:
-    _, presentation, _ = resolve_agent_axes(agent)
-    return presentation in PRESENTATION_SYMPTOMATIC_LEVELS
+    pres = agent.get(AGENT_SYMPTOM_PRESENTATION, PRESENTATION_ASYMPTOMATIC)
+    return _as_axis_str(pres) in PRESENTATION_SYMPTOMATIC_LEVELS
 
 
 def agent_requires_confinement(agent: dict[str, Any]) -> bool:
     """True when agent is clinically symptomatic or refusing quarantine."""
-    _, presentation, compliance = resolve_agent_axes(agent)
-    if compliance == COMPLIANCE_NON_COMPLIANT:
+    comp = agent.get(AGENT_COMPLIANCE_STATUS, COMPLIANCE_COMPLIANT)
+    if _as_axis_str(comp) == COMPLIANCE_NON_COMPLIANT:
         return True
-    return presentation in PRESENTATION_SYMPTOMATIC_LEVELS
+    pres = agent.get(AGENT_SYMPTOM_PRESENTATION, PRESENTATION_ASYMPTOMATIC)
+    return _as_axis_str(pres) in PRESENTATION_SYMPTOMATIC_LEVELS
 
 
 def agent_is_isolated(agent: dict[str, Any]) -> bool:
-    _, _, compliance = resolve_agent_axes(agent)
-    return compliance == COMPLIANCE_ISOLATED
+    comp = agent.get(AGENT_COMPLIANCE_STATUS, COMPLIANCE_COMPLIANT)
+    return _as_axis_str(comp) == COMPLIANCE_ISOLATED
 
 
 def clinical_axes_for_notebook(data: dict[str, Any]) -> dict[str, str]:

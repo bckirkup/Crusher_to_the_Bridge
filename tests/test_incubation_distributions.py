@@ -320,14 +320,14 @@ class TestHostConditioning:
         factors = HostIncubationFactors.from_mapping({
             "age_bands": {"child": 0.9, "senior": 1.2},
         })
-        assert factors.multiplier(HostIncubationState(age_band="child")) == 0.9
-        assert factors.multiplier(HostIncubationState(age_band="senior")) == 1.2
-        assert factors.multiplier(HostIncubationState(age_band="adult")) == 1.0
+        assert factors.multiplier(HostIncubationState(age_band="child")) == pytest.approx(0.9)
+        assert factors.multiplier(HostIncubationState(age_band="senior")) == pytest.approx(1.2)
+        assert factors.multiplier(HostIncubationState(age_band="adult")) == pytest.approx(1.0)
 
     def test_unlisted_age_band_is_inert(self) -> None:
         """An unpopulated axis must not bias onset in either direction."""
         factors = HostIncubationFactors.from_mapping({"age_bands": {"senior": 1.2}})
-        assert factors.multiplier(HostIncubationState(age_band="")) == 1.0
+        assert factors.multiplier(HostIncubationState(age_band="")) == pytest.approx(1.0)
 
     def test_host_axes_compound(self) -> None:
         factors = HostIncubationFactors.from_mapping({
@@ -498,7 +498,7 @@ class TestProgressionSeam:
         assert drawn > 1.0
         inf["strain_incubation_modifier"] = -drawn - 5.0
         from engines.natural_history import onset_day
-        assert onset_day(agent, RESPIRATORY, inf, profile, rng) == 0.0
+        assert onset_day(agent, RESPIRATORY, inf, profile, rng) == pytest.approx(0.0)
 
     def test_faster_variants_are_live_for_a_slow_pathogen(self) -> None:
         profile = _profile()
@@ -509,13 +509,13 @@ class TestProgressionSeam:
         assert onsets[0] < onsets[-1]
 
     def test_a_heavier_exposure_presents_no_later_than_a_light_one(self) -> None:
-        profile = _profile(RESPIRATORY)
+        profile = _profile(PATHOGEN)
         rng = np.random.default_rng(31)
         light = np.median([
-            _period(profile, RESPIRATORY, dose=1e2, rng=rng) for _ in range(200)
+            _period(profile, PATHOGEN, dose=1e0, rng=rng) for _ in range(200)
         ])
         heavy = np.median([
-            _period(profile, RESPIRATORY, dose=1e7, rng=rng) for _ in range(200)
+            _period(profile, PATHOGEN, dose=1e6, rng=rng) for _ in range(200)
         ])
         assert heavy < light
 
@@ -605,7 +605,13 @@ class TestShippedProfiles:
     ) -> None:
         model = IncubationModel.from_mapping(_profile(pathogen_id)["incubation"])
         assert model is not None
-        assert model.dose_log10_shortening > 0.0
+        if pathogen_id == RESPIRATORY:
+            # ADV-005 / ADV-059: respiratory dose-incubation shortening disabled;
+            # min_days pinned to min_latent_days = 1.7 d.
+            assert model.dose_log10_shortening == pytest.approx(0.0)
+            assert model.min_days == pytest.approx(1.7)
+        else:
+            assert model.dose_log10_shortening > 0.0
         assert model.dose_floor == pytest.approx(0.3)
 
     @pytest.mark.parametrize("pathogen_id", [PATHOGEN, RESPIRATORY])

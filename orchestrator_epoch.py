@@ -2506,6 +2506,7 @@ def compute_infection_counters(
     counter's optional ``threshold``.
     """
     results: dict[str, dict[str, Any]] = {}
+    filter_cache: dict[tuple[Any, Any], list[dict[str, Any]]] = {}
     for cdef in counter_defs:
         cid = cdef.get("counter_id", "")
         metric = cdef.get("metric", "infected_count")
@@ -2513,7 +2514,17 @@ def compute_infection_counters(
         threshold = cdef.get("threshold")
         label = cdef.get("label", cid)
 
-        group = [a for a in agents if _agent_matches_filter(a, cfilter)]
+        if not cfilter:
+            group = agents
+        else:
+            rg = cfilter.get("role_group")
+            cls_raw = cfilter.get("classes")
+            cls_key = frozenset(cls_raw) if cls_raw else None
+            fkey = (rg, cls_key)
+            group = filter_cache.get(fkey)
+            if group is None:
+                group = [a for a in agents if _agent_matches_filter(a, cfilter)]
+                filter_cache[fkey] = group
         pop = len(group)
         value = _counter_metric_value(
             metric, group, pop, ever_reported_ids,

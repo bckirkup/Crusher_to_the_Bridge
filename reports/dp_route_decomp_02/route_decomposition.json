@@ -1,0 +1,1659 @@
+{
+  "diagnostic_id": "COVID-DP-ROUTE-DECOMP-02",
+  "status": "measured_training_only_counterfactual",
+  "moratorium_compliance": {
+    "adv048_single_pre_registered_counterfactual_only": true,
+    "theta_locked": false,
+    "dp_union_04_executed": false,
+    "holdout_h5_or_gm_read_or_scored": false
+  },
+  "provenance": {
+    "measured_at_commit": "f1857492053d824563794a9b0b90835efcfe403e",
+    "engine_tree_sha256": "a9cfcc57cc2b5d376f68e0cb0f016180dc9a3dabc56a26bb27d86db67f8ae07a",
+    "baseline_commit": "4e9cbd0afb760ca2ef2d42dad46a741be62c7f23",
+    "baseline_engine_sha": "c6037d8c379fb5bff61edae1176fbbe83f17d597",
+    "design": "picard_framework/runs/covid_dp_union_03_design.json",
+    "arm_id": "union_niid",
+    "theta": 3160000.0,
+    "seeds": [
+      20200323,
+      20200324,
+      20200507,
+      20200509,
+      20200525,
+      20200610,
+      20200703,
+      20200713
+    ],
+    "n_cells": 8,
+    "env_pins": {
+      "PYTHONHASHSEED": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OPENBLAS_CORETYPE": "NEHALEM",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    }
+  },
+  "pooled": {
+    "infections_total": 24042,
+    "infections_during_window_all": 663,
+    "target_passenger_infections": 426,
+    "category_counts": {
+      "crew_mediated": 2,
+      "cabinmate": 413,
+      "corridor_hvac_airborne": 7,
+      "other_or_mixed": 4
+    },
+    "category_shares": {
+      "crew_mediated": 0.004694835680751174,
+      "cabinmate": 0.9694835680751174,
+      "corridor_hvac_airborne": 0.01643192488262911,
+      "other_or_mixed": 0.009389671361502348
+    },
+    "corridor_hvac_venues": {
+      "HorizonCourt": 3,
+      "PC_D14_P_F": 1,
+      "PC_D5_P_M": 1,
+      "ExplorersLounge": 1,
+      "PC_D12_S_M": 1
+    },
+    "temporal_d16_30": {
+      "days_16_20": {
+        "crew_mediated": 2,
+        "cabinmate": 281,
+        "corridor_hvac_airborne": 6,
+        "other_or_mixed": 1
+      },
+      "days_21_25": {
+        "crew_mediated": 0,
+        "cabinmate": 117,
+        "corridor_hvac_airborne": 1,
+        "other_or_mixed": 3
+      },
+      "days_26_30": {
+        "crew_mediated": 0,
+        "cabinmate": 15,
+        "corridor_hvac_airborne": 0,
+        "other_or_mixed": 0
+      }
+    },
+    "confirmed_reachable": 8250,
+    "infections_reachable": 24037,
+    "conditioned_capture": 0.343220867828764
+  },
+  "baseline_decomp01_pooled": {
+    "infections_total": 12159,
+    "infections_during_window_all": 4227,
+    "target_passenger_infections": 2183,
+    "category_counts": {
+      "crew_mediated": 89,
+      "cabinmate": 1490,
+      "corridor_hvac_airborne": 196,
+      "other_or_mixed": 408
+    },
+    "category_shares": {
+      "crew_mediated": 0.0407695831424645,
+      "cabinmate": 0.6825469537333944,
+      "corridor_hvac_airborne": 0.08978469995419149,
+      "other_or_mixed": 0.1868987631699496
+    },
+    "grandplaza_hvac": 159,
+    "confirmed_reachable": 8295,
+    "infections_reachable": 11739,
+    "conditioned_capture": 0.7066189624329159
+  },
+  "exit_gate_summary": {
+    "ADV-051": {
+      "pass": true,
+      "ratios": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "ADV-050": {
+      "pass": true,
+      "tested_gt21d": 9195,
+      "positives_gt21d": 0,
+      "max_sensitivity_gt21d": 0.0
+    },
+    "ADV-059": {
+      "pass": true,
+      "burst_host_epochs_total": 89225,
+      "burst_host_epochs_past_day9": 0,
+      "burst_max_onset_relative_day": 9.958333333333334,
+      "secondary_onset_n": 19906,
+      "secondary_onset_lt_min_latent": 0,
+      "secondary_onset_min_days": 1.7083333333333333,
+      "dose_log10_shortening": 0.0,
+      "airborne_half_life_hours": 1.96
+    },
+    "ADV-057": {
+      "pass": true,
+      "solas_errors": 0,
+      "stateroom_or_isolation_ducts_into_public_ahus": 0,
+      "grandplaza_hvac_target_pax_d16_30": 0
+    },
+    "ADV-060": {
+      "pass": true,
+      "working_crew_on_exercise_decks": 0,
+      "service_dose_delivered_range": [
+        0.003219039532703608,
+        0.021225831892389142
+      ],
+      "service_dose_credited_range": [
+        0.0005228392695627182,
+        0.0049463748945941894
+      ],
+      "service_to_host_any_all_onsets": 383,
+      "service_to_host_any_target_pax": 201,
+      "service_to_host_dom_target_pax": 1,
+      "service_to_host_tree_edges": 7
+    },
+    "ADV-045": {
+      "pass": true,
+      "vsp_sanitary_errors": 0,
+      "dead_sanitary_zones": 0
+    },
+    "ADV-032": {
+      "pass": true,
+      "off_budget_passive_pcr_specimens": 0
+    },
+    "ADV-029": {
+      "pass": true,
+      "pre_eclipse_infector_edges": 0,
+      "d0_15_edges": 23527,
+      "d0_15_pooled_weighted_mean_days": 4.2377233249741435,
+      "d0_15_median_of_seed_means_days": 4.192166433020612,
+      "d0_15_min_days": 1.7083333333333333
+    },
+    "ADV-034": {
+      "pass": true,
+      "mean_susceptibility_pax_range": [
+        0.8604576144036009,
+        0.87115903975994
+      ],
+      "mean_susceptibility_crew_range": [
+        0.5186602870813397,
+        0.5317703349282297
+      ],
+      "mean_susceptibility_ship_range": [
+        0.7665939099973053,
+        0.7755887900835354
+      ],
+      "effective_theta_ship_range": [
+        2422436.7555914847,
+        2450860.576663972
+      ]
+    },
+    "ADV-036": {
+      "pass": true,
+      "pre_noon_day0_pax_acquisitions": 0,
+      "pre_noon_day0_pax_non_nyb_hours": 0,
+      "cabin_roster_count": 3711,
+      "passive_tree_edge_parity_all_seeds": true
+    },
+    "ADV-063": {
+      "pass": true,
+      "campaign_days_per_seed": [
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15
+      ],
+      "all_days_partition_conserved": true,
+      "all_days_candidate_reconciled": true
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 20200323,
+      "elapsed_seconds": 1713.61,
+      "shard_sha256": "0080faa474a33b80c9fd0207551f39ecb8a4af993f909a6f0077195a45b94ba7",
+      "infections_total": 2998,
+      "attack_rate": 0.807868499056858,
+      "infections_pre_quarantine": 2929,
+      "infections_during_window_all": 69,
+      "infections_during_window_pax": 42,
+      "infections_during_window_crew": 27,
+      "P31": 947,
+      "P34": 962,
+      "crew_wave_positives": 15,
+      "crew_wave_specimens": 817,
+      "confirmed_reachable": 962,
+      "infections_reachable": 2999,
+      "conditioned_capture": 0.32077359119706567,
+      "ideal_single_swab_ceiling": 0.7738839226150662,
+      "ideal_serial_roster_ceiling": 0.9992887561194561,
+      "route_counts_pax_d16_30": {
+        "cabinmate": 42,
+        "corridor_hvac_airborne": 0,
+        "crew_mediated": 0,
+        "other_or_mixed": 0
+      },
+      "baseline_decomp01": {
+        "infections_total": 1190,
+        "infections_during_window_all": 527,
+        "infections_during_window_pax": 230,
+        "P31": 589,
+        "P34": 745,
+        "crew_wave_positives": 156,
+        "crew_wave_specimens": 664,
+        "confirmed_reachable": 846,
+        "infections_reachable": 1132,
+        "conditioned_capture": 0.7473498233215548,
+        "ideal_single_swab_ceiling": 0.7513218390804495
+      },
+      "exit_gates": {
+        "adv051_cabinmate_far_field": {
+          "zone_id": "PC_D8_P_F",
+          "unconfined_far_field": 12.96625272922596,
+          "confined_far_field": 12.96625272922596,
+          "unconfined_to_confined_ratio": 1.0,
+          "exposure_cap_echo": {
+            "platform_id": "diamond_princess",
+            "configured_enabled": true,
+            "platform_in_scope": true,
+            "active": true,
+            "stateroom_exempt": true,
+            "hvac_coupled": false
+          }
+        },
+        "adv050_pcr_tail": {
+          "detectable_duration_days": 21,
+          "campaign_tested_past_detectable_days": 1306,
+          "campaign_positives_past_detectable_days": 0,
+          "max_sensitivity_past_detectable_days": 0.0
+        },
+        "adv059_viable_burst_and_incubation": {
+          "burst_host_epochs_total": 11520,
+          "burst_host_epochs_past_day9": 0,
+          "burst_max_onset_relative_day": 9.958333333333334,
+          "secondary_onset_days": {
+            "n": 2491,
+            "lt_min_latent_count": 0,
+            "lt_min_latent_pct": 0.0,
+            "lt_2d_pct": 1.1240465676435167,
+            "min": 1.7083333333333333,
+            "q05": 2.7083333333333335,
+            "median": 5.833333333333333,
+            "q95": 12.166666666666666,
+            "max": 21.0
+          },
+          "min_latent_days": 1.7,
+          "dose_log10_shortening": 0.0,
+          "airborne_half_life_hours": 1.96
+        },
+        "adv057_solas_hvac": {
+          "solas_hvac_error_count": 0,
+          "stateroom_or_isolation_ducts_into_public_ahus": 0,
+          "grandplaza_hvac_target_pax_d16_30": 0
+        },
+        "adv060_confinement_staffing_and_service": {
+          "working_crew_on_exercise_decks": {
+            "OceanFront": 0,
+            "TerracePool": 0,
+            "OpenAirCinema": 0,
+            "NeptunePool": 0
+          },
+          "working_crew_on_exercise_decks_total": 0,
+          "service_to_host_dom_target_pax_d16_30": 0,
+          "service_to_host_any_dose_target_pax_d16_30": 23,
+          "service_to_host_any_dose_all_onsets": 50,
+          "service_to_host_tx_events": 0,
+          "service_to_host_tree_edges": 0,
+          "service_dose_to_host_delivered": 0.0041157070026383935,
+          "service_dose_to_host_credited": 0.0007061194652936356,
+          "caregiver_telemetry": {
+            "caregiver_responses": 0.0,
+            "steward_responses": 0.0,
+            "caregiver_dose_delivered": 0.0,
+            "caregiver_dose_credited": 0.0,
+            "caregiver_reports": 1.0,
+            "cleanup_responses": 0.0,
+            "cleanup_steward_responses": 0.0,
+            "cleanup_dose_delivered": 0.0,
+            "cleanup_dose_credited": 0.0,
+            "cleanup_reports": 0.0,
+            "tending_designations": 1.0,
+            "tending_refusals": 120.0,
+            "tending_hours": 16.0,
+            "tending_dose_delivered": 0.057018099040655676,
+            "tending_dose_credited": 0.0,
+            "tending_reports": 0.0,
+            "service_deliveries": 239506.0,
+            "service_dose_delivered": 0.29136658889347034,
+            "service_dose_credited": 0.08766556340318551,
+            "service_dose_to_host_delivered": 0.0041157070026383935,
+            "service_dose_to_host_credited": 0.0007061194652936356,
+            "service_reports": 1.0,
+            "service_section_steward_draws": 579.0
+          }
+        },
+        "adv045_sanitary": {
+          "vsp_sanitary_error_count": 0,
+          "dead_sanitary_zones_count": 0,
+          "dead_sanitary_zones": [],
+          "sanitary_unresolved_visits": 9562.0
+        },
+        "adv032_passive_pcr": {
+          "off_budget_passive_pcr_specimens": 0
+        },
+        "adv029_generation_time": {
+          "d0_15_untruncated": {
+            "n": 2916,
+            "mean": 3.875628715134888,
+            "median": 3.3333333333333335,
+            "q25": 2.4166666666666665,
+            "q75": 5.0,
+            "min": 1.7083333333333333,
+            "max": 21.458333333333332
+          },
+          "all_voyage": {
+            "n": 2918,
+            "mean": 3.8783841672378343,
+            "median": 3.3333333333333335,
+            "q25": 2.4166666666666665,
+            "q75": 5.0,
+            "min": 1.7083333333333333,
+            "max": 21.458333333333332
+          },
+          "pre_eclipse_infector_edges": 0
+        },
+        "adv034_effective_susceptibility": {
+          "n_pax": 2666,
+          "n_crew": 1045,
+          "n_ship": 3711,
+          "mean_susceptibility_pax": 0.8656901725431357,
+          "mean_susceptibility_crew": 0.529043062200957,
+          "mean_susceptibility_ship": 0.7708919428725411,
+          "theta": 3160000.0,
+          "effective_theta_pax": 2735580.945236309,
+          "effective_theta_crew": 1671776.0765550241,
+          "effective_theta_ship": 2436018.53947723
+        },
+        "adv036_embarkation_and_telemetry": {
+          "pre_noon_day0_pax_acquisitions": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
+          "cabin_roster_count": 3711,
+          "passive_tree_edge_count": 2998,
+          "non_seeded_infections": 2998
+        },
+        "adv063_specimen_provenance": {
+          "days_checked": 15,
+          "all_days_partition_conserved": true,
+          "all_days_candidate_reconciled": true
+        }
+      }
+    },
+    {
+      "seed": 20200324,
+      "elapsed_seconds": 1285.28,
+      "shard_sha256": "5b9996f2e2480cd179f46440be4ef0a9be8df2c64d4c4d53791507686ea98ad4",
+      "infections_total": 2996,
+      "attack_rate": 0.8073295607652924,
+      "infections_pre_quarantine": 2940,
+      "infections_during_window_all": 56,
+      "infections_during_window_pax": 34,
+      "infections_during_window_crew": 22,
+      "P31": 811,
+      "P34": 822,
+      "crew_wave_positives": 11,
+      "crew_wave_specimens": 804,
+      "confirmed_reachable": 822,
+      "infections_reachable": 2996,
+      "conditioned_capture": 0.27436582109479307,
+      "ideal_single_swab_ceiling": 0.7604140233722897,
+      "ideal_serial_roster_ceiling": 0.9993502231995842,
+      "route_counts_pax_d16_30": {
+        "cabinmate": 33,
+        "corridor_hvac_airborne": 1,
+        "crew_mediated": 0,
+        "other_or_mixed": 0
+      },
+      "baseline_decomp01": {
+        "infections_total": 1477,
+        "infections_during_window_all": 615,
+        "infections_during_window_pax": 279,
+        "P31": 705,
+        "P34": 858,
+        "crew_wave_positives": 153,
+        "crew_wave_specimens": 668,
+        "confirmed_reachable": 1000,
+        "infections_reachable": 1413,
+        "conditioned_capture": 0.7077140835102619,
+        "ideal_single_swab_ceiling": 0.7535424929178296
+      },
+      "exit_gates": {
+        "adv051_cabinmate_far_field": {
+          "zone_id": "PC_D8_P_F",
+          "unconfined_far_field": 12.96625272922596,
+          "confined_far_field": 12.96625272922596,
+          "unconfined_to_confined_ratio": 1.0,
+          "exposure_cap_echo": {
+            "platform_id": "diamond_princess",
+            "configured_enabled": true,
+            "platform_in_scope": true,
+            "active": true,
+            "stateroom_exempt": true,
+            "hvac_coupled": false
+          }
+        },
+        "adv050_pcr_tail": {
+          "detectable_duration_days": 21,
+          "campaign_tested_past_detectable_days": 1522,
+          "campaign_positives_past_detectable_days": 0,
+          "max_sensitivity_past_detectable_days": 0.0
+        },
+        "adv059_viable_burst_and_incubation": {
+          "burst_host_epochs_total": 11112,
+          "burst_host_epochs_past_day9": 0,
+          "burst_max_onset_relative_day": 9.958333333333334,
+          "secondary_onset_days": {
+            "n": 2465,
+            "lt_min_latent_count": 0,
+            "lt_min_latent_pct": 0.0,
+            "lt_2d_pct": 0.6896551724137931,
+            "min": 1.7083333333333333,
+            "q05": 2.8333333333333335,
+            "median": 5.791666666666667,
+            "q95": 12.416666666666666,
+            "max": 21.0
+          },
+          "min_latent_days": 1.7,
+          "dose_log10_shortening": 0.0,
+          "airborne_half_life_hours": 1.96
+        },
+        "adv057_solas_hvac": {
+          "solas_hvac_error_count": 0,
+          "stateroom_or_isolation_ducts_into_public_ahus": 0,
+          "grandplaza_hvac_target_pax_d16_30": 0
+        },
+        "adv060_confinement_staffing_and_service": {
+          "working_crew_on_exercise_decks": {
+            "OceanFront": 0,
+            "TerracePool": 0,
+            "OpenAirCinema": 0,
+            "NeptunePool": 0
+          },
+          "working_crew_on_exercise_decks_total": 0,
+          "service_to_host_dom_target_pax_d16_30": 0,
+          "service_to_host_any_dose_target_pax_d16_30": 15,
+          "service_to_host_any_dose_all_onsets": 24,
+          "service_to_host_tx_events": 0,
+          "service_to_host_tree_edges": 0,
+          "service_dose_to_host_delivered": 0.01183384699101238,
+          "service_dose_to_host_credited": 0.0020259885476583755,
+          "caregiver_telemetry": {
+            "caregiver_responses": 0.0,
+            "steward_responses": 0.0,
+            "caregiver_dose_delivered": 0.0,
+            "caregiver_dose_credited": 0.0,
+            "caregiver_reports": 1.0,
+            "cleanup_responses": 0.0,
+            "cleanup_steward_responses": 0.0,
+            "cleanup_dose_delivered": 0.0,
+            "cleanup_dose_credited": 0.0,
+            "cleanup_reports": 0.0,
+            "tending_designations": 0.0,
+            "tending_refusals": 121.0,
+            "tending_hours": 0.0,
+            "tending_dose_delivered": 0.0,
+            "tending_dose_credited": 0.0,
+            "tending_reports": 0.0,
+            "service_deliveries": 245442.0,
+            "service_dose_delivered": 0.2766035488452276,
+            "service_dose_credited": 0.13814141543878236,
+            "service_dose_to_host_delivered": 0.01183384699101238,
+            "service_dose_to_host_credited": 0.0020259885476583755,
+            "service_reports": 1.0,
+            "service_section_steward_draws": 500.0
+          }
+        },
+        "adv045_sanitary": {
+          "vsp_sanitary_error_count": 0,
+          "dead_sanitary_zones_count": 0,
+          "dead_sanitary_zones": [],
+          "sanitary_unresolved_visits": 9084.0
+        },
+        "adv032_passive_pcr": {
+          "off_budget_passive_pcr_specimens": 0
+        },
+        "adv029_generation_time": {
+          "d0_15_untruncated": {
+            "n": 2810,
+            "mean": 3.9675415183867138,
+            "median": 3.5833333333333335,
+            "q25": 2.75,
+            "q75": 4.708333333333333,
+            "min": 1.7083333333333333,
+            "max": 23.75
+          },
+          "all_voyage": {
+            "n": 2811,
+            "mean": 3.969480018973082,
+            "median": 3.5833333333333335,
+            "q25": 2.75,
+            "q75": 4.708333333333333,
+            "min": 1.7083333333333333,
+            "max": 23.75
+          },
+          "pre_eclipse_infector_edges": 0
+        },
+        "adv034_effective_susceptibility": {
+          "n_pax": 2666,
+          "n_crew": 1045,
+          "n_ship": 3711,
+          "mean_susceptibility_pax": 0.8711215303825955,
+          "mean_susceptibility_crew": 0.5186602870813397,
+          "mean_susceptibility_ship": 0.7718701158717326,
+          "theta": 3160000.0,
+          "effective_theta_pax": 2752744.036009002,
+          "effective_theta_crew": 1638966.5071770335,
+          "effective_theta_ship": 2439109.566154675
+        },
+        "adv036_embarkation_and_telemetry": {
+          "pre_noon_day0_pax_acquisitions": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
+          "cabin_roster_count": 3711,
+          "passive_tree_edge_count": 2996,
+          "non_seeded_infections": 2996
+        },
+        "adv063_specimen_provenance": {
+          "days_checked": 15,
+          "all_days_partition_conserved": true,
+          "all_days_candidate_reconciled": true
+        }
+      }
+    },
+    {
+      "seed": 20200507,
+      "elapsed_seconds": 1228.5,
+      "shard_sha256": "1a03dd4335c8d55cdb3a57cc1cba3869035ea4e35a85cdb94c8234aeddff62cf",
+      "infections_total": 2981,
+      "attack_rate": 0.8032875235785503,
+      "infections_pre_quarantine": 2847,
+      "infections_during_window_all": 134,
+      "infections_during_window_pax": 79,
+      "infections_during_window_crew": 55,
+      "P31": 1324,
+      "P34": 1397,
+      "crew_wave_positives": 73,
+      "crew_wave_specimens": 692,
+      "confirmed_reachable": 1397,
+      "infections_reachable": 2981,
+      "conditioned_capture": 0.46863468634686345,
+      "ideal_single_swab_ceiling": 0.7936775167785141,
+      "ideal_serial_roster_ceiling": 0.9987251667567806,
+      "route_counts_pax_d16_30": {
+        "cabinmate": 79,
+        "corridor_hvac_airborne": 0,
+        "crew_mediated": 0,
+        "other_or_mixed": 0
+      },
+      "baseline_decomp01": {
+        "infections_total": 1304,
+        "infections_during_window_all": 598,
+        "infections_during_window_pax": 276,
+        "P31": 580,
+        "P34": 740,
+        "crew_wave_positives": 160,
+        "crew_wave_specimens": 734,
+        "confirmed_reachable": 872,
+        "infections_reachable": 1242,
+        "conditioned_capture": 0.7020933977455717,
+        "ideal_single_swab_ceiling": 0.7451298387096686
+      },
+      "exit_gates": {
+        "adv051_cabinmate_far_field": {
+          "zone_id": "PC_D8_P_F",
+          "unconfined_far_field": 12.96625272922596,
+          "confined_far_field": 12.96625272922596,
+          "unconfined_to_confined_ratio": 1.0,
+          "exposure_cap_echo": {
+            "platform_id": "diamond_princess",
+            "configured_enabled": true,
+            "platform_in_scope": true,
+            "active": true,
+            "stateroom_exempt": true,
+            "hvac_coupled": false
+          }
+        },
+        "adv050_pcr_tail": {
+          "detectable_duration_days": 21,
+          "campaign_tested_past_detectable_days": 423,
+          "campaign_positives_past_detectable_days": 0,
+          "max_sensitivity_past_detectable_days": 0.0
+        },
+        "adv059_viable_burst_and_incubation": {
+          "burst_host_epochs_total": 10366,
+          "burst_host_epochs_past_day9": 0,
+          "burst_max_onset_relative_day": 9.958333333333334,
+          "secondary_onset_days": {
+            "n": 2461,
+            "lt_min_latent_count": 0,
+            "lt_min_latent_pct": 0.0,
+            "lt_2d_pct": 0.44697277529459567,
+            "min": 1.7083333333333333,
+            "q05": 2.75,
+            "median": 5.833333333333333,
+            "q95": 12.333333333333334,
+            "max": 21.0
+          },
+          "min_latent_days": 1.7,
+          "dose_log10_shortening": 0.0,
+          "airborne_half_life_hours": 1.96
+        },
+        "adv057_solas_hvac": {
+          "solas_hvac_error_count": 0,
+          "stateroom_or_isolation_ducts_into_public_ahus": 0,
+          "grandplaza_hvac_target_pax_d16_30": 0
+        },
+        "adv060_confinement_staffing_and_service": {
+          "working_crew_on_exercise_decks": {
+            "OceanFront": 0,
+            "TerracePool": 0,
+            "OpenAirCinema": 0,
+            "NeptunePool": 0
+          },
+          "working_crew_on_exercise_decks_total": 0,
+          "service_to_host_dom_target_pax_d16_30": 0,
+          "service_to_host_any_dose_target_pax_d16_30": 33,
+          "service_to_host_any_dose_all_onsets": 55,
+          "service_to_host_tx_events": 0,
+          "service_to_host_tree_edges": 0,
+          "service_dose_to_host_delivered": 0.005572985667694896,
+          "service_dose_to_host_credited": 0.0011642496388595193,
+          "caregiver_telemetry": {
+            "caregiver_responses": 0.0,
+            "steward_responses": 0.0,
+            "caregiver_dose_delivered": 0.0,
+            "caregiver_dose_credited": 0.0,
+            "caregiver_reports": 1.0,
+            "cleanup_responses": 0.0,
+            "cleanup_steward_responses": 0.0,
+            "cleanup_dose_delivered": 0.0,
+            "cleanup_dose_credited": 0.0,
+            "cleanup_reports": 0.0,
+            "tending_designations": 0.0,
+            "tending_refusals": 121.0,
+            "tending_hours": 0.0,
+            "tending_dose_delivered": 0.0,
+            "tending_dose_credited": 0.0,
+            "tending_reports": 0.0,
+            "service_deliveries": 217227.0,
+            "service_dose_delivered": 0.2837577371356655,
+            "service_dose_credited": 0.09436303056296659,
+            "service_dose_to_host_delivered": 0.005572985667694896,
+            "service_dose_to_host_credited": 0.0011642496388595193,
+            "service_reports": 1.0,
+            "service_section_steward_draws": 510.0
+          }
+        },
+        "adv045_sanitary": {
+          "vsp_sanitary_error_count": 0,
+          "dead_sanitary_zones_count": 0,
+          "dead_sanitary_zones": [],
+          "sanitary_unresolved_visits": 11073.0
+        },
+        "adv032_passive_pcr": {
+          "off_budget_passive_pcr_specimens": 0
+        },
+        "adv029_generation_time": {
+          "d0_15_untruncated": {
+            "n": 2965,
+            "mean": 4.506042720629567,
+            "median": 4.0,
+            "q25": 2.875,
+            "q75": 5.875,
+            "min": 1.7083333333333333,
+            "max": 19.375
+          },
+          "all_voyage": {
+            "n": 2969,
+            "mean": 4.508308072302683,
+            "median": 4.0,
+            "q25": 2.875,
+            "q75": 5.875,
+            "min": 1.7083333333333333,
+            "max": 19.375
+          },
+          "pre_eclipse_infector_edges": 0
+        },
+        "adv034_effective_susceptibility": {
+          "n_pax": 2666,
+          "n_crew": 1045,
+          "n_ship": 3711,
+          "mean_susceptibility_pax": 0.8675768942235559,
+          "mean_susceptibility_crew": 0.5279425837320575,
+          "mean_susceptibility_ship": 0.7719374831581783,
+          "theta": 3160000.0,
+          "effective_theta_pax": 2741542.9857464368,
+          "effective_theta_crew": 1668298.5645933016,
+          "effective_theta_ship": 2439322.4467798434
+        },
+        "adv036_embarkation_and_telemetry": {
+          "pre_noon_day0_pax_acquisitions": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
+          "cabin_roster_count": 3711,
+          "passive_tree_edge_count": 2981,
+          "non_seeded_infections": 2981
+        },
+        "adv063_specimen_provenance": {
+          "days_checked": 15,
+          "all_days_partition_conserved": true,
+          "all_days_candidate_reconciled": true
+        }
+      }
+    },
+    {
+      "seed": 20200509,
+      "elapsed_seconds": 1727.13,
+      "shard_sha256": "f35b59ee47f44162b5f4d16eb300125d9581b04fd871294b9ddeee9113cd2201",
+      "infections_total": 2949,
+      "attack_rate": 0.7946645109135004,
+      "infections_pre_quarantine": 2828,
+      "infections_during_window_all": 121,
+      "infections_during_window_pax": 84,
+      "infections_during_window_crew": 37,
+      "P31": 1240,
+      "P34": 1274,
+      "crew_wave_positives": 34,
+      "crew_wave_specimens": 773,
+      "confirmed_reachable": 1273,
+      "infections_reachable": 2945,
+      "conditioned_capture": 0.432258064516129,
+      "ideal_single_swab_ceiling": 0.7934976222825856,
+      "ideal_serial_roster_ceiling": 0.9992788288065065,
+      "route_counts_pax_d16_30": {
+        "cabinmate": 79,
+        "corridor_hvac_airborne": 2,
+        "crew_mediated": 0,
+        "other_or_mixed": 3
+      },
+      "baseline_decomp01": {
+        "infections_total": 1687,
+        "infections_during_window_all": 479,
+        "infections_during_window_pax": 304,
+        "P31": 860,
+        "P34": 1000,
+        "crew_wave_positives": 140,
+        "crew_wave_specimens": 612,
+        "confirmed_reachable": 1180,
+        "infections_reachable": 1652,
+        "conditioned_capture": 0.7142857142857143,
+        "ideal_single_swab_ceiling": 0.7681986674742362
+      },
+      "exit_gates": {
+        "adv051_cabinmate_far_field": {
+          "zone_id": "PC_D8_P_F",
+          "unconfined_far_field": 12.96625272922596,
+          "confined_far_field": 12.96625272922596,
+          "unconfined_to_confined_ratio": 1.0,
+          "exposure_cap_echo": {
+            "platform_id": "diamond_princess",
+            "configured_enabled": true,
+            "platform_in_scope": true,
+            "active": true,
+            "stateroom_exempt": true,
+            "hvac_coupled": false
+          }
+        },
+        "adv050_pcr_tail": {
+          "detectable_duration_days": 21,
+          "campaign_tested_past_detectable_days": 683,
+          "campaign_positives_past_detectable_days": 0,
+          "max_sensitivity_past_detectable_days": 0.0
+        },
+        "adv059_viable_burst_and_incubation": {
+          "burst_host_epochs_total": 10797,
+          "burst_host_epochs_past_day9": 0,
+          "burst_max_onset_relative_day": 9.958333333333334,
+          "secondary_onset_days": {
+            "n": 2429,
+            "lt_min_latent_count": 0,
+            "lt_min_latent_pct": 0.0,
+            "lt_2d_pct": 0.8645533141210374,
+            "min": 1.7083333333333333,
+            "q05": 2.7916666666666665,
+            "median": 5.833333333333333,
+            "q95": 12.166666666666666,
+            "max": 21.0
+          },
+          "min_latent_days": 1.7,
+          "dose_log10_shortening": 0.0,
+          "airborne_half_life_hours": 1.96
+        },
+        "adv057_solas_hvac": {
+          "solas_hvac_error_count": 0,
+          "stateroom_or_isolation_ducts_into_public_ahus": 0,
+          "grandplaza_hvac_target_pax_d16_30": 0
+        },
+        "adv060_confinement_staffing_and_service": {
+          "working_crew_on_exercise_decks": {
+            "OceanFront": 0,
+            "TerracePool": 0,
+            "OpenAirCinema": 0,
+            "NeptunePool": 0
+          },
+          "working_crew_on_exercise_decks_total": 0,
+          "service_to_host_dom_target_pax_d16_30": 0,
+          "service_to_host_any_dose_target_pax_d16_30": 43,
+          "service_to_host_any_dose_all_onsets": 69,
+          "service_to_host_tx_events": 0,
+          "service_to_host_tree_edges": 4,
+          "service_dose_to_host_delivered": 0.021225831892389142,
+          "service_dose_to_host_credited": 0.0049463748945941894,
+          "caregiver_telemetry": {
+            "caregiver_responses": 0.0,
+            "steward_responses": 0.0,
+            "caregiver_dose_delivered": 0.0,
+            "caregiver_dose_credited": 0.0,
+            "caregiver_reports": 1.0,
+            "cleanup_responses": 0.0,
+            "cleanup_steward_responses": 0.0,
+            "cleanup_dose_delivered": 0.0,
+            "cleanup_dose_credited": 0.0,
+            "cleanup_reports": 0.0,
+            "tending_designations": 0.0,
+            "tending_refusals": 121.0,
+            "tending_hours": 0.0,
+            "tending_dose_delivered": 0.0,
+            "tending_dose_credited": 0.0,
+            "tending_reports": 0.0,
+            "service_deliveries": 222274.0,
+            "service_dose_delivered": 0.2921207918489801,
+            "service_dose_credited": 0.042189107161721646,
+            "service_dose_to_host_delivered": 0.021225831892389142,
+            "service_dose_to_host_credited": 0.0049463748945941894,
+            "service_reports": 1.0,
+            "service_section_steward_draws": 538.0
+          }
+        },
+        "adv045_sanitary": {
+          "vsp_sanitary_error_count": 0,
+          "dead_sanitary_zones_count": 0,
+          "dead_sanitary_zones": [],
+          "sanitary_unresolved_visits": 10396.0
+        },
+        "adv032_passive_pcr": {
+          "off_budget_passive_pcr_specimens": 0
+        },
+        "adv029_generation_time": {
+          "d0_15_untruncated": {
+            "n": 2928,
+            "mean": 4.510103597449909,
+            "median": 4.041666666666667,
+            "q25": 2.875,
+            "q75": 5.333333333333333,
+            "min": 1.7083333333333333,
+            "max": 20.541666666666668
+          },
+          "all_voyage": {
+            "n": 2934,
+            "mean": 4.515706657577823,
+            "median": 4.041666666666667,
+            "q25": 2.875,
+            "q75": 5.333333333333333,
+            "min": 1.7083333333333333,
+            "max": 20.541666666666668
+          },
+          "pre_eclipse_infector_edges": 0
+        },
+        "adv034_effective_susceptibility": {
+          "n_pax": 2666,
+          "n_crew": 1045,
+          "n_ship": 3711,
+          "mean_susceptibility_pax": 0.87076144036009,
+          "mean_susceptibility_crew": 0.5273205741626794,
+          "mean_susceptibility_ship": 0.7740501212611156,
+          "theta": 3160000.0,
+          "effective_theta_pax": 2751606.151537884,
+          "effective_theta_crew": 1666333.014354067,
+          "effective_theta_ship": 2445998.3831851254
+        },
+        "adv036_embarkation_and_telemetry": {
+          "pre_noon_day0_pax_acquisitions": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
+          "cabin_roster_count": 3711,
+          "passive_tree_edge_count": 2949,
+          "non_seeded_infections": 2949
+        },
+        "adv063_specimen_provenance": {
+          "days_checked": 15,
+          "all_days_partition_conserved": true,
+          "all_days_candidate_reconciled": true
+        }
+      }
+    },
+    {
+      "seed": 20200525,
+      "elapsed_seconds": 1712.57,
+      "shard_sha256": "468ed94bfdc9544a8d26097de35ec2c0e6279f349bc9fcbf75dfae84815266cd",
+      "infections_total": 3032,
+      "attack_rate": 0.8170304500134734,
+      "infections_pre_quarantine": 2961,
+      "infections_during_window_all": 71,
+      "infections_during_window_pax": 54,
+      "infections_during_window_crew": 17,
+      "P31": 867,
+      "P34": 883,
+      "crew_wave_positives": 16,
+      "crew_wave_specimens": 809,
+      "confirmed_reachable": 883,
+      "infections_reachable": 3032,
+      "conditioned_capture": 0.2912269129287599,
+      "ideal_single_swab_ceiling": 0.7630019795447007,
+      "ideal_serial_roster_ceiling": 0.999159762709942,
+      "route_counts_pax_d16_30": {
+        "cabinmate": 54,
+        "corridor_hvac_airborne": 0,
+        "crew_mediated": 0,
+        "other_or_mixed": 0
+      },
+      "baseline_decomp01": {
+        "infections_total": 897,
+        "infections_during_window_all": 531,
+        "infections_during_window_pax": 143,
+        "P31": 367,
+        "P34": 526,
+        "crew_wave_positives": 159,
+        "crew_wave_specimens": 808,
+        "confirmed_reachable": 590,
+        "infections_reachable": 828,
+        "conditioned_capture": 0.7125603864734299,
+        "ideal_single_swab_ceiling": 0.7409250302297483
+      },
+      "exit_gates": {
+        "adv051_cabinmate_far_field": {
+          "zone_id": "PC_D8_P_F",
+          "unconfined_far_field": 12.96625272922596,
+          "confined_far_field": 12.96625272922596,
+          "unconfined_to_confined_ratio": 1.0,
+          "exposure_cap_echo": {
+            "platform_id": "diamond_princess",
+            "configured_enabled": true,
+            "platform_in_scope": true,
+            "active": true,
+            "stateroom_exempt": true,
+            "hvac_coupled": false
+          }
+        },
+        "adv050_pcr_tail": {
+          "detectable_duration_days": 21,
+          "campaign_tested_past_detectable_days": 1418,
+          "campaign_positives_past_detectable_days": 0,
+          "max_sensitivity_past_detectable_days": 0.0
+        },
+        "adv059_viable_burst_and_incubation": {
+          "burst_host_epochs_total": 11352,
+          "burst_host_epochs_past_day9": 0,
+          "burst_max_onset_relative_day": 9.958333333333334,
+          "secondary_onset_days": {
+            "n": 2507,
+            "lt_min_latent_count": 0,
+            "lt_min_latent_pct": 0.0,
+            "lt_2d_pct": 0.6382130035899481,
+            "min": 1.7083333333333333,
+            "q05": 2.75,
+            "median": 5.958333333333333,
+            "q95": 12.5,
+            "max": 21.0
+          },
+          "min_latent_days": 1.7,
+          "dose_log10_shortening": 0.0,
+          "airborne_half_life_hours": 1.96
+        },
+        "adv057_solas_hvac": {
+          "solas_hvac_error_count": 0,
+          "stateroom_or_isolation_ducts_into_public_ahus": 0,
+          "grandplaza_hvac_target_pax_d16_30": 0
+        },
+        "adv060_confinement_staffing_and_service": {
+          "working_crew_on_exercise_decks": {
+            "OceanFront": 0,
+            "TerracePool": 0,
+            "OpenAirCinema": 0,
+            "NeptunePool": 0
+          },
+          "working_crew_on_exercise_decks_total": 0,
+          "service_to_host_dom_target_pax_d16_30": 0,
+          "service_to_host_any_dose_target_pax_d16_30": 31,
+          "service_to_host_any_dose_all_onsets": 53,
+          "service_to_host_tx_events": 0,
+          "service_to_host_tree_edges": 0,
+          "service_dose_to_host_delivered": 0.01665527740608273,
+          "service_dose_to_host_credited": 0.0028974469885956235,
+          "caregiver_telemetry": {
+            "caregiver_responses": 0.0,
+            "steward_responses": 0.0,
+            "caregiver_dose_delivered": 0.0,
+            "caregiver_dose_credited": 0.0,
+            "caregiver_reports": 1.0,
+            "cleanup_responses": 0.0,
+            "cleanup_steward_responses": 0.0,
+            "cleanup_dose_delivered": 0.0,
+            "cleanup_dose_credited": 0.0,
+            "cleanup_reports": 0.0,
+            "tending_designations": 0.0,
+            "tending_refusals": 121.0,
+            "tending_hours": 0.0,
+            "tending_dose_delivered": 0.0,
+            "tending_dose_credited": 0.0,
+            "tending_reports": 0.0,
+            "service_deliveries": 242502.0,
+            "service_dose_delivered": 0.29210583087363656,
+            "service_dose_credited": 0.06456717734817738,
+            "service_dose_to_host_delivered": 0.01665527740608273,
+            "service_dose_to_host_credited": 0.0028974469885956235,
+            "service_reports": 1.0,
+            "service_section_steward_draws": 533.0
+          }
+        },
+        "adv045_sanitary": {
+          "vsp_sanitary_error_count": 0,
+          "dead_sanitary_zones_count": 0,
+          "dead_sanitary_zones": [],
+          "sanitary_unresolved_visits": 9092.0
+        },
+        "adv032_passive_pcr": {
+          "off_budget_passive_pcr_specimens": 0
+        },
+        "adv029_generation_time": {
+          "d0_15_untruncated": {
+            "n": 2966,
+            "mean": 4.339542593841313,
+            "median": 4.0,
+            "q25": 2.875,
+            "q75": 5.5,
+            "min": 1.7083333333333333,
+            "max": 18.916666666666668
+          },
+          "all_voyage": {
+            "n": 2967,
+            "mean": 4.341885743174924,
+            "median": 4.0,
+            "q25": 2.875,
+            "q75": 5.5,
+            "min": 1.7083333333333333,
+            "max": 18.916666666666668
+          },
+          "pre_eclipse_infector_edges": 0
+        },
+        "adv034_effective_susceptibility": {
+          "n_pax": 2666,
+          "n_crew": 1045,
+          "n_ship": 3711,
+          "mean_susceptibility_pax": 0.8646211552888222,
+          "mean_susceptibility_crew": 0.5282296650717704,
+          "mean_susceptibility_ship": 0.7698949070331447,
+          "theta": 3160000.0,
+          "effective_theta_pax": 2732202.8507126784,
+          "effective_theta_crew": 1669205.7416267944,
+          "effective_theta_ship": 2432867.906224737
+        },
+        "adv036_embarkation_and_telemetry": {
+          "pre_noon_day0_pax_acquisitions": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
+          "cabin_roster_count": 3711,
+          "passive_tree_edge_count": 3032,
+          "non_seeded_infections": 3032
+        },
+        "adv063_specimen_provenance": {
+          "days_checked": 15,
+          "all_days_partition_conserved": true,
+          "all_days_candidate_reconciled": true
+        }
+      }
+    },
+    {
+      "seed": 20200610,
+      "elapsed_seconds": 1767.18,
+      "shard_sha256": "da0b3b2f0b8378e200211feefb290a496f0502cb4953c5bc99bfde619a2e1605",
+      "infections_total": 3035,
+      "attack_rate": 0.8178388574508219,
+      "infections_pre_quarantine": 2981,
+      "infections_during_window_all": 54,
+      "infections_during_window_pax": 36,
+      "infections_during_window_crew": 18,
+      "P31": 858,
+      "P34": 871,
+      "crew_wave_positives": 13,
+      "crew_wave_specimens": 831,
+      "confirmed_reachable": 871,
+      "infections_reachable": 3034,
+      "conditioned_capture": 0.2870797626895188,
+      "ideal_single_swab_ceiling": 0.765790636333656,
+      "ideal_serial_roster_ceiling": 0.9994759787742132,
+      "route_counts_pax_d16_30": {
+        "cabinmate": 36,
+        "corridor_hvac_airborne": 0,
+        "crew_mediated": 0,
+        "other_or_mixed": 0
+      },
+      "baseline_decomp01": {
+        "infections_total": 1687,
+        "infections_during_window_all": 552,
+        "infections_during_window_pax": 318,
+        "P31": 839,
+        "P34": 989,
+        "crew_wave_positives": 150,
+        "crew_wave_specimens": 633,
+        "confirmed_reachable": 1169,
+        "infections_reachable": 1637,
+        "conditioned_capture": 0.7141111789859499,
+        "ideal_single_swab_ceiling": 0.7627793398532785
+      },
+      "exit_gates": {
+        "adv051_cabinmate_far_field": {
+          "zone_id": "PC_D8_P_F",
+          "unconfined_far_field": 12.96625272922596,
+          "confined_far_field": 12.96625272922596,
+          "unconfined_to_confined_ratio": 1.0,
+          "exposure_cap_echo": {
+            "platform_id": "diamond_princess",
+            "configured_enabled": true,
+            "platform_in_scope": true,
+            "active": true,
+            "stateroom_exempt": true,
+            "hvac_coupled": false
+          }
+        },
+        "adv050_pcr_tail": {
+          "detectable_duration_days": 21,
+          "campaign_tested_past_detectable_days": 1488,
+          "campaign_positives_past_detectable_days": 0,
+          "max_sensitivity_past_detectable_days": 0.0
+        },
+        "adv059_viable_burst_and_incubation": {
+          "burst_host_epochs_total": 11199,
+          "burst_host_epochs_past_day9": 0,
+          "burst_max_onset_relative_day": 9.958333333333334,
+          "secondary_onset_days": {
+            "n": 2503,
+            "lt_min_latent_count": 0,
+            "lt_min_latent_pct": 0.0,
+            "lt_2d_pct": 0.6791849780263683,
+            "min": 1.7083333333333333,
+            "q05": 2.6666666666666665,
+            "median": 5.791666666666667,
+            "q95": 12.291666666666666,
+            "max": 21.0
+          },
+          "min_latent_days": 1.7,
+          "dose_log10_shortening": 0.0,
+          "airborne_half_life_hours": 1.96
+        },
+        "adv057_solas_hvac": {
+          "solas_hvac_error_count": 0,
+          "stateroom_or_isolation_ducts_into_public_ahus": 0,
+          "grandplaza_hvac_target_pax_d16_30": 0
+        },
+        "adv060_confinement_staffing_and_service": {
+          "working_crew_on_exercise_decks": {
+            "OceanFront": 0,
+            "TerracePool": 0,
+            "OpenAirCinema": 0,
+            "NeptunePool": 0
+          },
+          "working_crew_on_exercise_decks_total": 0,
+          "service_to_host_dom_target_pax_d16_30": 0,
+          "service_to_host_any_dose_target_pax_d16_30": 15,
+          "service_to_host_any_dose_all_onsets": 38,
+          "service_to_host_tx_events": 0,
+          "service_to_host_tree_edges": 1,
+          "service_dose_to_host_delivered": 0.004608086164488761,
+          "service_dose_to_host_credited": 0.0007227479227762138,
+          "caregiver_telemetry": {
+            "caregiver_responses": 0.0,
+            "steward_responses": 0.0,
+            "caregiver_dose_delivered": 0.0,
+            "caregiver_dose_credited": 0.0,
+            "caregiver_reports": 1.0,
+            "cleanup_responses": 0.0,
+            "cleanup_steward_responses": 0.0,
+            "cleanup_dose_delivered": 0.0,
+            "cleanup_dose_credited": 0.0,
+            "cleanup_reports": 0.0,
+            "tending_designations": 0.0,
+            "tending_refusals": 121.0,
+            "tending_hours": 0.0,
+            "tending_dose_delivered": 0.0,
+            "tending_dose_credited": 0.0,
+            "tending_reports": 0.0,
+            "service_deliveries": 243863.0,
+            "service_dose_delivered": 0.29263177856054157,
+            "service_dose_credited": 0.15606839188964772,
+            "service_dose_to_host_delivered": 0.004608086164488761,
+            "service_dose_to_host_credited": 0.0007227479227762138,
+            "service_reports": 1.0,
+            "service_section_steward_draws": 573.0
+          }
+        },
+        "adv045_sanitary": {
+          "vsp_sanitary_error_count": 0,
+          "dead_sanitary_zones_count": 0,
+          "dead_sanitary_zones": [],
+          "sanitary_unresolved_visits": 9326.0
+        },
+        "adv032_passive_pcr": {
+          "off_budget_passive_pcr_specimens": 0
+        },
+        "adv029_generation_time": {
+          "d0_15_untruncated": {
+            "n": 2973,
+            "mean": 3.9365119408005382,
+            "median": 3.5416666666666665,
+            "q25": 2.75,
+            "q75": 4.583333333333333,
+            "min": 1.7083333333333333,
+            "max": 24.708333333333332
+          },
+          "all_voyage": {
+            "n": 2974,
+            "mean": 3.937906299036091,
+            "median": 3.5416666666666665,
+            "q25": 2.75,
+            "q75": 4.583333333333333,
+            "min": 1.7083333333333333,
+            "max": 24.708333333333332
+          },
+          "pre_eclipse_infector_edges": 0
+        },
+        "adv034_effective_susceptibility": {
+          "n_pax": 2666,
+          "n_crew": 1045,
+          "n_ship": 3711,
+          "mean_susceptibility_pax": 0.87115903975994,
+          "mean_susceptibility_crew": 0.5317703349282297,
+          "mean_susceptibility_ship": 0.7755887900835354,
+          "theta": 3160000.0,
+          "effective_theta_pax": 2752862.5656414106,
+          "effective_theta_crew": 1680394.2583732058,
+          "effective_theta_ship": 2450860.576663972
+        },
+        "adv036_embarkation_and_telemetry": {
+          "pre_noon_day0_pax_acquisitions": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
+          "cabin_roster_count": 3711,
+          "passive_tree_edge_count": 3035,
+          "non_seeded_infections": 3035
+        },
+        "adv063_specimen_provenance": {
+          "days_checked": 15,
+          "all_days_partition_conserved": true,
+          "all_days_candidate_reconciled": true
+        }
+      }
+    },
+    {
+      "seed": 20200703,
+      "elapsed_seconds": 1288.18,
+      "shard_sha256": "c491e364398f4405289c531fce6229533f609112eaf6fe50fe3382329f2aa4eb",
+      "infections_total": 3048,
+      "attack_rate": 0.8213419563459984,
+      "infections_pre_quarantine": 2998,
+      "infections_during_window_all": 50,
+      "infections_during_window_pax": 32,
+      "infections_during_window_crew": 18,
+      "P31": 783,
+      "P34": 795,
+      "crew_wave_positives": 12,
+      "crew_wave_specimens": 831,
+      "confirmed_reachable": 795,
+      "infections_reachable": 3048,
+      "conditioned_capture": 0.2608267716535433,
+      "ideal_single_swab_ceiling": 0.7531788644568642,
+      "ideal_serial_roster_ceiling": 0.9998714962493254,
+      "route_counts_pax_d16_30": {
+        "cabinmate": 32,
+        "corridor_hvac_airborne": 0,
+        "crew_mediated": 0,
+        "other_or_mixed": 0
+      },
+      "baseline_decomp01": {
+        "infections_total": 1785,
+        "infections_during_window_all": 560,
+        "infections_during_window_pax": 356,
+        "P31": 849,
+        "P34": 997,
+        "crew_wave_positives": 148,
+        "crew_wave_specimens": 648,
+        "confirmed_reachable": 1213,
+        "infections_reachable": 1728,
+        "conditioned_capture": 0.7019675925925926,
+        "ideal_single_swab_ceiling": 0.7630133178922791
+      },
+      "exit_gates": {
+        "adv051_cabinmate_far_field": {
+          "zone_id": "PC_D8_P_F",
+          "unconfined_far_field": 12.96625272922596,
+          "confined_far_field": 12.96625272922596,
+          "unconfined_to_confined_ratio": 1.0,
+          "exposure_cap_echo": {
+            "platform_id": "diamond_princess",
+            "configured_enabled": true,
+            "platform_in_scope": true,
+            "active": true,
+            "stateroom_exempt": true,
+            "hvac_coupled": false
+          }
+        },
+        "adv050_pcr_tail": {
+          "detectable_duration_days": 21,
+          "campaign_tested_past_detectable_days": 1637,
+          "campaign_positives_past_detectable_days": 0,
+          "max_sensitivity_past_detectable_days": 0.0
+        },
+        "adv059_viable_burst_and_incubation": {
+          "burst_host_epochs_total": 12264,
+          "burst_host_epochs_past_day9": 0,
+          "burst_max_onset_relative_day": 9.958333333333334,
+          "secondary_onset_days": {
+            "n": 2574,
+            "lt_min_latent_count": 0,
+            "lt_min_latent_pct": 0.0,
+            "lt_2d_pct": 1.0878010878010878,
+            "min": 1.7083333333333333,
+            "q05": 2.7916666666666665,
+            "median": 5.875,
+            "q95": 12.0,
+            "max": 21.0
+          },
+          "min_latent_days": 1.7,
+          "dose_log10_shortening": 0.0,
+          "airborne_half_life_hours": 1.96
+        },
+        "adv057_solas_hvac": {
+          "solas_hvac_error_count": 0,
+          "stateroom_or_isolation_ducts_into_public_ahus": 0,
+          "grandplaza_hvac_target_pax_d16_30": 0
+        },
+        "adv060_confinement_staffing_and_service": {
+          "working_crew_on_exercise_decks": {
+            "OceanFront": 0,
+            "TerracePool": 0,
+            "OpenAirCinema": 0,
+            "NeptunePool": 0
+          },
+          "working_crew_on_exercise_decks_total": 0,
+          "service_to_host_dom_target_pax_d16_30": 0,
+          "service_to_host_any_dose_target_pax_d16_30": 11,
+          "service_to_host_any_dose_all_onsets": 41,
+          "service_to_host_tx_events": 0,
+          "service_to_host_tree_edges": 0,
+          "service_dose_to_host_delivered": 0.003219039532703608,
+          "service_dose_to_host_credited": 0.0005228392695627182,
+          "caregiver_telemetry": {
+            "caregiver_responses": 0.0,
+            "steward_responses": 0.0,
+            "caregiver_dose_delivered": 0.0,
+            "caregiver_dose_credited": 0.0,
+            "caregiver_reports": 1.0,
+            "cleanup_responses": 0.0,
+            "cleanup_steward_responses": 0.0,
+            "cleanup_dose_delivered": 0.0,
+            "cleanup_dose_credited": 0.0,
+            "cleanup_reports": 0.0,
+            "tending_designations": 0.0,
+            "tending_refusals": 121.0,
+            "tending_hours": 0.0,
+            "tending_dose_delivered": 0.0,
+            "tending_dose_credited": 0.0,
+            "tending_reports": 0.0,
+            "service_deliveries": 248857.0,
+            "service_dose_delivered": 0.3016540453105629,
+            "service_dose_credited": 0.12555797377806033,
+            "service_dose_to_host_delivered": 0.003219039532703608,
+            "service_dose_to_host_credited": 0.0005228392695627182,
+            "service_reports": 1.0,
+            "service_section_steward_draws": 600.0
+          }
+        },
+        "adv045_sanitary": {
+          "vsp_sanitary_error_count": 0,
+          "dead_sanitary_zones_count": 0,
+          "dead_sanitary_zones": [],
+          "sanitary_unresolved_visits": 8916.0
+        },
+        "adv032_passive_pcr": {
+          "off_budget_passive_pcr_specimens": 0
+        },
+        "adv029_generation_time": {
+          "d0_15_untruncated": {
+            "n": 2988,
+            "mean": 4.044790272199911,
+            "median": 3.7916666666666665,
+            "q25": 2.6666666666666665,
+            "q75": 4.791666666666667,
+            "min": 1.7083333333333333,
+            "max": 22.5
+          },
+          "all_voyage": {
+            "n": 2988,
+            "mean": 4.044790272199911,
+            "median": 3.7916666666666665,
+            "q25": 2.6666666666666665,
+            "q75": 4.791666666666667,
+            "min": 1.7083333333333333,
+            "max": 22.5
+          },
+          "pre_eclipse_infector_edges": 0
+        },
+        "adv034_effective_susceptibility": {
+          "n_pax": 2666,
+          "n_crew": 1045,
+          "n_ship": 3711,
+          "mean_susceptibility_pax": 0.8604576144036009,
+          "mean_susceptibility_crew": 0.5271291866028708,
+          "mean_susceptibility_ship": 0.7665939099973053,
+          "theta": 3160000.0,
+          "effective_theta_pax": 2719046.0615153788,
+          "effective_theta_crew": 1665728.2296650717,
+          "effective_theta_ship": 2422436.7555914847
+        },
+        "adv036_embarkation_and_telemetry": {
+          "pre_noon_day0_pax_acquisitions": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
+          "cabin_roster_count": 3711,
+          "passive_tree_edge_count": 3048,
+          "non_seeded_infections": 3048
+        },
+        "adv063_specimen_provenance": {
+          "days_checked": 15,
+          "all_days_partition_conserved": true,
+          "all_days_candidate_reconciled": true
+        }
+      }
+    },
+    {
+      "seed": 20200713,
+      "elapsed_seconds": 1679.97,
+      "shard_sha256": "1746c1e465454c9b31bea08f80e956d7fd8aad664afa257210199209358d292c",
+      "infections_total": 3003,
+      "attack_rate": 0.809215844785772,
+      "infections_pre_quarantine": 2895,
+      "infections_during_window_all": 108,
+      "infections_during_window_pax": 65,
+      "infections_during_window_crew": 43,
+      "P31": 1220,
+      "P34": 1248,
+      "crew_wave_positives": 28,
+      "crew_wave_specimens": 773,
+      "confirmed_reachable": 1247,
+      "infections_reachable": 3002,
+      "conditioned_capture": 0.41538974017321784,
+      "ideal_single_swab_ceiling": 0.7920713095634634,
+      "ideal_serial_roster_ceiling": 0.9991741324707084,
+      "route_counts_pax_d16_30": {
+        "cabinmate": 58,
+        "corridor_hvac_airborne": 4,
+        "crew_mediated": 2,
+        "other_or_mixed": 1
+      },
+      "baseline_decomp01": {
+        "infections_total": 2132,
+        "infections_during_window_all": 365,
+        "infections_during_window_pax": 277,
+        "P31": 965,
+        "P34": 1103,
+        "crew_wave_positives": 138,
+        "crew_wave_specimens": 663,
+        "confirmed_reachable": 1425,
+        "infections_reachable": 2107,
+        "conditioned_capture": 0.6763170384432843,
+        "ideal_single_swab_ceiling": 0.7747920227920024
+      },
+      "exit_gates": {
+        "adv051_cabinmate_far_field": {
+          "zone_id": "PC_D8_P_F",
+          "unconfined_far_field": 12.96625272922596,
+          "confined_far_field": 12.96625272922596,
+          "unconfined_to_confined_ratio": 1.0,
+          "exposure_cap_echo": {
+            "platform_id": "diamond_princess",
+            "configured_enabled": true,
+            "platform_in_scope": true,
+            "active": true,
+            "stateroom_exempt": true,
+            "hvac_coupled": false
+          }
+        },
+        "adv050_pcr_tail": {
+          "detectable_duration_days": 21,
+          "campaign_tested_past_detectable_days": 718,
+          "campaign_positives_past_detectable_days": 0,
+          "max_sensitivity_past_detectable_days": 0.0
+        },
+        "adv059_viable_burst_and_incubation": {
+          "burst_host_epochs_total": 10615,
+          "burst_host_epochs_past_day9": 0,
+          "burst_max_onset_relative_day": 9.958333333333334,
+          "secondary_onset_days": {
+            "n": 2476,
+            "lt_min_latent_count": 0,
+            "lt_min_latent_pct": 0.0,
+            "lt_2d_pct": 0.6865912762520194,
+            "min": 1.7083333333333333,
+            "q05": 2.875,
+            "median": 5.708333333333333,
+            "q95": 12.0,
+            "max": 21.0
+          },
+          "min_latent_days": 1.7,
+          "dose_log10_shortening": 0.0,
+          "airborne_half_life_hours": 1.96
+        },
+        "adv057_solas_hvac": {
+          "solas_hvac_error_count": 0,
+          "stateroom_or_isolation_ducts_into_public_ahus": 0,
+          "grandplaza_hvac_target_pax_d16_30": 0
+        },
+        "adv060_confinement_staffing_and_service": {
+          "working_crew_on_exercise_decks": {
+            "OceanFront": 0,
+            "TerracePool": 0,
+            "OpenAirCinema": 0,
+            "NeptunePool": 0
+          },
+          "working_crew_on_exercise_decks_total": 0,
+          "service_to_host_dom_target_pax_d16_30": 1,
+          "service_to_host_any_dose_target_pax_d16_30": 30,
+          "service_to_host_any_dose_all_onsets": 53,
+          "service_to_host_tx_events": 0,
+          "service_to_host_tree_edges": 2,
+          "service_dose_to_host_delivered": 0.02044022188521216,
+          "service_dose_to_host_credited": 0.004366813732536137,
+          "caregiver_telemetry": {
+            "caregiver_responses": 0.0,
+            "steward_responses": 0.0,
+            "caregiver_dose_delivered": 0.0,
+            "caregiver_dose_credited": 0.0,
+            "caregiver_reports": 3.0,
+            "cleanup_responses": 0.0,
+            "cleanup_steward_responses": 0.0,
+            "cleanup_dose_delivered": 0.0,
+            "cleanup_dose_credited": 0.0,
+            "cleanup_reports": 0.0,
+            "tending_designations": 149.0,
+            "tending_refusals": 68.0,
+            "tending_hours": 8.0,
+            "tending_dose_delivered": 0.0002545720451589711,
+            "tending_dose_credited": 8.48573483863237e-05,
+            "tending_reports": 1.0,
+            "service_deliveries": 225762.0,
+            "service_dose_delivered": 0.2962149487116539,
+            "service_dose_credited": 0.06064366120781708,
+            "service_dose_to_host_delivered": 0.02044022188521216,
+            "service_dose_to_host_credited": 0.004366813732536137,
+            "service_reports": 2.0,
+            "service_section_steward_draws": 616.0
+          }
+        },
+        "adv045_sanitary": {
+          "vsp_sanitary_error_count": 0,
+          "dead_sanitary_zones_count": 0,
+          "dead_sanitary_zones": [],
+          "sanitary_unresolved_visits": 10075.0
+        },
+        "adv032_passive_pcr": {
+          "off_budget_passive_pcr_specimens": 0
+        },
+        "adv029_generation_time": {
+          "d0_15_untruncated": {
+            "n": 2981,
+            "mean": 4.704671251257967,
+            "median": 4.375,
+            "q25": 3.0,
+            "q75": 5.833333333333333,
+            "min": 1.7083333333333333,
+            "max": 22.708333333333332
+          },
+          "all_voyage": {
+            "n": 2985,
+            "mean": 4.7080402010050255,
+            "median": 4.375,
+            "q25": 3.0,
+            "q75": 5.875,
+            "min": 1.7083333333333333,
+            "max": 22.708333333333332
+          },
+          "pre_eclipse_infector_edges": 0
+        },
+        "adv034_effective_susceptibility": {
+          "n_pax": 2666,
+          "n_crew": 1045,
+          "n_ship": 3711,
+          "mean_susceptibility_pax": 0.8666579144786197,
+          "mean_susceptibility_crew": 0.5255023923444976,
+          "mean_susceptibility_ship": 0.7705901374292643,
+          "theta": 3160000.0,
+          "effective_theta_pax": 2738639.0097524384,
+          "effective_theta_crew": 1660587.5598086123,
+          "effective_theta_ship": 2435064.834276475
+        },
+        "adv036_embarkation_and_telemetry": {
+          "pre_noon_day0_pax_acquisitions": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
+          "cabin_roster_count": 3711,
+          "passive_tree_edge_count": 3003,
+          "non_seeded_infections": 3003
+        },
+        "adv063_specimen_provenance": {
+          "days_checked": 15,
+          "all_days_partition_conserved": true,
+          "all_days_candidate_reconciled": true
+        }
+      }
+    }
+  ]
+}

@@ -1332,7 +1332,7 @@ class ShipSimulation:
                 name_by_id[pid]
                 for pid in ordered_ids
             ]
-        self.engine.step()
+        self.engine.step(export=False)
         self._note_shore_introductions(
             step_shore_introductions(
                 work.epoch,

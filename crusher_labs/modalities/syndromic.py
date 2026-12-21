@@ -42,7 +42,10 @@ from crusher_labs.specimen_provenance import (
 )
 from crusher_labs.testing_campaign import TestingCampaign
 from engines.sim_clock import SimClock
-from engines.voyage_itinerary import agent_is_departed
+from engines.voyage_itinerary import (
+    LOCATION_NOT_YET_BOARDED,
+    agent_is_departed,
+)
 from simulation_utils.numeric import default_simulation_rng
 
 
@@ -171,6 +174,10 @@ class SyndromicParams:
     # re-screen / exit swabs / crew wave). Off, a negative bars a host
     # from any tier - the labelled one-specimen baseline.
     retest_negatives_on_sweep: bool = False
+    # ADV-032: disable off-budget passive sick-call / active-screening
+    # molecular specimens when a historical ship had only its declared
+    # testing campaign (prevents off-budget PCR preemption).
+    passive_molecular_sampling_enabled: bool = True
 
 
 class _SickCallRoster:
@@ -229,6 +236,9 @@ class SyndromicSurveillance:
         self.retest_negatives_on_sweep = bool(
             p.retest_negatives_on_sweep,
         )
+        self.passive_molecular_sampling_enabled = bool(
+            p.passive_molecular_sampling_enabled,
+        )
         if str(p.sick_call_severity_mode) != "own_severity":
             raise ValueError(
                 f"sick_call_severity_mode={p.sick_call_severity_mode!r} is retired "
@@ -265,6 +275,7 @@ class SyndromicSurveillance:
         # One entry per specimen the campaign took, in the order taken: what
         # the ship's own testing log held at the end of the voyage.
         self._campaign_specimen_log: list[dict[str, Any]] = []
+        self._off_budget_passive_pcr_specimens: dict[str, int] = {}
         self._specimen_provenance_enabled = False
         self._specimen_provenance_log: list[list[Any]] = []
         self._reach_provenance_enabled = False
@@ -484,7 +495,11 @@ class SyndromicSurveillance:
         # present to sick call, be screened, be swabbed, or enter the
         # recorded-onset curve from off-ship. Onsets and specimens the
         # record already holds stay held.
-        agents = [a for a in agents if not agent_is_departed(a)]
+        agents = [
+            a for a in agents
+            if not agent_is_departed(a)
+            and a.get("location") != LOCATION_NOT_YET_BOARDED
+        ]
 
         roster = _SickCallRoster(
             behavioral_overrides or {},
@@ -705,7 +720,18 @@ class SyndromicSurveillance:
             "lab_confirmed_count": len(confirmed_union),
             "campaign_specimens_by_pathogen": campaign_rosters,
             "campaign_confirmed_by_pathogen": campaign_confirmed,
+            "off_budget_passive_pcr_specimens": (
+                self.off_budget_passive_pcr_specimens()
+            ),
         }
+
+    def off_budget_passive_pcr_specimens(
+        self, pathogen_id: str | None = None,
+    ) -> int:
+        """Count molecular specimens drawn outside a declared testing campaign."""
+        if pathogen_id is not None:
+            return int(self._off_budget_passive_pcr_specimens.get(pathogen_id, 0))
+        return int(sum(self._off_budget_passive_pcr_specimens.values()))
 
     def molecular_test_available(self, epoch: int) -> bool:
         """Whether a specimen taken this epoch has a test to go to."""
@@ -713,6 +739,57 @@ class SyndromicSurveillance:
         if start is None:
             return True
         return self.clock.day_index(int(epoch)) >= start
+
+    def _sample_single_agent(
+        self,
+        agent: dict[str, Any],
+        epoch: int,
+        pathogen_id: str,
+        model: dict[str, Any],
+        *,
+        is_presenting: bool,
+        is_scheduled: bool,
+        context: dict[str, Any],
+    ) -> tuple[bool, bool]:
+        aid = int(agent["agent_id"])
+        infection = (agent.get("pathogen_infections") or {}).get(
+            pathogen_id, {},
+        ) or {}
+        self._track_infection_acquisition(pathogen_id, aid, epoch, infection)
+        indicated = is_scheduled or (
+            self.retest_negatives_on_indication and is_presenting
+        )
+        if self._specimen_barred(pathogen_id, aid, epoch, indicated=indicated):
+            return False, False
+        if not self._draw_specimen(
+            model, infection, presented=is_presenting, scheduled=is_scheduled,
+        ):
+            return False, False
+        key = (pathogen_id, aid)
+        already_confirmed = key in self._lab_confirmed
+        prior_negative = key in self._lab_sampled and not already_confirmed
+        acq_epoch = self._infection_acquisition_epochs.get(key)
+        assay_positive = self._assay_positive(
+            model, infection, epoch=epoch, acquisition_epoch=acq_epoch,
+        )
+        self._lab_sampled[key] = int(epoch)
+        if not is_scheduled:
+            self._off_budget_passive_pcr_specimens[pathogen_id] = (
+                self._off_budget_passive_pcr_specimens.get(pathogen_id, 0) + 1
+            )
+        if assay_positive:
+            self._lab_confirmed[key] = int(epoch)
+        self._record_specimen_provenance(
+            agent, aid, epoch, pathogen_id, infection,
+            scheduled=is_scheduled,
+            presented=is_presenting,
+            context=context,
+            model=model,
+            positive=assay_positive,
+            already_confirmed=already_confirmed,
+            prior_negative=prior_negative,
+        )
+        return True, assay_positive
 
     def _sample_pathogen(
         self,
@@ -728,46 +805,19 @@ class SyndromicSurveillance:
         drawn: list[int] = []
         positive: list[int] = []
         scheduled = forced or set()
+        contexts = provenance_context or {}
         for agent in agents:
             aid = int(agent["agent_id"])
-            infection = (agent.get("pathogen_infections") or {}).get(
-                pathogen_id, {},
-            ) or {}
-            self._track_infection_acquisition(pathogen_id, aid, epoch, infection)
-            if self._specimen_barred(
-                pathogen_id, aid, epoch,
-                indicated=(
-                    aid in scheduled
-                    or (self.retest_negatives_on_indication and aid in presenting)
-                ),
-            ):
-                continue
-            if not self._draw_specimen(
-                model, infection, presented=aid in presenting, scheduled=aid in scheduled,
-            ):
-                continue
-            key = (pathogen_id, aid)
-            already_confirmed = key in self._lab_confirmed
-            prior_negative = key in self._lab_sampled and not already_confirmed
-            acq_epoch = self._infection_acquisition_epochs.get(key)
-            assay_positive = self._assay_positive(
-                model, infection, epoch=epoch, acquisition_epoch=acq_epoch,
+            was_drawn, assay_positive = self._sample_single_agent(
+                agent, epoch, pathogen_id, model,
+                is_presenting=aid in presenting,
+                is_scheduled=aid in scheduled,
+                context=contexts.get(aid) or {},
             )
-            self._lab_sampled[key] = int(epoch)
-            drawn.append(aid)
-            if assay_positive:
-                self._lab_confirmed[key] = int(epoch)
-                positive.append(aid)
-            self._record_specimen_provenance(
-                agent, aid, epoch, pathogen_id, infection,
-                scheduled=aid in scheduled,
-                presented=aid in presenting,
-                context=(provenance_context or {}).get(aid) or {},
-                model=model,
-                positive=assay_positive,
-                already_confirmed=already_confirmed,
-                prior_negative=prior_negative,
-            )
+            if was_drawn:
+                drawn.append(aid)
+                if assay_positive:
+                    positive.append(aid)
         return drawn, positive
 
     def _draw_specimen(
@@ -1028,6 +1078,8 @@ class SyndromicSurveillance:
         """
         if scheduled:
             return 1.0
+        if not self.passive_molecular_sampling_enabled:
+            return 0.0
         severity = str(infection.get("symptom_severity") or "")
         symptomatic = infection.get("illness") == "SYMPTOMATIC"
         index = self._severity_index(model, severity) if symptomatic else None

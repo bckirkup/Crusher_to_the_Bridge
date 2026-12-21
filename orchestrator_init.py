@@ -942,6 +942,9 @@ def build_engine(
         engine_kwargs["crew_immune_ratio"] = float(
             graph_cfg["crew_immune_fraction"],
         )
+    embark_open = (cfg.get("voyage") or {}).get("embarkation_open_hour")
+    if embark_open is not None:
+        engine_kwargs["embarkation_open_hour"] = int(embark_open)
 
     # VSP threshold confinement is handled by configurable infection counters
     # in the orchestrator, not by the engine's internal check.  The
@@ -1099,12 +1102,18 @@ def pathogen_profiles_are_respiratory(
 
 
 def role_group_for_agent(agent: dict[str, Any]) -> str:
-    role = str(agent.get("role") or "").lower()
-    if role in ("crew", "passenger"):
-        return role
-    a_class = str(agent.get("agent_class") or "").lower()
-    if a_class.startswith("crew"):
-        return "crew"
+    raw_role = agent.get("role")
+    if raw_role == "passenger" or raw_role == "crew":
+        return raw_role
+    if raw_role:
+        role = str(raw_role).lower()
+        if role in ("crew", "passenger"):
+            return role
+    raw_cls = agent.get("agent_class")
+    if raw_cls:
+        a_class = raw_cls if type(raw_cls) is str else str(raw_cls)
+        if a_class.startswith("crew") or a_class.lower().startswith("crew"):
+            return "crew"
     return "passenger"
 
 
@@ -1221,25 +1230,41 @@ def update_ever_reported_ids(
     ever_reported_noise_ids.update(int(aid) for aid in syn_result.get("noise_ids", []))
 
 
+def _tally_role_group_hits(
+    agents: list[dict[str, Any]],
+    id_set: set[int],
+) -> tuple[int, int, int, int]:
+    pax_tot = 0
+    pax_hit = 0
+    crew_tot = 0
+    crew_hit = 0
+    for agent in agents:
+        if agent_is_departed(agent):
+            continue
+        hit = int(int(agent["agent_id"]) in id_set)
+        if _role_group_for_agent(agent) == "crew":
+            crew_tot += 1
+            crew_hit += hit
+        else:
+            pax_tot += 1
+            pax_hit += hit
+    return pax_tot, pax_hit, crew_tot, crew_hit
+
+
 def _compute_group_rates(
     agents: list[dict[str, Any]],
     id_set: set[int],
 ) -> dict[str, float]:
-    aboard = [a for a in agents if not agent_is_departed(a)]
-    if not aboard:
+    pax_tot, pax_hit, crew_tot, crew_hit = _tally_role_group_hits(
+        agents, id_set,
+    )
+    aboard_n = pax_tot + crew_tot
+    if aboard_n == 0:
         return {"overall": 0.0, "passenger": 0.0, "crew": 0.0, "max_group": 0.0}
-
-    groups: dict[str, list[int]] = {"passenger": [], "crew": []}
-    for agent in aboard:
-        groups[_role_group_for_agent(agent)].append(int(agent["agent_id"]))
-
-    def _rate(ids: list[int]) -> float:
-        return sum(aid in id_set for aid in ids) / len(ids) if ids else 0.0
-
-    passenger = _rate(groups["passenger"])
-    crew = _rate(groups["crew"])
+    passenger = (pax_hit / pax_tot) if pax_tot else 0.0
+    crew = (crew_hit / crew_tot) if crew_tot else 0.0
     return {
-        "overall": len(id_set) / len(aboard),
+        "overall": len(id_set) / aboard_n,
         "passenger": passenger,
         "crew": crew,
         "max_group": max(passenger, crew),

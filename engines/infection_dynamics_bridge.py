@@ -46,6 +46,15 @@ from engines.rhythm_layer import RhythmLayer
 from engines.sim_clock import LEGACY_CLOCK, SimClock, crossed_day_boundary
 from engines.strain_state import ImmuneRecord, Phenotype
 from engines.symptom_withdrawal import SymptomWithdrawal
+from telemetry_buffer.agent_axes import (
+    COMPLIANCE_COMPLIANT,
+    INFECTION_IMMUNE,
+    INFECTION_INFECTED,
+    INFECTION_RECOVERED,
+    INFECTION_SUSCEPTIBLE,
+    PRESENTATION_ASYMPTOMATIC,
+    PRESENTATION_SYMPTOMATIC,
+)
 
 # ── Korkin Lab parameters (from Person.java) ─────────────────────────────
 
@@ -776,16 +785,32 @@ def _passes_latent_floor(
     return days_infected >= min_latent_days
 
 
+def _effective_burst_ratio(burst: dict[str, Any]) -> float:
+    """Effective burst-to-baseline ratio after optional Puhach sublinear scaling."""
+    ratio = float(burst["burst_to_baseline_ratio"])
+    gamma = float(burst.get("puhach_viable_exponent", 1.0))
+    return ratio if math.isclose(gamma, 1.0, rel_tol=0.0, abs_tol=1e-12) else (ratio ** gamma)
+
+
 def episodic_burst_multiplier(
     shape: dict[str, Any],
     burst_uniform: float,
+    day: int | None = None,
 ) -> float:
-    """Mean-normalized per-positive-day episodic burst multiplier."""
+    """Mean-normalized per-positive-day episodic burst multiplier (ADV-059).
+
+    When ``max_viable_day`` is declared on ``episodic_burst``, days strictly
+    beyond that viable cutoff receive multiplier 1.0 (0.0% super-bursts on
+    non-viable tail days) while preserving ``E[B] == 1.0000`` on every day.
+    """
     burst = shape.get("episodic_burst")
     if not burst:
         return 1.0
+    max_viable_day = burst.get("max_viable_day")
+    if day is not None and max_viable_day is not None and int(day) > int(max_viable_day):
+        return 1.0
     prob = float(burst["burst_probability"])
-    ratio = float(burst["burst_to_baseline_ratio"])
+    ratio = _effective_burst_ratio(burst)
     baseline = 1.0 / (prob * ratio + (1.0 - prob))
     return (ratio * baseline) if burst_uniform < prob else baseline
 
@@ -820,7 +845,7 @@ def expected_shedding_multiplier(profile: dict[str, Any]) -> float:
     if isinstance(shape, dict) and shape.get("episodic_burst"):
         burst = shape["episodic_burst"]
         prob = float(burst["burst_probability"])
-        ratio = float(burst["burst_to_baseline_ratio"])
+        ratio = _effective_burst_ratio(burst)
         baseline = 1.0 / (prob * ratio + (1.0 - prob))
         return prob * (ratio * baseline) + (1.0 - prob) * baseline
     return 1.0
@@ -919,6 +944,8 @@ class StrainInfection:
     incubation_modifier: float = 0.0
     infection_epoch: int = 0
     primary_course: bool = False
+    emission_shape_occurrence: list[float] | None = None
+    emission_shape_burst: list[float] | None = None
 
 
 # ── Agent class ──────────────────────────────────────────────────────────
@@ -999,6 +1026,7 @@ class KorkinAgent:
         # Environmental-hazard arm (spec §8): presentation flag and the
         # per-hazard first-crossing epoch record.
         "hazard_symptomatic_active", "hazard_onset_epochs",
+        "_cached_sorted_cabin_mates", "_cached_sorted_dining_party",
     )
 
     def __init__(
@@ -1165,6 +1193,8 @@ class KorkinAgent:
         # empty in a venue whose service is not seated at a fixed table (a
         # buffet) and for anyone with no seat there (staff on shift).
         self.dining_party_ids: frozenset[int] = frozenset()
+        self._cached_sorted_cabin_mates: tuple[Any, int, list[int]] | None = None
+        self._cached_sorted_dining_party: tuple[Any, int, list[int]] | None = None
         # Which table of its sitting this host is seated at, counted from the
         # order the venue's diners are dealt, and -1 where it has no seat.
         # Declared adjacency, not a distance: consecutive indices are the
@@ -1845,12 +1875,48 @@ class KorkinAgent:
     ) -> tuple[int, dict[str, Any]] | None:
         """The daily shape row containing one onset-relative age."""
         day = math.floor(days_since_onset)
-        daily = list(shape.get("daily") or [])
-        matches = [
-            (index, row) for index, row in enumerate(daily)
-            if int(row.get("day")) == day
+        daily = shape.get("daily")
+        if not daily:
+            return None
+        for index, row in enumerate(daily):
+            if int(row.get("day")) == day:
+                return (index, row)
+        return None
+
+    @staticmethod
+    def _draw_uniform_series(
+        rng: np.random.Generator,
+        n_rows: int,
+        correlation: float,
+    ) -> list[float]:
+        """Draw ``n_rows`` Uniform(0,1) variates with optional Gaussian-copula correlation."""
+        if correlation <= 0.0:
+            return rng.random(n_rows).tolist()
+        rho = min(max(float(correlation), 0.0), 0.999)
+        z_host = float(rng.standard_normal())
+        eps = rng.standard_normal(n_rows)
+        w_host = math.sqrt(rho)
+        w_day = math.sqrt(1.0 - rho)
+        inv_sqrt2 = 1.0 / math.sqrt(2.0)
+        return [
+            0.5 * math.erfc(-(w_host * z_host + w_day * float(e)) * inv_sqrt2)
+            for e in eps
         ]
-        return matches[0] if matches else None
+
+    @staticmethod
+    def _cached_uniform_pair(
+        occurrence_rows: Any,
+        burst_rows: Any,
+        n_rows: int,
+    ) -> tuple[list[float], list[float]] | None:
+        if (
+            isinstance(occurrence_rows, list)
+            and len(occurrence_rows) == n_rows
+            and isinstance(burst_rows, list)
+            and len(burst_rows) == n_rows
+        ):
+            return occurrence_rows, burst_rows
+        return None
 
     def _shape_daily_uniforms(
         self,
@@ -1858,30 +1924,41 @@ class KorkinAgent:
         inf: dict[str, Any],
         n_rows: int,
         strain_key: str | None = None,
+        correlation: float = 0.0,
+        resident: StrainInfection | None = None,
     ) -> tuple[list[float], list[float]]:
         """Seeded daily occurrence and episodic-burst uniforms for one host."""
         base_seed = self._emission_shape_seed(pathogen_id, inf)
         if strain_key is None:
-            occurrence_rows = inf.get("emission_shape_occurrence")
-            burst_rows = inf.get("emission_shape_burst")
-            if (
-                not isinstance(occurrence_rows, list)
-                or len(occurrence_rows) != n_rows
-                or not isinstance(burst_rows, list)
-                or len(burst_rows) != n_rows
-            ):
-                shape_rng = np.random.default_rng(base_seed)
-                occurrence_rows = shape_rng.random(n_rows).tolist()
-                burst_rows = shape_rng.random(n_rows).tolist()
-                inf["emission_shape_occurrence"] = occurrence_rows
-                inf["emission_shape_burst"] = burst_rows
+            cached = self._cached_uniform_pair(
+                inf.get("emission_shape_occurrence"),
+                inf.get("emission_shape_burst"),
+                n_rows,
+            )
+            if cached is not None:
+                return cached
+            shape_rng = np.random.default_rng(base_seed)
+            occurrence_rows = self._draw_uniform_series(shape_rng, n_rows, correlation)
+            burst_rows = self._draw_uniform_series(shape_rng, n_rows, correlation)
+            inf["emission_shape_occurrence"] = occurrence_rows
+            inf["emission_shape_burst"] = burst_rows
             return occurrence_rows, burst_rows
+        if resident is not None:
+            cached = self._cached_uniform_pair(
+                resident.emission_shape_occurrence,
+                resident.emission_shape_burst,
+                n_rows,
+            )
+            if cached is not None:
+                return cached
         material = f"{base_seed}:{strain_key}".encode("utf-8")
         strain_rng = np.random.default_rng(zlib.crc32(material))
-        return (
-            strain_rng.random(n_rows).tolist(),
-            strain_rng.random(n_rows).tolist(),
-        )
+        occurrence_rows = self._draw_uniform_series(strain_rng, n_rows, correlation)
+        burst_rows = self._draw_uniform_series(strain_rng, n_rows, correlation)
+        if resident is not None:
+            resident.emission_shape_occurrence = occurrence_rows
+            resident.emission_shape_burst = burst_rows
+        return occurrence_rows, burst_rows
 
     def _shape_positive_mass(
         self,
@@ -1890,6 +1967,7 @@ class KorkinAgent:
         shape: dict[str, Any],
         days_since_onset: float,
         strain_key: str | None = None,
+        resident: StrainInfection | None = None,
     ) -> float:
         """Conditional-positive mass after daily occurrence and burst draws."""
         row_match = self._shape_row_for_age(shape, days_since_onset)
@@ -1901,12 +1979,15 @@ class KorkinAgent:
         if probability <= 0.0 or relative_mass <= 0.0:
             return 0.0
         n_rows = len(shape.get("daily") or ())
+        correlation = float(shape.get("within_host_correlation", 0.0))
         occurrence_rows, burst_rows = self._shape_daily_uniforms(
-            pathogen_id, inf, n_rows, strain_key,
+            pathogen_id, inf, n_rows, strain_key, correlation, resident,
         )
         if float(occurrence_rows[row_index]) >= probability:
             return 0.0
-        burst_mult = episodic_burst_multiplier(shape, float(burst_rows[row_index]))
+        burst_mult = episodic_burst_multiplier(
+            shape, float(burst_rows[row_index]), day=int(row.get("day")),
+        )
         return relative_mass * burst_mult
 
     @staticmethod
@@ -1920,6 +2001,41 @@ class KorkinAgent:
             profile.get("symptom_onset_day", ONSET_DAY),
         ))
         return max(0.0, median + float(resident.incubation_modifier))
+
+    def _resident_active_onset_age(
+        self,
+        inf: dict[str, Any],
+        resident: StrainInfection,
+        profile: dict[str, Any],
+        presymp_floor: float,
+    ) -> float | None:
+        """Return onset-relative age when ``resident`` is actively shedding."""
+        if not _passes_latent_floor(resident.time_infected, profile, self.clock):
+            return None
+        primary = resident.primary_course
+        if primary and self._primary_awaiting_incubation(inf, profile):
+            return None
+        clock_inf = inf if primary else {
+            "incubation_days": self._resident_virtual_incubation(
+                profile, resident,
+            ),
+        }
+        days_since_onset, _curve_index = self._shedding_age(
+            resident.time_infected, clock_inf, profile, self.clock,
+        )
+        if days_since_onset < presymp_floor:
+            return None
+        return days_since_onset
+
+    @staticmethod
+    def _primary_awaiting_incubation(
+        inf: dict[str, Any], profile: dict[str, Any],
+    ) -> bool:
+        return bool(
+            profile.get("incubation")
+            and inf.get("onset_time_infected") is None
+            and inf.get("incubation_days") is None
+        )
 
     def _shape_resident_positive_masses(
         self,
@@ -1935,39 +2051,33 @@ class KorkinAgent:
         host's emission capacity by inoculum. A later lineage uses the profile's
         median incubation plus its phenotype modifier as its virtual onset.
         """
-        inocula = {
-            sid: max(resident.acquired_particles, 0.0)
-            for sid, resident in residents.items()
-        }
-        pool = sum(inocula.values())
-        masses: dict[str, float] = {}
+        presymp_floor = -float(profile.get("presymptomatic_shedding_days", 0.0))
+        active: list[tuple[str, StrainInfection, float, bool]] = []
         for sid, resident in residents.items():
-            if not _passes_latent_floor(resident.time_infected, profile, self.clock):
-                continue
-            primary = resident.primary_course
-            if (
-                primary
-                and profile.get("incubation")
-                and inf.get("onset_time_infected") is None
-                and inf.get("incubation_days") is None
-            ):
-                continue
-            clock_inf = inf if primary else {
-                "incubation_days": self._resident_virtual_incubation(
-                    profile, resident,
-                ),
-            }
-            days_since_onset, _curve_index = self._shedding_age(
-                resident.time_infected, clock_inf, profile, self.clock,
+            days_since_onset = self._resident_active_onset_age(
+                inf, resident, profile, presymp_floor,
             )
-            if days_since_onset < -float(
-                profile.get("presymptomatic_shedding_days", 0.0),
-            ):
-                continue
-            share = inocula[sid] / pool if pool > 0.0 else 1.0 / len(residents)
+            if days_since_onset is not None:
+                active.append(
+                    (sid, resident, days_since_onset, resident.primary_course),
+                )
+        if not active:
+            return {}
+        # Partition emission capacity strictly across post-eclipse active lineages
+        # so an eclipse-phase secondary exposure never suppresses primary shedding (ADV-029).
+        inocula = {sid: max(res.acquired_particles, 0.0) for sid, res, _, _ in active}
+        pool = sum(inocula.values())
+        n_active = len(active)
+        masses: dict[str, float] = {}
+        for sid, resident, days_since_onset, primary in active:
+            share = inocula[sid] / pool if pool > 0.0 else 1.0 / n_active
             positive = self._shape_positive_mass(
-                pathogen_id, inf, shape, days_since_onset,
+                pathogen_id,
+                inf,
+                shape,
+                days_since_onset,
                 None if primary else sid,
+                None if primary else resident,
             )
             masses[sid] = share * positive * resident.shedding_multiplier
         return masses
@@ -2152,23 +2262,26 @@ class KorkinAgent:
         lets a fitter or
         later-arriving strain take over the mix.
         """
-        inocula = {
-            sid: max(resident.acquired_particles, 0.0)
-            for sid, resident in residents.items()
-        }
-        pool = sum(inocula.values())
-        emissions: dict[str, float] = {}
+        presymp_floor = -float(profile.get("presymptomatic_shedding_days", 0.0))
+        active: list[tuple[str, StrainInfection, int]] = []
         for sid, resident in residents.items():
             if not _passes_latent_floor(resident.time_infected, profile, clock):
                 continue
-            share = inocula[sid] / pool if pool > 0.0 else 1.0 / len(residents)
             days_since_onset, curve_index = KorkinAgent._shedding_age(
                 resident.time_infected, {}, profile, clock,
             )
-            if days_since_onset < -float(
-                profile.get("presymptomatic_shedding_days", 0.0),
-            ):
+            if days_since_onset < presymp_floor:
                 continue
+            active.append((sid, resident, curve_index))
+        if not active:
+            return {}
+        # Partition emission capacity strictly across post-eclipse active lineages (ADV-029).
+        inocula = {sid: max(res.acquired_particles, 0.0) for sid, res, _ in active}
+        pool = sum(inocula.values())
+        n_active = len(active)
+        emissions: dict[str, float] = {}
+        for sid, resident, curve_index in active:
+            share = inocula[sid] / pool if pool > 0.0 else 1.0 / n_active
             idx = min(max(curve_index, 0), len(curve) - 1)
             emissions[sid] = (
                 clock.amount_per_epoch(
@@ -2338,15 +2451,6 @@ class KorkinAgent:
 
     def to_schema_dict(self) -> dict[str, Any]:
         """Export agent state in telemetry_buffer.schema format."""
-        from telemetry_buffer.agent_axes import (
-            COMPLIANCE_COMPLIANT,
-            INFECTION_IMMUNE,
-            INFECTION_INFECTED,
-            INFECTION_RECOVERED,
-            INFECTION_SUSCEPTIBLE,
-            PRESENTATION_ASYMPTOMATIC,
-            PRESENTATION_SYMPTOMATIC,
-        )
 
         # ``ppe_symptomatic_active`` is an endogenous presentation — the host
         # presents symptomatic without carrying an infection, so sick-call,
@@ -2416,18 +2520,31 @@ class KorkinAgent:
         self._export_optional_state(result)
         return result
 
+    def _cached_sorted_ids(self, cache_attr: str, values: Any) -> list[int]:
+        cached = getattr(self, cache_attr, None)
+        if cached is None or cached[0] is not values or cached[1] != len(values):
+            sorted_vals = sorted(values)
+            setattr(self, cache_attr, (values, len(values), sorted_vals))
+        else:
+            sorted_vals = cached[2]
+        return sorted_vals.copy()
+
     def _export_optional_state(self, result: dict[str, Any]) -> None:
         """Attach optional agent-state fields to the schema dict in place."""
         if self.chronic_disease_ids:
             result["chronic_disease_ids"] = list(self.chronic_disease_ids)
         if self.cabin_mate_ids:
-            result["cabin_mate_ids"] = sorted(self.cabin_mate_ids)
+            result["cabin_mate_ids"] = self._cached_sorted_ids(
+                "_cached_sorted_cabin_mates", self.cabin_mate_ids,
+            )
         if self.watch_section:
             result["watch_section"] = self.watch_section
         if self.night_watch:
             result["night_watch"] = True
         if self.dining_party_ids:
-            result["dining_party_ids"] = sorted(self.dining_party_ids)
+            result["dining_party_ids"] = self._cached_sorted_ids(
+                "_cached_sorted_dining_party", self.dining_party_ids,
+            )
         if self.dining_table_index >= 0:
             result["dining_table_index"] = self.dining_table_index
         if self.party_id >= 0:
@@ -2666,6 +2783,7 @@ class KorkinShipEngine:
         agent_behavior: dict[str, Any] | None = None,
         clock: SimClock | None = None,
         vsp_trigger_rule: str = VSP_RULE_REPORTED_PASSENGER_CASES,
+        embarkation_open_hour: int | None = None,
     ) -> None:
         if vsp_trigger_rule not in {
             VSP_RULE_REPORTED_PASSENGER_CASES,
@@ -2702,6 +2820,13 @@ class KorkinShipEngine:
         self.closed_venue_ids: set[str] = set()
         # Per-epoch voyage EpochState (set by orchestrator when effects active)
         self.voyage_epoch_state: Any = None
+        # ADV-036: Day-0 hour when passenger embarkation opens (prior hours
+        # hold passengers off-ship in LOCATION_NOT_YET_BOARDED).
+        self.embarkation_open_hour: int | None = (
+            int(embarkation_open_hour)
+            if embarkation_open_hour is not None
+            else None
+        )
 
         self._dining_zones = [z["name"] for z in self.zones if z["type"] == "Dining"]
         self._free_zones = [z["name"] for z in self.zones if z["type"] == "Free"]
@@ -3513,7 +3638,7 @@ class KorkinShipEngine:
             and rhythm.embarkation_covered
         )
 
-    def step(self) -> dict[str, Any]:
+    def step(self, *, export: bool = True) -> dict[str, Any]:
         """Advance the simulation by one epoch.
 
         Performs, in order:
@@ -3538,6 +3663,7 @@ class KorkinShipEngine:
         from engines.voyage_itinerary import (
             LOCATION_ASHORE,
             LOCATION_DEPARTED,
+            LOCATION_NOT_YET_BOARDED,
             apply_ashore_and_embarkation,
             apply_embarkation_surge_locations,
         )
@@ -3557,7 +3683,12 @@ class KorkinShipEngine:
         }
         for agent in self.agents:
             self._place_agent(
-                agent, hour, behavior, LOCATION_ASHORE, LOCATION_DEPARTED,
+                agent,
+                hour,
+                behavior,
+                LOCATION_ASHORE,
+                LOCATION_DEPARTED,
+                LOCATION_NOT_YET_BOARDED,
             )
 
         if voyage_state is not None and not suppress_surge:
@@ -3590,6 +3721,8 @@ class KorkinShipEngine:
         self._decay_and_deposit_pathogen_mass()
 
         # 7. Export payload
+        if not export:
+            return {}
         return self._export_payload()
 
     def _voyage_behavior(self, voyage_state: Any) -> dict[str, Any]:
@@ -3605,6 +3738,34 @@ class KorkinShipEngine:
             behavior.pop("_voyage_dining_multiplier", None)
         return behavior
 
+    def _is_pre_embarkation_passenger(
+        self, agent: KorkinAgent, hour: int,
+    ) -> bool:
+        """Whether passenger has not yet boarded on Day 0 (ADV-036)."""
+        open_hour = self.embarkation_open_hour
+        return (
+            open_hour is not None
+            and self.clock.day_index(self.epoch) == 0
+            and hour < open_hour
+            and getattr(agent, "role", "") == "passenger"
+        )
+
+    def _place_quarantined_agent(self, agent: KorkinAgent, hour: int) -> None:
+        """Place a quarantined host on an authorized outing or in quarters."""
+        # DP-REPLAY-ENVIRON-01 / ADV-055: an authorized outing — a staggered
+        # common-deck exercise slot or a crew service route — is only
+        # available to non-symptomatic confined hosts.
+        if (
+            self._rhythm is not None
+            and SymptomWithdrawal.active_symptom_severity(agent) is None
+        ):
+            outing = self._rhythm.outing_zone_for(agent, hour)
+            if outing is not None:
+                agent.current_location = outing
+                return
+        agent.current_location = agent.home_zone
+        agent._rhythm_confinement_overrode = True
+
     def _place_agent(
         self,
         agent: KorkinAgent,
@@ -3612,6 +3773,7 @@ class KorkinShipEngine:
         behavior: dict[str, Any],
         ashore_location: str,
         departed_location: str,
+        not_yet_boarded_location: str = "Not_Yet_Boarded",
     ) -> None:
         """Place one agent for the epoch's hour under its schedule token.
 
@@ -3630,6 +3792,9 @@ class KorkinShipEngine:
         if agent.has_departed(self.epoch):
             agent.current_location = departed_location
             return
+        if self._is_pre_embarkation_passenger(agent, hour):
+            agent.current_location = not_yet_boarded_location
+            return
         if getattr(agent, "ashore", False):
             agent.current_location = ashore_location
             return
@@ -3638,19 +3803,7 @@ class KorkinShipEngine:
             agent._rhythm_confinement_overrode = True
             return
         if agent.agent_id in self.quarantined_ids:
-            # DP-REPLAY-ENVIRON-01 / ADV-055: an authorized outing — a staggered
-            # common-deck exercise slot or a crew service route — is only
-            # available to non-symptomatic confined hosts.
-            if (
-                self._rhythm is not None
-                and SymptomWithdrawal.active_symptom_severity(agent) is None
-            ):
-                outing = self._rhythm.outing_zone_for(agent, hour)
-                if outing is not None:
-                    agent.current_location = outing
-                    return
-            agent.current_location = agent.home_zone
-            agent._rhythm_confinement_overrode = True
+            self._place_quarantined_agent(agent, hour)
             return
         tending_zone = self.caregiver_tending_zones.get(agent.agent_id)
         if tending_zone is not None:
