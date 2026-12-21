@@ -407,19 +407,37 @@ def upload_artifacts(
     if not s3_prefix:
         return []
     import boto3
+    from botocore.exceptions import ClientError
 
     trimmed = s3_prefix.removeprefix("s3://").rstrip("/")
     bucket, _, prefix = trimmed.partition("/")
     client = boto3.client("s3")
     selected = paths or sorted(p for p in out_dir.rglob("*") if p.is_file())
+    planned = [
+        (path, f"{prefix}/{path.relative_to(out_dir).as_posix()}" if prefix else path.name)
+        for path in selected
+    ]
+    for _path, key in planned:
+        try:
+            client.head_object(
+                Bucket=bucket,
+                Key=key,
+                ExpectedBucketOwner="994254241749",
+            )
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code")
+            if code not in {"404", "NoSuchKey", "NotFound"}:
+                raise
+        else:
+            raise FileExistsError(f"refusing to overwrite evidence object s3://{bucket}/{key}")
     uploaded = []
-    for path in selected:
-        key = f"{prefix}/{path.relative_to(out_dir).as_posix()}" if prefix else path.name
+    for path, key in planned:
         client.put_object(
             Bucket=bucket,
             Key=key,
             Body=path.read_bytes(),
             ExpectedBucketOwner="994254241749",
+            IfNoneMatch="*",
         )
         uploaded.append({"path": path.name, "s3_uri": f"s3://{bucket}/{key}", "sha256": sha256_file(path)})
     return uploaded
