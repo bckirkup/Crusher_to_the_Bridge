@@ -72,7 +72,7 @@ class StackelbergRound:
                 else "crew_agent"
             )
             view = ObservationModel.build(
-                public, str(ag["agent_id"]), role,
+                public, str(ag["agent_id"]), role, agent_record=ag,
             )
             pop_actions.extend(self.population_policy.decide(view, experience))
         return pop_actions
