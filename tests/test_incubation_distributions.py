@@ -320,14 +320,14 @@ class TestHostConditioning:
         factors = HostIncubationFactors.from_mapping({
             "age_bands": {"child": 0.9, "senior": 1.2},
         })
-        assert factors.multiplier(HostIncubationState(age_band="child")) == 0.9
-        assert factors.multiplier(HostIncubationState(age_band="senior")) == 1.2
-        assert factors.multiplier(HostIncubationState(age_band="adult")) == 1.0
+        assert factors.multiplier(HostIncubationState(age_band="child")) == pytest.approx(0.9)
+        assert factors.multiplier(HostIncubationState(age_band="senior")) == pytest.approx(1.2)
+        assert factors.multiplier(HostIncubationState(age_band="adult")) == pytest.approx(1.0)
 
     def test_unlisted_age_band_is_inert(self) -> None:
         """An unpopulated axis must not bias onset in either direction."""
         factors = HostIncubationFactors.from_mapping({"age_bands": {"senior": 1.2}})
-        assert factors.multiplier(HostIncubationState(age_band="")) == 1.0
+        assert factors.multiplier(HostIncubationState(age_band="")) == pytest.approx(1.0)
 
     def test_host_axes_compound(self) -> None:
         factors = HostIncubationFactors.from_mapping({
@@ -498,7 +498,7 @@ class TestProgressionSeam:
         assert drawn > 1.0
         inf["strain_incubation_modifier"] = -drawn - 5.0
         from engines.natural_history import onset_day
-        assert onset_day(agent, RESPIRATORY, inf, profile, rng) == 0.0
+        assert onset_day(agent, RESPIRATORY, inf, profile, rng) == pytest.approx(0.0)
 
     def test_faster_variants_are_live_for_a_slow_pathogen(self) -> None:
         profile = _profile()

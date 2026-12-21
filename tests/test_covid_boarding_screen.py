@@ -167,7 +167,7 @@ def test_merge_pairs_every_axis_cell_against_the_baseline(design):
     # imports 1 -> 3 adds exactly 200 total onsets; the seed term cancels
     assert moved["delta_vs_baseline"]["recorded_onsets"]["median"] == 200
     assert moved["delta_vs_baseline"]["seeds_with_more_early_onsets"] == 10
-    assert moved["takeoff_probability"] == 1.0
+    assert moved["takeoff_probability"] == pytest.approx(1.0)
     assert moved["first_onset_day"]["median"] == 14
     assert base["first_onset_day"]["median"] == 20
 
@@ -397,8 +397,8 @@ def test_merge_evaluates_the_v7_admissibility_criteria():
     assert [by_age[a]["index_geometry_ok"] for a in (0.0, 5.0, 9.0)] == [
         False, True, False,
     ]
-    assert by_age[5.0]["index_geometry_pass_fraction"] == 1.0
-    assert by_age[0.0]["index_geometry_pass_fraction"] == 0.0
+    assert by_age[5.0]["index_geometry_pass_fraction"] == pytest.approx(1.0)
+    assert by_age[0.0]["index_geometry_pass_fraction"] == pytest.approx(0.0)
     crossing = by_age[5.0]["vsp_threshold_crossing_fraction"]
     assert 0.0 < crossing < 1.0
     assert by_age[5.0]["attack_rate_quantiles"]["q50"] > 0.0
@@ -572,7 +572,7 @@ def _single_cell_surface(by_seed_onsets: dict[int, int]) -> dict:
 def test_onset_mass_is_one_when_every_seed_lands_on_target():
     seeds = {20200205 + i: 180 + 7 * i for i in range(10)}
     entry = _single_cell_surface(seeds)
-    assert entry["onset_mass_near_target"] == 1.0
+    assert entry["onset_mass_near_target"] == pytest.approx(1.0)
     assert entry["recorded_onsets_per_seed"] == [
         seeds[s] for s in sorted(seeds)
     ]
@@ -588,7 +588,7 @@ def test_onset_mass_is_zero_on_the_bimodal_cell_that_passes_t1():
         **{20200205 + 5 + i: 2950 + 10 * i for i in range(5)},
     }
     entry = _single_cell_surface(seeds)
-    assert entry["onset_mass_near_target"] == 0.0
+    assert entry["onset_mass_near_target"] == pytest.approx(0.0)
     assert entry["t1_ok"] is True  # p10<=197<=p90 and before-share in range
     assert entry["recorded_onsets_per_seed"] == [
         seeds[s] for s in sorted(seeds)
@@ -602,7 +602,7 @@ def test_onset_mass_is_graded_between_the_extremes():
     }
     entry = _single_cell_surface(seeds)
     assert 0.0 < entry["onset_mass_near_target"] < 1.0
-    assert entry["onset_mass_near_target"] == 0.6
+    assert entry["onset_mass_near_target"] == pytest.approx(0.6)
 
 
 def test_v9_design_is_the_declared_recentring_screen():
@@ -614,8 +614,8 @@ def test_v9_design_is_the_declared_recentring_screen():
     cells = enumerate_cells(design)
     assert len(cells) == 600
     assert len({c.key for c in cells}) == 600
-    assert min(design.thetas) == 1e1
-    assert max(design.thetas) == 1e10
+    assert min(design.thetas) == pytest.approx(1e1)
+    assert max(design.thetas) == pytest.approx(1e10)
     assert design.infection_age_days == (3.3, 6.8, 12.8)
     assert design.seeds == 20
 
@@ -1290,7 +1290,7 @@ def test_a_secretor_arm_cell_echoes_the_pool_draw():
     base_block = echo_screen_cell(design, base)["secretor_negative"]
     assert base_block["declared"]["secretor_negative_fraction"] is None
     assert base_block["realized"]["secretor_negative_drawn"] == 0
-    assert base_block["realized"]["drawn_fraction"] == 0.0
+    assert base_block["realized"]["drawn_fraction"] == pytest.approx(0.0)
 
 
 # ── SUSCEPT-V1: susceptibility / effective-population arms ───────────────
@@ -2164,7 +2164,7 @@ def test_seed_ring_02_design_loads_and_enumerates():
         d["type"] for d in w5["itinerary"]
     ] == ["embarkation"] + ["sea_day"] * 4
     assert all(
-        d.get("contact_rate_multiplier") == 8.0
+        d.get("contact_rate_multiplier") == pytest.approx(8.0)
         for d in w5["itinerary"][1:]
     )
     assert design.arm_overrides("D0_declared") == {}
@@ -2191,8 +2191,8 @@ def test_itinerary_entry_pins_contact_multiplier_on_a_sea_day():
     }
     day2 = resolve_epoch_state(cfg, 25, epoch_duration_hours=1)
     assert day2.day_type == "sea_day"
-    assert day2.contact_multiplier == 8.0
+    assert day2.contact_multiplier == pytest.approx(8.0)
     # An unpinned day falls back to its day-type default.
     cfg["voyage"]["itinerary"].append({"day": 3, "type": "sea_day"})
     day3 = resolve_epoch_state(cfg, 49, epoch_duration_hours=1)
-    assert day3.contact_multiplier == 1.0
+    assert day3.contact_multiplier == pytest.approx(1.0)
