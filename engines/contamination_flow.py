@@ -12,9 +12,12 @@ than introducing new epidemiological constants.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Hashable
+
+import numpy as np
 
 
 @dataclass
@@ -27,24 +30,6 @@ class FlowResult:
     mouth_dose: dict[Hashable, float] = field(default_factory=dict)
     food_dose: dict[Hashable, float] = field(default_factory=dict)
     pickup_mass: dict[Hashable, float] = field(default_factory=dict)
-
-
-def _rk4_step(
-    y: list[float],
-    dt: float,
-    rhs: Any,
-) -> list[float]:
-    k1 = rhs(y)
-    y2 = [v + 0.5 * dt * k for v, k in zip(y, k1, strict=True)]
-    k2 = rhs(y2)
-    y3 = [v + 0.5 * dt * k for v, k in zip(y, k2, strict=True)]
-    k3 = rhs(y3)
-    y4 = [v + dt * k for v, k in zip(y, k3, strict=True)]
-    k4 = rhs(y4)
-    return [
-        v + (dt / 6.0) * (a + 2.0 * b + 2.0 * c + d)
-        for v, a, b, c, d in zip(y, k1, k2, k3, k4, strict=True)
-    ]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -70,6 +55,24 @@ class HandFlowRates:
         return rates
 
 
+@dataclass(frozen=True)
+class _SparseFlowOperator:
+    """Pure-NumPy COO sparse linear operator for compartmental flow ODEs."""
+
+    rows: np.ndarray
+    cols: np.ndarray
+    vals: np.ndarray
+    size: int
+    max_diag_rate: float
+
+    def matvec(self, y: np.ndarray) -> np.ndarray:
+        if self.vals.size == 0:
+            return np.zeros_like(y)
+        return np.bincount(
+            self.rows, weights=self.vals * y[self.cols], minlength=self.size,
+        )
+
+
 def _indexed_edges(
     rates: dict[tuple[Hashable, str], float],
     agent_index: dict[Hashable, int],
@@ -78,30 +81,195 @@ def _indexed_edges(
     for (agent, location), rate in rates.items():
         if rate <= 0.0 or agent not in agent_index or location not in location_index:
             continue
-        yield agent_index[agent], location_index[location], rate
+        yield agent_index[agent], location_index[location], float(rate)
 
 
 def _load_masses(
-    state: list[float], offset: int, index: dict, initial: dict,
+    state: np.ndarray, offset: int, index: dict, initial: dict,
 ) -> None:
     for key, value in initial.items():
         if key in index:
-            state[offset + index[key]] = max(0.0, float(value))
+            v = float(value)
+            if v > 0.0:
+                state[offset + index[key]] = v
 
 
-def _integrate_steps(
-    y: list[float], hours: float, steps: int, rhs: Any,
-) -> list[float]:
-    steps = max(1, int(steps))
-    dt = float(hours) / steps
-    for _ in range(steps):
-        y = _rk4_step(y, dt, rhs)
-        # Mass compartments cannot go negative; dose accumulators are
-        # integrals of nonnegative fluxes and are clamped with them.
-        for idx in range(len(y)):
-            if y[idx] < 0.0:
-                y[idx] = 0.0
+def _integrate_linear_rk4(
+    y: np.ndarray, hours: float, steps: int, operator: _SparseFlowOperator,
+) -> np.ndarray:
+    """Integrate dy/dt = operator @ y over ``hours`` with stiffness-safe RK4.
+
+    Explicit RK4 is stable for ``|lambda * dt| <= 2.785``; for this Metzler
+    compartmental operator, Gershgorin bounds the spectral radius by
+    ``2 * max_diag_rate``. When crowded rooms drive small-fixture pickup rates
+    above the fixed-step ceiling, refine ``n_steps`` so
+    ``max_diag_rate * dt <= 0.5``, keeping explicit RK4 unconditionally stable,
+    non-oscillatory, and mass-conserving without external solver dependencies.
+    """
+    n_steps = max(1, int(steps))
+    max_rate = operator.max_diag_rate
+    if max_rate > 0.0 and hours > 0.0:
+        required = int(math.ceil(max_rate * float(hours) / 0.5))
+        if required > n_steps:
+            n_steps = required
+    dt = float(hours) / n_steps
+    half_dt = 0.5 * dt
+    sixth_dt = dt / 6.0
+    matvec = operator.matvec
+    for _ in range(n_steps):
+        k1 = matvec(y)
+        k2 = matvec(y + half_dt * k1)
+        k3 = matvec(y + half_dt * k2)
+        k4 = matvec(y + dt * k3)
+        y = y + sixth_dt * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        np.maximum(y, 0.0, out=y)
     return y
+
+
+def _build_flow_operator(
+    *,
+    agents: list[Hashable],
+    units: list[str],
+    zones: list[str],
+    agent_index: dict[Hashable, int],
+    unit_index: dict[str, int],
+    zone_index: dict[str, int],
+    rates: HandFlowRates,
+) -> _SparseFlowOperator:
+    """Assemble the pure-NumPy sparse linear flow operator."""
+    a_count = len(agents)
+    u_count = len(units)
+    z_count = len(zones)
+    mass_count = a_count + u_count + z_count
+    mouth_offset = mass_count
+    food_offset = mass_count + a_count
+    pickup_offset = mass_count + 2 * a_count
+    n = mass_count + 3 * a_count
+
+    rows: list[int] = []
+    cols: list[int] = []
+    vals: list[float] = []
+
+    deposit_out = np.zeros(a_count, dtype=np.float64)
+    pickup_out = np.zeros(u_count, dtype=np.float64)
+    food_dep_out = np.zeros(a_count, dtype=np.float64)
+
+    for i, u, rate in _indexed_edges(rates.surface_deposit, agent_index, unit_index):
+        rows.append(a_count + u)
+        cols.append(i)
+        vals.append(rate)
+        deposit_out[i] += rate
+
+    for i, u, rate in _indexed_edges(rates.surface_pickup, agent_index, unit_index):
+        u_col = a_count + u
+        rows.append(i)
+        cols.append(u_col)
+        vals.append(rate)
+        rows.append(pickup_offset + i)
+        cols.append(u_col)
+        vals.append(rate)
+        pickup_out[u] += rate
+
+    for i, z, rate in _indexed_edges(rates.food_deposit, agent_index, zone_index):
+        rows.append(a_count + u_count + z)
+        cols.append(i)
+        vals.append(rate)
+        food_dep_out[i] += rate
+
+    dose_denom = [
+        max(1.0, float(rates.food_dose_denominator.get(zone, 1.0))) for zone in zones
+    ]
+    for i, z, coeff in _indexed_edges(rates.food_dose_rate, agent_index, zone_index):
+        rows.append(food_offset + i)
+        cols.append(a_count + u_count + z)
+        vals.append(coeff / dose_denom[z])
+
+    max_diag = _append_diagonal_terms(
+        rows=rows,
+        cols=cols,
+        vals=vals,
+        agents=agents,
+        zones=zones,
+        rates=rates,
+        deposit_out=deposit_out,
+        food_dep_out=food_dep_out,
+        pickup_out=pickup_out,
+        u_count=u_count,
+        mouth_offset=mouth_offset,
+    )
+    return _SparseFlowOperator(
+        rows=np.asarray(rows, dtype=np.intp),
+        cols=np.asarray(cols, dtype=np.intp),
+        vals=np.asarray(vals, dtype=np.float64),
+        size=n,
+        max_diag_rate=max_diag,
+    )
+
+
+def _append_diagonal_terms(
+    *,
+    rows: list[int],
+    cols: list[int],
+    vals: list[float],
+    agents: list[Hashable],
+    zones: list[str],
+    rates: HandFlowRates,
+    deposit_out: np.ndarray,
+    food_dep_out: np.ndarray,
+    pickup_out: np.ndarray,
+    u_count: int,
+    mouth_offset: int,
+) -> float:
+    a_count = len(agents)
+    max_diag = 0.0
+    for i, agent in enumerate(agents):
+        mouth_r = max(0.0, float(rates.mouth_rate.get(agent, 0.0)))
+        out_r = mouth_r + float(deposit_out[i]) + float(food_dep_out[i])
+        if out_r > 0.0:
+            rows.append(i)
+            cols.append(i)
+            vals.append(-out_r)
+            if out_r > max_diag:
+                max_diag = out_r
+        if mouth_r > 0.0:
+            rows.append(mouth_offset + i)
+            cols.append(i)
+            vals.append(mouth_r)
+    for u in range(u_count):
+        p_out = float(pickup_out[u])
+        if p_out > 0.0:
+            idx = a_count + u
+            rows.append(idx)
+            cols.append(idx)
+            vals.append(-p_out)
+            if p_out > max_diag:
+                max_diag = p_out
+    for z, zone in enumerate(zones):
+        net = float(rates.food_growth_rate.get(zone, 0.0)) - max(
+            0.0, float(rates.food_removal_rate.get(zone, 0.0)),
+        )
+        if net != 0.0:
+            idx = a_count + u_count + z
+            rows.append(idx)
+            cols.append(idx)
+            vals.append(net)
+            abs_net = abs(net)
+            if abs_net > max_diag:
+                max_diag = abs_net
+    return max_diag
+
+
+def _empty_result(
+    agents: list[Hashable], units: list[str], zones: list[str],
+) -> FlowResult:
+    return FlowResult(
+        hand={agent: 0.0 for agent in agents},
+        surface={unit: 0.0 for unit in units},
+        food={zone: 0.0 for zone in zones},
+        mouth_dose={agent: 0.0 for agent in agents},
+        food_dose={agent: 0.0 for agent in agents},
+        pickup_mass={agent: 0.0 for agent in agents},
+    )
 
 
 def integrate_hand_flow(
@@ -136,93 +304,37 @@ def integrate_hand_flow(
     unit_index = {unit: i for i, unit in enumerate(units)}
     zone_index = {zone: i for i, zone in enumerate(zones)}
 
-    deposit_by_unit: list[list[tuple[int, float]]] = [[] for _ in units]
-    deposit_rate_by_agent = [0.0] * a_count
-    pickup_by_agent: list[list[tuple[int, float]]] = [[] for _ in agents]
-    pickup_rate_by_unit = [0.0] * u_count
-    food_deposit_by_zone: list[list[tuple[int, float]]] = [[] for _ in zones]
-    food_deposit_rate_by_agent = [0.0] * a_count
-    food_dose_by_agent: list[list[tuple[int, float]]] = [[] for _ in agents]
-
-    for i, u, rate in _indexed_edges(rates.surface_deposit, agent_index, unit_index):
-        deposit_by_unit[u].append((i, rate))
-        deposit_rate_by_agent[i] += rate
-    for i, u, rate in _indexed_edges(rates.surface_pickup, agent_index, unit_index):
-        pickup_by_agent[i].append((u, rate))
-        pickup_rate_by_unit[u] += rate
-    for i, z, rate in _indexed_edges(rates.food_deposit, agent_index, zone_index):
-        food_deposit_by_zone[z].append((i, rate))
-        food_deposit_rate_by_agent[i] += rate
-    for i, z, coeff in _indexed_edges(rates.food_dose_rate, agent_index, zone_index):
-        food_dose_by_agent[i].append((z, coeff))
-
-    mouth = [max(0.0, float(rates.mouth_rate.get(agent, 0.0))) for agent in agents]
-    hand_out = [
-        mouth[i] + deposit_rate_by_agent[i] + food_deposit_rate_by_agent[i]
-        for i in range(a_count)
-    ]
-    growth = [float(rates.food_growth_rate.get(zone, 0.0)) for zone in zones]
-    removal = [max(0.0, float(rates.food_removal_rate.get(zone, 0.0))) for zone in zones]
-    dose_denominator = [
-        max(1.0, float(rates.food_dose_denominator.get(zone, 1.0))) for zone in zones
-    ]
-
     mass_count = a_count + u_count + z_count
     mouth_offset = mass_count
     food_offset = mass_count + a_count
     pickup_offset = mass_count + 2 * a_count
     n = mass_count + 3 * a_count
-    y = [0.0] * n
+
+    y = np.zeros(n, dtype=np.float64)
     _load_masses(y, 0, agent_index, hand0)
     _load_masses(y, a_count, unit_index, surface0)
     _load_masses(y, a_count + u_count, zone_index, food0)
 
-    def rhs(state: list[float]) -> list[float]:
-        deriv = [0.0] * n
-        hand = state[:a_count]
-        surface = state[a_count:a_count + u_count]
-        food = state[a_count + u_count:mass_count]
-        for u, edges in enumerate(deposit_by_unit):
-            inflow = sum(rate * hand[i] for i, rate in edges)
-            outflow = pickup_rate_by_unit[u] * surface[u]
-            deriv[a_count + u] = inflow - outflow
-        for z, edges in enumerate(food_deposit_by_zone):
-            inflow = sum(rate * hand[i] for i, rate in edges)
-            net = (growth[z] - removal[z]) * food[z]
-            deriv[a_count + u_count + z] = inflow + net
-        for i, edges in enumerate(pickup_by_agent):
-            inflow = sum(rate * surface[u] for u, rate in edges)
-            deriv[i] = inflow - hand_out[i] * hand[i]
-            deriv[pickup_offset + i] = inflow
-        for i in range(a_count):
-            deriv[mouth_offset + i] = mouth[i] * hand[i]
-            dose = 0.0
-            for z, coeff in food_dose_by_agent[i]:
-                dose += coeff * food[z] / dose_denominator[z]
-            deriv[food_offset + i] = dose
-        return deriv
+    if not np.any(y):
+        return _empty_result(agents, units, zones)
 
-    y = _integrate_steps(y, hours, steps, rhs)
+    operator = _build_flow_operator(
+        agents=agents,
+        units=units,
+        zones=zones,
+        agent_index=agent_index,
+        unit_index=unit_index,
+        zone_index=zone_index,
+        rates=rates,
+    )
+    y = _integrate_linear_rk4(y, hours, steps, operator)
 
-    hand = {
-        agent: max(0.0, y[i]) for agent, i in agent_index.items()
-    }
-    surface = {
-        unit: max(0.0, y[a_count + unit_index[unit]]) for unit in units
-    }
-    food = {
-        zone: max(0.0, y[a_count + u_count + zone_index[zone]]) for zone in zones
-    }
-    mouth_dose = {
-        agent: max(0.0, y[mass_count + i]) for agent, i in agent_index.items()
-    }
-    food_dose = {
-        agent: max(0.0, y[food_offset + i]) for agent, i in agent_index.items()
-    }
-    pickup_mass = {
-        agent: max(0.0, y[pickup_offset + i])
-        for agent, i in agent_index.items()
-    }
+    hand = {agent: float(y[i]) for agent, i in agent_index.items()}
+    surface = {unit: float(y[a_count + u]) for u, unit in enumerate(units)}
+    food = {zone: float(y[a_count + u_count + z]) for z, zone in enumerate(zones)}
+    mouth_dose = {agent: float(y[mouth_offset + i]) for agent, i in agent_index.items()}
+    food_dose = {agent: float(y[food_offset + i]) for agent, i in agent_index.items()}
+    pickup_mass = {agent: float(y[pickup_offset + i]) for agent, i in agent_index.items()}
     return FlowResult(
         hand, surface, food, mouth_dose, food_dose, pickup_mass,
     )

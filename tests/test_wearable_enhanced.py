@@ -797,7 +797,9 @@ class TestFromConfigIntegration:
         import yaml
         config_path = os.path.join(REPO_ROOT, "crusher_labs", "config.yaml")
         with open(config_path, encoding="utf-8") as f:
-            return yaml.safe_load(f)
+            cfg = yaml.safe_load(f)
+        cfg["wearable_monitoring"]["enabled"] = True
+        return cfg
 
     def test_cgm_patch_in_devices(self) -> None:
         cfg = self._load_cfg()

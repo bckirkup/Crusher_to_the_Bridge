@@ -402,12 +402,13 @@ def test_emesis_seating_interception_reduces_dining_floor_loss_and_conserves_mas
             )
             store[zid] = rec
 
-    # MainDining_L: floor loss drops from ~98.4% to ~76.8%
-    assert records_no_cap[DINING_ZONE]["touchable_fraction"] == pytest.approx(
-        0.016, rel=1e-3,
-    )
-    assert records_with_cap[DINING_ZONE]["touchable_fraction"] == pytest.approx(
-        0.232, rel=1e-3,
+    # MainDining_L (derived fixed hardware -> +declared max_occupancy seating):
+    # seating interception raises touchable_fraction from <0.02 to >0.20 (>10x).
+    assert 0.0 < records_no_cap[DINING_ZONE]["touchable_fraction"] < 0.02
+    assert 0.20 <= records_with_cap[DINING_ZONE]["touchable_fraction"] <= 0.30
+    assert (
+        records_with_cap[DINING_ZONE]["touchable_fraction"]
+        > records_no_cap[DINING_ZONE]["touchable_fraction"] * 10.0
     )
     # MainTheater: floor loss drops from ~99.58% to ~8.99% touchable (~91% loss)
     assert (

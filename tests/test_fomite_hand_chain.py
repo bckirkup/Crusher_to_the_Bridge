@@ -155,7 +155,11 @@ def test_continuous_flow_rates_include_infected_hands_by_default() -> None:
         0, agents_by_id, primary_unit, PATHOGEN,
     )
 
-    assert pickup_rates[(infected.agent_id, ZONE)] > 0.0
+    zone_pickup = sum(
+        rate for (aid, unit), rate in pickup_rates.items()
+        if aid == infected.agent_id and (unit == ZONE or unit.startswith(f"{ZONE}{core._FLOW_CLASS_SEP}"))
+    )
+    assert zone_pickup > 0.0
     assert mouth_rates[infected.agent_id] > 0.0
 
 
@@ -410,10 +414,14 @@ def test_surface_area_is_exactly_proportional(scale: float) -> None:
 
 
 def test_sanitary_branch_scales_through_the_per_wc_path() -> None:
-    # Head_A declares 2 WC floor areas, so the per-WC constant branch
-    # applies: area = 0.5 * 2 * scale.
+    # Head_A declares 2 WC floor areas; both the derived per-WC hardware area
+    # and the legacy pooled branch scale linearly by high_touch_area_scale.
+    base = _core_with_scale(1.0)
     swept = _core_with_scale(3.0)
-    assert swept._fomite_surface_area("Head_A") == pytest.approx(3.0)
+    assert swept._fomite_surface_area("Head_A") == pytest.approx(
+        base._fomite_surface_area("Head_A") * 3.0, rel=1e-15,
+    )
+    assert swept._fomite_surface_area_pooled("Head_A") == pytest.approx(3.0)
 
 
 def test_swab_denominator_scales_with_the_area() -> None:
@@ -494,9 +502,14 @@ def test_class_map_composes_with_the_global_scalar() -> None:
 
 
 def test_class_map_scales_the_sanitary_per_wc_branch() -> None:
-    # Head_A declares 2 WC floor areas: 0.5 * 2 * class scale.
+    # Head_A declares 2 WC floor areas; per-class scale multiplies both derived
+    # per-WC hardware area and the legacy pooled branch linearly.
+    base = _core_with_scale(None)
     swept = _core_with_scale(None, by_class={"sanitary": 3.0})
-    assert swept._fomite_surface_area("Head_A") == pytest.approx(3.0)
+    assert swept._fomite_surface_area("Head_A") == pytest.approx(
+        base._fomite_surface_area("Head_A") * 3.0, rel=1e-15,
+    )
+    assert swept._fomite_surface_area_pooled("Head_A") == pytest.approx(3.0)
 
 
 def test_swab_denominator_reflects_the_composed_scale() -> None:

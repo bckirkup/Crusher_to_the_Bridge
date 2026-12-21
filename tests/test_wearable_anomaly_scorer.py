@@ -188,6 +188,7 @@ class TestScorerIntegration:
         cfg_path = os.path.join(REPO_ROOT, "crusher_labs", "config.yaml")
         with open(cfg_path, encoding="utf-8") as fh:
             cfg = yaml.safe_load(fh)
+        cfg["wearable_monitoring"]["enabled"] = True
         monitor = build_wearable_monitor_from_config(
             cfg, rng=np.random.default_rng(0), repo_root=REPO_ROOT,
         )

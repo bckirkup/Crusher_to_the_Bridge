@@ -229,7 +229,9 @@ def test_record_served_counts_distinct_coincident_recipients() -> None:
 
 
 def test_class_rollups_over_instances() -> None:
-    state = _instance_state()
+    state = _instance_state(
+        fomite_area_basis="shipped", fomite_touch_share="areal",
+    )
     inv = _cabin_inventory(state, unit_key="u")
     state.deposit("u", PATHOGEN, 1e6, inv)
 
@@ -325,7 +327,10 @@ def test_confined_target_out_of_scope_requests_nothing() -> None:
 
 
 def test_zone_item_class_state_rolls_up_instances() -> None:
-    core = _core(ITEM_INSTANCES, seed=11)
+    core = _core(
+        {**ITEM_INSTANCES, "fomite_area_basis": "shipped", "fomite_touch_share": "areal"},
+        seed=11,
+    )
     core._deposit_surface_mass(PATHOGEN, "Lounge_A", 1e6)
     state = core.zone_item_class_state("Lounge_A", PATHOGEN)
     assert state

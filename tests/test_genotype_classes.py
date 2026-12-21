@@ -403,8 +403,9 @@ class TestInitTimeGateSplit:
 
 class TestChallengeTimeFold:
     def test_secretor_negative_dose_scaled_by_challenging_class(self) -> None:
-        """The merged dose a non-secretor host receives is scaled by the
-        challenging class's rel, and the strain shadow reads identically."""
+        """ADV-010: FUT2 non-secretor class gate is recorded as receptor
+        penetrance (scaling infection probability, not raw physical dose),
+        keeping breakthrough acquired_particles and strain shadow unattenuated."""
         core = _core()
         gii4 = core.strain_registry.mint(PATHOGEN, genotype="GII.4")
         host = _agent(9)
@@ -422,9 +423,12 @@ class TestChallengeTimeFold:
             [host], PATHOGEN, {9: 5.0}, agent_doses, agent_pathogen_doses,
             ledger=ledger, weights={}, npi=None,
         )
-        assert susc[9] == pytest.approx(GII4_REL)
-        assert agent_doses[9] == pytest.approx(5.0 * GII4_REL)
+        assert susc[9] == pytest.approx(1.0)
+        assert agent_doses[9] == pytest.approx(5.0)
+        assert core._challenge_secretor_penetrance[(9, PATHOGEN)] == pytest.approx(
+            GII4_REL,
+        )
 
         core._fold_strain_doses(PATHOGEN, ledger, {}, susc)
         shadow = core._strain_doses[9][PATHOGEN]
-        assert shadow[(gii4.strain_id, 1)] == pytest.approx(5.0 * GII4_REL)
+        assert shadow[(gii4.strain_id, 1)] == pytest.approx(5.0)

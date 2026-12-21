@@ -84,11 +84,29 @@
           0.001
         ],
         "base_probabilities_by_age_band": {
-          "senior": [0.25, 0.55, 0.17384, 0.008235, 0.017925],
-          "65-74": [0.25, 0.55, 0.17384, 0.008235, 0.017925],
-          "75+": [0.25, 0.55, 0.17384, 0.008235, 0.017925]
+          "senior": [
+            0.25,
+            0.55,
+            0.17384,
+            0.008235,
+            0.017925
+          ],
+          "65-74": [
+            0.25,
+            0.55,
+            0.17384,
+            0.008235,
+            0.017925
+          ],
+          "75+": [
+            0.25,
+            0.55,
+            0.17384,
+            0.008235,
+            0.017925
+          ]
         },
-        "base_probabilities_by_age_band_notes": "Senior-vs-everything-else is the coarsest sourced partition of p(severe|symptomatic case): Calderwood 2021 (Clin Infect Dis, DOI 10.1093/cid/ciab808), the decade of US NORS LTCF outbreaks 2009-2018 (13,092 outbreaks, 416,284 outbreak-associated cases), reports 21.6 hospitalizations and 2.3 deaths per 1000 cases -> severe share 0.0239 among cases, and the model's severe rung folds hospitalization and death together (fatality_probability_by_severity is null on every arm, so both endpoints enter severe_critical, same convention the covid ladder's notes state). severe_critical = 0.0239 x the non-asymptomatic mass (0.75) = 0.017925; mild+moderate are resplit at the pooled 0.19:0.009 ratio with asymptomatic and subclinical held at the reference 0.25/0.55 (the validator requires every band to keep the reference asymptomatic share). Every band not named reads the pooled vector — no per-case severe-outcome design exists for non-institutional age groups at publishable grade, so no split is invented there. Caveats recorded, not softened: the source population is institutionalized elderly (residents AND staff cases are pooled in NORS — resident-only rates run slightly higher), institutional care differs from shipboard infirmary care, GII.4 dominates the LTCF outbreak record while this profile is GI-analog in part (the same genogroup caveat the illness_probability row carries), and on a senior-heavy hull the pooled severe share rises well above the declared 0.001 reference — measured consequence, not a defect. Trivedi 2012 (JAMA, DOI 10.1001/jama.2012.14023) corroborates the direction (all-cause mortality RR 1.11 during LTCF outbreaks), implying ~9-11% of the Calderwood rate is background rather than outbreak-attributable.",
+        "base_probabilities_by_age_band_notes": "Senior-vs-everything-else is the coarsest sourced partition of p(severe|symptomatic case): Calderwood 2021 (Clin Infect Dis, DOI 10.1093/cid/ciab808), the decade of US NORS LTCF outbreaks 2009-2018 (13,092 outbreaks, 416,284 outbreak-associated cases), reports 21.6 hospitalizations and 2.3 deaths per 1000 cases -> severe share 0.0239 among cases, and the model's severe rung folds hospitalization and death together (fatality_probability_by_severity is null on every arm, so both endpoints enter severe_critical, same convention the covid ladder's notes state). severe_critical = 0.0239 x the non-asymptomatic mass (0.75) = 0.017925; mild+moderate are resplit at the pooled 0.19:0.009 ratio with asymptomatic and subclinical held at the reference 0.25/0.55 (the validator requires every band to keep the reference asymptomatic share). Every band not named reads the pooled vector \u2014 no per-case severe-outcome design exists for non-institutional age groups at publishable grade, so no split is invented there. Caveats recorded, not softened: the source population is institutionalized elderly (residents AND staff cases are pooled in NORS \u2014 resident-only rates run slightly higher), institutional care differs from shipboard infirmary care, GII.4 dominates the LTCF outbreak record while this profile is GI-analog in part (the same genogroup caveat the illness_probability row carries), and on a senior-heavy hull the pooled severe share rises well above the declared 0.001 reference \u2014 measured consequence, not a defect. Trivedi 2012 (JAMA, DOI 10.1001/jama.2012.14023) corroborates the direction (all-cause mortality RR 1.11 during LTCF outbreaks), implying ~9-11% of the Calderwood rate is background rather than outbreak-attributable.",
         "prior": {
           "type": "dirichlet",
           "parameters": {
@@ -346,7 +364,7 @@
             "reportable": false,
             "denial_probability": 0.0
           },
-          "notes": "Derivation of record: docs/norovirus/preboarding_assessment.md. The VSP 2018 Operations Manual 4.1.1.2 three-day pre-boarding assessment (manual p. 31 / PDF p. 60): a boarded host whose symptom onset is within lookback_days is eligible; a declared crew case is a reportable AGE case at epoch 0 and enters ever_reported_ids directly, since the sick-call ladder only sees the currently symptomatic. lookback_days = 3 is the sourced crew clause. declaration_compliance, recall_halflife_days and denial_probability are operational sweep coordinates with no licensed point: 0 is the no-screen corner, null halflife is perfect recall, and denial of boarding is industry practice VSP never states. The passenger side is VSP-silent (the manual's only questionnaire is the 4.1.2.2.1 72-hour instrument for already-identified cases); it follows Neri et al. 2008's recommendation of embarking-passenger screening, declared as practice not regulation, and passenger reportable is a load error. The crew clause is on by default under the renewal arm; the historical comparator disables both roles explicitly. When a role is enabled the declaration/denial draws share boarding_rng, so on-vs-off matched-seed runs are not host-paired \u2014 a denial draw shifts every subsequent host's stream position; the campaign readout must compare distributions, not hosts."
+          "notes": "Derivation of record: docs/norovirus/preboarding_assessment.md. The VSP 2018 Operations Manual 4.1.1.2 three-day pre-boarding assessment (manual p. 31 / PDF p. 60): a boarded host whose symptom onset is within lookback_days is eligible; a declared crew case is logged in preboarding_declared_ids at epoch 0 (driving VSP 4.4.1.1.1 crew duty exclusion without inflating onboard incident ever_reported_ids or distorting the A5 pax:crew ratio; ADV-011 / ADV-062). lookback_days = 3 is the sourced crew clause. declaration_compliance, recall_halflife_days and denial_probability are operational sweep coordinates with no licensed point: 0 is the no-screen corner, null halflife is perfect recall, and denial of boarding is industry practice VSP never states. The passenger side is VSP-silent (the manual's only questionnaire is the 4.1.2.2.1 72-hour instrument for already-identified cases); it follows Neri et al. 2008's recommendation of embarking-passenger screening, declared as practice not regulation, and passenger reportable is a load error. The crew clause is on by default under the renewal arm; the historical comparator disables both roles explicitly. When a role is enabled the declaration/denial draws share boarding_rng, so on-vs-off matched-seed runs are not host-paired \u2014 a denial draw shifts every subsequent host's stream position; the campaign readout must compare distributions, not hosts."
         }
       },
       "initial_time_infected": 0,
@@ -482,7 +500,7 @@
           "residual_protection": 0.0
         },
         "min_strain_fraction": 0.001,
-        "notes": "Rates from docs/paper3/variant_surveillance_spec.md \u00a71.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md \u00a77). immune_waning: refractory_days 56 and half_life_days 1095 are anchored on homotypic challenge protection lasting at least months and modelled immunity duration of 4.1-8.7 years (Simmons et al., Emerg Infect Dis 2013); the homotypic HR 0.39 of Ford-Siltz et al. (Clin Infect Dis 2020) is a multi-year hazard ratio, not a per-epoch susceptibility. Both are sensitivity axes. refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract. genotype_classes and prior_genotype_distribution_by_era are declared per docs/proposals/pathogen_class_structure_decision.md and ledger NORO-GENO-01: the class — not the genotype — is the unit of declared strain difference. Class shares from era-resolved external typing surveillance (tranche 49: GII.4 \u2248 0.60 [0.47, 0.75] pre-2020, \u2248 0.15 [0.05, 0.30] post-2020 under the GII.17 succession; within-class genotype splits are declared conveniences, the class is the measured unit). Class secretor_negative_relative_susceptibility 0.10 vs 0.45 from Kambhampati et al. 2016 OR 9.9 (GII.4) vs 2.2 (non-GII.4), the split that drew the class boundary; the flat profile field stays as the fallback for unattributed challenges. transmissibility_multiplier 1.0 is the declared-neutral axis the mono-class canaries sweep; nothing here is fitted to VSP or any other model anchor."
+        "notes": "Rates from docs/paper3/variant_surveillance_spec.md \u00a71.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md \u00a77). immune_waning: refractory_days 56 and half_life_days 1095 are anchored on homotypic challenge protection lasting at least months and modelled immunity duration of 4.1-8.7 years (Simmons et al., Emerg Infect Dis 2013); the homotypic HR 0.39 of Ford-Siltz et al. (Clin Infect Dis 2020) is a multi-year hazard ratio, not a per-epoch susceptibility. Both are sensitivity axes. refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract. genotype_classes and prior_genotype_distribution_by_era are declared per docs/proposals/pathogen_class_structure_decision.md and ledger NORO-GENO-01: the class \u2014 not the genotype \u2014 is the unit of declared strain difference. Class shares from era-resolved external typing surveillance (tranche 49: GII.4 \u2248 0.60 [0.47, 0.75] pre-2020, \u2248 0.15 [0.05, 0.30] post-2020 under the GII.17 succession; within-class genotype splits are declared conveniences, the class is the measured unit). Class secretor_negative_relative_susceptibility 0.10 vs 0.45 from Kambhampati et al. 2016 OR 9.9 (GII.4) vs 2.2 (non-GII.4), the split that drew the class boundary; the flat profile field stays as the fallback for unattributed challenges. transmissibility_multiplier 1.0 is the declared-neutral axis the mono-class canaries sweep; nothing here is fitted to VSP or any other model anchor."
       },
       "sequencing_assay": {
         "amplicon_target": "Capsid (VP1)",
@@ -492,7 +510,8 @@
         "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
       "presymptomatic_shedding_days": 0.5,
-      "presymptomatic_shedding_notes": "Atmar et al., Emerg Infect Dis 2008: virus was first detected in stool at a median approximately 36 hours post-challenge, essentially concurrent with symptom onset; 0.5 days is the generous presymptomatic window."
+      "presymptomatic_shedding_notes": "Atmar et al., Emerg Infect Dis 2008: virus was first detected in stool at a median approximately 36 hours post-challenge, essentially concurrent with symptom onset; 0.5 days is the generous presymptomatic window.",
+      "shedding_multiplier_cap_sigma": 2.5
     }
   ]
 }

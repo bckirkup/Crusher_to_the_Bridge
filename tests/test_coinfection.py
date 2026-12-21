@@ -437,7 +437,7 @@ class TestSuperinfectionFrequency:
         assert _superinfections(0.0) == 0
 
     def test_frequency_rises_with_susceptibility(self) -> None:
-        counts = [_superinfections(s) for s in (0.0, 0.05, 0.25, 1.0)]
+        counts = [_superinfections(s) for s in (0.0, 0.005, 0.25, 1.0)]
         # The response rises on the unsaturated part of the axis. Pairwise
         # ordering cannot be asserted on the saturated tail: under
         # hygiene_cycle the top two tiers sit within one lineage count by

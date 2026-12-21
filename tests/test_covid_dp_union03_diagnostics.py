@@ -60,7 +60,15 @@ def test_cabin_occupancy_buckets_separate_role_symptom_and_daypart() -> None:
         "host_epochs": 1,
         "cabin_host_epochs": 1,
         "cabin_share": pytest.approx(1.0),
+        "voluntary_cabin_host_epochs": 1,
+        "voluntary_cabin_share": pytest.approx(1.0),
+        "formal_quarantined_home_epochs": 0,
+        "formal_quarantined_home_share": pytest.approx(0.0),
+        "formal_isolated_epochs": 0,
+        "formal_isolated_share": pytest.approx(0.0),
     }
+    assert rows["crew_pre_quarantine_symptomatic_day"]["formal_isolated_share"] == pytest.approx(1.0)
+    assert rows["crew_pre_quarantine_symptomatic_day"]["voluntary_cabin_share"] == pytest.approx(0.0)
     assert rows["passenger_pre_quarantine_non_symptomatic_day"]["cabin_share"] == pytest.approx(0.0)
     assert rows["crew_pre_quarantine_symptomatic_day"]["cabin_share"] == pytest.approx(1.0)
     assert rows["crew_pre_quarantine_non_symptomatic_day"]["cabin_share"] == pytest.approx(0.0)

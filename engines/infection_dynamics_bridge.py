@@ -790,15 +790,60 @@ def episodic_burst_multiplier(
     return (ratio * baseline) if burst_uniform < prob else baseline
 
 
+DEFAULT_SHEDDING_MULTIPLIER_CAP_SIGMA: float = 2.5
+
+
+def _clipped_lognormal_mean(sigma_log10: float, cap_sigma: float) -> float:
+    """Exact arithmetic expectation of 10**(sigma_log10 * clip(Z, -c, c))."""
+    if sigma_log10 <= 0.0:
+        return 1.0
+    a = sigma_log10 * math.log(10.0)
+    if cap_sigma <= 0.0:
+        return math.exp(0.5 * a * a)
+    c = float(cap_sigma)
+    inv_sqrt2 = 1.0 / math.sqrt(2.0)
+    # Interior integral: exp(a^2/2) * (Phi(c - a) - Phi(-c - a))
+    interior = math.exp(0.5 * a * a) * 0.5 * (
+        math.erfc((a - c) * inv_sqrt2) - math.erfc((a + c) * inv_sqrt2)
+    )
+    tail_prob = 0.5 * math.erfc(c * inv_sqrt2)
+    return interior + math.exp(a * c) * tail_prob + math.exp(-a * c) * tail_prob
+
+
+def expected_shedding_multiplier(profile: dict[str, Any]) -> float:
+    """Analytical E[M] of the host shedding multiplier for one pathogen profile."""
+    variance = float(profile.get("shedding_variance_log10", 0.0))
+    if variance > 0.0:
+        # Mean-normalized clipped lognormal: E[M] == 1.0 by construction.
+        return 1.0
+    shape = profile.get("emission_shape")
+    if isinstance(shape, dict) and shape.get("episodic_burst"):
+        burst = shape["episodic_burst"]
+        prob = float(burst["burst_probability"])
+        ratio = float(burst["burst_to_baseline_ratio"])
+        baseline = 1.0 / (prob * ratio + (1.0 - prob))
+        return prob * (ratio * baseline) + (1.0 - prob) * baseline
+    return 1.0
+
+
 def _draw_shedding_multiplier_entropy(
     rng: np.random.Generator,
     profile: dict[str, Any],
 ) -> tuple[float, float | None]:
-    """Draw the host shedding multiplier and return the random scalar."""
+    """Draw a mean-normalized, physically capped host shedding multiplier (ADV-044)."""
     variance = float(profile.get("shedding_variance_log10", 0.0))
     if variance > 0:
-        entropy = float(rng.normal(0.0, variance))
-        return 10.0**entropy, entropy
+        z_raw = float(rng.normal(0.0, 1.0))
+        cap_sigma = float(
+            profile.get(
+                "shedding_multiplier_cap_sigma",
+                DEFAULT_SHEDDING_MULTIPLIER_CAP_SIGMA,
+            ),
+        )
+        z_eff = max(-cap_sigma, min(cap_sigma, z_raw)) if cap_sigma > 0.0 else z_raw
+        entropy = z_eff * variance
+        mean_norm = _clipped_lognormal_mean(variance, cap_sigma)
+        return (10.0**entropy) / mean_norm, entropy
     if profile.get("emission_shape"):
         # Preserve the single per-infection RNG draw used to seed the
         # zero-inflated occurrence and episodic-burst sequences without
@@ -1770,6 +1815,16 @@ class KorkinAgent:
             profile.get("presymptomatic_shedding_days", 0.0),
         ):
             return None
+        if days_since_onset < 0.0:
+            pre_curve = profile.get("presymptomatic_curve_log10")
+            if not is_symp:
+                pre_curve = profile.get(
+                    "asymptomatic_presymptomatic_curve_log10", pre_curve,
+                )
+            if isinstance(pre_curve, list) and pre_curve:
+                days_before = max(1, -int(math.floor(days_since_onset)))
+                pre_idx = min(days_before - 1, len(pre_curve) - 1)
+                return inf, pre_curve, pre_idx
         idx = min(max(curve_index, 0), len(curve) - 1)
         return inf, curve, idx
 
@@ -2140,12 +2195,16 @@ class KorkinAgent:
         onset_time = inf.get("onset_time_infected")
         if onset_time is not None:
             elapsed_epochs = epochs_infected - int(onset_time)
-            if not profile.get("emission_shape"):
-                elapsed_epochs = max(0, elapsed_epochs)
-            return (
-                clock.days_elapsed(elapsed_epochs),
-                clock.day_index(elapsed_epochs),
+            allow_negative = bool(
+                profile.get("emission_shape")
+                or profile.get("presymptomatic_curve_log10")
             )
+            if not allow_negative:
+                elapsed_epochs = max(0, elapsed_epochs)
+            days_since_onset = clock.days_elapsed(elapsed_epochs)
+            if elapsed_epochs < 0:
+                return days_since_onset, int(math.floor(days_since_onset))
+            return days_since_onset, clock.day_index(elapsed_epochs)
         incubation_days = inf.get("incubation_days")
         if incubation_days is not None:
             days_since_onset = clock.days_elapsed(epochs_infected) - float(
@@ -3349,18 +3408,23 @@ class KorkinShipEngine:
         agent: KorkinAgent,
         hour: int,
         location: str,
+        *,
+        is_duty_override: bool | None = None,
     ) -> str:
         """Apply engine-owned voluntary withdrawal to one ordinary placement."""
         controller = self._symptom_withdrawal
         if controller is None or not controller.enabled:
             return location
-        token = str(getattr(agent, "current_activity", "") or "")
-        if self._rhythm is not None:
-            is_duty = self._rhythm.is_duty_context(agent, hour, token)
+        if is_duty_override is not None:
+            is_duty = bool(is_duty_override)
         else:
-            is_duty = (
-                token == "Work" and str(getattr(agent, "role", "")) == "crew"
-            )
+            token = str(getattr(agent, "current_activity", "") or "")
+            if self._rhythm is not None:
+                is_duty = self._rhythm.is_duty_context(agent, hour, token)
+            else:
+                is_duty = (
+                    token == "Work" and str(getattr(agent, "role", "")) == "crew"
+                )
         if not controller.is_withdrawn(
             agent,
             is_duty=is_duty,
@@ -3574,10 +3638,13 @@ class KorkinShipEngine:
             agent._rhythm_confinement_overrode = True
             return
         if agent.agent_id in self.quarantined_ids:
-            # DP-REPLAY-ENVIRON-01: an authorized outing — a staggered
-            # common-deck exercise slot or a crew service route — is the
-            # declared reason a confined agent leaves its cabin this epoch.
-            if self._rhythm is not None:
+            # DP-REPLAY-ENVIRON-01 / ADV-055: an authorized outing — a staggered
+            # common-deck exercise slot or a crew service route — is only
+            # available to non-symptomatic confined hosts.
+            if (
+                self._rhythm is not None
+                and SymptomWithdrawal.active_symptom_severity(agent) is None
+            ):
                 outing = self._rhythm.outing_zone_for(agent, hour)
                 if outing is not None:
                     agent.current_location = outing
@@ -3587,10 +3654,15 @@ class KorkinShipEngine:
             return
         tending_zone = self.caregiver_tending_zones.get(agent.agent_id)
         if tending_zone is not None:
-            # CAREGIVER-V1: a designated caregiver's tending epoch
-            # relocates them to the host's cabin (reallocate arm — the
-            # confinement checks above still win over tending).
-            agent.current_location = tending_zone
+            # CAREGIVER-V1 / ADV-055: a designated caregiver's tending epoch
+            # relocates them to the host's cabin unless voluntary symptom
+            # withdrawal keeps them in their own home cabin.
+            agent.current_location = self._apply_symptom_withdrawal(
+                agent,
+                hour,
+                tending_zone,
+                is_duty_override=(str(getattr(agent, "role", "")) == "crew"),
+            )
             return
         # The per-agent phase jitter drawn at spawn — Java's ``randomness``
         # field — applies under every clock mode.

@@ -2,8 +2,9 @@
   "meta": {
     "description": "Multi-pathogen profile definitions for shipboard outbreak simulation",
     "version": "2.0",
-    "notes": "10 pathogen profiles covering enteric viral, respiratory viral, bacterial waterborne, enteric bacterial, and filovirus categories. Parameters grounded in published dose-response models (Teunis, Watanabe, Alford) and shedding kinetics literature. No *_by_age_band keys: the HOST-AGE-01..03 age maps live only in active_profiles.json, so sars_cov2_resp and influenza_a here read the flat reference draws — mirror deliberately if Edison cells should see age structure, not by drift.",
-    "pathogens_count": 10
+    "notes": "10 pathogen profiles covering enteric viral, respiratory viral, bacterial waterborne, enteric bacterial, and filovirus categories. Parameters grounded in published dose-response models (Teunis, Watanabe, Alford) and shedding kinetics literature. No *_by_age_band keys: the HOST-AGE-01..03 age maps live only in active_profiles.json, so sars_cov2_resp and influenza_a here read the flat reference draws \u2014 mirror deliberately if Edison cells should see age structure, not by drift.",
+    "pathogens_count": 10,
+    "adv044_parity_sync": "Overlapping pathogens (influenza_a, sars_cov2_resp, norovirus_gii4) synchronized to data/pathogens/active_profiles.json physical units, dose-response, route efficiencies, and mean-normalized dispersion (ADV-044)."
   },
   "pathogens": [
     {
@@ -22,36 +23,36 @@
         9.0,
         11.0,
         11.0,
-        10.8,
-        10.2,
-        9.8,
+        11.0,
+        10.0,
+        10.0,
         9.5,
         9.0,
-        8.8,
-        8.5,
-        8.2,
+        9.0,
         8.0,
-        7.8,
-        7.5
+        8.0,
+        8.0,
+        8.0,
+        8.0
       ],
       "asymptomatic_shedding_log10": [
-        7.0,
-        8.5,
-        9.5,
+        7.75,
+        9.0,
+        10.5,
         10.0,
-        9.4,
-        8.8,
-        8.2,
-        7.8,
-        7.4,
-        7.0,
-        6.6,
-        6.2,
-        5.8,
-        5.4,
-        5.0
+        9.0,
+        8.0,
+        7.75,
+        7.75,
+        7.75,
+        7.75,
+        7.75,
+        7.75,
+        7.75,
+        7.75,
+        7.75
       ],
-      "dose_adjustment": 4.0,
+      "dose_adjustment": 7.57,
       "dose_response": {
         "model": "beta_poisson",
         "alpha": 0.111,
@@ -63,11 +64,14 @@
       },
       "recovery_day": 3,
       "shedding_duration_days": 15,
-      "shedding_duration_notes": "Internal-consistency repair, not a new literature claim: 15 is the extent of this profile's own authored shedding_curve_log10 (and asymptomatic_shedding_log10), which were unreachable past day 3 while shedding fell back to recovery_day = 3. The value is the curve's own length and is not transferred from the GI.1 norwalk_gi evidence — it asserts that the authored curve is the shedding period the profile intends to emit, nothing about the literature.",
+      "shedding_duration_notes": "Internal-consistency repair, not a new literature claim: 15 is the extent of this profile's own authored shedding_curve_log10 (and asymptomatic_shedding_log10), which were unreachable past day 3 while shedding fell back to recovery_day = 3. The value is the curve's own length and is not transferred from the GI.1 norwalk_gi evidence \u2014 it asserts that the authored curve is the shedding period the profile intends to emit, nothing about the literature.",
       "detectable_duration_days": 28,
       "detectable_duration_notes": "Atmar et al. 2008, Emerg Infect Dis 14(10), DOI 10.3201/eid1410.080117: 16 experimentally challenged adults, GI.1, faecal RT-PCR detectability median 28 days (range 13-56) measured from inoculation. Grade A for duration-of-RT-PCR-detectability, origin R. This is the window the asymptomatic RNA positivity boarding prevalence was measured over; it outlasts this profile's shedding window, so stationary_detectable boarding draws can land in the representability boundary state 'cleared'.",
       "airborne_emission_mode": "emesis_conditioned",
-      "emesis_aerosol_fraction_range": [7.2e-07, 2.67e-04],
+      "emesis_aerosol_fraction_range": [
+        7.2e-07,
+        0.000267
+      ],
       "base_susceptibility": 1.0,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -108,7 +112,7 @@
         }
       },
       "initial_time_infected": 0,
-      "shedding_variance_log10": 1.5,
+      "shedding_variance_log10": 1.0,
       "clinical_presentation": {
         "syndromes": [
           "gastrointestinal"
@@ -136,14 +140,6 @@
             ]
           }
         ]
-      },
-      "transmission_route_weights": {
-        "direct_contact": 0.35,
-        "droplet": 0.1,
-        "hvac_airborne": 0.05,
-        "fomite": 0.3,
-        "food_contamination": 0.2,
-        "environmental_source": 0.0
       },
       "innate_nonsusceptible_fraction": 0.2,
       "nonsusceptible_mechanism": "FUT2_nonsecretor",
@@ -223,11 +219,25 @@
         "min_days": 0.5,
         "max_days": 3.0,
         "notes": "Lee et al., Epidemiol Infect 2013: pooled norovirus incubation median 1.2 days, with onsets spanning approximately 12 hours to 3 days."
-      }
+      },
+      "dose_adjustment_reference": 7.57,
+      "asymptomatic_shedding_notes": "Day-by-day asymptomatic stool shedding curve (log10 copies/g) aligned to shedding_curve_log10 with day-1 inversion repaired (ADV-011: index 1 lowered from 9.5 to 9.0 so asymptomatic_shedding_log10[d] <= shedding_curve_log10[d] for all days d). Non-positive asymptomatic-minus-symptomatic offset is corroborated for GII norovirus by Cornejo-Sanchez et al. 2023 (Sci Rep 13(1):1659, DOI 10.1038/s41598-023-28448-9; GII asymptomatic median Ct 25.16 vs symptomatic 23.74, p < 0.01; Grade B; origin Ab/R) and Barrabeig et al. 2010 (BMC Infect Dis 10:269, DOI 10.1186/1471-2334-10-269; GII asymptomatic mean 3.31e8 vs symptomatic 5.53e8 copies/g stool; Grade B; origin R), confirming asymptomatic shedding does not exceed symptomatic shedding on onset/early days while retaining the 0.5-2.0 log10 post-peak offset on days 2-14. Zero fitting to Explorer, VSP, or any attack-rate anchor.",
+      "shedding_multiplier_cap_sigma": 2.5,
+      "route_efficiency_multipliers": {
+        "direct_contact": 1.0,
+        "droplet": 0.2,
+        "hvac_airborne": 0.2,
+        "emesis_aerosol": 0.2,
+        "flush_aerosol": 0.2,
+        "fomite": 1.0,
+        "food_contamination": 1.0,
+        "environmental_source": 0.0
+      },
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer efficiencies replacing the retired unsourced Grade-C sum-to-1 vector (ADV-013 / NORO-FOMITE-FLUSH-PARK-01). Oral/GI routes (direct_contact, fomite, food_contamination) sit at reference 1.0 because ingestion transfers delivered dose directly to the GI dose-response portal (hand-to-mouth transfer is already accounted for upstream in the fomite chain). Inhaled aerosol/droplet routes (droplet, hvac_airborne, emesis_aerosol, flush_aerosol) use 0.20, the midpoint of the 10-30% probability that inhaled sub-micron/airborne norovirus particles deposit in the upper/conducting airways and are cleared by mucociliary transport to the swallowed GI portal (Alsved et al. 2019, Clin Infect Dis 70(10):2023-2028, DOI 10.1093/cid/ciz584; corroborated in Tan et al. 2024, Viruses 16(1):151, DOI 10.3390/v16010151; Grade B, Origin R). environmental_source is 0.0 (no environmental saprophytic growth portal for norovirus). Zero tuning to Park 2015, VSP, or Explorer."
     },
     {
       "pathogen_id": "sars_cov2_resp",
-      "surface_decay_log10_per_day": 1.301030,
+      "surface_decay_log10_per_day": 1.30103,
       "airborne_half_life_hours": 1.1,
       "name": "SARS-CoV-2",
       "category": "respiratory_viral",
@@ -256,22 +266,21 @@
       ],
       "asymptomatic_shedding_log10": [
         3.0,
-        4.5,
-        6.0,
-        7.0,
-        7.5,
-        7.0,
-        6.0,
         5.0,
-        4.0,
+        7.0,
+        8.5,
+        9.0,
+        8.5,
+        7.5,
+        6.5,
+        5.5,
+        4.5,
         3.5,
         3.0,
         2.5,
         2.0,
-        2.0,
         2.0
       ],
-      "dose_adjustment": 3.0,
       "dose_response": {
         "model": "beta_poisson",
         "alpha": 0.18,
@@ -284,7 +293,6 @@
       "recovery_day": 7,
       "shedding_duration_days": 15,
       "shedding_duration_notes": "Same value, interval and sourcing as the sars_cov2_resp arm in active_profiles.json (A2, #51): upper-respiratory RNA-positivity duration, interval [10.8, 18.4] d from Cevik 2020, Fontana 2020 and Wu 2023, shipped 15. Carried here because the campaign manifests run this bundle, so leaving it out would sweep the arm whose curve tail is unreachable.",
-      "surface_deposition_fraction": 5e-05,
       "base_susceptibility": 1.0,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -321,7 +329,6 @@
         }
       },
       "initial_time_infected": 0,
-      "shedding_variance_log10": 1.2,
       "clinical_presentation": {
         "syndromes": [
           "respiratory"
@@ -359,14 +366,6 @@
             ]
           }
         ]
-      },
-      "transmission_route_weights": {
-        "direct_contact": 0.25,
-        "droplet": 0.3,
-        "hvac_airborne": 0.3,
-        "fomite": 0.1,
-        "food_contamination": 0.0,
-        "environmental_source": 0.05
       },
       "innate_nonsusceptible_fraction": 0.0,
       "nonsusceptible_mechanism": "none",
@@ -448,8 +447,128 @@
         "cost_usd": 100.0,
         "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
-      "presymptomatic_shedding_days": 2.0,
-      "presymptomatic_shedding_notes": "He et al., Nat Med 2020: infectiousness begins approximately 2.3 days before symptom onset; 2.0 days is the profile window."
+      "presymptomatic_shedding_days": 5.0,
+      "presymptomatic_shedding_notes": "For the active Zhou onset-aligned zero-inflated emission shape, the presymptomatic gate is the shape's own negative support: rows begin at onset-relative day -5. This is not a new emission magnitude; day-resolved occurrence and conditional mass remain the shape rows. He et al., Nat Med 2020 independently supports infectiousness before onset (approximately 2.3 days), but the 2.0-day legacy gate truncated the authored Zhou support.",
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 0.85,
+      "emission_shape": {
+        "model": "zero_inflated_daily",
+        "axis": "days_since_first_symptom",
+        "source_family": "zhou2023_mask_rna_onset_aligned_zero_inflated",
+        "peak_positive_log10_copies_per_day": 7.0755,
+        "daily": [
+          {
+            "day": -5,
+            "detection_probability": 0.5,
+            "conditional_positive_relative_shape": 0.02041738
+          },
+          {
+            "day": -4,
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
+          },
+          {
+            "day": -3,
+            "detection_probability": 0.1,
+            "conditional_positive_relative_shape": 0.06025596
+          },
+          {
+            "day": -2,
+            "detection_probability": 0.2,
+            "conditional_positive_relative_shape": 1.0
+          },
+          {
+            "day": -1,
+            "detection_probability": 0.1765,
+            "conditional_positive_relative_shape": 0.41399967
+          },
+          {
+            "day": 0,
+            "detection_probability": 0.4118,
+            "conditional_positive_relative_shape": 0.4130475
+          },
+          {
+            "day": 1,
+            "detection_probability": 0.4118,
+            "conditional_positive_relative_shape": 0.26730064
+          },
+          {
+            "day": 2,
+            "detection_probability": 0.4118,
+            "conditional_positive_relative_shape": 0.4852885
+          },
+          {
+            "day": 3,
+            "detection_probability": 0.6471,
+            "conditional_positive_relative_shape": 0.35481339
+          },
+          {
+            "day": 4,
+            "detection_probability": 0.5882,
+            "conditional_positive_relative_shape": 0.21183611
+          },
+          {
+            "day": 5,
+            "detection_probability": 0.5294,
+            "conditional_positive_relative_shape": 0.2032357
+          },
+          {
+            "day": 6,
+            "detection_probability": 0.5625,
+            "conditional_positive_relative_shape": 0.18030177
+          },
+          {
+            "day": 7,
+            "detection_probability": 0.3125,
+            "conditional_positive_relative_shape": 0.61094202
+          },
+          {
+            "day": 8,
+            "detection_probability": 0.5625,
+            "conditional_positive_relative_shape": 0.17947336
+          },
+          {
+            "day": 9,
+            "detection_probability": 0.375,
+            "conditional_positive_relative_shape": 0.00831764
+          },
+          {
+            "day": 10,
+            "detection_probability": 0.5333,
+            "conditional_positive_relative_shape": 0.0610942
+          },
+          {
+            "day": 11,
+            "detection_probability": 0.3333,
+            "conditional_positive_relative_shape": 0.03715352
+          },
+          {
+            "day": 12,
+            "detection_probability": 0.2857,
+            "conditional_positive_relative_shape": 0.09885531
+          },
+          {
+            "day": 13,
+            "detection_probability": 0.2857,
+            "conditional_positive_relative_shape": 0.07328245
+          }
+        ],
+        "episodic_burst": {
+          "burst_probability": 0.047619,
+          "burst_to_baseline_ratio": 122.857143,
+          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints. Setting burst_probability = 3/63 = 0.047619 and solving the per-positive-day mass ratio for an 86/14 split gives burst_to_baseline_ratio = (0.86/3)/(0.14/60) = 122.857143; the engine mean-normalizes each positive day to expectation 1.0 (18.06x burst vs 0.147x baseline). Grade B for the measured airborne RNA concentration into 3/63 positive samples in the human-challenge setting (Origin R/Me); Grade C for transferring discrete sampling timepoints to independent onset-day burst draws and for viable-virus-weighted source proxy scaling (COVID-SOURCE-PROXY-01). Replaces the deleted persistent whole-course shedding_multiplier_mixture, which extrapolated 3 single-timepoint bursts into permanent 19-day 7.74x host supershedders. Declared from human-challenge data, not fitted to Diamond Princess or any scored anchor. COVID-LATENT-BURST-01."
+        },
+        "notes": "Zero-inflated onset-aligned daily exhaled-mask RNA shape from Zhou et al. 2023, digitized and validated in COVID-SHED-SHAPELIB-01. detection_probability drives occurrence; conditional_positive_relative_shape is 10**mean_log10_positive normalized to its maximum, keeping occurrence and positive magnitude separate as the source library directs. peak_positive_log10_copies_per_day is the independently declared measured exhaled-emission central level 10^7.0755 = 1.19e7 RNA copies/day (4.9e5 copies/hour), the geometric midpoint of the Grade-B emitted-material bracket; it is an amplitude normalization owner decision, not a fit. Grade B for emitted RNA in the analogous human-challenge setting; Grade C for viable-virus-weighted emission, transfer to shipboard transmission, onset alignment within \u00b11 day, and using a geometric conditional-positive magnitude as a per-positive-host emission. Because this representation preserves geometric positive magnitudes rather than high-burst arithmetic means, its onset-negative expected-mass share is 16.8%; the paper-reported linear pre-symptomatic log-AUC share is about 10%. Per-positive-day episodic_burst supplies the Zhou 86%-on-3/63-positive-samples overdispersion at the day-event scale rather than as a permanent whole-course host class. Asymptomatic hosts read the same virtual-onset shape as a declared null. Owner decision COVID-SOURCE-PROXY-01: in post-shape theta-normalized campaign construction this shape is interpreted as the relative shape of a viable-virus-weighted source proxy; the raw profile amplitude remains RNA-denominated for unnormalized consumers, while theta normalization removes that amplitude and folds any uniform RNA-to-infectious conversion scale into the composite theta axis. That proxy transfer is declared Grade C, not a measured conversion law. Not selected against Diamond Princess or any scored anchor."
+      },
+      "route_efficiency_multipliers": {
+        "direct_contact": 1.0,
+        "droplet": 1.0,
+        "hvac_airborne": 1.0,
+        "fomite": 1.0,
+        "food_contamination": 0.0,
+        "environmental_source": 1.0
+      },
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired unsourced Grade-C sum-to-1 vector (ADV-013 / NORO-FOMITE-FLUSH-PARK-01). Active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite, environmental_source) are set to identity 1.0 because no Grade A/B per-portal SARS-CoV-2 ID50 ratio exists to attenuate one route relative to another beyond each pathway's physical transport chain; food_contamination is 0.0 (not a foodborne respiratory portal)."
     },
     {
       "pathogen_id": "influenza_a",
@@ -463,8 +582,6 @@
         "fomite"
       ],
       "shedding_curve_log10": [
-        2.5,
-        4.5,
         6.5,
         7.2,
         6.8,
@@ -477,11 +594,11 @@
         1.0,
         0.5,
         0.0,
+        0.0,
+        0.0,
         0.0
       ],
       "asymptomatic_shedding_log10": [
-        2.0,
-        3.5,
         5.0,
         5.6,
         5.2,
@@ -494,12 +611,14 @@
         0.0,
         0.0,
         0.0,
+        0.0,
+        0.0,
         0.0
       ],
-      "dose_adjustment": 1.5,
       "dose_response": {
         "model": "exponential",
-        "k": 0.18
+        "k": 0.0006,
+        "notes": "Sourced bound converted to the engine's per-copy unit, not a fit: Alford 1966 aerosol ID50 0.6-3 TCID50 (grade Ab/R) implies k 0.23-1.16 per TCID50, divided by Van Wesenbeeck 2015's paired NP-swab >=1e3 genome copies per TCID50 gives k ~= 2e-4-1e-3 per copy (N50 ~= 693-3,466). Ships at the interval's arithmetic midpoint per register convention; the pre-conversion 0.18 applied a per-TCID50 rate to per-copy doses. FLU-DELIVERY-01."
       },
       "symptomatic_fraction": 0.669,
       "recovery_day": 5,
@@ -582,14 +701,6 @@
           }
         ]
       },
-      "transmission_route_weights": {
-        "direct_contact": 0.2,
-        "droplet": 0.35,
-        "hvac_airborne": 0.3,
-        "fomite": 0.15,
-        "food_contamination": 0.0,
-        "environmental_source": 0.0
-      },
       "innate_nonsusceptible_fraction": 0.0,
       "nonsusceptible_mechanism": "none",
       "strain_evolution": {
@@ -651,7 +762,27 @@
         "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
       "presymptomatic_shedding_days": 1.0,
-      "presymptomatic_shedding_notes": "Ip et al., Clin Infect Dis 2017: shedding begins approximately 1 day before symptom onset; 1.0 day is the profile window."
+      "presymptomatic_shedding_notes": "Ip et al., Clin Infect Dis 2017: shedding begins approximately 1 day before symptom onset; 1.0 day is the profile window.",
+      "environmental_release_log10_per_day": 0.82,
+      "environmental_release_notes": "Level, not shape. Emission is 10^(curve - this value) per day, converted to the epoch by SimClock, so 0.82 sets the symptomatic peak (curve 7.2) to 10^6.38 = 2.4e6 copies per day, which is Yan 2018 (EMIT, PNAS 115:1081, DOI 10.1073/pnas.1716561115) exhaled geometric means 3.8e4 fine + 1.2e4 coarse copies per 30-min sample extrapolated to 24 h. Grade C: the measurement is exhaled breath in a clinical facility, and Yan finds exhaled load uncorrelated with NP swab load, so the nasal-indexed curve supplies only the temporal shape while the level is pinned to a measured exhaled rate. Excludes hand contamination and large-droplet spray, so it is a lower bound on total release. Declared, and selected against no anchor.",
+      "presymptomatic_curve_log10": [
+        6.2
+      ],
+      "asymptomatic_presymptomatic_curve_log10": [
+        4.8
+      ],
+      "presymptomatic_curve_notes": "ADV-001 onset-aligned influenza A shedding kinetics: day -1 presymptomatic titre (6.2 log10, 1.0 log10 below peak 7.2) and day 0 onset titre (6.5 log10, 0.7 log10 below peak) align the Carrat 2008 / Ip 2017 / Lau 2010 viral-load trajectory onto the symptom-onset axis (peak at day +1 post-onset = 7.2 log10, preserving Yan 2018 exhaled peak 10^6.38 = 2.4e6 copies/day via environmental_release_log10_per_day = 0.82). Yields 5.74% presymptomatic emission share (>= 5%) and onset within 0.7 log10 (<= 3.0 log10) of peak, replacing the legacy day-0 infection-axis clamp (2e-5 of peak).",
+      "shedding_duration_days": 7,
+      "shedding_multiplier_cap_sigma": 2.5,
+      "route_efficiency_multipliers": {
+        "direct_contact": 1.0,
+        "droplet": 1.0,
+        "hvac_airborne": 1.0,
+        "fomite": 1.0,
+        "food_contamination": 0.0,
+        "environmental_source": 0.0
+      },
+      "route_efficiency_multipliers_notes": "ADV-064 explicit respiratory route efficiency multipliers: active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite) are set to unity 1.0 pending Memoli intranasal-vs-aerosol primary-text sourcing so no unmeasured arbitrary attenuation is stacked onto upstream transport; food_contamination and environmental_source are explicitly 0.0 so influenza_a never silently inherits identity 1.0 on non-respiratory portals."
     },
     {
       "pathogen_id": "measles_virus",

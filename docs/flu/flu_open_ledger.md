@@ -150,6 +150,8 @@ the probe re-run shows the 89-infection f=0 surplus gone on all three
 seeds. Ledger:
 `docs/ledger/CAREGIVER-SVC-01.md`.
 
+**PR-C3-05 (`ADV-001` / `ADV-044` / `ADV-064`, post-`ADV-014` shipped-default regression check):** `influenza_a` now unclamps negative onset-relative shedding days (`presymptomatic_curve_log10: [6.2]`, onset-aligned `shedding_curve_log10` starting at `6.5` -> peak `7.2`, yielding presymptomatic emission share `0.0574 >= 0.05` and onset gap `0.70 log10 <= 3.0`), mean-normalizes shedding multipliers (`E[M] = 1.000`, `cap_sigma = 2.5`), synchronizes `edison_10pathogen_profiles.json` (`1.0000x` N50 and peak release parity), and ships with PR-09 cruise defaults (`crew_duty_exclusion.enabled: true`, `wearable_monitoring.enabled: false`, `fomite_representation: per_surface`, `fomite_area_basis: derived`, `fomite_touch_share: declared`, `service_responder_mode: section`). An 8-seed `classic_cruise_1900` (`288` epochs, `arm=on`, `confinement=declared`, `k = 0.0006`, seeds `8105, 8112, 8119, 8126, 8133, 8140, 8147, 8154`) regression smoke check yielded `12/102` confined cabin-mate secondaries (`11.76%`, Wilson 95% CI `[0.0686, 0.1945]`), strictly inside the `flu.F1` literature target band `[0.03, 0.38]` with zero runtime warnings.
+
 ## 2. Measurement status (pointers, not quotes)
 
 | Entry | Status | Measured at | Surface |
@@ -165,6 +167,7 @@ seeds. Ledger:
 | DEFIANT-ESC-01 | measured | `19040166` | defiant→enforced escalation at declared 24 h; f=0 surplus 89→-25 pooled on 8112/8184/8120 |
 | CONTAM-DIVERGENCE-01 | measured | `1ac4da8a` | native vs ContamX transport field: AHS terminal shunt is solver-decided (bracket 0.04×–2320× per-venue dose swing); local-dose anchors rise under substitution; permissible-region endorsement does not carry |
 | FLU-CONTAMX-01 | measured | `d74365ba` | settled confined cell under `transport_engine: contamx`: verdict identical both lanes; `hvac` channel ~0.008 copies/34 slots — cell loads on plume+local pool, not the transported pool |
+| FLU-P5-SMOKE-01 | measured | `c3/p5-noro-engine-closure` | 8-seed post-ADV-014/ADV-001/ADV-044 confined SAR `12/102 = 0.1176` (Wilson 95% CI `[0.0686, 0.1945]` inside `[0.03, 0.38]`) at `k=0.0006` |
 
 Numbers are quoted from the entries above at their `Measured at` SHAs, never
 from this page.

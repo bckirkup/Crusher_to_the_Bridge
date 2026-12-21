@@ -59,6 +59,12 @@ from engines.cooperative_packet import (
     coop_class_weights,
 )
 from engines.crew_duty_exclusion import is_food_employee
+from engines.emesis_plume import (
+    EMESIS_LOCAL_VOLUME_BRACKET_M3,
+    EMESIS_RESPIRABLE_SETTLING_PER_H,
+    classify_public_bystander_distance,
+    solve_two_zone_emesis_plume,
+)
 from engines.environmental_hazards import (
     CUMULATIVE_TOXICITY_MODEL,
     cumulative_toxicity_spec,
@@ -1516,6 +1522,17 @@ FOOD_HAND_CONTACTS_PER_DAY = 0.6
 # not move to compensate.
 # Grade C inferred. Origin: Jin 2022 ratio, transferred across contact type.
 FOOD_HANDLER_CONTACT_MULTIPLIER = 12.7
+# ADV-040: Liu et al. 2013 (Appl Environ Microbiol 79:7875-7881; Mokhtari &
+# Jaykus 2009): acute post-defecation/emesis food-handler hygiene lapse
+# transfers 10^2-10^3 GEC per bare-hand contamination event (Grade B),
+# floored at >= 1.0 whole virion copy so active handler pans never mint
+# sub-copy (< 1 GEC) artifacts.
+HANDLER_LAPSE_DEPOSIT_LOG10_GEC_RANGE = (2.0, 3.0)
+MIN_ACTIVE_HANDLER_PAN_GEC = 1.0
+# ADV-011: Sukhrie et al. 2012 (J Infect Dis 205(12):1808-1813) benchmark
+# ratio of asymptomatic to symptomatic secondary transmission (R_asym/R_sym).
+SUKHRIE_2012_R_ASYM_OVER_R_SYM_POINT = 0.52
+SUKHRIE_2012_R_ASYM_OVER_R_SYM_CI95 = (0.32, 0.67)
 
 # Fraction of a food pool's standing pathogen mass ingested per agent per day.
 # A fractional removal from a stock, so it compounds within a day and is read
@@ -3412,6 +3429,12 @@ class _DropletUnitState:
     # ADV-012: per-shedder attributed far-field aerosol mass by target_id
     # so multi-shedder pooled dosing scales O(S) rather than O(S^2).
     pool_aerosol_by_target: dict[int, float] | None = None
+    # ADV-016/ADV-038: unit occupants and reciprocal dining-server proximity
+    # shedder IDs for table/role-clustered near-field breathing-zone sampling.
+    occupants: tuple[KorkinAgent, ...] = ()
+    present_ids: frozenset[int] = frozenset()
+    server_proximity_by_diner: dict[int, frozenset[int]] | None = None
+    dining_staff_ids: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -3778,10 +3801,10 @@ class TransmissionCore:
             direction if direction in {"responder", "both"} else "responder"
         )
         mode = str(
-            svc.get("service_responder_mode", "uniform")
+            svc.get("service_responder_mode", "section")
         ).strip().lower()
         svc["service_responder_mode"] = (
-            mode if mode in {"uniform", "section"} else "uniform"
+            mode if mode in {"uniform", "section"} else "section"
         )
         lo_hi = svc.get("service_section_cabins") or (10, 15)
         try:
@@ -4952,6 +4975,15 @@ class TransmissionCore:
         self.aerosol_pools: dict[str, float] = {}  # aggregate (legacy)
         self.aerosol_pools_by_pathogen: dict[str, dict[str, float]] = {}
         self.emesis_aerosol_pending_by_pathogen: dict[str, dict[str, float]] = {}
+        # ADV-010: per-challenge FUT2 non-secretor receptor penetrance (1.0 for
+        # secretor-positive or non-class-gated challenges), applied to infection
+        # probability rather than multiplying raw dose under Beta-Poisson.
+        self._challenge_secretor_penetrance: dict[tuple[int, str], float] = {}
+        # ADV-011: Sukhrie 2012 R_asym / R_sym source-illness transmission counts.
+        self.source_illness_transmissions_by_pathogen: dict[
+            str, dict[str, int]
+        ] = {}
+        self._secondary_counts_by_source: dict[str, dict[int, int]] = {}
         # This epoch's emesis aerosol, per emitting zone as
         # (emitter, mass, event fraction inside this epoch): the source-zone
         # pathway doses it in the event epoch, and the per-emitter weight is
@@ -7477,6 +7509,63 @@ class TransmissionCore:
             )
         return dose
 
+    def _proximity_contact_draw(
+        self,
+        agent: KorkinAgent,
+        unit_name: str,
+        zone_name: str,
+        epoch: int,
+    ) -> int:
+        """Breathing-zone partner count draw for near-field droplet sampling."""
+        if self.activity_contacts is not None:
+            return self._activity_contact_draw(
+                agent, unit_name, zone_name, False, epoch,
+            )
+        mean = self.clock.amount_per_epoch(POLYMOD_CONTACTS_PER_DAY)
+        mean *= float(self.voyage_contact_multiplier)
+        return max(0, int(self.rng.poisson(mean)))
+
+    def _dining_server_proximity(
+        self,
+        occupants: list[KorkinAgent],
+        shedders: list[tuple[KorkinAgent, float]],
+        unit_name: str,
+        zone_name: str,
+        epoch: int,
+    ) -> tuple[dict[int, frozenset[int]], frozenset[int]]:
+        """Reciprocal server->diner breathing-zone shedders in seated dining (ADV-016)."""
+        if (
+            self.dining_party_contact_share <= 0.0
+            or self.zone_types.get(zone_name) != "Dining"
+        ):
+            return {}, frozenset()
+        seated_ids, staff = self._partition_seated_dining(
+            occupants, zone_name, epoch,
+        )
+        if not seated_ids or not staff:
+            return {}, frozenset()
+        staff_ids = frozenset(a.agent_id for a in staff)
+        shedder_ids = {s.agent_id for s, _ in shedders}
+        by_diner: dict[int, set[int]] = {}
+        n_occ = max(len(occupants), 1)
+        for server in sorted(staff, key=lambda a: a.agent_id):
+            if server.agent_id not in shedder_ids:
+                continue
+            k = self._proximity_contact_draw(server, unit_name, zone_name, epoch)
+            others = [(a, 1.0) for a in occupants if a.agent_id != server.agent_id]
+            chosen, _ = self._sample_contact_partners(
+                others, n_occ, k, self._pool_class_counts(occupants, server),
+            )
+            for partner, _ in chosen:
+                if partner.agent_id in seated_ids:
+                    by_diner.setdefault(partner.agent_id, set()).add(
+                        server.agent_id,
+                    )
+        return (
+            {did: frozenset(sids) for did, sids in by_diner.items()},
+            staff_ids,
+        )
+
     def _proximity_shedder_ids(
         self,
         target: KorkinAgent,
@@ -7485,28 +7574,46 @@ class TransmissionCore:
         unit_name: str,
         zone_name: str,
         epoch: int,
+        *,
+        occupants: tuple[KorkinAgent, ...] = (),
+        present_ids: frozenset[int] = frozenset(),
+        server_proximity_by_diner: dict[int, frozenset[int]] | None = None,
+        dining_staff_ids: frozenset[int] = frozenset(),
     ) -> frozenset[int]:
         """The shedders sharing the target's breathing zone this epoch.
 
         AERO-SPLIT-01's partner bound is the contact draw the direct-contact
         path already samples: the CONTACT-ARCH-01 partner count is a >=3-word
         conversation or touch (Pung 2022), i.e. inside the breathing zone the
-        near field represents. An independent draw of the same distribution —
-        rather than the contact path's own sample — keeps the two pathways'
-        RNG streams uncoupled; a shedder's reach is bounded by partner count
-        either way. Only entered under the partition, so a non-partition run
-        draws nothing here.
+        near field represents. Honours seated dining-party clustering,
+        class-directed contact weighting, and reciprocal dining-server edges
+        (ADV-016/ADV-038) while keeping the RNG stream independent of direct
+        contact.
         """
-        if self.activity_contacts is not None:
-            partner_draw = self._activity_contact_draw(
-                target, unit_name, zone_name, False, epoch,
+        partner_draw = self._proximity_contact_draw(
+            target, unit_name, zone_name, epoch,
+        )
+        occ_list = list(occupants)
+        seated = (
+            self._seated_partner_sample(
+                target, shedders, occ_list, present_ids,
+                partner_draw, zone_name, epoch,
+                exclude_floor_ids=dining_staff_ids,
             )
-        else:
-            mean = self.clock.amount_per_epoch(POLYMOD_CONTACTS_PER_DAY)
-            mean *= float(self.voyage_contact_multiplier)
-            partner_draw = max(0, int(self.rng.poisson(mean)))
+            if occ_list
+            else None
+        )
+        if seated is not None:
+            partners, _drawn = seated
+            ids = {shedder.agent_id for shedder, _sv in partners}
+            if server_proximity_by_diner:
+                ids.update(server_proximity_by_diner.get(target.agent_id, ()))
+            return frozenset(ids)
+        class_counts = (
+            self._pool_class_counts(occ_list, target) if occ_list else None
+        )
         partners, _drawn = self._sample_contact_partners(
-            shedders, n_occupants, partner_draw,
+            shedders, n_occupants, partner_draw, class_counts,
         )
         return frozenset(
             shedder.agent_id for shedder, _sv in partners
@@ -7644,6 +7751,7 @@ class TransmissionCore:
         self._quarantined_ids = set(quarantined_ids or ())
         self._excluded_crew_ids = set(excluded_crew_ids or ())
         self._agents_by_id = {a.agent_id: a for a in agents}
+        self._challenge_secretor_penetrance.clear()
         self.apply_within_host_mutations(agents)
         self.apply_recombination(agents)
         self._age_aerosol_pools()
@@ -7899,6 +8007,10 @@ class TransmissionCore:
             inf_prob = self._dose_response_hazard(
                 agent, pathogen_id, effective_dose,
             )
+        penetrance = self._challenge_secretor_penetrance.get(
+            (agent.agent_id, pathogen_id), 1.0,
+        )
+        inf_prob = min(1.0, max(0.0, inf_prob * penetrance))
 
         if self.rng.random() >= inf_prob:
             return
@@ -7917,6 +8029,9 @@ class TransmissionCore:
         )
         agent.cumulative_exposure[pathogen_id] = 0.0
         agent.cumulative_exposure_by_route.pop(pathogen_id, None)
+        self._record_sukhrie_source_attribution(
+            pathogen_id, source_agent_id,
+        )
         self._record_transmission_event(
             epoch, agent, pathogen_id, p_dose, resident,
             parent_strain_id, source_agent_id, dict(route_ledger),
@@ -7992,6 +8107,95 @@ class TransmissionCore:
         frailty = self._hazard_frailty_multiplier(agent, pathogen_id)
         return -math.expm1(-susceptibility * frailty * lam)
 
+    def _record_sukhrie_source_attribution(
+        self,
+        pathogen_id: str,
+        source_agent_id: int | None,
+    ) -> None:
+        """Record source host illness state for Sukhrie 2012 R_asym/R_sym telemetry (ADV-011)."""
+        counts = self.source_illness_transmissions_by_pathogen.setdefault(
+            pathogen_id,
+            {"symptomatic": 0, "asymptomatic": 0, "recovered_shedding": 0, "unknown": 0},
+        )
+        if source_agent_id is None:
+            counts["unknown"] += 1
+            return
+        per_src = self._secondary_counts_by_source.setdefault(pathogen_id, {})
+        per_src[source_agent_id] = per_src.get(source_agent_id, 0) + 1
+        src_agent = self._agents_by_id.get(source_agent_id)
+        if src_agent is None:
+            counts["unknown"] += 1
+            return
+        inf = src_agent.infections.get(pathogen_id) or {}
+        illness = inf.get("illness")
+        if illness == IllnessStatus.SYMPTOMATIC:
+            counts["symptomatic"] += 1
+        elif illness == IllnessStatus.RECOVERED:
+            counts["recovered_shedding"] += 1
+        else:
+            counts["asymptomatic"] += 1
+
+    @staticmethod
+    def _source_ever_symptomatic(inf: dict[str, Any]) -> bool:
+        """True if an infection record reached symptomatic presentation."""
+        if inf.get("illness") == IllnessStatus.SYMPTOMATIC:
+            return True
+        onset = inf.get("onset_time_infected")
+        if onset is None or inf.get("severity") in (None, "asymptomatic"):
+            return False
+        return inf.get("time_infected", 0) >= onset
+
+    def sukhrie_transmission_summary(
+        self,
+        pathogen_id: str,
+        agents: Iterable[KorkinAgent],
+    ) -> dict[str, Any]:
+        """Compute modeled R_asym/R_sym vs Sukhrie et al. 2012 (0.52 [0.32, 0.67])."""
+        counts = dict(
+            self.source_illness_transmissions_by_pathogen.get(
+                pathogen_id,
+                {"symptomatic": 0, "asymptomatic": 0, "recovered_shedding": 0, "unknown": 0},
+            )
+        )
+        sym_hosts = 0
+        asym_hosts = 0
+        for ag in agents:
+            inf = ag.infections.get(pathogen_id)
+            if inf is None:
+                continue
+            if self._source_ever_symptomatic(inf):
+                sym_hosts += 1
+            else:
+                asym_hosts += 1
+        sec_sym = counts["symptomatic"]
+        sec_asym = counts["asymptomatic"] + counts["recovered_shedding"]
+        r_sym = sec_sym / sym_hosts if sym_hosts > 0 else None
+        r_asym = sec_asym / asym_hosts if asym_hosts > 0 else None
+        ratio = (
+            r_asym / r_sym
+            if (r_sym is not None and r_sym > 0.0 and r_asym is not None)
+            else None
+        )
+        return {
+            "pathogen_id": pathogen_id,
+            "secondary_from_symptomatic": sec_sym,
+            "secondary_from_asymptomatic": counts["asymptomatic"],
+            "secondary_from_recovered_shedding": counts["recovered_shedding"],
+            "secondary_from_unknown": counts["unknown"],
+            "symptomatic_source_hosts": sym_hosts,
+            "asymptomatic_source_hosts": asym_hosts,
+            "r_sym": r_sym,
+            "r_asym": r_asym,
+            "r_asym_over_r_sym": ratio,
+            "sukhrie_2012_benchmark_point": SUKHRIE_2012_R_ASYM_OVER_R_SYM_POINT,
+            "sukhrie_2012_benchmark_ci95": list(SUKHRIE_2012_R_ASYM_OVER_R_SYM_CI95),
+            "within_sukhrie_upper_bound": (
+                ratio <= SUKHRIE_2012_R_ASYM_OVER_R_SYM_CI95[1]
+                if ratio is not None
+                else None
+            ),
+        }
+
     @staticmethod
     def _record_transmission_event(
         epoch: int,
@@ -8025,10 +8229,10 @@ class TransmissionCore:
             "zone": agent.current_location,
             "pathogen_id": pathogen_id,
             "dominant_pathway": dominant,
-            "total_dose": round(p_dose, 4),
+            "total_dose": float(p_dose),
             "superinfection": resident,
             "pathway_breakdown": {
-                k: round(v, 4)
+                k: float(v)
                 for k, v in pw_doses.items()
                 if pathogen_id in k or pathogen_id == "_default"
             },
@@ -8063,7 +8267,14 @@ class TransmissionCore:
                 agent_obj, pathogen_id, ledger, weights, npi,
             )
             if gate_rel is not None:
-                mult *= gate_rel
+                # ADV-010: separate FUT2 non-secretor receptor-penetrance
+                # protection from raw physical dose scaling so Beta-Poisson
+                # sublinearity does not compress GII.4 vs non-GII.4 B/A
+                # discrimination and breakthrough acquired_particles stay
+                # unattenuated.
+                self._challenge_secretor_penetrance[(aid, pathogen_id)] = (
+                    gate_rel
+                )
             susceptibility[aid] = mult
             scaled_dose = dose * mult
             agent_doses[aid] = agent_doses.get(aid, 0.0) + scaled_dose
@@ -8636,6 +8847,8 @@ class TransmissionCore:
         r0_draw: int,
         zone_name: str,
         epoch: int,
+        *,
+        exclude_floor_ids: frozenset[int] = frozenset(),
     ) -> tuple[list[tuple[KorkinAgent, float]], int] | None:
         """Partners for a diner seated with its table party, or None.
 
@@ -8660,7 +8873,11 @@ class TransmissionCore:
         else:
             k_party = int(self.rng.binomial(k, share))
         party_shedders = [(s, sv) for s, sv in shedders if s.agent_id in party]
-        floor_shedders = [(s, sv) for s, sv in shedders if s.agent_id not in party]
+        floor_shedders = [
+            (s, sv) for s, sv in shedders
+            if s.agent_id not in party and s.agent_id not in exclude_floor_ids
+        ]
+        n_excluded = len(exclude_floor_ids & present_ids)
         at_table, n_table = self._sample_contact_partners(
             party_shedders, n_party, k_party,
             self._pool_class_counts(
@@ -8668,9 +8885,16 @@ class TransmissionCore:
             ),
         )
         on_floor, n_floor = self._sample_contact_partners(
-            floor_shedders, n_occupants - n_party + 1, k - k_party,
+            floor_shedders,
+            max(1, n_occupants - n_party - n_excluded + 1),
+            k - k_party,
             self._pool_class_counts(
-                (a for a in occupants if a.agent_id not in party), target,
+                (
+                    a for a in occupants
+                    if a.agent_id not in party
+                    and a.agent_id not in exclude_floor_ids
+                ),
+                target,
             ),
         )
         return at_table + on_floor, n_table + n_floor
@@ -9047,34 +9271,318 @@ class TransmissionCore:
             pathogen_id=pathogen_id,
         )
 
-        for target in susceptible:
+        ordered_targets = sorted(susceptible, key=lambda a: a.agent_id)
+        if use_partner:
+            self._direct_contact_unit_partner(
+                ctx, ordered_targets, agent_doses, matrix,
+                agent_pathway_doses, ledger,
+            )
+            return
+        for target in ordered_targets:
             r0_draw = self._contact_count_draw(ctx, target)
             dose, moved, sampled_shedders, n_contacts = (
                 self._direct_contact_target_dose(ctx, target, r0_draw)
             )
-            dose *= self.direct_contact_scalar
-            dose *= ctx.zone_dc_factor
-            exposure_factor = 1.0
-            if use_het:
-                exposure_factor = self._zone_exposure_factor(zone_name)
-                dose *= exposure_factor
-            # Under composition a donor's contribution is what came off its
-            # hands, not what it emitted, so the shares are transfer-weighted.
-            mix = (
-                self._shedder_mix(moved, pathogen_id) if use_partner
-                else self._direct_contact_mix(
-                    target, sampled_shedders, pathogen_id, zone_mix, epoch,
+            self._book_direct_contact_target(
+                ctx, target, dose, r0_draw, moved, sampled_shedders,
+                n_contacts, agent_doses, matrix, agent_pathway_doses, ledger,
+            )
+
+    def _partition_seated_dining(
+        self,
+        occupants: list[KorkinAgent],
+        zone_name: str,
+        epoch: int,
+    ) -> tuple[frozenset[int], list[KorkinAgent]]:
+        """Return (seated_diner_ids, dining_staff) for a seated dining room."""
+        seated: set[int] = set()
+        staff: list[KorkinAgent] = []
+        for agent in occupants:
+            table = self._table_party(zone_name, agent, epoch)
+            if table is not None and table[0]:
+                seated.add(agent.agent_id)
+            elif agent.role == "crew":
+                staff.append(agent)
+        return frozenset(seated), staff
+
+    def _dining_server_contacts(
+        self,
+        ctx: _ContactUnitCtx,
+    ) -> tuple[
+        dict[int, tuple[int, list[tuple[KorkinAgent, float]], int]],
+        dict[int, list[tuple[KorkinAgent, float]]],
+        dict[int, int],
+        frozenset[int],
+    ]:
+        """Build undirected server<->seated-diner edges in dining zones (ADV-016).
+
+        Seated diners under ``dining_party_contact_share > 0`` restrict
+        diner-to-diner contacts to their table party, which previously made
+        ``crew -> pax`` contacts zero while dining staff sampled passengers
+        freely (``pax -> crew`` > 0). Realizing each server's room draw as
+        undirected bipartite edges makes ``crew -> pax`` and ``pax -> crew``
+        strictly reciprocal while keeping cross-table diner sealing intact.
+        """
+        if (
+            ctx.hallway
+            or self.dining_party_contact_share <= 0.0
+            or self.zone_types.get(ctx.zone_name) != "Dining"
+        ):
+            return {}, {}, {}, frozenset()
+        seated_ids, staff = self._partition_seated_dining(
+            ctx.occupants, ctx.zone_name, ctx.epoch,
+        )
+        if not seated_ids or not staff:
+            return {}, {}, {}, frozenset()
+        staff_ids = frozenset(a.agent_id for a in staff)
+        donor_by_id = {d.agent_id: (d, sv) for d, sv in ctx.donors}
+        staff_sampled: dict[int, tuple[int, list[tuple[KorkinAgent, float]], int]] = {}
+        server_donors_for_diner: dict[int, list[tuple[KorkinAgent, float]]] = {}
+        server_count_for_diner: dict[int, int] = {}
+        ordered_occ = sorted(ctx.occupants, key=lambda a: a.agent_id)
+        for server in sorted(staff, key=lambda a: a.agent_id):
+            r0_srv = self._contact_count_draw(ctx, server)
+            others = [(a, 1.0) for a in ordered_occ if a.agent_id != server.agent_id]
+            chosen, n_srv = self._sample_contact_partners(
+                others, ctx.n_occupants, r0_srv,
+                self._pool_class_counts(ordered_occ, server),
+            )
+            srv_donors = [
+                donor_by_id[a.agent_id] for a, _ in chosen
+                if a.agent_id in donor_by_id
+            ]
+            staff_sampled[server.agent_id] = (r0_srv, srv_donors, n_srv)
+            srv_donor_entry = donor_by_id.get(server.agent_id)
+            for partner, _ in chosen:
+                if partner.agent_id not in seated_ids:
+                    continue
+                server_count_for_diner[partner.agent_id] = (
+                    server_count_for_diner.get(partner.agent_id, 0) + 1
                 )
+                if srv_donor_entry is not None:
+                    server_donors_for_diner.setdefault(
+                        partner.agent_id, [],
+                    ).append(srv_donor_entry)
+        return (
+            staff_sampled,
+            server_donors_for_diner,
+            server_count_for_diner,
+            staff_ids,
+        )
+
+    def _propose_hand_transfers(
+        self,
+        target: KorkinAgent,
+        sampled_shedders: list[tuple[KorkinAgent, float]],
+        donor_hand0: dict[int, float],
+        pathogen_id: str,
+        cabin_confinement: bool,
+        epoch: int,
+    ) -> list[tuple[KorkinAgent, float, float]]:
+        """Propose per-donor hand transfers against pre-epoch snapshots (ADV-016)."""
+        proposals: list[tuple[KorkinAgent, float, float]] = []
+        for shedder, shedding in sampled_shedders:
+            donor = donor_hand0.get(shedder.agent_id, 0.0)
+            if donor <= 0.0:
+                continue
+            fraction = self.rng.uniform(
+                *HAND_TO_HAND_TRANSFER_RANGE,
+            ) * self._hand_deposit_factor(shedder, pathogen_id)
+            if cabin_confinement:
+                fraction *= self._cabin_pair_contact_factor(
+                    shedder, target, epoch,
+                )
+            amount = min(donor, donor * fraction)
+            if amount > 0.0:
+                proposals.append((shedder, shedding, amount))
+        return proposals
+
+    def _sample_partner_target(
+        self,
+        ctx: _ContactUnitCtx,
+        target: KorkinAgent,
+        ordered_donors: list[tuple[KorkinAgent, float]],
+        staff_sampled: dict[int, tuple[int, list[tuple[KorkinAgent, float]], int]],
+        server_donors_for_diner: dict[int, list[tuple[KorkinAgent, float]]],
+        server_count_for_diner: dict[int, int],
+        staff_ids: frozenset[int],
+    ) -> tuple[int, list[tuple[KorkinAgent, float]], int]:
+        """Sample partners for one target in per-partner direct-contact mode."""
+        pre = staff_sampled.get(target.agent_id)
+        if pre is not None:
+            return pre
+        r0_draw = self._contact_count_draw(ctx, target)
+        donors = [d for d in ordered_donors if d[0].agent_id != target.agent_id]
+        seated = self._seated_partner_sample(
+            target, donors, ctx.occupants, ctx.present_ids,
+            r0_draw, ctx.zone_name, ctx.epoch,
+            exclude_floor_ids=staff_ids,
+        )
+        if seated is not None:
+            sampled, n_contacts = seated
+            extra = server_donors_for_diner.get(target.agent_id)
+            if extra:
+                sampled = sampled + extra
+            n_contacts += server_count_for_diner.get(target.agent_id, 0)
+        else:
+            sampled, n_contacts = self._sample_contact_partners(
+                donors, ctx.n_occupants, r0_draw,
+                self._pool_class_counts(ctx.occupants, target),
             )
-            dose = self._accumulate(
-                target.agent_id, "direct_contact", dose,
-                agent_doses, agent_pathway_doses,
-                attribution(ledger, mix),
+        if ctx.hallway:
+            sampled = self._hallway_shedders(target, sampled)
+        return r0_draw, sampled, n_contacts
+
+    def _direct_contact_unit_partner(
+        self,
+        ctx: _ContactUnitCtx,
+        ordered_targets: list[KorkinAgent],
+        agent_doses: dict[int, float],
+        matrix: ContactTracingMatrix,
+        agent_pathway_doses: dict[int, dict[str, float]] | None,
+        ledger: StrainDoseLedger | None,
+    ) -> None:
+        """Simultaneous, order-independent partner-mode hand transfers (ADV-016)."""
+        ordered_donors = sorted(ctx.donors, key=lambda d: d[0].agent_id)
+        donor_by_id = {d.agent_id: d for d, _ in ordered_donors}
+        donor_hand0 = {
+            d.agent_id: d.hand_load_by_pathogen.get(ctx.pathogen_id, 0.0)
+            for d, _ in ordered_donors
+        }
+        (
+            staff_sampled,
+            server_donors_for_diner,
+            server_count_for_diner,
+            staff_ids,
+        ) = self._dining_server_contacts(ctx)
+
+        # Pass 1: collect proposals against immutable pre-epoch donor snapshots.
+        target_plans: list[
+            tuple[
+                KorkinAgent,
+                int,
+                list[tuple[KorkinAgent, float]],
+                int,
+                list[tuple[KorkinAgent, float, float]],
+            ]
+        ] = []
+        total_req: dict[int, float] = {}
+        for target in ordered_targets:
+            r0_draw, sampled, n_contacts = self._sample_partner_target(
+                ctx, target, ordered_donors, staff_sampled,
+                server_donors_for_diner, server_count_for_diner, staff_ids,
             )
-            self._record_shared_room_exposure(
-                ctx, matrix, target, dose, r0_draw, moved, n_contacts,
-                exposure_factor,
+            proposals = self._propose_hand_transfers(
+                target, sampled, donor_hand0,
+                ctx.pathogen_id, ctx.cabin_confinement, ctx.epoch,
             )
+            for shedder, _sv, amt in proposals:
+                total_req[shedder.agent_id] = (
+                    total_req.get(shedder.agent_id, 0.0) + amt
+                )
+            target_plans.append((target, r0_draw, sampled, n_contacts, proposals))
+
+        # Pass 2: proportional donor scaling so total debits never exceed hand0.
+        donor_scale: dict[int, float] = {}
+        for d_id, req in total_req.items():
+            h0 = donor_hand0.get(d_id, 0.0)
+            if req > h0 and h0 > 0.0:
+                donor_scale[d_id] = h0 / req
+                debited = h0
+            else:
+                donor_scale[d_id] = 1.0
+                debited = min(h0, req)
+            donor_by_id[d_id].hand_load_by_pathogen[ctx.pathogen_id] = max(
+                0.0, h0 - debited,
+            )
+
+        # Pass 3: credit each recipient and book hand-to-mouth doses.
+        for target, r0_draw, sampled, n_contacts, proposals in target_plans:
+            dose, moved = self._credit_partner_target(
+                ctx, target, proposals, donor_scale,
+            )
+            self._book_direct_contact_target(
+                ctx, target, dose, r0_draw, moved, sampled,
+                n_contacts, agent_doses, matrix, agent_pathway_doses, ledger,
+            )
+
+    def _credit_partner_target(
+        self,
+        ctx: _ContactUnitCtx,
+        target: KorkinAgent,
+        proposals: list[tuple[KorkinAgent, float, float]],
+        donor_scale: dict[int, float],
+    ) -> tuple[float, list[tuple[KorkinAgent, float]]]:
+        """Apply scaled donor transfers to one recipient and draw mouth dose."""
+        pid = ctx.pathogen_id
+        moved: list[tuple[KorkinAgent, float]] = []
+        for shedder, shedding, raw_amt in proposals:
+            amount = raw_amt * donor_scale.get(shedder.agent_id, 1.0)
+            if amount <= 0.0:
+                continue
+            self._hand_partition_add(pid, "internal_host_transfer", amount)
+            if shedding <= 0.0:
+                self._hand_prov_note(shedder, pid, "donated_carrier")
+                self._hand_carrier_activity_add(pid, "donate", shedder, amount)
+            moved.append((shedder, amount))
+        acquired = sum(amount for _, amount in moved)
+        if acquired <= 0.0:
+            return 0.0, moved
+        hand = target.hand_load_by_pathogen.get(pid, 0.0)
+        target.hand_load_by_pathogen[pid] = hand + acquired
+        self._hand_partition_add(
+            pid, "internal_host_transfer_received", acquired,
+        )
+        self._hand_prov_note(target, pid, "acquired")
+        donor, _amount = max(moved, key=lambda item: item[1])
+        strain_id = (
+            donor.hand_strain_by_pathogen.get(pid)
+            or self._resident_strain_id(donor, pid)
+        )
+        if strain_id:
+            target.hand_strain_by_pathogen[pid] = strain_id
+        dose = self._hand_to_mouth_dose(target, ctx.epoch, hand + acquired)
+        target.hand_load_by_pathogen[pid] = hand + acquired - dose
+        self._hand_partition_add(pid, "sink_mouth_pickup", dose)
+        return dose * self._confinement_factor(target), moved
+
+    def _book_direct_contact_target(
+        self,
+        ctx: _ContactUnitCtx,
+        target: KorkinAgent,
+        dose: float,
+        r0_draw: int,
+        moved: list[tuple[KorkinAgent, float]],
+        sampled_shedders: list[tuple[KorkinAgent, float]],
+        n_contacts: int,
+        agent_doses: dict[int, float],
+        matrix: ContactTracingMatrix,
+        agent_pathway_doses: dict[int, dict[str, float]] | None,
+        ledger: StrainDoseLedger | None,
+    ) -> None:
+        """Scale, attribute, accumulate, and log one direct-contact target."""
+        dose *= self.direct_contact_scalar
+        dose *= ctx.zone_dc_factor
+        exposure_factor = 1.0
+        if ctx.use_het:
+            exposure_factor = self._zone_exposure_factor(ctx.zone_name)
+            dose *= exposure_factor
+        mix = (
+            self._shedder_mix(moved, ctx.pathogen_id) if ctx.use_partner
+            else self._direct_contact_mix(
+                target, sampled_shedders, ctx.pathogen_id,
+                ctx.zone_mix, ctx.epoch,
+            )
+        )
+        dose = self._accumulate(
+            target.agent_id, "direct_contact", dose,
+            agent_doses, agent_pathway_doses,
+            attribution(ledger, mix),
+        )
+        self._record_shared_room_exposure(
+            ctx, matrix, target, dose, r0_draw, moved, n_contacts,
+            exposure_factor,
+        )
 
     def _contact_count_draw(
         self,
@@ -9161,7 +9669,7 @@ class TransmissionCore:
             "zone": ctx.zone_name,
             "source_ids": ctx.shedder_ids,
             "pathogen_id": ctx.pathogen_id,
-            "dose": round(dose, 4),
+            "dose": float(dose),
             "occupant_count": len(ctx.occupants),
             "r0_draw": r0_draw,
         }
@@ -9173,7 +9681,7 @@ class TransmissionCore:
             ]
             rec["n_contacts"] = n_contacts
         if ctx.use_het:
-            rec["zone_exposure_factor"] = round(exposure_factor, 6)
+            rec["zone_exposure_factor"] = float(exposure_factor)
         matrix.shared_room_exposures.append(rec)
 
     # ── Pathway 2: Short-Range Droplet ───────────────────────────────
@@ -9213,6 +9721,7 @@ class TransmissionCore:
                 emission_fraction=emission_fraction,
                 n_occupants=len(occupants),
                 agent_coop_doses=agent_coop_doses,
+                occupants=occupants,
             )
 
     def _droplet_unit_doses(
@@ -9231,6 +9740,7 @@ class TransmissionCore:
         emission_fraction: float,
         n_occupants: int,
         agent_coop_doses: dict[int, dict[str, float]] | None = None,
+        occupants: list[KorkinAgent] | None = None,
     ) -> None:
         """One air unit's shedders dosing its own susceptibles."""
         zone_name = self.compartment_parent(unit_name)
@@ -9322,6 +9832,15 @@ class TransmissionCore:
             in_compartment=in_compartment,
             pool_recipients=pool_recipients,
             pool_aerosol_by_target=pool_aerosol_by_target,
+            occupants=tuple(occupants) if occupants else (),
+            present_ids=(
+                frozenset(a.agent_id for a in occupants)
+                if occupants
+                else frozenset()
+            ),
+            **self._droplet_server_proximity_kwargs(
+                near_field_on, occupants, shedders, unit_name, zone_name, epoch,
+            ),
         )
 
         for target in susceptible:
@@ -9335,20 +9854,47 @@ class TransmissionCore:
                 source_attribution,
             )
             self._record_droplet_exposure(st, matrix, target, dose, near_dose)
-            if agent_coop_doses is not None:
-                emission = (
-                    source_attribution.emission_factor
-                    if source_attribution is not None else 1.0
-                )
-                slot = agent_coop_doses.setdefault(target.agent_id, {})
-                pool_cls = "wet" if st.in_compartment else "dry"
-                slot[pool_cls] = (
-                    slot.get(pool_cls, 0.0) + pool_dose * emission
-                )
-                slot["wet"] = (
-                    slot.get("wet", 0.0)
-                    + (addback_dose + near_dose) * emission
-                )
+            self._record_droplet_coop_dose(
+                agent_coop_doses, st, target.agent_id, source_attribution,
+                pool_dose, near_dose, addback_dose,
+            )
+
+    def _droplet_server_proximity_kwargs(
+        self,
+        near_field_on: bool,
+        occupants: list[KorkinAgent] | None,
+        shedders: list[tuple[KorkinAgent, float]],
+        unit_name: str,
+        zone_name: str,
+        epoch: int,
+    ) -> dict[str, Any]:
+        if not (near_field_on and occupants):
+            return {}
+        prox, staff_ids = self._dining_server_proximity(
+            occupants, shedders, unit_name, zone_name, epoch,
+        )
+        return {"server_proximity_by_diner": prox, "dining_staff_ids": staff_ids}
+
+    @staticmethod
+    def _record_droplet_coop_dose(
+        agent_coop_doses: dict[int, dict[str, float]] | None,
+        st: _DropletUnitState,
+        target_id: int,
+        source_attribution: Any,
+        pool_dose: float,
+        near_dose: float,
+        addback_dose: float,
+    ) -> None:
+        if agent_coop_doses is None:
+            return
+        emission = (
+            source_attribution.emission_factor
+            if source_attribution is not None else 1.0
+        )
+        slot = agent_coop_doses.setdefault(target_id, {})
+        pool_cls = "wet" if st.in_compartment else "dry"
+        slot[pool_cls] = slot.get(pool_cls, 0.0) + pool_dose * emission
+        slot["wet"] = slot.get("wet", 0.0) + (addback_dose + near_dose) * emission
 
     def _droplet_target_dose(
         self,
@@ -9407,6 +9953,10 @@ class TransmissionCore:
         proximity_ids = self._proximity_shedder_ids(
             target, st.shedders, st.n_occupants,
             st.unit_name, st.zone_name, st.epoch,
+            occupants=st.occupants,
+            present_ids=st.present_ids,
+            server_proximity_by_diner=st.server_proximity_by_diner,
+            dining_staff_ids=st.dining_staff_ids,
         )
         return self._near_field_droplet_dose(
             st.zone_name, target, st.emitted_shedders, st.volume,
@@ -9429,9 +9979,9 @@ class TransmissionCore:
             "zone": st.zone_name,
             "source_ids": st.shedder_ids,
             "pathogen_id": st.pathogen_id,
-            "dose": round(dose, 4),
-            "aerosol_mass": round(st.total_aerosol, 4),
-            "concentration_per_m3": round(st.concentration, 6),
+            "dose": float(dose),
+            "aerosol_mass": float(st.total_aerosol),
+            "concentration_per_m3": float(st.concentration),
         }
         if st.in_compartment:
             # Air-unit provenance for a compartment-resolved dose.
@@ -9441,7 +9991,7 @@ class TransmissionCore:
             exposure["meal_table_index"] = table[1]
         if near_dose > 0.0:
             # Written only when the target received partner-bounded near-field dose.
-            exposure["near_field_dose"] = round(near_dose, 4)
+            exposure["near_field_dose"] = float(near_dose)
         matrix.droplet_exposures.append(exposure)
 
     # ── EXPO-CAP-01: per-shedder exposure-reach budget ────────────────
@@ -9699,9 +10249,9 @@ class TransmissionCore:
                 "source_zones": sorted(source_zones),
                 "source_agent_ids": sorted(shedder_ids),
                 "pathogen_id": pathogen_id,
-                "dose": round(dose, 4),
-                "airborne_mass": round(mass_in_target, 4),
-                "concentration_per_m3": round(concentration, 6),
+                "dose": float(dose),
+                "airborne_mass": float(mass_in_target),
+                "concentration_per_m3": float(concentration),
             }
             if unit_name != target_zone:
                 # Written only under the compartment mode, so a zone-pool
@@ -9982,6 +10532,7 @@ class TransmissionCore:
             pooled_area_m2,
             water_closets,
             self._routine_cleaning_schedule(zone_name)[0],
+            area_scale=self._high_touch_area_effective_scale(zone_class),
         )
 
     def _fomite_surface_area_pooled(self, zone_name: str) -> float:
@@ -11294,6 +11845,14 @@ class TransmissionCore:
             pathogen_id, {},
         )
         pool_gain_total = 0.0
+        base_fomite_area_m2 = self._fomite_surface_area(zone_name)
+        coarse_table_share = (
+            max(0.0, high_touch_area_m2 - base_fomite_area_m2) / high_touch_area_m2
+            if high_touch_area_m2 > 0.0
+            else 0.0
+        )
+        room_volume_m3 = max(self._air_unit_volume(zone_name), 1.0)
+        room_ach = self._unit_air_exchange_rate(zone_name)
         for event_age in due:
             volume = math.exp(self.rng.uniform(
                 math.log(volume_low), math.log(volume_high),
@@ -11304,9 +11863,25 @@ class TransmissionCore:
             episode_load = volume * host_titre
             surface_load = episode_load * (1.0 - aerosol_fraction)
             aerosol_load = episode_load * aerosol_fraction
-            pending[zone_name] = pending.get(zone_name, 0.0) + aerosol_load
             event_fraction = self._emesis_subepoch_fraction(
                 eligible, event_age,
+            )
+            t_rem_hours = (
+                (1.0 - self._emesis_event_epoch_fraction(event_fraction))
+                * self.clock.hours_per_epoch
+            )
+            plume = solve_two_zone_emesis_plume(
+                aerosol_load=aerosol_load,
+                room_volume_m3=room_volume_m3,
+                local_volume_m3=self.emesis_event_plume.local_volume_m3,
+                adjacent_volume_m3=self.emesis_event_plume.adjacent_volume_m3,
+                ach_per_hour=room_ach,
+            )
+            mass_balance = plume.mass_balance(t_rem_hours)
+            # ADV-039: drain ONLY surviving end-of-epoch airborne carryover
+            # M_NF(T_rem) + M_FF(T_rem) into the HVAC reservoir (zero double-injection).
+            pending[zone_name] = (
+                pending.get(zone_name, 0.0) + mass_balance.aerosol_carryover
             )
             emitted.setdefault(zone_name, []).append(
                 (agent, aerosol_load, event_fraction),
@@ -11319,6 +11894,7 @@ class TransmissionCore:
                 0.0,
                 surface_load * touchable_fraction - caregiver_contacted,
             )
+            coarse_table_deposition = pool_gain * coarse_table_share
             records.append({
                 "epoch": int(epoch),
                 "zone": zone_name,
@@ -11328,7 +11904,11 @@ class TransmissionCore:
                 "episode_load": episode_load,
                 "surface_load": surface_load,
                 "aerosol_load": aerosol_load,
+                "aerosol_carryover": mass_balance.aerosol_carryover,
+                "aerosol_mass_balance": mass_balance.as_dict(),
                 "pool_gain": pool_gain,
+                "coarse_table_deposition_gec": coarse_table_deposition,
+                "fixed_hardware_deposition_gec": pool_gain - coarse_table_deposition,
                 "non_touchable": surface_load - pool_gain,
                 "touchable_fraction": touchable_fraction,
                 "caregiver_contacted": caregiver_contacted,
@@ -11537,6 +12117,32 @@ class TransmissionCore:
                 ]
         return [(0.0, pulse)]
 
+    def _emesis_table_distance_class(
+        self,
+        zone_name: str,
+        target: KorkinAgent,
+        emitter: KorkinAgent,
+        epoch: int,
+    ) -> str | None:
+        """Classify seated dining pairs into local, adjacent, or room."""
+        fixed_pair = (
+            zone_name == target.dining_zone == emitter.dining_zone
+            and bool(target.dining_party_ids)
+            and bool(emitter.dining_party_ids)
+        )
+        if fixed_pair and target.meal_seating != emitter.meal_seating:
+            return "room"
+        target_table = self._table_party(zone_name, target, epoch)
+        emitter_table = self._table_party(zone_name, emitter, epoch)
+        if target_table is None or emitter_table is None:
+            return None
+        t_idx, e_idx = target_table[1], emitter_table[1]
+        if t_idx < 0:
+            return "room"
+        if t_idx == e_idx:
+            return "local"
+        return "adjacent" if abs(t_idx - e_idx) == 1 else "room"
+
     def _emesis_plume_distance_class(
         self,
         zone_name: str,
@@ -11545,35 +12151,22 @@ class TransmissionCore:
         epoch: int,
     ) -> str:
         """Coarse declared exposure class: local, adjacent, or room."""
-        if self.zone_types.get(zone_name) == "Cabin_Corridor" or (
-            self._is_cabin_compartment(zone_name)
-        ):
-            if emitter.agent_id in target.cabin_mate_ids:
-                return "local"
-            return "room"
-        target_table = self._table_party(zone_name, target, epoch)
-        emitter_table = self._table_party(zone_name, emitter, epoch)
-        fixed_sitting_pair = (
-            zone_name == target.dining_zone
-            and zone_name == emitter.dining_zone
-            and bool(target.dining_party_ids)
-            and bool(emitter.dining_party_ids)
-        )
-        same_fixed_sitting = (
-            not fixed_sitting_pair
-            or target.meal_seating == emitter.meal_seating
-        )
-        if (
-            target_table is not None
-            and emitter_table is not None
-            and same_fixed_sitting
-        ):
-            target_index = target_table[1]
-            emitter_index = emitter_table[1]
-            if target_index >= 0 and target_index == emitter_index:
-                return "local"
-            if target_index >= 0 and abs(target_index - emitter_index) == 1:
-                return "adjacent"
+        zone_type = self.zone_types.get(zone_name, "")
+        if zone_type == "Cabin_Corridor" or self._is_cabin_compartment(zone_name):
+            return "local" if emitter.agent_id in target.cabin_mate_ids else "room"
+        table_cls = self._emesis_table_distance_class(zone_name, target, emitter, epoch)
+        if table_cls is not None:
+            return table_cls
+        if zone_type not in ("", "Room", "Cabin_Corridor"):
+            # ADV-039: density-grounded local/adjacent bystander assignment
+            # in non-dining enclosed public venues (Booth 2014 footprint).
+            return classify_public_bystander_distance(
+                epoch,
+                zone_name,
+                emitter.agent_id,
+                target.agent_id,
+                self._zone_floor_area_m2(zone_name),
+            )
         return "room"
 
     def _emesis_plume_receiving_volume(
@@ -11813,20 +12406,28 @@ class TransmissionCore:
         windows = self._emesis_opportunity_windows(
             target, zone_name, epoch, event_fraction,
         )
-        exposure_hours = sum(
-            self._first_order_exposure_hours(
-                entry_min, exit_min, conditions.removal_per_hour,
-            )
+        room_volume = max(self._air_unit_volume(zone_name), 1.0)
+        plume = solve_two_zone_emesis_plume(
+            aerosol_load=load,
+            room_volume_m3=room_volume,
+            local_volume_m3=self.emesis_event_plume.local_volume_m3,
+            adjacent_volume_m3=self.emesis_event_plume.adjacent_volume_m3,
+            ach_per_hour=conditions.removal_per_hour,
+        )
+        integrated_conc = sum(
+            plume.integrated_concentration(distance_class, entry_min, exit_min)
             for entry_min, exit_min in windows
         )
         opportunity_minutes = sum(
             exit_min - entry_min for entry_min, exit_min in windows
         )
-        concentration = load / receiving_volume
+        exposure_hours = opportunity_minutes / 60.0
+        concentration = (
+            integrated_conc / exposure_hours if exposure_hours > 0.0 else 0.0
+        )
         dose = (
-            concentration
+            integrated_conc
             * conditions.breathing_m3_per_hour
-            * exposure_hours
             * conditions.ventilation
             * presence_share
         )
@@ -11845,21 +12446,25 @@ class TransmissionCore:
             "source_zone": zone_name,
             "source_agent_ids": [emitter.agent_id],
             "pathogen_id": pathogen_id,
-            "dose": round(dose, 4),
-            "airborne_mass": round(load, 4),
-            "concentration_per_m3": round(concentration, 6),
+            "dose": float(dose),
+            "airborne_mass": float(load),
+            "concentration_per_m3": float(concentration),
             "exposure_model": "event_pulse",
+            "plume_transport": "two_zone_nf_ff_ode",
             "distance_class": distance_class,
-            "receiving_volume_m3": round(receiving_volume, 4),
-            "event_epoch_fraction": round(event_fraction, 4),
+            "receiving_volume_m3": float(receiving_volume),
+            "local_volume_bracket_m3": list(EMESIS_LOCAL_VOLUME_BRACKET_M3),
+            "beta_m3_per_hour": float(plume.beta_m3_per_hour),
+            "k_settle_per_hour": float(EMESIS_RESPIRABLE_SETTLING_PER_H),
+            "event_epoch_fraction": float(event_fraction),
             "opportunity_windows": [
-                [round(entry_min, 4), round(exit_min, 4)]
+                [float(entry_min), float(exit_min)]
                 for entry_min, exit_min in windows
             ],
-            "opportunity_minutes": round(opportunity_minutes, 4),
-            "removal_per_hour": round(conditions.removal_per_hour, 6),
-            "exposure_hours": round(exposure_hours, 6),
-            "presence_share": round(presence_share, 4),
+            "opportunity_minutes": float(opportunity_minutes),
+            "removal_per_hour": float(conditions.removal_per_hour),
+            "exposure_hours": float(exposure_hours),
+            "presence_share": float(presence_share),
         })
 
     def _sanitary_exhaust_ach(self, _venue: str) -> float:
@@ -12096,9 +12701,9 @@ class TransmissionCore:
             "source_zone": venue,
             "source_agent_ids": source_ids,
             "pathogen_id": pathogen_id,
-            "dose": round(dose, 4),
-            "airborne_mass": round(mass, 4),
-            "concentration_per_m3": round(concentration, 6),
+            "dose": float(dose),
+            "airborne_mass": float(mass),
+            "concentration_per_m3": float(concentration),
             "venue_kind": venue_kind,
         })
         if dose > 0.0:
@@ -13607,8 +14212,8 @@ class TransmissionCore:
             # ledger can attribute stateroom fomite dose to the pair.
             "unit": zone_name,
             "pathogen_id": pathogen_id,
-            "surface_mass": round(surface_mass, 4),
-            "dose": round(credited_dose, 4),
+            "surface_mass": float(surface_mass),
+            "dose": float(credited_dose),
             "is_trailing": is_trailing,
             "prev_shedder_ids": prev_shedders if is_trailing else [],
         })
@@ -14646,16 +15251,23 @@ class TransmissionCore:
         else:
             self._fomite_hygiene(zone_occupants, pathogen_id, profile)
 
+    _FLOW_CLASS_SEP: str = "\x1f"
+
     def _use_contamination_flow(
         self,
         pathogen_id: str,
         profile: dict[str, Any] | None,
     ) -> bool:
-        """Whether this pathogen epoch uses the continuous flow solver."""
+        """Whether this pathogen epoch uses the continuous flow solver (ADV-058).
+
+        Runs natively on both pooled and ``PerSurfaceFomiteState`` pools;
+        only discrete ``ItemInstanceFomiteState`` (TOUCH-PATCH) stays on the
+        touch-instance discrete step.
+        """
         del profile  # The solver reads the same profile through helpers.
         return (
             self.contamination_solver == "continuous"
-            and self._per_surface is None
+            and not isinstance(self._per_surface, ItemInstanceFomiteState)
             and pathogen_id != "_default"
         )
 
@@ -14759,15 +15371,9 @@ class TransmissionCore:
             unit
             for _agent, unit in list(surface_deposit) + list(surface_pickup)
         })
-        path_pools = self.surface_pools_by_pathogen.get(pathogen_id)
-        surface0 = {
-            unit: (
-                path_pools.get(unit, 0.0)
-                if path_pools is not None
-                else self.surface_pools.get(unit, 0.0)
-            )
-            for unit in surface_units
-        }
+        surface0, unit_surface0 = self._flow_initial_surface_masses(
+            pathogen_id, surface_units,
+        )
         food_zones = list(food["zones"])
         food_pools = self.food_pools.get(pathogen_id, {})
         food0 = {zone: float(food_pools.get(zone, 0.0)) for zone in food_zones}
@@ -14797,6 +15403,7 @@ class TransmissionCore:
             pathogen_id, profile, ledger, agent_doses, matrix,
             agent_pathway_doses, result, agents_by_id, primary_unit,
             primary_food_zone, surface0, food0, food["zone_occupants"],
+            unit_surface0=unit_surface0,
         )
 
     def _flow_surface_deposit_rates(
@@ -14832,10 +15439,30 @@ class TransmissionCore:
                     * self._cabin_presence_share(agent, epoch)
                     / hours
                 )
-                rates[(agent.agent_id, unit_name)] = (
-                    contacts * used_fraction * transfer
+                rate = contacts * used_fraction * transfer
+                self._record_flow_surface_deposit(
+                    rates, agent.agent_id, unit_name, rate,
                 )
         return rates
+
+    def _record_flow_surface_deposit(
+        self,
+        rates: dict[tuple[int, str], float],
+        agent_id: int,
+        unit_name: str,
+        rate: float,
+    ) -> None:
+        """Add one agent's deposit rate to pooled or per-class flow keys."""
+        if self._per_surface is None:
+            rates[(agent_id, unit_name)] = rate
+            return
+        inv = self._per_surface_inventory(
+            unit_name, self._fomite_surface_area_pooled(unit_name),
+        )
+        for item_class, share in inv.touch_share.items():
+            if share > 0.0:
+                key = f"{unit_name}{self._FLOW_CLASS_SEP}{item_class}"
+                rates[(agent_id, key)] = rate * share
 
     def _flow_surface_pickup_rates(
         self,
@@ -14867,12 +15494,73 @@ class TransmissionCore:
                     * self._cabin_presence_share(target, epoch)
                     / hours
                 )
-                rates[(target.agent_id, unit_name)] = (
-                    contacts
-                    * (used_fraction * hand_area / area)
-                    * transfer
+                self._record_flow_surface_pickup(
+                    rates, target.agent_id, unit_name, area,
+                    contacts, used_fraction, hand_area, transfer,
                 )
         return rates
+
+    def _record_flow_surface_pickup(
+        self,
+        rates: dict[tuple[int, str], float],
+        agent_id: int,
+        unit_name: str,
+        pooled_area: float,
+        contacts: float,
+        used_fraction: float,
+        hand_area: float,
+        transfer: float,
+    ) -> None:
+        """Add one target's pickup rate to pooled or per-class flow keys."""
+        if self._per_surface is None:
+            rates[(agent_id, unit_name)] = (
+                contacts * (used_fraction * hand_area / pooled_area) * transfer
+            )
+            return
+        inv = self._per_surface_inventory(
+            unit_name, self._fomite_surface_area_pooled(unit_name),
+        )
+        for item_class, count in inv.counts.items():
+            share = inv.touch_share.get(item_class, 0.0)
+            class_area = count * inv.area_each_m2[item_class]
+            if share > 0.0 and class_area > 0.0:
+                key = f"{unit_name}{self._FLOW_CLASS_SEP}{item_class}"
+                rates[(agent_id, key)] = (
+                    contacts
+                    * (used_fraction * hand_area / class_area)
+                    * transfer
+                    * share
+                )
+
+    def _flow_initial_surface_masses(
+        self,
+        pathogen_id: str,
+        surface_units: list[str],
+    ) -> tuple[dict[str, float], dict[str, float]]:
+        """Initial surface masses for RK4 (per-class or pooled) and unit totals."""
+        if self._per_surface is None:
+            path_pools = self.surface_pools_by_pathogen.get(pathogen_id)
+            surface0 = {
+                unit: (
+                    path_pools.get(unit, 0.0)
+                    if path_pools is not None
+                    else self.surface_pools.get(unit, 0.0)
+                )
+                for unit in surface_units
+            }
+            return surface0, surface0
+        flow_surface0: dict[str, float] = {}
+        unit_surface0: dict[str, float] = {}
+        for key in surface_units:
+            unit_name, item_class = key.split(self._FLOW_CLASS_SEP, 1)
+            flow_surface0[key] = float(
+                self._per_surface.mass.get((unit_name, pathogen_id, item_class), 0.0),
+            )
+            if unit_name not in unit_surface0:
+                unit_surface0[unit_name] = self._per_surface.total(
+                    unit_name, pathogen_id,
+                )
+        return flow_surface0, unit_surface0
 
     def _flow_food_zone_deposits(
         self,
@@ -15014,13 +15702,16 @@ class TransmissionCore:
         surface0: dict[str, float],
         food0: dict[str, float],
         food_zone_occupants: dict[str, list[KorkinAgent]],
+        *,
+        unit_surface0: dict[str, float] | None = None,
     ) -> None:
         """Write integrated masses back and book mouth/food doses."""
         del profile, food_zone_occupants
+        book_surface0 = unit_surface0 if unit_surface0 is not None else surface0
         for agent_id, agent in agents_by_id.items():
             self._book_flow_mouth_dose(
                 agent, agent_id, pathogen_id, result.mouth_dose.get(agent_id, 0.0),
-                primary_unit.get(agent_id), surface0, agent_doses, matrix,
+                primary_unit.get(agent_id), book_surface0, agent_doses, matrix,
                 agent_pathway_doses, ledger,
             )
             self._book_flow_food_dose(
@@ -15046,12 +15737,48 @@ class TransmissionCore:
                     pathogen_id, "sink_flow_net", previous - resolved,
                 )
 
+    def _write_flow_surface_per_class(
+        self,
+        pathogen_id: str,
+        final: dict[str, float],
+        initial: dict[str, float],
+    ) -> None:
+        """Write per-class RK4 surface endpoints back and roll up unit mirrors."""
+        grouped: dict[str, dict[str, tuple[float, float]]] = {}
+        for key, final_mass in final.items():
+            unit_name, item_class = key.split(self._FLOW_CLASS_SEP, 1)
+            grouped.setdefault(unit_name, {})[item_class] = (
+                float(initial.get(key, 0.0)),
+                float(final_mass),
+            )
+        for unit_name, class_updates in grouped.items():
+            previous_total = self._per_surface.total(unit_name, pathogen_id)
+            inv = self._per_surface_inventory(
+                unit_name, self._fomite_surface_area_pooled(unit_name),
+            )
+            self._per_surface.apply_flow_update(
+                unit_name, pathogen_id, class_updates, inv,
+            )
+            new_total = self._per_surface.total(unit_name, pathogen_id)
+            retention = (
+                new_total / previous_total
+                if previous_total > 0.0 and new_total < previous_total
+                else 1.0
+            )
+            self._roll_up_per_surface_zone(
+                pathogen_id, unit_name, previous_total, retention,
+                decay_requires_registry=True,
+            )
+
     def _write_flow_surface(
         self,
         pathogen_id: str,
         final: dict[str, float],
         initial: dict[str, float],
     ) -> None:
+        if self._per_surface is not None:
+            self._write_flow_surface_per_class(pathogen_id, final, initial)
+            return
         for unit_name, final_mass in final.items():
             start = max(0.0, float(initial.get(unit_name, 0.0)))
             end = max(0.0, float(final_mass))
@@ -15124,10 +15851,10 @@ class TransmissionCore:
             "zone": self.compartment_parent(unit_name) if unit_name else "",
             "unit": unit_name or "",
             "pathogen_id": pathogen_id,
-            "surface_mass": round(
-                surface0.get(unit_name or "", 0.0), 4,
+            "surface_mass": float(
+                surface0.get(unit_name or "", 0.0)
             ),
-            "dose": round(credited, 4),
+            "dose": float(credited),
             "is_trailing": False,
             "prev_shedder_ids": [],
         })
@@ -15159,9 +15886,9 @@ class TransmissionCore:
             "target_id": agent_id,
             "zone": zone_name,
             "pathogen_id": pathogen_id,
-            "food_pool_mass": round(pool_before, 4),
+            "food_pool_mass": float(pool_before),
             "food_zone_multiplier": self._food_zone_multiplier(zone_name),
-            "dose": round(credited, 4),
+            "dose": float(credited),
         })
 
     def _get_hand_depositors(
@@ -15853,9 +16580,9 @@ class TransmissionCore:
                 "target_id": target.agent_id,
                 "zone": zone_name,
                 "pathogen_id": pathogen_id,
-                "food_pool_mass": round(pool_before, 4),
+                "food_pool_mass": float(pool_before),
                 "food_zone_multiplier": zone_mult,
-                "dose": round(dose, 4),
+                "dose": float(dose),
             })
         remaining = max(0.0, pool_before - eaten_each * n_occupants)
         food_zones[zone_name] = remaining
@@ -16490,10 +17217,9 @@ class TransmissionCore:
             "lot_layer_mode": mode,
             "lot_servings_scale_mode": self._cs_ps_lot_servings_scale_mode,
             "lot_servings_complement_factor": (
-                round(
+                float(
                     len(self._agents_by_id)
-                    / COMMON_SOURCE_LOT_REFERENCE_COMPLEMENT,
-                    6,
+                    / COMMON_SOURCE_LOT_REFERENCE_COMPLEMENT
                 )
                 if self._cs_ps_lot_servings_scale_mode == "complement_scaled"
                 and self._agents_by_id
@@ -17161,12 +17887,12 @@ class TransmissionCore:
                 "food_safety_posture": self._cs_posture,
                 "start_epoch": epoch,
                 "end_epoch": state["end_epoch"],
-                "pan_mass": round(per_serving * pan_servings, 6),
-                "per_serving_dose": round(per_serving, 6),
+                "pan_mass": float(per_serving * pan_servings),
+                "per_serving_dose": float(per_serving),
                 "cohort_size": len(cohort),
                 "servings_taken": len(pan_takers),
                 "taker_ids": sorted(a.agent_id for a in pan_takers),
-                "lot_titre_gec_per_g": round(titre, 6),
+                "lot_titre_gec_per_g": float(titre),
             }
             matrix.common_source_events.append(event)
             self._cs_event_log.append(event)
@@ -17215,7 +17941,7 @@ class TransmissionCore:
             "scale_class": obj.get("scale_class"),
             "quantity_servings": obj.get("quantity_servings"),
             "quantity_g": (
-                round(obj["quantity_g"], 6)
+                float(obj["quantity_g"])
                 if obj.get("quantity_g") is not None else None
             ),
             "venues_served": obj.get("venues_served"),
@@ -17229,10 +17955,10 @@ class TransmissionCore:
             "windows_covered": obj["windows_covered"],
             "pans_emitted": obj["pans_emitted"],
             "servings_served": obj["servings_served"],
-            "dose_credited": round(obj["dose_credited"], 6),
+            "dose_credited": float(obj["dose_credited"]),
             "lot_servings": obj["lot_servings"],
             "lot_titre_gec_per_g": (
-                round(obj["lot_titre_gec_per_g"], 6)
+                float(obj["lot_titre_gec_per_g"])
                 if obj["lot_titre_gec_per_g"] is not None else None
             ),
             "strain_id": obj["strain_id"],
@@ -17740,17 +18466,35 @@ class TransmissionCore:
                 self._cs_lot_mix(pathogen_id)
             )
         hand = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
+        deposit_factor = self._hand_deposit_factor(agent, pathogen_id)
         transfer = float(self._cs_rng.uniform(
             *HAND_TO_FOOD_TRANSFER_FRACTION_RANGE,
-        )) * self._hand_deposit_factor(agent, pathogen_id)
+        )) * deposit_factor
         contacts = self._cs_source_contacts(
             kind, state, pathogen_id, cs_block,
         )
-        deposit = min(hand, max(0.0, contacts * transfer * hand))
-        if deposit > 0.0:
-            agent.hand_load_by_pathogen[pathogen_id] = hand - deposit
+        steady_deposit = min(hand, max(0.0, contacts * transfer * hand))
+        if kind == "ill_handler":
+            # ADV-040: decouple acute post-defecation/emesis food-handler
+            # hygiene-lapse seeding from washed steady-state hand averages
+            # using Liu et al. 2013 (10^2-10^3 GEC per lapse, floored at
+            # >= 1.0 whole virion copy whenever deposit_factor > 0).
+            if deposit_factor > 0.0:
+                lapse_gec = math.pow(
+                    10.0,
+                    float(self._cs_rng.uniform(*HANDLER_LAPSE_DEPOSIT_LOG10_GEC_RANGE)),
+                ) * deposit_factor
+                deposit = max(MIN_ACTIVE_HANDLER_PAN_GEC, lapse_gec, steady_deposit)
+            else:
+                deposit = 0.0
+            hand_debit = min(hand, deposit)
+        else:
+            deposit = steady_deposit
+            hand_debit = deposit
+        if hand_debit > 0.0:
+            agent.hand_load_by_pathogen[pathogen_id] = hand - hand_debit
             self._hand_partition_add(
-                pathogen_id, "sink_redeposited", deposit,
+                pathogen_id, "sink_redeposited", hand_debit,
             )
         if mix is _MIX_UNSET:
             mix = (
@@ -17840,9 +18584,7 @@ class TransmissionCore:
             "pathogen_id": pathogen_id,
             "zone": zone_name,
             "meal": token,
-            "service_type": resolve_dining_service_type(
-                {"name": zone_name},
-            ),
+            "service_type": self._dining_service_type(zone_name),
             "source_kind": kind,
             "source_agent_id": (
                 source_agent.agent_id if source_agent is not None else None
@@ -17852,14 +18594,14 @@ class TransmissionCore:
             "food_safety_posture": self._cs_posture,
             "start_epoch": epoch,
             "end_epoch": state["end_epoch"],
-            "pan_mass": round(pan_mass, 6),
-            "per_serving_dose": round(per_serving, 6),
+            "pan_mass": float(pan_mass),
+            "per_serving_dose": float(per_serving),
             "cohort_size": len(cohort),
             "servings_taken": len(takers),
             "taker_ids": sorted(a.agent_id for a in takers),
         }
         if lot_titre is not None:
-            event["lot_titre_gec_per_g"] = round(lot_titre, 6)
+            event["lot_titre_gec_per_g"] = float(lot_titre)
         matrix.common_source_events.append(event)
         self._cs_event_log.append(event)
         if obj is None:
@@ -17931,7 +18673,7 @@ class TransmissionCore:
                     "event_id": event["event_id"],
                     "object_id": event.get("object_id"),
                     "source_kind": event["source_kind"],
-                    "dose": round(credited_dose, 6),
+                    "dose": float(credited_dose),
                 })
                 self.common_source_telemetry["takers_served"] += 1
                 self.common_source_telemetry[
@@ -18028,9 +18770,9 @@ class TransmissionCore:
                     "target_id": target.agent_id,
                     "zone": zone_name,
                     "pathogen_id": pathogen_id,
-                    "environmental_load": round(load, 4),
-                    "delivered_mass": round(delivered, 4),
-                    "dose": round(dose, 4),
+                    "environmental_load": float(load),
+                    "delivered_mass": float(delivered),
+                    "dose": float(dose),
                 })
 
     def _env_source_zone_patterns(
@@ -18198,8 +18940,8 @@ class TransmissionCore:
                 "target_id": target.agent_id,
                 "zone": zone_name,
                 "pathogen_id": pathogen_id,
-                "environmental_load": round(contamination, 4),
-                "dose": round(dose, 4),
+                "environmental_load": float(contamination),
+                "dose": float(dose),
                 "zone_scoped": True,
             })
 

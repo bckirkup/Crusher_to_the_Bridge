@@ -205,18 +205,17 @@ class TestNorovirusAirborneContracts:
         assert "dose_adjustment" not in profile
 
     def test_covid_edison_bundle_airborne_scope_guard(self) -> None:
+        """ADV-044: edison sars_cov2_resp is synchronized to active_profiles.json."""
         data = json.loads(
             (REPO_ROOT / "data/pathogens/edison_10pathogen_profiles.json").read_text(),
         )
         profile = next(
             p for p in data["pathogens"] if p["pathogen_id"] == "sars_cov2_resp"
         )
-        assert profile["surface_deposition_fraction"] == pytest.approx(5e-5)
-        assert "airborne_emission_mode" not in profile
-        # Edison is the deliberately frozen mixed-pathogen reference bundle.
-        # COVID-SHED-SHAPE-01 scopes the Zhou shape correction to the active
-        # COVID arm; mirroring it into Edison is a separate owner decision.
-        assert "emission_shape" not in profile
+        assert profile["airborne_emission_mode"] == "continuous_fraction"
+        assert profile["airborne_emission_fraction"] == pytest.approx(0.85)
+        assert "surface_deposition_fraction" not in profile
+        assert "emission_shape" in profile
         assert "shedding_multiplier_mixture" not in profile
 
 

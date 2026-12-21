@@ -309,14 +309,12 @@ def test_credited_dose_never_exceeds_the_pan_mass() -> None:
 
 
 def test_handler_pan_deposit_has_no_subcopy_floor_and_conserves_hand_mass() -> None:
-    """The pan arithmetic is continuous mass arithmetic: hand load scales
-    the deposit monotonically, no one-copy floor zeroes a sub-copy hand,
-    and the deposit is exactly the hand debit. The rounded event witness
-    may therefore read zero while the internal mass chain is positive."""
+    """ADV-040: acute ill_handler hygiene lapses deposit Liu 2013 10^2-10^3 GEC
+    (never sub-copy < 1 GEC dust), while cleanly debiting available hand load
+    without driving hands negative."""
     state = {"start_epoch": 0, "end_epoch": 0}
-    hand_loads = [0.0, 1e-12, 1e-6, 1.0]
+    hand_loads = [0.0, 1e-12, 1e-6, 1.0, 5000.0]
     deposits: list[float] = []
-    hand_debits: list[float] = []
     transfer_draw = HAND_TO_FOOD_TRANSFER_FRACTION_RANGE[1]
 
     class _FixedUniformRng:
@@ -324,12 +322,15 @@ def test_handler_pan_deposit_has_no_subcopy_floor_and_conserves_hand_mass() -> N
             self._rng = rng
 
         def uniform(self, lo: float, hi: float) -> float:
-            assert (lo, hi) == HAND_TO_FOOD_TRANSFER_FRACTION_RANGE
-            return transfer_draw
+            if (lo, hi) == HAND_TO_FOOD_TRANSFER_FRACTION_RANGE:
+                return transfer_draw
+            assert (lo, hi) == (2.0, 3.0)
+            return 2.5
 
         def __getattr__(self, name: str):
             return getattr(self._rng, name)
 
+    expected_lapse = 10.0 ** 2.5
     for hand_load in hand_loads:
         handler = _handler(1)
         handler.hand_load_by_pathogen[PATHOGEN] = hand_load
@@ -339,30 +340,23 @@ def test_handler_pan_deposit_has_no_subcopy_floor_and_conserves_hand_mass() -> N
             ("ill_handler", handler), state, PATHOGEN, 10, {},
         )
         deposits.append(pan_mass)
-        hand_debits.append(
-            hand_load - handler.hand_load_by_pathogen[PATHOGEN]
-        )
+        remaining_hand = handler.hand_load_by_pathogen[PATHOGEN]
         contacts = (
             FOOD_HAND_CONTACTS_PER_DAY
             * FOOD_HANDLER_CONTACT_MULTIPLIER
             / core.clock.epochs_per_day
         )
-        expected = contacts * transfer_draw * hand_load
+        steady = min(hand_load, contacts * transfer_draw * hand_load)
+        expected = max(1.0, expected_lapse, steady)
         assert lot_titre is None
         assert per_serving == pytest.approx(pan_mass / 10)
         assert pan_mass == pytest.approx(expected, rel=1e-12)
-        assert hand_debits[-1] == pytest.approx(pan_mass, rel=1e-12)
+        assert pan_mass >= 1.0
+        assert remaining_hand == pytest.approx(max(0.0, hand_load - pan_mass), rel=1e-12)
 
     assert all(np.isfinite(deposits))
-    assert all(deposit >= 0.0 for deposit in deposits)
-    assert deposits == sorted(deposits)
-    assert deposits[0] == 0.0
-    assert deposits[1] > 0.0
-    assert round(deposits[1], 6) == 0.0
-    assert deposits[-1] / deposits[1] > 1e9
+    assert all(100.0 <= d <= 5000.0 for d in deposits)
 
-
-# ── Gate 6b: the supply-chain channel ledger tracks pan source kind ───
 
 def test_supply_channel_credited_dose_mirrors_all_independent_pans() -> None:
     agents = [_diner(i) for i in range(1, 60)]

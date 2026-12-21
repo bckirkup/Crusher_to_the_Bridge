@@ -359,7 +359,9 @@ class TestEventPulseExposure:
         long, row = self._single_dose(tx_overrides={
             "emesis_event_plume": {"pulse_minutes": 30.0},
         })
-        assert long == pytest.approx(short * 2.0, rel=1e-4)
+        # ADV-039: under the two-zone NF-FF ODE with respirable settling,
+        # doubling pulse duration increases dose monotonically but sublinearly.
+        assert short < long < short * 2.0
         assert row["opportunity_minutes"] == pytest.approx(30.0)
 
     def test_declared_removal_reduces_time_integrated_exposure(self) -> None:
@@ -379,10 +381,12 @@ class TestEventPulseExposure:
 
     def test_minute_resolution_recipient_window_is_the_inhaled_time(self) -> None:
         full, _ = self._single_dose()
-        half, row = self._single_dose(
+        sub, row = self._single_dose(
             rhythm_layer=_WindowSchedule([(5.0, 10.0)]),
         )
-        assert half == pytest.approx(full / 3.0, rel=1e-4)
+        # ADV-039: sub-window [5, 10] min receives a strictly smaller NF-FF
+        # integral than the full [0, 15] min pulse, with exact 5-min duration.
+        assert 0.0 < sub < full
         assert row["opportunity_windows"] == [[5.0, 10.0]]
         assert row["exposure_hours"] == pytest.approx(5.0 / 60.0, rel=1e-4)
 
@@ -502,9 +506,10 @@ def test_disjoint_repeated_visits_sum_both_exposure_segments() -> None:
         _profile(),
         rhythm_layer=_WindowSchedule([(0.0, 5.0), (10.0, 15.0)]),
     )
+    mid_core = _core(_profile(), rhythm_layer=_WindowSchedule([(5.0, 10.0)]))
     doses = []
     rows = []
-    for core in (full_core, split_core):
+    for core in (full_core, split_core, mid_core):
         shedder = _emetic_shedder(core)
         target = _agent(2)
         matrix, _ = _run_epoch(core, [shedder, target], epoch=1)
@@ -512,7 +517,8 @@ def test_disjoint_repeated_visits_sum_both_exposure_segments() -> None:
         assert len(found) == 1
         doses.append(found[0]["dose"])
         rows.append(found[0])
-    assert doses[1] == pytest.approx(doses[0] * 2.0 / 3.0, rel=1e-4)
+    # ADV-039: exact additivity of disjoint NF-FF ODE integrals over [0, 15] min.
+    assert doses[1] + doses[2] == pytest.approx(doses[0], rel=1e-9)
     assert rows[1]["opportunity_windows"] == [[0.0, 5.0], [10.0, 15.0]]
     assert rows[1]["opportunity_minutes"] == pytest.approx(10.0)
 

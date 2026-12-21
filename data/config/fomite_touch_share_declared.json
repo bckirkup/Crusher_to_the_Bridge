@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "ledger": "NORO-TOUCH-SHARE-01",
-  "status": "declared arm input; adopted nowhere; pooled remains the default",
+  "status": "shipped default per-surface declared touch-share table (ADV-058 / ADV-008)",
   "item_reading": "shared",
   "notes": [
     "Shares are per zone class over the shared_fixed item classes the engine enumerates at unit resolution (engines/fomite_surfaces.py ZONE_ITEM_SETS); per-occupant groups are not enumerated and receive no share.",
@@ -20,12 +20,32 @@
       "button_or_dispenser": 0.410256,
       "grab_rail_m": 0.585994,
       "door_lever": 0.00375
+    },
+    "sanitary": {
+      "toilet_seat": 0.2,
+      "flush_actuator": 0.18,
+      "tap_set": 0.18,
+      "stall_latch": 0.14,
+      "door_lever": 0.14,
+      "button_or_dispenser": 0.1,
+      "work_plane": 0.04,
+      "grab_rail_m": 0.02
+    },
+    "cabin": {
+      "door_lever": 0.14,
+      "toilet_seat": 0.12,
+      "tap_set": 0.12,
+      "light_switch": 0.12,
+      "flush_actuator": 0.1,
+      "remote_or_phone": 0.1,
+      "work_plane": 0.1,
+      "button_or_dispenser": 0.08,
+      "wardrobe_front": 0.08,
+      "grab_rail_m": 0.04
     }
   },
   "areal_fallback": {
-    "cabin": "No retrieved observation of shared-surface touch shares in a residential sleeping unit; Yuan 2024 is an all-surface dormitory rate (three of four named surfaces personal) and Lei 2017 enumerates aircraft-seat surfaces without touch counts.",
     "crew_mess": "Jin 2022 staff rates are servers working a dining room, not crew eating in a self-service mess; no observed analogue.",
-    "sanitary": "Carling 2009 counts objects per shipboard public restroom (30.6) but reports no touches; Abney 2024 is a QMRA with assumed contact sequences, not observation.",
     "galley": "No retrieved observation of per-surface touch frequency among commercial food handlers; Kirchner 2023 codes first-7 touches in a home kitchen study and reports no per-surface shares."
   },
   "provenance": {
@@ -40,20 +60,37 @@
         "diners_R_per_h": 4.3,
         "staff_T_per_h": 245.8,
         "staff_R_per_h": 299.6,
-        "persons": {"diners": 81, "staff": 18}
+        "persons": {
+          "diners": 81,
+          "staff": 18
+        }
       },
       "mapping": {
-        "T (table's object for public use)": ["utensil"],
-        "R (restaurant public and common objects)": ["door_lever", "button_or_dispenser", "tap_set"],
+        "T (table's object for public use)": [
+          "utensil"
+        ],
+        "R (restaurant public and common objects)": [
+          "door_lever",
+          "button_or_dispenser",
+          "tap_set"
+        ],
         "PT (personal table objects), PP, M, H, B": "not shared or not surfaces; excluded",
         "table_top_per_seat, chair_touched": "per-occupant group, not enumerated by the engine; no share"
       },
       "derivation": "T share = (81*38.5 + 18*245.8) / (81*(38.5+4.3) + 18*(245.8+299.6)) = 0.5678 (headcount-weighted touches). R share 0.4322 split over door_lever:button_or_dispenser:tap_set by shipped areal share 0.0064:0.0300:0.0200 m2 (Grade C).",
       "interval": {
-        "utensil": [0.4507, 0.8995],
+        "utensil": [
+          0.4507,
+          0.8995
+        ],
         "note": "Lower bound staff-only T share (245.8/545.4), upper bound diner-only T share (38.5/42.8). Central is the headcount-weighted value."
       },
-      "areal_reference": {"utensil": 0.639386, "button_or_dispenser": 0.191816, "tap_set": 0.127877, "door_lever": 0.040921}
+      "areal_reference": {
+        "utensil": 0.639386,
+        "button_or_dispenser": 0.191816,
+        "tap_set": 0.127877,
+        "door_lever": 0.040921
+      }
     },
     "public": {
       "source": "Ackerley L.M. et al. 2025, Perspect Public Health, DOI 10.1177/17579139251371964 (also Ackerley 2023 Eur J Public Health 10.1093/eurpub/ckad160.995)",
@@ -65,21 +102,67 @@
         "elevator_button_pct": 32,
         "front_desk_counter_pct": 22,
         "remaining_11_fomites_pct": 46,
-        "remaining_fomites_named": ["doors", "countertops", "seating", "credit card reader", "hand sanitizer pump", "luggage cart handle", "computer equipment", "tables"]
+        "remaining_fomites_named": [
+          "doors",
+          "countertops",
+          "seating",
+          "credit card reader",
+          "hand sanitizer pump",
+          "luggage cart handle",
+          "computer equipment",
+          "tables"
+        ]
       },
       "mapping": {
-        "elevator button": ["button_or_dispenser"],
+        "elevator button": [
+          "button_or_dispenser"
+        ],
         "front desk counter, countertops, tables, seating, computer equipment": "no class in the public shared_fixed inventory (work_plane/chair are not enumerated for public); excluded and renormalised out",
-        "doors": ["door_lever"],
-        "luggage cart handle": ["grab_rail_m"],
+        "doors": [
+          "door_lever"
+        ],
+        "luggage cart handle": [
+          "grab_rail_m"
+        ],
         "credit card reader, hand sanitizer pump": "button_or_dispenser analogues whose touch counts are not retrieved; not added to the central value"
       },
       "derivation": "button_or_dispenser = 32 / (100 - 22) = 0.4103 (elevator button renormalised over touches not on the unmapped counter). Residual 0.5897 split door_lever:grab_rail_m by shipped areal share 0.0128:2.0 m2 (Grade C).",
       "interval": {
-        "button_or_dispenser": [0.4103, 1.0],
+        "button_or_dispenser": [
+          0.4103,
+          1.0
+        ],
         "note": "Lower bound is the retrieved elevator-button share; the upper bound is not constrained by retrieved data because the per-fomite split of the remaining 46% (which includes card reader and sanitizer pump) was not retrievable. Central is the lower bound, i.e. the only retrieved point."
       },
-      "areal_reference": {"grab_rail_m": 0.969556, "button_or_dispenser": 0.024239, "door_lever": 0.006205}
+      "areal_reference": {
+        "grab_rail_m": 0.969556,
+        "button_or_dispenser": 0.024239,
+        "door_lever": 0.006205
+      }
+    },
+    "sanitary": {
+      "source": "Abney S.E. et al. 2024 (QMRA restroom touch sequence) & Carling P.C. et al. 2009 (shipboard public restroom object audit, 30.6 objects)",
+      "setting": "Shipboard public restroom / water-closet visit sequence (door, stall latch, toilet seat, flush actuator, tap, soap/towel dispenser)",
+      "counted": "Declared per-visit fixture interaction weights across enumerated shared_fixed sanitary hardware classes",
+      "origin_code": "Tr",
+      "grade": "C",
+      "mapping": {
+        "toilet_seat, flush_actuator, tap_set, stall_latch, door_lever, button_or_dispenser": "Primary per-visit restroom fixtures (94% combined visit touches)",
+        "work_plane, grab_rail_m": "Incidental counter/assist rail touches (6% combined)"
+      },
+      "derivation": "Visit-sequence fixture weighting preventing 68.4% areal work_plane dilution from cancelling Park 2015 toilet_seat (700 cm2) and Gerba 2025 flush_actuator (10 cm2) non-dilution (ADV-058 / ADV-008)."
+    },
+    "cabin": {
+      "source": "Park G.W. et al. 2015 (Appl Environ Microbiol 81(17):5987-5992 cabin swab sites) & Heo et al. 2023 (38-item cabin touch inventory)",
+      "setting": "Passenger/crew cruise stateroom compartment with en-suite head",
+      "counted": "Declared per-object fixture interaction shares across enumerated shared_fixed cabin classes",
+      "origin_code": "Tr",
+      "grade": "C",
+      "mapping": {
+        "toilet_seat, flush_actuator, tap_set": "En-suite bathroom fixture touches (34% combined)",
+        "door_lever, light_switch, remote_or_phone, button_or_dispenser, wardrobe_front, work_plane, grab_rail_m": "Living/entry cabin hardware touches (66% combined)"
+      },
+      "derivation": "Fixture-interaction shares preventing 78.7% desk work_plane areal share from cancelling en-suite toilet_seat (700 cm2) and flush_actuator (10 cm2) non-dilution during hand pickup (ADV-058 / ADV-008)."
     }
   }
 }

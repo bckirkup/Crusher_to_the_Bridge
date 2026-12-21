@@ -38,7 +38,11 @@ from tools.noro_diag import high_touch_area_envelope as htae  # noqa: E402
 
 PATHOGEN = "test_pathogen"
 POOLED: dict = {"fomite_representation": "pooled"}
-PER_SURFACE: dict = {"fomite_representation": "per_surface"}
+PER_SURFACE: dict = {
+    "fomite_representation": "per_surface",
+    "fomite_area_basis": "shipped",
+    "fomite_touch_share": "areal",
+}
 
 ZONES = {
     "Cabin_A": "Cabin_Corridor",
@@ -259,7 +263,7 @@ def test_selector_absent_and_per_surface_are_bit_identical_including_rng() -> No
     """ADV-008: absent fomite_representation resolves to per_surface;
     explicit pooled remains selectable as the legacy comparator."""
     absent = _core({}, seed=11)
-    declared = _core(PER_SURFACE, seed=11)
+    declared = _core({"fomite_representation": "per_surface"}, seed=11)
     pooled = _core(POOLED, seed=11)
     assert absent._per_surface is not None
     assert declared._per_surface is not None
@@ -873,7 +877,12 @@ def test_config_refusals() -> None:
 
 def test_declared_with_empty_table_falls_back_to_areal() -> None:
     declared = _core(
-        {**PER_SURFACE, "fomite_touch_share": "declared"}, seed=11,
+        {
+            **PER_SURFACE,
+            "fomite_touch_share": "declared",
+            "fomite_touch_share_table": {},
+        },
+        seed=11,
     )
     areal = _core(PER_SURFACE, seed=11)
     hist_declared = _drive(declared, _population())
