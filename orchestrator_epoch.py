@@ -1139,10 +1139,7 @@ def _swab_surface_pool_density(
     # the compartments' hardware is part of the block's touchable
     # field, so zone_high_touch_area_cm2 is still the denominator.
     surface_copies_by_pid = {
-        pid: {
-            zname: tx_core.zone_surface_mass(zname, pid)
-            for zname in zones.zone_names
-        }
+        pid: tx_core.all_zone_surface_masses(zones.zone_names, pid)
         for pid in pathogen_profiles
     }
     zone_surface_copies = {

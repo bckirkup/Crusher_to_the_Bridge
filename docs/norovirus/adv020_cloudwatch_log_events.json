@@ -1,0 +1,2716 @@
+{
+    "events": [
+        {
+            "timestamp": 1797852784900,
+            "message": "11:33:04 - cmdstanpy - INFO - compiling stan file /app/picard_framework/analysis/stan/sentinel_fleet.stan to exe file /app/picard_framework/analysis/stan/sentinel_fleet",
+            "ingestionTime": 1797852786437
+        },
+        {
+            "timestamp": 1797852812851,
+            "message": "11:33:32 - cmdstanpy - INFO - compiled model executable: /app/picard_framework/analysis/stan/sentinel_fleet",
+            "ingestionTime": 1797852816444
+        },
+        {
+            "timestamp": 1797852812855,
+            "message": "11:33:32 - cmdstanpy - INFO - compiling stan file /app/picard_framework/analysis/stan/norovirus_outbreak.stan to exe file /app/picard_framework/analysis/stan/norovirus_outbreak",
+            "ingestionTime": 1797852816444
+        },
+        {
+            "timestamp": 1797852822820,
+            "message": "11:33:42 - cmdstanpy - INFO - compiled model executable: /app/picard_framework/analysis/stan/norovirus_outbreak",
+            "ingestionTime": 1797852826443
+        },
+        {
+            "timestamp": 1797852822823,
+            "message": "11:33:42 - cmdstanpy - INFO - compiling stan file /app/picard_framework/analysis/stan/synthetic_recovery_latent.stan to exe file /app/picard_framework/analysis/stan/synthetic_recovery_latent",
+            "ingestionTime": 1797852826443
+        },
+        {
+            "timestamp": 1797852829656,
+            "message": "11:33:49 - cmdstanpy - INFO - compiled model executable: /app/picard_framework/analysis/stan/synthetic_recovery_latent",
+            "ingestionTime": 1797852831430
+        },
+        {
+            "timestamp": 1797852829659,
+            "message": "11:33:49 - cmdstanpy - INFO - compiling stan file /app/picard_framework/analysis/stan/boundary_outbreak.stan to exe file /app/picard_framework/analysis/stan/boundary_outbreak",
+            "ingestionTime": 1797852831430
+        },
+        {
+            "timestamp": 1797852838767,
+            "message": "11:33:58 - cmdstanpy - INFO - compiled model executable: /app/picard_framework/analysis/stan/boundary_outbreak",
+            "ingestionTime": 1797852841446
+        },
+        {
+            "timestamp": 1797852838770,
+            "message": "11:33:58 - cmdstanpy - INFO - compiling stan file /app/picard_framework/analysis/stan/boundary_ar.stan to exe file /app/picard_framework/analysis/stan/boundary_ar",
+            "ingestionTime": 1797852841446
+        },
+        {
+            "timestamp": 1797852848081,
+            "message": "11:34:08 - cmdstanpy - INFO - compiled model executable: /app/picard_framework/analysis/stan/boundary_ar",
+            "ingestionTime": 1797852851447
+        },
+        {
+            "timestamp": 1797853156730,
+            "message": "11:39:16 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853156731,
+            "message": "11:39:16 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853156731,
+            "message": "11:39:16 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853156732,
+            "message": "11:39:16 - cmdstanpy - INFO - Chain [3] start processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853156732,
+            "message": "11:39:16 - cmdstanpy - INFO - Chain [4] start processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853157051,
+            "message": "11:39:17 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853157058,
+            "message": "11:39:17 - cmdstanpy - INFO - Chain [4] done processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853157066,
+            "message": "11:39:17 - cmdstanpy - INFO - Chain [3] done processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853157085,
+            "message": "11:39:17 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853161448
+        },
+        {
+            "timestamp": 1797853165869,
+            "message": "11:39:25 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853165870,
+            "message": "11:39:25 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853165870,
+            "message": "11:39:25 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853165942,
+            "message": "11:39:25 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853165955,
+            "message": "11:39:25 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166014,
+            "message": "11:39:26 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166014,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166015,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166094,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166100,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166160,
+            "message": "11:39:26 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166161,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166161,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166249,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166280,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166339,
+            "message": "11:39:26 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166339,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166339,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166423,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853166431
+        },
+        {
+            "timestamp": 1797853166436,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166495,
+            "message": "11:39:26 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166496,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166496,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166587,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166626,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166685,
+            "message": "11:39:26 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166686,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166686,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166765,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166769,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166828,
+            "message": "11:39:26 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166828,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166828,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166909,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166940,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166999,
+            "message": "11:39:26 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853166999,
+            "message": "11:39:26 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167000,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167077,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167089,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167148,
+            "message": "11:39:27 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167148,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167149,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167214,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167269,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167328,
+            "message": "11:39:27 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167328,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167329,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167398,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167405,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167464,
+            "message": "11:39:27 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167465,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167465,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167545,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167551,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167610,
+            "message": "11:39:27 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167611,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167611,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167686,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167689,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167748,
+            "message": "11:39:27 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167748,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167749,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167820,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167835,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167894,
+            "message": "11:39:27 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167894,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167894,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167979,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853167995,
+            "message": "11:39:27 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168054,
+            "message": "11:39:28 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168054,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168054,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168144,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168157,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168216,
+            "message": "11:39:28 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168216,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168217,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168298,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168304,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168363,
+            "message": "11:39:28 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168363,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168363,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168446,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168457,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168516,
+            "message": "11:39:28 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168516,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168516,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168585,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168594,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168653,
+            "message": "11:39:28 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168653,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168654,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168724,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168748,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168808,
+            "message": "11:39:28 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168808,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168808,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168884,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168938,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168997,
+            "message": "11:39:28 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168997,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853168997,
+            "message": "11:39:28 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169081,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169120,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169180,
+            "message": "11:39:29 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169180,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169180,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169300,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169314,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169373,
+            "message": "11:39:29 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169374,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169374,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169453,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169480,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169539,
+            "message": "11:39:29 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169540,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169540,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169617,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169639,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169697,
+            "message": "11:39:29 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169698,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169698,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169772,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169775,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169835,
+            "message": "11:39:29 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169835,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169835,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169907,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169913,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169972,
+            "message": "11:39:29 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169973,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853169973,
+            "message": "11:39:29 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170053,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170064,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170123,
+            "message": "11:39:30 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170124,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170124,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170187,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170210,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170269,
+            "message": "11:39:30 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170269,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170269,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170359,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170370,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170430,
+            "message": "11:39:30 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170430,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170430,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170499,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170508,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170567,
+            "message": "11:39:30 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170568,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170568,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170674,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170688,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170748,
+            "message": "11:39:30 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170748,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170748,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170822,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170855,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170914,
+            "message": "11:39:30 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170914,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170914,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853170996,
+            "message": "11:39:30 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171013,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171072,
+            "message": "11:39:31 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171072,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171072,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171135,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171137,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171196,
+            "message": "11:39:31 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171196,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171197,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171276,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171278,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171337,
+            "message": "11:39:31 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171337,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171337,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171404,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171411,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853171431
+        },
+        {
+            "timestamp": 1797853171471,
+            "message": "11:39:31 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171471,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171471,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171555,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171590,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171650,
+            "message": "11:39:31 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171650,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171650,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171727,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171734,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171734,
+            "message": "11:39:31 - cmdstanpy - WARNING - Non-fatal error during sampling:",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171734,
+            "message": "Exception: bernoulli_logit_lpmf: Logit transformed probability parameter is -nan, but must be not nan! (in 'norovirus_outbreak.stan', line 76, column 4 to column 43)",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171734,
+            "message": "Consider re-running with show_console=True if the above output is unclear!",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171794,
+            "message": "11:39:31 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171794,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171794,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171863,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171868,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171928,
+            "message": "11:39:31 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171928,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171928,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853171995,
+            "message": "11:39:31 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172009,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172069,
+            "message": "11:39:32 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172069,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172069,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172142,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172167,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172225,
+            "message": "11:39:32 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172225,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172226,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172297,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172316,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172374,
+            "message": "11:39:32 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172375,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172375,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172454,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172456,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172516,
+            "message": "11:39:32 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172516,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172516,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172594,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172619,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172679,
+            "message": "11:39:32 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172679,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172679,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172749,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172757,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172816,
+            "message": "11:39:32 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172816,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172817,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172878,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172887,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172947,
+            "message": "11:39:32 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172947,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853172947,
+            "message": "11:39:32 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173022,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173033,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173092,
+            "message": "11:39:33 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173092,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173093,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173164,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173169,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173228,
+            "message": "11:39:33 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173228,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173229,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173310,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173313,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173314,
+            "message": "11:39:33 - cmdstanpy - WARNING - Non-fatal error during sampling:",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173314,
+            "message": "Exception: bernoulli_logit_lpmf: Logit transformed probability parameter is -nan, but must be not nan! (in 'norovirus_outbreak.stan', line 76, column 4 to column 43)",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173314,
+            "message": "Consider re-running with show_console=True if the above output is unclear!",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173373,
+            "message": "11:39:33 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173373,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173373,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173441,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173450,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173509,
+            "message": "11:39:33 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173509,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173509,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173597,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173622,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173682,
+            "message": "11:39:33 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173682,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173682,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173756,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173762,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173822,
+            "message": "11:39:33 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173822,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173822,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173897,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173917,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173976,
+            "message": "11:39:33 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173976,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853173976,
+            "message": "11:39:33 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174063,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174090,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174149,
+            "message": "11:39:34 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174149,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174150,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174217,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174254,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174314,
+            "message": "11:39:34 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174314,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174314,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174397,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174401,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174460,
+            "message": "11:39:34 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174461,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174461,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174542,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174563,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174622,
+            "message": "11:39:34 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174623,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174623,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174706,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174753,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174812,
+            "message": "11:39:34 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174812,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174812,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174897,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174908,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174967,
+            "message": "11:39:34 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174967,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853174968,
+            "message": "11:39:34 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175040,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175041,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175101,
+            "message": "11:39:35 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175101,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175101,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175186,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175221,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175280,
+            "message": "11:39:35 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175280,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175281,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175350,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175362,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175422,
+            "message": "11:39:35 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175422,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175423,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175507,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175510,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175570,
+            "message": "11:39:35 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175570,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175570,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175649,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175660,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175719,
+            "message": "11:39:35 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175719,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175719,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175788,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175818,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175877,
+            "message": "11:39:35 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175878,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175878,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175940,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853175949,
+            "message": "11:39:35 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176008,
+            "message": "11:39:36 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176009,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176009,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176065,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176068,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176127,
+            "message": "11:39:36 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176128,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176128,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176211,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176226,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176285,
+            "message": "11:39:36 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176285,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176286,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176360,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176371,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853176431
+        },
+        {
+            "timestamp": 1797853176430,
+            "message": "11:39:36 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176430,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176431,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176500,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176526,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176586,
+            "message": "11:39:36 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176586,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176586,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176675,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176678,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176737,
+            "message": "11:39:36 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176737,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176737,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176810,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176811,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176870,
+            "message": "11:39:36 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176871,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176871,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176939,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853176954,
+            "message": "11:39:36 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177013,
+            "message": "11:39:37 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177014,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177014,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177104,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177107,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177166,
+            "message": "11:39:37 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177167,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177167,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177256,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177257,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177316,
+            "message": "11:39:37 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177317,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177317,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177384,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177412,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177472,
+            "message": "11:39:37 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177472,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177472,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177560,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177567,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177626,
+            "message": "11:39:37 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177626,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177627,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177704,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177711,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177771,
+            "message": "11:39:37 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177771,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177771,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177841,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177846,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177906,
+            "message": "11:39:37 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177906,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853177906,
+            "message": "11:39:37 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178016,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178017,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178077,
+            "message": "11:39:38 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178077,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178077,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178154,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178163,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178222,
+            "message": "11:39:38 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178222,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178223,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178293,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178324,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178383,
+            "message": "11:39:38 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178383,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178383,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178455,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178456,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178515,
+            "message": "11:39:38 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178516,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178516,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178599,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178601,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178660,
+            "message": "11:39:38 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178661,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178661,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178756,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178780,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178840,
+            "message": "11:39:38 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178840,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178840,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178912,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178925,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178984,
+            "message": "11:39:38 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178984,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853178984,
+            "message": "11:39:38 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179060,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179072,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179131,
+            "message": "11:39:39 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179132,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179132,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179207,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179233,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179291,
+            "message": "11:39:39 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179292,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179292,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179372,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179379,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179438,
+            "message": "11:39:39 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179438,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179438,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179517,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179522,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179582,
+            "message": "11:39:39 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179582,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179583,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179682,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179718,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179778,
+            "message": "11:39:39 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179778,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179778,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179861,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179865,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179924,
+            "message": "11:39:39 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179924,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853179925,
+            "message": "11:39:39 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180009,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180023,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180082,
+            "message": "11:39:40 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180083,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180083,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180157,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180159,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180218,
+            "message": "11:39:40 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180218,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180219,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180298,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180325,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180384,
+            "message": "11:39:40 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180384,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180385,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180477,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180477,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180536,
+            "message": "11:39:40 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180537,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180537,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180629,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180632,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180692,
+            "message": "11:39:40 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180692,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180692,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180777,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180783,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180842,
+            "message": "11:39:40 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180842,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180843,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180924,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853180955,
+            "message": "11:39:40 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181014,
+            "message": "11:39:41 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181014,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181015,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181086,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181093,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181164,
+            "message": "11:39:41 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181164,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181165,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853181430
+        },
+        {
+            "timestamp": 1797853181620,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853181637,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853181638,
+            "message": "11:39:41 - cmdstanpy - WARNING - Non-fatal error during sampling:",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853181638,
+            "message": "Exception: bernoulli_logit_lpmf: Logit transformed probability parameter is -nan, but must be not nan! (in 'norovirus_outbreak.stan', line 76, column 4 to column 43)",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853181638,
+            "message": "Consider re-running with show_console=True if the above output is unclear!",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853181668,
+            "message": "11:39:41 - cmdstanpy - INFO - CmdStan start processing",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853181669,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [1] start processing",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853181669,
+            "message": "11:39:41 - cmdstanpy - INFO - Chain [2] start processing",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853182124,
+            "message": "11:39:42 - cmdstanpy - INFO - Chain [2] done processing",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853182140,
+            "message": "11:39:42 - cmdstanpy - INFO - Chain [1] done processing",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853182140,
+            "message": "11:39:42 - cmdstanpy - WARNING - Non-fatal error during sampling:",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853182140,
+            "message": "Exception: bernoulli_logit_lpmf: Logit transformed probability parameter is -nan, but must be not nan! (in 'norovirus_outbreak.stan', line 76, column 4 to column 43)",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853182140,
+            "message": "Consider re-running with show_console=True if the above output is unclear!",
+            "ingestionTime": 1797853183335
+        },
+        {
+            "timestamp": 1797853182946,
+            "message": "{\"receipt\": \"/tmp/adv020-cmdstan-verification/adv020_cmdstan_verification_receipt.json\", \"valid\": true}",
+            "ingestionTime": 1797853183335
+        }
+    ],
+    "nextForwardToken": "f/40093465737246007499436268088239404888324440805995511821/s",
+    "nextBackwardToken": "b/40093456860523584205115848612692830011830485047494639616/s"
+}

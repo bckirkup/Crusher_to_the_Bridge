@@ -5,6 +5,9 @@
 **Status:** closed
 **Measured at:** 56e03597a23306dad059f356ab79e1e35a4f6670
 
+> **[SUBCRITICAL NON-FALSIFYING DIAGNOSTIC (`0/144` VSP POSTINGS — `ADV-041`)]**
+> All `144` voyages in this campaign (`72` `expedition_cruise_450` + `72` `classic_cruise_1900`) ran inside the subcritical `adj = 7.57` stratum and yielded **`0/144` VSP postings** (`0` `outbreak_occurred` events). Per `ADV-041`, outcome-null contrasts inside a subcritical `0/144`-posting regime are **non-falsifying** for contact/opportunity topology axes and do not establish general insensitivity of contact architecture once upstream P2P bottlenecks clear. Separately, post-`ADV-014` `>= 10`-seed full-voyage summed-hazard (`|Delta Lambda| >= 2.0`) pre-flight screening (`docs/ledger/NORO-POST-ADV014-COUNTERFACTUAL-01.md`) confirmed that `cabin_sleep_plume_share`, `exposure_cap`, and `exposure_cap_fixed_rings` are exact-zero inert axes (`mean |Delta Lambda| = 0.00`, `0/10`) and retired them from norovirus calibration sweeps.
+
 Measured the frozen two-hull contact/opportunity architecture campaign in `campaigns/norovirus/contact_opportunity_v1/`: six frozen factorial arms, 12 matched seeds per arm, 168 hourly epochs, first on `expedition_cruise_450` under Benjamin's "narrow first" decision and then on `classic_cruise_1900` under Benjamin's "Authorize the classic stage" decision. Each hull stage was exactly 72 voyages. No expedition cell was rerun in the classic stage.
 
 ## Expedition stage

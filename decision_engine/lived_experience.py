@@ -15,10 +15,17 @@ class AgentLivedExperience:
     confinement_epochs: list[int] = field(default_factory=list)
     perceived_sop_ids: list[str] = field(default_factory=list)
     close_contact_ids: list[int] = field(default_factory=list)
+    close_contact_count_override: int | None = None
     wearable_summary: dict[str, Any] = field(default_factory=dict)
     symptom_presentation: str = "asymptomatic"
     infection_state: str = "susceptible"
     chronic_disease_ids: list[str] = field(default_factory=list)
+
+    @property
+    def close_contact_count(self) -> int:
+        if self.close_contact_count_override is not None:
+            return self.close_contact_count_override
+        return len(self.close_contact_ids)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -54,6 +61,7 @@ class AgentLivedExperienceStore:
         isolated_ids: set[int],
         contact_adjacency: dict[int, dict[int, float]],
         agent_wearable: dict[Any, dict[str, Any]],
+        contact_counts: dict[int, int] | None = None,
     ) -> None:
         aid = int(ag["agent_id"])
         exp = self.ensure_agent(aid)
@@ -68,8 +76,13 @@ class AgentLivedExperienceStore:
         for sop_id in sop_ids:
             if sop_id and sop_id not in exp.perceived_sop_ids:
                 exp.perceived_sop_ids.append(sop_id)
-        nbrs = contact_adjacency.get(aid, {})
-        exp.close_contact_ids = sorted(map(int, nbrs)) if nbrs else []
+        if contact_counts is not None:
+            exp.close_contact_ids = []
+            exp.close_contact_count_override = int(contact_counts.get(aid, 0))
+        else:
+            exp.close_contact_count_override = None
+            nbrs = contact_adjacency.get(aid, {})
+            exp.close_contact_ids = sorted(int(x) for x in nbrs.keys())
         wkey = str(aid)
         if wkey in agent_wearable:
             exp.wearable_summary = dict(agent_wearable[wkey].get("summary", {}))
@@ -91,6 +104,7 @@ class AgentLivedExperienceStore:
         contact_adjacency: dict[int, dict[int, float]],
         wearable_result: dict[str, Any] | None,
         _profiles: dict[int, AgentProfile] | None = None,
+        contact_counts: dict[int, int] | None = None,
     ) -> None:
         sick_ids = set(syn_result.get("sick_call_agents", [])) if syn_result else set()
         sop_ids = [p.get("protocol_id", "") for p in active_protocols if p.get("protocol_id")]
@@ -107,6 +121,7 @@ class AgentLivedExperienceStore:
                 epoch, ag, sick_ids, sop_ids,
                 quarantined_ids, isolated_ids,
                 contact_adjacency, agent_wearable,
+                contact_counts=contact_counts,
             )
 
     def to_dict(self) -> dict[str, Any]:

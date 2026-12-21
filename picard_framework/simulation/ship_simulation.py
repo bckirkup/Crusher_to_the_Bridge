@@ -1475,19 +1475,32 @@ class ShipSimulation:
         dr = work.dr
         if dr is None:
             return
-        dr.contact_graph.update(
-            work.agents, work.tracing_matrix.to_dict(), dr.class_matrix,
-        )
         conf_rate = len(work.state.quarantined_ids) / max(1, len(work.agents))
         agent_classes = {
             int(a["agent_id"]): a.get("agent_class", "unknown") for a in work.agents
         }
-        work.information_state = dr.information_engine.step(
-            dr.contact_graph.agent_adjacency,
-            agent_classes,
-            work.state.trigger_status,
-            conf_rate,
-        )
+        if self.run_spec.history_retention == "compact":
+            dr.contact_graph.update_grouped(
+                work.agents, work.tracing_matrix.to_dict(),
+                dr.class_matrix, agent_classes=agent_classes,
+            )
+            work.information_state = dr.information_engine.step_grouped(
+                dr.contact_graph,
+                agent_classes,
+                work.state.trigger_status,
+                conf_rate,
+            )
+        else:
+            dr.contact_graph.update(
+                work.agents, work.tracing_matrix.to_dict(),
+                dr.class_matrix, agent_classes=agent_classes,
+            )
+            work.information_state = dr.information_engine.step(
+                dr.contact_graph.agent_adjacency,
+                agent_classes,
+                work.state.trigger_status,
+                conf_rate,
+            )
         if dr.stackelberg is None:
             return
         pop_envelope = _filter_declared_reporting_overrides(
@@ -1560,11 +1573,17 @@ class ShipSimulation:
             work.truth, sick_call_ids=work.syn_result["sick_call_agents"],
         )
         if work.dr is not None:
+            compact_counts = (
+                work.dr.contact_graph.degree_counts()
+                if self.run_spec.history_retention == "compact"
+                else None
+            )
             work.dr.lived_store.update(
                 work.epoch, work.agents, work.syn_result,
                 [], work.state.quarantined_ids, work.state.isolated_ids,
                 work.dr.contact_graph.agent_adjacency,
                 work.wearable_result, work.dr.profiles,
+                contact_counts=compact_counts,
             )
         if work.syn_result is None:
             return

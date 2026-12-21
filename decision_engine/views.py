@@ -42,33 +42,19 @@ class ObservationModel:
     """Build role-specific views from a host-provided public snapshot."""
 
     @staticmethod
-    def _agent_local_view(
-        agents: list[dict[str, Any]],
-        actor_id: str,
+    def _build_local_dict(
+        ag: dict[str, Any],
+        aid: int,
         agent_info_map: dict[str, Any],
     ) -> dict[str, Any]:
-        try:
-            aid = int(actor_id)
-        except ValueError:
-            return {}
-        matched: dict[str, Any] | None = None
-        if 0 <= aid < len(agents) and agents[aid].get(AGENT_ID) == aid:
-            matched = agents[aid]
-        else:
-            for ag in agents:
-                if ag.get(AGENT_ID) == aid:
-                    matched = ag
-                    break
-        if matched is None:
-            return {}
-        infection_state, presentation, compliance = resolve_agent_axes(matched)
+        infection_state, presentation, compliance = resolve_agent_axes(ag)
         local = {
-            AGENT_LOCATION: matched.get(AGENT_LOCATION),
+            AGENT_LOCATION: ag.get(AGENT_LOCATION),
             AGENT_INFECTION_STATE: infection_state,
             AGENT_SYMPTOM_PRESENTATION: presentation,
             AGENT_COMPLIANCE_STATUS: compliance,
-            AGENT_ROLE: matched.get(AGENT_ROLE),
-            AGENT_CLASS: matched.get(AGENT_CLASS),
+            AGENT_ROLE: ag.get(AGENT_ROLE),
+            AGENT_CLASS: ag.get(AGENT_CLASS),
         }
         inf = agent_info_map.get(str(aid), {})
         if isinstance(inf, dict) and inf:
@@ -76,10 +62,30 @@ class ObservationModel:
         return local
 
     @staticmethod
+    def _agent_local_view(
+        agents: list[dict[str, Any]],
+        actor_id: str,
+        agent_info_map: dict[str, Any],
+        agent_record: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        try:
+            aid = int(actor_id)
+        except ValueError:
+            return {}
+        if agent_record is not None and agent_record.get(AGENT_ID) == aid:
+            return ObservationModel._build_local_dict(agent_record, aid, agent_info_map)
+        for ag in agents:
+            if ag.get(AGENT_ID) == aid:
+                return ObservationModel._build_local_dict(ag, aid, agent_info_map)
+        return {}
+
+    @staticmethod
     def build(
         public_snapshot: dict[str, Any],
         actor_id: str,
         role: str,
+        *,
+        agent_record: dict[str, Any] | None = None,
     ) -> ObservationView:
         epoch = int(public_snapshot.get(PUBLIC_EPOCH, 0))
         agents = public_snapshot.get(PUBLIC_AGENTS, [])
@@ -94,7 +100,9 @@ class ObservationModel:
             else {}
         )
         if role in ("crew_agent", "passenger_agent"):
-            local = ObservationModel._agent_local_view(agents, actor_id, agent_info_map)
+            local = ObservationModel._agent_local_view(
+                agents, actor_id, agent_info_map, agent_record=agent_record,
+            )
         elif role == "medical_officer":
             local = {
                 "observation_engine": public_snapshot.get(PUBLIC_OBSERVATION_ENGINE, {}),
