@@ -69,6 +69,8 @@ class HullScenario:
     campaign_start_day: int
     molecular_start_day: int | None = None
     retest_negatives_on_indication: bool = False
+    passive_molecular_sampling_enabled: bool = True
+    embarkation_open_hour: int | None = None
     scheduled_protocols: tuple[Mapping[str, Any], ...] = ()
     explicit_seeds: tuple[Mapping[str, Any], ...] = ()
     agent_profile_bundle: str | None = None
@@ -156,6 +158,11 @@ class HullScenario:
             "voyage": {
                 "epoch_duration_hours": self.epoch_duration_hours,
                 "total_epochs": self.num_epochs,
+                **(
+                    {"embarkation_open_hour": int(self.embarkation_open_hour)}
+                    if self.embarkation_open_hour is not None
+                    else {}
+                ),
             },
             "ship_graph": {
                 "num_agents": self.population_total,
@@ -234,6 +241,8 @@ class HullScenario:
             )
         if self.retest_negatives_on_indication:
             block["retest_negatives_on_indication"] = True
+        if not self.passive_molecular_sampling_enabled:
+            block["passive_molecular_sampling_enabled"] = False
         return block
 
     def pathogen_overrides(self) -> dict[str, Any]:
@@ -425,6 +434,14 @@ def _scenario_from_dict(raw: Mapping[str, Any]) -> HullScenario:
         ),
         retest_negatives_on_indication=bool(
             molecular.get("retest_negatives_on_indication", False),
+        ),
+        passive_molecular_sampling_enabled=bool(
+            molecular.get("passive_molecular_sampling_enabled", True),
+        ),
+        embarkation_open_hour=(
+            int(raw["embarkation_open_hour"])
+            if raw.get("embarkation_open_hour") is not None
+            else None
         ),
         scheduled_protocols=tuple(
             dict(entry) for entry in raw.get("scheduled_protocols") or ()

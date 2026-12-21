@@ -4,9 +4,15 @@
   "split": {
     "fixed_by": "docs/proposals/covid_trajectory_fit_spec.md §7",
     "fixed_before_implementation": true,
-    "training": ["diamond_princess_2020"],
-    "held_out": ["greg_mortimer_2020"],
-    "held_out_aggregates": ["willebrand_2022_cross_ship_attack_rates"],
+    "training": [
+      "diamond_princess_2020"
+    ],
+    "held_out": [
+      "greg_mortimer_2020"
+    ],
+    "held_out_aggregates": [
+      "willebrand_2022_cross_ship_attack_rates"
+    ],
     "note": "The split was written down before any of this was implemented and is not revisitable after seeing which hull fits. Θ (= emission × per-copy risk, one composite) is fitted on the training hull alone; the held-out entries are scored once and reported whatever they show. Loaders expose the split as data so that a fitting run cannot silently widen its training set."
   },
   "scenarios": [
@@ -48,11 +54,11 @@
             "count": 1,
             "role": "passenger",
             "epoch": 0,
-            "infection_age_days": 6.8,
+            "infection_age_days": 2.8,
             "departure_date": "2020-01-25",
             "departure_day": 5.0,
             "departure_hour_of_day": 0.0,
-            "onset_day": -1.0
+            "onset_day": 3.0
           }
         ]
       },
@@ -72,7 +78,8 @@
       "molecular_ascertainment": {
         "start_day": 14,
         "calendar": "3 February 2020, the first day specimens were collected on board",
-        "retest_negatives_on_indication": true
+        "retest_negatives_on_indication": true,
+        "passive_molecular_sampling_enabled": false
       },
       "provenance": [
         {
@@ -124,17 +131,17 @@
         },
         {
           "field": "initiation.explicit_seeds[0].onset_day",
-          "value": "-1.0 = 19 January 2020, the index case's cough onset; boarding was 20 January = day 0",
-          "source": "Yamagishi 2020, Eurosurveillance 25(23):2000272, DOI 10.2807/1560-7917.es.2020.25.23.2000272",
+          "value": "3.0 = 23 January 2020, the index case's corrected cough onset; boarding was 20 January = day 0",
+          "source": "NIID Field Briefing Corrigendum (explicitly correcting 19 Jan to 23 Jan); Leung et al., J Travel Med, DOI 10.1093/jtm/taaa073 (mild dry cough on 23 January 2020); Tsuboi et al., Glob Health Med, DOI 10.35772/ghm.2020.01037 (coughing since 23 January)",
           "grade": "A",
-          "note": "SEED-ONSET-01: the record dates the onset, so the channel declares it and the implied incubation (infection_age_days + onset_day = 5.8 d) is a consequence of the record rather than a free draw."
+          "note": "DP-INDEX-CLOCK-EVIDENCE-01 / ADV-036: replaces the pre-corrigendum -1.0 (19 Jan) value; the implied incubation (infection_age_days + onset_day = 2.8 + 3.0 = 5.8 d) matches Wei et al. 2021 median."
         },
         {
           "field": "initiation.explicit_seeds[0].infection_age_days",
-          "value": "6.8 — DECLARED, not sourced",
+          "value": "2.8 — DECLARED, not sourced",
           "source": "∅",
           "grade": "declared",
-          "note": "With onset_day declared, the infection age no longer states an independent fact: it only fixes the implied incubation A + O = 5.8 d, which is exactly the sars_cov2_resp profile's own authored incubation median (incubation.median_days = 5.8, Wei et al. 2021 via docs/ctb_incubation_spec.md). It was chosen from the profile's natural-history distribution, not from any scored anchor — in particular not to reproduce the 22 January first secondary onset — and it remains a swept axis in the Θ campaign."
+          "note": "With corrected onset_day = 3.0 (23 Jan 2020), infection_age_days = 2.8 fixes the implied incubation A + O = 5.8 d, matching the sars_cov2_resp profile's authored Wei et al. 2021 median (incubation.median_days = 5.8). Chosen from the natural-history distribution, not fitted to any scored anchor."
         },
         {
           "field": "initiation.explicit_seeds[0].departure_date / departure_day",
@@ -163,13 +170,28 @@
           "source": "Mizumoto 2020, Eurosurveillance 25(10):2000180, Table 1 (3,063 tests reported among 3,711 people on board, a count that includes repeat specimens); Yamahata & Shibata 2020, JMIR Public Health Surveill 6(2):e18821, Results (testing was extended step by step and symptomatic people and contacts of confirmed cases were tested as they arose, throughout the quarantine)",
           "grade": "C",
           "note": "Grade C because the published record gives test volumes, not a per-host testing history: that repeat specimens exist is measured, which hosts got them is not. What is declared here is the eligibility rule, not a repeat count - the campaign's day capacities are unchanged, so this cannot raise the specimen total. Without it a negative specimen retires a host from the record for the rest of the voyage, which is the roster drain measured in docs/covid/covid_first_look_readout.md (1,758 hosts swabbed negative and infected later, 1,279 swabbed while infected but below the day-of-infection sensitivity curve, never retested)."
+        },
+        {
+          "field": "embarkation_open_hour",
+          "value": "12 (12:00 JST on 20 January 2020, Day 0)",
+          "source": "NIID Field Briefing; Yokohama embarkation afternoon schedule",
+          "grade": "B",
+          "note": "ADV-036: prevents non-physical pre-noon Day 0 onboard passenger-to-passenger acquisitions while passengers are not yet boarded (Not_Yet_Boarded sentinel for hours 00:00–11:59 on Day 0)."
+        },
+        {
+          "field": "molecular_ascertainment.passive_molecular_sampling_enabled",
+          "value": "false — all RT-PCR specimens come exclusively from the declared testing campaign",
+          "source": "Mizumoto 2020, Eurosurveillance 25(10):2000180, Table 1; Yamahata & Shibata 2020, JMIR Public Health Surveill 6(2):e18821",
+          "grade": "A",
+          "note": "ADV-032: disables off-budget passive sick-call PCR preemption during campaign waves so off_budget_passive_pcr_specimens == 0 and every specimen obeys the published daily testing budget."
         }
       ],
       "refusals": [
         "No compliance, PPE or quarantine-efficacy number is declared here. The fit spec fixes quarantine efficacy as an outcome of the existing movement and contact machinery, so covid.T2 tests the contact model rather than a fitted compliance figure.",
         "The post-12-February reduction in infection odds (Kobayashi 2021) is an observation about this event, not a parameter: nothing in this record encodes it.",
         "No severity or mortality figure from this hull enters the scenario; severity lives in the pathogen profile and was sourced independently in #31."
-      ]
+      ],
+      "embarkation_open_hour": 12
     },
     {
       "scenario_id": "greg_mortimer_2020",
@@ -228,7 +250,8 @@
       },
       "molecular_ascertainment": {
         "start_day": 20,
-        "calendar": "voyage day 20; the ship carried no RT-PCR before the shore-supplied screen"
+        "calendar": "voyage day 20; the ship carried no RT-PCR before the shore-supplied screen",
+        "passive_molecular_sampling_enabled": false
       },
       "provenance": [
         {
@@ -276,7 +299,7 @@
           "value": "∅ null — no age table",
           "source": "∅",
           "grade": "null",
-          "note": "Neither Ing 2020 nor Keeley 2020 publishes an age distribution for this hull, so the scenario declares none and the repository's default profile bundle stands. This is an honest null rather than a borrowed Diamond Princess table: age enters the severity split only, and the asymptomatic share the hull is scored on is age-invariant in the current profile, so a borrowed table would add no information while looking sourced."
+          "note": "Neither Ing 2020 nor Keeley 2020 publishes an age distribution for this hull, so the scenario declares none and the repository's default profile bundle ('adult' band) stands. ADV-034 DISCLOSURE: under HOST-AGE-01, age band enters susceptibility_by_age_band (Ayoub 2020; 'adult' = 0.69 vs Diamond Princess passenger mean E[s_i] ~= 0.87), symptomatic_fraction_by_age_band (Wang 2022), and severity_model — so age composition is NOT invariant across hulls and shifts effective_theta = theta * E[s_i] between hulls. Rather than borrowing Diamond Princess's table, realized E[s_i] and effective_theta are logged universally and evaluated against declared Davies/flat-adult and expedition passenger age-bracket sensitivity configs."
         },
         {
           "field": "initiation.explicit_seeds[0].infection_age_days",
@@ -291,6 +314,13 @@
           "source": "∅",
           "grade": "declared",
           "note": "No Greg Mortimer deck plan exists in the repository; expedition_cruise_450 (300 passengers, 150 crew nominal) is the expedition-class platform that holds 223. Declared, not fitted."
+        },
+        {
+          "field": "molecular_ascertainment.passive_molecular_sampling_enabled",
+          "value": "false — all RT-PCR specimens come exclusively from the day-20 ship-wide testing campaign",
+          "source": "Ing 2020, Thorax 75:693; Keeley 2020, Thorax 75:695",
+          "grade": "A",
+          "note": "ADV-032: prevents off-budget passive sick-call PCR specimens outside the declared 217-test ship-wide screen."
         }
       ],
       "refusals": [

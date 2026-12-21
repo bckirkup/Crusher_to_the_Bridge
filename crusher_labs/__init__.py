@@ -219,6 +219,23 @@ def testing_campaigns_from_config(
     return [loaded[campaign_id] for campaign_id in start_days]
 
 
+def _isolated_modality_rng(
+    rng: np.random.Generator | None,
+    spawn_key: int,
+) -> np.random.Generator | None:
+    """Derive a dedicated child stream without mutating the parent RNG (ADV-021)."""
+    if rng is None:
+        return None
+    seed_seq = getattr(rng.bit_generator, "seed_seq", None)
+    if isinstance(seed_seq, np.random.SeedSequence):
+        child = np.random.SeedSequence(
+            seed_seq.entropy,
+            spawn_key=(*seed_seq.spawn_key, spawn_key),
+        )
+        return np.random.default_rng(child)
+    return np.random.default_rng(spawn_key)
+
+
 def build_modalities(
     cfg: dict[str, Any] | None = None,
     rng: np.random.Generator | None = None,
@@ -324,6 +341,9 @@ def build_modalities(
             retest_negatives_on_sweep=syn_cfg.get(
                 "retest_negatives_on_sweep", False,
             ),
+            passive_molecular_sampling_enabled=syn_cfg.get(
+                "passive_molecular_sampling_enabled", True,
+            ),
         ),
         "clinical_rdt": ClinicalRDT(
             base_sensitivity=rdt_cfg.get("base_sensitivity", 0.95),
@@ -345,7 +365,7 @@ def build_modalities(
             clr_shift_scale=seq_params["clr_shift_scale"],
             aitchison_anomaly_threshold=seq_params["aitchison_anomaly_threshold"],
             total_epochs=total_epochs,
-            rng=rng,
+            rng=_isolated_modality_rng(rng, 7949),
         ),
     }
 

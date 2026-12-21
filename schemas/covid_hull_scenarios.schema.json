@@ -72,6 +72,12 @@
         },
         "duration_days": {"type": "integer", "minimum": 1},
         "day_zero": {"type": "string"},
+        "embarkation_open_hour": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 23,
+          "description": "Hour of Day 0 (0..23) when passengers begin boarding; prior hours hold passengers off-ship in Not_Yet_Boarded (ADV-036)."
+        },
         "population": {
           "type": "object",
           "required": ["total", "passengers", "crew"],
@@ -167,7 +173,11 @@
           "properties": {
             "start_day": {"type": "integer", "minimum": 0},
             "calendar": {"type": "string"},
-            "retest_negatives_on_indication": {"type": "boolean"}
+            "retest_negatives_on_indication": {"type": "boolean"},
+            "passive_molecular_sampling_enabled": {
+              "type": "boolean",
+              "description": "Whether off-budget passive sick-call/active-screening PCR specimens are permitted outside the declared testing campaign (ADV-032)."
+            }
           }
         },
         "provenance": {

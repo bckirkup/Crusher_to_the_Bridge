@@ -524,6 +524,8 @@ LOCATION_ASHORE = "Ashore"
 # of the run. Keeping them distinct sentinels is deliberate — reports that
 # read ``current_location`` must not conflate the two.
 LOCATION_DEPARTED = "Departed"
+# ADV-036: sentinel for passengers prior to Day-0 embarkation open hour.
+LOCATION_NOT_YET_BOARDED = "Not_Yet_Boarded"
 
 
 def agent_is_departed(agent: Any) -> bool:
@@ -535,6 +537,8 @@ def agent_is_departed(agent: Any) -> bool:
     the location each epoch, so the sentinel is the single check both shapes
     need.
     """
+    if type(agent) is dict:
+        return agent.get("location") == LOCATION_DEPARTED
     if isinstance(agent, Mapping):
         return agent.get("location") == LOCATION_DEPARTED
     return getattr(agent, "current_location", None) == LOCATION_DEPARTED
@@ -699,6 +703,7 @@ def apply_embarkation_surge_locations(
         if getattr(a, "role", "") == "passenger"
         and not getattr(a, "ashore", False)
         and not agent_is_departed(a)
+        and getattr(a, "current_location", None) != LOCATION_NOT_YET_BOARDED
     ]
     n = int(round(len(passengers) * frac))
     if n <= 0 or not passengers:

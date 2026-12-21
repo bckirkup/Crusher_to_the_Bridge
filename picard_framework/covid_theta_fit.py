@@ -997,3 +997,106 @@ def score_held_out(
         scores=tuple(scores),
         observables=tuple(hulls),
     )
+
+
+# ADV-034: Literature-grounded sensitivity ladders for cross-hull age transfer.
+# Davies et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0962-9): under-20 ~0.5 of
+# adult susceptibility, flat 1.0 across all adult age bands (18+).
+DAVIES_FLAT_ADULT_SUSCEPTIBILITY_BY_AGE_BAND: dict[str, float] = {
+    "0-4": 0.50,
+    "5-17": 0.50,
+    "child": 0.50,
+    "18-24": 1.0,
+    "18-34": 1.0,
+    "young_adult": 1.0,
+    "25-34": 1.0,
+    "35-44": 1.0,
+    "35-49": 1.0,
+    "adult": 1.0,
+    "45-54": 1.0,
+    "50-64": 1.0,
+    "middle_aged": 1.0,
+    "55+": 1.0,
+    "65-74": 1.0,
+    "senior": 1.0,
+    "75+": 1.0,
+}
+
+# Declared expedition-cruise passenger age-composition sensitivity brackets for
+# hulls lacking a published passenger age table (ADV-034; sensitivity prior only).
+EXPEDITION_PASSENGER_AGE_BRACKET: dict[str, dict[str, float]] = {
+    "default_adult_baseline": {"adult": 1.0},
+    "expedition_older_adult_bracket": {
+        "35-49": 0.15,
+        "50-64": 0.40,
+        "65-74": 0.35,
+        "75+": 0.10,
+    },
+}
+
+
+def davies_flat_adult_susceptibility_overrides(
+    pathogen_id: str = PATHOGEN_ID,
+) -> dict[str, Any]:
+    """Return pathogen_overrides switching susceptibility_by_age_band to Davies flat-adult."""
+    return {
+        pathogen_id: {
+            "dose_response": {
+                "susceptibility_by_age_band": dict(
+                    DAVIES_FLAT_ADULT_SUSCEPTIBILITY_BY_AGE_BAND,
+                ),
+            },
+        },
+    }
+
+
+def compute_effective_susceptibility_summary(
+    agents: Sequence[Any],
+    pathogen_profile: dict[str, Any],
+    *,
+    theta: float | None = None,
+) -> dict[str, Any]:
+    """Compute realized hull E[s_i] (pax, crew, ship) and effective_theta (ADV-034)."""
+    from engines.transmission_core import _age_band_multiplier
+
+    dose_response = dict(pathogen_profile.get("dose_response") or {})
+    pax_vals: list[float] = []
+    crew_vals: list[float] = []
+    all_vals: list[float] = []
+    for agent in agents:
+        mult = float(_age_band_multiplier(dose_response, agent, pathogen_profile))
+        all_vals.append(mult)
+        role = str(getattr(agent, "role", "")).lower()
+        if role == "passenger":
+            pax_vals.append(mult)
+        elif role == "crew":
+            crew_vals.append(mult)
+
+    mean_pax = (sum(pax_vals) / len(pax_vals)) if pax_vals else None
+    mean_crew = (sum(crew_vals) / len(crew_vals)) if crew_vals else None
+    mean_ship = (sum(all_vals) / len(all_vals)) if all_vals else None
+    theta_val = float(theta) if theta is not None else None
+    return {
+        "n_pax": len(pax_vals),
+        "n_crew": len(crew_vals),
+        "n_ship": len(all_vals),
+        "mean_susceptibility_pax": mean_pax,
+        "mean_susceptibility_crew": mean_crew,
+        "mean_susceptibility_ship": mean_ship,
+        "theta": theta_val,
+        "effective_theta_pax": (
+            theta_val * mean_pax
+            if theta_val is not None and mean_pax is not None
+            else None
+        ),
+        "effective_theta_crew": (
+            theta_val * mean_crew
+            if theta_val is not None and mean_crew is not None
+            else None
+        ),
+        "effective_theta_ship": (
+            theta_val * mean_ship
+            if theta_val is not None and mean_ship is not None
+            else None
+        ),
+    }

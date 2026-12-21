@@ -111,8 +111,8 @@ def test_apply_boarding_axis_edits_only_the_declared_seed_and_visit_mode():
     # infection_age_days moved 0.0 → 6.8 under SEED-ONSET-01: with the
     # declared onset_day (-1.0) it only fixes the implied incubation at the
     # profile median 5.8 d; it is no longer an independent assumption.
-    assert (before["count"], before["infection_age_days"]) == (1, 6.8)
-    assert before["onset_day"] == -1.0
+    assert (before["count"], before["infection_age_days"]) == (1, 2.8)
+    assert before["onset_day"] == pytest.approx(3.0)
     out = apply_boarding_axis(
         raw, infection_age_days=6.0, imports=3, sanitary_visit_mode="dwell_weighted",
     )
@@ -122,7 +122,7 @@ def test_apply_boarding_axis_edits_only_the_declared_seed_and_visit_mode():
     assert seed["epoch"] == before["epoch"]
     # The axis moves infection_age_days only; a declared onset_day is the
     # record's and is carried through untouched.
-    assert seed["onset_day"] == -1.0
+    assert seed["onset_day"] == pytest.approx(3.0)
     assert out["config_overrides"]["transmission"]["sanitary_visit_mode"] == "dwell_weighted"
     assert out is raw
     untouched = build_fit_run_spec("diamond_princess_2020", 1e5, 20200205)
@@ -885,7 +885,7 @@ def test_seed_patch_arm_writes_the_seed_record():
     patched = next(c for c in cells if c.arm_id == "B1_late_onset")
     seed_b = _generic_seed(prepare_cell_run_spec(design, base))
     seed_p = _generic_seed(prepare_cell_run_spec(design, patched))
-    assert seed_b["onset_day"] == pytest.approx(-1.0)
+    assert seed_b["onset_day"] == pytest.approx(3.0)
     assert seed_b["count"] == 1
     assert seed_p["onset_day"] == pytest.approx(3.0)
     assert seed_p["count"] == 4
@@ -1005,7 +1005,7 @@ def test_a_real_declared_cell_reports_the_seed_ring(design):
     payload = echo_screen_cell(flagged, cell)
     ring = payload["seed_ring"]
     assert ring["seeded_count"] == 1
-    assert ring["seed_spec"]["onset_day"] == pytest.approx(-1.0)
+    assert ring["seed_spec"]["onset_day"] == pytest.approx(3.0)
     assert ring["seed_spec"]["departure_day"] == pytest.approx(5.0)
     assert ring["seed_spec"]["infection_age_days"] == pytest.approx(6.8)
     assert len(ring["seeded_hosts"]) == 1
@@ -1480,7 +1480,8 @@ def test_a_real_immune_arm_cell_reports_the_susceptibility_echoes(monkeypatch):
     cell = next(
         c for c in enumerate_cells(design) if c.arm_id == "B1_imm_split"
     )
-    payload = simulate_screen_cell(design, cell, num_epochs=8)
+    # Embarkation opens at hour 12 on Day 0 (ADV-036), so run past noon.
+    payload = simulate_screen_cell(design, cell, num_epochs=16)
     immune = payload["ship_graph_immune"]
     assert immune["declared"]["immune_fraction"] == pytest.approx(0.25)
     assert immune["declared"]["crew_immune_fraction"] == pytest.approx(0.9)
@@ -1522,7 +1523,7 @@ def test_a_real_frailty_arm_cell_echoes_the_rewritten_dose_response(monkeypatch)
     cell = next(
         c for c in enumerate_cells(design) if c.arm_id == "B1_frail"
     )
-    payload = simulate_screen_cell(design, cell, num_epochs=8)
+    payload = simulate_screen_cell(design, cell, num_epochs=16)
     echo = payload["dose_response"]
     assert echo["model"] == "beta_poisson"
     assert echo["alpha"] == pytest.approx(0.05)
@@ -1795,7 +1796,7 @@ def test_hazard_frailty_cell_reports_the_draw_echoes(monkeypatch):
     cell = next(
         c for c in enumerate_cells(design) if c.arm_id == "B1_frail"
     )
-    payload = simulate_screen_cell(design, cell, num_epochs=8)
+    payload = simulate_screen_cell(design, cell, num_epochs=16)
     echo = payload["dose_response"]["frailty"]
     assert echo == {"enabled": True, "distribution": "gamma", "cv": 1.0}
     draw = payload["frailty_draw"]
@@ -1829,8 +1830,8 @@ def test_hazard_frailty_inert_corner_is_bit_identical_to_baseline(monkeypatch):
     cells = {
         c.arm_id: c for c in enumerate_cells(design) if c.seed == 20200205
     }
-    base = simulate_screen_cell(design, cells["B0_baseline"], num_epochs=8)
-    inert = simulate_screen_cell(design, cells["B1_inert"], num_epochs=8)
+    base = simulate_screen_cell(design, cells["B0_baseline"], num_epochs=16)
+    inert = simulate_screen_cell(design, cells["B1_inert"], num_epochs=16)
     assert inert["frailty_draw"]["n"] > 0
     # Exact 1.0 — the inert corner writes float(1.0), never a draw.
     assert inert["frailty_draw"]["mean"] == pytest.approx(

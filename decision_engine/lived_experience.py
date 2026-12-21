@@ -69,7 +69,7 @@ class AgentLivedExperienceStore:
             if sop_id and sop_id not in exp.perceived_sop_ids:
                 exp.perceived_sop_ids.append(sop_id)
         nbrs = contact_adjacency.get(aid, {})
-        exp.close_contact_ids = sorted(int(x) for x in nbrs.keys())
+        exp.close_contact_ids = sorted(map(int, nbrs)) if nbrs else []
         wkey = str(aid)
         if wkey in agent_wearable:
             exp.wearable_summary = dict(agent_wearable[wkey].get("summary", {}))

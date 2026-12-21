@@ -44,6 +44,15 @@ import numpy as np
 
 from engines.rhythm_layer import RhythmLayer
 from engines.sim_clock import LEGACY_CLOCK, SimClock, crossed_day_boundary
+from telemetry_buffer.agent_axes import (
+    COMPLIANCE_COMPLIANT,
+    INFECTION_IMMUNE,
+    INFECTION_INFECTED,
+    INFECTION_RECOVERED,
+    INFECTION_SUSCEPTIBLE,
+    PRESENTATION_ASYMPTOMATIC,
+    PRESENTATION_SYMPTOMATIC,
+)
 from engines.strain_state import ImmuneRecord, Phenotype
 from engines.symptom_withdrawal import SymptomWithdrawal
 
@@ -1017,6 +1026,7 @@ class KorkinAgent:
         # Environmental-hazard arm (spec §8): presentation flag and the
         # per-hazard first-crossing epoch record.
         "hazard_symptomatic_active", "hazard_onset_epochs",
+        "_cached_sorted_cabin_mates", "_cached_sorted_dining_party",
     )
 
     def __init__(
@@ -1183,6 +1193,8 @@ class KorkinAgent:
         # empty in a venue whose service is not seated at a fixed table (a
         # buffet) and for anyone with no seat there (staff on shift).
         self.dining_party_ids: frozenset[int] = frozenset()
+        self._cached_sorted_cabin_mates: tuple[Any, int, list[int]] | None = None
+        self._cached_sorted_dining_party: tuple[Any, int, list[int]] | None = None
         # Which table of its sitting this host is seated at, counted from the
         # order the venue's diners are dealt, and -1 where it has no seat.
         # Declared adjacency, not a distance: consecutive indices are the
@@ -1863,12 +1875,13 @@ class KorkinAgent:
     ) -> tuple[int, dict[str, Any]] | None:
         """The daily shape row containing one onset-relative age."""
         day = math.floor(days_since_onset)
-        daily = list(shape.get("daily") or [])
-        matches = [
-            (index, row) for index, row in enumerate(daily)
-            if int(row.get("day")) == day
-        ]
-        return matches[0] if matches else None
+        daily = shape.get("daily")
+        if not daily:
+            return None
+        for index, row in enumerate(daily):
+            if int(row.get("day")) == day:
+                return (index, row)
+        return None
 
     @staticmethod
     def _draw_uniform_series(
@@ -2417,15 +2430,6 @@ class KorkinAgent:
 
     def to_schema_dict(self) -> dict[str, Any]:
         """Export agent state in telemetry_buffer.schema format."""
-        from telemetry_buffer.agent_axes import (
-            COMPLIANCE_COMPLIANT,
-            INFECTION_IMMUNE,
-            INFECTION_INFECTED,
-            INFECTION_RECOVERED,
-            INFECTION_SUSCEPTIBLE,
-            PRESENTATION_ASYMPTOMATIC,
-            PRESENTATION_SYMPTOMATIC,
-        )
 
         # ``ppe_symptomatic_active`` is an endogenous presentation — the host
         # presents symptomatic without carrying an infection, so sick-call,
@@ -2500,13 +2504,27 @@ class KorkinAgent:
         if self.chronic_disease_ids:
             result["chronic_disease_ids"] = list(self.chronic_disease_ids)
         if self.cabin_mate_ids:
-            result["cabin_mate_ids"] = sorted(self.cabin_mate_ids)
+            cm = self.cabin_mate_ids
+            cached_cm = getattr(self, "_cached_sorted_cabin_mates", None)
+            if cached_cm is None or cached_cm[0] is not cm or cached_cm[1] != len(cm):
+                sorted_cm = sorted(cm)
+                self._cached_sorted_cabin_mates = (cm, len(cm), sorted_cm)
+            else:
+                sorted_cm = cached_cm[2]
+            result["cabin_mate_ids"] = list(sorted_cm)
         if self.watch_section:
             result["watch_section"] = self.watch_section
         if self.night_watch:
             result["night_watch"] = True
         if self.dining_party_ids:
-            result["dining_party_ids"] = sorted(self.dining_party_ids)
+            dp = self.dining_party_ids
+            cached_dp = getattr(self, "_cached_sorted_dining_party", None)
+            if cached_dp is None or cached_dp[0] is not dp or cached_dp[1] != len(dp):
+                sorted_dp = sorted(dp)
+                self._cached_sorted_dining_party = (dp, len(dp), sorted_dp)
+            else:
+                sorted_dp = cached_dp[2]
+            result["dining_party_ids"] = list(sorted_dp)
         if self.dining_table_index >= 0:
             result["dining_table_index"] = self.dining_table_index
         if self.party_id >= 0:
@@ -2745,6 +2763,7 @@ class KorkinShipEngine:
         agent_behavior: dict[str, Any] | None = None,
         clock: SimClock | None = None,
         vsp_trigger_rule: str = VSP_RULE_REPORTED_PASSENGER_CASES,
+        embarkation_open_hour: int | None = None,
     ) -> None:
         if vsp_trigger_rule not in {
             VSP_RULE_REPORTED_PASSENGER_CASES,
@@ -2781,6 +2800,13 @@ class KorkinShipEngine:
         self.closed_venue_ids: set[str] = set()
         # Per-epoch voyage EpochState (set by orchestrator when effects active)
         self.voyage_epoch_state: Any = None
+        # ADV-036: Day-0 hour when passenger embarkation opens (prior hours
+        # hold passengers off-ship in LOCATION_NOT_YET_BOARDED).
+        self.embarkation_open_hour: int | None = (
+            int(embarkation_open_hour)
+            if embarkation_open_hour is not None
+            else None
+        )
 
         self._dining_zones = [z["name"] for z in self.zones if z["type"] == "Dining"]
         self._free_zones = [z["name"] for z in self.zones if z["type"] == "Free"]
@@ -3592,7 +3618,7 @@ class KorkinShipEngine:
             and rhythm.embarkation_covered
         )
 
-    def step(self) -> dict[str, Any]:
+    def step(self, *, export: bool = True) -> dict[str, Any]:
         """Advance the simulation by one epoch.
 
         Performs, in order:
@@ -3617,6 +3643,7 @@ class KorkinShipEngine:
         from engines.voyage_itinerary import (
             LOCATION_ASHORE,
             LOCATION_DEPARTED,
+            LOCATION_NOT_YET_BOARDED,
             apply_ashore_and_embarkation,
             apply_embarkation_surge_locations,
         )
@@ -3636,7 +3663,12 @@ class KorkinShipEngine:
         }
         for agent in self.agents:
             self._place_agent(
-                agent, hour, behavior, LOCATION_ASHORE, LOCATION_DEPARTED,
+                agent,
+                hour,
+                behavior,
+                LOCATION_ASHORE,
+                LOCATION_DEPARTED,
+                LOCATION_NOT_YET_BOARDED,
             )
 
         if voyage_state is not None and not suppress_surge:
@@ -3669,6 +3701,8 @@ class KorkinShipEngine:
         self._decay_and_deposit_pathogen_mass()
 
         # 7. Export payload
+        if not export:
+            return {}
         return self._export_payload()
 
     def _voyage_behavior(self, voyage_state: Any) -> dict[str, Any]:
@@ -3684,6 +3718,18 @@ class KorkinShipEngine:
             behavior.pop("_voyage_dining_multiplier", None)
         return behavior
 
+    def _is_pre_embarkation_passenger(
+        self, agent: KorkinAgent, hour: int,
+    ) -> bool:
+        """Whether passenger has not yet boarded on Day 0 (ADV-036)."""
+        open_hour = self.embarkation_open_hour
+        return (
+            open_hour is not None
+            and self.clock.day_index(self.epoch) == 0
+            and hour < open_hour
+            and getattr(agent, "role", "") == "passenger"
+        )
+
     def _place_agent(
         self,
         agent: KorkinAgent,
@@ -3691,6 +3737,7 @@ class KorkinShipEngine:
         behavior: dict[str, Any],
         ashore_location: str,
         departed_location: str,
+        not_yet_boarded_location: str = "Not_Yet_Boarded",
     ) -> None:
         """Place one agent for the epoch's hour under its schedule token.
 
@@ -3708,6 +3755,9 @@ class KorkinShipEngine:
         agent._rhythm_confinement_overrode = False
         if agent.has_departed(self.epoch):
             agent.current_location = departed_location
+            return
+        if self._is_pre_embarkation_passenger(agent, hour):
+            agent.current_location = not_yet_boarded_location
             return
         if getattr(agent, "ashore", False):
             agent.current_location = ashore_location

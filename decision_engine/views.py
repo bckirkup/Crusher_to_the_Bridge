@@ -51,22 +51,29 @@ class ObservationModel:
             aid = int(actor_id)
         except ValueError:
             return {}
-        for ag in agents:
-            if ag.get(AGENT_ID) == aid:
-                infection_state, presentation, compliance = resolve_agent_axes(ag)
-                local = {
-                    AGENT_LOCATION: ag.get(AGENT_LOCATION),
-                    AGENT_INFECTION_STATE: infection_state,
-                    AGENT_SYMPTOM_PRESENTATION: presentation,
-                    AGENT_COMPLIANCE_STATUS: compliance,
-                    AGENT_ROLE: ag.get(AGENT_ROLE),
-                    AGENT_CLASS: ag.get(AGENT_CLASS),
-                }
-                inf = agent_info_map.get(str(aid), {})
-                if isinstance(inf, dict) and inf:
-                    local["information_state"] = inf
-                return local
-        return {}
+        matched: dict[str, Any] | None = None
+        if 0 <= aid < len(agents) and agents[aid].get(AGENT_ID) == aid:
+            matched = agents[aid]
+        else:
+            for ag in agents:
+                if ag.get(AGENT_ID) == aid:
+                    matched = ag
+                    break
+        if matched is None:
+            return {}
+        infection_state, presentation, compliance = resolve_agent_axes(matched)
+        local = {
+            AGENT_LOCATION: matched.get(AGENT_LOCATION),
+            AGENT_INFECTION_STATE: infection_state,
+            AGENT_SYMPTOM_PRESENTATION: presentation,
+            AGENT_COMPLIANCE_STATUS: compliance,
+            AGENT_ROLE: matched.get(AGENT_ROLE),
+            AGENT_CLASS: matched.get(AGENT_CLASS),
+        }
+        inf = agent_info_map.get(str(aid), {})
+        if isinstance(inf, dict) and inf:
+            local["information_state"] = inf
+        return local
 
     @staticmethod
     def build(

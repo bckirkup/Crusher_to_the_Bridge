@@ -644,3 +644,95 @@ def test_obs_attrib_02_validator_fails_closed_on_mismatch(tmp_path: Path, monkey
     assert rc == 1
     report = json.loads((tmp_path / "validation_fail.json").read_text(encoding="utf-8"))
     assert report["artifacts_equal"] is False
+
+
+def _run_shipped_prefix_digest(num_epochs: int) -> dict:
+    """Run shipped crusher_labs/config.yaml and summarize epochs [0, 168)."""
+    from picard_framework.run_spec import PicardRunSpec
+    from picard_framework.simulation.ship_simulation import ShipSimulation
+
+    spec = PicardRunSpec.from_legacy_yaml(
+        str(REPO),
+        "crusher_labs/config.yaml",
+        num_epochs=num_epochs,
+    )
+    sim = ShipSimulation(spec)
+    sim.initialize()
+    prefix_events: list[dict] = []
+    prefix_infected_at_168: dict[str, list[int]] = {}
+    prefix_rng_state: dict[str, int] = {}
+    for ep in range(num_epochs):
+        sim.step()
+        if ep == 167:
+            prefix_events = [
+                dict(e) for e in sim.tx_core.passive_transmission_tree
+                if int(e["epoch"]) < 168
+            ]
+            prefix_infected_at_168 = {
+                pid: sorted(
+                    int(a.agent_id)
+                    for a in sim.engine.agents
+                    if a.is_infected_with(pid)
+                )
+                for pid in sorted(sim.pathogen_profiles)
+            }
+            prefix_rng_state = {
+                "sim": int(sim.rng.bit_generator.state["state"]["state"]),
+                "tx": int(sim.tx_core.rng.bit_generator.state["state"]["state"]),
+                "engine": int(sim.engine.rng.bit_generator.state["state"]["state"]),
+            }
+    return {
+        "prefix_events": prefix_events,
+        "prefix_infected_at_168": prefix_infected_at_168,
+        "prefix_rng_state": prefix_rng_state,
+        "cabin_roster_sha": hashlib.sha256(
+            json.dumps(sim.tx_core.cabin_roster(), sort_keys=True).encode("utf-8")
+        ).hexdigest(),
+    }
+
+
+def test_168_vs_288_prefix_bit_identity() -> None:
+    """ADV-021: extending run horizon from 168 to 288 epochs is prefix bit-identical."""
+    short = _run_shipped_prefix_digest(168)
+    long_run = _run_shipped_prefix_digest(288)
+    assert short == long_run
+
+
+def test_pythonhashseed_1_vs_2_bit_identity() -> None:
+    """ADV-021: shipped simulation is invariant to PYTHONHASHSEED=1 vs 2."""
+    import os
+    import sys
+
+    probe = (
+        "import hashlib, json; "
+        "from picard_framework.run_spec import PicardRunSpec; "
+        "from picard_framework.simulation.ship_simulation import ShipSimulation; "
+        f"spec = PicardRunSpec.from_legacy_yaml({str(REPO)!r}, 'crusher_labs/config.yaml', num_epochs=168); "
+        "sim = ShipSimulation(spec); "
+        "sim.initialize(); "
+        "[sim.step() for _ in range(168)]; "
+        "out = {"
+        "'tree': sim.tx_core.passive_transmission_tree, "
+        "'roster': sim.tx_core.cabin_roster(), "
+        "'sim_rng': int(sim.rng.bit_generator.state['state']['state']), "
+        "'tx_rng': int(sim.tx_core.rng.bit_generator.state['state']['state']), "
+        "'infected': {pid: sorted(int(a.agent_id) for a in sim.engine.agents if a.is_infected_with(pid)) for pid in sorted(sim.pathogen_profiles)}"
+        "}; "
+        "print(hashlib.sha256(json.dumps(out, sort_keys=True).encode('utf-8')).hexdigest())"
+    )
+    digests: list[str] = []
+    for hash_seed in ("1", "2"):
+        env = dict(os.environ)
+        env.update(REQUIRED_ENV_PINS)
+        env["PYTHONHASHSEED"] = hash_seed
+        proc = subprocess.run(
+            [sys.executable, "-c", probe],
+            cwd=str(REPO),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=120,
+        )
+        digests.append(proc.stdout.strip().splitlines()[-1])
+    assert digests[0] == digests[1]

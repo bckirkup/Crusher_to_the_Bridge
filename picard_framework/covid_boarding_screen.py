@@ -49,6 +49,7 @@ from picard_framework.covid_fit_targets import load_fit_targets
 from picard_framework.covid_hull_scenarios import REPO_ROOT, load_hull_scenarios
 from picard_framework.covid_theta_fit import (
     PATHOGEN_ID,
+    compute_effective_susceptibility_summary,
     HullObservables,
     build_fit_run_spec,
     build_fit_sim,
@@ -2396,6 +2397,24 @@ def cell_payload(
         ),
         KEY_VSP_MAX: float(
             getattr(sim.engine, "vsp_reported_case_fraction_max", 0.0),
+        ),
+        "effective_susceptibility": compute_effective_susceptibility_summary(
+            sim.engine.agents,
+            sim.pathogen_profiles[PATHOGEN_ID],
+            theta=cell.theta,
+        ),
+        "off_budget_passive_pcr_specimens": int(
+            syndromic.off_budget_passive_pcr_specimens(PATHOGEN_ID)
+            if hasattr(syndromic, "off_budget_passive_pcr_specimens")
+            else 0
+        ),
+        "passive_transmission_tree": list(
+            getattr(sim.tx_core, "passive_transmission_tree", ())
+        ),
+        "cabin_roster": (
+            sim.tx_core.cabin_roster()
+            if hasattr(sim.tx_core, "cabin_roster")
+            else []
         ),
     }
     if design.seed_ring_readout:

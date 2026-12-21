@@ -171,6 +171,10 @@ class SyndromicParams:
     # re-screen / exit swabs / crew wave). Off, a negative bars a host
     # from any tier - the labelled one-specimen baseline.
     retest_negatives_on_sweep: bool = False
+    # ADV-032: disable off-budget passive sick-call / active-screening
+    # molecular specimens when a historical ship had only its declared
+    # testing campaign (prevents off-budget PCR preemption).
+    passive_molecular_sampling_enabled: bool = True
 
 
 class _SickCallRoster:
@@ -229,6 +233,9 @@ class SyndromicSurveillance:
         self.retest_negatives_on_sweep = bool(
             p.retest_negatives_on_sweep,
         )
+        self.passive_molecular_sampling_enabled = bool(
+            p.passive_molecular_sampling_enabled,
+        )
         if str(p.sick_call_severity_mode) != "own_severity":
             raise ValueError(
                 f"sick_call_severity_mode={p.sick_call_severity_mode!r} is retired "
@@ -265,6 +272,7 @@ class SyndromicSurveillance:
         # One entry per specimen the campaign took, in the order taken: what
         # the ship's own testing log held at the end of the voyage.
         self._campaign_specimen_log: list[dict[str, Any]] = []
+        self._off_budget_passive_pcr_specimens: dict[str, int] = {}
         self._specimen_provenance_enabled = False
         self._specimen_provenance_log: list[list[Any]] = []
         self._reach_provenance_enabled = False
@@ -705,7 +713,18 @@ class SyndromicSurveillance:
             "lab_confirmed_count": len(confirmed_union),
             "campaign_specimens_by_pathogen": campaign_rosters,
             "campaign_confirmed_by_pathogen": campaign_confirmed,
+            "off_budget_passive_pcr_specimens": (
+                self.off_budget_passive_pcr_specimens()
+            ),
         }
+
+    def off_budget_passive_pcr_specimens(
+        self, pathogen_id: str | None = None,
+    ) -> int:
+        """Count molecular specimens drawn outside a declared testing campaign."""
+        if pathogen_id is not None:
+            return int(self._off_budget_passive_pcr_specimens.get(pathogen_id, 0))
+        return int(sum(self._off_budget_passive_pcr_specimens.values()))
 
     def molecular_test_available(self, epoch: int) -> bool:
         """Whether a specimen taken this epoch has a test to go to."""
@@ -754,6 +773,10 @@ class SyndromicSurveillance:
                 model, infection, epoch=epoch, acquisition_epoch=acq_epoch,
             )
             self._lab_sampled[key] = int(epoch)
+            if aid not in scheduled:
+                self._off_budget_passive_pcr_specimens[pathogen_id] = (
+                    self._off_budget_passive_pcr_specimens.get(pathogen_id, 0) + 1
+                )
             drawn.append(aid)
             if assay_positive:
                 self._lab_confirmed[key] = int(epoch)
@@ -1028,6 +1051,8 @@ class SyndromicSurveillance:
         """
         if scheduled:
             return 1.0
+        if not self.passive_molecular_sampling_enabled:
+            return 0.0
         severity = str(infection.get("symptom_severity") or "")
         symptomatic = infection.get("illness") == "SYMPTOMATIC"
         index = self._severity_index(model, severity) if symptomatic else None
