@@ -1,9 +1,9 @@
 # Post-`ADV-014` Norovirus Mechanistic Counterfactual, Seed-`2989` Wall-Clock Closure, and `ADV-041` Summed-Hazard Axis Screen
 
 - **Date:** 2026-12-20
-- **Measured at (shipped engine commit):** `bd1e65c586965818913199440795d3622234fe81` (bit-identical pure-NumPy & complexity-headroom refactor of execution commit `9e204d62ad95decd4488524a5043e1a03e9e33c2`, verified `0.000e+00` `Lambda_total` diff across pooled-fomite, per-surface food-outbreak, and `322`-infection emesis/HVAC regimes)
-- **Shipped `ENGINE_TREE_SHA256` (`Dockerfile.analysis` runtime tree):** `40b48cdf9efab6200b93dd5b05c90b4100c5e35213a2c194cc210918dfde9c64`
-- **Shipped `ENGINE_TREE_SHA256` (root `Dockerfile` runtime tree):** `2820b70428f2d93366b3b27644691cc5a8f5de70e36064968d7eae5e41aa84ca`
+- **Measured at (shipped engine commit):** `ce0efb9e97ec356b153c827a0fa7a4842880d065` (bit-identical pure-NumPy & complexity-headroom refactor of execution commit `9e204d62ad95decd4488524a5043e1a03e9e33c2`, verified `0.000e+00` `Lambda_total` diff across pooled-fomite, per-surface food-outbreak, and `322`-infection emesis/HVAC regimes)
+- **Shipped `ENGINE_TREE_SHA256` (`Dockerfile.analysis` runtime tree):** `b3c4dabacfe314d8ab6f3188df18d4183436a2a37baaef2a1db8b8e8045ed38b`
+- **Shipped `ENGINE_TREE_SHA256` (root `Dockerfile` runtime tree):** `98f84d5147979d112fb2d05cf1c5c951f6b980921f446a64633f1a0f4f84391f`
 - **Array Execution `ENGINE_TREE_SHA256` (commit `9e204d6` full archive):** `7ee7c6ee1f92c7a9e882ad761e37dc1f89495d8f9e07f97fb5a0988122d01013`
 - **Branch / PR:** `c3/p6-noro-post-adv014-counterfactual` (`PR-C3-06`)
 - **Ledger record:** `docs/ledger/NORO-POST-ADV014-COUNTERFACTUAL-01.md`
