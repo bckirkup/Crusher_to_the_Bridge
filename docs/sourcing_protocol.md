@@ -1,6 +1,6 @@
 # Sourcing protocol: interval-first evidence, terminal states, and stopping rules
 
-> **Status:** Living — process of record; no sourcing pass has run under it yet.
+> **Status:** Living — process of record; sourcing waves (tranches 1–58) and leverage screens (`LEVERAGE-01`, `LEVERAGE-02`, `NORO-POST-ADV014-COUNTERFACTUAL-01`) have executed under this protocol (see `docs/parameter_provenance_register.md`).
 
 Approved 2026-09-04, including the front-loading it implies: the leverage
 ranking of §3 runs one anchor-harness perturbation pass before any query is

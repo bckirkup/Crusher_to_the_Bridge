@@ -138,7 +138,12 @@ def test_dockerfiles_and_jobdef_pin_determinism_env() -> None:
         assert env_map.get(key) == val, f"campaign_jobdef.json missing {key}={val}"
     assert env_map.get("CAMPAIGN_IMAGE") == "<CAMPAIGN_IMAGE>"
 
-    for rel in ("Dockerfile", "deploy/aws/Dockerfile.campaign", "deploy/aws/Dockerfile.analysis"):
+    for rel in (
+        "Dockerfile",
+        "deploy/aws/Dockerfile.design",
+        "deploy/aws/Dockerfile.campaign",
+        "deploy/aws/Dockerfile.analysis",
+    ):
         text = (REPO / rel).read_text(encoding="utf-8")
         assert "write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256" in text
 

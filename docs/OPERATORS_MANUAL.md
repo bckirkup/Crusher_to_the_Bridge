@@ -3,7 +3,7 @@
 > **Research-Only / Open-Ledger Withdrawal Notice (`ADV-049`):** Crusher-to-the-Bridge is an experimental research testbed and is **not** validated for operational, clinical, or regulatory outbreak decision-making. Default `crusher_labs/config.yaml` outputs are uncalibrated research fixtures. Pathogen calibration status: **SARS-CoV-2** `DP-UNION-03` returned `NO-ADMISSIBLE` with no fitted operating point (`docs/covid/covid_open_ledger.md`); **Norovirus** pre-refit dose figures are withdrawn and the measured Stage-2A fleet refit predates `ADV-014` voluntary withdrawal (`docs/norovirus/norovirus_open_ledger.md`); **Influenza** remains unverified post-`ADV-014` (`docs/flu/flu_open_ledger.md`). Consult all three open ledgers before citing any quantitative output.
 
 **Version:** 2.3  
-**Platform:** Biodefense Digital Twin for Maritime Outbreak Simulation  
+**Platform:** Experimental Research Testbed for Maritime Outbreak Simulation  
 **License:** MIT
 
 > **Status:** Historical reference. Prefer the living manuals:
@@ -360,11 +360,11 @@ README) or set `CONTAMX_BINARY`.
 
 ```yaml
 hvac:
-  filter_efficiency: 0.50      # [0,1] — UNSOURCED; the Healthy Sail Panel puts
-                               # MERV 8 at 0.30 and MERV 13 at 0.90, so 0.50 is
-                               # neither, and era arms state a swept coordinate
+  filter_efficiency: 0.25      # [0,1] — shipped pre-2020 MERV-8 baseline (ADV-017;
+                               # Healthy Sail Panel Rec. 29–31 pre-2020 bracket [0.0, 0.30];
+                               # post-2020 MERV-13 refits sit near 0.90; SOP-001 MERV-16 = 0.80)
   natural_decay_rate: 0.10     # fraction lost per epoch to settling/inactivation
-  filter_type: "unlabelled"    # human-readable label; a label is not a source
+  filter_type: "MERV-8 (pre-2020)"  # matches shipped crusher_labs/config.yaml baseline
   transport_engine: "native"   # native | contamx | auto
   contamx:
     binary_path: ""

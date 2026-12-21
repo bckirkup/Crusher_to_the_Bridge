@@ -2,8 +2,10 @@
 **Date:** 2026-12-19
 **Commit:** #1514
 **Pathogens:** sars_cov2_resp, norwalk_gi, influenza_a
-**Status:** closed
+**Status:** superseded
 **Measured at:** df5bb570a45a59f30c142d01c9127c55de80e236
+
+> **HISTORICAL / SUPERSEDED PRE-P7 MEASUREMENTS (`ADV-077`):** The pre-review `bf9516d` counterfactual decomposition tables in §1–§4 are superseded by post-review repairs (`df5bb570a45a59f30c142d01c9127c55de80e236`) and Cycle-3 P7 viable-envelope / route-decomposition updates (`PR #1534`, `11569bf8`). Retain strictly as historical machinery and diagnostic context; do **not** cite these tables as current effect estimates.
 
 **Scope:** ADV-002 (campaign retest churn & `symptomatic_or_contact` starvation), ADV-003 (`sars_cov2_resp` `onset_recording` + recovery-safe pre/post-onset status), and ADV-014 (literature-grounded voluntary symptom-driven cabin withdrawal across respiratory and enteric pathogens, zero fitting to `covid.T1`, `covid.T4`, or Greg Mortimer `H2`).
 **Frozen Seeds (`DP-UNION-02`):** `20200208`, `20200213`, `20200302`, `20200320`, `20200321` (`n = 5` seeds × `3` `theta` values `{1e7, 1e9, 1e10}` × `5` counterfactual arms = `75` full 840-epoch voyages) plus `classic_cruise_1900` (`norwalk_gi`, seeds `8002` and `8006`, 288 epochs, ADV-014 OFF vs. ON).

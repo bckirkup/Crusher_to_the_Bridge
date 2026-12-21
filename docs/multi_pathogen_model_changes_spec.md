@@ -103,6 +103,8 @@ The calibration table shows different pathogens need different route dominance:
 
 ### Fix: Per-pathogen route weights in pathogen profiles
 
+> **Historical note (`ADV-013` / `ADV-064`):** The legacy sum-to-1 `transmission_route_weights` examples below are superseded in shipped `data/pathogens/active_profiles.json` by physical portal `route_efficiency_multipliers` (`1.0` active respiratory/oral portals, `0.2` norovirus inhaled-to-GI mucociliary clearance, `0.0` inactive portals; see `docs/parameter_provenance_register.md`).
+
 Add to each pathogen profile in `data/pathogens/`:
 
 ```json

@@ -1,6 +1,6 @@
 # Influenza-A fit: open ledger
 
-> **Status:** Living. Head commit of record: `ee39d64d`. If that is not the
+> **Status:** Living. Head commit of record: `7e9134c52cde8f9f4a4443b6348454424dc8a84c` (`PR #1531`, merging `FLU-P5-SMOKE-01` at `88d42c94c7071d0b0ed51dbdff375547fb2a702e`). If that is not the
 > current head, treat every number here as unverified.
 
 What is currently withdrawn on the `influenza_a` arm, what the last
@@ -167,7 +167,7 @@ seeds. Ledger:
 | DEFIANT-ESC-01 | measured | `19040166` | defiant→enforced escalation at declared 24 h; f=0 surplus 89→-25 pooled on 8112/8184/8120 |
 | CONTAM-DIVERGENCE-01 | measured | `1ac4da8a` | native vs ContamX transport field: AHS terminal shunt is solver-decided (bracket 0.04×–2320× per-venue dose swing); local-dose anchors rise under substitution; permissible-region endorsement does not carry |
 | FLU-CONTAMX-01 | measured | `d74365ba` | settled confined cell under `transport_engine: contamx`: verdict identical both lanes; `hvac` channel ~0.008 copies/34 slots — cell loads on plume+local pool, not the transported pool |
-| FLU-P5-SMOKE-01 | measured | `c3/p5-noro-engine-closure` | 8-seed post-ADV-014/ADV-001/ADV-044 confined SAR `12/102 = 0.1176` (Wilson 95% CI `[0.0686, 0.1945]` inside `[0.03, 0.38]`) at `k=0.0006` |
+| FLU-P5-SMOKE-01 | measured | `88d42c94` (`PR #1531` merge `7e9134c5`) | 8-seed post-ADV-014/ADV-001/ADV-044 confined SAR `12/102 = 0.1176` (Wilson 95% CI `[0.0686, 0.1945]` inside `[0.03, 0.38]`) at `k=0.0006` |
 
 Numbers are quoted from the entries above at their `Measured at` SHAs, never
 from this page.

@@ -71,8 +71,10 @@ COPY tools/cabin_floor_probe.py ./tools/cabin_floor_probe.py
 COPY orchestrator.py ./
 COPY orchestrator_chronic.py orchestrator_display.py orchestrator_epoch.py ./
 COPY orchestrator_init.py orchestrator_record.py orchestrator_types.py ./
+COPY deploy/aws/write_engine_tree_sha256.py ./deploy/aws/write_engine_tree_sha256.py
 
-RUN useradd --create-home --uid 10001 design && chown -R design:design /app
+RUN python3 deploy/aws/write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256 \
+    && useradd --create-home --uid 10001 design && chown -R design:design /app
 USER design
 
 # The job definition supplies the worker script as argv[0].

@@ -286,11 +286,11 @@ Orthogonal to agent class.  Assigned randomly at startup.
 
 ```yaml
 hvac:
-  filter_efficiency: 0.50      # [0,1] — UNSOURCED; the Healthy Sail Panel puts
-                               # MERV 8 at 0.30 and MERV 13 at 0.90, so 0.50 is
-                               # neither, and era arms state a swept coordinate
+  filter_efficiency: 0.25      # [0,1] — shipped pre-2020 MERV-8 baseline (ADV-017;
+                               # Healthy Sail Panel Rec. 29–31 pre-2020 bracket [0.0, 0.30];
+                               # post-2020 MERV-13 refits sit near 0.90; SOP-001 MERV-16 = 0.80)
   natural_decay_rate: 0.10     # fraction lost per epoch to settling/inactivation
-  filter_type: "unlabelled"    # human-readable label; a label is not a source
+  filter_type: "MERV-8 (pre-2020)"  # matches shipped crusher_labs/config.yaml baseline
 ```
 
 ### EMOD-Style Clinical Progression
