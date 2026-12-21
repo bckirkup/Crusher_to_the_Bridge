@@ -10,7 +10,12 @@ import boto3
 import pytest
 from botocore.exceptions import ClientError
 
-from tools.reproducibility.adv020_cmdstan_verification import upload_artifacts, verification_checks
+from tools.reproducibility.adv020_cmdstan_verification import (
+    cli_workspace_path,
+    parse_args,
+    upload_artifacts,
+    verification_checks,
+)
 
 REPO = Path(__file__).resolve().parent.parent
 RECEIPT = REPO / "docs/norovirus/adv020_cmdstan_verification_receipt.json"
@@ -68,6 +73,20 @@ def test_upload_artifacts_refuses_to_replace_existing_evidence(monkeypatch, tmp_
     with pytest.raises(FileExistsError, match="refusing to overwrite evidence object"):
         upload_artifacts(tmp_path, "s3://evidence-bucket/prefix", [first, second])
     assert client.puts == []
+
+
+def test_cli_workspace_path_rejects_invocation_directory_escape(monkeypatch, tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    monkeypatch.chdir(workspace)
+
+    assert cli_workspace_path("artifacts") == workspace / "artifacts"
+    with pytest.raises(ValueError, match="outside the invocation directory"):
+        cli_workspace_path(tmp_path / "outside")
+
+
+def test_output_directory_defaults_to_invocation_workspace() -> None:
+    assert parse_args([]).out_dir == ".adv020-cmdstan-verification"
 
 
 def test_sbc_replicate_gate_has_fixed_protocol_floor() -> None:

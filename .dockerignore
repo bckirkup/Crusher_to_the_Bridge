@@ -45,6 +45,7 @@ data/platforms/*/contam/*.log
 third_party/contamx/**
 
 # Local dev cruft
+.adv020-cmdstan-verification/
 .vscode/
 .idea/
 *.swp

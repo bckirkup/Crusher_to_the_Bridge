@@ -93,6 +93,15 @@ CROSS_ADAPT_DELTA = 0.95
 MIN_SBC_REPLICATES = 100
 
 
+def cli_workspace_path(raw_path: str | Path) -> Path:
+    """Resolve a CLI-supplied path without letting it escape the invocation directory."""
+    resolved = os.path.realpath(raw_path)
+    base_dir = os.path.realpath(os.getcwd())
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise ValueError(f"path {raw_path!r} is outside the invocation directory")
+    return Path(resolved)
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -493,7 +502,7 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
 
 
 def run_verification(args: argparse.Namespace) -> dict[str, Any]:
-    out_dir = Path(args.out_dir)
+    out_dir = cli_workspace_path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     receipt: dict[str, Any] = {
         "schema": "crusher/adv020-cmdstan-verification/v1",
@@ -520,7 +529,7 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         else run_pytest_suite(out_dir, args.pytest_timeout)
     )
     stage2a_input = write_stage2a_input(
-        out_dir, Path(args.input_json) if args.input_json else None
+        out_dir, cli_workspace_path(args.input_json) if args.input_json else None
     )
     cross = run_cross_backend(
         stage2a_input, args.cross_seed, out_dir, args.cross_warmup, args.cross_sampling
@@ -544,7 +553,7 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out-dir", default="/tmp/adv020-cmdstan-verification")
+    parser.add_argument("--out-dir", default=".adv020-cmdstan-verification")
     parser.add_argument("--s3-prefix", default=os.environ.get("ADV020_S3_PREFIX", ""))
     parser.add_argument("--image-digest", default=os.environ.get("ADV020_IMAGE_DIGEST", ""))
     parser.add_argument("--input-json", default="")
@@ -561,7 +570,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv or sys.argv[1:])
-    out_dir = Path(args.out_dir)
+    out_dir = cli_workspace_path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     receipt_path = out_dir / "adv020_cmdstan_verification_receipt.json"
     try:

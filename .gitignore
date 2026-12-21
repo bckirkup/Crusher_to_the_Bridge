@@ -141,6 +141,7 @@ out_test_sentinel_cli/
 # Diagnostic run output
 out/
 # local diagnostic scratch
+.adv020-cmdstan-verification/
 .smoke_*/
 canary_growth/
 .refit01_cells/

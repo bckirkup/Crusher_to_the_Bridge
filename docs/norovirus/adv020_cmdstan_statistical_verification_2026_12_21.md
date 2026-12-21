@@ -26,7 +26,7 @@
 
 The Dockerfile pins `python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254`, `ghcr.io/astral-sh/uv:0.7.9@sha256:563b73ab264117698521303e361fb781a0b421058661b4055750b6c822262d1e`, and CmdStan `2.39.0`. The Batch job definition referenced the image by immutable digest, not `:latest`.
 
-Provenance note: the measurement runtime is exactly `2256096f84e247d5696aa25fef2e6e74e04eec90`. Later PR commits add evidence documentation, test-only adapter coverage, and two review-driven fail-closed runner guards (no-overwrite evidence upload and a fixed 100-replicate SBC floor). Those guards do not alter the Stan models, sampling inputs, seeds, numerical backend code, or requested pytest files, and they do not change the outcome of the completed first-pass 100-replicate run; the digest/tree evidence remains the correct measured-runtime provenance.
+Provenance note: the measurement runtime is exactly `2256096f84e247d5696aa25fef2e6e74e04eec90`. Later PR commits add evidence documentation, test-only adapter coverage, review-driven fail-closed runner guards (no-overwrite evidence upload and a fixed 100-replicate SBC floor), and CLI-path security hardening that confines future runner input/output paths to the invocation workspace. Those later changes do not alter the Stan models, statistical input construction, seeds, numerical backend code, or requested pytest files, and they do not change the outcome of the completed first-pass 100-replicate run; the digest/tree evidence remains the correct measured-runtime provenance.
 
 ## Statistical input provenance
 
