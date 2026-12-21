@@ -21,6 +21,18 @@ class FakeS3Client:
         self.existing = existing
         self.puts = []
 
+    def get_paginator(self, name: str):
+        assert name == "list_objects_v2"
+
+        class Paginator:
+            def __init__(self, existing: set[str]) -> None:
+                self.existing = existing
+
+            def paginate(self, **kwargs):
+                return [{"Contents": [{"Key": key} for key in sorted(self.existing)]}]
+
+        return Paginator(self.existing)
+
     def put_object(self, **kwargs):
         if kwargs["Key"] in self.existing:
             raise ClientError({"Error": {"Code": "PreconditionFailed"}}, "PutObject")
@@ -47,12 +59,14 @@ def test_upload_artifacts_uses_no_overwrite_precondition(monkeypatch, tmp_path: 
 
 
 def test_upload_artifacts_refuses_to_replace_existing_evidence(monkeypatch, tmp_path: Path) -> None:
+    first = tmp_path / "first.json"
+    second = tmp_path / "receipt.json"
+    first.write_text("{}\n")
+    second.write_text("{}\n")
     client = _patch_s3(monkeypatch, {"prefix/receipt.json"})
-    artifact = tmp_path / "receipt.json"
-    artifact.write_text("{}\n")
 
     with pytest.raises(FileExistsError, match="refusing to overwrite evidence object"):
-        upload_artifacts(tmp_path, "s3://evidence-bucket/prefix", [artifact])
+        upload_artifacts(tmp_path, "s3://evidence-bucket/prefix", [first, second])
     assert client.puts == []
 
 

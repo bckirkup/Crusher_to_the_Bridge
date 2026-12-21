@@ -401,6 +401,21 @@ def run_prior_shift(seed: int) -> dict[str, Any]:
     return {"backend": "cmdstan", "seed": seed, "shift_d0": 0.5, **result}
 
 
+def _existing_s3_keys(client: Any, bucket: str, prefix: str) -> set[str]:
+    """List keys already present below one evidence prefix."""
+    existing: set[str] = set()
+    list_prefix = f"{prefix}/" if prefix else ""
+    paginator = client.get_paginator("list_objects_v2")
+    pages = paginator.paginate(
+        Bucket=bucket,
+        Prefix=list_prefix,
+        ExpectedBucketOwner="994254241749",
+    )
+    for page in pages:
+        existing.update(obj["Key"] for obj in page.get("Contents", []))
+    return existing
+
+
 def upload_artifacts(
     out_dir: Path, s3_prefix: str, paths: list[Path] | None = None
 ) -> list[dict[str, str]]:
@@ -417,6 +432,10 @@ def upload_artifacts(
         (path, f"{prefix}/{path.relative_to(out_dir).as_posix()}" if prefix else path.name)
         for path in selected
     ]
+    existing = _existing_s3_keys(client, bucket, prefix)
+    collisions = [key for _path, key in planned if key in existing]
+    if collisions:
+        raise FileExistsError(f"refusing to overwrite evidence object s3://{bucket}/{collisions[0]}")
     uploaded = []
     for path, key in planned:
         try:
