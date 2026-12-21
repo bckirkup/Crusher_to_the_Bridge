@@ -9,6 +9,8 @@ ADV-062).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -193,6 +195,103 @@ def _rank_uniformity_pvalues(
     return chi2_p, ks_p
 
 
+def fit_outbreak_cmdstan(
+    data: dict[str, Any],
+    *,
+    chains: int = 4,
+    iter_warmup: int = 1000,
+    iter_sampling: int = 1000,
+    seed: int = 1701,
+    adapt_delta: float = DEFAULT_ADAPT_DELTA,
+    show_progress: bool = False,
+) -> Any:
+    """Sample ``norovirus_outbreak.stan`` through the pinned CmdStan backend."""
+    model = _outbreak_cmdstan_model()
+    return model.sample(
+        data=data,
+        chains=chains,
+        parallel_chains=chains,
+        iter_warmup=iter_warmup,
+        iter_sampling=iter_sampling,
+        seed=seed,
+        adapt_delta=adapt_delta,
+        show_progress=show_progress,
+    )
+
+
+@lru_cache(maxsize=1)
+def _outbreak_cmdstan_model() -> Any:
+    from cmdstanpy import CmdStanModel
+
+    return CmdStanModel(stan_file=str(Path(__file__).with_name("norovirus_outbreak.stan")))
+
+
+def fit_outbreak_backend(
+    data: dict[str, Any],
+    *,
+    backend: str,
+    chains: int,
+    iter_warmup: int,
+    iter_sampling: int,
+    seed: int,
+    adapt_delta: float = DEFAULT_ADAPT_DELTA,
+) -> Any:
+    """Dispatch one outbreak fit to the exact local backend or CmdStan."""
+    kwargs = {
+        "chains": chains,
+        "iter_warmup": iter_warmup,
+        "iter_sampling": iter_sampling,
+        "seed": seed,
+        "adapt_delta": adapt_delta,
+    }
+    if backend == "hmc":
+        return fit_outbreak_hmc(data, **kwargs)
+    if backend == "cmdstan":
+        return fit_outbreak_cmdstan(data, **kwargs)
+    raise ValueError(f"unknown outbreak backend: {backend}")
+
+
+def outbreak_fit_divergences(fit: Any) -> int:
+    """Backend-independent post-warmup divergence count."""
+    if hasattr(fit, "divergences"):
+        return int(np.sum(np.asarray(fit.divergences, dtype=float)))
+    divergent = np.asarray(fit.method_variables()["divergent__"], dtype=float)
+    return int(np.sum(divergent))
+
+
+def _cmdstan_model_parameter_rows(summary: Any) -> Any:
+    """Rows for outbreak model parameters, excluding lp__ and generated quantities."""
+    names = []
+    for idx in summary.index:
+        if (
+            idx == "beta_d"
+            or idx in {"eta_vsp", "eta_vsp_raw[1]"}
+            or idx.startswith("alpha_platform[")
+            or idx.startswith("delta_surveillance_raw[")
+        ):
+            names.append(idx)
+    return summary.loc[names]
+
+
+def outbreak_fit_max_rhat(fit: Any) -> float:
+    """Backend-independent maximum rank-normalized split R-hat."""
+    diagnostics = getattr(fit, "parameter_diagnostics", None)
+    if diagnostics:
+        return float(max(s["rhat"] for s in diagnostics.values()))
+    return float(_cmdstan_model_parameter_rows(fit.summary())["R_hat"].max())
+
+
+def outbreak_fit_min_ess(fit: Any, *, tail: bool = False) -> float:
+    """Backend-independent minimum bulk or tail ESS over model parameters."""
+    diagnostics = getattr(fit, "parameter_diagnostics", None)
+    if diagnostics:
+        key = "ess_tail" if tail else "ess_bulk"
+        return float(min(s[key] for s in diagnostics.values()))
+    column = "ESS_tail" if tail else "ESS_bulk"
+    rows = _cmdstan_model_parameter_rows(fit.summary())
+    return float(rows[column].min())
+
+
 def run_outbreak_sbc(
     *,
     n_replicates: int = 32,
@@ -205,8 +304,9 @@ def run_outbreak_sbc(
     seed: int = 1701,
     vary_vsp: bool = True,
     adapt_delta: float = DEFAULT_ADAPT_DELTA,
+    backend: str = "hmc",
 ) -> SbcResult:
-    """Run Simulation-Based Calibration on ``norovirus_outbreak.stan`` via HMC."""
+    """Run Simulation-Based Calibration on ``norovirus_outbreak.stan``."""
     rng = np.random.default_rng(seed)
     template = build_balanced_sbc_template(
         reps_per_cell=reps_per_cell, vary_vsp=vary_vsp,
@@ -217,18 +317,17 @@ def run_outbreak_sbc(
 
     for rep in range(n_replicates):
         truth, sim_data = _draw_prior_and_simulate(template, rng)
-        fit = fit_outbreak_hmc(
+        fit = fit_outbreak_backend(
             sim_data,
+            backend=backend,
             chains=chains,
             iter_warmup=iter_warmup,
             iter_sampling=iter_sampling,
             seed=seed + 10007 * (rep + 1),
             adapt_delta=adapt_delta,
         )
-        total_div += fit.divergences
-        if fit.parameter_diagnostics:
-            rep_rhat = max(s["rhat"] for s in fit.parameter_diagnostics.values())
-            max_rhat = max(max_rhat, rep_rhat)
+        total_div += outbreak_fit_divergences(fit)
+        max_rhat = max(max_rhat, outbreak_fit_max_rhat(fit))
         thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
         for name, true_val in truth.items():
             ranks.setdefault(name, []).append(int(np.sum(thinned[name] < true_val)))
@@ -262,6 +361,7 @@ def run_prior_shift_invariance(
     iter_sampling: int = 400,
     seed: int = 1701,
     adapt_delta: float = DEFAULT_ADAPT_DELTA,
+    backend: str = "hmc",
 ) -> dict[str, float]:
     """Check invariance of slope/contrast posteriors under covariate centering shift."""
     rng = np.random.default_rng(seed)
@@ -285,16 +385,18 @@ def run_prior_shift_invariance(
     shifted_data["d0"] = float(base_data["d0"]) + shift_d0
     shifted_data["dose_adj"] = [float(x) + shift_d0 for x in base_data["dose_adj"]]
 
-    fit_base = fit_outbreak_hmc(
+    fit_base = fit_outbreak_backend(
         base_data,
+        backend=backend,
         chains=chains,
         iter_warmup=iter_warmup,
         iter_sampling=iter_sampling,
         seed=seed,
         adapt_delta=adapt_delta,
     )
-    fit_shift = fit_outbreak_hmc(
+    fit_shift = fit_outbreak_backend(
         shifted_data,
+        backend=backend,
         chains=chains,
         iter_warmup=iter_warmup,
         iter_sampling=iter_sampling,
