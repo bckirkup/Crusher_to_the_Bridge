@@ -9770,7 +9770,6 @@ class TransmissionCore:
                 pathogen_id, ledger,
                 near_field_on=near_field_on,
                 emission_fraction=emission_fraction,
-                n_occupants=len(occupants),
                 agent_coop_doses=agent_coop_doses,
                 occupants=occupants,
             )
@@ -9789,11 +9788,11 @@ class TransmissionCore:
         *,
         near_field_on: bool,
         emission_fraction: float,
-        n_occupants: int,
         agent_coop_doses: dict[int, dict[str, float]] | None = None,
         occupants: list[KorkinAgent] | None = None,
     ) -> None:
         """One air unit's shedders dosing its own susceptibles."""
+        n_occupants = len(occupants) if occupants else 0
         zone_name = self.compartment_parent(unit_name)
         emitted_shedders = [
             (
@@ -15423,7 +15422,7 @@ class TransmissionCore:
             unit
             for _agent, unit in list(surface_deposit) + list(surface_pickup)
         })
-        surface0, unit_surface0 = self._flow_initial_surface_masses(
+        surface0 = self._flow_initial_surface_masses(
             pathogen_id, surface_units,
         )
         food_zones = list(food["zones"])
@@ -15455,7 +15454,6 @@ class TransmissionCore:
             pathogen_id, profile, ledger, agent_doses, matrix,
             agent_pathway_doses, result, agents_by_id, primary_unit,
             primary_food_zone, surface0, food0, food["zone_occupants"],
-            unit_surface0=unit_surface0,
         )
 
     def _flow_surface_deposit_rates(
@@ -15624,11 +15622,11 @@ class TransmissionCore:
         self,
         pathogen_id: str,
         surface_units: list[str],
-    ) -> tuple[dict[str, float], dict[str, float]]:
-        """Initial surface masses for RK4 (per-class or pooled) and unit totals."""
+    ) -> dict[str, float]:
+        """Initial surface masses for RK4 (per-class or pooled)."""
         if self._per_surface is None:
             path_pools = self.surface_pools_by_pathogen.get(pathogen_id)
-            surface0 = {
+            return {
                 unit: (
                     path_pools.get(unit, 0.0)
                     if path_pools is not None
@@ -15636,19 +15634,13 @@ class TransmissionCore:
                 )
                 for unit in surface_units
             }
-            return surface0, surface0
         flow_surface0: dict[str, float] = {}
-        unit_surface0: dict[str, float] = {}
         for key in surface_units:
             unit_name, item_class = key.split(self._FLOW_CLASS_SEP, 1)
             flow_surface0[key] = float(
                 self._per_surface.mass.get((unit_name, pathogen_id, item_class), 0.0),
             )
-            if unit_name not in unit_surface0:
-                unit_surface0[unit_name] = self._per_surface.total(
-                    unit_name, pathogen_id,
-                )
-        return flow_surface0, unit_surface0
+        return flow_surface0
 
     def _flow_food_zone_deposits(
         self,
@@ -15790,12 +15782,21 @@ class TransmissionCore:
         surface0: dict[str, float],
         food0: dict[str, float],
         food_zone_occupants: dict[str, list[KorkinAgent]],
-        *,
-        unit_surface0: dict[str, float] | None = None,
     ) -> None:
         """Write integrated masses back and book mouth/food doses."""
         del profile, food_zone_occupants
-        book_surface0 = unit_surface0 if unit_surface0 is not None else surface0
+        if self._per_surface is None:
+            book_surface0 = surface0
+        else:
+            sep = self._FLOW_CLASS_SEP
+            unit_names = {
+                key.split(sep, 1)[0] if sep in key else key
+                for key in surface0
+            }
+            book_surface0 = {
+                unit: self._per_surface.total(unit, pathogen_id)
+                for unit in unit_names
+            }
         for agent_id, agent in agents_by_id.items():
             self._book_flow_mouth_dose(
                 agent, agent_id, pathogen_id, result.mouth_dose.get(agent_id, 0.0),

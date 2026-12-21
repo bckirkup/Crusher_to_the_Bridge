@@ -206,6 +206,65 @@ def _build_flow_operator(
     )
 
 
+def _append_agent_diagonal_terms(
+    rows: list[int],
+    cols: list[int],
+    vals: list[float],
+    agents: list[Hashable],
+    rates: HandFlowRates,
+    deposit_out: np.ndarray,
+    food_dep_out: np.ndarray,
+    mouth_offset: int,
+) -> float:
+    max_diag = 0.0
+    for i, agent in enumerate(agents):
+        mouth_r = max(0.0, float(rates.mouth_rate.get(agent, 0.0)))
+        out_r = mouth_r + float(deposit_out[i]) + float(food_dep_out[i])
+        if out_r > 0.0:
+            rows.append(i)
+            cols.append(i)
+            vals.append(-out_r)
+            max_diag = max(max_diag, out_r)
+        if mouth_r > 0.0:
+            rows.append(mouth_offset + i)
+            cols.append(i)
+            vals.append(mouth_r)
+    return max_diag
+
+
+def _append_surface_food_diagonal_terms(
+    rows: list[int],
+    cols: list[int],
+    vals: list[float],
+    zones: list[str],
+    rates: HandFlowRates,
+    pickup_out: np.ndarray,
+    a_count: int,
+    u_count: int,
+) -> float:
+    max_diag = 0.0
+    for u in range(u_count):
+        p_out = float(pickup_out[u])
+        if p_out > 0.0:
+            idx = a_count + u
+            rows.append(idx)
+            cols.append(idx)
+            vals.append(-p_out)
+            max_diag = max(max_diag, p_out)
+    for z, zone in enumerate(zones):
+        net = float(rates.food_growth_rate.get(zone, 0.0)) - max(
+            0.0, float(rates.food_removal_rate.get(zone, 0.0)),
+        )
+        abs_net = abs(net)
+        if abs_net > 0.0:
+            idx = a_count + u_count + z
+            rows.append(idx)
+            cols.append(idx)
+            vals.append(net)
+            max_diag = max(max_diag, abs_net)
+    return max_diag
+
+
 def _append_diagonal_terms(
     *,
     rows: list[int],
@@ -220,55 +279,25 @@ def _append_diagonal_terms(
     u_count: int,
     mouth_offset: int,
 ) -> float:
-    a_count = len(agents)
-    max_diag = 0.0
-    for i, agent in enumerate(agents):
-        mouth_r = max(0.0, float(rates.mouth_rate.get(agent, 0.0)))
-        out_r = mouth_r + float(deposit_out[i]) + float(food_dep_out[i])
-        if out_r > 0.0:
-            rows.append(i)
-            cols.append(i)
-            vals.append(-out_r)
-            if out_r > max_diag:
-                max_diag = out_r
-        if mouth_r > 0.0:
-            rows.append(mouth_offset + i)
-            cols.append(i)
-            vals.append(mouth_r)
-    for u in range(u_count):
-        p_out = float(pickup_out[u])
-        if p_out > 0.0:
-            idx = a_count + u
-            rows.append(idx)
-            cols.append(idx)
-            vals.append(-p_out)
-            if p_out > max_diag:
-                max_diag = p_out
-    for z, zone in enumerate(zones):
-        net = float(rates.food_growth_rate.get(zone, 0.0)) - max(
-            0.0, float(rates.food_removal_rate.get(zone, 0.0)),
-        )
-        if net != 0.0:
-            idx = a_count + u_count + z
-            rows.append(idx)
-            cols.append(idx)
-            vals.append(net)
-            abs_net = abs(net)
-            if abs_net > max_diag:
-                max_diag = abs_net
-    return max_diag
+    agent_max = _append_agent_diagonal_terms(
+        rows, cols, vals, agents, rates, deposit_out, food_dep_out, mouth_offset,
+    )
+    pool_max = _append_surface_food_diagonal_terms(
+        rows, cols, vals, zones, rates, pickup_out, len(agents), u_count,
+    )
+    return max(agent_max, pool_max)
 
 
 def _empty_result(
     agents: list[Hashable], units: list[str], zones: list[str],
 ) -> FlowResult:
     return FlowResult(
-        hand={agent: 0.0 for agent in agents},
-        surface={unit: 0.0 for unit in units},
-        food={zone: 0.0 for zone in zones},
-        mouth_dose={agent: 0.0 for agent in agents},
-        food_dose={agent: 0.0 for agent in agents},
-        pickup_mass={agent: 0.0 for agent in agents},
+        hand=dict.fromkeys(agents, 0.0),
+        surface=dict.fromkeys(units, 0.0),
+        food=dict.fromkeys(zones, 0.0),
+        mouth_dose=dict.fromkeys(agents, 0.0),
+        food_dose=dict.fromkeys(agents, 0.0),
+        pickup_mass=dict.fromkeys(agents, 0.0),
     )
 
 
