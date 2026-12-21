@@ -506,6 +506,69 @@ def load_vsp_trigger_rule(cfg: dict[str, Any]) -> str:
     return str(rule)
 
 
+def _agent_classes_passenger_share(
+    agent_classes: list[dict[str, Any]] | None,
+) -> float | None:
+    """Implied passenger fraction from agent_classes, or None if unset."""
+    if not agent_classes:
+        return None
+    if all("count" in c for c in agent_classes):
+        total = sum(int(c["count"]) for c in agent_classes)
+        if total <= 0:
+            return None
+        pax = sum(
+            int(c["count"]) for c in agent_classes
+            if c.get("role_group") == "passenger"
+        )
+        return pax / total
+    if all("fraction" in c for c in agent_classes):
+        total_f = sum(float(c["fraction"]) for c in agent_classes)
+        if total_f <= 0.0:
+            return None
+        pax_f = sum(
+            float(c["fraction"]) for c in agent_classes
+            if c.get("role_group") == "passenger"
+        )
+        return pax_f / total_f
+    return None
+
+
+def _validate_passenger_fraction_override(
+    cfg: dict[str, Any],
+    passenger_frac: float,
+    agent_classes: list[dict[str, Any]] | None,
+    nominal: tuple[int, int] | None,
+    uses_nominal: bool,
+) -> None:
+    """Fail-fast reject dead ship_graph.agent_roles.passenger_fraction overrides (ADV-038)."""
+    roles_cfg = (cfg.get("ship_graph") or {}).get("agent_roles") or {}
+    if "passenger_fraction" not in roles_cfg:
+        return
+    pf = float(passenger_frac)
+    class_share = _agent_classes_passenger_share(agent_classes)
+    is_shipped_baseline = abs(pf - 0.70) <= 1e-4
+    if uses_nominal and nominal is not None:
+        nom_share = nominal[0] / max(nominal[0] + nominal[1], 1)
+        matches_classes = (
+            class_share is not None and abs(pf - class_share) <= 1e-4
+        )
+        if not (is_shipped_baseline or matches_classes) and abs(pf - nom_share) > 1e-3:
+            raise ValueError(
+                f"Dead ship_graph.agent_roles.passenger_fraction={pf!r} "
+                f"conflicts with hull nominal_complement split "
+                f"{nominal[0]}/{nominal[1]} ({nom_share:.4f}); remove the "
+                "override or adjust num_agents/agent_classes explicitly."
+            )
+        return
+    if class_share is not None and not is_shipped_baseline and abs(pf - class_share) > 1e-3:
+        raise ValueError(
+            f"Dead ship_graph.agent_roles.passenger_fraction={pf!r} is "
+            f"silently overridden by ship_graph.agent_classes passenger "
+            f"share ({class_share:.4f}); update agent_classes or omit "
+            "agent_classes so passenger_fraction takes effect."
+        )
+
+
 def _resolve_nominal_role_allocation(
     cfg: dict[str, Any],
     num_agents: int,
@@ -519,10 +582,17 @@ def _resolve_nominal_role_allocation(
     crew)`` split instead of the generic 70/30 fallback so full-complement runs
     (e.g. ``explorer_seas_06`` 3,245/1,183) cannot drift to 3,102/1,326.
     Explicit ``count`` declarations in ``agent_classes`` always retain precedence.
+    Conflicting dead ``agent_roles.passenger_fraction`` overrides fail fast.
     """
     layout = load_platform_layout_doc(cfg)
     nominal = nominal_complement_from_layout(layout)
-    if nominal is not None and int(num_agents) == nominal[0] + nominal[1]:
+    uses_nominal = (
+        nominal is not None and int(num_agents) == nominal[0] + nominal[1]
+    )
+    _validate_passenger_fraction_override(
+        cfg, passenger_frac, agent_classes, nominal, uses_nominal,
+    )
+    if uses_nominal and nominal is not None:
         num_passengers, num_crew = nominal
         resolved_classes = (
             allocate_nominal_agent_classes(

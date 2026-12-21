@@ -61,6 +61,8 @@ class CabinOccupancyLedger:
             self.withdrawal_telemetry = dict(controller.telemetry)
         if period is None or window is None:
             return
+        isolated_ids = set(getattr(sim.engine, "isolated_ids", ()) or ())
+        quarantined_ids = set(getattr(sim.engine, "quarantined_ids", ()) or ())
         for agent in sim.engine.agents:
             if agent_is_departed(agent):
                 continue
@@ -72,32 +74,55 @@ class CabinOccupancyLedger:
             )
             state = "symptomatic" if symptomatic else "non_symptomatic"
             key = (role, window, state, period)
-            bucket = self.counts.setdefault(key, [0, 0])
+            # [total, at_cabin_all, voluntary_home, formal_quarantined_home, formal_isolated]
+            bucket = self.counts.setdefault(key, [0, 0, 0, 0, 0])
             bucket[0] += 1
             location = str(getattr(agent, "current_location", ""))
-            if location in {
-                str(getattr(agent, "home_zone", "")), ISOLATED_IN_QUARTERS,
-            }:
+            aid = getattr(agent, "agent_id", None)
+            if location == ISOLATED_IN_QUARTERS:
                 bucket[1] += 1
+                bucket[4] += 1
+            elif location == str(getattr(agent, "home_zone", "")):
+                bucket[1] += 1
+                if aid in isolated_ids or aid in quarantined_ids:
+                    bucket[3] += 1
+                else:
+                    bucket[2] += 1
 
     def as_dict(self) -> dict[str, Any]:
         rows = {}
-        for (role, window, state, period), (total, at_home) in sorted(
+        for (role, window, state, period), counts in sorted(
             self.counts.items(),
         ):
+            total, at_home, voluntary, quarantined_home, formal_iso = counts
             rows[f"{role}_{window}_{state}_{period}"] = {
                 "host_epochs": total,
                 "cabin_host_epochs": at_home,
                 "cabin_share": _share(at_home, total),
+                "voluntary_cabin_host_epochs": voluntary,
+                "voluntary_cabin_share": _share(voluntary, total),
+                "formal_quarantined_home_epochs": quarantined_home,
+                "formal_quarantined_home_share": _share(quarantined_home, total),
+                "formal_isolated_epochs": formal_iso,
+                "formal_isolated_share": _share(formal_iso, total),
             }
         return {
             "definition": {
                 "daytime_hours": "08:00 <= hour_of_day < 20:00",
                 "nighttime_hours": "hour_of_day >= 22:00 or hour_of_day < 06:00",
                 "at_cabin": (
-                    "current_location == home_zone or "
-                    "current_location == Isolated_In_Quarters"
+                    "voluntary_cabin_host_epochs + "
+                    "formal_quarantined_home_epochs + formal_isolated_epochs"
                 ),
+                "voluntary_cabin": (
+                    "current_location == home_zone and agent not in "
+                    "isolated_ids or quarantined_ids"
+                ),
+                "formal_quarantined_home": (
+                    "current_location == home_zone and agent in "
+                    "quarantined_ids or isolated_ids"
+                ),
+                "formal_isolated": "current_location == Isolated_In_Quarters",
                 "denominator": "non-departed host-epochs in the bucket",
             },
             "withdrawal_telemetry": dict(self.withdrawal_telemetry),

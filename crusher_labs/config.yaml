@@ -285,7 +285,7 @@ fred_behavior:
 # the structure can remove. No value here may be chosen by which one
 # reproduces an anchor.
 crew_duty_exclusion:
-  enabled: false
+  enabled: true
   food_employee_symptom_free_hours: 48
   nonfood_crew_symptom_free_hours: 24
   compliance_fraction: 1.0
@@ -426,6 +426,15 @@ transmission:
       lot_servings_scale_mode: "complement_scaled"
       prevalence_scale: 0.10
   contact_mode: "per_partner_contact"   # "density_dependent" | "heterogeneous_zone_dose" | "per_partner_contact"
+  # ADV-058 / ADV-038: per-surface RK4 hand-surface fomite state with derived
+  # fixture areas and declared touch-share allocation (shipped production default).
+  fomite_representation: "per_surface"
+  fomite_area_basis: "derived"
+  fomite_touch_share: "declared"
+  # ADV-015 / ADV-061: section-assigned stewards for confined-cabin meal service.
+  caregiver:
+    service:
+      service_responder_mode: "section"
   # Shared-head visit mechanism: "none" (default, bit-identical) or
   # "dwell_weighted" (Poisson visits resolved to the serving head, exposure
   # scaled by dwell share of the epoch, own `sanitary_visits` rng stream).
@@ -562,6 +571,10 @@ hvac:
 
 # ── Escalation thresholds ─────────────────────────────────────
 escalation:
+  # ADV-015 / ADV-061: non-omniscient observable escalation + complement-normalized
+  # ALERT/stoplight scaling so mega-ship background noise does not false-alarm.
+  non_omniscient: true
+  complement_normalized_alert: true
   # Level 0 → 1 ALERT: first signal of possible outbreak
   alert_sick_call_threshold: 3        # ≥N sick calls → ALERT
   syndromic_suspect_threshold: 3      # deprecated alias for alert_sick_call_threshold
@@ -589,6 +602,7 @@ escalation:
   # Integrated detection-mode stoplights (SOP-015 / SOP-016)
   detection_modes:
     syndromic:
+      complement_normalized: true
       amber_sick_call_count: 2
       red_sick_call_count: 5
 
@@ -961,7 +975,8 @@ long_read_sequencing:
 # channels, noise model, and infection-response profiles.
 # The class_device_map deploys devices to agent classes.
 wearable_monitoring:
-  enabled: true
+  # ADV-042 / ADV-061: privacy-by-default and historical-era safe default (opt-in only).
+  enabled: false
 
   # ── Sample Device 1: Oura Ring ───────────────────────────────
   # Focus on sleep, HRV, body temperature, SpO2.

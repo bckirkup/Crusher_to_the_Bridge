@@ -16,7 +16,10 @@
       "enabled": true,
       "config_path": "data/config/diagnostic_cascade_multiplex.json"
     },
-    "initiation": null
+    "initiation": null,
+    "wearable_monitoring": {
+      "enabled": true
+    }
   },
   "pathogen_overrides": {
     "norwalk_gi": {

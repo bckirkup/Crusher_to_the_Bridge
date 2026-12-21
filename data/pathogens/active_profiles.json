@@ -364,7 +364,7 @@
             "reportable": false,
             "denial_probability": 0.0
           },
-          "notes": "Derivation of record: docs/norovirus/preboarding_assessment.md. The VSP 2018 Operations Manual 4.1.1.2 three-day pre-boarding assessment (manual p. 31 / PDF p. 60): a boarded host whose symptom onset is within lookback_days is eligible; a declared crew case is a reportable AGE case at epoch 0 and enters ever_reported_ids directly, since the sick-call ladder only sees the currently symptomatic. lookback_days = 3 is the sourced crew clause. declaration_compliance, recall_halflife_days and denial_probability are operational sweep coordinates with no licensed point: 0 is the no-screen corner, null halflife is perfect recall, and denial of boarding is industry practice VSP never states. The passenger side is VSP-silent (the manual's only questionnaire is the 4.1.2.2.1 72-hour instrument for already-identified cases); it follows Neri et al. 2008's recommendation of embarking-passenger screening, declared as practice not regulation, and passenger reportable is a load error. The crew clause is on by default under the renewal arm; the historical comparator disables both roles explicitly. When a role is enabled the declaration/denial draws share boarding_rng, so on-vs-off matched-seed runs are not host-paired \u2014 a denial draw shifts every subsequent host's stream position; the campaign readout must compare distributions, not hosts."
+          "notes": "Derivation of record: docs/norovirus/preboarding_assessment.md. The VSP 2018 Operations Manual 4.1.1.2 three-day pre-boarding assessment (manual p. 31 / PDF p. 60): a boarded host whose symptom onset is within lookback_days is eligible; a declared crew case is logged in preboarding_declared_ids at epoch 0 (driving VSP 4.4.1.1.1 crew duty exclusion without inflating onboard incident ever_reported_ids or distorting the A5 pax:crew ratio; ADV-011 / ADV-062). lookback_days = 3 is the sourced crew clause. declaration_compliance, recall_halflife_days and denial_probability are operational sweep coordinates with no licensed point: 0 is the no-screen corner, null halflife is perfect recall, and denial of boarding is industry practice VSP never states. The passenger side is VSP-silent (the manual's only questionnaire is the 4.1.2.2.1 72-hour instrument for already-identified cases); it follows Neri et al. 2008's recommendation of embarking-passenger screening, declared as practice not regulation, and passenger reportable is a load error. The crew clause is on by default under the renewal arm; the historical comparator disables both roles explicitly. When a role is enabled the declaration/denial draws share boarding_rng, so on-vs-off matched-seed runs are not host-paired \u2014 a denial draw shifts every subsequent host's stream position; the campaign readout must compare distributions, not hosts."
         }
       },
       "initial_time_infected": 0,
@@ -510,7 +510,8 @@
         "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
       "presymptomatic_shedding_days": 0.5,
-      "presymptomatic_shedding_notes": "Atmar et al., Emerg Infect Dis 2008: virus was first detected in stool at a median approximately 36 hours post-challenge, essentially concurrent with symptom onset; 0.5 days is the generous presymptomatic window."
+      "presymptomatic_shedding_notes": "Atmar et al., Emerg Infect Dis 2008: virus was first detected in stool at a median approximately 36 hours post-challenge, essentially concurrent with symptom onset; 0.5 days is the generous presymptomatic window.",
+      "shedding_multiplier_cap_sigma": 2.5
     },
     {
       "pathogen_id": "sars_cov2_resp",
@@ -1133,8 +1134,6 @@
       },
       "route_efficiency_multipliers_notes": "ADV-064 explicit respiratory route efficiency multipliers: active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite) are set to unity 1.0 pending Memoli intranasal-vs-aerosol primary-text sourcing so no unmeasured arbitrary attenuation is stacked onto upstream transport; food_contamination and environmental_source are explicitly 0.0 so influenza_a never silently inherits identity 1.0 on non-respiratory portals.",
       "shedding_curve_log10": [
-        2.5,
-        4.5,
         6.5,
         7.2,
         6.8,
@@ -1147,11 +1146,11 @@
         1.0,
         0.5,
         0.0,
+        0.0,
+        0.0,
         0.0
       ],
       "asymptomatic_shedding_log10": [
-        2.0,
-        3.5,
         5.0,
         5.6,
         5.2,
@@ -1161,6 +1160,8 @@
         1.8,
         1.0,
         0.5,
+        0.0,
+        0.0,
         0.0,
         0.0,
         0.0,
@@ -1472,7 +1473,15 @@
           "presymptomatic_share_of_presenting": 0.3
         }
       },
-      "initial_time_infected": 0
+      "initial_time_infected": 0,
+      "presymptomatic_curve_log10": [
+        6.2
+      ],
+      "asymptomatic_presymptomatic_curve_log10": [
+        4.8
+      ],
+      "presymptomatic_curve_notes": "ADV-001 onset-aligned influenza A shedding kinetics: day -1 presymptomatic titre (6.2 log10, 1.0 log10 below peak 7.2) and day 0 onset titre (6.5 log10, 0.7 log10 below peak) align the Carrat 2008 / Ip 2017 / Lau 2010 viral-load trajectory onto the symptom-onset axis (peak at day +1 post-onset = 7.2 log10, preserving Yan 2018 exhaled peak 10^6.38 = 2.4e6 copies/day via environmental_release_log10_per_day = 0.82). Yields 5.74% presymptomatic emission share (>= 5%) and onset within 0.7 log10 (<= 3.0 log10) of peak, replacing the legacy day-0 infection-axis clamp (2e-5 of peak).",
+      "shedding_multiplier_cap_sigma": 2.5
     }
   ]
 }

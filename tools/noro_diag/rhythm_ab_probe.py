@@ -421,9 +421,9 @@ def _wrap_deal_day(rec: RhythmRecorder) -> Any:
 
     def wrapper(
         self: Any, agents: list, day_type: str,
-        sop_names: set, voyage_day: int,
+        sop_names: set, voyage_day: int, **kwargs: Any,
     ) -> Any:
-        result = original(self, agents, day_type, sop_names, voyage_day)
+        result = original(self, agents, day_type, sop_names, voyage_day, **kwargs)
         events = _commitment_rows(self)
         rec.commitments_total += sum(e["participants"] for e in events)
         rec.dealt_days.append({

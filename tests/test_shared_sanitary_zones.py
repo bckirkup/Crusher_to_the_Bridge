@@ -268,20 +268,28 @@ def test_home_visits_are_own_fittings_telemetry_only() -> None:
 def test_head_fomite_area_is_fixture_hardware_not_footprint() -> None:
     """Touchable surface scales with water closets, not floor area."""
     core = _make_core(seed=7)
-    # 27 m2 = 10 WC -> 5.0 m2; 54 m2 = 20 WC -> 10.0 m2; a single-fixture
-    # head (2.7 m2) -> 0.5 m2, below a stateroom's 1.5 m2.
+    # Under shipped per_surface + area_basis="derived", each water closet sums
+    # its derived fixture hardware items (0.4581 m2/WC), while the pooled
+    # hardware table remains 0.5 m2/WC; both scale strictly linearly with WC
+    # count and stay below a stateroom's 1.5 m2 for a single fixture.
     core.zone_floor_areas["HD_1W_M"] = SANITARY_FLOOR_AREA_M2_PER_WC
     core.zone_types["HD_1W_M"] = "Sanitary"
-    assert core._fomite_surface_area("HD_5T_M") == pytest.approx(5.0)
-    assert core._fomite_surface_area("HD_5T_M2") == pytest.approx(10.0)
-    assert core._fomite_surface_area("HD_1W_M") == pytest.approx(0.5)
+    per_wc = core._fomite_surface_area("HD_1W_M")
+    assert per_wc == pytest.approx(0.4581)
+    assert per_wc < 1.5
+    assert core._fomite_surface_area("HD_5T_M") == pytest.approx(10.0 * per_wc)
+    assert core._fomite_surface_area("HD_5T_M2") == pytest.approx(20.0 * per_wc)
+    assert core._fomite_surface_area_pooled("HD_5T_M") == pytest.approx(5.0)
+    assert core._fomite_surface_area_pooled("HD_5T_M2") == pytest.approx(10.0)
+    assert core._fomite_surface_area_pooled("HD_1W_M") == pytest.approx(0.5)
     # No declared floor area -> the single-fixture whole-zone fallback.
     core.zone_floor_areas.pop("HD_5T_M")
-    assert core._fomite_surface_area("HD_5T_M") == pytest.approx(0.5)
-    # The deck-plan footprint never enters the transfer area: doubling
-    # floor area per fixture does not double the touchable surface.
+    assert core._fomite_surface_area("HD_5T_M") == pytest.approx(per_wc)
+    assert core._fomite_surface_area_pooled("HD_5T_M") == pytest.approx(0.5)
+    # Doubling WC count (2x SANITARY_FLOOR_AREA_M2_PER_WC) doubles hardware area.
     core.zone_floor_areas["HD_1W_M"] = 2 * SANITARY_FLOOR_AREA_M2_PER_WC
-    assert core._fomite_surface_area("HD_1W_M") == pytest.approx(1.0)
+    assert core._fomite_surface_area("HD_1W_M") == pytest.approx(2.0 * per_wc)
+    assert core._fomite_surface_area_pooled("HD_1W_M") == pytest.approx(1.0)
 
 
 def test_head_fomite_dose_scales_inversely_with_surface_area() -> None:

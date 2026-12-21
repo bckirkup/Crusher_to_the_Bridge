@@ -324,10 +324,23 @@ last inference does not require a Poisson outbreak model — it rests on the
 measured orders-of-magnitude gap between cumulative incidence and posting
 denominators — but it is not a new outbreak-frequency estimate.
 
-## 10. Single next decision
+## 10. Single next decision (RETRACTED — Superseded by ADV-038 / ADV-058 / ADV-016)
 
-No minimal repair is proposed by this audit because no current structural
-defect is measured. Benjamin's single next decision is whether low boarding
+> **Retraction Notice (PR-C3-05 / ADV-038):** The earlier conclusion of this
+> section claiming that no current structural defect was measured is formally
+> **retracted and superseded**. Subsequent multi-seat audits (`ADV-038`,
+> `ADV-058`, `ADV-016`) demonstrated five structural defects in the audited
+> regime: (1) asymmetric `shedders_only` hand-carrier gating stranding
+> 266.7M–477.9M GEC (retired in PR-10 to `carriers`), (2) silent disablement
+> of continuous RK4 hand-surface flow under `per_surface` fomites, (3)
+> order-dependent sequential donor hand depletion, (4) one-way dining-table
+> direct-contact sealing (`0%` crew->pax), and (5) silently ignored
+> `ship_graph.agent_roles.passenger_fraction` overrides when `agent_classes`
+> or `nominal_complement` applied. All five are remediated in PR-10 and
+> PR-C3-05.
+
+~~No minimal repair is proposed by this audit because no current structural
+defect is measured.~~ Benjamin's single next decision is whether low boarding
 introduction incidence itself should become a separately scoped validity
 question (a sourced review of renewal incidence, detectable-duration use, and
 preboarding filtering), or whether the zero cluster is closed as diagnosed.

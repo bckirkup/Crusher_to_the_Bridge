@@ -32,6 +32,7 @@ from typing import Any
 import numpy as np
 
 from engines.sim_clock import HOURS as _CLOCK_HOURS
+from engines.symptom_withdrawal import SymptomWithdrawal
 from engines.voyage_itinerary import (
     _match_ashore_target,
     crew_shore_leave_group,
@@ -971,8 +972,12 @@ class RhythmLayer:
 
         An exercise or service-route commitment covering the hour is the
         declared reason a confined host leaves its cabin — the engine
-        honors it ahead of the confinement home-zone override.
+        honors it ahead of the confinement home-zone override. Actively
+        symptomatic confined hosts are never granted public/exercise outings
+        (ADV-055).
         """
+        if SymptomWithdrawal.active_symptom_severity(agent) is not None:
+            return None
         entries = self._commitments.get(agent.agent_id)
         if not entries:
             return None

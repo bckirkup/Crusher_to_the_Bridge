@@ -855,8 +855,22 @@ class TestWearableDevice:
 
 
 class TestWearableMonitor:
-    def test_monitor_from_config(self) -> None:
+    @staticmethod
+    def _enabled_wearable_cfg() -> dict[str, Any]:
         cfg = load_config()
+        wm = dict(cfg.get("wearable_monitoring", {}))
+        wm["enabled"] = True
+        cfg = dict(cfg)
+        cfg["wearable_monitoring"] = wm
+        return cfg
+
+    def test_shipped_config_disables_wearables_by_default(self) -> None:
+        cfg = load_config()
+        assert cfg["wearable_monitoring"]["enabled"] is False
+        assert build_wearable_monitor_from_config(cfg, np.random.default_rng(42), repo_root=REPO_ROOT) is None
+
+    def test_monitor_from_config(self) -> None:
+        cfg = self._enabled_wearable_cfg()
         rng = np.random.default_rng(42)
         monitor = build_wearable_monitor_from_config(cfg, rng, repo_root=REPO_ROOT)
         assert monitor is not None
@@ -864,7 +878,7 @@ class TestWearableMonitor:
         assert "apple_watch_s10" in monitor.devices
 
     def test_deployment_profile_crew_plus_byod(self) -> None:
-        cfg = load_config()
+        cfg = self._enabled_wearable_cfg()
         rng = np.random.default_rng(42)
         monitor = build_wearable_monitor_from_config(cfg, rng, repo_root=REPO_ROOT)
         assert monitor is not None
@@ -880,7 +894,7 @@ class TestWearableMonitor:
         assert build_wearable_monitor_from_config({}) is None
 
     def test_initialize_agents(self) -> None:
-        cfg = load_config()
+        cfg = self._enabled_wearable_cfg()
         rng = np.random.default_rng(42)
         monitor = build_wearable_monitor_from_config(cfg, rng, repo_root=REPO_ROOT)
         assert monitor is not None
@@ -892,7 +906,7 @@ class TestWearableMonitor:
         assert len(monitor.agent_states) == 13
 
     def test_agent_baselines_vary_by_class(self) -> None:
-        cfg = load_config()
+        cfg = self._enabled_wearable_cfg()
         rng = np.random.default_rng(42)
         monitor = build_wearable_monitor_from_config(cfg, rng, repo_root=REPO_ROOT)
         assert monitor is not None
@@ -912,7 +926,7 @@ class TestWearableMonitor:
         assert len(baselines_by_class) > 1
 
     def test_generate_epoch_data(self) -> None:
-        cfg = load_config()
+        cfg = self._enabled_wearable_cfg()
         rng = np.random.default_rng(42)
         monitor = build_wearable_monitor_from_config(cfg, rng, repo_root=REPO_ROOT)
         assert monitor is not None
@@ -932,7 +946,7 @@ class TestWearableMonitor:
                 assert len(readings) == 24
 
     def test_fleet_summary(self) -> None:
-        cfg = load_config()
+        cfg = self._enabled_wearable_cfg()
         rng = np.random.default_rng(42)
         monitor = build_wearable_monitor_from_config(cfg, rng, repo_root=REPO_ROOT)
         assert monitor is not None
@@ -945,7 +959,7 @@ class TestWearableMonitor:
         assert "apple_watch_s10" in summary["devices"] or "garmin_venu3" in summary["devices"]
 
     def test_class_device_deployment(self) -> None:
-        cfg = load_config()
+        cfg = self._enabled_wearable_cfg()
         rng = np.random.default_rng(42)
         monitor = build_wearable_monitor_from_config(cfg, rng, repo_root=REPO_ROOT)
         assert monitor is not None

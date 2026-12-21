@@ -2215,6 +2215,28 @@
               "additionalProperties": false
             }
           }
+        },
+        "presymptomatic_curve_log10": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Onset-relative negative-day shedding curve (index 0 = day -1, index 1 = day -2, ...; ADV-001)."
+        },
+        "asymptomatic_presymptomatic_curve_log10": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Asymptomatic onset-relative negative-day shedding curve (index 0 = day -1, ...; ADV-001)."
+        },
+        "presymptomatic_curve_notes": {
+          "type": "string"
+        },
+        "shedding_multiplier_cap_sigma": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Symmetric standard-normal cap sigma for mean-normalized clipped lognormal shedding dispersion (ADV-044)."
         }
       },
       "patternProperties": {

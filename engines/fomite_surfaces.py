@@ -36,9 +36,12 @@ _REPO_ROOT = os.path.realpath(
 FOMITE_REPRESENTATIONS = ("pooled", "per_surface", "item_instances")
 DEFAULT_FOMITE_REPRESENTATION = "per_surface"
 TOUCH_SHARE_MODES = ("areal", "declared")
-DEFAULT_TOUCH_SHARE_MODE = "areal"
+DEFAULT_TOUCH_SHARE_MODE = "declared"
 FOMITE_AREA_BASES = ("shipped", "derived")
-DEFAULT_FOMITE_AREA_BASIS = "shipped"
+DEFAULT_FOMITE_AREA_BASIS = "derived"
+DEFAULT_DECLARED_SHARE_TABLE_RELPATH = os.path.join(
+    "data", "config", "fomite_touch_share_declared.json",
+)
 FOMITE_ITEM_READINGS = ("shared", "hardware", "broad")
 DEFAULT_FOMITE_ITEM_READING = "shared"
 
@@ -433,17 +436,38 @@ def parse_per_surface_config(tx: Mapping[str, Any]) -> PerSurfaceConfig | None:
             "transmission.fomite_representation = 'item_instances' "
             f"requires fomite_item_reading = 'shared', got {item_reading!r}",
         )
-    declared_shares = _parse_declared_shares(
-        tx.get("fomite_touch_share_table") or {},
+    touch_share = _validated_enum(
+        tx, "fomite_touch_share",
+        TOUCH_SHARE_MODES, DEFAULT_TOUCH_SHARE_MODE,
     )
+    raw_table = tx.get("fomite_touch_share_table")
+    table_path = tx.get("fomite_touch_share_table_path")
+    if raw_table is not None:
+        declared_shares = _parse_declared_shares(raw_table)
+    elif table_path:
+        resolved_path = (
+            table_path if os.path.isabs(str(table_path))
+            else os.path.join(_REPO_ROOT, str(table_path))
+        )
+        declared_shares = _parse_declared_shares(
+            load_declared_share_table(resolved_path, item_reading=item_reading),
+        )
+    elif touch_share == "declared" and item_reading == "shared":
+        default_path = os.path.join(_REPO_ROOT, DEFAULT_DECLARED_SHARE_TABLE_RELPATH)
+        declared_shares = (
+            _parse_declared_shares(
+                load_declared_share_table(default_path, item_reading=item_reading),
+            )
+            if os.path.isfile(default_path)
+            else {}
+        )
+    else:
+        declared_shares = {}
     if declared_shares:
         _check_declared_completeness(declared_shares, item_reading)
     return PerSurfaceConfig(
         representation=rep,
-        touch_share=_validated_enum(
-            tx, "fomite_touch_share",
-            TOUCH_SHARE_MODES, DEFAULT_TOUCH_SHARE_MODE,
-        ),
+        touch_share=touch_share,
         area_basis=_validated_enum(
             tx, "fomite_area_basis",
             FOMITE_AREA_BASES, DEFAULT_FOMITE_AREA_BASIS,
@@ -523,24 +547,28 @@ class PerSurfaceFomiteState:
         pooled_area_m2: float,
         water_closets: int,
         zone_coverage: float,
+        area_scale: float = 1.0,
     ) -> UnitInventory:
         """Return the unit's item inventory, building it once."""
+        scale = float(area_scale)
         inv = self._inventory.get(unit_key)
-        if inv is not None and (
-            self.cfg.area_basis != "shipped"
-            or inv.total_area_m2 == float(pooled_area_m2)
-        ):
-            return inv
         counts = unit_item_counts(zone_class, self.cfg.item_reading, water_closets)
         raw = sum(n * ITEM_AREA_M2[c][0] for c, n in counts.items())
+        expected_total = (
+            float(pooled_area_m2)
+            if (self.cfg.area_basis == "shipped" and raw > 0.0)
+            else raw * scale
+        )
+        if inv is not None and inv.total_area_m2 == expected_total:
+            return inv
         if self.cfg.area_basis == "shipped" and raw > 0.0:
             area_each = {
                 c: ITEM_AREA_M2[c][0] * pooled_area_m2 / raw for c in counts
             }
             total_area = float(pooled_area_m2)
         else:
-            area_each = {c: ITEM_AREA_M2[c][0] for c in counts}
-            total_area = raw
+            area_each = {c: ITEM_AREA_M2[c][0] * scale for c in counts}
+            total_area = raw * scale
         share = self._touch_shares(zone_class, counts, area_each, total_area)
         coverage = {
             c: self.cfg.cleaning_coverage_by_item_class.get(c, zone_coverage)
@@ -750,6 +778,38 @@ class PerSurfaceFomiteState:
         self._floor_unit(unit_key, pathogen_id)
         new_total = self.total(unit_key, pathogen_id)
         return new_total / old_total
+
+    def apply_flow_update(
+        self,
+        unit_key: str,
+        pathogen_id: str,
+        class_updates: Mapping[str, tuple[float, float]],
+        inv: UnitInventory,
+    ) -> None:
+        """Apply continuous-flow endpoint masses class-by-class (ADV-058).
+
+        ``class_updates`` maps ``item_class -> (initial_mass, final_mass)``.
+        Depletion scales the cleanable compartment uniformly (matching
+        ``consume``/``scale``); net accumulation adds ``delta * coverage``
+        (matching ``deposit``). Unit-level flooring preserves the pooled
+        floor invariant.
+        """
+        for item_class, (start_raw, end_raw) in class_updates.items():
+            start = max(0.0, float(start_raw))
+            end = max(0.0, float(end_raw))
+            if start <= 0.0 and end <= 0.0:
+                continue
+            key = (unit_key, pathogen_id, item_class)
+            self._track_key(key)
+            old_clean = self.cleanable.get(key, 0.0)
+            self.mass[key] = end
+            if end <= start:
+                factor = end / start if start > 0.0 else 0.0
+                self.cleanable[key] = min(end, old_clean * factor)
+            else:
+                cov = inv.coverage.get(item_class, inv.mean_coverage)
+                self.cleanable[key] = min(end, old_clean + (end - start) * cov)
+        self._floor_unit(unit_key, pathogen_id)
 
     def _floor_unit(self, unit_key: str, pathogen_id: str) -> None:
         # Floor on the unit total, never per class, so the areal arm stays
