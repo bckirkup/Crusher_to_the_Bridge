@@ -113,4 +113,17 @@ def test_backend_independent_cmdstan_diagnostics_exclude_generated_quantities() 
     assert outbreak_fit_min_ess(fit) == pytest.approx(1100.0)
     assert outbreak_fit_min_ess(fit, tail=True) == pytest.approx(1000.0)
 
+    class FakeHmcFit:
+        divergences = np.asarray([0.0, 1.0])
+        parameter_diagnostics = {
+            "beta_d": {"rhat": 1.01, "ess_bulk": 1400.0, "ess_tail": 1200.0},
+            "eta_vsp": {"rhat": 1.02, "ess_bulk": 1300.0, "ess_tail": 1100.0},
+        }
+
+    hmc_fit = FakeHmcFit()
+    assert outbreak_fit_divergences(hmc_fit) == 1
+    assert outbreak_fit_max_rhat(hmc_fit) == pytest.approx(1.02)
+    assert outbreak_fit_min_ess(hmc_fit) == pytest.approx(1300.0)
+    assert outbreak_fit_min_ess(hmc_fit, tail=True) == pytest.approx(1100.0)
+
 
