@@ -6875,6 +6875,26 @@ class TransmissionCore:
             keys.update(k for k in pools if k.startswith(prefix))
         return sorted(keys)
 
+    @staticmethod
+    def _accumulate_surface_masses_by_parent(
+        totals: dict[str, float], pools: dict[str, float],
+    ) -> None:
+        sep = CABIN_COMPARTMENT_SEPARATOR
+        for key, mass in pools.items():
+            parent = key.split(sep, 1)[0] if sep in key else key
+            if parent in totals:
+                totals[parent] += mass
+
+    @staticmethod
+    def _accumulate_patch_masses_by_parent(
+        totals: dict[str, float], patch_map: dict[str, list[EmesisPatch]],
+    ) -> None:
+        sep = CABIN_COMPARTMENT_SEPARATOR
+        for key, patches in patch_map.items():
+            parent = key.split(sep, 1)[0] if sep in key else key
+            if parent in totals:
+                totals[parent] += sum(patch.mass for patch in patches)
+
     def all_zone_surface_masses(
         self,
         zone_names: list[str] | tuple[str, ...],
@@ -6886,21 +6906,14 @@ class TransmissionCore:
             self.surface_pools if pathogen_id is None
             else self.surface_pools_by_pathogen.get(pathogen_id, {})
         )
-        sep = CABIN_COMPARTMENT_SEPARATOR
-        for key, mass in pools.items():
-            parent = key.split(sep, 1)[0] if sep in key else key
-            if parent in totals:
-                totals[parent] += mass
+        self._accumulate_surface_masses_by_parent(totals, pools)
         patch_pools = (
             self.emesis_patch_pools_by_pathogen.values()
             if pathogen_id is None
             else (self.emesis_patch_pools_by_pathogen.get(pathogen_id, {}),)
         )
         for p_map in patch_pools:
-            for key, patches in p_map.items():
-                parent = key.split(sep, 1)[0] if sep in key else key
-                if parent in totals:
-                    totals[parent] += sum(patch.mass for patch in patches)
+            self._accumulate_patch_masses_by_parent(totals, p_map)
         return totals
 
     def get_pathogen_surface_mass(self, pathogen_id: str) -> dict[str, float]:
@@ -10537,6 +10550,20 @@ class TransmissionCore:
                 zone_shedders[zone_name] = shedders
         return zone_shedders
 
+    def _cabin_block_shedders(
+        self,
+        source_zone: str,
+        zone_shedders: dict[str, list[tuple[KorkinAgent, float]]],
+        shedders_by_parent: dict[str, list[tuple[KorkinAgent, float]]] | None,
+    ) -> list[tuple[KorkinAgent, float]]:
+        if shedders_by_parent is not None:
+            return list(shedders_by_parent.get(source_zone, ()))
+        matched: list[tuple[KorkinAgent, float]] = []
+        for unit, unit_shedders in zone_shedders.items():
+            if self.compartment_parent(unit) == source_zone:
+                matched.extend(unit_shedders)
+        return matched
+
     def _hvac_source_shedders(
         self,
         source_zones: list[str],
@@ -10549,12 +10576,11 @@ class TransmissionCore:
             if source_zone in zone_shedders:
                 shedders.extend(zone_shedders[source_zone])
             elif self._is_cabin_block(source_zone):
-                if shedders_by_parent is not None:
-                    shedders.extend(shedders_by_parent.get(source_zone, ()))
-                else:
-                    for unit, unit_shedders in zone_shedders.items():
-                        if self.compartment_parent(unit) == source_zone:
-                            shedders.extend(unit_shedders)
+                shedders.extend(
+                    self._cabin_block_shedders(
+                        source_zone, zone_shedders, shedders_by_parent,
+                    )
+                )
         return shedders
 
     # ── Pathway 4: Fomite Deposition & Surface Touch ─────────────────
@@ -14166,6 +14192,30 @@ class TransmissionCore:
             decay_requires_registry=False,
         )
 
+    def _emesis_child_keys_by_parent(
+        self,
+        pathogen_id: str,
+        patches_by_unit: dict[str, list[EmesisPatch]],
+    ) -> dict[str, set[str]]:
+        sep = CABIN_COMPARTMENT_SEPARATOR
+        pid_pools = self.surface_pools_by_pathogen.get(pathogen_id, {})
+        child_keys: dict[str, set[str]] = {}
+        for key in (*pid_pools, *patches_by_unit):
+            if sep in key:
+                child_keys.setdefault(key.split(sep, 1)[0], set()).add(key)
+        return child_keys
+
+    @staticmethod
+    def _emesis_unit_surface_keys(
+        unit_name: str, child_keys_by_parent: dict[str, set[str]],
+    ) -> tuple[str, ...]:
+        if (
+            CABIN_COMPARTMENT_SEPARATOR in unit_name
+            or unit_name not in child_keys_by_parent
+        ):
+            return (unit_name,)
+        return (unit_name, *child_keys_by_parent[unit_name])
+
     def _emesis_patch_pickup(
         self,
         epoch: int,
@@ -14184,15 +14234,9 @@ class TransmissionCore:
         patches_by_unit = self.emesis_patch_pools_by_pathogen.get(pathogen_id)
         if not patches_by_unit:
             return
-        sep = CABIN_COMPARTMENT_SEPARATOR
-        pid_pools = self.surface_pools_by_pathogen.get(pathogen_id, {})
-        child_keys_by_parent: dict[str, set[str]] = {}
-        for key in pid_pools:
-            if sep in key:
-                child_keys_by_parent.setdefault(key.split(sep, 1)[0], set()).add(key)
-        for key in patches_by_unit:
-            if sep in key:
-                child_keys_by_parent.setdefault(key.split(sep, 1)[0], set()).add(key)
+        child_keys_by_parent = self._emesis_child_keys_by_parent(
+            pathogen_id, patches_by_unit,
+        )
         for unit_name, occupants in pickup_units.items():
             patches = patches_by_unit.get(unit_name)
             if not patches:
@@ -14209,10 +14253,8 @@ class TransmissionCore:
                 self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, unit_name),
             )
             kept: list[EmesisPatch] = []
-            unit_surface_keys = (
-                (unit_name,)
-                if sep in unit_name or unit_name not in child_keys_by_parent
-                else (unit_name, *child_keys_by_parent[unit_name])
+            unit_surface_keys = self._emesis_unit_surface_keys(
+                unit_name, child_keys_by_parent,
             )
             for patch in patches:
                 delivered = self._emesis_patch_pickup_one(

@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from typing import Any, Hashable
 
 import numpy as np
-from scipy import sparse
 
 
 @dataclass
@@ -95,6 +94,16 @@ def _load_masses(
                 state[offset + index[key]] = v
 
 
+def _csc_adjacency(operator: _SparseFlowOperator) -> tuple[np.ndarray, np.ndarray]:
+    """Pure-NumPy column-compressed outgoing-edge adjacency for graph reachability."""
+    order = np.argsort(operator.cols, kind="mergesort")
+    sorted_cols = operator.cols[order]
+    sorted_rows = operator.rows[order]
+    indptr = np.zeros(operator.size + 1, dtype=np.intp)
+    np.cumsum(np.bincount(sorted_cols, minlength=operator.size), out=indptr[1:])
+    return indptr, sorted_rows
+
+
 def _reachable_support(
     y: np.ndarray, operator: _SparseFlowOperator,
 ) -> np.ndarray:
@@ -102,15 +111,10 @@ def _reachable_support(
     seeds = np.flatnonzero(y > 0.0)
     if seeds.size == 0 or operator.vals.size == 0:
         return seeds
-    csc = sparse.coo_matrix(
-        (operator.vals, (operator.rows, operator.cols)),
-        shape=(operator.size, operator.size),
-    ).tocsc()
+    indptr, indices = _csc_adjacency(operator)
     visited = np.zeros(operator.size, dtype=bool)
     visited[seeds] = True
     stack = seeds.tolist()
-    indptr = csc.indptr
-    indices = csc.indices
     while stack:
         col = stack.pop()
         for idx in range(indptr[col], indptr[col + 1]):
@@ -119,6 +123,24 @@ def _reachable_support(
                 visited[row] = True
                 stack.append(row)
     return np.flatnonzero(visited)
+
+
+def _restrict_operator(
+    operator: _SparseFlowOperator, support: np.ndarray,
+) -> _SparseFlowOperator:
+    """Restrict a sparse COO operator onto the sorted reachable support."""
+    inv = np.full(operator.size, -1, dtype=np.intp)
+    inv[support] = np.arange(support.size, dtype=np.intp)
+    sub_rows = inv[operator.rows]
+    sub_cols = inv[operator.cols]
+    mask = (sub_rows >= 0) & (sub_cols >= 0)
+    return _SparseFlowOperator(
+        rows=sub_rows[mask],
+        cols=sub_cols[mask],
+        vals=operator.vals[mask],
+        size=int(support.size),
+        max_diag_rate=operator.max_diag_rate,
+    )
 
 
 def _integrate_linear_rk4(
@@ -147,16 +169,12 @@ def _integrate_linear_rk4(
     support = _reachable_support(y, operator)
     if support.size == 0:
         return y
-    full_csr = sparse.coo_matrix(
-        (operator.vals, (operator.rows, operator.cols)),
-        shape=(operator.size, operator.size),
-    ).tocsr()
-    sub_csr = full_csr[support][:, support].tocsr()
+    sub_op = _restrict_operator(operator, support)
     y_sub = y[support].copy()
     dt = float(hours) / n_steps
     half_dt = 0.5 * dt
     sixth_dt = dt / 6.0
-    matvec = sub_csr.dot
+    matvec = sub_op.matvec
     for _ in range(n_steps):
         k1 = matvec(y_sub)
         k2 = matvec(y_sub + half_dt * k1)
