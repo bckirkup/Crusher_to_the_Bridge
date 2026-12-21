@@ -97,7 +97,8 @@ def cli_workspace_path(raw_path: str | Path) -> Path:
     """Resolve a CLI-supplied path without letting it escape the invocation directory."""
     resolved = os.path.realpath(raw_path)
     base_dir = os.path.realpath(os.getcwd())
-    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+    base_prefix = base_dir if base_dir.endswith(os.sep) else base_dir + os.sep
+    if resolved != base_dir and not resolved.startswith(base_prefix):
         raise ValueError(f"path {raw_path!r} is outside the invocation directory")
     return Path(resolved)
 

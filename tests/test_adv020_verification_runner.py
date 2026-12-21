@@ -85,6 +85,12 @@ def test_cli_workspace_path_rejects_invocation_directory_escape(monkeypatch, tmp
         cli_workspace_path(tmp_path / "outside")
 
 
+def test_cli_workspace_path_handles_filesystem_root(monkeypatch) -> None:
+    monkeypatch.chdir("/")
+
+    assert cli_workspace_path(".adv020-cmdstan-verification") == Path("/.adv020-cmdstan-verification")
+
+
 def test_output_directory_defaults_to_invocation_workspace() -> None:
     assert parse_args([]).out_dir == ".adv020-cmdstan-verification"
 
