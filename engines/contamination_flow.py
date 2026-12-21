@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any, Hashable
 
 import numpy as np
+from scipy import sparse
 
 
 @dataclass
@@ -94,6 +95,32 @@ def _load_masses(
                 state[offset + index[key]] = v
 
 
+def _reachable_support(
+    y: np.ndarray, operator: _SparseFlowOperator,
+) -> np.ndarray:
+    """Nodes reachable via directed flow edges from positive initial mass."""
+    seeds = np.flatnonzero(y > 0.0)
+    if seeds.size == 0 or operator.vals.size == 0:
+        return seeds
+    csc = sparse.coo_matrix(
+        (operator.vals, (operator.rows, operator.cols)),
+        shape=(operator.size, operator.size),
+    ).tocsc()
+    visited = np.zeros(operator.size, dtype=bool)
+    visited[seeds] = True
+    stack = seeds.tolist()
+    indptr = csc.indptr
+    indices = csc.indices
+    while stack:
+        col = stack.pop()
+        for idx in range(indptr[col], indptr[col + 1]):
+            row = int(indices[idx])
+            if not visited[row]:
+                visited[row] = True
+                stack.append(row)
+    return np.flatnonzero(visited)
+
+
 def _integrate_linear_rk4(
     y: np.ndarray, hours: float, steps: int, operator: _SparseFlowOperator,
 ) -> np.ndarray:
@@ -105,25 +132,41 @@ def _integrate_linear_rk4(
     above the fixed-step ceiling, refine ``n_steps`` so
     ``max_diag_rate * dt <= 0.5``, keeping explicit RK4 unconditionally stable,
     non-oscillatory, and mass-conserving without external solver dependencies.
+    Integrating only the directed subgraph reachable from positive initial
+    masses is mathematically identical to integrating the full state vector
+    because unreachable zero compartments remain identically zero.
     """
+    if operator.vals.size == 0 or hours <= 0.0:
+        return y
     n_steps = max(1, int(steps))
     max_rate = operator.max_diag_rate
-    if max_rate > 0.0 and hours > 0.0:
+    if max_rate > 0.0:
         required = int(math.ceil(max_rate * float(hours) / 0.5))
         if required > n_steps:
             n_steps = required
+    support = _reachable_support(y, operator)
+    if support.size == 0:
+        return y
+    full_csr = sparse.coo_matrix(
+        (operator.vals, (operator.rows, operator.cols)),
+        shape=(operator.size, operator.size),
+    ).tocsr()
+    sub_csr = full_csr[support][:, support].tocsr()
+    y_sub = y[support].copy()
     dt = float(hours) / n_steps
     half_dt = 0.5 * dt
     sixth_dt = dt / 6.0
-    matvec = operator.matvec
+    matvec = sub_csr.dot
     for _ in range(n_steps):
-        k1 = matvec(y)
-        k2 = matvec(y + half_dt * k1)
-        k3 = matvec(y + half_dt * k2)
-        k4 = matvec(y + dt * k3)
-        y = y + sixth_dt * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
-        np.maximum(y, 0.0, out=y)
-    return y
+        k1 = matvec(y_sub)
+        k2 = matvec(y_sub + half_dt * k1)
+        k3 = matvec(y_sub + half_dt * k2)
+        k4 = matvec(y_sub + dt * k3)
+        y_sub = y_sub + sixth_dt * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        np.maximum(y_sub, 0.0, out=y_sub)
+    out = np.zeros_like(y)
+    out[support] = y_sub
+    return out
 
 
 def _build_flow_operator(

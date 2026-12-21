@@ -5215,9 +5215,13 @@ class TransmissionCore:
         """
         self._cabin_berths = {}
         self._block_berths = {}
+        self._stateroom_air_shares_cache: dict[str, dict[str, float]] = {}
+        self._stateroom_air_shares_sig: tuple[int, int, int] = (-1, -1, -1)
+        self._agents_by_home_zone: dict[str, list[KorkinAgent]] = {}
         for agent in agents:
             self._agent_by_id[agent.agent_id] = agent
             zone = agent.home_zone
+            self._agents_by_home_zone.setdefault(str(zone or ""), []).append(agent)
             if self.zone_types.get(zone) != "Cabin_Corridor":
                 continue
             key = self._cabin_compartment_key(zone, agent)
@@ -6770,17 +6774,29 @@ class TransmissionCore:
             return zone_name
         return self._cabin_compartment_key(zone_name, agent)
 
+    def _ensure_stateroom_air_shares_cache(self) -> dict[str, dict[str, float]]:
+        sig = (len(self._cabin_berths), len(self._block_berths), sum(self._block_berths.values()))
+        cache = getattr(self, "_stateroom_air_shares_cache", None)
+        if cache is not None and getattr(self, "_stateroom_air_shares_sig", None) == sig:
+            return cache
+        grouped: dict[str, dict[str, float]] = {}
+        for key, berths in sorted(self._cabin_berths.items()):
+            if berths <= 0:
+                continue
+            block = self.compartment_parent(key)
+            block_berths = self._block_berths.get(block, 0)
+            if block_berths > 0:
+                grouped.setdefault(block, {})[key] = berths / block_berths
+        self._stateroom_air_shares_cache = grouped
+        self._stateroom_air_shares_sig = sig
+        return grouped
+
     def stateroom_air_shares(self, block: str) -> dict[str, float]:
         """Berth share of a cabin block's air held by each of its staterooms."""
-        block_berths = self._block_berths.get(block, 0)
-        if block_berths <= 0:
+        if self._block_berths.get(block, 0) <= 0:
             return {}
-        prefix = block + CABIN_COMPARTMENT_SEPARATOR
-        return {
-            key: berths / block_berths
-            for key, berths in sorted(self._cabin_berths.items())
-            if key.startswith(prefix) and berths > 0
-        }
+        shares = self._ensure_stateroom_air_shares_cache().get(block)
+        return dict(shares) if shares else {}
 
     def stateroom_air_shares_by_block(self) -> dict[str, dict[str, float]]:
         """Every registered cabin block's stateroom shares."""
@@ -6848,6 +6864,8 @@ class TransmissionCore:
 
     def zone_surface_keys(self, zone_name: str) -> list[str]:
         """A zone's own surface key plus every cabin compartment within it."""
+        if CABIN_COMPARTMENT_SEPARATOR in zone_name:
+            return [zone_name]
         prefix = zone_name + CABIN_COMPARTMENT_SEPARATOR
         keys = {zone_name}
         keys.update(k for k in self.surface_pools if k.startswith(prefix))
@@ -6856,6 +6874,34 @@ class TransmissionCore:
         for pools in self.emesis_patch_pools_by_pathogen.values():
             keys.update(k for k in pools if k.startswith(prefix))
         return sorted(keys)
+
+    def all_zone_surface_masses(
+        self,
+        zone_names: list[str] | tuple[str, ...],
+        pathogen_id: str | None = None,
+    ) -> dict[str, float]:
+        """Single-pass surface mass (including emesis patches) per parent zone."""
+        totals: dict[str, float] = {z: 0.0 for z in zone_names}
+        pools = (
+            self.surface_pools if pathogen_id is None
+            else self.surface_pools_by_pathogen.get(pathogen_id, {})
+        )
+        sep = CABIN_COMPARTMENT_SEPARATOR
+        for key, mass in pools.items():
+            parent = key.split(sep, 1)[0] if sep in key else key
+            if parent in totals:
+                totals[parent] += mass
+        patch_pools = (
+            self.emesis_patch_pools_by_pathogen.values()
+            if pathogen_id is None
+            else (self.emesis_patch_pools_by_pathogen.get(pathogen_id, {}),)
+        )
+        for p_map in patch_pools:
+            for key, patches in p_map.items():
+                parent = key.split(sep, 1)[0] if sep in key else key
+                if parent in totals:
+                    totals[parent] += sum(patch.mass for patch in patches)
+        return totals
 
     def get_pathogen_surface_mass(self, pathogen_id: str) -> dict[str, float]:
         """Per-zone deposited surface mass for one pathogen, as a copy."""
@@ -6881,15 +6927,13 @@ class TransmissionCore:
             self.surface_pools if pathogen_id is None
             else self.surface_pools_by_pathogen.get(pathogen_id, {})
         )
-        total = sum(
-            pools.get(key, 0.0) for key in self.zone_surface_keys(zone_name)
-        )
+        zone_keys = self.zone_surface_keys(zone_name)
+        total = sum(pools.get(key, 0.0) for key in zone_keys)
         patch_pools = (
             self.emesis_patch_pools_by_pathogen.values()
             if pathogen_id is None
             else (self.emesis_patch_pools_by_pathogen.get(pathogen_id, {}),)
         )
-        zone_keys = self.zone_surface_keys(zone_name)
         for pools in patch_pools:
             for key in zone_keys:
                 total += sum(
@@ -8257,8 +8301,9 @@ class TransmissionCore:
         from the challenge's strain mix rather than the init-time flat bake.
         """
         susceptibility: dict[int, float] = {}
+        agents_by_id = {a.agent_id: a for a in agents}
         for aid, dose in p_agent_doses.items():
-            agent_obj = next((a for a in agents if a.agent_id == aid), None)
+            agent_obj = agents_by_id.get(aid)
             mult = (
                 agent_obj.susceptibility_multiplier.get(pathogen_id, 1.0)
                 if agent_obj is not None else 1.0
@@ -10340,31 +10385,39 @@ class TransmissionCore:
         zone_shedders: dict[str, list[tuple[KorkinAgent, float]]],
         units: dict[str, list[KorkinAgent]],
         zone_pathogen_mass: dict[str, float],
+        shedding_by_parent: dict[str, set[str]] | None = None,
+        mass_keys_by_parent: dict[str, list[str]] | None = None,
     ) -> list[tuple[str, str, list[str]]]:
         """One cabin block's stateroom targets, their block and their sources."""
+        shedding_units = (
+            shedding_by_parent.get(block, set())
+            if shedding_by_parent is not None
+            else {
+                unit for unit in zone_shedders
+                if self.compartment_parent(unit) == block
+            }
+        )
         if not self.stateroom_air_shares(block):
             sources = set(upstream.get(block, []))
-            if any(
-                self.compartment_parent(unit) == block
-                for unit in zone_shedders
-            ):
+            if shedding_units:
                 sources.add(block)
             return [(block, block, sorted(sources))]
-        shedding_units = {
-            unit for unit in zone_shedders
-            if self.compartment_parent(unit) == block
-        }
         sources = set(upstream.get(block, []))
         if shedding_units:
             sources.add(block)
         if not sources:
             return []
-        prefix = block + CABIN_COMPARTMENT_SEPARATOR
-        return [
-            (unit, block, sorted(sources))
-            for unit in sorted(
+        ordered_sources = sorted(sources)
+        if mass_keys_by_parent is not None:
+            candidate_keys = mass_keys_by_parent.get(block, ())
+        else:
+            prefix = block + CABIN_COMPARTMENT_SEPARATOR
+            candidate_keys = sorted(
                 key for key in zone_pathogen_mass if key.startswith(prefix)
             )
+        return [
+            (unit, block, ordered_sources)
+            for unit in candidate_keys
             if unit not in shedding_units and units.get(unit)
         ]
 
@@ -10379,11 +10432,20 @@ class TransmissionCore:
         blocks = set(upstream) | {
             zone for zone in zone_shedders if self._is_cabin_block(zone)
         }
-        blocks.update(
-            self.compartment_parent(zone)
-            for zone in zone_shedders
-            if self._is_cabin_compartment(zone)
-        )
+        shedding_by_parent: dict[str, set[str]] = {}
+        for unit in zone_shedders:
+            parent = self.compartment_parent(unit)
+            shedding_by_parent.setdefault(parent, set()).add(unit)
+            if self._is_cabin_compartment(unit):
+                blocks.add(parent)
+        mass_keys_by_parent: dict[str, list[str]] = {}
+        for key in zone_pathogen_mass:
+            if CABIN_COMPARTMENT_SEPARATOR in key:
+                mass_keys_by_parent.setdefault(
+                    self.compartment_parent(key), [],
+                ).append(key)
+        for keys in mass_keys_by_parent.values():
+            keys.sort()
         jobs: list[tuple[str, str, list[str]]] = []
         for zone in sorted(blocks):
             if not self._is_cabin_block(zone):
@@ -10391,6 +10453,8 @@ class TransmissionCore:
                 continue
             jobs.extend(self._cabin_block_air_units(
                 zone, upstream, zone_shedders, units, zone_pathogen_mass,
+                shedding_by_parent=shedding_by_parent,
+                mass_keys_by_parent=mass_keys_by_parent,
             ))
         return jobs
 
@@ -10430,6 +10494,7 @@ class TransmissionCore:
         """
         units = self._cabin_air_units(zone_occupants)
         zone_shedders = self._hvac_zone_shedders(units, pathogen_id)
+        shedders_by_parent = self._airborne_composition_sources(zone_shedders)
         upstream = self._hvac_upstream_sources(
             zone_shedders, hvac_downstream_zones,
         )
@@ -10440,7 +10505,9 @@ class TransmissionCore:
             if mass_in_target <= 0:
                 continue
 
-            shedders = self._hvac_source_shedders(source_zones, zone_shedders)
+            shedders = self._hvac_source_shedders(
+                source_zones, zone_shedders, shedders_by_parent=shedders_by_parent,
+            )
             mix = self._reservoir_mix(
                 AIRBORNE_RESERVOIR, pathogen_id, target_zone,
             ) or self._shedder_mix(shedders, pathogen_id)
@@ -10455,10 +10522,7 @@ class TransmissionCore:
                 epoch=epoch,
             )
 
-        self._airborne_composition(
-            pathogen_id,
-            self._airborne_composition_sources(zone_shedders),
-        )
+        self._airborne_composition(pathogen_id, shedders_by_parent)
 
     def _hvac_zone_shedders(
         self,
@@ -10477,18 +10541,20 @@ class TransmissionCore:
         self,
         source_zones: list[str],
         zone_shedders: dict[str, list[tuple[KorkinAgent, float]]],
+        shedders_by_parent: dict[str, list[tuple[KorkinAgent, float]]] | None = None,
     ) -> list[tuple[KorkinAgent, float]]:
         """Emitters feeding one target unit, direct or via a cabin block."""
         shedders: list[tuple[KorkinAgent, float]] = []
         for source_zone in source_zones:
             if source_zone in zone_shedders:
-                shedders.extend(
-                    zone_shedders[source_zone]
-                )
+                shedders.extend(zone_shedders[source_zone])
             elif self._is_cabin_block(source_zone):
-                for unit, unit_shedders in zone_shedders.items():
-                    if self.compartment_parent(unit) == source_zone:
-                        shedders.extend(unit_shedders)
+                if shedders_by_parent is not None:
+                    shedders.extend(shedders_by_parent.get(source_zone, ()))
+                else:
+                    for unit, unit_shedders in zone_shedders.items():
+                        if self.compartment_parent(unit) == source_zone:
+                            shedders.extend(unit_shedders)
         return shedders
 
     # ── Pathway 4: Fomite Deposition & Surface Touch ─────────────────
@@ -12283,9 +12349,18 @@ class TransmissionCore:
         schedule = self._event_schedule
         if schedule is None or not hasattr(schedule, "presence_overlap_window"):
             return []
+        agents_by_id = getattr(self, "_agents_by_id", {})
+        home_index = getattr(self, "_agents_by_home_zone", None)
+        if home_index and hasattr(schedule, "zone_candidate_agent_ids"):
+            cand_ids = set(schedule.zone_candidate_agent_ids(zone_name))
+            for home_agent in home_index.get(str(zone_name), ()):
+                cand_ids.add(home_agent.agent_id)
+            pool = [agents_by_id[aid] for aid in sorted(cand_ids) if aid in agents_by_id]
+        else:
+            pool = list(agents_by_id.values())
         return [
             agent
-            for agent in getattr(self, "_agents_by_id", {}).values()
+            for agent in pool
             if self._emesis_candidate_eligible(agent, epoch, occupant_ids)
             and self._emesis_candidate_overlaps_entries(
                 schedule, agent, zone_name, entries, epoch,
@@ -14109,6 +14184,15 @@ class TransmissionCore:
         patches_by_unit = self.emesis_patch_pools_by_pathogen.get(pathogen_id)
         if not patches_by_unit:
             return
+        sep = CABIN_COMPARTMENT_SEPARATOR
+        pid_pools = self.surface_pools_by_pathogen.get(pathogen_id, {})
+        child_keys_by_parent: dict[str, set[str]] = {}
+        for key in pid_pools:
+            if sep in key:
+                child_keys_by_parent.setdefault(key.split(sep, 1)[0], set()).add(key)
+        for key in patches_by_unit:
+            if sep in key:
+                child_keys_by_parent.setdefault(key.split(sep, 1)[0], set()).add(key)
         for unit_name, occupants in pickup_units.items():
             patches = patches_by_unit.get(unit_name)
             if not patches:
@@ -14125,12 +14209,18 @@ class TransmissionCore:
                 self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, unit_name),
             )
             kept: list[EmesisPatch] = []
+            unit_surface_keys = (
+                (unit_name,)
+                if sep in unit_name or unit_name not in child_keys_by_parent
+                else (unit_name, *child_keys_by_parent[unit_name])
+            )
             for patch in patches:
                 delivered = self._emesis_patch_pickup_one(
                     patch, targets, unit_name, epoch,
                     prev_occupant_ids, prev_shedders,
                     agent_doses, matrix, agent_pathway_doses, pathogen_id,
                     surface_attribution,
+                    unit_surface_keys=unit_surface_keys,
                 )
                 patch.mass = max(0.0, patch.mass - delivered)
                 if patch.mass > 0.0:
@@ -14150,6 +14240,7 @@ class TransmissionCore:
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         pathogen_id: str,
         surface_attribution: DoseAttribution | None,
+        unit_surface_keys: tuple[str, ...] | None = None,
     ) -> float:
         """Deliver one patch to the occupants its footprint covers."""
         exposed = [
@@ -14168,7 +14259,14 @@ class TransmissionCore:
             )
             for target in exposed
         ]
-        total = self.zone_surface_mass(unit_name, pathogen_id)
+        if unit_surface_keys is None:
+            total = self.zone_surface_mass(unit_name, pathogen_id)
+        else:
+            pid_pools = self.surface_pools_by_pathogen.get(pathogen_id, {})
+            pid_patches = self.emesis_patch_pools_by_pathogen.get(pathogen_id, {})
+            total = sum(pid_pools.get(k, 0.0) for k in unit_surface_keys)
+            for k in unit_surface_keys:
+                total += sum(p.mass for p in pid_patches.get(k, ()))
         delivered = self._deliver_fomite_requests(
             requests, unit_name, patch.mass, epoch,
             prev_occupant_ids, prev_shedders,

@@ -294,6 +294,7 @@ class RhythmLayer:
         self.embarkation_covered: bool = False
         self.meals_to_cabin: bool = False
         self._commitments: dict[int, list[_Commitment]] = {}
+        self._committed_agents_by_zone: dict[str, set[int]] = {}
         self._dispo_outdoor = self._resolve_venue(
             list(
                 (catalog.get("passenger_disposition") or {}).get(
@@ -610,6 +611,7 @@ class RhythmLayer:
         self.dealt_day = voyage_day
         self.day_type = day_type
         self._commitments = {}
+        self._committed_agents_by_zone = {}
         self._pp_hours = {}
         self._pp_by_meal = {}
         self._attended_meals = set()
@@ -899,7 +901,9 @@ class RhythmLayer:
                     best_hour, best_overlap = hour % 24, overlap
             transit_min = plan["transit_min"]
             transit_frac = plan["transit_fraction"]
+            zone_bucket = self._committed_agents_by_zone.setdefault(str(zone), set())
             for agent in bucket:
+                zone_bucket.add(agent.agent_id)
                 entries = self._commitments.setdefault(agent.agent_id, [])
                 entries.append(_Commitment(
                     priority=_EVENT_PRIORITY["exercise_outing"],
@@ -1338,6 +1342,7 @@ class RhythmLayer:
             port_span=port_span,
         )
         self._commitments.setdefault(agent.agent_id, []).append(commitment)
+        self._committed_agents_by_zone.setdefault(str(zone), set()).add(agent.agent_id)
         if eclass == "meal_seating" and port_span is None:
             self._mark_post_prandial(agent.agent_id, commitment)
 
@@ -1631,6 +1636,10 @@ class RhythmLayer:
         if same_zone_epoch_claim:
             return []
         return None
+
+    def zone_candidate_agent_ids(self, zone_name: str) -> set[int]:
+        """Agent IDs with at least one dealt commitment in *zone_name* today."""
+        return self._committed_agents_by_zone.get(str(zone_name), set())
 
     def presence_overlap_window(
         self,

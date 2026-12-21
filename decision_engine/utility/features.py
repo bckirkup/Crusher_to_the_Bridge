@@ -84,7 +84,7 @@ class UtilityFeatureExtractor:
             "trust_command": float(inf.get("trust_command", 0.7)),
             "sick_call_count": float(len(exp.sick_call_epochs)),
             "confinement_count": float(len(exp.confinement_epochs)),
-            "close_contact_count": float(len(exp.close_contact_ids)),
+            "close_contact_count": float(exp.close_contact_count),
             "wearable_anomaly": float(exp.wearable_summary.get("anomaly_count", 0)),
         }
 
