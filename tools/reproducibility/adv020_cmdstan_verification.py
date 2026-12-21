@@ -112,6 +112,18 @@ def read_engine_tree_sha() -> str:
     return os.environ.get("ENGINE_TREE_SHA256", "unavailable")
 
 
+def probe_stanc_version() -> str:
+    cmdstan_home = os.environ.get("CMDSTAN", "")
+    stanc = Path(cmdstan_home) / "bin" / "stanc"
+    if not stanc.exists():
+        return "unavailable"
+    completed = subprocess.run(
+        [str(stanc), "--version"], capture_output=True, text=True, timeout=30, check=False
+    )
+    lines = (completed.stdout or completed.stderr).strip().splitlines()
+    return lines[0] if lines else "unavailable"
+
+
 def environment_receipt(image_digest: str) -> dict[str, Any]:
     env_keys = [
         "AWS_BATCH_JOB_ID",
@@ -125,6 +137,8 @@ def environment_receipt(image_digest: str) -> dict[str, Any]:
     ]
     return {
         "cmdstan_version": os.environ.get("CMDSTAN", "").rsplit("-", 1)[-1],
+        "cmdstan_home": os.environ.get("CMDSTAN", ""),
+        "stanc_version_output": probe_stanc_version(),
         "engine_tree_sha256": read_engine_tree_sha(),
         "image_digest": image_digest or os.environ.get("ADV020_IMAGE_DIGEST", "not supplied"),
         "python_version": host_platform.python_version(),
@@ -416,6 +430,11 @@ def verification_checks(receipt: dict[str, Any], expected_replicates: int) -> di
     shift = receipt["results"]["prior_shift"]
     comparison = cross["comparison"]
     return {
+        "cmdstan_2_39_0_pinned": "v2.39.0" in receipt["environment"]["stanc_version_output"],
+        "deterministic_environment_pinned": receipt["environment"]["batch_environment"]["PYTHONHASHSEED"] == "1"
+        and receipt["environment"]["batch_environment"]["OPENBLAS_NUM_THREADS"] == "1"
+        and receipt["environment"]["batch_environment"]["OPENBLAS_CORETYPE"] == "NEHALEM",
+        "image_digest_supplied": str(receipt["environment"]["image_digest"]).startswith("sha256:"),
         "all_stan_models_compiled": all(row["compiled"] for row in receipt["results"]["compilation"]),
         "pytest_suite_passed": receipt["results"]["pytest"]["returncode"] == 0,
         "cmdstan_zero_divergences": cross["cmdstan"]["divergences"] == 0,
@@ -424,6 +443,10 @@ def verification_checks(receipt: dict[str, Any], expected_replicates: int) -> di
         "hmc_max_rhat_at_most_1_01": cross["hmc"]["max_rhat"] <= 1.01,
         "cmdstan_min_ess_at_least_1000": cross["cmdstan"]["min_ess_bulk"] >= 1000.0,
         "hmc_min_ess_at_least_1000": cross["hmc"]["min_ess_bulk"] >= 1000.0,
+        "cross_backend_draw_contract_met": cross["chains"] == 4
+        and cross["iter_sampling_per_chain"] == 1000
+        and cross["post_warmup_draws_per_backend"] == 4000
+        and cross["adapt_delta"] == CROSS_ADAPT_DELTA,
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
         "sbc_replicate_count_met": sbc["n_replicates"] >= expected_replicates,
