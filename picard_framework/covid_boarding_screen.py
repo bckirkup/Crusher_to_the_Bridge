@@ -49,10 +49,10 @@ from picard_framework.covid_fit_targets import load_fit_targets
 from picard_framework.covid_hull_scenarios import REPO_ROOT, load_hull_scenarios
 from picard_framework.covid_theta_fit import (
     PATHOGEN_ID,
-    compute_effective_susceptibility_summary,
     HullObservables,
     build_fit_run_spec,
     build_fit_sim,
+    compute_effective_susceptibility_summary,
     load_covid_profile,
     observables_from_modality,
     run_fit_spec,
@@ -626,9 +626,9 @@ def apply_boarding_axis(
         seeds[0]["infection_age_days"] = _draw_introduction_age(
             incubation_profile, age_stream,
         )
-        overrides.get("syndromic", {}).pop(
-            "molecular_ascertainment_start_day", None,
-        )
+        syn_overrides = overrides.setdefault("syndromic", {})
+        syn_overrides.pop("molecular_ascertainment_start_day", None)
+        syn_overrides["passive_molecular_sampling_enabled"] = True
     elif voyage_mode == VOYAGE_MODE_DECLARED:
         seeds[0]["infection_age_days"] = float(infection_age_days)
     else:

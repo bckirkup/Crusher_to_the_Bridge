@@ -388,21 +388,32 @@ class TestShippedRespiratoryArmReachesItsCurve:
         covid = _shipped("sars_cov2_resp")
         illness_end = ONSET_DAYS + covid["recovery_day"]
         shedding_end = ONSET_DAYS + covid["shedding_duration_days"]
-        trace = _run(_agent(presented=True), covid, shedding_end + 3.0)
-
-        recovered = _first(
-            trace, lambda sample: sample.illness == IllnessStatus.RECOVERED,
-        )
-        assert recovered.days == pytest.approx(illness_end, abs=0.1)
-        assert recovered.status == InfectionStatus.INFECTED
-        convalescent = [
-            sample for sample in trace
-            if illness_end <= sample.days < shedding_end
-        ]
-        assert all(np.isfinite(sample.shedding) for sample in convalescent)
-        assert all(sample.shedding >= 0.0 for sample in convalescent)
-        assert any(sample.shedding > 0.0 for sample in convalescent)
-        assert _clearance_day(trace) == pytest.approx(shedding_end, abs=0.1)
+        saw_convalescent_viable = False
+        # ADV-030: viable emission on days +7..+9 is zero-inflated (keyed on
+        # agent_id) and truncated at day +9; check across a small cohort of
+        # hosts that clinical recovery ends at day +7 while infection status
+        # persists to shedding_end, viable shedding still occurs past day +7,
+        # and days >= +10 emit zero viable mass.
+        agent_ids = range(1, 25) if "emission_shape" in covid else (1,)
+        for aid in agent_ids:
+            host = _agent(presented=True)
+            host.agent_id = aid
+            trace = _run(host, covid, shedding_end + 3.0, seed=1)
+            recovered = _first(
+                trace, lambda sample: sample.illness == IllnessStatus.RECOVERED,
+            )
+            assert recovered.days == pytest.approx(illness_end, abs=0.1)
+            assert recovered.status == InfectionStatus.INFECTED
+            convalescent = [
+                sample for sample in trace
+                if illness_end <= sample.days < shedding_end
+            ]
+            assert all(np.isfinite(sample.shedding) for sample in convalescent)
+            assert all(sample.shedding >= 0.0 for sample in convalescent)
+            if any(sample.shedding > 0.0 for sample in convalescent):
+                saw_convalescent_viable = True
+            assert _clearance_day(trace) == pytest.approx(shedding_end, abs=0.1)
+        assert saw_convalescent_viable
 
 
 class TestEmesisStaysIllnessLinked:

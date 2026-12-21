@@ -8159,7 +8159,7 @@ class TransmissionCore:
         self._record_sukhrie_source_attribution(
             pathogen_id, source_agent_id,
         )
-        self._record_transmission_event(
+        self._record_infection_with_passive_tree(
             epoch, agent, pathogen_id, p_dose, resident,
             parent_strain_id, source_agent_id, dict(route_ledger),
             supply_dose,
@@ -8340,29 +8340,38 @@ class TransmissionCore:
         bucket[src] = bucket.get(src, 0.0) + float(dose)
 
     @staticmethod
+    def _extract_exposure_sources(
+        rec: dict[str, Any], source_key: str, target_id: int,
+    ) -> list[int]:
+        raw_sources = rec.get(source_key)
+        if isinstance(raw_sources, int):
+            return [raw_sources] if raw_sources != target_id else []
+        if isinstance(raw_sources, (list, tuple, set)):
+            return [int(s) for s in raw_sources if int(s) != target_id]
+        return []
+
+    @classmethod
     def _add_exposure_list_weights(
+        cls,
         entries: list[dict[str, Any]],
         pathogen_id: str,
         target_id: int,
         source_key: str,
         weights: dict[int, float],
+        scale: float = 1.0,
     ) -> None:
+        if scale <= 0.0:
+            return
         for rec in entries:
-            if rec.get("target_id") != target_id:
-                continue
             rec_pid = rec.get("pathogen_id")
-            if rec_pid is not None and rec_pid != pathogen_id:
+            dose = float(rec.get("dose") or 0.0) * scale
+            if (
+                rec.get("target_id") != target_id
+                or (rec_pid is not None and rec_pid != pathogen_id)
+                or dose <= 0.0
+            ):
                 continue
-            dose = float(rec.get("dose") or 0.0)
-            if dose <= 0.0:
-                continue
-            raw_sources = rec.get(source_key)
-            if isinstance(raw_sources, int):
-                src_list = [raw_sources]
-            elif isinstance(raw_sources, (list, tuple, set)):
-                src_list = [int(s) for s in raw_sources if int(s) != target_id]
-            else:
-                src_list = []
+            src_list = cls._extract_exposure_sources(rec, source_key, target_id)
             if not src_list:
                 continue
             share = dose / float(len(src_list))
@@ -8372,29 +8381,40 @@ class TransmissionCore:
     def _indexed_matrix_exposures(
         self,
         matrix: ContactTracingMatrix,
-    ) -> list[tuple[dict[int, list[dict[str, Any]]], str]]:
+    ) -> list[tuple[dict[int, list[dict[str, Any]]], str, str]]:
         specs = (
-            (matrix.shared_room_exposures, "source_ids"),
-            (matrix.droplet_exposures, "source_ids"),
-            (matrix.hvac_downstream_exposures, "source_agent_ids"),
-            (matrix.fomite_trailing_exposures, "prev_shedder_ids"),
-            (matrix.emesis_aerosol_exposures, "source_agent_id"),
-            (matrix.flush_aerosol_exposures, "source_agent_id"),
+            (matrix.shared_room_exposures, "source_ids", "direct_contact"),
+            (matrix.droplet_exposures, "source_ids", "droplet"),
+            (matrix.hvac_downstream_exposures, "source_agent_ids", "hvac_airborne"),
+            (matrix.fomite_trailing_exposures, "prev_shedder_ids", "fomite"),
+            (matrix.emesis_aerosol_exposures, "source_agent_ids", "emesis_aerosol"),
+            (matrix.flush_aerosol_exposures, "source_agent_ids", "flush_aerosol"),
         )
-        sig = (id(matrix), tuple(len(e) for e, _ in specs))
+        sig = (id(matrix), tuple(len(e) for e, _, _ in specs))
         cached = getattr(self, "_passive_matrix_index_cache", None)
         if cached is not None and cached[0] == sig:
             return cached[1]
-        indexed: list[tuple[dict[int, list[dict[str, Any]]], str]] = []
-        for entries, key in specs:
+        indexed: list[tuple[dict[int, list[dict[str, Any]]], str, str]] = []
+        for entries, key, route_name in specs:
             by_target: dict[int, list[dict[str, Any]]] = {}
             for rec in entries:
                 tid = rec.get("target_id")
                 if tid is not None:
                     by_target.setdefault(tid, []).append(rec)
-            indexed.append((by_target, key))
+            indexed.append((by_target, key, route_name))
         self._passive_matrix_index_cache = (sig, indexed)
         return indexed
+
+    def _passive_route_scale(
+        self,
+        route_weights: dict[str, float],
+        npi_reductions: dict[str, float],
+        route_name: str,
+    ) -> float:
+        wkey = PATHWAY_EFFICIENCY_KEYS.get(route_name, route_name)
+        return float(route_weights.get(wkey, 1.0)) * float(
+            npi_reductions.get(wkey, 1.0),
+        )
 
     def _passive_source_weights(
         self,
@@ -8403,17 +8423,35 @@ class TransmissionCore:
         matrix: ContactTracingMatrix,
     ) -> dict[int, float]:
         weights: dict[int, float] = {}
-        for by_target, key in self._indexed_matrix_exposures(matrix):
+        profile = self.pathogen_profiles.get(pathogen_id)
+        route_weights = self._route_efficiencies(profile)
+        target_agent = (
+            self._agent_by_id.get(target_id)
+            or self._agents_by_id.get(target_id)
+        )
+        npi_reductions = (
+            getattr(target_agent, "dose_reduction_multipliers", None) or {}
+        )
+        for by_target, key, route_name in self._indexed_matrix_exposures(matrix):
             entries = by_target.get(target_id)
-            if entries:
-                self._add_exposure_list_weights(
-                    entries, pathogen_id, target_id, key, weights,
-                )
-        for src, dose in (
-            self._passive_caregiver_doses.get((pathogen_id, target_id)) or {}
-        ).items():
-            if src != target_id and dose > 0.0:
-                weights[src] = weights.get(src, 0.0) + float(dose)
+            if not entries:
+                continue
+            scale = self._passive_route_scale(
+                route_weights, npi_reductions, route_name,
+            )
+            self._add_exposure_list_weights(
+                entries, pathogen_id, target_id, key, weights, scale=scale,
+            )
+        cg_scale = self._passive_route_scale(
+            route_weights, npi_reductions, "caregiver",
+        )
+        if cg_scale > 0.0:
+            for src, dose in (
+                self._passive_caregiver_doses.get((pathogen_id, target_id)) or {}
+            ).items():
+                scaled = float(dose) * cg_scale
+                if src != target_id and scaled > 0.0:
+                    weights[src] = weights.get(src, 0.0) + scaled
         return weights
 
     def _draw_passive_source_id(
@@ -8439,7 +8477,7 @@ class TransmissionCore:
         target_id: int,
         source_agent_id: int | None,
         matrix: ContactTracingMatrix,
-        *, 
+        *,
         resident: bool,
     ) -> tuple[int | None, int | None, str]:
         if source_agent_id is not None:
@@ -8472,7 +8510,7 @@ class TransmissionCore:
             )
         return passive_src, generation, emitter_class
 
-    def _record_transmission_event(
+    def _record_infection_with_passive_tree(
         self,
         epoch: int,
         agent: KorkinAgent,
@@ -8487,7 +8525,7 @@ class TransmissionCore:
         matrix: ContactTracingMatrix,
         events: list[TransmissionEvent],
     ) -> None:
-        """Append one established infection to ``events`` and ``matrix``."""
+        """Resolve passive lineage edge, archive it, and emit the event."""
         dominant = max(pw_doses, key=pw_doses.get) if pw_doses else "unknown"
         passive_src, generation, emitter_class = self._resolve_passive_edge(
             pathogen_id,
@@ -8496,20 +8534,6 @@ class TransmissionCore:
             matrix,
             resident=resident,
         )
-        events.append(TransmissionEvent(
-            epoch=epoch,
-            pathway=dominant,
-            source_agent_id=source_agent_id,
-            target_agent_id=agent.agent_id,
-            zone=agent.current_location,
-            dose=p_dose,
-            source_strain_id=parent_strain_id or None,
-            acquired_particles_by_route=route_ledger,
-            acquired_supply_chain_dose=supply_dose,
-            passive_source_agent_id=passive_src,
-            generation=generation,
-            emitter_class=emitter_class,
-        ))
         self.passive_transmission_tree.append({
             "epoch": int(epoch),
             "pathogen_id": str(pathogen_id),
@@ -8521,6 +8545,50 @@ class TransmissionCore:
             "emitter_class": emitter_class,
             "superinfection": bool(resident),
         })
+        self._record_transmission_event(
+            epoch, agent, pathogen_id, p_dose, resident,
+            parent_strain_id, source_agent_id, route_ledger,
+            supply_dose, pw_doses, matrix, events,
+            passive_source_agent_id=passive_src,
+            generation=generation,
+            emitter_class=emitter_class,
+        )
+
+    @staticmethod
+    def _record_transmission_event(
+        epoch: int,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        p_dose: float,
+        resident: bool,
+        parent_strain_id: str,
+        source_agent_id: int | None,
+        route_ledger: dict[str, float],
+        supply_dose: float,
+        pw_doses: dict[str, float],
+        matrix: ContactTracingMatrix,
+        events: list[TransmissionEvent],
+        *,
+        passive_source_agent_id: int | None = None,
+        generation: int | None = None,
+        emitter_class: str = "",
+    ) -> None:
+        """Append one established infection to ``events`` and ``matrix``."""
+        dominant = max(pw_doses, key=pw_doses.get) if pw_doses else "unknown"
+        events.append(TransmissionEvent(
+            epoch=epoch,
+            pathway=dominant,
+            source_agent_id=source_agent_id,
+            target_agent_id=agent.agent_id,
+            zone=agent.current_location,
+            dose=p_dose,
+            source_strain_id=parent_strain_id or None,
+            acquired_particles_by_route=route_ledger,
+            acquired_supply_chain_dose=supply_dose,
+            passive_source_agent_id=passive_source_agent_id,
+            generation=generation,
+            emitter_class=emitter_class,
+        ))
         matrix.transmission_events.append({
             "target_id": agent.agent_id,
             "zone": agent.current_location,

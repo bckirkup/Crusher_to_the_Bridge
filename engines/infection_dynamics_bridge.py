@@ -44,6 +44,8 @@ import numpy as np
 
 from engines.rhythm_layer import RhythmLayer
 from engines.sim_clock import LEGACY_CLOCK, SimClock, crossed_day_boundary
+from engines.strain_state import ImmuneRecord, Phenotype
+from engines.symptom_withdrawal import SymptomWithdrawal
 from telemetry_buffer.agent_axes import (
     COMPLIANCE_COMPLIANT,
     INFECTION_IMMUNE,
@@ -53,8 +55,6 @@ from telemetry_buffer.agent_axes import (
     PRESENTATION_ASYMPTOMATIC,
     PRESENTATION_SYMPTOMATIC,
 )
-from engines.strain_state import ImmuneRecord, Phenotype
-from engines.symptom_withdrawal import SymptomWithdrawal
 
 # ── Korkin Lab parameters (from Person.java) ─────────────────────────────
 

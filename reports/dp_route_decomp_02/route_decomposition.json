@@ -194,7 +194,7 @@
     "ADV-036": {
       "pass": true,
       "pre_noon_day0_pax_acquisitions": 0,
-      "pre_noon_day0_pax_non_nyb_epochs": 0,
+      "pre_noon_day0_pax_non_nyb_hours": 0,
       "cabin_roster_count": 3711,
       "passive_tree_edge_parity_all_seeds": true
     },
@@ -326,7 +326,7 @@
             "cleanup_reports": 0.0,
             "tending_designations": 1.0,
             "tending_refusals": 120.0,
-            "tending_epochs": 16.0,
+            "tending_hours": 16.0,
             "tending_dose_delivered": 0.057018099040655676,
             "tending_dose_credited": 0.0,
             "tending_reports": 0.0,
@@ -383,7 +383,7 @@
         },
         "adv036_embarkation_and_telemetry": {
           "pre_noon_day0_pax_acquisitions": 0,
-          "pre_noon_day0_pax_non_nyb_epochs": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
           "cabin_roster_count": 3711,
           "passive_tree_edge_count": 2998,
           "non_seeded_infections": 2998
@@ -506,7 +506,7 @@
             "cleanup_reports": 0.0,
             "tending_designations": 0.0,
             "tending_refusals": 121.0,
-            "tending_epochs": 0.0,
+            "tending_hours": 0.0,
             "tending_dose_delivered": 0.0,
             "tending_dose_credited": 0.0,
             "tending_reports": 0.0,
@@ -563,7 +563,7 @@
         },
         "adv036_embarkation_and_telemetry": {
           "pre_noon_day0_pax_acquisitions": 0,
-          "pre_noon_day0_pax_non_nyb_epochs": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
           "cabin_roster_count": 3711,
           "passive_tree_edge_count": 2996,
           "non_seeded_infections": 2996
@@ -686,7 +686,7 @@
             "cleanup_reports": 0.0,
             "tending_designations": 0.0,
             "tending_refusals": 121.0,
-            "tending_epochs": 0.0,
+            "tending_hours": 0.0,
             "tending_dose_delivered": 0.0,
             "tending_dose_credited": 0.0,
             "tending_reports": 0.0,
@@ -743,7 +743,7 @@
         },
         "adv036_embarkation_and_telemetry": {
           "pre_noon_day0_pax_acquisitions": 0,
-          "pre_noon_day0_pax_non_nyb_epochs": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
           "cabin_roster_count": 3711,
           "passive_tree_edge_count": 2981,
           "non_seeded_infections": 2981
@@ -866,7 +866,7 @@
             "cleanup_reports": 0.0,
             "tending_designations": 0.0,
             "tending_refusals": 121.0,
-            "tending_epochs": 0.0,
+            "tending_hours": 0.0,
             "tending_dose_delivered": 0.0,
             "tending_dose_credited": 0.0,
             "tending_reports": 0.0,
@@ -923,7 +923,7 @@
         },
         "adv036_embarkation_and_telemetry": {
           "pre_noon_day0_pax_acquisitions": 0,
-          "pre_noon_day0_pax_non_nyb_epochs": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
           "cabin_roster_count": 3711,
           "passive_tree_edge_count": 2949,
           "non_seeded_infections": 2949
@@ -1046,7 +1046,7 @@
             "cleanup_reports": 0.0,
             "tending_designations": 0.0,
             "tending_refusals": 121.0,
-            "tending_epochs": 0.0,
+            "tending_hours": 0.0,
             "tending_dose_delivered": 0.0,
             "tending_dose_credited": 0.0,
             "tending_reports": 0.0,
@@ -1103,7 +1103,7 @@
         },
         "adv036_embarkation_and_telemetry": {
           "pre_noon_day0_pax_acquisitions": 0,
-          "pre_noon_day0_pax_non_nyb_epochs": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
           "cabin_roster_count": 3711,
           "passive_tree_edge_count": 3032,
           "non_seeded_infections": 3032
@@ -1226,7 +1226,7 @@
             "cleanup_reports": 0.0,
             "tending_designations": 0.0,
             "tending_refusals": 121.0,
-            "tending_epochs": 0.0,
+            "tending_hours": 0.0,
             "tending_dose_delivered": 0.0,
             "tending_dose_credited": 0.0,
             "tending_reports": 0.0,
@@ -1283,7 +1283,7 @@
         },
         "adv036_embarkation_and_telemetry": {
           "pre_noon_day0_pax_acquisitions": 0,
-          "pre_noon_day0_pax_non_nyb_epochs": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
           "cabin_roster_count": 3711,
           "passive_tree_edge_count": 3035,
           "non_seeded_infections": 3035
@@ -1406,7 +1406,7 @@
             "cleanup_reports": 0.0,
             "tending_designations": 0.0,
             "tending_refusals": 121.0,
-            "tending_epochs": 0.0,
+            "tending_hours": 0.0,
             "tending_dose_delivered": 0.0,
             "tending_dose_credited": 0.0,
             "tending_reports": 0.0,
@@ -1463,7 +1463,7 @@
         },
         "adv036_embarkation_and_telemetry": {
           "pre_noon_day0_pax_acquisitions": 0,
-          "pre_noon_day0_pax_non_nyb_epochs": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
           "cabin_roster_count": 3711,
           "passive_tree_edge_count": 3048,
           "non_seeded_infections": 3048
@@ -1586,7 +1586,7 @@
             "cleanup_reports": 0.0,
             "tending_designations": 149.0,
             "tending_refusals": 68.0,
-            "tending_epochs": 8.0,
+            "tending_hours": 8.0,
             "tending_dose_delivered": 0.0002545720451589711,
             "tending_dose_credited": 8.48573483863237e-05,
             "tending_reports": 1.0,
@@ -1643,7 +1643,7 @@
         },
         "adv036_embarkation_and_telemetry": {
           "pre_noon_day0_pax_acquisitions": 0,
-          "pre_noon_day0_pax_non_nyb_epochs": 0,
+          "pre_noon_day0_pax_non_nyb_hours": 0,
           "cabin_roster_count": 3711,
           "passive_tree_edge_count": 3003,
           "non_seeded_infections": 3003

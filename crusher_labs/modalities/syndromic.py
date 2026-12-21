@@ -42,7 +42,10 @@ from crusher_labs.specimen_provenance import (
 )
 from crusher_labs.testing_campaign import TestingCampaign
 from engines.sim_clock import SimClock
-from engines.voyage_itinerary import agent_is_departed
+from engines.voyage_itinerary import (
+    LOCATION_NOT_YET_BOARDED,
+    agent_is_departed,
+)
 from simulation_utils.numeric import default_simulation_rng
 
 
@@ -492,7 +495,11 @@ class SyndromicSurveillance:
         # present to sick call, be screened, be swabbed, or enter the
         # recorded-onset curve from off-ship. Onsets and specimens the
         # record already holds stay held.
-        agents = [a for a in agents if not agent_is_departed(a)]
+        agents = [
+            a for a in agents
+            if not agent_is_departed(a)
+            and a.get("location") != LOCATION_NOT_YET_BOARDED
+        ]
 
         roster = _SickCallRoster(
             behavioral_overrides or {},
