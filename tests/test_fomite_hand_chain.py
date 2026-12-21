@@ -145,6 +145,7 @@ def test_hand_surface_pickup_scope_rejects_unknown_values() -> None:
 def test_continuous_flow_rates_include_infected_hands_by_default() -> None:
     core = _core()
     infected = _agent(infected=True)
+    core._deposit_surface_mass(PATHOGEN, ZONE, 1.0e6)
     agents_by_id: dict[int, KorkinAgent] = {}
     primary_unit: dict[int, str] = {}
 
