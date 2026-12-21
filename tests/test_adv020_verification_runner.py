@@ -21,12 +21,9 @@ class FakeS3Client:
         self.existing = existing
         self.puts = []
 
-    def head_object(self, *, Bucket: str, Key: str, ExpectedBucketOwner: str):
-        if Key in self.existing:
-            return {"ContentLength": 1}
-        raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
-
     def put_object(self, **kwargs):
+        if kwargs["Key"] in self.existing:
+            raise ClientError({"Error": {"Code": "PreconditionFailed"}}, "PutObject")
         self.puts.append(kwargs)
         return {}
 

@@ -417,28 +417,21 @@ def upload_artifacts(
         (path, f"{prefix}/{path.relative_to(out_dir).as_posix()}" if prefix else path.name)
         for path in selected
     ]
-    for _path, key in planned:
+    uploaded = []
+    for path, key in planned:
         try:
-            client.head_object(
+            client.put_object(
                 Bucket=bucket,
                 Key=key,
+                Body=path.read_bytes(),
                 ExpectedBucketOwner="994254241749",
+                IfNoneMatch="*",
             )
         except ClientError as exc:
             code = exc.response.get("Error", {}).get("Code")
-            if code not in {"404", "NoSuchKey", "NotFound"}:
+            if code not in {"412", "PreconditionFailed"}:
                 raise
-        else:
-            raise FileExistsError(f"refusing to overwrite evidence object s3://{bucket}/{key}")
-    uploaded = []
-    for path, key in planned:
-        client.put_object(
-            Bucket=bucket,
-            Key=key,
-            Body=path.read_bytes(),
-            ExpectedBucketOwner="994254241749",
-            IfNoneMatch="*",
-        )
+            raise FileExistsError(f"refusing to overwrite evidence object s3://{bucket}/{key}") from exc
         uploaded.append({"path": path.name, "s3_uri": f"s3://{bucket}/{key}", "sha256": sha256_file(path)})
     return uploaded
 
