@@ -761,7 +761,10 @@ class ThetaFitResult:
     evaluations: tuple[ThetaEvaluation, ...]
     boundary_pinned: bool
 
-    def as_dict(self) -> dict[str, Any]:
+    def as_dict(self, *, proxy_denominated: bool = True) -> dict[str, Any]:
+        interval = implied_per_copy_risk(
+            self.theta, proxy_denominated=proxy_denominated,
+        )
         return {
             "contract": FIT_CONTRACT,
             "theta": self.theta,
@@ -770,9 +773,7 @@ class ThetaFitResult:
             "grid": list(self.grid),
             "boundary_pinned": self.boundary_pinned,
             "implied_per_copy_risk_interval": (
-                list(interval)
-                if (interval := implied_per_copy_risk(self.theta)) is not None
-                else None
+                list(interval) if interval is not None else None
             ),
             "declared_assumptions": [
                 {

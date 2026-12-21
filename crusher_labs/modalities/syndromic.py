@@ -740,6 +740,57 @@ class SyndromicSurveillance:
             return True
         return self.clock.day_index(int(epoch)) >= start
 
+    def _sample_single_agent(
+        self,
+        agent: dict[str, Any],
+        epoch: int,
+        pathogen_id: str,
+        model: dict[str, Any],
+        *,
+        is_presenting: bool,
+        is_scheduled: bool,
+        context: dict[str, Any],
+    ) -> tuple[bool, bool]:
+        aid = int(agent["agent_id"])
+        infection = (agent.get("pathogen_infections") or {}).get(
+            pathogen_id, {},
+        ) or {}
+        self._track_infection_acquisition(pathogen_id, aid, epoch, infection)
+        indicated = is_scheduled or (
+            self.retest_negatives_on_indication and is_presenting
+        )
+        if self._specimen_barred(pathogen_id, aid, epoch, indicated=indicated):
+            return False, False
+        if not self._draw_specimen(
+            model, infection, presented=is_presenting, scheduled=is_scheduled,
+        ):
+            return False, False
+        key = (pathogen_id, aid)
+        already_confirmed = key in self._lab_confirmed
+        prior_negative = key in self._lab_sampled and not already_confirmed
+        acq_epoch = self._infection_acquisition_epochs.get(key)
+        assay_positive = self._assay_positive(
+            model, infection, epoch=epoch, acquisition_epoch=acq_epoch,
+        )
+        self._lab_sampled[key] = int(epoch)
+        if not is_scheduled:
+            self._off_budget_passive_pcr_specimens[pathogen_id] = (
+                self._off_budget_passive_pcr_specimens.get(pathogen_id, 0) + 1
+            )
+        if assay_positive:
+            self._lab_confirmed[key] = int(epoch)
+        self._record_specimen_provenance(
+            agent, aid, epoch, pathogen_id, infection,
+            scheduled=is_scheduled,
+            presented=is_presenting,
+            context=context,
+            model=model,
+            positive=assay_positive,
+            already_confirmed=already_confirmed,
+            prior_negative=prior_negative,
+        )
+        return True, assay_positive
+
     def _sample_pathogen(
         self,
         agents: list[dict[str, Any]],
@@ -754,50 +805,19 @@ class SyndromicSurveillance:
         drawn: list[int] = []
         positive: list[int] = []
         scheduled = forced or set()
+        contexts = provenance_context or {}
         for agent in agents:
             aid = int(agent["agent_id"])
-            infection = (agent.get("pathogen_infections") or {}).get(
-                pathogen_id, {},
-            ) or {}
-            self._track_infection_acquisition(pathogen_id, aid, epoch, infection)
-            if self._specimen_barred(
-                pathogen_id, aid, epoch,
-                indicated=(
-                    aid in scheduled
-                    or (self.retest_negatives_on_indication and aid in presenting)
-                ),
-            ):
-                continue
-            if not self._draw_specimen(
-                model, infection, presented=aid in presenting, scheduled=aid in scheduled,
-            ):
-                continue
-            key = (pathogen_id, aid)
-            already_confirmed = key in self._lab_confirmed
-            prior_negative = key in self._lab_sampled and not already_confirmed
-            acq_epoch = self._infection_acquisition_epochs.get(key)
-            assay_positive = self._assay_positive(
-                model, infection, epoch=epoch, acquisition_epoch=acq_epoch,
+            was_drawn, assay_positive = self._sample_single_agent(
+                agent, epoch, pathogen_id, model,
+                is_presenting=aid in presenting,
+                is_scheduled=aid in scheduled,
+                context=contexts.get(aid) or {},
             )
-            self._lab_sampled[key] = int(epoch)
-            if aid not in scheduled:
-                self._off_budget_passive_pcr_specimens[pathogen_id] = (
-                    self._off_budget_passive_pcr_specimens.get(pathogen_id, 0) + 1
-                )
-            drawn.append(aid)
-            if assay_positive:
-                self._lab_confirmed[key] = int(epoch)
-                positive.append(aid)
-            self._record_specimen_provenance(
-                agent, aid, epoch, pathogen_id, infection,
-                scheduled=aid in scheduled,
-                presented=aid in presenting,
-                context=(provenance_context or {}).get(aid) or {},
-                model=model,
-                positive=assay_positive,
-                already_confirmed=already_confirmed,
-                prior_negative=prior_negative,
-            )
+            if was_drawn:
+                drawn.append(aid)
+                if assay_positive:
+                    positive.append(aid)
         return drawn, positive
 
     def _draw_specimen(

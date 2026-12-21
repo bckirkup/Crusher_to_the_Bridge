@@ -789,7 +789,7 @@ def _effective_burst_ratio(burst: dict[str, Any]) -> float:
     """Effective burst-to-baseline ratio after optional Puhach sublinear scaling."""
     ratio = float(burst["burst_to_baseline_ratio"])
     gamma = float(burst.get("puhach_viable_exponent", 1.0))
-    return (ratio ** gamma) if gamma != 1.0 else ratio
+    return ratio if math.isclose(gamma, 1.0, rel_tol=0.0, abs_tol=1e-12) else (ratio ** gamma)
 
 
 def episodic_burst_multiplier(
@@ -2002,6 +2002,41 @@ class KorkinAgent:
         ))
         return max(0.0, median + float(resident.incubation_modifier))
 
+    def _resident_active_onset_age(
+        self,
+        inf: dict[str, Any],
+        resident: StrainInfection,
+        profile: dict[str, Any],
+        presymp_floor: float,
+    ) -> float | None:
+        """Return onset-relative age when ``resident`` is actively shedding."""
+        if not _passes_latent_floor(resident.time_infected, profile, self.clock):
+            return None
+        primary = resident.primary_course
+        if primary and self._primary_awaiting_incubation(inf, profile):
+            return None
+        clock_inf = inf if primary else {
+            "incubation_days": self._resident_virtual_incubation(
+                profile, resident,
+            ),
+        }
+        days_since_onset, _curve_index = self._shedding_age(
+            resident.time_infected, clock_inf, profile, self.clock,
+        )
+        if days_since_onset < presymp_floor:
+            return None
+        return days_since_onset
+
+    @staticmethod
+    def _primary_awaiting_incubation(
+        inf: dict[str, Any], profile: dict[str, Any],
+    ) -> bool:
+        return bool(
+            profile.get("incubation")
+            and inf.get("onset_time_infected") is None
+            and inf.get("incubation_days") is None
+        )
+
     def _shape_resident_positive_masses(
         self,
         pathogen_id: str,
@@ -2019,27 +2054,13 @@ class KorkinAgent:
         presymp_floor = -float(profile.get("presymptomatic_shedding_days", 0.0))
         active: list[tuple[str, StrainInfection, float, bool]] = []
         for sid, resident in residents.items():
-            if not _passes_latent_floor(resident.time_infected, profile, self.clock):
-                continue
-            primary = resident.primary_course
-            if (
-                primary
-                and profile.get("incubation")
-                and inf.get("onset_time_infected") is None
-                and inf.get("incubation_days") is None
-            ):
-                continue
-            clock_inf = inf if primary else {
-                "incubation_days": self._resident_virtual_incubation(
-                    profile, resident,
-                ),
-            }
-            days_since_onset, _curve_index = self._shedding_age(
-                resident.time_infected, clock_inf, profile, self.clock,
+            days_since_onset = self._resident_active_onset_age(
+                inf, resident, profile, presymp_floor,
             )
-            if days_since_onset < presymp_floor:
-                continue
-            active.append((sid, resident, days_since_onset, primary))
+            if days_since_onset is not None:
+                active.append(
+                    (sid, resident, days_since_onset, resident.primary_course),
+                )
         if not active:
             return {}
         # Partition emission capacity strictly across post-eclipse active lineages
@@ -2499,32 +2520,31 @@ class KorkinAgent:
         self._export_optional_state(result)
         return result
 
+    def _cached_sorted_ids(self, cache_attr: str, values: Any) -> list[int]:
+        cached = getattr(self, cache_attr, None)
+        if cached is None or cached[0] is not values or cached[1] != len(values):
+            sorted_vals = sorted(values)
+            setattr(self, cache_attr, (values, len(values), sorted_vals))
+        else:
+            sorted_vals = cached[2]
+        return sorted_vals.copy()
+
     def _export_optional_state(self, result: dict[str, Any]) -> None:
         """Attach optional agent-state fields to the schema dict in place."""
         if self.chronic_disease_ids:
             result["chronic_disease_ids"] = list(self.chronic_disease_ids)
         if self.cabin_mate_ids:
-            cm = self.cabin_mate_ids
-            cached_cm = getattr(self, "_cached_sorted_cabin_mates", None)
-            if cached_cm is None or cached_cm[0] is not cm or cached_cm[1] != len(cm):
-                sorted_cm = sorted(cm)
-                self._cached_sorted_cabin_mates = (cm, len(cm), sorted_cm)
-            else:
-                sorted_cm = cached_cm[2]
-            result["cabin_mate_ids"] = list(sorted_cm)
+            result["cabin_mate_ids"] = self._cached_sorted_ids(
+                "_cached_sorted_cabin_mates", self.cabin_mate_ids,
+            )
         if self.watch_section:
             result["watch_section"] = self.watch_section
         if self.night_watch:
             result["night_watch"] = True
         if self.dining_party_ids:
-            dp = self.dining_party_ids
-            cached_dp = getattr(self, "_cached_sorted_dining_party", None)
-            if cached_dp is None or cached_dp[0] is not dp or cached_dp[1] != len(dp):
-                sorted_dp = sorted(dp)
-                self._cached_sorted_dining_party = (dp, len(dp), sorted_dp)
-            else:
-                sorted_dp = cached_dp[2]
-            result["dining_party_ids"] = list(sorted_dp)
+            result["dining_party_ids"] = self._cached_sorted_ids(
+                "_cached_sorted_dining_party", self.dining_party_ids,
+            )
         if self.dining_table_index >= 0:
             result["dining_table_index"] = self.dining_table_index
         if self.party_id >= 0:
@@ -3730,6 +3750,22 @@ class KorkinShipEngine:
             and getattr(agent, "role", "") == "passenger"
         )
 
+    def _place_quarantined_agent(self, agent: KorkinAgent, hour: int) -> None:
+        """Place a quarantined host on an authorized outing or in quarters."""
+        # DP-REPLAY-ENVIRON-01 / ADV-055: an authorized outing — a staggered
+        # common-deck exercise slot or a crew service route — is only
+        # available to non-symptomatic confined hosts.
+        if (
+            self._rhythm is not None
+            and SymptomWithdrawal.active_symptom_severity(agent) is None
+        ):
+            outing = self._rhythm.outing_zone_for(agent, hour)
+            if outing is not None:
+                agent.current_location = outing
+                return
+        agent.current_location = agent.home_zone
+        agent._rhythm_confinement_overrode = True
+
     def _place_agent(
         self,
         agent: KorkinAgent,
@@ -3767,19 +3803,7 @@ class KorkinShipEngine:
             agent._rhythm_confinement_overrode = True
             return
         if agent.agent_id in self.quarantined_ids:
-            # DP-REPLAY-ENVIRON-01 / ADV-055: an authorized outing — a staggered
-            # common-deck exercise slot or a crew service route — is only
-            # available to non-symptomatic confined hosts.
-            if (
-                self._rhythm is not None
-                and SymptomWithdrawal.active_symptom_severity(agent) is None
-            ):
-                outing = self._rhythm.outing_zone_for(agent, hour)
-                if outing is not None:
-                    agent.current_location = outing
-                    return
-            agent.current_location = agent.home_zone
-            agent._rhythm_confinement_overrode = True
+            self._place_quarantined_agent(agent, hour)
             return
         tending_zone = self.caregiver_tending_zones.get(agent.agent_id)
         if tending_zone is not None:

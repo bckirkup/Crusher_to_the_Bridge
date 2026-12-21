@@ -8493,11 +8493,12 @@ class TransmissionCore:
             if passive_src is not None
             else None
         )
-        emitter_class = (
-            str(getattr(src_agent, "role", "unknown"))
-            if src_agent is not None
-            else ("environmental" if passive_src is None else "unknown")
-        )
+        if src_agent is not None:
+            emitter_class = str(getattr(src_agent, "role", "unknown"))
+        elif passive_src is None:
+            emitter_class = "environmental"
+        else:
+            emitter_class = "unknown"
         parent_gen = (
             self._passive_infection_generation.get((pathogen_id, passive_src))
             if passive_src is not None
@@ -8549,9 +8550,7 @@ class TransmissionCore:
             epoch, agent, pathogen_id, p_dose, resident,
             parent_strain_id, source_agent_id, route_ledger,
             supply_dose, pw_doses, matrix, events,
-            passive_source_agent_id=passive_src,
-            generation=generation,
-            emitter_class=emitter_class,
+            passive_edge=(passive_src, generation, emitter_class),
         )
 
     @staticmethod
@@ -8569,12 +8568,13 @@ class TransmissionCore:
         matrix: ContactTracingMatrix,
         events: list[TransmissionEvent],
         *,
-        passive_source_agent_id: int | None = None,
-        generation: int | None = None,
-        emitter_class: str = "",
+        passive_edge: tuple[int | None, int | None, str] | None = None,
     ) -> None:
         """Append one established infection to ``events`` and ``matrix``."""
         dominant = max(pw_doses, key=pw_doses.get) if pw_doses else "unknown"
+        passive_src, generation, emitter_class = (
+            passive_edge if passive_edge is not None else (None, None, "")
+        )
         events.append(TransmissionEvent(
             epoch=epoch,
             pathway=dominant,
@@ -8585,7 +8585,7 @@ class TransmissionCore:
             source_strain_id=parent_strain_id or None,
             acquired_particles_by_route=route_ledger,
             acquired_supply_chain_dose=supply_dose,
-            passive_source_agent_id=passive_source_agent_id,
+            passive_source_agent_id=passive_src,
             generation=generation,
             emitter_class=emitter_class,
         ))
@@ -10665,8 +10665,8 @@ class TransmissionCore:
             exposure: dict[str, Any] = {
                 "target_id": target.agent_id,
                 "target_zone": target_zone,
-                "source_zones": list(sorted_sources),
-                "source_agent_ids": list(sorted_shedders),
+                "source_zones": sorted_sources.copy(),
+                "source_agent_ids": sorted_shedders.copy(),
                 "pathogen_id": pathogen_id,
                 "dose": float(dose),
                 "airborne_mass": float(mass_in_target),
@@ -16248,7 +16248,7 @@ class TransmissionCore:
             rng = self._fomite_rng(agent, zone_name)
             used_fraction = rng.uniform(m_lo, m_hi)
             raw_transfer = float(rng.normal(h_mu, h_sd))
-            transfer = 0.0 if raw_transfer < 0.0 else (1.0 if raw_transfer > 1.0 else raw_transfer)
+            transfer = min(1.0, max(0.0, raw_transfer))
             contacts = (
                 self._fomite_mouth_contacts(agent, epoch, rng) / hours
             )

@@ -1230,10 +1230,10 @@ def update_ever_reported_ids(
     ever_reported_noise_ids.update(int(aid) for aid in syn_result.get("noise_ids", []))
 
 
-def _compute_group_rates(
+def _tally_role_group_hits(
     agents: list[dict[str, Any]],
     id_set: set[int],
-) -> dict[str, float]:
+) -> tuple[int, int, int, int]:
     pax_tot = 0
     pax_hit = 0
     crew_tot = 0
@@ -1241,17 +1241,23 @@ def _compute_group_rates(
     for agent in agents:
         if agent_is_departed(agent):
             continue
-        aid = agent["agent_id"]
-        if type(aid) is not int:
-            aid = int(aid)
+        hit = int(int(agent["agent_id"]) in id_set)
         if _role_group_for_agent(agent) == "crew":
             crew_tot += 1
-            if aid in id_set:
-                crew_hit += 1
+            crew_hit += hit
         else:
             pax_tot += 1
-            if aid in id_set:
-                pax_hit += 1
+            pax_hit += hit
+    return pax_tot, pax_hit, crew_tot, crew_hit
+
+
+def _compute_group_rates(
+    agents: list[dict[str, Any]],
+    id_set: set[int],
+) -> dict[str, float]:
+    pax_tot, pax_hit, crew_tot, crew_hit = _tally_role_group_hits(
+        agents, id_set,
+    )
     aboard_n = pax_tot + crew_tot
     if aboard_n == 0:
         return {"overall": 0.0, "passenger": 0.0, "crew": 0.0, "max_group": 0.0}
@@ -1261,7 +1267,7 @@ def _compute_group_rates(
         "overall": len(id_set) / aboard_n,
         "passenger": passenger,
         "crew": crew,
-        "max_group": passenger if passenger >= crew else crew,
+        "max_group": max(passenger, crew),
     }
 
 
