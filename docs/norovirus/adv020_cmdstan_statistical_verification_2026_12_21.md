@@ -26,6 +26,8 @@
 
 The Dockerfile pins `python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254`, `ghcr.io/astral-sh/uv:0.7.9@sha256:563b73ab264117698521303e361fb781a0b421058661b4055750b6c822262d1e`, and CmdStan `2.39.0`. The Batch job definition referenced the image by immutable digest, not `:latest`.
 
+Provenance note: the measurement runtime is exactly `2256096f84e247d5696aa25fef2e6e74e04eec90`. Later PR commits add only this evidence documentation and test-only adapter coverage; they do not change `picard_framework/analysis/stan/`, `tools/reproducibility/adv020_cmdstan_verification.py`, or the requested pytest files, so the digest/tree evidence remains the correct runtime provenance.
+
 ## Statistical input provenance
 
 The row-level Stage-2A `run_summary.csv` was not present in git, the documented PR evidence, or the searchable S3 artifacts. The committed input artifact therefore reconstructs `N = 108` rows from the documented Stage-2A aggregate cell counts. The Bernoulli response is explicitly `vsp_posted`, allocated deterministically by `low_vsp_threshold_first; no original seed row ordering is implied`. This input is sufficient for backend/implementation verification because both samplers receive byte-identical covariates and responses; it must not be interpreted as the original row-level outbreak dataset or as a refit. Exact input: `stage2a_n108_statistical_input.json` (SHA-256 `e2419ae353497afc63a4c855853bac07a8e6f6230ca595633f618584af8dfc0c`).
