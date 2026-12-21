@@ -1,13 +1,12 @@
 # NORO-STAGE2A-REFIT-VAL-01
-
-> **[HISTORICAL PRE-`ADV-014` DIAGNOSTIC — SUPERSEDED FOR POST-`ADV-014` INFERENCE (`ADV-054`)]**
-> All `357` runs recorded in this Stage 2A ledger were executed at commit `b44974fbc2` **prior to** `ADV-014` (`#1514`, voluntary symptom-driven cabin withdrawal) and Cycle-3 Wave 1–2 structural repairs (`ADV-055` enteric withdrawal, `ADV-015` crew duty exclusion, `ADV-016` dining reciprocity, `ADV-058` per-surface fomite RK4/touch-share, `ADV-044` lognormal shedding normalization). Even pre-`ADV-014`, no single operating point jointly reconciled `d = 6.57` vs `d = 7.57`, `A5` crew compression (`1.02–1.50`), *Explorer* crew excess (`51–126` vs `19–20`), and the `49x` `mega_cruise_5000` posting collapse. In addition, per `ADV-043` / `ADV-054`, **Explorer of the Seas (2006) is an `[In-Sample Diagnostic]`** (prior development exposure), never an untouched out-of-sample holdout; only *Isakbaeva et al.* (2005) Cruise 1 (`84/2,318 = 3.62%`, Day-5 cabinmate `OR = 2.01` strictly unscored) carries `[Untouched Holdout]` status. Retained strictly as a historical pre-`ADV-014` diagnostic record; see `docs/ledger/NORO-POST-ADV014-COUNTERFACTUAL-01.md` and `docs/norovirus/post_adv014_noro_counterfactual_and_axis_screen_2026_12_20.md` for post-`ADV-014` measurements.
-
 **Date:** 2026-12-18
 **Commit:** #1496
 **Pathogens:** norwalk_gi
-**Status:** historical — pre-ADV-014 diagnostic (superseded by NORO-POST-ADV014-COUNTERFACTUAL-01)
+**Status:** superseded
 **Measured at:** b44974fbc2
+
+> **[HISTORICAL PRE-`ADV-014` DIAGNOSTIC — SUPERSEDED FOR POST-`ADV-014` INFERENCE (`ADV-054`)]**
+> All `357` runs recorded in this Stage 2A ledger were executed at commit `b44974fbc2` **prior to** `ADV-014` (`#1514`, voluntary symptom-driven cabin withdrawal) and Cycle-3 Wave 1–2 structural repairs (`ADV-055` enteric withdrawal, `ADV-015` crew duty exclusion, `ADV-016` dining reciprocity, `ADV-058` per-surface fomite RK4/touch-share, `ADV-044` lognormal shedding normalization). Even pre-`ADV-014`, no single operating point jointly reconciled `d = 6.57` vs `d = 7.57`, `A5` crew compression (`1.02–1.50`), *Explorer* crew excess (`51–126` vs `19–20`), and the `49x` `mega_cruise_5000` posting collapse. In addition, per `ADV-043` / `ADV-054`, **Explorer of the Seas (2006) is an `[In-Sample Diagnostic]`** (prior development exposure), never an untouched out-of-sample holdout; only *Isakbaeva et al.* (2005) Cruise 1 (`84/2,318 = 3.62%`, Day-5 cabinmate `OR = 2.01` strictly unscored) carries `[Untouched Holdout]` status. Retained strictly as a historical pre-`ADV-014` diagnostic record; see `docs/ledger/NORO-POST-ADV014-COUNTERFACTUAL-01.md` and `docs/norovirus/post_adv014_noro_counterfactual_and_axis_screen_2026_12_20.md` for post-`ADV-014` measurements.
 
 Closes Stage 2A (Paper-1b norovirus closeout) by repairing cross-hull provisioned-food dilution (`ADV-009`), restoring AGE reporting-hazard identifiability over the Harris 2019 duration tail (`ADV-023` + `NORO-CHANNEL-02` §5), eliminating `dose_adjustment` collapse (`ADV-041`), running the first post-Stage-0/1 multi-hull VSP/MIDRS fleet refit (`N = 196` voyages) with the PR-03 VSP-conditioned anchor scorer and PR-04 zero-sum Stan model, and executing strictly out-of-sample external validation (`N = 48` runs) against *Explorer of the Seas* (2006) and *Isakbaeva et al.* (2005) Cruise 1. Full tables and per-run breakdowns live in `docs/norovirus/stage2a_noro_fleet_refit_and_external_validation_2026_12_17.md`.
 

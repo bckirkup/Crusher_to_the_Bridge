@@ -1,11 +1,14 @@
 # NORO-POST-ADV014-COUNTERFACTUAL-01
 **Date:** 2026-12-20
-**Commit:** `9e204d62ad95decd4488524a5043e1a03e9e33c2` (PR-C3-06, branch `c3/p6-noro-post-adv014-counterfactual`)
-**ENGINE_TREE_SHA256 (full archive):** `7ee7c6ee1f92c7a9e882ad761e37dc1f89495d8f9e07f97fb5a0988122d01013`
-**ENGINE_TREE_SHA256 (Dockerfile.analysis runtime):** `3dde038c3705107681b60426590df3c627e5aadc6bcb5d11794a2c6e5de6aaa9`
+**Commit:** #1532
 **Pathogens:** norwalk_gi
-**Status:** measured (post-`ADV-014` `<= 10`-seed mechanistic counterfactual & `ADV-041` axis screen under `ADV-048` moratorium)
-**Measured at:** `9e204d62ad95decd4488524a5043e1a03e9e33c2`
+**Status:** measured
+**Measured at:** bd1e65c586965818913199440795d3622234fe81
+
+- **Shipped Engine Commit (PR-C3-06, branch `c3/p6-noro-post-adv014-counterfactual`):** `bd1e65c586965818913199440795d3622234fe81`
+- **Shipped `ENGINE_TREE_SHA256` (`Dockerfile.analysis` runtime tree):** `40b48cdf9efab6200b93dd5b05c90b4100c5e35213a2c194cc210918dfde9c64`
+- **Shipped `ENGINE_TREE_SHA256` (root `Dockerfile` runtime tree):** `2820b70428f2d93366b3b27644691cc5a8f5de70e36064968d7eae5e41aa84ca`
+- **Counterfactual Array Execution Commit & Bit-Identity Lineage:** The `289`-run counterfactual array executed at `9e204d62ad95decd4488524a5043e1a03e9e33c2` (full-archive `ENGINE_TREE_SHA256 = 7ee7c6ee1f92c7a9e882ad761e37dc1f89495d8f9e07f97fb5a0988122d01013`); the subsequent CI-hygiene pure-NumPy (`engines/contamination_flow.py`) and cognitive-complexity (`engines/transmission_core.py`) refactor at `bd1e65c586965818913199440795d3622234fe81` was verified bit-identical (`0.000e+00` `Lambda_total` diff; exact infection/reported/VSP counts) across pooled-fomite (`axis_fomite_representation_pooled_s8105`), per-surface food-outbreak (`expedition_food8_d7p57_s1021`), and `322`-infection emesis/HVAC (`axis_dose_adjustment_d6p57_s8107`) regimes.
 
 Pre-registered `<= 10`-seed/cohort post-`ADV-014` mechanistic counterfactual (`289` runs across `33` cohorts + `20` matched `ADV-023` pairs), `mega_cruise_5000` seed-`2989` wall-clock closure, historical Stage-2A / Contact-Opp stamping, and §3 parameter provenance triage preparing `ADV-054`, `ADV-041`, `ADV-009`, `ADV-008`, `ADV-007`, `ADV-022`, and `ADV-013` for Cycle 4. Full tables and per-cohort breakdowns live in `docs/norovirus/post_adv014_noro_counterfactual_and_axis_screen_2026_12_20.md`.
 

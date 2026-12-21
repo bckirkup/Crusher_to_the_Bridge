@@ -1,9 +1,10 @@
 # Post-`ADV-014` Norovirus Mechanistic Counterfactual, Seed-`2989` Wall-Clock Closure, and `ADV-041` Summed-Hazard Axis Screen
 
 - **Date:** 2026-12-20
-- **Measured at (engine commit):** `9e204d62ad95decd4488524a5043e1a03e9e33c2`
-- **Engine Tree `ENGINE_TREE_SHA256` (full archive):** `7ee7c6ee1f92c7a9e882ad761e37dc1f89495d8f9e07f97fb5a0988122d01013`
-- **Engine Tree `ENGINE_TREE_SHA256` (`Dockerfile.analysis` runtime tree):** `3dde038c3705107681b60426590df3c627e5aadc6bcb5d11794a2c6e5de6aaa9`
+- **Measured at (shipped engine commit):** `bd1e65c586965818913199440795d3622234fe81` (bit-identical pure-NumPy & complexity-headroom refactor of execution commit `9e204d62ad95decd4488524a5043e1a03e9e33c2`, verified `0.000e+00` `Lambda_total` diff across pooled-fomite, per-surface food-outbreak, and `322`-infection emesis/HVAC regimes)
+- **Shipped `ENGINE_TREE_SHA256` (`Dockerfile.analysis` runtime tree):** `40b48cdf9efab6200b93dd5b05c90b4100c5e35213a2c194cc210918dfde9c64`
+- **Shipped `ENGINE_TREE_SHA256` (root `Dockerfile` runtime tree):** `2820b70428f2d93366b3b27644691cc5a8f5de70e36064968d7eae5e41aa84ca`
+- **Array Execution `ENGINE_TREE_SHA256` (commit `9e204d6` full archive):** `7ee7c6ee1f92c7a9e882ad761e37dc1f89495d8f9e07f97fb5a0988122d01013`
 - **Branch / PR:** `c3/p6-noro-post-adv014-counterfactual` (`PR-C3-06`)
 - **Ledger record:** `docs/ledger/NORO-POST-ADV014-COUNTERFACTUAL-01.md`
 - **Supersedes (for post-`ADV-014` inference):** `docs/norovirus/stage2a_noro_fleet_refit_and_external_validation_2026_12_17.md` & `docs/ledger/NORO-STAGE2A-REFIT-VAL-01.md` (both now stamped as pre-`ADV-014` historical diagnostics per `ADV-054`)

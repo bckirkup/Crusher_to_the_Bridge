@@ -1,13 +1,12 @@
 # NORO-CONTACT-OPP-PROBE-01
-
-> **[SUBCRITICAL NON-FALSIFYING DEGENERACY PROBE (`ADV-041`)]**
-> This 2-seed (`8105`/`8106`) raw-GEC witness probe ran inside the subcritical `adj = 7.57` regime paired with `NORO-CONTACT-OPP-01` (`0/144` VSP postings). Per `ADV-041`, 2-seed raw-GEC degeneracy probes inside a subcritical regime are **non-falsifying** for ship-scale epidemic identifiability and are superseded as pre-flight gates by `>= 10`-seed full-voyage summed-hazard (`|Delta Lambda| >= 2.0`) identifiability screening (`docs/ledger/NORO-POST-ADV014-COUNTERFACTUAL-01.md`).
-
 **Date:** 2026-11-30
 **Commit:** #1444
 **Pathogens:** norwalk_gi
-**Status:** measured — subcritical non-falsifying diagnostic probe (ADV-041)
+**Status:** measured
 **Measured at:** 7dbbdd752b7b28f329cc4d6edf81aa99adeacf4f
+
+> **[SUBCRITICAL NON-FALSIFYING DEGENERACY PROBE (`ADV-041`)]**
+> This 2-seed (`8105`/`8106`) raw-GEC witness probe ran inside the subcritical `adj = 7.57` regime paired with `NORO-CONTACT-OPP-01` (`0/144` VSP postings). Per `ADV-041`, 2-seed raw-GEC degeneracy probes inside a subcritical regime are **non-falsifying** for ship-scale epidemic identifiability and are superseded as pre-flight gates by `>= 10`-seed full-voyage summed-hazard (`|Delta Lambda| >= 2.0`) identifiability screening (`docs/ledger/NORO-POST-ADV014-COUNTERFACTUAL-01.md`).
 
 Short local degeneracy probe for the frozen contact/opportunity architecture
 design. Probe rows carry `parameters.measured_at =
