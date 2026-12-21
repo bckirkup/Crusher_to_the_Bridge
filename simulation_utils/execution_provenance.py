@@ -122,25 +122,36 @@ def dmi_instance_type() -> str | None:
     return value or None
 
 
-def detect_instance_type() -> str | None:
-    """Resolve EC2 instance type via IMDSv2/IMDSv1 first, falling back to env/DMI."""
+def detect_instance_type_with_source() -> tuple[str | None, str | None]:
+    """Resolve instance type and its source ('imds', 'env', 'dmi', or None)."""
     imds_val = imds_instance_type()
     if imds_val:
-        return imds_val
+        return imds_val, "imds"
     env_val = os.environ.get("EC2_INSTANCE_TYPE", "").strip()
     if env_val:
-        return env_val
-    return dmi_instance_type()
+        return env_val, "env"
+    dmi_val = dmi_instance_type()
+    if dmi_val:
+        return dmi_val, "dmi"
+    return None, None
+
+
+def detect_instance_type() -> str | None:
+    """Resolve EC2 instance type via IMDSv2/IMDSv1 first, falling back to env/DMI."""
+    value, _ = detect_instance_type_with_source()
+    return value
 
 
 def host_hardware_provenance() -> dict[str, Any]:
-    """Return host CPU architecture, model, flags digest, and EC2 instance type."""
+    """Return host CPU architecture, model, flags digest, and instance type."""
     cpu_model, cpu_flags_sha256 = cpuinfo()
+    instance_type, instance_type_source = detect_instance_type_with_source()
     return {
         "cpu_architecture": platform.machine() or "unknown",
         "cpu_model": cpu_model,
         "cpu_flags_normalized_sorted_sha256": cpu_flags_sha256,
-        "instance_type": detect_instance_type(),
+        "instance_type": instance_type,
+        "instance_type_source": instance_type_source,
     }
 
 

@@ -2,7 +2,7 @@
 **Date:** 2026-12-19
 **Commit:** #1514
 **Pathogens:** sars_cov2_resp, norwalk_gi, influenza_a
-**Status:** superseded (historical pre-P7 diagnostic / machinery record)
+**Status:** superseded
 **Measured at:** df5bb570a45a59f30c142d01c9127c55de80e236
 
 > **HISTORICAL / SUPERSEDED PRE-P7 MEASUREMENTS (`ADV-077`):** The pre-review `bf9516d` counterfactual decomposition tables in §1–§4 are superseded by post-review repairs (`df5bb570a45a59f30c142d01c9127c55de80e236`) and Cycle-3 P7 viable-envelope / route-decomposition updates (`PR #1534`, `11569bf8`). Retain strictly as historical machinery and diagnostic context; do **not** cite these tables as current effect estimates.

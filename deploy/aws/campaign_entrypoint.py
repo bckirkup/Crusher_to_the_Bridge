@@ -190,8 +190,9 @@ def runtime_host_provenance(
     resolved = host_hardware_provenance() if hardware is None else hardware
     cpu_arch = resolved["cpu_architecture"]
     cpu_model = resolved["cpu_model"]
+    imds_verified = resolved.get("instance_type_source") == "imds"
     return {
-        "ec2_instance_type": resolved["instance_type"],
+        "ec2_instance_type": resolved["instance_type"] if imds_verified else None,
         "cpu_architecture": None if cpu_arch == "unknown" else cpu_arch,
         "cpu_model": None if cpu_model == "unknown" else cpu_model,
         "openblas_coretype": os.environ.get("OPENBLAS_CORETYPE"),

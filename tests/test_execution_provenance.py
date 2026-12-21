@@ -128,9 +128,9 @@ def test_imds_instance_type_falls_back_to_imdsv1_when_token_endpoint_returns_non
 def test_campaign_entrypoint_host_provenance_matches_execution_provenance(
     monkeypatch,
 ) -> None:
-    """ADV-082 / ADV-065: campaign_entrypoint delegates host provenance to execution_provenance."""
+    """ADV-082 / ADV-065: IMDS-sourced instance type populates both host and execution provenance."""
     entrypoint = _load_campaign_entrypoint()
-    monkeypatch.setattr(ep, "detect_instance_type", lambda: "c6i.4xlarge")
+    monkeypatch.setattr(ep, "imds_instance_type", lambda: "c6i.4xlarge")
     monkeypatch.setenv("OPENBLAS_CORETYPE", "NEHALEM")
     monkeypatch.setenv("OPENBLAS_NUM_THREADS", "1")
     monkeypatch.setenv("PYTHONHASHSEED", "1")
@@ -140,3 +140,35 @@ def test_campaign_entrypoint_host_provenance_matches_execution_provenance(
     assert exec_prov["host"] == direct_host
     assert exec_prov["instance_type"] == "c6i.4xlarge"
     assert direct_host["ec2_instance_type"] == "c6i.4xlarge"
+
+
+def test_campaign_entrypoint_ec2_instance_type_rejects_non_imds_fallbacks(
+    monkeypatch,
+) -> None:
+    """Devin Review: non-EC2 DMI and unavailable-IMDS fallbacks must not populate ec2_instance_type."""
+    entrypoint = _load_campaign_entrypoint()
+    monkeypatch.delenv("EC2_INSTANCE_TYPE", raising=False)
+
+    # Case 1: non-EC2 Linux host reporting DMI product_name (e.g. cloud-hypervisor)
+    monkeypatch.setattr(ep, "_looks_like_ec2_host", lambda: False)
+    monkeypatch.setattr(ep, "dmi_instance_type", lambda: "cloud-hypervisor")
+    exec_non_ec2 = entrypoint._runtime_execution_provenance({"args": {}})
+    assert exec_non_ec2["instance_type"] == "cloud-hypervisor"
+    assert exec_non_ec2["host"]["ec2_instance_type"] is None
+    assert exec_non_ec2["host"] == entrypoint.runtime_host_provenance()
+
+    # Case 2: EC2 host where IMDS times out and falls back to DMI or env override
+    def timeout_imds(*args, **kwargs):
+        raise TimeoutError("IMDS unavailable")
+
+    monkeypatch.setattr(ep, "_looks_like_ec2_host", lambda: True)
+    monkeypatch.setattr(ep, "_imds_request", timeout_imds)
+    monkeypatch.setattr(ep, "dmi_instance_type", lambda: "c7i.large")
+    exec_ec2_dmi = entrypoint._runtime_execution_provenance({"args": {}})
+    assert exec_ec2_dmi["instance_type"] == "c7i.large"
+    assert exec_ec2_dmi["host"]["ec2_instance_type"] is None
+
+    monkeypatch.setenv("EC2_INSTANCE_TYPE", "c7i.2xlarge")
+    exec_ec2_env = entrypoint._runtime_execution_provenance({"args": {}})
+    assert exec_ec2_env["instance_type"] == "c7i.2xlarge"
+    assert exec_ec2_env["host"]["ec2_instance_type"] is None
