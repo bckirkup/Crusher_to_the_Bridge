@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /app
+configfile: pyproject.toml
+plugins: anyio-4.14.2, cov-7.1.0, timeout-2.4.0, xdist-3.8.0
+created: 16/16 workers
+16 workers [41 items]
+
+.........................................                                [100%]
+=============================== warnings summary ===============================
+tests/test_sentinel_wastewater.py: 168 warnings
+  /app/picard_framework/analysis/sentinel/itinerary.py:377: DeprecationWarning: disembark_window_epochs is deprecated; use disembark_window_hours_of_day
+    cfg = normalize_voyage_config(config or {})
+
+tests/test_sentinel_wastewater.py: 168 warnings
+  /app/picard_framework/analysis/sentinel/itinerary.py:377: DeprecationWarning: reembark_window_epochs is deprecated; use reembark_window_hours_of_day
+    cfg = normalize_voyage_config(config or {})
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 41 passed, 336 warnings in 307.64s (0:05:07) =================
+
+--- STDERR ---
