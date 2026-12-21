@@ -1141,7 +1141,7 @@ def test_a_delivery_arm_cell_echoes_the_resolved_delivery_block():
 
     base = next(c for c in cells if c.arm_id == "B0_baseline")
     base_delivery = echo_screen_cell(design, base)["delivery"]
-    assert base_delivery["airborne_half_life_hours"] == pytest.approx(1.1)
+    assert base_delivery["airborne_half_life_hours"] == pytest.approx(1.96)
     assert base_delivery["route_efficiency_multipliers"]["droplet"] == (
         pytest.approx(1.0)
     )

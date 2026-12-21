@@ -228,19 +228,29 @@ def theta_profile_overrides(
     ]
     peak = max(symptomatic)
     dose_response = profile["dose_response"]
-    alpha = float(dose_response["alpha"])
-    beta = float(dose_response["beta"])
+    dr_model = str(dose_response.get("model", "beta_poisson")).strip().lower()
+    if dr_model == "exponential":
+        k_val = float(dose_response.get("k", 1.0))
+        dr_override: dict[str, Any] = {
+            "model": "exponential",
+            "k": k_val,
+            "susceptibility_scale": theta / k_val,
+        }
+    else:
+        alpha = float(dose_response["alpha"])
+        beta = float(dose_response["beta"])
+        dr_override = {
+            "model": "beta_poisson",
+            "alpha": alpha,
+            "beta": beta,
+            "susceptibility_scale": theta * (alpha + beta) / alpha,
+        }
     overrides: dict[str, Any] = {
         "shedding_curve_log10": [round(v - peak, 6) for v in symptomatic],
         "asymptomatic_shedding_log10": [
             round(v - peak, 6) for v in asymptomatic
         ],
-        "dose_response": {
-            "model": "beta_poisson",
-            "alpha": alpha,
-            "beta": beta,
-            "susceptibility_scale": theta * (alpha + beta) / alpha,
-        },
+        "dose_response": dr_override,
     }
     if "emission_shape" in profile:
         emission_shape = copy.deepcopy(profile["emission_shape"])
@@ -255,14 +265,67 @@ def theta_profile_overrides(
     return overrides
 
 
-def implied_per_copy_risk(theta: float) -> tuple[float, float]:
-    """The per-copy factor the emission bracket would imply, as an interval.
+def exponential_dose_response_overrides(
+    profile: dict[str, Any],
+    theta: float,
+) -> dict[str, Any]:
+    """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005).
 
-    Reported, never adopted: this is what the composite means *if* the
-    emission side sits somewhere in its Grade B bracket, and it is an
-    interval precisely because the composite cannot be attributed to either
-    factor. It is not a fitted beta and must not be quoted as one.
+    Replaces the Beta-Poisson dose-response with a one-parameter exponential
+    hazard ``1 - exp(-dose * Theta)`` while keeping the exact same viable
+    emission shape and composite ``Theta`` scale.
     """
+    exp_profile = copy.deepcopy(profile)
+    exp_profile["dose_response"] = {
+        **{
+            k: v for k, v in (profile.get("dose_response") or {}).items()
+            if k not in ("model", "alpha", "beta", "k")
+        },
+        "model": "exponential",
+        "k": 1.0,
+    }
+    return theta_profile_overrides(exp_profile, theta)
+
+
+def puhach_correlated_emission_overrides(
+    profile: dict[str, Any],
+    theta: float,
+    *,
+    puhach_viable_exponent: float = 0.2403,
+    within_host_correlation: float = 0.5,
+) -> dict[str, Any]:
+    """Puhach 2022 sublinear viable-burst + within-host correlation sensitivity arm (ADV-059).
+
+    Applies Puhach et al. 2022 pre-VOC ``r(log10 RNA, log10(RNA/FFU)) = +0.7597``
+    (default exponent ``gamma = 1 - 0.7597 = 0.2403``) and Gaussian-copula
+    within-host day correlation while strictly preserving ``E[B] = 1.0000`` and
+    ``max_viable_day = 9``.
+    """
+    overrides = theta_profile_overrides(profile, theta)
+    shape = overrides.get("emission_shape")
+    if isinstance(shape, dict):
+        shape["within_host_correlation"] = float(within_host_correlation)
+        burst = shape.get("episodic_burst")
+        if isinstance(burst, dict):
+            burst["puhach_viable_exponent"] = float(puhach_viable_exponent)
+    return overrides
+
+
+def implied_per_copy_risk(
+    theta: float,
+    *,
+    proxy_denominated: bool = True,
+) -> tuple[float, float] | None:
+    """Per-copy risk bracket when physically RNA-denominated, or ``None`` for proxy shapes.
+
+    ADV-030 unit-mismatch guard: under the active ``COVID-SOURCE-PROXY-01``
+    viable-source proxy ``emission_shape``, ``theta`` is composite and NOT
+    RNA-copy-denominated, so dividing by ``EMISSION_BRACKET_COPIES_PER_EPOCH``
+    produces a unit-mismatched quantity. Returns ``None`` by default; pass
+    ``proxy_denominated=False`` only for explicit physical RNA-copy brackets.
+    """
+    if proxy_denominated:
+        return None
     low, high = EMISSION_BRACKET_COPIES_PER_EPOCH
     return (float(theta) / high, float(theta) / low)
 
@@ -706,8 +769,10 @@ class ThetaFitResult:
             "seed": self.seed,
             "grid": list(self.grid),
             "boundary_pinned": self.boundary_pinned,
-            "implied_per_copy_risk_interval": list(
-                implied_per_copy_risk(self.theta),
+            "implied_per_copy_risk_interval": (
+                list(interval)
+                if (interval := implied_per_copy_risk(self.theta)) is not None
+                else None
             ),
             "declared_assumptions": [
                 {

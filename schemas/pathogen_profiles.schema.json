@@ -1373,6 +1373,19 @@
                 "notes": {
                   "type": "string",
                   "minLength": 1
+                },
+                "max_viable_day": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Optional inclusive upper day on the onset-aligned axis where episodic burst multipliers apply; days beyond max_viable_day receive multiplier 1.0 (no super-bursts on non-viable RNA tail days; ADV-059)."
+                },
+                "puhach_viable_exponent": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1.0,
+                  "description": "Optional sublinear RNA-to-viable-virus scaling exponent gamma in (0, 1] (1.0 = linear; Puhach 2022 pre-VOC r(log10 RNA, log10(RNA/FFU)) = +0.7597 implies gamma = 1 - r = 0.2403). Scales burst_to_baseline_ratio to R**gamma and renormalizes so E[B] == 1.0000."
                 }
               },
               "additionalProperties": false,
@@ -1409,6 +1422,12 @@
             "notes": {
               "type": "string",
               "minLength": 1
+            },
+            "within_host_correlation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.999,
+              "description": "Optional Gaussian-copula within-host correlation across onset-aligned daily emission draws (0.0 = independent days; preserves exact Uniform(0,1) daily marginals and E[B] = 1.0)."
             }
           },
           "additionalProperties": false,

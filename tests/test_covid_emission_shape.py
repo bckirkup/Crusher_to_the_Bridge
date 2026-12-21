@@ -374,6 +374,18 @@ class TestShippedCovidShape:
         ratio = burst["burst_to_baseline_ratio"]
         assert prob == pytest.approx(3.0 / 63.0, rel=1e-4)
         assert ratio == pytest.approx((0.86 / 3.0) / (0.14 / 60.0), rel=1e-4)
-        assert presymptomatic / sum(expected_mass) == pytest.approx(
-            0.16803798, rel=1e-3,
+        total_mass = sum(expected_mass)
+        ge8_mass = sum(
+            mass for row, mass in zip(rows, expected_mass, strict=True)
+            if row["day"] >= 8
         )
+        ge10_mass = sum(
+            mass for row, mass in zip(rows, expected_mass, strict=True)
+            if row["day"] >= 10
+        )
+        assert burst["max_viable_day"] == 9
+        assert presymptomatic / total_mass == pytest.approx(
+            0.18701191, rel=1e-3,
+        )
+        assert ge8_mass / total_mass <= 0.03
+        assert ge10_mass / total_mass <= 0.01

@@ -238,7 +238,7 @@
     {
       "pathogen_id": "sars_cov2_resp",
       "surface_decay_log10_per_day": 1.30103,
-      "airborne_half_life_hours": 1.1,
+      "airborne_half_life_hours": 1.96,
       "name": "SARS-CoV-2",
       "category": "respiratory_viral",
       "transmission_routes": [
@@ -292,7 +292,7 @@
       },
       "recovery_day": 7,
       "shedding_duration_days": 15,
-      "shedding_duration_notes": "Same value, interval and sourcing as the sars_cov2_resp arm in active_profiles.json (A2, #51): upper-respiratory RNA-positivity duration, interval [10.8, 18.4] d from Cevik 2020, Fontana 2020 and Wu 2023, shipped 15. Carried here because the campaign manifests run this bundle, so leaving it out would sweep the arm whose curve tail is unreachable.",
+      "shedding_duration_notes": "Separated from recovery_day 7 so clinical resolution does not end shedding. Upper-respiratory RT-PCR detectability and viable infectiousness are decoupled onto separate clocks (ADV-030 / ADV-050 / ADV-059): PCR detectability spans days 0..21 post-infection via observation_model.detectable_duration_days = 21 (Kucirka et al. 2020, DOI 10.7326/M20-1495; Cevik et al. 2020 pooled mean URT RNA 17.0 d post-onset [95% CI 15.5-18.6], Fontana et al. 2020 median 18.4 d). Viable infectious emission is governed by emission_shape.daily modulated by Hakki et al. 2022 PFU culture positivity on days +8/+9 and truncated at day +9 per Cevik et al. 2020 (zero viable virus cultured past day +9 across 43 studies, n = 3,229), yielding 1.52% expected emission mass at days >= +8 and 0.00% at days >= +10 (correcting the prior erroneous 0.02% note that understated the 11.51% unmodulated RNA tail), with episodic_burst strictly gated to max_viable_day = 9. Legacy shedding_duration_days = 15 remains for non-emission_shape consumers.",
       "base_susceptibility": 1.0,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -454,7 +454,7 @@
       "emission_shape": {
         "model": "zero_inflated_daily",
         "axis": "days_since_first_symptom",
-        "source_family": "zhou2023_mask_rna_onset_aligned_zero_inflated",
+        "source_family": "zhou2023_mask_rna_hakki2022_cevik2020_viable_envelope",
         "peak_positive_log10_copies_per_day": 7.0755,
         "daily": [
           {
@@ -524,41 +524,42 @@
           },
           {
             "day": 8,
-            "detection_probability": 0.5625,
+            "detection_probability": 0.129825,
             "conditional_positive_relative_shape": 0.17947336
           },
           {
             "day": 9,
-            "detection_probability": 0.375,
+            "detection_probability": 0.028837,
             "conditional_positive_relative_shape": 0.00831764
           },
           {
             "day": 10,
-            "detection_probability": 0.5333,
-            "conditional_positive_relative_shape": 0.0610942
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 11,
-            "detection_probability": 0.3333,
-            "conditional_positive_relative_shape": 0.03715352
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 12,
-            "detection_probability": 0.2857,
-            "conditional_positive_relative_shape": 0.09885531
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 13,
-            "detection_probability": 0.2857,
-            "conditional_positive_relative_shape": 0.07328245
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           }
         ],
         "episodic_burst": {
           "burst_probability": 0.047619,
           "burst_to_baseline_ratio": 122.857143,
-          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints. Setting burst_probability = 3/63 = 0.047619 and solving the per-positive-day mass ratio for an 86/14 split gives burst_to_baseline_ratio = (0.86/3)/(0.14/60) = 122.857143; the engine mean-normalizes each positive day to expectation 1.0 (18.06x burst vs 0.147x baseline). Grade B for the measured airborne RNA concentration into 3/63 positive samples in the human-challenge setting (Origin R/Me); Grade C for transferring discrete sampling timepoints to independent onset-day burst draws and for viable-virus-weighted source proxy scaling (COVID-SOURCE-PROXY-01). Replaces the deleted persistent whole-course shedding_multiplier_mixture, which extrapolated 3 single-timepoint bursts into permanent 19-day 7.74x host supershedders. Declared from human-challenge data, not fitted to Diamond Princess or any scored anchor. COVID-LATENT-BURST-01."
+          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-059: max_viable_day = 9 strictly gates episodic super-bursts to viable infectiousness days (days <= +9, 0.0% super-bursts past day +9), preventing late non-viable RNA tail super-spreaders. Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
+          "max_viable_day": 9
         },
-        "notes": "Zero-inflated onset-aligned daily exhaled-mask RNA shape from Zhou et al. 2023, digitized and validated in COVID-SHED-SHAPELIB-01. detection_probability drives occurrence; conditional_positive_relative_shape is 10**mean_log10_positive normalized to its maximum, keeping occurrence and positive magnitude separate as the source library directs. peak_positive_log10_copies_per_day is the independently declared measured exhaled-emission central level 10^7.0755 = 1.19e7 RNA copies/day (4.9e5 copies/hour), the geometric midpoint of the Grade-B emitted-material bracket; it is an amplitude normalization owner decision, not a fit. Grade B for emitted RNA in the analogous human-challenge setting; Grade C for viable-virus-weighted emission, transfer to shipboard transmission, onset alignment within \u00b11 day, and using a geometric conditional-positive magnitude as a per-positive-host emission. Because this representation preserves geometric positive magnitudes rather than high-burst arithmetic means, its onset-negative expected-mass share is 16.8%; the paper-reported linear pre-symptomatic log-AUC share is about 10%. Per-positive-day episodic_burst supplies the Zhou 86%-on-3/63-positive-samples overdispersion at the day-event scale rather than as a permanent whole-course host class. Asymptomatic hosts read the same virtual-onset shape as a declared null. Owner decision COVID-SOURCE-PROXY-01: in post-shape theta-normalized campaign construction this shape is interpreted as the relative shape of a viable-virus-weighted source proxy; the raw profile amplitude remains RNA-denominated for unnormalized consumers, while theta normalization removes that amplitude and folds any uniform RNA-to-infectious conversion scale into the composite theta axis. That proxy transfer is declared Grade C, not a measured conversion law. Not selected against Diamond Princess or any scored anchor."
+        "notes": "Viable-virus-decoupled zero-inflated onset-aligned daily respiratory emission shape (ADV-030 / ADV-059). Days -5..+7 retain Zhou et al. 2023 exhaled-mask RNA occurrence and conditional-positive relative mass (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5; COVID-SHED-SHAPELIB-01). Days +8 and +9 are attenuated by Hakki et al. 2022 ATACCC unvaccinated pre-alpha/alpha PFU culture positivity (0.2308 at day +8, 0.0769 at day +9), and days >= +10 are truncated to 0.0 per Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 43 studies, n = 3,229; zero viable virus cultured past day +9). Expected-mass shares: presymptomatic (days < 0) = 18.70%, days >= +8 = 1.52% (<= 3.0% gate), days >= +10 = 0.00% (<= 1.0% gate). Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Owner decision COVID-SOURCE-PROXY-01: under Theta normalization this shape is a viable-source proxy; implied_per_copy_risk returns None rather than a unit-mismatched RNA-copy interval. Airborne aerosol half-life updated to 1.96 h (Grade-B dark-aerosol geometric midpoint of Schuit et al. 2020 1.43 h and van Doremalen et al. 2020 2.7 h; ADV-005). Zero fitting to Diamond Princess or Greg Mortimer targets."
       },
       "route_efficiency_multipliers": {
         "direct_contact": 1.0,

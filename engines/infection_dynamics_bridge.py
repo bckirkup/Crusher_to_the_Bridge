@@ -776,16 +776,32 @@ def _passes_latent_floor(
     return days_infected >= min_latent_days
 
 
+def _effective_burst_ratio(burst: dict[str, Any]) -> float:
+    """Effective burst-to-baseline ratio after optional Puhach sublinear scaling."""
+    ratio = float(burst["burst_to_baseline_ratio"])
+    gamma = float(burst.get("puhach_viable_exponent", 1.0))
+    return (ratio ** gamma) if gamma != 1.0 else ratio
+
+
 def episodic_burst_multiplier(
     shape: dict[str, Any],
     burst_uniform: float,
+    day: int | None = None,
 ) -> float:
-    """Mean-normalized per-positive-day episodic burst multiplier."""
+    """Mean-normalized per-positive-day episodic burst multiplier (ADV-059).
+
+    When ``max_viable_day`` is declared on ``episodic_burst``, days strictly
+    beyond that viable cutoff receive multiplier 1.0 (0.0% super-bursts on
+    non-viable tail days) while preserving ``E[B] == 1.0000`` on every day.
+    """
     burst = shape.get("episodic_burst")
     if not burst:
         return 1.0
+    max_viable_day = burst.get("max_viable_day")
+    if day is not None and max_viable_day is not None and int(day) > int(max_viable_day):
+        return 1.0
     prob = float(burst["burst_probability"])
-    ratio = float(burst["burst_to_baseline_ratio"])
+    ratio = _effective_burst_ratio(burst)
     baseline = 1.0 / (prob * ratio + (1.0 - prob))
     return (ratio * baseline) if burst_uniform < prob else baseline
 
@@ -820,7 +836,7 @@ def expected_shedding_multiplier(profile: dict[str, Any]) -> float:
     if isinstance(shape, dict) and shape.get("episodic_burst"):
         burst = shape["episodic_burst"]
         prob = float(burst["burst_probability"])
-        ratio = float(burst["burst_to_baseline_ratio"])
+        ratio = _effective_burst_ratio(burst)
         baseline = 1.0 / (prob * ratio + (1.0 - prob))
         return prob * (ratio * baseline) + (1.0 - prob) * baseline
     return 1.0
@@ -919,6 +935,8 @@ class StrainInfection:
     incubation_modifier: float = 0.0
     infection_epoch: int = 0
     primary_course: bool = False
+    emission_shape_occurrence: list[float] | None = None
+    emission_shape_burst: list[float] | None = None
 
 
 # ── Agent class ──────────────────────────────────────────────────────────
@@ -1852,36 +1870,82 @@ class KorkinAgent:
         ]
         return matches[0] if matches else None
 
+    @staticmethod
+    def _draw_uniform_series(
+        rng: np.random.Generator,
+        n_rows: int,
+        correlation: float,
+    ) -> list[float]:
+        """Draw ``n_rows`` Uniform(0,1) variates with optional Gaussian-copula correlation."""
+        if correlation <= 0.0:
+            return rng.random(n_rows).tolist()
+        rho = min(max(float(correlation), 0.0), 0.999)
+        z_host = float(rng.standard_normal())
+        eps = rng.standard_normal(n_rows)
+        w_host = math.sqrt(rho)
+        w_day = math.sqrt(1.0 - rho)
+        inv_sqrt2 = 1.0 / math.sqrt(2.0)
+        return [
+            0.5 * math.erfc(-(w_host * z_host + w_day * float(e)) * inv_sqrt2)
+            for e in eps
+        ]
+
+    @staticmethod
+    def _cached_uniform_pair(
+        occurrence_rows: Any,
+        burst_rows: Any,
+        n_rows: int,
+    ) -> tuple[list[float], list[float]] | None:
+        if (
+            isinstance(occurrence_rows, list)
+            and len(occurrence_rows) == n_rows
+            and isinstance(burst_rows, list)
+            and len(burst_rows) == n_rows
+        ):
+            return occurrence_rows, burst_rows
+        return None
+
     def _shape_daily_uniforms(
         self,
         pathogen_id: str,
         inf: dict[str, Any],
         n_rows: int,
         strain_key: str | None = None,
+        correlation: float = 0.0,
+        resident: StrainInfection | None = None,
     ) -> tuple[list[float], list[float]]:
         """Seeded daily occurrence and episodic-burst uniforms for one host."""
         base_seed = self._emission_shape_seed(pathogen_id, inf)
         if strain_key is None:
-            occurrence_rows = inf.get("emission_shape_occurrence")
-            burst_rows = inf.get("emission_shape_burst")
-            if (
-                not isinstance(occurrence_rows, list)
-                or len(occurrence_rows) != n_rows
-                or not isinstance(burst_rows, list)
-                or len(burst_rows) != n_rows
-            ):
-                shape_rng = np.random.default_rng(base_seed)
-                occurrence_rows = shape_rng.random(n_rows).tolist()
-                burst_rows = shape_rng.random(n_rows).tolist()
-                inf["emission_shape_occurrence"] = occurrence_rows
-                inf["emission_shape_burst"] = burst_rows
+            cached = self._cached_uniform_pair(
+                inf.get("emission_shape_occurrence"),
+                inf.get("emission_shape_burst"),
+                n_rows,
+            )
+            if cached is not None:
+                return cached
+            shape_rng = np.random.default_rng(base_seed)
+            occurrence_rows = self._draw_uniform_series(shape_rng, n_rows, correlation)
+            burst_rows = self._draw_uniform_series(shape_rng, n_rows, correlation)
+            inf["emission_shape_occurrence"] = occurrence_rows
+            inf["emission_shape_burst"] = burst_rows
             return occurrence_rows, burst_rows
+        if resident is not None:
+            cached = self._cached_uniform_pair(
+                resident.emission_shape_occurrence,
+                resident.emission_shape_burst,
+                n_rows,
+            )
+            if cached is not None:
+                return cached
         material = f"{base_seed}:{strain_key}".encode("utf-8")
         strain_rng = np.random.default_rng(zlib.crc32(material))
-        return (
-            strain_rng.random(n_rows).tolist(),
-            strain_rng.random(n_rows).tolist(),
-        )
+        occurrence_rows = self._draw_uniform_series(strain_rng, n_rows, correlation)
+        burst_rows = self._draw_uniform_series(strain_rng, n_rows, correlation)
+        if resident is not None:
+            resident.emission_shape_occurrence = occurrence_rows
+            resident.emission_shape_burst = burst_rows
+        return occurrence_rows, burst_rows
 
     def _shape_positive_mass(
         self,
@@ -1890,6 +1954,7 @@ class KorkinAgent:
         shape: dict[str, Any],
         days_since_onset: float,
         strain_key: str | None = None,
+        resident: StrainInfection | None = None,
     ) -> float:
         """Conditional-positive mass after daily occurrence and burst draws."""
         row_match = self._shape_row_for_age(shape, days_since_onset)
@@ -1901,12 +1966,15 @@ class KorkinAgent:
         if probability <= 0.0 or relative_mass <= 0.0:
             return 0.0
         n_rows = len(shape.get("daily") or ())
+        correlation = float(shape.get("within_host_correlation", 0.0))
         occurrence_rows, burst_rows = self._shape_daily_uniforms(
-            pathogen_id, inf, n_rows, strain_key,
+            pathogen_id, inf, n_rows, strain_key, correlation, resident,
         )
         if float(occurrence_rows[row_index]) >= probability:
             return 0.0
-        burst_mult = episodic_burst_multiplier(shape, float(burst_rows[row_index]))
+        burst_mult = episodic_burst_multiplier(
+            shape, float(burst_rows[row_index]), day=int(row.get("day")),
+        )
         return relative_mass * burst_mult
 
     @staticmethod
@@ -1935,12 +2003,8 @@ class KorkinAgent:
         host's emission capacity by inoculum. A later lineage uses the profile's
         median incubation plus its phenotype modifier as its virtual onset.
         """
-        inocula = {
-            sid: max(resident.acquired_particles, 0.0)
-            for sid, resident in residents.items()
-        }
-        pool = sum(inocula.values())
-        masses: dict[str, float] = {}
+        presymp_floor = -float(profile.get("presymptomatic_shedding_days", 0.0))
+        active: list[tuple[str, StrainInfection, float, bool]] = []
         for sid, resident in residents.items():
             if not _passes_latent_floor(resident.time_infected, profile, self.clock):
                 continue
@@ -1960,14 +2024,26 @@ class KorkinAgent:
             days_since_onset, _curve_index = self._shedding_age(
                 resident.time_infected, clock_inf, profile, self.clock,
             )
-            if days_since_onset < -float(
-                profile.get("presymptomatic_shedding_days", 0.0),
-            ):
+            if days_since_onset < presymp_floor:
                 continue
-            share = inocula[sid] / pool if pool > 0.0 else 1.0 / len(residents)
+            active.append((sid, resident, days_since_onset, primary))
+        if not active:
+            return {}
+        # Partition emission capacity strictly across post-eclipse active lineages
+        # so an eclipse-phase secondary exposure never suppresses primary shedding (ADV-029).
+        inocula = {sid: max(res.acquired_particles, 0.0) for sid, res, _, _ in active}
+        pool = sum(inocula.values())
+        n_active = len(active)
+        masses: dict[str, float] = {}
+        for sid, resident, days_since_onset, primary in active:
+            share = inocula[sid] / pool if pool > 0.0 else 1.0 / n_active
             positive = self._shape_positive_mass(
-                pathogen_id, inf, shape, days_since_onset,
+                pathogen_id,
+                inf,
+                shape,
+                days_since_onset,
                 None if primary else sid,
+                None if primary else resident,
             )
             masses[sid] = share * positive * resident.shedding_multiplier
         return masses
@@ -2152,23 +2228,26 @@ class KorkinAgent:
         lets a fitter or
         later-arriving strain take over the mix.
         """
-        inocula = {
-            sid: max(resident.acquired_particles, 0.0)
-            for sid, resident in residents.items()
-        }
-        pool = sum(inocula.values())
-        emissions: dict[str, float] = {}
+        presymp_floor = -float(profile.get("presymptomatic_shedding_days", 0.0))
+        active: list[tuple[str, StrainInfection, int]] = []
         for sid, resident in residents.items():
             if not _passes_latent_floor(resident.time_infected, profile, clock):
                 continue
-            share = inocula[sid] / pool if pool > 0.0 else 1.0 / len(residents)
             days_since_onset, curve_index = KorkinAgent._shedding_age(
                 resident.time_infected, {}, profile, clock,
             )
-            if days_since_onset < -float(
-                profile.get("presymptomatic_shedding_days", 0.0),
-            ):
+            if days_since_onset < presymp_floor:
                 continue
+            active.append((sid, resident, curve_index))
+        if not active:
+            return {}
+        # Partition emission capacity strictly across post-eclipse active lineages (ADV-029).
+        inocula = {sid: max(res.acquired_particles, 0.0) for sid, res, _ in active}
+        pool = sum(inocula.values())
+        n_active = len(active)
+        emissions: dict[str, float] = {}
+        for sid, resident, curve_index in active:
+            share = inocula[sid] / pool if pool > 0.0 else 1.0 / n_active
             idx = min(max(curve_index, 0), len(curve) - 1)
             emissions[sid] = (
                 clock.amount_per_epoch(
