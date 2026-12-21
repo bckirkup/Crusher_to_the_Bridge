@@ -146,24 +146,30 @@ class ContactGraphBuilder:
                 counts[aid] = counts.get(aid, 0) + extra
         return counts
 
+    def _materialize_zone_edges(self, loc: str, ids: list[int]) -> None:
+        cm = self.last_class_matrix
+        classes = self.last_classes
+        for i, a_id in enumerate(ids):
+            ca = classes.get(a_id, "unknown")
+            for b_id in ids[i + 1:]:
+                cb = classes.get(b_id, "unknown")
+                w = self.pair_colocation_weight(ca, cb, loc) if cm else 1.0
+                self._add_edge(a_id, b_id, w)
+
+    def _materialize_tracing_edges(self) -> None:
+        for tid, nbrs in self.tracing_edges.items():
+            for sid, weight in nbrs.items():
+                if tid < sid:
+                    self._add_edge(tid, sid, weight)
+
     def materialize_adjacency(self) -> dict[int, dict[int, float]]:
         """Materialize full pairwise adjacency on demand when compactly stored."""
         if self._materialized:
             return self.agent_adjacency
         self._materialized = True
-        cm = self.last_class_matrix
-        classes = self.last_classes
         for loc, ids in self.zone_colocation.items():
-            for i, a_id in enumerate(ids):
-                for b_id in ids[i + 1:]:
-                    ca = classes.get(a_id, "unknown")
-                    cb = classes.get(b_id, "unknown")
-                    w = self.pair_colocation_weight(ca, cb, loc) if cm else 1.0
-                    self._add_edge(a_id, b_id, w)
-        for tid, nbrs in self.tracing_edges.items():
-            for sid, weight in nbrs.items():
-                if tid < sid:
-                    self._add_edge(tid, sid, weight)
+            self._materialize_zone_edges(loc, ids)
+        self._materialize_tracing_edges()
         return self.agent_adjacency
 
     def _add_edge(self, a: int, b: int, weight: float) -> None:

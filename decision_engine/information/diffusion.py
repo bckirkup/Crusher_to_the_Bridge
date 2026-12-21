@@ -197,7 +197,7 @@ class InformationDiffusionEngine:
                 dw = max(w_old, w_trace) - w_old
             else:
                 dw = w_trace
-            if dw == 0.0:
+            if dw <= 0.0:
                 continue
             dw_tot += dw
             nstate = self.agent_states.get(nid)

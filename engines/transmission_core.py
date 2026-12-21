@@ -6901,7 +6901,7 @@ class TransmissionCore:
         pathogen_id: str | None = None,
     ) -> dict[str, float]:
         """Single-pass surface mass (including emesis patches) per parent zone."""
-        totals: dict[str, float] = {z: 0.0 for z in zone_names}
+        totals: dict[str, float] = dict.fromkeys(zone_names, 0.0)
         pools = (
             self.surface_pools if pathogen_id is None
             else self.surface_pools_by_pathogen.get(pathogen_id, {})
