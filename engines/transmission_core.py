@@ -7854,11 +7854,18 @@ class TransmissionCore:
         shedder: KorkinAgent,
         target: KorkinAgent,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> float:
         """Scale direct-contact dose for cabin-corridor confinement pairs."""
         if self.zone_types.get(target.current_location) != "Cabin_Corridor":
             return 1.0
         if shedder.agent_id in target.cabin_mate_ids:
+            if hallway:
+                return (
+                    self._transit_egress_fraction(shedder, epoch)
+                    * self._transit_egress_fraction(target, epoch)
+                )
             # Awake co-presence contacts at the full share; both asleep
             # the declared asleep share — zero shipped, hand-mediated
             # transfer needs a waking contact (CABIN-OCC-01 / ADV-075).
@@ -9209,6 +9216,8 @@ class TransmissionCore:
         cabin_confinement: bool,
         pathogen_id: str,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> float:
         if self.contact_mode == "per_partner_contact":
             sampled, _ = self._sample_contact_partners(
@@ -9216,13 +9225,14 @@ class TransmissionCore:
             )
             dose, _moved = self._per_partner_contact_dose(
                 target, sampled, cabin_confinement, pathogen_id, epoch,
+                hallway=hallway,
             )
             return dose
         if cabin_confinement:
             dose = 0.0
             for shedder, sv in shedders:
                 pair_factor = self._cabin_pair_contact_factor(
-                    shedder, target, epoch,
+                    shedder, target, epoch, hallway=hallway,
                 )
                 dose += sv * pair_factor / n_occupants * r0_draw
             return dose
@@ -9404,6 +9414,8 @@ class TransmissionCore:
         pathogen_id: str,
         cabin_confinement: bool,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> list[tuple[KorkinAgent, float]]:
         """Debit each donor's hand and return what each moved to the recipient.
 
@@ -9421,7 +9433,7 @@ class TransmissionCore:
             ) * self._hand_deposit_factor(shedder, pathogen_id)
             if cabin_confinement:
                 fraction *= self._cabin_pair_contact_factor(
-                    shedder, target, epoch,
+                    shedder, target, epoch, hallway=hallway,
                 )
             amount = min(donor, donor * fraction)
             if amount <= 0.0:
@@ -9447,6 +9459,8 @@ class TransmissionCore:
         cabin_confinement: bool,
         pathogen_id: str,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> tuple[float, list[tuple[KorkinAgent, float]]]:
         """Compose interpersonal contact through the donor's hand reservoir.
 
@@ -9458,6 +9472,7 @@ class TransmissionCore:
         """
         moved = self._hand_contact_transfers(
             target, sampled_shedders, pathogen_id, cabin_confinement, epoch,
+            hallway=hallway,
         )
         acquired = sum(amount for _, amount in moved)
         if acquired <= 0.0:
@@ -9702,15 +9717,23 @@ class TransmissionCore:
             units.append((zone_name, occupants, True))
         return units
 
-    @staticmethod
     def _hallway_shedders(
+        self,
         target: KorkinAgent,
         shedders: list[tuple[KorkinAgent, float]],
+        epoch: int = 0,
     ) -> list[tuple[KorkinAgent, float]]:
-        """Shedders a target can meet in the corridor: everyone but cabin mates."""
+        """Shedders a target can meet in the corridor: non-mates plus transiting roommates."""
+        target_transit = self._transit_egress_fraction(target, epoch) > 0.0
         return [
             (s, sv) for s, sv in shedders
-            if s.agent_id not in target.cabin_mate_ids
+            if (
+                s.agent_id not in target.cabin_mate_ids
+                or (
+                    target_transit
+                    and self._transit_egress_fraction(s, epoch) > 0.0
+                )
+            )
         ]
 
     def _direct_contact_unit(
@@ -9876,6 +9899,8 @@ class TransmissionCore:
         pathogen_id: str,
         cabin_confinement: bool,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> list[tuple[KorkinAgent, float, float]]:
         """Propose per-donor hand transfers against pre-epoch snapshots (ADV-016)."""
         proposals: list[tuple[KorkinAgent, float, float]] = []
@@ -9888,7 +9913,7 @@ class TransmissionCore:
             ) * self._hand_deposit_factor(shedder, pathogen_id)
             if cabin_confinement:
                 fraction *= self._cabin_pair_contact_factor(
-                    shedder, target, epoch,
+                    shedder, target, epoch, hallway=hallway,
                 )
             amount = min(donor, donor * fraction)
             if amount > 0.0:
@@ -9928,7 +9953,7 @@ class TransmissionCore:
                 self._pool_class_counts(ctx.occupants, target),
             )
         if ctx.hallway:
-            sampled = self._hallway_shedders(target, sampled)
+            sampled = self._hallway_shedders(target, sampled, ctx.epoch)
         return r0_draw, sampled, n_contacts
 
     def _direct_contact_unit_partner(
@@ -9980,6 +10005,7 @@ class TransmissionCore:
             proposals = self._propose_hand_transfers(
                 target, sampled, donor_hand0,
                 ctx.pathogen_id, ctx.cabin_confinement, ctx.epoch,
+                hallway=ctx.hallway,
             )
             for shedder, _sv, amt in proposals:
                 total_req[shedder.agent_id] = (
@@ -10183,21 +10209,24 @@ class TransmissionCore:
             )
             if ctx.hallway:
                 sampled_shedders = self._hallway_shedders(
-                    target, sampled_shedders,
+                    target, sampled_shedders, ctx.epoch,
                 )
             dose, moved = self._per_partner_contact_dose(
                 target, sampled_shedders, ctx.cabin_confinement,
-                ctx.pathogen_id, ctx.epoch,
+                ctx.pathogen_id, ctx.epoch, hallway=ctx.hallway,
             )
         else:
             unit_shedders = donors
             unit_shedding = ctx.total_shedding
             if ctx.hallway:
-                unit_shedders = self._hallway_shedders(target, donors)
+                unit_shedders = self._hallway_shedders(
+                    target, donors, ctx.epoch,
+                )
                 unit_shedding = sum(sv for _, sv in unit_shedders)
             dose = self._direct_contact_dose(
                 target, unit_shedders, unit_shedding, ctx.n_occupants,
                 r0_draw, ctx.cabin_confinement, ctx.pathogen_id, ctx.epoch,
+                hallway=ctx.hallway,
             )
         return dose, moved, sampled_shedders, n_contacts
 
@@ -11073,6 +11102,33 @@ class TransmissionCore:
 
         self._airborne_composition(pathogen_id, shedders_by_parent)
 
+    def _corridor_airborne_mass(
+        self,
+        target_zone: str,
+        zone_pathogen_mass: dict[str, float],
+    ) -> float:
+        """Return block airborne mass, folding partitioned stateroom pools if zeroed."""
+        direct = zone_pathogen_mass.get(target_zone, 0.0)
+        if direct > 0.0 or not self._is_cabin_block(target_zone):
+            return direct
+        prefix = target_zone + CABIN_COMPARTMENT_SEPARATOR
+        return sum(
+            mass for key, mass in zone_pathogen_mass.items()
+            if key.startswith(prefix) and mass > 0.0
+        )
+
+    def _corridor_hvac_sources(
+        self,
+        target_zone: str,
+        upstream: dict[str, list[str]],
+        shedders_by_parent: dict[str, list[tuple[KorkinAgent, float]]],
+    ) -> list[str]:
+        """Upstream and intra-block airborne sources for corridor egress dosing."""
+        sources = set(upstream.get(target_zone, ()))
+        if self._is_cabin_block(target_zone) and shedders_by_parent.get(target_zone):
+            sources.add(target_zone)
+        return sorted(sources)
+
     def _apply_hvac_corridor_egress(
         self,
         epoch: int,
@@ -11095,8 +11151,12 @@ class TransmissionCore:
             zone_occupants, epoch, transiting_only=True,
         )
         for target_zone, transiting in egress.items():
-            mass_in_target = zone_pathogen_mass.get(target_zone, 0.0)
-            source_zones = upstream.get(target_zone)
+            mass_in_target = self._corridor_airborne_mass(
+                target_zone, zone_pathogen_mass,
+            )
+            source_zones = self._corridor_hvac_sources(
+                target_zone, upstream, shedders_by_parent,
+            )
             if mass_in_target <= 0.0 or not source_zones:
                 continue
             if not self._get_susceptible(transiting, pathogen_id):

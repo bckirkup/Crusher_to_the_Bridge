@@ -3195,16 +3195,60 @@ class KorkinShipEngine:
                 )
             return counts
 
-        counts = []
-        allocated = 0
-        for cls_cfg in self._agent_classes:
-            count = int(total * cls_cfg.get("fraction", 0.0))
-            counts.append((cls_cfg, count))
-            allocated += count
-        if allocated < total and counts:
-            first_cls, first_count = counts[0]
-            counts[0] = (first_cls, first_count + (total - allocated))
-        return counts
+        return self._allocate_fraction_counts(total)
+
+    @staticmethod
+    def _largest_remainder_counts(total: int, weights: list[float]) -> list[int]:
+        """Distribute ``total`` across ``weights`` via largest remainder without round()."""
+        if not weights:
+            return []
+        weight_sum = sum(weights)
+        if weight_sum <= 0.0:
+            out = [0] * len(weights)
+            out[0] = total
+            return out
+        raw = [total * (w / weight_sum) for w in weights]
+        floors = [int(x) for x in raw]
+        remainder = total - sum(floors)
+        if remainder > 0:
+            order = sorted(
+                range(len(weights)),
+                key=lambda idx: (floors[idx] - raw[idx], idx),
+            )
+            for idx in order[:remainder]:
+                floors[idx] += 1
+        return floors
+
+    def _allocate_fraction_counts(
+        self,
+        total: int,
+    ) -> list[tuple[dict[str, Any], int]]:
+        """Allocate role-group totals first so subclass splits preserve role berths."""
+        if not self._agent_classes:
+            return []
+        groups: dict[str, list[int]] = {}
+        for idx, cls_cfg in enumerate(self._agent_classes):
+            role = str(cls_cfg.get("role_group", ROLE_CREW))
+            groups.setdefault(role, []).append(idx)
+        role_keys = list(groups)
+        role_weights = [
+            sum(float(self._agent_classes[i].get("fraction", 0.0)) for i in groups[role])
+            for role in role_keys
+        ]
+        role_totals = self._largest_remainder_counts(total, role_weights)
+        per_idx = [0] * len(self._agent_classes)
+        for role, role_total in zip(role_keys, role_totals, strict=True):
+            indices = groups[role]
+            member_weights = [
+                float(self._agent_classes[i].get("fraction", 0.0)) for i in indices
+            ]
+            member_counts = self._largest_remainder_counts(role_total, member_weights)
+            for idx, count in zip(indices, member_counts, strict=True):
+                per_idx[idx] = count
+        return [
+            (cls_cfg, per_idx[idx])
+            for idx, cls_cfg in enumerate(self._agent_classes)
+        ]
 
     def _initialize_agents_from_classes(
         self,

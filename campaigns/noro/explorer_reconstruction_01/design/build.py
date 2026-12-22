@@ -355,11 +355,86 @@ def _complement(platform: str) -> dict[str, int]:
     }
 
 
+# Frozen Paper-1 pre-ADV-078 class roster (pinned to bf0ec168 / d92161eb)
+# so already-measured WP3 Explorer manifests stay bit-for-bit reproducible.
+_FROZEN_PAPER1_AGENT_CLASSES: tuple[dict[str, Any], ...] = (
+    {
+        "class_id": "passenger_general",
+        "role_group": "passenger",
+        "fraction": 0.5,
+        "home_zone_preference": "PC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+    },
+    {
+        "class_id": "passenger_family",
+        "role_group": "passenger",
+        "fraction": 0.1,
+        "home_zone_preference": "PC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+    },
+    {
+        "class_id": "passenger_elderly",
+        "role_group": "passenger",
+        "fraction": 0.1,
+        "home_zone_preference": "PC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+    },
+    {
+        "class_id": "crew_general",
+        "role_group": "crew",
+        "fraction": 0.1,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+        "schedule": {
+            "template": "crew_general",
+            "night_watch_fraction": 0.05,
+        },
+    },
+    {
+        "class_id": "crew_medical",
+        "role_group": "crew",
+        "fraction": 0.05,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "Medical",
+        "duty_zone": "Medical_Center",
+        "schedule": {
+            "template": "crew_medical",
+            "night_watch_fraction": 0.05,
+        },
+    },
+    {
+        "class_id": "crew_engineering",
+        "role_group": "crew",
+        "fraction": 0.1,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "Engine",
+        "duty_zone": "Engine",
+        "schedule": {
+            "template": "crew_engineering",
+            "night_watch_fraction": 0.05,
+        },
+    },
+    {
+        "class_id": "crew_galley",
+        "role_group": "crew",
+        "fraction": 0.05,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "Galley",
+        "schedule": {
+            "template": "crew_galley",
+            "night_watch_fraction": 0.05,
+        },
+    },
+)
+
+
 def _shipped_classes() -> list[dict[str, Any]]:
-    config = yaml.safe_load(
-        (REPO / "crusher_labs/config.yaml").read_text(encoding="utf-8"),
-    )
-    return config["ship_graph"]["agent_classes"]
+    return copy.deepcopy(list(_FROZEN_PAPER1_AGENT_CLASSES))
 
 
 def _by_role(classes: list[dict[str, Any]], counts: dict[str, int]) -> dict[str, int]:

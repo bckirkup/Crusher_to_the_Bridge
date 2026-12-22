@@ -480,3 +480,167 @@ def test_physics_state_preserves_full_float64_precision() -> None:
     assert summary["zone_concentrations"]["A"]["concentration_per_m3"] == pytest.approx(
         1.23456789123456 / 333.333333333333, rel=1e-15, abs=0.0,
     )
+
+
+
+
+# ── Devin Review follow-ups: partitioned HVAC, hallway roommates, crew berths ──
+
+
+def test_exercise_transit_corridor_hvac_with_partitioned_stateroom_air() -> None:
+    """Partitioned block::* stateroom air must still feed corridor HVAC egress."""
+    cfg = _shipped_cfg()
+    profiles = _shipped_profiles()
+    spatial = _load_hull_spatial("diamond_princess")
+    zones = [dict(z, name=str(z["id"])) for z in spatial["zones"]]
+    zvols = {z["name"]: float(z["volume_m3"]) for z in zones}
+    ztypes = {z["name"]: str(z.get("type", "general")) for z in zones}
+
+    clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
+    rhythm_cfg = {**dict(cfg.get("rhythm") or {}), "catalog": "diamond"}
+    rhythm = RhythmLayer.from_platform(
+        "diamond_princess", zones, seed=42, clock=clock, config=rhythm_cfg,
+    )
+    assert rhythm is not None
+
+    shedder = _make_agent(
+        1, "PC_D8_P_F", location="PC_D8_P_F",
+        cabin_mate_ids=[], infected=True, schedule=["Free"] * 24,
+    )
+    target = _make_agent(
+        2, "PC_D8_P_F", location="PC_D8_P_F",
+        cabin_mate_ids=[], infected=False, schedule=["Free"] * 24,
+    )
+    rhythm._commitments[2] = [
+        _Commitment(
+            priority=1, start_min=10 * 60, end_min=10 * 60 + 10,
+            zone="PC_D8_P_F", event_id="ex_hvac", event_class="exercise_transit",
+            egress_min=None, corridor_zone=None, is_meal=False,
+            port_span=None, dwell_fraction=10.0 / 60.0,
+        )
+    ]
+    core = TransmissionCore(
+        rng=np.random.default_rng(77),
+        zone_volumes=zvols,
+        zone_types=ztypes,
+        pathogen_profiles=profiles,
+        cfg=cfg,
+        runtime=TransmissionRuntime(clock=clock, rhythm_layer=rhythm),
+    )
+    core.register_cabin_berths([shedder, target])
+    core._quarantined_ids = {1, 2}
+
+    unit_s = f"PC_D8_P_F{CABIN_COMPARTMENT_SEPARATOR}1"
+    unit_t = f"PC_D8_P_F{CABIN_COMPARTMENT_SEPARATOR}2"
+    zone_mass = {"PC_D8_P_F": 0.0, unit_s: 1200.0, unit_t: 0.0}
+    doses: dict[int, float] = {}
+    pw: dict[int, dict[str, float]] = {}
+    matrix = ContactTracingMatrix(epoch=10)
+    core._apply_hvac_corridor_egress(
+        10,
+        {"PC_D8_P_F": [shedder, target]},
+        zone_mass,
+        {},
+        {unit_s: [(shedder, 1.0)]},
+        {"PC_D8_P_F": [(shedder, 1.0)]},
+        {},
+        doses,
+        matrix,
+        pw,
+        "sars_cov2_resp",
+        None,
+    )
+    assert doses.get(2, 0.0) > 0.0
+    assert pw.get(2, {}).get("hvac_airborne", 0.0) == pytest.approx(doses[2])
+    hvac_hits = [
+        ev for ev in matrix.hvac_downstream_exposures
+        if ev["target_id"] == 2
+    ]
+    assert hvac_hits
+    assert 1 in hvac_hits[0]["source_agent_ids"]
+
+
+def test_exercise_transit_hallway_admits_roommates_with_squared_transit_factor() -> None:
+    """Two roommates both in exercise_transit can interact in the hallway at (1/6)^2."""
+    cfg = _shipped_cfg()
+    profiles = _shipped_profiles()
+    spatial = _load_hull_spatial("diamond_princess")
+    zones = [dict(z, name=str(z["id"])) for z in spatial["zones"]]
+    zvols = {z["name"]: float(z["volume_m3"]) for z in zones}
+    ztypes = {z["name"]: str(z.get("type", "general")) for z in zones}
+
+    clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
+    rhythm_cfg = {**dict(cfg.get("rhythm") or {}), "catalog": "diamond"}
+    rhythm = RhythmLayer.from_platform(
+        "diamond_princess", zones, seed=42, clock=clock, config=rhythm_cfg,
+    )
+    assert rhythm is not None
+
+    shedder = _make_agent(
+        1, "PC_D8_P_F", location="PC_D8_P_F",
+        cabin_mate_ids=[2], infected=True, schedule=["Free"] * 24,
+    )
+    mate = _make_agent(
+        2, "PC_D8_P_F", location="PC_D8_P_F",
+        cabin_mate_ids=[1], infected=False, schedule=["Free"] * 24,
+    )
+    for aid, ev in ((1, "ex_rm_1"), (2, "ex_rm_2")):
+        rhythm._commitments[aid] = [
+            _Commitment(
+                priority=1, start_min=10 * 60, end_min=10 * 60 + 10,
+                zone="PC_D8_P_F", event_id=ev, event_class="exercise_transit",
+                egress_min=None, corridor_zone=None, is_meal=False,
+                port_span=None, dwell_fraction=10.0 / 60.0,
+            )
+        ]
+    core = TransmissionCore(
+        rng=np.random.default_rng(77),
+        zone_volumes=zvols,
+        zone_types=ztypes,
+        pathogen_profiles=profiles,
+        cfg=cfg,
+        runtime=TransmissionRuntime(clock=clock, rhythm_layer=rhythm),
+    )
+    core.register_cabin_berths([shedder, mate])
+    core._quarantined_ids = {1, 2}
+
+    hallway = core._hallway_shedders(mate, [(shedder, 1.0)], epoch=10)
+    assert [a.agent_id for a, _ in hallway] == [1]
+    copresence = core._cabin_pair_copresence(shedder, mate, 10)
+    assert core._cabin_pair_contact_factor(shedder, mate, 10) == pytest.approx(
+        copresence * ((5.0 / 6.0) ** 2),
+    )
+    assert core._cabin_pair_contact_factor(
+        shedder, mate, 10, hallway=True,
+    ) == pytest.approx((1.0 / 6.0) ** 2)
+
+
+def test_shipped_crew_allocation_conserves_nominal_berths_across_population_sizes() -> None:
+    """Role-group-first largest-remainder keeps exact nominal crew/pax totals with Hotel_Steward."""
+    cfg = _shipped_cfg()
+    spatial = _load_hull_spatial("diamond_princess")
+    zones = [dict(z, name=str(z["id"])) for z in spatial["zones"]]
+    engine = KorkinShipEngine(
+        num_passengers=14,
+        num_crew=6,
+        initial_infected=1,
+        zones=zones,
+        seed=42,
+        agent_classes=cfg["ship_graph"]["agent_classes"],
+        clock=SimClock(epoch_duration_hours=1.0, mode=HOURS),
+    )
+    expected_totals = {
+        20: (6, 14),
+        450: (135, 315),
+        1910: (573, 1337),
+        2702: (811, 1891),
+    }
+    for pop, (exp_crew, exp_pax) in expected_totals.items():
+        alloc = engine._allocate_class_counts(pop)
+        counts = {spec["class_id"]: n for spec, n in alloc}
+        crew_n = sum(n for spec, n in alloc if spec.get("role_group") == "crew")
+        pax_n = sum(n for spec, n in alloc if spec.get("role_group") != "crew")
+        assert crew_n == exp_crew, f"pop={pop}: crew={crew_n} != {exp_crew}"
+        assert pax_n == exp_pax, f"pop={pop}: pax={pax_n} != {exp_pax}"
+        assert sum(counts.values()) == pop
+        assert counts["Hotel_Steward"] >= 1
