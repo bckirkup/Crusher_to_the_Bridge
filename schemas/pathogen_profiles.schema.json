@@ -1311,6 +1311,11 @@
           "maxItems": 2,
           "description": "Optional [low, high] log-uniform emesis volume bounds in millilitres, drawn per episode and multiplied by the host titre to make the emitted load."
         },
+        "emesis_detectable_min_episodes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional minimum emesis episode count required to draw from emesis_titre_gec_per_ml_range instead of emesis_censored_titre_gec_per_ml_range (default EMESIS_DETECTABLE_MIN_EPISODES = 3 per Kirby et al. 2016 Fig 1; 1 enables uncensored K >= 1 sensitivity)."
+        },
         "emesis_episodes_range": {
           "type": "array",
           "items": {
