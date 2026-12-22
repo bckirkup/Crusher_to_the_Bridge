@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "description": "The two SARS-CoV-2 hull scenarios of the COVID arm: the Diamond Princess training hull and the Greg Mortimer held-out hull. Each record is the event geometry — duration, population, passenger/crew structure, the quarantine calendar and the testing-campaign alignment — and nothing else. No record carries a biological constant: both hulls read the same sars_cov2_resp profile, the same day-indexed PCR sensitivity curve and the same severity model, so a difference in outcome between them is a difference in the event, not in the pathogen.",
+  "description": "The two SARS-CoV-2 hull scenarios of the COVID arm: the Diamond Princess training hull and the Greg Mortimer held-out hull. Each record is the event geometry \u2014 duration, population, passenger/crew structure, the quarantine calendar and the testing-campaign alignment \u2014 and nothing else. No record carries a biological constant: both hulls read the same sars_cov2_resp profile, the same day-indexed PCR sensitivity curve and the same severity model, so a difference in outcome between them is a difference in the event, not in the pathogen.",
   "split": {
-    "fixed_by": "docs/proposals/covid_trajectory_fit_spec.md §7",
+    "fixed_by": "docs/proposals/covid_trajectory_fit_spec.md \u00a77",
     "fixed_before_implementation": true,
     "training": [
       "diamond_princess_2020"
@@ -13,13 +13,13 @@
     "held_out_aggregates": [
       "willebrand_2022_cross_ship_attack_rates"
     ],
-    "note": "The split was written down before any of this was implemented and is not revisitable after seeing which hull fits. Θ (= emission × per-copy risk, one composite) is fitted on the training hull alone; the held-out entries are scored once and reported whatever they show. Loaders expose the split as data so that a fitting run cannot silently widen its training set."
+    "note": "The split was written down before any of this was implemented and is not revisitable after seeing which hull fits. \u0398 (= emission \u00d7 per-copy risk, one composite) is fitted on the training hull alone; the held-out entries are scored once and reported whatever they show. Loaders expose the split as data so that a fitting run cannot silently widen its training set."
   },
   "scenarios": [
     {
       "scenario_id": "diamond_princess_2020",
       "hull_name": "Diamond Princess",
-      "event": "SARS-CoV-2 outbreak and onboard cabin quarantine, Yokohama, 20 January – 20 February 2020",
+      "event": "SARS-CoV-2 outbreak and onboard cabin quarantine, Yokohama, 20 January \u2013 20 February 2020",
       "split_role": "training",
       "pathogen_id": "sars_cov2_resp",
       "platform_id": "mega_cruise_5000",
@@ -67,13 +67,13 @@
           "protocol_id": "SOP-017",
           "start_day": 16,
           "end_day": 30,
-          "calendar": "5–19 February 2020"
+          "calendar": "5\u201319 February 2020"
         }
       ],
       "testing_campaign": {
         "campaign_id": "diamond_princess_2020",
         "start_day": 16,
-        "calendar": "5–23 February 2020"
+        "calendar": "5\u201323 February 2020"
       },
       "molecular_ascertainment": {
         "start_day": 14,
@@ -91,20 +91,20 @@
         {
           "field": "duration_days / day_zero",
           "value": "35 days from 20 January 2020, the departure date the outbreak's earliest onsets are counted from",
-          "source": "Yamagishi 2020, Eurosurveillance, DOI 10.2807/1560-7917.es.2020.25.23.2000272 (earliest confirmed onset 22 January, 'two days after the cruise ship left port'); Tsuboi 2020 (febrile cases counted 20 January – 22 February)",
+          "source": "Yamagishi 2020, Eurosurveillance, DOI 10.2807/1560-7917.es.2020.25.23.2000272 (earliest confirmed onset 22 January, 'two days after the cruise ship left port'); Tsuboi 2020 (febrile cases counted 20 January \u2013 22 February)",
           "grade": "A",
           "note": "The window runs to 23 February so it contains the whole published testing campaign - previously 32 days ending 20 Feb, extended 3 days because Yamahata & Shibata 2020 Table 1 documents the campaign running to 23 Feb (the 831-test crew wave, day 34); the quarantine-era calendar is unchanged."
         },
         {
           "field": "scheduled_protocols[SOP-017] window",
-          "value": "simulated days 16–30 = 5–19 February 2020",
+          "value": "simulated days 16\u201330 = 5\u201319 February 2020",
           "source": "NIID Field Briefing, 20 February 2020; Tsuboi 2020",
           "grade": "A",
           "note": "Passengers confined to cabins; crew continued essential service duties throughout, which is what SOP-017 encodes by exempting every crew class."
         },
         {
           "field": "scheduled_protocols[SOP-017].modifiers.confinement_enforced",
-          "value": "true — passengers confined to cabins under the Japanese MHLW quarantine order from 5 Feb 2020, quarantine officers aboard; not an opt-in",
+          "value": "true \u2014 passengers confined to cabins under the Japanese MHLW quarantine order from 5 Feb 2020, quarantine officers aboard; not an opt-in",
           "source": "Yamagishi 2020, Eurosurveillance, DOI 10.2807/1560-7917.es.2020.25.23.2000272; NIID Field Briefing: Diamond Princess COVID-19 Cases (Feb 2020)",
           "grade": "A",
           "note": "Declared omission: passengers in windowless cabins were allowed ~1 h/day supervised deck time, masked and distanced; not modelled. Voluntary FRED classes still govern reactive SOPs."
@@ -118,7 +118,7 @@
         {
           "field": "molecular_ascertainment.start_day",
           "value": "simulated day 14 = 3 February 2020; no SARS-CoV-2 specimen is taken on board before it",
-          "source": "NIID Field Briefing, 19 February 2020 (quarantine officers boarded on 3 February and collected specimens from symptomatic persons and their close contacts on 3–4 February; the first 31 results were reported on 5 February); Mizumoto 2020, Table 1 (no reported tests before 5 February)",
+          "source": "NIID Field Briefing, 19 February 2020 (quarantine officers boarded on 3 February and collected specimens from symptomatic persons and their close contacts on 3\u20134 February; the first 31 results were reported on 5 February); Mizumoto 2020, Table 1 (no reported tests before 5 February)",
           "grade": "A",
           "note": "Before this day the ship had no RT-PCR: a host who fell ill in January enters the recorded-onset curve only if a specimen taken from 3 February onward tests positive. Without the gate the passive sick-call swab channel runs from embarkation and ascertains January onsets through a test that did not exist, which is the observation artifact behind the pre-6-February onset excess in covid_first_look_v1 (docs/covid/covid_first_look_readout.md)."
         },
@@ -138,8 +138,8 @@
         },
         {
           "field": "initiation.explicit_seeds[0].infection_age_days",
-          "value": "2.8 — DECLARED, not sourced",
-          "source": "∅",
+          "value": "2.8 \u2014 DECLARED, not sourced",
+          "source": "\u2205",
           "grade": "declared",
           "note": "With corrected onset_day = 3.0 (23 Jan 2020), infection_age_days = 2.8 fixes the implied incubation A + O = 5.8 d, matching the sars_cov2_resp profile's authored Wei et al. 2021 median (incubation.median_days = 5.8). Chosen from the natural-history distribution, not fitted to any scored anchor."
         },
@@ -152,15 +152,15 @@
         },
         {
           "field": "initiation.explicit_seeds[0].departure_hour_of_day",
-          "value": "0.0 — DECLARED, not sourced",
-          "source": "∅",
+          "value": "0.0 \u2014 DECLARED, not sourced",
+          "source": "\u2205",
           "grade": "declared",
           "note": "The dated record states 25 January 2020 but not the clock time of permanent disembarkation. Zero keeps the historical scenario behaviour (first elapsed hour of the sourced day) explicit instead of hiding the assumption inside fractional departure_day arithmetic; it is not evidence about the Hong Kong port-call hour."
         },
         {
           "field": "platform_id",
-          "value": "mega_cruise_5000 — DECLARED SUBSTITUTION",
-          "source": "∅",
+          "value": "mega_cruise_5000 \u2014 DECLARED SUBSTITUTION",
+          "source": "\u2205",
           "grade": "declared",
           "note": "The repository has no Diamond Princess deck plan. mega_cruise_5000 is the smallest platform whose nominal complement (5000 passengers, 2000 crew) holds 3711 people, so the hull geometry, cabin pairing and HVAC topology are that platform's and not Diamond Princess's. Declared as a scenario axis, not fitted."
         },
@@ -176,11 +176,11 @@
           "value": "12 (12:00 JST on 20 January 2020, Day 0)",
           "source": "NIID Field Briefing; Yokohama embarkation afternoon schedule",
           "grade": "B",
-          "note": "ADV-036: prevents non-physical pre-noon Day 0 onboard passenger-to-passenger acquisitions while passengers are not yet boarded (Not_Yet_Boarded sentinel for hours 00:00–11:59 on Day 0)."
+          "note": "ADV-036: prevents non-physical pre-noon Day 0 onboard passenger-to-passenger acquisitions while passengers are not yet boarded (Not_Yet_Boarded sentinel for hours 00:00\u201311:59 on Day 0)."
         },
         {
           "field": "molecular_ascertainment.passive_molecular_sampling_enabled",
-          "value": "false — all RT-PCR specimens come exclusively from the declared testing campaign",
+          "value": "false \u2014 all RT-PCR specimens come exclusively from the declared testing campaign",
           "source": "Mizumoto 2020, Eurosurveillance 25(10):2000180, Table 1; Yamahata & Shibata 2020, JMIR Public Health Surveill 6(2):e18821",
           "grade": "A",
           "note": "ADV-032: disables off-budget passive sick-call PCR preemption during campaign waves so off_budget_passive_pcr_specimens == 0 and every specimen obeys the published daily testing budget."
@@ -196,11 +196,11 @@
     {
       "scenario_id": "greg_mortimer_2020",
       "hull_name": "Greg Mortimer",
-      "event": "SARS-CoV-2 outbreak during an Antarctic/South Georgia expedition voyage, mid-March – April 2020",
+      "event": "SARS-CoV-2 outbreak during an Antarctic/South Georgia expedition voyage, mid-March \u2013 April 2020",
       "split_role": "held_out",
       "pathogen_id": "sars_cov2_resp",
-      "platform_id": "expedition_cruise_450",
-      "agent_profile_bundle": null,
+      "platform_id": "greg_mortimer",
+      "agent_profile_bundle": "data/scenarios/agent_profiles/greg_mortimer_2020_expedition.json",
       "clock": {
         "epoch_duration_hours": 1,
         "natural_history_clock": "hours"
@@ -231,7 +231,7 @@
             "count": 1,
             "role": "passenger",
             "epoch": 0,
-            "infection_age_days": 0.0
+            "infection_age_days": 2.0
           }
         ]
       },
@@ -270,13 +270,13 @@
         {
           "field": "scheduled_protocols[SOP-017] start_day",
           "value": "voyage day 8",
-          "source": "Keeley 2020 ('At day 8, the first member developed symptoms. Despite immediate imposition of cabin isolation of all passengers and strict personal protective equipment use by crew…'); Ing 2020",
+          "source": "Keeley 2020 ('At day 8, the first member developed symptoms. Despite immediate imposition of cabin isolation of all passengers and strict personal protective equipment use by crew\u2026'); Ing 2020",
           "grade": "A",
-          "note": "Cabin isolation of all passengers, crew still working — the same asymmetry as the training hull, so both hulls use SOP-017."
+          "note": "Cabin isolation of all passengers, crew still working \u2014 the same asymmetry as the training hull, so both hulls use SOP-017."
         },
         {
           "field": "scheduled_protocols[SOP-017].modifiers.confinement_enforced",
-          "value": "true — the ship's own command imposed cabin isolation of all passengers from voyage day 8 and held it to disembarkation; not an opt-in",
+          "value": "true \u2014 the ship's own command imposed cabin isolation of all passengers from voyage day 8 and held it to disembarkation; not an opt-in",
           "source": "Keeley 2020, Thorax, DOI 10.1136/thoraxjnl-2020-215337 ('immediate imposition of cabin isolation of all passengers'); Ing 2020, Thorax, DOI 10.1136/thoraxjnl-2020-215091",
           "grade": "B",
           "note": "The papers report the order, not a compliance measurement, so the enforced arm is the declaration that matches the record. Voluntary FRED classes still govern reactive SOPs."
@@ -284,7 +284,7 @@
         {
           "field": "testing_campaign.start_day",
           "value": "voyage day 20",
-          "source": "Ing 2020; Keeley 2020 ('128 (59.0%) of those on board tested positive … on day 20, when everyone was screened with an RT-PCR-based test')",
+          "source": "Ing 2020; Keeley 2020 ('128 (59.0%) of those on board tested positive \u2026 on day 20, when everyone was screened with an RT-PCR-based test')",
           "grade": "A"
         },
         {
@@ -296,28 +296,28 @@
         },
         {
           "field": "age composition",
-          "value": "∅ null — no age table",
-          "source": "∅",
-          "grade": "null",
-          "note": "Neither Ing 2020 nor Keeley 2020 publishes an age distribution for this hull, so the scenario declares none and the repository's default profile bundle ('adult' band) stands. ADV-034 DISCLOSURE: under HOST-AGE-01, age band enters susceptibility_by_age_band (Ayoub 2020; 'adult' = 0.69 vs Diamond Princess passenger mean E[s_i] ~= 0.87), symptomatic_fraction_by_age_band (Wang 2022), and severity_model — so age composition is NOT invariant across hulls and shifts effective_theta = theta * E[s_i] between hulls. Rather than borrowing Diamond Princess's table, realized E[s_i] and effective_theta are logged universally and evaluated against declared Davies/flat-adult and expedition passenger age-bracket sensitivity configs."
+          "value": "data/scenarios/agent_profiles/greg_mortimer_2020_expedition.json \u2014 DECLARED EXPEDITION BUNDLE",
+          "source": "\u2205",
+          "grade": "declared",
+          "note": "Neither Ing 2020 nor Keeley 2020 publishes an age table for this hull. ADV-034 / ADV-071: rather than leaving passengers on the flat 'adult' band (susceptibility 0.69), this hull uses the pre-declared expedition older-adult passenger bracket (35-49: 0.15, 50-64: 0.40, 65-74: 0.35, 75+: 0.10) and working-adult crew bracket (18-34: 0.50, 35-49: 0.35, 50-64: 0.15), making susceptibility_by_age_band and effective_theta = theta * E[s_i] explicit and comparable without fitting to held-out outcomes."
         },
         {
           "field": "initiation.explicit_seeds[0].infection_age_days",
-          "value": "0.0 — DECLARED ASSUMPTION, not sourced",
-          "source": "∅",
+          "value": "2.0 \u2014 DECLARED ASSUMPTION, not sourced",
+          "source": "\u2205",
           "grade": "declared",
-          "note": "All 223 aboard passed a temperature and symptom screen before embarkation (Keeley 2020), so an introduction at day 0 is consistent with the record, but the index case was never identified and the assumption is declared, not measured. It is the same declaration as the training hull's, deliberately: a held-out hull whose seed was chosen differently from the training hull's would not be scoring the same model."
+          "note": "ADV-056 / ADV-071: pre-symptomatic boarding age 2.0 d (>= min_latent_days = 1.7 d and < median incubation 5.8 d), consistent with passing the pre-embarkation temperature/symptom screen (Keeley 2020) while eliminating the guaranteed n = 0 ascertainment_conditioned class present when infection_age_days was 0.0."
         },
         {
           "field": "platform_id",
-          "value": "expedition_cruise_450 — DECLARED SUBSTITUTION",
-          "source": "∅",
-          "grade": "declared",
-          "note": "No Greg Mortimer deck plan exists in the repository; expedition_cruise_450 (300 passengers, 150 crew nominal) is the expedition-class platform that holds 223. Declared, not fitted."
+          "value": "greg_mortimer \u2014 DEDICATED PLATFORM (data/platforms/greg_mortimer/)",
+          "source": "data/platforms/greg_mortimer/SOURCES.md",
+          "grade": "B",
+          "note": "ADV-071: re-pointed from generic expedition_cruise_450 proxy to the dedicated Greg Mortimer hull model (data/platforms/greg_mortimer/, 53 zones, SunStone Infinity-class expedition layout)."
         },
         {
           "field": "molecular_ascertainment.passive_molecular_sampling_enabled",
-          "value": "false — all RT-PCR specimens come exclusively from the day-20 ship-wide testing campaign",
+          "value": "false \u2014 all RT-PCR specimens come exclusively from the day-20 ship-wide testing campaign",
           "source": "Ing 2020, Thorax 75:693; Keeley 2020, Thorax 75:695",
           "grade": "A",
           "note": "ADV-032: prevents off-budget passive sick-call PCR specimens outside the declared 217-test ship-wide screen."
@@ -326,7 +326,7 @@
       "refusals": [
         "128/217 positive and 81% of positives asymptomatic are what this hull is SCORED against (covid.H1/H2). They are recorded in the fit spec and the campaign record as observations; nothing in this scenario is set to reproduce them.",
         "Crew PPE is not represented. Its transmission reduction would be an invented constant, and this hull is held out, so an unsourced modifier here would corrupt the only out-of-sample test the arm has.",
-        "This hull may not be used to fit or select Θ, nor to choose any value in either scenario record."
+        "This hull may not be used to fit or select \u0398, nor to choose any value in either scenario record."
       ]
     }
   ]

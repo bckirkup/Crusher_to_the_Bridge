@@ -11,8 +11,7 @@
       "covid.T4"
     ],
     "fitted_against": [
-      "covid.T1",
-      "covid.T3"
+      "covid.T1"
     ],
     "held_out_anchors": [
       "covid.H1",
@@ -21,7 +20,7 @@
       "covid.H4",
       "covid.H5"
     ],
-    "note": "covid.T2 and covid.T4 are training-side diagnostics and are reported, not summed into the objective: the fit spec section 5 fits the one composite against covid.T1 and covid.T3 only, and a diagnostic that entered the objective would stop being a test of the mechanism."
+    "note": "ADV-033: covid.T3 (634/3,063) is stripped from fitted_against because its crosswalk_status is 'blocked' (specimen-vs-distinct-person and Feb 20 vs Feb 23 reconciliation); only covid.T1 remains in fitted_against. covid.H5 remains held out."
   },
   "anchors": [
     {

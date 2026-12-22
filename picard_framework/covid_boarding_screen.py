@@ -122,7 +122,7 @@ ARM_OVERRIDE_KEYS = frozenset({
 # declaration), and day-entry contents are the itinerary's own grammar
 # (``voyage_itinerary.normalize_voyage_config`` validates day types).
 VOYAGE_OVERRIDE_KEYS = frozenset({
-    "effects_enabled", "itinerary", "defaults",
+    "effects_enabled", "itinerary", "defaults", "disembarkation_schedule",
 })
 # Fields a rhythm_overrides arm may write onto ``config_overrides.rhythm``:
 # the layer's declared knobs — opt-in ``catalog`` name, port-day ashore cap,
@@ -1840,11 +1840,19 @@ def _funnel_hosts(
         int(aid): day_of(ep)
         for aid, ep in syndromic._presentation_onset_epoch.items()
     }
+    severity_peak: dict[int, str] = {}
+    for a in sim.engine.agents:
+        if PATHOGEN_ID not in a.infections:
+            continue
+        inf = a.infections[PATHOGEN_ID]
+        sev = inf.get("symptom_severity_peak") or inf.get("symptom_severity")
+        if sev is not None:
+            severity_peak[a.agent_id] = str(sev)
     hosts: dict[str, dict[str, Any]] = {}
     for aid in (
         set(infection_day) | set(sampled) | set(presented)
     ):
-        hosts[str(aid)] = {
+        row: dict[str, Any] = {
             "role": (
                 getattr(agents_by_id.get(aid), "role", None) or "passenger"
             ),
@@ -1853,6 +1861,9 @@ def _funnel_hosts(
             "specimen_day": sampled.get(aid),
             "confirmed_day": confirmed.get(aid),
         }
+        if aid in severity_peak:
+            row["symptom_severity_peak"] = severity_peak[aid]
+        hosts[str(aid)] = row
     return hosts
 
 
@@ -2407,6 +2418,11 @@ def cell_payload(
             syndromic.off_budget_passive_pcr_specimens(PATHOGEN_ID)
             if hasattr(syndromic, "off_budget_passive_pcr_specimens")
             else 0
+        ),
+        "disembarkation_telemetry": (
+            sim.disembarkation_telemetry
+            if hasattr(sim, "disembarkation_telemetry")
+            else None
         ),
         "passive_transmission_tree": list(
             getattr(sim.tx_core, "passive_transmission_tree", ())
@@ -3183,7 +3199,7 @@ def _admissibility(
     block is a diagnostic and feeds no gate.
     """
     t1 = targets.assert_fittable("covid.T1").values
-    t3 = targets.assert_fittable("covid.T3").values
+    t3 = targets.by_id("covid.T3").values
     t1_part = _t1_criterion(obs, t1)
     t3_part = _t3_criterion(obs, t3)
     return {

@@ -53,14 +53,15 @@ def _stub(
 ) -> HullObservables:
     """Onsets peak at TRUE_THETA; every third seed is an extinction."""
     distance = abs(math.log10(theta) - math.log10(TRUE_THETA))
-    onsets = 0 if seed % 3 == 0 else int(round(300 * math.exp(-distance)))
+    onsets = 0 if seed % 3 == 0 else int(round(199 * math.exp(-distance)))
+    after_split = int(round(onsets * (127.0 / 199.0)))
     specimens = 2400 if scenario_id.startswith("diamond") else 160
     positives = min(specimens, int(onsets * 1.4))
     return HullObservables(
         scenario_id=scenario_id, theta=theta, seed=seed,
         recorded_onsets=onsets,
-        onsets_before_split_day=onsets // 3,
-        onsets_on_or_after_split_day=onsets - onsets // 3,
+        onsets_before_split_day=onsets - after_split,
+        onsets_on_or_after_split_day=after_split,
         passenger_onsets_before=1, passenger_onsets_after=1,
         crew_onsets_before=1, crew_onsets_after=1,
         campaign_specimens=specimens,

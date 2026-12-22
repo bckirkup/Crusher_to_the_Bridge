@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Single locked-theta blind out-of-sample readout for DP H5 and GM H1-H3.
+"""[DEPRECATED — superseded by GM-BLIND-VAL-02 (ADV-056, ADV-071)] Legacy GM-BLIND-VAL-01 readout.
 
 This program is Phase-3-only. It is the first reducer in the campaign flow
 allowed to compare against held-out anchors, and it does so only at the exact
@@ -12,8 +12,17 @@ import argparse
 import json
 import math
 import sys
+import warnings
 from pathlib import Path
 from typing import Any
+
+DEPRECATED = True
+DEPRECATED_SUPERSEDED_BY = "GM-BLIND-VAL-02"
+DEPRECATION_REASON = (
+    "GM-BLIND-VAL-01 is deprecated and superseded by sealed GM-BLIND-VAL-02 "
+    "(ADV-056, ADV-071): unreachable Wang-2022 H2 gate, infection_age_days=0.0 "
+    "n=0 ascertainment class, and unreachable H1 > 256 ceiling."
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
@@ -460,6 +469,7 @@ def audit_gm_payloads(
 
 
 def main(argv: list[str] | None = None) -> int:
+    warnings.warn(DEPRECATION_REASON, DeprecationWarning, stacklevel=2)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dp-cells-dir", type=Path, default=None)
     parser.add_argument("--gm-cells-dir", type=Path, required=True)

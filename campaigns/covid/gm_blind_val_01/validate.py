@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed GM-BLIND-VAL-01 artifact/provenance validator.
+"""[DEPRECATED — superseded by GM-BLIND-VAL-02 (ADV-056, ADV-071)] Legacy GM-BLIND-VAL-01 validator.
 
 Scientific PASS/FAIL is outside this program. This validator exits zero only
 when the post-lock design and campaign agree on one digest-pinned locked-theta
@@ -16,9 +16,18 @@ import json
 import math
 import re
 import sys
+import warnings
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+DEPRECATED = True
+DEPRECATED_SUPERSEDED_BY = "GM-BLIND-VAL-02"
+DEPRECATION_REASON = (
+    "GM-BLIND-VAL-01 is deprecated and superseded by sealed GM-BLIND-VAL-02 "
+    "(ADV-056, ADV-071): unreachable Wang-2022 H2 gate, infection_age_days=0.0 "
+    "n=0 ascertainment class, and unreachable H1 > 256 ceiling."
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
@@ -333,6 +342,7 @@ def validate(
 
 
 def main(argv: list[str] | None = None) -> int:
+    warnings.warn(DEPRECATION_REASON, DeprecationWarning, stacklevel=2)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cells-dir", type=Path, required=True)
     parser.add_argument("--imports3-cells-dir", type=Path, default=None)

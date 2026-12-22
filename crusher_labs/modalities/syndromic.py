@@ -30,6 +30,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
+from scipy.special import betaincinv
 
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
@@ -178,6 +179,9 @@ class SyndromicParams:
     # molecular specimens when a historical ship had only its declared
     # testing campaign (prevents off-budget PCR preemption).
     passive_molecular_sampling_enabled: bool = True
+    # ADV-053 / ADV-032: host-persistent Beta-Binomial intra-class correlation
+    # across serial swabs of the same host (target rho in [0.75, 0.90], midpoint 0.825).
+    serial_swab_icc: float = 0.825
 
 
 class _SickCallRoster:
@@ -239,6 +243,13 @@ class SyndromicSurveillance:
         self.passive_molecular_sampling_enabled = bool(
             p.passive_molecular_sampling_enabled,
         )
+        icc = float(p.serial_swab_icc)
+        if not math.isfinite(icc) or not (0.0 <= icc < 1.0):
+            raise ValueError(
+                f"serial_swab_icc must be finite and in [0.0, 1.0), got {p.serial_swab_icc!r}",
+            )
+        self.serial_swab_icc = icc
+        self._host_swab_latent_u: dict[tuple[str, int], float] = {}
         if str(p.sick_call_severity_mode) != "own_severity":
             raise ValueError(
                 f"sick_call_severity_mode={p.sick_call_severity_mode!r} is retired "
@@ -770,7 +781,7 @@ class SyndromicSurveillance:
         prior_negative = key in self._lab_sampled and not already_confirmed
         acq_epoch = self._infection_acquisition_epochs.get(key)
         assay_positive = self._assay_positive(
-            model, infection, epoch=epoch, acquisition_epoch=acq_epoch,
+            model, infection, epoch=epoch, acquisition_epoch=acq_epoch, host_key=key,
         )
         self._lab_sampled[key] = int(epoch)
         if not is_scheduled:
@@ -1095,6 +1106,39 @@ class SyndromicSurveillance:
             float(model["screening_probability_per_day"]),
         )
 
+    def _beta_binomial_host_probability(
+        self,
+        sensitivity: float,
+        host_key: tuple[str, int] | None,
+    ) -> float:
+        """Return host-specific Beta-Binomial swab positivity probability (ADV-053 / ADV-032).
+
+        Maps a persistent host latent quantile ``u_host ~ Uniform(0, 1)`` through
+        ``Beta(alpha, beta)`` with ``alpha = s * (1 - rho) / rho`` and
+        ``beta = (1 - s) * (1 - rho) / rho`` so marginal sensitivity on any single
+        day is exactly ``s`` while repeated swabs of the same host exhibit exact
+        intra-class correlation ``rho = self.serial_swab_icc``.
+        """
+        if sensitivity <= 0.0:
+            return 0.0
+        if sensitivity >= 1.0:
+            return 1.0
+        rho = self.serial_swab_icc
+        if rho <= 0.0 or host_key is None:
+            return sensitivity
+        u_host = self._host_swab_latent_u.get(host_key)
+        if u_host is None:
+            u_host = float(self._molecular_rng.random())
+            u_host = min(max(u_host, 1e-12), 1.0 - 1e-12)
+            self._host_swab_latent_u[host_key] = u_host
+        concentration = (1.0 - rho) / rho
+        alpha = sensitivity * concentration
+        beta = (1.0 - sensitivity) * concentration
+        p_host = float(betaincinv(alpha, beta, u_host))
+        if not math.isfinite(p_host):
+            return sensitivity
+        return min(max(p_host, 0.0), 1.0)
+
     def _assay_positive(
         self,
         model: dict[str, Any],
@@ -1102,21 +1146,24 @@ class SyndromicSurveillance:
         *,
         epoch: int | None = None,
         acquisition_epoch: int | None = None,
+        host_key: tuple[str, int] | None = None,
     ) -> bool:
-        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002).
+        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002 / ADV-053).
 
         When a pathogen declares ``assay_sensitivity_by_time_since_infection``,
         both ``INFECTED`` and ``RECOVERED`` hosts follow that elapsed-day RNA
-        detectability clock. Legacy scalar-sensitivity profiles without a curve
-        remain gated to active ``INFECTED`` status so recovered hosts do not
-        test positive indefinitely.
+        detectability clock. Repeated swabs of the same host share a persistent
+        Beta-Binomial host detectability quantile (``serial_swab_icc``).
+        Legacy scalar-sensitivity profiles without a curve remain gated to
+        active ``INFECTED`` status so recovered hosts do not test positive indefinitely.
         """
         status = str(infection.get("status") or "").upper()
         if status == "INFECTED" or (status == "RECOVERED" and model["sensitivity_by_day"]):
             sensitivity = self._assay_sensitivity(
                 model, infection, epoch=epoch, acquisition_epoch=acquisition_epoch,
             )
-            return bool(self._molecular_rng.random() < sensitivity)
+            p_host = self._beta_binomial_host_probability(sensitivity, host_key)
+            return bool(self._molecular_rng.random() < p_host)
         return False
 
     def _assay_sensitivity(
@@ -1846,6 +1893,11 @@ class SyndromicSurveillance:
             currently_symp = (
                 str(infection.get("illness") or "").upper() == "SYMPTOMATIC"
             )
+            peak_sev = str(
+                infection.get("symptom_severity_peak")
+                or infection.get("symptom_severity")
+                or ("asymptomatic" if not ever_symp else "mild")
+            )
             self._campaign_specimen_log.append({
                 "agent_id": int(aid),
                 "pathogen_id": str(pathogen_id),
@@ -1855,6 +1907,7 @@ class SyndromicSurveillance:
                 "symptomatic_at_specimen": ever_symp,
                 "ever_symptomatic_by_specimen": ever_symp,
                 "currently_symptomatic_at_specimen": currently_symp,
+                "symptom_severity_peak": peak_sev,
                 "role": "crew" if _agent_is_crew(agent) else "passenger",
                 "retest": int(aid) in retests,
                 "wave": wave,

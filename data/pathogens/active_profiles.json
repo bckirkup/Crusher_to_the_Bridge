@@ -855,9 +855,113 @@
             0.194
           ]
         },
+        "conditional_symptomatic_probabilities_by_age_band": {
+          "0-4": [
+            0.0,
+            0.99852858,
+            0.00134571,
+            0.00012571
+          ],
+          "5-17": [
+            0.0,
+            0.9965625,
+            0.0030625,
+            0.000375
+          ],
+          "child": [
+            0.0,
+            0.9965625,
+            0.0030625,
+            0.000375
+          ],
+          "18-24": [
+            0.0,
+            0.99308824,
+            0.00598529,
+            0.00092647
+          ],
+          "18-34": [
+            0.0,
+            0.99328571,
+            0.00581429,
+            0.0009
+          ],
+          "young_adult": [
+            0.0,
+            0.99328571,
+            0.00581429,
+            0.0009
+          ],
+          "25-34": [
+            0.0,
+            0.99356165,
+            0.00557534,
+            0.00086301
+          ],
+          "35-44": [
+            0.0,
+            0.98697369,
+            0.01078947,
+            0.00223684
+          ],
+          "35-49": [
+            0.0,
+            0.97236842,
+            0.02157895,
+            0.00605263
+          ],
+          "adult": [
+            0.0,
+            0.97236842,
+            0.02157895,
+            0.00605263
+          ],
+          "45-54": [
+            0.0,
+            0.97272727,
+            0.0212987,
+            0.00597403
+          ],
+          "50-64": [
+            0.0,
+            0.9443038,
+            0.04050633,
+            0.01518987
+          ],
+          "middle_aged": [
+            0.0,
+            0.9443038,
+            0.04050633,
+            0.01518987
+          ],
+          "55+": [
+            0.0,
+            0.88875,
+            0.07,
+            0.04125
+          ],
+          "65-74": [
+            0.0,
+            0.89277108,
+            0.06746988,
+            0.03975904
+          ],
+          "senior": [
+            0.0,
+            0.79882353,
+            0.10352941,
+            0.09764706
+          ],
+          "75+": [
+            0.0,
+            0.65568181,
+            0.12386364,
+            0.22045455
+          ]
+        },
         "fatality_probability_by_severity": null,
         "evidence_grade": "B for the age ladder (Herrera-Esposito 2022) and the asymptomatic share (Buitrago-Garcia 2020); C for the band-to-decade mapping and the declared subclinical null",
-        "notes": "Age-conditioned, and the age dependence is the sourced part. Herrera-Esposito & de los Campos 2022 (BMC Infect Dis 22:311, DOI 10.1186/s12879-022-07262-0) estimate infection-severe (ISR) and infection-critical (ICR) rates by age decade from multi-country seroprevalence studies, Grade B: ISR 0.103% (0-9) to 30.3% (80+), ICR 0.0088% to 19.4%, age-logistic slopes 0.076 and 0.099 per year. Those rates are denominated in INFECTIONS, which is the denominator these five states use, so moderate = ISR - ICR (severe, not critical) and severe_critical = ICR read straight off that table. Wiersinga 2020's 81%/14%/5% mild/severe/critical ladder is NOT used numerically: its denominator is diagnosed cases, and its hospitalised shares exceed the infection-denominated rates by more than an order, so importing it would silently change the denominator. Tabata and every other Diamond Princess severity report is BARRED here - Diamond Princess is Track D's training hull, and severity read off it would make the held-out score circular. asymptomatic 0.31 is the screened denominator of Buitrago-Garcia 2020 (PLoS Med 17(9):e1003346), matching symptomatic_fraction 0.69; Sah 2021's 35.1% is the alternative denominator and is the declared axis for it, not an average taken with it. Declared, not measured, and marked as such: (1) subclinical is 0.0 because no source separates a subclinical rung from mild on this arm, and a null is the honest entry rather than an invented split - mild therefore carries the whole non-hospitalised symptomatic mass; (2) each band reads the decade containing its midpoint, an open-ended band taking its lower bound plus five years, because no population config in this repository states a numeric span for its named bands or an age distribution inside any band; (3) child, young_adult, adult, middle_aged and senior are read as 5-17, 18-34, 35-49, 50-64 and 65+, which the picard population config leaves unstated; (4) base_probabilities is a fallback for a band this block does not name, set to the adult vector so an unnamed band reads a mid-range case mix rather than either tail - it is not a population average and carries no evidential claim. Cruise passengers are not a general population (Pavli's measured mean passenger age is 72.6), which is why the ladder reads the agent's age instead of one vector. No entry was chosen against Diamond Princess, Greg Mortimer, Willebrand or any attack rate Track D scores. ADV-003 provenance reconciliation: symptomatic presentation is governed by symptomatic_fraction_by_age_band (Wang et al. 2022, DOI 10.1097/inf.0000000000003791, 0.64-0.88 any-symptom presentation, implying 0.12-0.36 never-symptomatic across bands), whereas severity_model.base_probabilities_by_age_band retains the validator-enforced 0.31 reference asymptomatic slot (Buitrago-Garcia 2020) and renormalizes conditional severity across states[1:] / 0.69 for presenting hosts (Herrera-Esposito & de los Campos 2022 infection-denominated ISR/ICR). Under observation_model.onset_recording (symptomatic_at_confirmation_required=true, report_probability=0.56), dated-onset completeness spans 0.3584-0.4928 across age bands while non-moderate/non-severe share 1 - (moderate + severe_critical) spans 0.697-0.999 (0.829-0.956 for ages 50-74), separating any-symptom presentation (Wang 2022) from febrile/medevac/ventilation clinical ascertainment (Ing 2020). Zero fitting to covid.T4 or covid.H2."
+        "notes": "Age-conditioned, and the age dependence is the sourced part. Herrera-Esposito & de los Campos 2022 (BMC Infect Dis 22:311, DOI 10.1186/s12879-022-07262-0) estimate infection-severe (ISR) and infection-critical (ICR) rates by age decade from multi-country seroprevalence studies, Grade B: ISR 0.103% (0-9) to 30.3% (80+), ICR 0.0088% to 19.4%, age-logistic slopes 0.076 and 0.099 per year. Those rates are denominated in INFECTIONS, which is the denominator these five states use, so moderate = ISR - ICR (severe, not critical) and severe_critical = ICR read straight off that table. Wiersinga 2020's 81%/14%/5% mild/severe/critical ladder is NOT used numerically: its denominator is diagnosed cases, and its hospitalised shares exceed the infection-denominated rates by more than an order, so importing it would silently change the denominator. Tabata and every other Diamond Princess severity report is BARRED here - Diamond Princess is Track D's training hull, and severity read off it would make the held-out score circular. asymptomatic 0.31 is the screened denominator of Buitrago-Garcia 2020 (PLoS Med 17(9):e1003346), matching symptomatic_fraction 0.69; Sah 2021's 35.1% is the alternative denominator and is the declared axis for it, not an average taken with it. Declared, not measured, and marked as such: (1) subclinical is 0.0 because no source separates a subclinical rung from mild on this arm, and a null is the honest entry rather than an invented split - mild therefore carries the whole non-hospitalised symptomatic mass; (2) each band reads the decade containing its midpoint, an open-ended band taking its lower bound plus five years, because no population config in this repository states a numeric span for its named bands or an age distribution inside any band; (3) child, young_adult, adult, middle_aged and senior are read as 5-17, 18-34, 35-49, 50-64 and 65+, which the picard population config leaves unstated; (4) base_probabilities is a fallback for a band this block does not name, set to the adult vector so an unnamed band reads a mid-range case mix rather than either tail - it is not a population average and carries no evidential claim. Cruise passengers are not a general population (Pavli's measured mean passenger age is 72.6), which is why the ladder reads the agent's age instead of one vector. No entry was chosen against Diamond Princess, Greg Mortimer, Willebrand or any attack rate Track D scores. ADV-003 provenance reconciliation: symptomatic presentation is governed by symptomatic_fraction_by_age_band (Wang et al. 2022, DOI 10.1097/inf.0000000000003791, 0.64-0.88 any-symptom presentation, implying 0.12-0.36 never-symptomatic across bands), whereas severity_model.base_probabilities_by_age_band retains the validator-enforced 0.31 reference asymptomatic slot (Buitrago-Garcia 2020) while ADV-079 replaces the flat 0.31/0.69 renormalization with native per-band conditional_symptomatic_probabilities_by_age_band (P(state | symp, band) = P_inf(state, band) / symptomatic_fraction_by_age_band[band], 0.0% ISR/ICR inflation across all age bands) (Herrera-Esposito & de los Campos 2022 infection-denominated ISR/ICR). Under observation_model.onset_recording (symptomatic_at_confirmation_required=true, report_probability=0.56), dated-onset completeness spans 0.3584-0.4928 across age bands while non-moderate/non-severe share 1 - (moderate + severe_critical) spans 0.697-0.999 (0.829-0.956 for ages 50-74), separating any-symptom presentation (Wang 2022) from febrile/medevac/ventilation clinical ascertainment (Ing 2020). Zero fitting to covid.T4 or covid.H2."
       },
       "observation_model": {
         "system": "SYMPTOM_ONSET_AND_PCR",

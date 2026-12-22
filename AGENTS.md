@@ -48,7 +48,7 @@ Held-out validation anchors MUST NEVER enter calibration targets, campaign
 
 - **SARS-CoV-2 held-out anchors:** `covid.H5` (*Diamond Princess* total
   infections `[712, 960]` in `data/observation/covid_fit_targets.json`),
-  *Greg Mortimer* `covid.H1`–`covid.H2` (`GM-BLIND-VAL-01`).
+  *Greg Mortimer* `covid.H1`–`covid.H2` (`GM-BLIND-VAL-02`, strictly SEALED / unexecuted until `DP-UNION-04` locks `theta`; `GM-BLIND-VAL-01` deprecated per `ADV-056`/`ADV-071`).
 - **Norovirus held-out anchors:** *Explorer of the Seas* external comparators
   (*Isakbaeva 2005*, *Chimonas 2008*, *Wikswo 2011*) and *Park 2015* cabin-vs-
   public surface gradients.
@@ -58,8 +58,9 @@ Held-out validation anchors MUST NEVER enter calibration targets, campaign
 Operational guardrails (Advisory Board Cycle 3):
 
 1. **Diagnostic & Calibration Campaign Moratorium (`ADV-048`):** Production
-   calibration/validation grids and *Greg Mortimer* (`GM-BLIND-VAL-01`)
-   unblinding remain blocked until Cycle 4 prerequisites close. Only
+   calibration/validation grids and *Greg Mortimer* (`GM-BLIND-VAL-02`,
+   strictly SEALED; deprecated `GM-BLIND-VAL-01` retired per `ADV-056`/`ADV-071`)
+   unblinding remain blocked until Cycle 4 prerequisites close and `DP-UNION-04` locks `theta`. Only
    pre-registered `<= 24`-seed mechanistic counterfactuals that directly test
    an open `ADV-*` code repair are permitted in Cycle 3.
 2. **Delete Superseded Legacy Toggles:** When repairing a physical or

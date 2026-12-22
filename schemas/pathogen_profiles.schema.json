@@ -906,6 +906,21 @@
         "base_probabilities_by_age_band_notes": {
           "type": "string",
           "description": "Provenance prose for the per-band severity vectors: the design and population each band's severe-outcome share was measured on, the band-to-source-group mapping, and which labels are pooled fallbacks."
+        },
+        "conditional_symptomatic_probabilities_by_age_band": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "description": "Native per-age-band four-state conditional probabilities [subclinical, mild, moderate, severe_critical] given symptomatic presentation under symptomatic_fraction_by_age_band (ADV-079 / ADV-003). Eliminates the flat 0.31/0.69 renormalization inflation so P(symp | band) * P(state | symp, band) equals the exact infection-denominated ISR/ICR rate for every age band."
         }
       },
       "additionalProperties": false

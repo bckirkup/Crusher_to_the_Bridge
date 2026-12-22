@@ -64,7 +64,8 @@ class TestThetaScaleArithmetic:
     def test_expected_scale_is_linear_in_theta(self) -> None:
         profile = load_covid_profile(REPO_ROOT)
         dr = profile["dose_response"]
-        factor = (dr["alpha"] + dr["beta"]) / dr["alpha"]
+        e_peak = 10.0 ** float(profile["emission_shape"]["peak_positive_log10_copies_per_day"])
+        factor = (dr["alpha"] + dr["beta"]) / (dr["alpha"] * e_peak)
         assert expected_susceptibility_scale(
             profile, DECLARED_THETA,
         ) == pytest.approx(DECLARED_THETA * factor)

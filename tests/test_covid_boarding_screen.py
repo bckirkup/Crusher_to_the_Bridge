@@ -1741,8 +1741,13 @@ def test_hazard_frailty_writes_the_declared_block():
     assert dr["frailty"] == {
         "enabled": True, "distribution": "gamma", "cv": 1.0,
     }
-    # The theta-preserved beta block is untouched by the frailty key.
-    assert dr["susceptibility_scale"] * dr["alpha"] / (
+    # The theta-preserved beta block is untouched by the frailty key (ADV-030: E_peak * E[s] == theta).
+    e_peak = 10.0 ** float(
+        raw["pathogen_overrides"]["sars_cov2_resp"]["emission_shape"][
+            "peak_positive_log10_copies_per_day"
+        ],
+    )
+    assert e_peak * dr["susceptibility_scale"] * dr["alpha"] / (
         dr["alpha"] + dr["beta"]
     ) == pytest.approx(armed.theta)
     base = next(c for c in cells if c.arm_id == "B0_declared")

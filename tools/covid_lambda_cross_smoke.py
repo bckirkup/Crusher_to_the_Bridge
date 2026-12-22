@@ -53,9 +53,15 @@ RUN_EPOCHS = 48
 
 
 def expected_susceptibility_scale(profile: dict[str, Any], theta: float) -> float:
-    """The scale theta_profile_overrides declares for a given theta."""
+    """The physical-unit scale theta_profile_overrides declares for a given theta (ADV-030)."""
     dr = profile["dose_response"]
-    return theta * (dr["alpha"] + dr["beta"]) / dr["alpha"]
+    shape = profile.get("emission_shape")
+    e_peak = (
+        10.0 ** float(shape["peak_positive_log10_copies_per_day"])
+        if isinstance(shape, dict) and "peak_positive_log10_copies_per_day" in shape
+        else 1.0
+    )
+    return (theta / e_peak) * (dr["alpha"] + dr["beta"]) / dr["alpha"]
 
 
 def spec_susceptibility_scale(design: Any, cell: Any, repo_root: str) -> float:

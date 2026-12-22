@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Declared expedition-cruise agent profile bundle for the Greg Mortimer held-out hull (ADV-034, ADV-056, ADV-071). Neither Ing 2020 nor Keeley 2020 published an age table for this voyage; rather than defaulting all passengers to the flat 'adult' band (susceptibility 0.69), this bundle applies the pre-declared EXPEDITION_PASSENGER_AGE_BRACKET ('expedition_older_adult_bracket': 35-49: 0.15, 50-64: 0.40, 65-74: 0.35, 75+: 0.10) to passengers and the standard working-adult crew distribution (18-34: 0.50, 35-49: 0.35, 50-64: 0.15) to crew, keeping susceptibility_by_age_band and effective_theta = theta * E[s_i] explicit and auditable without borrowing Diamond Princess counts or fitting to GM outcomes.",
+  "age_composition_derivation": {
+    "published_inputs": [
+      "Ing 2020 (Thorax 75:693-694, DOI 10.1136/thoraxjnl-2020-215091) and Keeley 2020 (Thorax 75:695, DOI 10.1136/thoraxjnl-2020-215337): 223 aboard (128 passengers, 95 crew) on an Antarctic/South Georgia expedition voyage; no age table published.",
+      "picard_framework.covid_theta_fit.EXPEDITION_PASSENGER_AGE_BRACKET['expedition_older_adult_bracket'] (ADV-034 declared expedition-passenger sensitivity prior)."
+    ],
+    "steps": [
+      "Passenger age weights use the pre-declared older-adult expedition bracket (35-49: 0.15, 50-64: 0.40, 65-74: 0.35, 75+: 0.10; implied mean ~61.5 y, grade declared).",
+      "Crew age weights use the working-adult maritime crew composition (18-34: 0.50, 35-49: 0.35, 50-64: 0.15; implied mean ~36.3 y, grade declared)."
+    ],
+    "refusals": [
+      "No age weight here is derived from or fitted to Greg Mortimer positivity, asymptomatic share, or clinical severity outcomes."
+    ]
+  },
+  "default_template": {
+    "age_bands": [
+      "adult"
+    ],
+    "monitored_channels": [
+      "heart_rate",
+      "body_temp",
+      "spo2",
+      "respiratory_rate"
+    ]
+  },
+  "class_templates": {
+    "passenger_general": {
+      "age_bands": [
+        "35-49",
+        "50-64",
+        "65-74",
+        "75+"
+      ],
+      "age_band_weights": [
+        0.15,
+        0.4,
+        0.35,
+        0.1
+      ],
+      "monitored_channels": [
+        "heart_rate",
+        "body_temp",
+        "spo2",
+        "respiratory_rate"
+      ]
+    },
+    "crew_general": {
+      "age_bands": [
+        "18-34",
+        "35-49",
+        "50-64"
+      ],
+      "age_band_weights": [
+        0.5,
+        0.35,
+        0.15
+      ],
+      "monitored_channels": [
+        "heart_rate",
+        "body_temp",
+        "spo2",
+        "respiratory_rate"
+      ]
+    }
+  }
+}

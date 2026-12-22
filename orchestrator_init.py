@@ -2038,6 +2038,30 @@ def _validate_severity_age_bands(
                 "the symptomatic states, so a band moves the case mix and "
                 "never the asymptomatic share",
             )
+    cond_by_band = severity.get("conditional_symptomatic_probabilities_by_age_band")
+    if cond_by_band is not None:
+        _validate_conditional_severity_age_bands(pathogen_id, cond_by_band)
+
+
+def _validate_conditional_severity_age_bands(
+    pathogen_id: str,
+    cond_by_band: Any,
+) -> None:
+    """Validate native 4-state conditional symptomatic severity vectors (ADV-079)."""
+    label = (
+        f"{pathogen_id}.severity_model."
+        "conditional_symptomatic_probabilities_by_age_band"
+    )
+    if not isinstance(cond_by_band, dict) or not cond_by_band:
+        raise ValueError(f"{label} must be a non-empty object")
+    for band, vector in cond_by_band.items():
+        if not isinstance(vector, list) or len(vector) != 4:
+            raise ValueError(f"{label}.{band} must have length 4")
+        nums = [float(v) for v in vector]
+        if not all(np.isfinite(v) and 0.0 <= v <= 1.0 for v in nums):
+            raise ValueError(f"{label}.{band} must be finite probabilities in [0, 1]")
+        if not np.isclose(sum(nums), 1.0):
+            raise ValueError(f"{label}.{band} must sum to 1.0")
 
 
 def _validate_ascertainment_vector(label: str, array: Any) -> list[float]:

@@ -163,6 +163,7 @@ from orchestrator_types import (
     SimulationState,
 )
 from picard_framework.run_spec import PicardRunSpec
+from picard_framework.simulation.disembarkation import DisembarkationController
 from picard_framework.simulation import role_checkpoints
 from picard_framework.simulation.action_applier import apply_action_envelope
 from picard_framework.simulation.info_suppression import InfoSuppressionSpec
@@ -487,6 +488,7 @@ class ShipSimulation:
         self.surface_recovery_config: SurfaceRecoveryConfig | None = None
         self.surface_recovery_rng: np.random.Generator | None = None
         self.scenario_schedule = ScenarioSchedule()
+        self.disembarkation_controller: DisembarkationController | None = None
         # Read-only per-epoch seam: fired at the end of every step with the
         # epoch's scratch pad so attribution screens can accumulate the
         # detail that history_retention compact drops.
@@ -496,6 +498,12 @@ class ShipSimulation:
     @property
     def epoch(self) -> int:
         return self._epoch
+
+    @property
+    def disembarkation_telemetry(self) -> dict[str, Any] | None:
+        if self.disembarkation_controller is None:
+            return None
+        return self.disembarkation_controller.telemetry()
 
     def _init_transmission_core(
         self,
@@ -843,6 +851,9 @@ class ShipSimulation:
         self._init_sentinel_ledger(voyage_cfg)
         self._init_wastewater_ops(voyage_cfg)
         self._init_surface_strain_recovery()
+        self.disembarkation_controller = DisembarkationController.from_config(
+            cfg, seed=self.seed,
+        )
         self.world = WorldState(
             simulation=sim_state,
             observation=self.obs,
@@ -1600,6 +1611,10 @@ class ShipSimulation:
             work.agents, work.state.ever_reported_ids,
         )
         work.state.vsp_reported_case_fraction = reported_rates["passenger"]
+        if self.disembarkation_controller is not None:
+            self.disembarkation_controller.apply_epoch(
+                work.epoch, self.clock, self.engine.agents, work.syndromic,
+            )
 
     def _consume_caregiver_stamps(self, sick_call_ids: list[int]) -> None:
         """Clear a caregiver stamp once the episode that prompted it ends.
