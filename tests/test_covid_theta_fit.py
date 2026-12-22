@@ -78,7 +78,7 @@ def test_split_declares_the_hulls_and_anchors_it_was_fixed_with(targets):
     assert [a.anchor_id for a in targets.held_out()] == [
         "covid.H1", "covid.H2", "covid.H3", "covid.H4", "covid.H5",
     ]
-    assert targets.objective_anchor_ids == ("covid.T1", "covid.T3")
+    assert targets.objective_anchor_ids == ("covid.T1",)
 
 
 @pytest.mark.parametrize(
@@ -164,8 +164,9 @@ def test_theta_is_the_only_scale_the_overrides_move(profile):
     # amplitude itself is pinned to zero log10 below.
     assert "environmental_release_log10_per_day" not in low
     assert "environmental_release_log10_per_day" not in high
-    assert low["emission_shape"]["peak_positive_log10_copies_per_day"] == pytest.approx(0.0)
-    assert high["emission_shape"]["peak_positive_log10_copies_per_day"] == pytest.approx(0.0)
+    expected_peak = float(profile["emission_shape"]["peak_positive_log10_copies_per_day"])
+    assert low["emission_shape"]["peak_positive_log10_copies_per_day"] == pytest.approx(expected_peak)
+    assert high["emission_shape"]["peak_positive_log10_copies_per_day"] == pytest.approx(expected_peak)
     assert low["dose_response"]["model"] == "beta_poisson"
     assert low["dose_response"]["alpha"] == profile["dose_response"]["alpha"]
     assert high["dose_response"]["alpha"] == profile["dose_response"]["alpha"]
@@ -181,7 +182,8 @@ def test_theta_override_preserves_profile_heterogeneity_shape(profile):
     assert overrides["dose_response"]["model"] != "exponential"
     assert overrides["dose_response"]["alpha"] == response["alpha"]
     assert overrides["dose_response"]["beta"] == response["beta"]
-    expected = 3.16e7 * (
+    emission_peak = 10.0 ** float(profile["emission_shape"]["peak_positive_log10_copies_per_day"])
+    expected = (3.16e7 / emission_peak) * (
         response["alpha"] + response["beta"]
     ) / response["alpha"]
     assert overrides["dose_response"]["susceptibility_scale"] == pytest.approx(
@@ -250,8 +252,9 @@ def test_the_run_spec_carries_the_declared_assumptions(profile):
     assert dose["model"] == "beta_poisson"
     assert dose["alpha"] == profile["dose_response"]["alpha"]
     assert dose["beta"] == profile["dose_response"]["beta"]
+    emission_peak = 10.0 ** float(profile["emission_shape"]["peak_positive_log10_copies_per_day"])
     assert dose["susceptibility_scale"] == pytest.approx(
-        1e8 * (
+        (1e8 / emission_peak) * (
             profile["dose_response"]["alpha"]
             + profile["dose_response"]["beta"]
         ) / profile["dose_response"]["alpha"],
@@ -368,7 +371,7 @@ def objective(targets):
 def test_the_objective_sums_only_its_declared_anchors(objective):
     evaluation = objective.evaluate(TRUE_THETA, seed=7)
     assert {term.anchor_id for term in evaluation.terms} == {
-        "covid.T1", "covid.T3",
+        "covid.T1",
     }
     assert all(math.isfinite(term.residual) for term in evaluation.terms)
     assert evaluation.loss == pytest.approx(
@@ -540,5 +543,5 @@ def test_the_target_file_and_the_loaded_split_agree():
     roles = {row["anchor_id"]: row["split_role"] for row in payload["anchors"]}
     assert roles["covid.T1"] == TRAINING
     assert roles["covid.H1"] == HELD_OUT
-    assert payload["split"]["fitted_against"] == ["covid.T1", "covid.T3"]
+    assert payload["split"]["fitted_against"] == ["covid.T1"]
     assert payload["split"]["fixed_before_implementation"] is True

@@ -344,6 +344,9 @@ def build_modalities(
             passive_molecular_sampling_enabled=syn_cfg.get(
                 "passive_molecular_sampling_enabled", True,
             ),
+            serial_swab_icc=float(
+                syn_cfg.get("serial_swab_icc", 0.825),
+            ),
         ),
         "clinical_rdt": ClinicalRDT(
             base_sensitivity=rdt_cfg.get("base_sensitivity", 0.95),

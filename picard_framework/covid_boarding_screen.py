@@ -50,6 +50,7 @@ from picard_framework.covid_hull_scenarios import REPO_ROOT, load_hull_scenarios
 from picard_framework.covid_theta_fit import (
     PATHOGEN_ID,
     HullObservables,
+    _emission_peak_copies_per_day,
     build_fit_run_spec,
     build_fit_sim,
     compute_effective_susceptibility_summary,
@@ -122,7 +123,7 @@ ARM_OVERRIDE_KEYS = frozenset({
 # declaration), and day-entry contents are the itinerary's own grammar
 # (``voyage_itinerary.normalize_voyage_config`` validates day types).
 VOYAGE_OVERRIDE_KEYS = frozenset({
-    "effects_enabled", "itinerary", "defaults",
+    "effects_enabled", "itinerary", "defaults", "disembarkation_schedule",
 })
 # Fields a rhythm_overrides arm may write onto ``config_overrides.rhythm``:
 # the layer's declared knobs — opt-in ``catalog`` name, port-day ashore cap,
@@ -949,14 +950,19 @@ def _apply_dose_response_frailty(
             f"dose_response_frailty needs the cell's positive theta, "
             f"got {theta!r}",
         )
+    emission_peak = _emission_peak_copies_per_day(profile)
+    per_copy_susceptibility = float(theta) / emission_peak
     raw.setdefault("pathogen_overrides", {}).setdefault(
         PATHOGEN_ID, {},
     )["dose_response"] = {
         "model": "beta_poisson",
         "alpha": float(alpha),
         "beta": float(beta),
-        "susceptibility_scale": float(theta) * (float(alpha) + float(beta))
-        / float(alpha),
+        "susceptibility_scale": (
+            per_copy_susceptibility
+            * (float(alpha) + float(beta))
+            / float(alpha)
+        ),
     }
 
 
@@ -1840,11 +1846,19 @@ def _funnel_hosts(
         int(aid): day_of(ep)
         for aid, ep in syndromic._presentation_onset_epoch.items()
     }
+    severity_peak: dict[int, str] = {}
+    for a in sim.engine.agents:
+        if PATHOGEN_ID not in a.infections:
+            continue
+        inf = a.infections[PATHOGEN_ID]
+        sev = inf.get("symptom_severity_peak") or inf.get("symptom_severity")
+        if sev is not None:
+            severity_peak[a.agent_id] = str(sev)
     hosts: dict[str, dict[str, Any]] = {}
     for aid in (
         set(infection_day) | set(sampled) | set(presented)
     ):
-        hosts[str(aid)] = {
+        row: dict[str, Any] = {
             "role": (
                 getattr(agents_by_id.get(aid), "role", None) or "passenger"
             ),
@@ -1853,6 +1867,9 @@ def _funnel_hosts(
             "specimen_day": sampled.get(aid),
             "confirmed_day": confirmed.get(aid),
         }
+        if aid in severity_peak:
+            row["symptom_severity_peak"] = severity_peak[aid]
+        hosts[str(aid)] = row
     return hosts
 
 
@@ -2408,6 +2425,11 @@ def cell_payload(
             if hasattr(syndromic, "off_budget_passive_pcr_specimens")
             else 0
         ),
+        "disembarkation_telemetry": (
+            sim.disembarkation_telemetry
+            if hasattr(sim, "disembarkation_telemetry")
+            else None
+        ),
         "passive_transmission_tree": list(
             getattr(sim.tx_core, "passive_transmission_tree", ())
         ),
@@ -2443,6 +2465,9 @@ def cell_payload(
             # payload alone.
             "dose_response": dict(
                 sim.pathogen_profiles[PATHOGEN_ID].get("dose_response") or {}
+            ),
+            "emission_peak_copies_per_day": _emission_peak_copies_per_day(
+                sim.pathogen_profiles[PATHOGEN_ID],
             ),
             # The resolved exposure-cap ring-inclusion flag, echoed so a
             # fixed-ring-inclusion arm is auditable from the payload
@@ -3183,7 +3208,7 @@ def _admissibility(
     block is a diagnostic and feeds no gate.
     """
     t1 = targets.assert_fittable("covid.T1").values
-    t3 = targets.assert_fittable("covid.T3").values
+    t3 = targets.by_id("covid.T3").values
     t1_part = _t1_criterion(obs, t1)
     t3_part = _t3_criterion(obs, t3)
     return {

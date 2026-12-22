@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GM-BLIND-VAL-01 cell worker: run one locked (theta, arm, seed) cell.
+"""[DEPRECATED — superseded by GM-BLIND-VAL-02 (ADV-056, ADV-071)] GM-BLIND-VAL-01 cell worker.
 
 One array child of the generic campaign entrypoint resolves its seed; the
 block's ``args`` carry the design, locked theta and arm_id the entrypoint
@@ -20,7 +20,16 @@ import hashlib
 import json
 import math
 import sys
+import warnings
 from pathlib import Path
+
+DEPRECATED = True
+DEPRECATED_SUPERSEDED_BY = "GM-BLIND-VAL-02"
+DEPRECATION_REASON = (
+    "GM-BLIND-VAL-01 is deprecated and superseded by sealed GM-BLIND-VAL-02 "
+    "(ADV-056, ADV-071): unreachable Wang-2022 H2 gate, infection_age_days=0.0 "
+    "n=0 ascertainment class, and unreachable H1 > 256 ceiling."
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
@@ -55,6 +64,7 @@ def _match_cell(
 
 
 def main(argv: list[str] | None = None) -> int:
+    warnings.warn(DEPRECATION_REASON, DeprecationWarning, stacklevel=2)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--design", required=True,
                         help="repo-relative boarding-screen design JSON")

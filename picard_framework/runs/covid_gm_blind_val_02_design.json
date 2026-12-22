@@ -4,7 +4,7 @@
   "schema_version": "1.0.0",
   "parent_design": "covid_gm_blind_val_01",
   "status": "pre_registered_unexecuted",
-  "description": "GM-BLIND-VAL-02 (ADV-056): superseding pre-registered single locked-theta blind held-out validation replay of greg_mortimer_2020. Resolves three structural defects of unexecuted GM-BLIND-VAL-01: (1) downgrades the algebraically unreachable Wang-2022 any-symptom H2 gate ([0.7125, 0.9125] vs [0.12, 0.36]) to diagnostic-only while adding an Ing-2020 clinical-severity comparator diagnostic; (2) sets day-0 index infection_age_days = 2.0 (>= min_latent_days 1.7 d, pre-symptomatic boarding window) to eliminate the guaranteed n = 0 ascertainment_conditioned class; and (3) aligns crew duty exclusion and rhythm overrides with the DP-UNION-04 stack. Unexecuted; theta remains null until DP-UNION-04 locks.",
+  "description": "GM-BLIND-VAL-02 (ADV-056, ADV-071): superseding pre-registered single locked-theta blind held-out validation replay of greg_mortimer_2020 on the dedicated greg_mortimer platform with expedition passenger age-profile bundle. Resolves four structural defects of deprecated unexecuted GM-BLIND-VAL-01: (1) downgrades the algebraically unreachable Wang-2022 any-symptom H2 gate ([0.7125, 0.9125] vs [0.12, 0.36]) to diagnostic-only while implementing the Ing-2020 clinical_severity_non_moderate_severe diagnostic; (2) sets day-0 index infection_age_days = 2.0 (>= min_latent_days 1.7 d) to eliminate the guaranteed n = 0 ascertainment_conditioned class; (3) repairs the unreachable covid.H1 upper bound (256 > 217 tested) to [64, 192] (strictly < 217) so all four verdicts (replays, under_fires, over_fires, mixed) are algebraically reachable; and (4) aligns crew duty exclusion and rhythm overrides with DP-UNION-04. Strictly SEALED / unexecuted; theta remains null until DP-UNION-04 locks.",
   "fit_spec": "docs/proposals/covid_trajectory_fit_spec.md",
   "prerequisites": [
     "DP-UNION-04 pre-registration and training-only operating-point lock; theta remains null until DP-UNION-04 locks",
@@ -87,20 +87,21 @@
       "anchor_id": "covid.H1",
       "role": "primary_pass_fail_gate",
       "source_cells": "GM primary imports=1 gm_dp_parity cells at locked theta",
-      "pass_if": "median day-20 campaign positives inside [64, 256] AND q05-q95 contains 128",
+      "pass_if": "median day-20 campaign positives inside [64, 192] AND q05-q95 contains 128",
       "target_positives": 128,
       "target_tested": 217,
       "target_share": 0.5899,
       "median_band": [
         64,
-        256
+        192
       ],
       "side_by_side": [
         "all",
         "takeoff",
         "ascertainment_conditioned"
       ],
-      "ascertainment_conditioned_note": "ADV-056: infection_age_days = 2.0 >= min_latent_days = 1.7 d, so index_shedding_at_day0 is physically achievable and the ascertainment_conditioned class is reachable (eliminating the guaranteed n = 0 class of GM-BLIND-VAL-01)."
+      "ascertainment_conditioned_note": "ADV-056: infection_age_days = 2.0 >= min_latent_days = 1.7 d, so index_shedding_at_day0 is physically achievable and the ascertainment_conditioned class is reachable (eliminating the guaranteed n = 0 class of GM-BLIND-VAL-01).",
+      "ceiling_reachability_note": "ADV-071: Day-20 universal screen tests 217 people (campaign_positives <= 217). Replacing the unreachable ceiling 256 with 192 (128 +/- 64, strictly < 217) makes under_fires (< 64), replays ([64, 192] with 128 in q05-q95), over_fires ((192, 217]), and mixed all algebraically reachable."
     },
     "covid_h2": {
       "anchor_id": "covid.H2",
@@ -163,11 +164,11 @@
         "over_fires",
         "mixed"
       ],
-      "lands_h1": "primary-row campaign-positive median is inside [64, 256] and its q05-q95 interval contains 128",
+      "lands_h1": "primary-row campaign-positive median is inside [64, 192] and its q05-q95 interval contains 128",
       "replays": "lands_h1 (covid.H2 is diagnostic-only under Wang 2022 any-symptom biology per ADV-056 so replays is algebraically reachable)",
       "under_fires": "primary-row campaign-positive median is below 64 OR takeoff probability is below 0.5",
-      "over_fires": "primary-row campaign-positive median is above 256",
-      "mixed": "all remaining outcomes, including the H1 median landing inside [64, 256] without 128 in q05-q95"
+      "over_fires": "primary-row campaign-positive median is above 192 (reachable on (192, 217] per ADV-071)",
+      "mixed": "all remaining outcomes, including the H1 median landing inside [64, 192] without 128 in q05-q95"
     }
   },
   "execution": {
@@ -180,5 +181,6 @@
     "artifacts": "per-seed cell_{seed}.json objects; pre-registered only, unexecuted"
   },
   "theta_envelope_cells": 550,
-  "theta_envelope_note": "11 lattice points x 50 seeds is the declarative envelope only; at most one locked theta x 50 seeds is executable after DP-UNION-04 locks"
+  "theta_envelope_note": "11 lattice points x 50 seeds is the declarative envelope only; at most one locked theta x 50 seeds is executable after DP-UNION-04 locks",
+  "readout": "campaigns/covid/gm_blind_val_02/readout.py"
 }

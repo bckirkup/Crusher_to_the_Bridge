@@ -47,7 +47,7 @@ parameter-tuning sweeps:
 
 - **SARS-CoV-2 held-out anchors:** `covid.H5` (*Diamond Princess* total
   infections `[712, 960]` in `data/observation/covid_fit_targets.json`),
-  *Greg Mortimer* `covid.H1`–`covid.H2` (`GM-BLIND-VAL-01`).
+  *Greg Mortimer* `covid.H1`–`covid.H2` (`GM-BLIND-VAL-02`, strictly SEALED / unexecuted until `DP-UNION-04` locks `theta`; `GM-BLIND-VAL-01` deprecated per `ADV-056`/`ADV-071`).
 - **Norovirus held-out anchors:** *Explorer of the Seas* external comparators
   (*Isakbaeva 2005*, *Chimonas 2008*, *Wikswo 2011*) and *Park 2015* cabin-vs-
   public surface gradients.
@@ -55,7 +55,7 @@ parameter-tuning sweeps:
   anchor (`docs/flu/flu_open_ledger.md`).
 
 **`ADV-048` Cycle 3 Moratorium:** Production calibration/validation grids and
-*Greg Mortimer* (`GM-BLIND-VAL-01`) unblinding remain **blocked until Cycle 4**
+*Greg Mortimer* (`GM-BLIND-VAL-02`, strictly SEALED; deprecated `GM-BLIND-VAL-01` retired per `ADV-056`/`ADV-071`) unblinding remain **blocked until Cycle 4**
 prerequisites close. Only pre-registered `<= 24`-seed mechanistic
 counterfactuals targeting an open `ADV-*` code repair are permitted.
 

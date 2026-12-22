@@ -49,6 +49,110 @@ from engines.voyage_itinerary import (
 from simulation_utils.numeric import default_simulation_rng
 
 
+def _logit_to_prob_pair(z: float) -> tuple[float, float]:
+    """Return ``(sigmoid(z), 1 - sigmoid(z))`` without overflow or cancellation."""
+    if z >= 0.0:
+        ez = math.exp(-z)
+        inv = 1.0 / (1.0 + ez)
+        return inv, ez * inv
+    ez = math.exp(z)
+    inv = 1.0 / (1.0 + ez)
+    return ez * inv, inv
+
+
+def _betainc_cf(a: float, b: float, x: float) -> float:
+    """Modified Lentz continued fraction for regularized incomplete beta I_x(a, b)."""
+    tiny = 1e-300
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    d = 1.0 / (tiny if abs(d) < tiny else d)
+    h = d
+    for m in range(1, 201):
+        m2 = 2 * m
+        for aa in (
+            m * (b - m) * x / ((qam + m2) * (a + m2)),
+            -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)),
+        ):
+            d = 1.0 + aa * d
+            d = 1.0 / (tiny if abs(d) < tiny else d)
+            c = 1.0 + aa / c
+            c = tiny if abs(c) < tiny else c
+            delta = d * c
+            h *= delta
+        if abs(delta - 1.0) <= 1e-14:
+            break
+    return h
+
+
+def _betainc(a: float, b: float, x: float) -> float:
+    """Regularized incomplete beta function I_x(a, b) using pure stdlib math."""
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    log_beta = math.lgamma(a) + math.lgamma(b) - math.lgamma(a + b)
+    front = math.exp(a * math.log(x) + b * math.log1p(-x) - log_beta)
+    if x < (a + 1.0) / (a + b + 2.0):
+        return min(max(front * _betainc_cf(a, b, x) / a, 0.0), 1.0)
+    return min(max(1.0 - front * _betainc_cf(b, a, 1.0 - x) / b, 0.0), 1.0)
+
+
+def _newton_logit_step(
+    z: float,
+    fx: float,
+    x: float,
+    one_minus_x: float,
+    a: float,
+    b: float,
+    log_beta: float,
+    lo_z: float,
+    hi_z: float,
+) -> float:
+    """Return safeguarded Newton update in logit space, falling back to bisection."""
+    if x > 0.0 and one_minus_x > 0.0:
+        log_deriv = a * math.log(x) + b * math.log(one_minus_x) - log_beta
+        if -600.0 < log_deriv < 600.0:
+            deriv = math.exp(log_deriv)
+            if deriv > 1e-300:
+                cand = z - fx / deriv
+                if lo_z < cand < hi_z:
+                    return cand
+    return 0.5 * (lo_z + hi_z)
+
+
+def _betaincinv(a: float, b: float, p: float) -> float:
+    """Inverse regularized incomplete beta I_x^{-1}(a, b) with zero scipy dependency."""
+    if p <= 0.0:
+        return 0.0
+    if p >= 1.0:
+        return 1.0
+    lo_z, hi_z = -700.0, 700.0
+    log_beta = math.lgamma(a) + math.lgamma(b) - math.lgamma(a + b)
+    mean = a / (a + b)
+    z = math.log(mean / (1.0 - mean))
+    tol = 1e-13 * min(p, 1.0 - p, 1.0)
+    for _ in range(100):
+        x, one_minus_x = _logit_to_prob_pair(z)
+        if x <= 0.0:
+            fx = -p
+        elif one_minus_x <= 0.0:
+            fx = 1.0 - p
+        else:
+            fx = _betainc(a, b, x) - p
+        if abs(fx) <= tol:
+            return x
+        if fx < 0.0:
+            lo_z = z
+        else:
+            hi_z = z
+        if hi_z - lo_z <= 1e-12:
+            break
+        z = _newton_logit_step(z, fx, x, one_minus_x, a, b, log_beta, lo_z, hi_z)
+    return _logit_to_prob_pair(z)[0]
+
 def _symptomatic_infection(agent: dict[str, Any]) -> dict[str, Any]:
     """Return the first symptomatic pathogen infection on an agent."""
     return next(
@@ -178,6 +282,9 @@ class SyndromicParams:
     # molecular specimens when a historical ship had only its declared
     # testing campaign (prevents off-budget PCR preemption).
     passive_molecular_sampling_enabled: bool = True
+    # ADV-053 / ADV-032: host-persistent Beta-Binomial intra-class correlation
+    # across serial swabs of the same host (target rho in [0.75, 0.90], midpoint 0.825).
+    serial_swab_icc: float = 0.825
 
 
 class _SickCallRoster:
@@ -239,6 +346,13 @@ class SyndromicSurveillance:
         self.passive_molecular_sampling_enabled = bool(
             p.passive_molecular_sampling_enabled,
         )
+        icc = float(p.serial_swab_icc)
+        if not math.isfinite(icc) or not (0.0 <= icc < 1.0):
+            raise ValueError(
+                f"serial_swab_icc must be finite and in [0.0, 1.0), got {p.serial_swab_icc!r}",
+            )
+        self.serial_swab_icc = icc
+        self._host_swab_latent_u: dict[tuple[str, int], float] = {}
         if str(p.sick_call_severity_mode) != "own_severity":
             raise ValueError(
                 f"sick_call_severity_mode={p.sick_call_severity_mode!r} is retired "
@@ -770,7 +884,7 @@ class SyndromicSurveillance:
         prior_negative = key in self._lab_sampled and not already_confirmed
         acq_epoch = self._infection_acquisition_epochs.get(key)
         assay_positive = self._assay_positive(
-            model, infection, epoch=epoch, acquisition_epoch=acq_epoch,
+            model, infection, epoch=epoch, acquisition_epoch=acq_epoch, host_key=key,
         )
         self._lab_sampled[key] = int(epoch)
         if not is_scheduled:
@@ -1095,6 +1209,39 @@ class SyndromicSurveillance:
             float(model["screening_probability_per_day"]),
         )
 
+    def _beta_binomial_host_probability(
+        self,
+        sensitivity: float,
+        host_key: tuple[str, int] | None,
+    ) -> float:
+        """Return host-specific Beta-Binomial swab positivity probability (ADV-053 / ADV-032).
+
+        Maps a persistent host latent quantile ``u_host ~ Uniform(0, 1)`` through
+        ``Beta(alpha, beta)`` with ``alpha = s * (1 - rho) / rho`` and
+        ``beta = (1 - s) * (1 - rho) / rho`` so marginal sensitivity on any single
+        day is exactly ``s`` while repeated swabs of the same host exhibit exact
+        intra-class correlation ``rho = self.serial_swab_icc``.
+        """
+        if sensitivity <= 0.0:
+            return 0.0
+        if sensitivity >= 1.0:
+            return 1.0
+        rho = self.serial_swab_icc
+        if rho <= 0.0 or host_key is None:
+            return sensitivity
+        u_host = self._host_swab_latent_u.get(host_key)
+        if u_host is None:
+            u_host = float(self._molecular_rng.random())
+            u_host = min(max(u_host, 1e-12), 1.0 - 1e-12)
+            self._host_swab_latent_u[host_key] = u_host
+        concentration = (1.0 - rho) / rho
+        alpha = sensitivity * concentration
+        beta = (1.0 - sensitivity) * concentration
+        p_host = float(_betaincinv(alpha, beta, u_host))
+        if not math.isfinite(p_host):
+            return sensitivity
+        return min(max(p_host, 0.0), 1.0)
+
     def _assay_positive(
         self,
         model: dict[str, Any],
@@ -1102,21 +1249,24 @@ class SyndromicSurveillance:
         *,
         epoch: int | None = None,
         acquisition_epoch: int | None = None,
+        host_key: tuple[str, int] | None = None,
     ) -> bool:
-        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002).
+        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002 / ADV-053).
 
         When a pathogen declares ``assay_sensitivity_by_time_since_infection``,
         both ``INFECTED`` and ``RECOVERED`` hosts follow that elapsed-day RNA
-        detectability clock. Legacy scalar-sensitivity profiles without a curve
-        remain gated to active ``INFECTED`` status so recovered hosts do not
-        test positive indefinitely.
+        detectability clock. Repeated swabs of the same host share a persistent
+        Beta-Binomial host detectability quantile (``serial_swab_icc``).
+        Legacy scalar-sensitivity profiles without a curve remain gated to
+        active ``INFECTED`` status so recovered hosts do not test positive indefinitely.
         """
         status = str(infection.get("status") or "").upper()
         if status == "INFECTED" or (status == "RECOVERED" and model["sensitivity_by_day"]):
             sensitivity = self._assay_sensitivity(
                 model, infection, epoch=epoch, acquisition_epoch=acquisition_epoch,
             )
-            return bool(self._molecular_rng.random() < sensitivity)
+            p_host = self._beta_binomial_host_probability(sensitivity, host_key)
+            return bool(self._molecular_rng.random() < p_host)
         return False
 
     def _assay_sensitivity(
@@ -1846,6 +1996,11 @@ class SyndromicSurveillance:
             currently_symp = (
                 str(infection.get("illness") or "").upper() == "SYMPTOMATIC"
             )
+            peak_sev = str(
+                infection.get("symptom_severity_peak")
+                or infection.get("symptom_severity")
+                or ("asymptomatic" if not ever_symp else "mild")
+            )
             self._campaign_specimen_log.append({
                 "agent_id": int(aid),
                 "pathogen_id": str(pathogen_id),
@@ -1855,6 +2010,7 @@ class SyndromicSurveillance:
                 "symptomatic_at_specimen": ever_symp,
                 "ever_symptomatic_by_specimen": ever_symp,
                 "currently_symptomatic_at_specimen": currently_symp,
+                "symptom_severity_peak": peak_sev,
                 "role": "crew" if _agent_is_crew(agent) else "passenger",
                 "retest": int(aid) in retests,
                 "wave": wave,

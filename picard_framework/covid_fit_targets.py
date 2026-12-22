@@ -45,6 +45,7 @@ class FitTarget:
     evidence_grade: str
     scorable: bool
     notes: str
+    crosswalk_status: str | None = None
 
     @property
     def is_training(self) -> bool:
@@ -98,6 +99,11 @@ class FitTargets:
                 "target: the COVID split was fixed before implementation "
                 "and Theta is fitted on Diamond Princess alone",
             )
+        if anchor.crosswalk_status == "blocked":
+            raise ValueError(
+                f"{anchor.anchor_id} has crosswalk_status='blocked' and cannot be "
+                "used as a fit target (ADV-033)",
+            )
         if anchor.anchor_id not in self.objective_anchor_ids:
             raise ValueError(
                 f"{anchor.anchor_id} is a training-side diagnostic, not an "
@@ -123,6 +129,10 @@ def _target_from_row(row: dict[str, Any]) -> FitTarget:
         evidence_grade=str(row["evidence_grade"]),
         scorable=bool(row.get("scorable", True)),
         notes=str(row.get("notes", "")),
+        crosswalk_status=(
+            None if row.get("crosswalk_status") is None
+            else str(row["crosswalk_status"])
+        ),
     )
 
 
@@ -165,8 +175,18 @@ def _assert_split_consistent(
             f"held-out rows {actual_held_out} disagree with the declared "
             f"split {declared_held_out}",
         )
-    unknown = set(split.get("fitted_against", ())) - set(declared_training)
+    fitted_against = tuple(str(a) for a in split.get("fitted_against", ()))
+    unknown = set(fitted_against) - set(declared_training)
     if unknown:
         raise ValueError(
             f"objective terms {sorted(unknown)} are not training anchors",
+        )
+    by_id = {a.anchor_id: a for a in anchors}
+    blocked_fitted = [
+        aid for aid in fitted_against
+        if by_id[aid].crosswalk_status == "blocked"
+    ]
+    if blocked_fitted:
+        raise ValueError(
+            f"blocked anchors {blocked_fitted} are forbidden in split.fitted_against (ADV-033)",
         )

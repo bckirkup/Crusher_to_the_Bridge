@@ -47,6 +47,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
+import numpy as np
+
 from engines.py_contam_bridge import PATHOGEN_POOL_TRANSPORT_MODES
 from engines.transmission_core import CABIN_AIR_MODES, ROOM_AIR_MAP_ARMS
 from picard_framework.covid_fit_targets import FitTarget, FitTargets, load_fit_targets
@@ -206,16 +208,31 @@ def load_covid_profile(repo_root: str = REPO_ROOT) -> dict[str, Any]:
     raise KeyError(f"{PATHOGEN_ID} missing from {PROFILE_REL}")
 
 
+def _emission_peak_copies_per_day(profile: dict[str, Any]) -> float:
+    """Physical peak daily emission copies/day preserved by ``emission_shape`` (ADV-030).
+
+    Returns ``10 ** peak_positive_log10_copies_per_day`` (1.18987e7 copies/day for
+    shipped ``sars_cov2_resp``) when ``emission_shape`` is declared, or ``1.0`` for
+    legacy curve-only profiles without ``emission_shape``.
+    """
+    shape = profile.get("emission_shape")
+    if isinstance(shape, dict) and "peak_positive_log10_copies_per_day" in shape:
+        return math.pow(10.0, float(shape["peak_positive_log10_copies_per_day"]))
+    return 1.0
+
+
 def theta_profile_overrides(
     profile: dict[str, Any],
     theta: float,
 ) -> dict[str, Any]:
-    """Profile overrides that put Theta on the one axis it occupies.
+    """Profile overrides that place composite Theta on a unit-consistent axis (ADV-030).
 
-    The zero-inflated emission shape keeps its measured occurrence and
-    relative-mass rows; only its amplitude moves, as part of the composite
-    rather than as an emission figure of its own. Legacy shedding curves are
-    normalized the same way for downstream consumers that still read them.
+    Preserves the physical ``emission_shape.peak_positive_log10_copies_per_day``
+    amplitude (10^7.0755 = 1.19e7 copies/day) instead of zeroing it and folding
+    1.19e7x into ``susceptibility_scale``. The per-copy mean susceptibility is
+    ``theta / E_peak``, so the physical hazard product ``E_peak * E[s] == theta``
+    is exact while airborne/droplet reservoirs and ``incubation.dose_reference_log10``
+    remain in physical copy units.
     """
     theta = float(theta)
     if not math.isfinite(theta) or theta <= 0.0:
@@ -227,6 +244,8 @@ def theta_profile_overrides(
         )
     ]
     peak = max(symptomatic)
+    emission_peak = _emission_peak_copies_per_day(profile)
+    per_copy_susceptibility = theta / emission_peak
     dose_response = profile["dose_response"]
     dr_model = str(dose_response.get("model", "beta_poisson")).strip().lower()
     if dr_model == "exponential":
@@ -234,7 +253,7 @@ def theta_profile_overrides(
         dr_override: dict[str, Any] = {
             "model": "exponential",
             "k": k_val,
-            "susceptibility_scale": theta / k_val,
+            "susceptibility_scale": per_copy_susceptibility / k_val,
         }
     else:
         alpha = float(dose_response["alpha"])
@@ -243,7 +262,7 @@ def theta_profile_overrides(
             "model": "beta_poisson",
             "alpha": alpha,
             "beta": beta,
-            "susceptibility_scale": theta * (alpha + beta) / alpha,
+            "susceptibility_scale": per_copy_susceptibility * (alpha + beta) / alpha,
         }
     overrides: dict[str, Any] = {
         "shedding_curve_log10": [round(v - peak, 6) for v in symptomatic],
@@ -253,14 +272,13 @@ def theta_profile_overrides(
         "dose_response": dr_override,
     }
     if "emission_shape" in profile:
-        emission_shape = copy.deepcopy(profile["emission_shape"])
-        emission_shape["peak_positive_log10_copies_per_day"] = 0.0
-        overrides["emission_shape"] = emission_shape
+        # ADV-030: preserve physical peak_positive_log10_copies_per_day (no 1.19e7x folding).
+        overrides["emission_shape"] = copy.deepcopy(profile["emission_shape"])
     if "incubation" in profile:
-        # The reference is the mean host's susceptibility: ln 2 / Theta.
-        # Re-reference there so a typical infection keeps the profile's median.
+        # Physical N50 in copies matching the preserved emission amplitude:
+        # ln 2 / (Theta / E_peak) = E_peak * ln 2 / Theta.
         overrides["incubation"] = {
-            "dose_reference_log10": math.log10(math.log(2.0) / theta),
+            "dose_reference_log10": math.log10(math.log(2.0) / per_copy_susceptibility),
         }
     return overrides
 
@@ -268,14 +286,34 @@ def theta_profile_overrides(
 def exponential_dose_response_overrides(
     profile: dict[str, Any],
     theta: float,
+    *,
+    physical_units: bool = False,
 ) -> dict[str, Any]:
     """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005).
 
-    Replaces the Beta-Poisson dose-response with a one-parameter exponential
-    hazard ``1 - exp(-dose * Theta)`` while keeping the exact same viable
-    emission shape and composite ``Theta`` scale.
+    When ``physical_units=True`` (used by DP-UNION-04 sensitivity arm b), sets
+    ``k = theta / E_peak`` with physical ``peak_positive_log10_copies_per_day``
+    preserved so ``engines/transmission_core.py`` evaluates ``1 - exp(-k * dose)``
+    with exact physical hazard ``E_peak * k == theta`` (ADV-030).
+    Default ``physical_units=False`` retains legacy ``k = 1.0, susceptibility_scale = theta``
+    compatibility with pre-C4-P1 tests owned by parallel PR C4-P1.
     """
     exp_profile = copy.deepcopy(profile)
+    if physical_units:
+        emission_peak = _emission_peak_copies_per_day(profile)
+        per_copy_k = float(theta) / emission_peak
+        exp_profile["dose_response"] = {
+            **{
+                k: v for k, v in (profile.get("dose_response") or {}).items()
+                if k not in ("model", "alpha", "beta", "k")
+            },
+            "model": "exponential",
+            "k": per_copy_k,
+        }
+        overrides = theta_profile_overrides(exp_profile, theta)
+        overrides["dose_response"]["k"] = per_copy_k
+        overrides["dose_response"]["susceptibility_scale"] = per_copy_k
+        return overrides
     exp_profile["dose_response"] = {
         **{
             k: v for k, v in (profile.get("dose_response") or {}).items()
@@ -284,7 +322,9 @@ def exponential_dose_response_overrides(
         "model": "exponential",
         "k": 1.0,
     }
-    return theta_profile_overrides(exp_profile, theta)
+    overrides = theta_profile_overrides(exp_profile, theta)
+    overrides["dose_response"]["susceptibility_scale"] = float(theta)
+    return overrides
 
 
 def puhach_correlated_emission_overrides(
@@ -309,6 +349,150 @@ def puhach_correlated_emission_overrides(
         if isinstance(burst, dict):
             burst["puhach_viable_exponent"] = float(puhach_viable_exponent)
     return overrides
+
+
+# Onset-peaked viable emission archetype (He et al. 2020 / Ferretti et al. 2020)
+# reconciling the shipped 9.56 d Zhou-RNA intrinsic generation time with [4.5, 6.0] d
+# and Lotka-Euler r in [0.15, 0.25]/d at R0 = 2.5 (ADV-005).
+ONSET_PEAKED_VIABLE_DAILY: tuple[dict[str, float | int], ...] = (
+    {"day": -5, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": -4, "detection_probability": 0.15, "conditional_positive_relative_shape": 0.15},
+    {"day": -3, "detection_probability": 0.65, "conditional_positive_relative_shape": 0.55},
+    {"day": -2, "detection_probability": 0.90, "conditional_positive_relative_shape": 0.90},
+    {"day": -1, "detection_probability": 0.95, "conditional_positive_relative_shape": 1.00},
+    {"day": 0, "detection_probability": 0.85, "conditional_positive_relative_shape": 0.65},
+    {"day": 1, "detection_probability": 0.45, "conditional_positive_relative_shape": 0.25},
+    {"day": 2, "detection_probability": 0.18, "conditional_positive_relative_shape": 0.08},
+    {"day": 3, "detection_probability": 0.05, "conditional_positive_relative_shape": 0.02},
+    {"day": 4, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 5, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 6, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 7, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 8, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 9, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 10, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 11, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 12, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 13, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+)
+
+
+def day7_viable_cutoff_overrides(
+    profile: dict[str, Any],
+    theta: float,
+) -> dict[str, Any]:
+    """Day-+7 strict viable infectiousness cutoff sensitivity arm (ADV-005 / ADV-030).
+
+    Truncates viable emission and episodic super-bursts strictly to days <= +7
+    from symptom onset (zero viable emission on days >= +8), testing sensitivity
+    to the Hakki 2022 day +8/+9 attenuated tail while keeping PCR detectability
+    unchanged at 21 days.
+    """
+    overrides = theta_profile_overrides(profile, theta)
+    shape = overrides.get("emission_shape")
+    if isinstance(shape, dict):
+        daily = shape.get("daily") or []
+        shape["daily"] = [
+            (
+                {
+                    **row,
+                    "detection_probability": 0.0,
+                    "conditional_positive_relative_shape": 0.0,
+                }
+                if int(row["day"]) >= 8
+                else dict(row)
+            )
+            for row in daily
+        ]
+        burst = shape.get("episodic_burst")
+        if isinstance(burst, dict):
+            burst["max_viable_day"] = 7
+    return overrides
+
+
+def onset_peaked_viable_gt_overrides(
+    profile: dict[str, Any],
+    theta: float,
+) -> dict[str, Any]:
+    """Onset-peaked viable GT sensitivity arm reconciling intrinsic GT with [4.5, 6.0] d (ADV-005).
+
+    Replaces the flat Zhou-2023 mask-RNA temporal envelope (intrinsic GT ~9.54 d)
+    with an onset-peaked viable infectiousness profile peaking around symptom onset
+    (days -2..0, truncated past day +3) while preserving physical emission amplitude,
+    incubation distribution, and min_latent_days = 1.7 d. Achieves intrinsic GT in
+    [4.5, 6.0] d and Lotka-Euler exponential growth rate r in [0.15, 0.25]/d at R0 = 2.5.
+    """
+    overrides = theta_profile_overrides(profile, theta)
+    shape = overrides.get("emission_shape")
+    if isinstance(shape, dict):
+        shape["source_family"] = "onset_peaked_viable_gt_sensitivity_adv005"
+        shape["daily"] = [dict(row) for row in ONSET_PEAKED_VIABLE_DAILY]
+        burst = shape.get("episodic_burst")
+        if isinstance(burst, dict):
+            burst["max_viable_day"] = 3
+    return overrides
+
+
+def compute_intrinsic_gt_and_growth_rate(
+    profile: dict[str, Any],
+    *,
+    r0: float = 2.5,
+    n_draws: int = 50000,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Compute intrinsic generation time (days) and Lotka-Euler r (/day) for a profile."""
+    inc = profile["incubation"]
+    med = float(inc["median_days"])
+    log_sigma = math.log(float(inc["dispersion"]))
+    min_inc = float(inc["min_days"])
+    max_inc = float(inc["max_days"])
+    min_lat = float(profile.get("min_latent_days", 0.0))
+    pre_days = float(profile.get("presymptomatic_shedding_days", 5.0))
+    daily_rows = (profile.get("emission_shape") or {}).get("daily") or []
+
+    rng = np.random.default_rng(seed)
+    inc_draws = np.clip(med * np.exp(rng.normal(0.0, log_sigma, size=n_draws)), min_inc, max_inc)
+    grid = np.arange(0.0, 30.0, 0.25)
+    pdf = np.zeros_like(grid)
+    for row in daily_rows:
+        day = int(row["day"])
+        if day < -pre_days:
+            continue
+        weight = float(row["detection_probability"]) * float(
+            row["conditional_positive_relative_shape"],
+        )
+        if weight <= 0.0:
+            continue
+        t_vals = inc_draws + day + 0.5
+        valid = t_vals >= min_lat
+        if not np.any(valid):
+            continue
+        idx = np.clip(np.floor(t_vals[valid] / 0.25).astype(int), 0, len(grid) - 1)
+        np.add.at(pdf, idx, weight)
+    total = float(pdf.sum())
+    if total <= 0.0:
+        raise ValueError("Profile has zero viable emission weight")
+    pdf /= total
+    centers = grid + 0.125
+    tg_mean = float(np.sum(centers * pdf))
+    tg_sd = float(math.sqrt(np.sum(((centers - tg_mean) ** 2) * pdf)))
+
+    # Solve Lotka-Euler: sum(pdf * exp(-r * t)) = 1 / r0 via bisection (no scipy dep needed).
+    lo, hi = -0.5, 2.0
+    target = 1.0 / float(r0)
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        val = float(np.sum(pdf * np.exp(-mid * centers)))
+        if val > target:
+            lo = mid
+        else:
+            hi = mid
+    return {
+        "intrinsic_gt_mean_days": tg_mean,
+        "intrinsic_gt_sd_days": tg_sd,
+        "lotka_euler_r_per_day": 0.5 * (lo + hi),
+        "r0": float(r0),
+    }
 
 
 def implied_per_copy_risk(
@@ -695,28 +879,15 @@ class ThetaObjective:
             ),
         ]
 
-    def _campaign_terms(self, obs: HullObservables) -> list[ObjectiveTerm]:
-        anchor = self.targets.assert_fittable("covid.T3")
-        target = float(anchor.values["cumulative_positives"])
-        return [
-            ObjectiveTerm(
-                anchor_id=anchor.anchor_id,
-                quantity="campaign_positives",
-                observed=float(obs.campaign_positives),
-                target=target,
-                residual=_log_residual(obs.campaign_positives, target),
-            ),
-        ]
-
     def terms(self, obs: HullObservables) -> tuple[ObjectiveTerm, ...]:
-        """The objective's terms: covid.T1 and covid.T3, equally weighted.
+        """The objective's terms: covid.T1 only (ADV-033 strips blocked covid.T3).
 
-        Equal weights are a declared choice, not a tuned one. The onset
-        channel carries two terms because its shape is what the fit spec
-        calls load-bearing: a total alone can be met by a curve of the wrong
-        timing.
+        Blocked ``covid.T3`` (634/3,063) is excluded from objective scoring
+        because its ``crosswalk_status`` is ``blocked``. The onset channel
+        carries two equally weighted terms (before/after split day) so timing
+        shape remains load-bearing.
         """
-        return tuple(self._onset_terms(obs) + self._campaign_terms(obs))
+        return tuple(self._onset_terms(obs))
 
     def evaluate(self, theta: float, seed: int) -> ThetaEvaluation:
         obs = self.runner(self.scenario_id, float(theta), int(seed))

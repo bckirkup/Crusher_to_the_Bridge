@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the unique DP-UNION-03 operating point into the blind GM campaign.
+"""[DEPRECATED — superseded by GM-BLIND-VAL-02 (ADV-056, ADV-071)] Write the unique DP-UNION-03 operating point.
 
 This is the single sanctioned transition from pre-registration to Phase 3.
 It reads only the training readout's ``theta_selection`` block, refuses a
@@ -13,9 +13,18 @@ import argparse
 import hashlib
 import json
 import sys
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+DEPRECATED = True
+DEPRECATED_SUPERSEDED_BY = "GM-BLIND-VAL-02"
+DEPRECATION_REASON = (
+    "GM-BLIND-VAL-01 is deprecated and superseded by sealed GM-BLIND-VAL-02 "
+    "(ADV-056, ADV-071): unreachable Wang-2022 H2 gate, infection_age_days=0.0 "
+    "n=0 ascertainment class, and unreachable H1 > 256 ceiling."
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _DESIGN = _REPO_ROOT / "picard_framework/runs/covid_gm_blind_val_01_design.json"
@@ -182,6 +191,7 @@ def lock_theta(
 
 
 def main(argv: list[str] | None = None) -> int:
+    warnings.warn(DEPRECATION_REASON, DeprecationWarning, stacklevel=2)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--training-readout", type=Path, required=True)
     parser.add_argument("--theta", type=float, default=None,

@@ -29,14 +29,14 @@
     10000000000.0
   ],
   "infection_age_days": [
-    6.8
+    2.8
   ],
   "imports": [
     1
   ],
   "sanitary_visit_mode": "dwell_weighted",
   "seed_base": 20200205,
-  "seeds": 30,
+  "seeds": 20,
   "takeoff_recorded_onsets": 10,
   "seed_ring_readout": true,
   "funnel_echo": true,
@@ -77,9 +77,9 @@
       0.4,
       0.6
     ],
-    "pilot_min_seeds": 10,
-    "pilot_ashore_min": 4,
-    "pilot_aboard_min": 4,
+    "pilot_min_seeds": 20,
+    "pilot_ashore_min": 8,
+    "pilot_aboard_min": 8,
     "rationale": "ADV-035: DP-UNION-03's 5-seed pilot contained 1/5 (20.0%) Kagoshima-ashore seeds vs 11/24 (45.8%) in docs/covid/dp_union_presence_cohort.csv; DP-UNION-04 requires balanced Kagoshima ashore/aboard stratification in both pilot and full scored blocks."
   },
   "joint_contract": {
@@ -402,18 +402,129 @@
             },
             {
               "day": 15,
-              "type": "sea_day",
-              "notes": "early return to Yokohama; passengers remain aboard, routine continues (spec \u00a74)"
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
             },
             {
               "day": 16,
-              "type": "sea_day",
-              "notes": "early return; routine continues aboard"
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
             },
             {
               "day": 17,
-              "type": "sea_day",
-              "notes": "quarantine activation epoch 391 (day 16, 07:00) via scheduled_protocol_window"
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 18,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 19,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 20,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 21,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 22,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 23,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 24,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 25,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 26,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 27,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 28,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 29,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 30,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 31,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 32,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 33,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 34,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
+            },
+            {
+              "day": 35,
+              "type": "quarantine_berthed",
+              "port": "Yokohama",
+              "notes": "ADV-066 / ADV-053: berthed quarantine in Yokohama (Days 15-35), eliminating the Day-17 sea_day fallback."
             }
           ],
           "defaults": {
@@ -422,6 +533,35 @@
               "contact_rate_multiplier": 1.0,
               "dining_demand_multiplier": 1.0
             }
+          },
+          "disembarkation_schedule": {
+            "enabled": true,
+            "remove_confirmed_positives": true,
+            "day_zero_calendar_date": "2020-01-20",
+            "milestones": [
+              {
+                "calendar_date": "2020-02-05",
+                "voyage_day": 16,
+                "aboard_total_incl_index": 3711,
+                "aboard_ex_index": 3710,
+                "cumulative_disembarked": 0,
+                "event": "Quarantine start (07:00); full complement aboard"
+              },
+              {
+                "calendar_date": "2020-02-14",
+                "voyage_day": 25,
+                "aboard_ex_index": 3451,
+                "cumulative_disembarked": 260,
+                "event": "Cumulative medical/priority disembarkations through 14 Feb"
+              },
+              {
+                "calendar_date": "2020-02-17",
+                "voyage_day": 28,
+                "aboard_ex_index": 3183,
+                "cumulative_disembarked": 528,
+                "event": "Cumulative disembarkations including early national evacuations through 17 Feb"
+              }
+            ]
           }
         },
         "rhythm_overrides": {
@@ -450,5 +590,65 @@
       "memory": "4096"
     },
     "artifacts": "compact per-seed cell_{seed}.json objects; pre-registered only, unexecuted"
-  }
+  },
+  "adaptive_founder_quota": {
+    "enabled": true,
+    "min_founder_cells": 20,
+    "seed_budget_cap": 120,
+    "deterministic_seed_base": 20200205,
+    "founder_min_aboard_window_acquisitions": 10,
+    "require_kagoshima_balance": true,
+    "target_ashore_share_range": [
+      0.4,
+      0.6
+    ],
+    "rationale": "ADV-066 / ADV-035: replaces flat N=30 (which risked n_founder < 20 on low-theta or unbalanced rungs) with deterministic adaptive founder-quota seeding guaranteeing n_founder >= 20 up to seed_budget_cap = 120."
+  },
+  "virological_sensitivity_arms": [
+    {
+      "arm_id": "sens_puhach_correlated_bursts",
+      "override_builder": "puhach_correlated_emission_overrides",
+      "parameters": {
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      },
+      "rationale": "Puhach 2022 sublinear viable-burst scaling (gamma=0.2403) + Gaussian-copula within-host correlation (rho=0.5)."
+    },
+    {
+      "arm_id": "sens_exponential_dose_response",
+      "override_builder": "exponential_dose_response_overrides",
+      "parameters": {
+        "model": "exponential",
+        "k": 1.0
+      },
+      "rationale": "One-parameter exponential dose-response comparator on the same unit-consistent Theta axis."
+    },
+    {
+      "arm_id": "sens_day7_viable_cutoff",
+      "override_builder": "day7_viable_cutoff_overrides",
+      "parameters": {
+        "max_viable_day": 7
+      },
+      "rationale": "Strict Day-+7 viable infectiousness cutoff (zero viable emission on days >= +8; PCR detectability unchanged at 21 d)."
+    },
+    {
+      "arm_id": "sens_onset_peaked_viable_gt",
+      "override_builder": "onset_peaked_viable_gt_overrides",
+      "parameters": {
+        "target_intrinsic_gt_days": [
+          4.5,
+          6.0
+        ],
+        "target_lotka_euler_r_per_day": [
+          0.15,
+          0.25
+        ]
+      },
+      "rationale": "Onset-peaked viable GT archetype reconciling intrinsic GT (9.54 d shipped Zhou-RNA) with [4.5, 6.0] d and r in [0.15, 0.25]/d."
+    }
+  ],
+  "runner": "campaigns/covid/dp_union_04/runner.py",
+  "readout": "campaigns/covid/dp_union_04/readout.py",
+  "campaign_spec": "campaigns/covid/dp_union_04/campaign.json",
+  "entrypoint": "campaigns/covid/dp_union_04/entry.py"
 }

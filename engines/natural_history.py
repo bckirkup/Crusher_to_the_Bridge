@@ -374,31 +374,76 @@ def severity_probabilities(
     return [float(value) for value in vector]
 
 
-def draw_symptom_severity(
+def conditional_symptomatic_probabilities(
     profile: dict[str, Any],
-    rng: np.random.Generator,
     age_band: str = "",
-) -> str:
-    """Draw one symptomatic state from the renormalised five-state prior.
+) -> np.ndarray | None:
+    """Return four-state conditional symptomatic probabilities for ``age_band`` (ADV-079).
 
-    The state drawn is the **peak** of the course. Where the profile declares a
-    trajectory, ``severity_on_day`` reads the day the host is on and returns
-    what an observer sees on it, which is at or below this state.
-
-    Where the profile declares ``base_probabilities_by_age_band`` the draw is
-    conditioned on the host's band; the renormalisation over the four
-    symptomatic states is unchanged, so what the band moves is the case mix
-    within presentation and not the probability of presenting.
-    Retired ``severity_age_mode: "flat"`` fails closed with ValueError.
+    Precedence:
+    1. Native ``conditional_symptomatic_probabilities_by_age_band[age_band]`` when
+       declared on ``severity_model`` (eliminates flat ``0.31/0.69`` ISR inflation).
+    2. Exact infection-denominated conditional projection against
+       ``symptomatic_fraction_by_age_band[age_band]`` when declared:
+       ``P(moderate|symp) = moderate_inf / p_symp``,
+       ``P(severe_critical|symp) = severe_inf / p_symp``,
+       ``P(subclinical|symp) = subclinical_inf / p_symp``,
+       ``P(mild|symp) = 1 - (subclinical + moderate + severe_critical) / p_symp``.
+    3. Legacy five-state renormalization ``probabilities[1:] / sum(probabilities[1:])``
+       for profiles without per-band symptomatic presentation fractions.
     """
     severity = profile.get("severity_model", {})
     states = severity.get("states", [])
     probabilities = severity_probabilities(severity, age_band, profile)
     if len(states) != 5 or len(probabilities) != 5:
+        return None
+    cond_map = severity.get("conditional_symptomatic_probabilities_by_age_band") or {}
+    if age_band and age_band in cond_map:
+        vec = np.asarray([float(v) for v in cond_map[age_band]], dtype=float)
+        if vec.size == 4 and vec.sum() > 0.0:
+            return vec / vec.sum()
+    symp_by_band = profile.get("symptomatic_fraction_by_age_band") or {}
+    if age_band and age_band in symp_by_band:
+        p_symp = float(symp_by_band[age_band])
+        sub_inf, mod_inf, sev_inf = probabilities[1], probabilities[3], probabilities[4]
+        non_mild_inf = sub_inf + mod_inf + sev_inf
+        if p_symp > 0.0 and non_mild_inf <= p_symp:
+            cond = np.asarray(
+                [
+                    sub_inf / p_symp,
+                    (p_symp - non_mild_inf) / p_symp,
+                    mod_inf / p_symp,
+                    sev_inf / p_symp,
+                ],
+                dtype=float,
+            )
+            return cond / cond.sum()
+    symp = np.asarray(probabilities[1:], dtype=float)
+    return symp / symp.sum()
+
+
+def draw_symptom_severity(
+    profile: dict[str, Any],
+    rng: np.random.Generator,
+    age_band: str = "",
+) -> str:
+    """Draw one symptomatic state from the age-conditioned severity distribution.
+
+    The state drawn is the **peak** of the course. Where the profile declares a
+    trajectory, ``severity_on_day`` reads the day the host is on and returns
+    what an observer sees on it, which is at or below this state.
+
+    Uses native age-band conditional probabilities (ADV-079) so that
+    ``P(symp | band) * P(state | symp, band)`` recovers exact infection-denominated
+    ISR/ICR rates with 0% renormalization inflation.
+    Retired ``severity_age_mode: "flat"`` fails closed with ValueError.
+    """
+    severity = profile.get("severity_model", {})
+    states = severity.get("states", [])
+    symptomatic_probabilities = conditional_symptomatic_probabilities(profile, age_band)
+    if len(states) != 5 or symptomatic_probabilities is None:
         return ""
     symptomatic_states = [str(state) for state in states[1:]]
-    symptomatic_probabilities = np.asarray(probabilities[1:], dtype=float)
-    symptomatic_probabilities /= symptomatic_probabilities.sum()
     return str(rng.choice(symptomatic_states, p=symptomatic_probabilities))
 
 

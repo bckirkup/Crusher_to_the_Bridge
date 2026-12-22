@@ -613,7 +613,8 @@ def test_theta_arm_restores_per_host_susceptibility_heterogeneity() -> None:
         for index in range(2000)
     ]
     assert len(set(values)) > 1900
-    assert np.mean(values) == pytest.approx(3.16e7, rel=0.05)
+    emission_peak = 10.0 ** float(profile["emission_shape"]["peak_positive_log10_copies_per_day"])
+    assert np.mean(values) == pytest.approx(3.16e7 / emission_peak, rel=0.05)
 
 
 def test_beta_poisson_susceptibility_persists_per_agent() -> None:
