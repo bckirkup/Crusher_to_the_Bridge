@@ -1377,24 +1377,51 @@ def test_platform_id_arm_rejects_non_string_values(bad):
 
 
 def test_dose_response_frailty_preserves_theta_at_every_lattice_point():
+    from picard_framework.covid_theta_fit import (
+        _emission_peak_copies_per_day,
+        load_covid_profile,
+    )
+
+    profile = load_covid_profile()
+    e_peak = _emission_peak_copies_per_day(profile)
     design = load_design(str(SUSCEPT_V1_DESIGN))
     for theta in design.thetas:
+        base_cell = next(
+            c for c in enumerate_cells(design)
+            if c.arm_id == "D0_declared"
+            and c.theta == pytest.approx(theta)
+            and c.seed == 20200205
+        )
         cell = next(
             c for c in enumerate_cells(design)
             if c.arm_id == "FRAIL_A05"
             and c.theta == pytest.approx(theta)
             and c.seed == 20200205
         )
+        base_dr = prepare_cell_run_spec(design, base_cell)[
+            "pathogen_overrides"
+        ]["sars_cov2_resp"]["dose_response"]
         dr = prepare_cell_run_spec(design, cell)[
             "pathogen_overrides"
         ]["sars_cov2_resp"]["dose_response"]
         assert dr["model"] == "beta_poisson"
         assert dr["alpha"] == pytest.approx(0.05)
         assert dr["beta"] == pytest.approx(58.0)
-        # E[s] = theta: scale * alpha/(alpha+beta) == theta.
-        assert dr["susceptibility_scale"] * dr["alpha"] / (
-            dr["alpha"] + dr["beta"]
-        ) == pytest.approx(theta)
+        # Physical-unit ADV-030 invariant: E_peak * E[s] == theta, matching baseline.
+        expected_base = (
+            e_peak
+            * base_dr["susceptibility_scale"]
+            * base_dr["alpha"]
+            / (base_dr["alpha"] + base_dr["beta"])
+        )
+        expected_frail = (
+            e_peak
+            * dr["susceptibility_scale"]
+            * dr["alpha"]
+            / (dr["alpha"] + dr["beta"])
+        )
+        assert expected_base == pytest.approx(theta)
+        assert expected_frail == pytest.approx(theta)
 
 
 @pytest.mark.parametrize("sg", [
@@ -1527,8 +1554,10 @@ def test_a_real_frailty_arm_cell_echoes_the_rewritten_dose_response(monkeypatch)
     echo = payload["dose_response"]
     assert echo["model"] == "beta_poisson"
     assert echo["alpha"] == pytest.approx(0.05)
+    e_peak = payload["emission_peak_copies_per_day"]
+    assert e_peak > 1e6
     assert echo["susceptibility_scale"] == pytest.approx(
-        cell.theta * (0.05 + 58.0) / 0.05
+        (cell.theta / e_peak) * (0.05 + 58.0) / 0.05
     )
     draw = payload["susceptibility_draw"]
     assert draw["n"] > 0

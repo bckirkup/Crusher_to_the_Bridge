@@ -166,7 +166,8 @@ def test_adaptive_founder_quota_guarantees_20_founders_and_kagoshima_balance() -
 
 def test_dp_union_04_readout_all_four_legs_and_bootstrap_equivalence_parsimony() -> None:
     """ADV-066 / ADV-035 / ADV-037: 4 legs, passenger-only during, bootstrap CI overlap tiebreak."""
-    design = load_dp_union_04_raw(DP04_DESIGN_PATH, repo_root=REPO)
+    design = copy.deepcopy(load_dp_union_04_raw(DP04_DESIGN_PATH, repo_root=REPO))
+    design["thetas"] = [1e6, 3.16e6, 1e7]
     rungs: dict[float, list[dict[str, Any]]] = {}
 
     # Theta 1e6: fails capture_serial_icc (< 0.67) -> inadmissible
@@ -266,3 +267,227 @@ def test_ship_simulation_disembarkation_schedule_enforces_day25_and_day28_census
     assert census["25"] <= 3451
     assert census["28"] <= 3183
     assert telem["total_disembarked"] > 0
+
+
+def test_dp_union_04_readout_fails_closed_on_missing_kagoshima_labels() -> None:
+    """ADV-035: missing Kagoshima excursion labels fail closed in both readout and adaptive runner."""
+    from campaigns.covid.dp_union_04.readout import evaluate_rung
+
+    unlabeled = [
+        {
+            "cell": {"theta": 1e7, "seed": 20200205 + i, "arm_id": "union_niid"},
+            "is_founder": True,
+            "ignition_day": 7.0,
+            "before_share": 0.173,
+            "during_passenger": 250.0,
+            "capture_serial_icc": 0.80,
+        }
+        for i in range(20)
+    ]
+    summary = evaluate_rung(1e7, unlabeled, require_kagoshima_balance=True)
+    assert summary["kagoshima_balance"]["n_labeled_founders"] == 0
+    assert summary["kagoshima_balance"]["n_unlabeled_founders"] == 20
+    assert summary["kagoshima_balance"]["balanced"] is False
+    assert summary["admissible"] is False
+
+    # Partial labels (19/20 labeled) also fail closed
+    partial = copy.deepcopy(unlabeled)
+    for idx in range(19):
+        partial[idx]["kagoshima_index_ashore"] = (idx % 2 == 0)
+    partial_summary = evaluate_rung(1e7, partial, require_kagoshima_balance=True)
+    assert partial_summary["kagoshima_balance"]["n_unlabeled_founders"] == 1
+    assert partial_summary["kagoshima_balance"]["balanced"] is False
+    assert partial_summary["admissible"] is False
+
+    # Adaptive runner also fails closed (cannot satisfy balance without labels)
+    cohort = run_adaptive_founder_quota(
+        theta=1e7,
+        cell_runner=lambda th, sd, arm: {
+            "cell": {"theta": th, "seed": sd, "arm_id": arm},
+            "is_founder": True,
+        },
+        founder_quota_min=5,
+        seed_budget_cap=8,
+        require_kagoshima_balance=True,
+    )
+    assert cohort["kagoshima_balance_met"] is False
+    assert cohort["budget_exhausted"] is True
+
+
+def test_dp_union_04_readout_separates_sensitivity_arms_and_rejects_duplicate_seeds(
+    tmp_path: Path,
+) -> None:
+    """Sensitivity cells must never contaminate primary theta selection; duplicate seeds raise."""
+    from campaigns.covid.dp_union_04.readout import _load_cells_from_dir
+    from campaigns.covid.dp_union_04.runner import cell_artifact_name
+
+    # Write 20 primary cells at theta=1e7 + 20 sensitivity cells at the same theta/seeds
+    for i in range(20):
+        seed = 20200205 + i
+        prim = _synthetic_cell(
+            theta=1e7, seed=seed, kagoshima_ashore=(i % 2 == 0), before_share=0.173,
+        )
+        prim["dp_union_04_arm_id"] = "union_niid"
+        (tmp_path / cell_artifact_name("union_niid", 1e7, seed)).write_text(
+            json.dumps(prim), encoding="utf-8",
+        )
+        # Sensitivity cell with wild values that would fail primary if mixed in
+        sens = _synthetic_cell(
+            theta=1e7,
+            seed=seed,
+            kagoshima_ashore=True,
+            before_share=0.95,
+            during_passenger=900.0,
+            capture_serial_icc=0.10,
+        )
+        sens["cell"]["arm_id"] = "sens_day7_viable_cutoff"
+        sens["dp_union_04_arm_id"] = "sens_day7_viable_cutoff"
+        (tmp_path / cell_artifact_name("sens_day7_viable_cutoff", 1e7, seed)).write_text(
+            json.dumps(sens), encoding="utf-8",
+        )
+
+    design = copy.deepcopy(load_dp_union_04_raw(DP04_DESIGN_PATH, repo_root=REPO))
+    design["thetas"] = [1e7]
+    loaded = _load_cells_from_dir(tmp_path)
+    res = evaluate_dp_union_04(loaded, design=design, n_resamples=200, bootstrap_seed=7)
+    assert res["theta_selection"]["status"] == "LOCKED"
+    assert res["theta_selection"]["theta_star"] == pytest.approx(1e7)
+    assert res["rungs"][0]["n_cells"] == 20
+    assert "sens_day7_viable_cutoff" in res["sensitivity_arms"]
+    assert res["sensitivity_arms"]["sens_day7_viable_cutoff"][0]["admissible"] is False
+
+    # Duplicate primary seed must fail closed
+    dup = [
+        _synthetic_cell(theta=1e7, seed=20200205, kagoshima_ashore=True),
+        _synthetic_cell(theta=1e7, seed=20200205, kagoshima_ashore=False),
+    ]
+    with pytest.raises(ValueError, match="Duplicate seeds"):
+        evaluate_dp_union_04({1e7: dup})
+
+
+def test_dp_union_04_readout_blocks_lock_on_missing_or_incomplete_rungs() -> None:
+    """Incomplete campaigns cannot emit LOCKED until every declared rung completes or hits cap."""
+    design = load_dp_union_04_raw(DP04_DESIGN_PATH, repo_root=REPO)
+    # Only 1 of 11 declared thetas present -> INCOMPLETE
+    partial_rungs = {
+        1e7: [
+            _synthetic_cell(theta=1e7, seed=20200205 + i, kagoshima_ashore=(i % 2 == 0))
+            for i in range(20)
+        ],
+    }
+    res_missing = evaluate_dp_union_04(partial_rungs, design=design, n_resamples=100)
+    assert res_missing["theta_selection"]["status"] == "INCOMPLETE"
+    assert res_missing["theta_selection"]["theta_star"] is None
+    assert len(res_missing["completeness"]["missing_rungs"]) == len(design["thetas"]) - 1
+
+    # All declared thetas present, but one rung has only 10 founders and < seed_budget_cap
+    two_rung_design = copy.deepcopy(design)
+    two_rung_design["thetas"] = [1e6, 1e7]
+    two_rungs = {
+        1e6: [
+            _synthetic_cell(theta=1e6, seed=20200205 + i, kagoshima_ashore=(i % 2 == 0))
+            for i in range(10)
+        ],
+        1e7: [
+            _synthetic_cell(theta=1e7, seed=20200205 + i, kagoshima_ashore=(i % 2 == 0))
+            for i in range(20)
+        ],
+    }
+    res_inc = evaluate_dp_union_04(two_rungs, design=two_rung_design, n_resamples=100)
+    assert res_inc["theta_selection"]["status"] == "INCOMPLETE"
+    assert res_inc["theta_selection"]["theta_star"] is None
+    assert res_inc["completeness"]["incomplete_rungs"] == [pytest.approx(1e6)]
+
+
+def test_dp_union_04_ignition_median_retains_non_igniting_founders_as_right_censored() -> None:
+    """Non-igniting founders must remain in the cohort median as +inf right-censored non-events."""
+    from campaigns.covid.dp_union_04.readout import evaluate_rung
+
+    # 7 early ignitions (day 7), 5 late ignitions (day 12), 8 non-igniting (None) -> median = 12.0
+    mixed_cells: list[dict[str, Any]] = []
+    for i in range(20):
+        if i < 7:
+            ign = 7.0
+        elif i < 12:
+            ign = 12.0
+        else:
+            ign = None
+        cell = _synthetic_cell(theta=1e7, seed=20200205 + i, kagoshima_ashore=(i % 2 == 0))
+        cell["ignition_day"] = ign
+        mixed_cells.append(cell)
+
+    summary = evaluate_rung(1e7, mixed_cells)
+    assert summary["medians"]["ignition_day"] == pytest.approx(12.0)
+    assert summary["medians"]["ignition_day_censored"] is False
+    assert summary["medians"]["n_ignited_founders"] == 12
+    assert summary["medians"]["n_non_igniting_founders"] == 8
+    assert summary["legs"]["timing_ignition"] is False
+
+    # 9 ignitions at day 7 + 11 non-igniting -> median censored (+inf -> None) and fails leg
+    censored_cells: list[dict[str, Any]] = []
+    for i in range(20):
+        cell = _synthetic_cell(theta=1e7, seed=20200205 + i, kagoshima_ashore=(i % 2 == 0))
+        cell["ignition_day"] = 7.0 if i < 9 else None
+        censored_cells.append(cell)
+    c_summary = evaluate_rung(1e7, censored_cells)
+    assert c_summary["medians"]["ignition_day"] is None
+    assert c_summary["medians"]["ignition_day_censored"] is True
+    assert c_summary["legs"]["timing_ignition"] is False
+
+
+def test_dp_union_04_launcher_registration_and_entry_hook(tmp_path: Path) -> None:
+    """DP-UNION-04 is registered in scripts/campaign with collision-free theta-qualified artifacts."""
+    import importlib.util
+    import subprocess
+    import sys
+    from types import SimpleNamespace
+
+    from campaigns.covid.dp_union_04.runner import cell_artifact_name
+
+    # Verify scripts/campaign describe and list succeed
+    desc = subprocess.run(
+        [sys.executable, str(REPO / "scripts/campaign"), "describe", "covid/dp_union_04"],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "covid_dp_union_04" in desc.stdout
+    assert "campaigns/covid/dp_union_04/readout.py" in desc.stdout
+
+    lst = subprocess.run(
+        [sys.executable, str(REPO / "scripts/campaign"), "list"],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "covid/dp_union_04" in lst.stdout
+
+    # Verify entry.py builds exact runner argv and unique filenames across all 11 thetas
+    spec_data = json.loads(
+        (REPO / "campaigns/covid/dp_union_04/campaign.json").read_text(encoding="utf-8"),
+    )
+    entry_spec = importlib.util.spec_from_file_location(
+        "dp_union_04_entry", REPO / "campaigns/covid/dp_union_04/entry.py",
+    )
+    entry_mod = importlib.util.module_from_spec(entry_spec)
+    assert entry_spec.loader is not None
+    entry_spec.loader.exec_module(entry_mod)
+
+    names = set()
+    for block_name, block in spec_data["blocks"].items():
+        if not block_name.endswith("_pilot"):
+            continue
+        cmd, artifact = entry_mod.build_argv(
+            SimpleNamespace(block=block_name, platform="diamond_princess"),
+            block,
+            20200205,
+            tmp_path,
+        )
+        assert "campaigns/covid/dp_union_04/runner.py" in cmd
+        assert "--theta" in cmd
+        expected_name = cell_artifact_name("union_niid", block["args"]["theta"], 20200205)
+        assert artifact.name == expected_name
+        names.add(artifact.name)
+    assert len(names) == 11

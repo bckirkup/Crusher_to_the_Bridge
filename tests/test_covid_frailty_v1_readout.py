@@ -332,3 +332,26 @@ def test_main_end_to_end(tmp_path, monkeypatch, capsys):
             "--cells", "/etc", "--design", str(design_path),
             "--allow-partial",
         ])
+
+
+def test_audit_cell_physical_unit_emission_peak_scale():
+    from picard_framework.covid_theta_fit import (
+        _emission_peak_copies_per_day,
+        load_covid_profile,
+    )
+
+    declared = _declared_for(
+        {"hazard_frailty": {"distribution": "gamma", "cv": 1.0}},
+    )
+    e_peak = _emission_peak_copies_per_day(load_covid_profile())
+    physical_scale = (THETA / e_peak) * (0.18 + 58.0) / 0.18
+
+    payload = _armed(scale=physical_scale)
+    payload["emission_peak_copies_per_day"] = e_peak
+    assert mod.audit_cell(payload, declared, THETA) == []
+
+    # When emission_peak_copies_per_day is explicitly physical (> 1), legacy scale fails.
+    bad = _armed(scale=SCALE)
+    bad["emission_peak_copies_per_day"] = e_peak
+    fails = mod.audit_cell(bad, declared, THETA)
+    assert any("susceptibility_scale" in f for f in fails)

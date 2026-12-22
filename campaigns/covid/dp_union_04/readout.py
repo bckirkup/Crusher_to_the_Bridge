@@ -2,15 +2,21 @@
 """Executable DP-UNION-04 training-only readout (ADV-066 / ADV-053 / ADV-033 / ADV-035).
 
 Enforces all 4 pre-registered scored legs:
-  1. timing_ignition (median day to >= 50 infections <= 9; n_founder >= 20)
+  1. timing_ignition (full-cohort median day to >= 50 infections <= 9; n_founder >= 20;
+     non-igniting founders retained as right-censored non-events at +inf)
   2. timing_before_share (median before-split share in [0.073, 0.273])
   3. during_passenger (passenger-only days 16-30 median in [150, 350]; crew diagnostic-only)
   4. capture_serial_icc (Beta-Binomial correlated serial capture median >= 0.67)
 
 Plus:
-  - Kagoshima excursion stratification balance check (ashore share in [0.4, 0.6])
-  - bootstrap_95_ci_overlap_equivalence_set over abs(before_share - 0.173) and
-    abs(during_passenger - 250.0) with equivalence_set_parsimony_tiebreak (lowest theta)
+  - Fail-closed Kagoshima excursion stratification balance check (ashore share in [0.4, 0.6],
+    requiring observed labels on every founder cell when ``require_balance=True``)
+  - Primary-arm isolation (sensitivity arms routed to ``sensitivity_arms``, never primary
+    selection) and duplicate primary seed rejection per theta rung
+  - Campaign completeness gate (every declared theta rung in ``design.thetas`` must reach
+    founder quota + balance or exhaust ``seed_budget_cap`` before emitting ``LOCKED``)
+  - ``bootstrap_95_ci_overlap_equivalence_set`` over ``abs(before_share - 0.173)`` and
+    ``abs(during_passenger - 250.0)`` with ``equivalence_set_parsimony_tiebreak`` (lowest theta)
   - Strict holdout & blocked-target firewall: ZERO reads or scores of covid.H5 or covid.T3.
 """
 
@@ -18,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -30,6 +37,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 DEFAULT_DESIGN_REL = "picard_framework/runs/covid_dp_union_04_design.json"
+PRIMARY_ARM_ID = "union_niid"
 SCORED_LEGS: tuple[str, ...] = (
     "timing_ignition",
     "timing_before_share",
@@ -45,6 +53,7 @@ DURING_WINDOW_DAYS = (16, 30)
 CAPTURE_SERIAL_FLOOR = 0.67
 IGNITION_DAY_MAX = 9.0
 FOUNDER_MIN_CELLS = 20
+SEED_BUDGET_CAP = 120
 FOUNDER_MIN_ACQUISITIONS = 10
 KAGOSHIMA_ASHORE_RANGE = (0.4, 0.6)
 BOOTSTRAP_RESAMPLES = 2000
@@ -56,7 +65,9 @@ def assert_firewall_clean(design: Mapping[str, Any]) -> None:
     """Fail closed if design attempts to score held-out covid.H5 or blocked covid.T3."""
     serialized = json.dumps(design)
     if "covid.H5" in serialized or "attack_infections_band" in serialized:
-        raise ValueError("Holdout firewall violation: covid.H5 present in DP-UNION-04 readout input")
+        raise ValueError(
+            "Holdout firewall violation: covid.H5 present in DP-UNION-04 readout input",
+        )
     scored = set((design.get("joint_contract") or {}).get("scored_legs") or ())
     if scored & {"t3", "onboard_table", "covid.T3", "covid.H5"}:
         raise ValueError(f"Blocked/held-out legs present in scored_legs: {sorted(scored)}")
@@ -83,6 +94,27 @@ def _is_founder(cell: Mapping[str, Any], min_acq: int = FOUNDER_MIN_ACQUISITIONS
         return max(0, int(ever_inf) - 1) >= min_acq
     obs = cell.get("observables") or {}
     return int(obs.get("recorded_onsets", 0)) >= min_acq
+
+
+def extract_arm_id(cell: Mapping[str, Any]) -> str:
+    """Return the authoritative DP-UNION-04 arm_id for a cell payload."""
+    if cell.get("dp_union_04_arm_id"):
+        return str(cell["dp_union_04_arm_id"])
+    cell_meta = cell.get("cell")
+    if isinstance(cell_meta, Mapping) and cell_meta.get("arm_id"):
+        return str(cell_meta["arm_id"])
+    if cell.get("arm_id"):
+        return str(cell["arm_id"])
+    return PRIMARY_ARM_ID
+
+
+def _extract_seed(cell: Mapping[str, Any]) -> int | None:
+    cell_meta = cell.get("cell")
+    if isinstance(cell_meta, Mapping) and cell_meta.get("seed") is not None:
+        return int(cell_meta["seed"])
+    if cell.get("seed") is not None:
+        return int(cell["seed"])
+    return None
 
 
 def _extract_during_counts(
@@ -120,8 +152,9 @@ def _extract_before_share(cell: Mapping[str, Any]) -> float | None:
 
 
 def _extract_ignition_day(cell: Mapping[str, Any], mass: int = 50) -> float | None:
-    if "ignition_day" in cell and cell["ignition_day"] is not None:
-        return float(cell["ignition_day"])
+    if "ignition_day" in cell:
+        val = cell["ignition_day"]
+        return None if val is None else float(val)
     hosts = cell.get("funnel_hosts")
     if isinstance(hosts, Mapping) and hosts:
         days = sorted(
@@ -155,7 +188,8 @@ def _extract_capture_serial(
     return None
 
 
-def _extract_kagoshima_ashore(cell: Mapping[str, Any]) -> bool | None:
+def extract_kagoshima_ashore(cell: Mapping[str, Any]) -> bool | None:
+    """Return observed Kagoshima Day-3 excursion ashore label, or None if absent."""
     for key in ("kagoshima_index_ashore", "index_ashore_kagoshima", "kagoshima_ashore"):
         if key in cell and cell[key] is not None:
             return bool(cell[key])
@@ -164,6 +198,40 @@ def _extract_kagoshima_ashore(cell: Mapping[str, Any]) -> bool | None:
         val = seed_ring["kagoshima_index_ashore"]
         return None if val is None else bool(val)
     return None
+
+
+def evaluate_kagoshima_balance(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    ashore_range: tuple[float, float] = KAGOSHIMA_ASHORE_RANGE,
+    require_balance: bool = True,
+) -> dict[str, Any]:
+    """Evaluate Kagoshima excursion ashore/aboard balance (fail-closed on missing labels).
+
+    Shared between ``runner.py`` and ``readout.py`` so cohort termination and readout
+    gating enforce identical semantics: when ``require_balance=True``, any missing
+    excursion label (``n_labeled < n_cells`` or ``n_cells == 0``) fails closed
+    (``balanced = False``).
+    """
+    n_total = len(cells)
+    flags = [f for c in cells if (f := extract_kagoshima_ashore(c)) is not None]
+    n_labeled = len(flags)
+    n_unlabeled = n_total - n_labeled
+    ashore_share = (sum(1 for f in flags if f) / n_labeled) if n_labeled > 0 else None
+    if not require_balance:
+        balanced = True
+    elif n_total == 0 or n_unlabeled > 0 or ashore_share is None:
+        balanced = False
+    else:
+        balanced = ashore_range[0] <= ashore_share <= ashore_range[1]
+    return {
+        "n_founders": n_total,
+        "n_labeled_founders": n_labeled,
+        "n_unlabeled_founders": n_unlabeled,
+        "ashore_share": ashore_share,
+        "target_range": [float(ashore_range[0]), float(ashore_range[1])],
+        "balanced": balanced,
+    }
 
 
 def _bootstrap_metric_ci(
@@ -190,41 +258,25 @@ def _intervals_overlap(a: Mapping[str, float], b: Mapping[str, float]) -> bool:
     return a["ci_low"] <= b["ci_high"] and b["ci_low"] <= a["ci_high"]
 
 
-def _collect_founder_metrics(founders: Sequence[Mapping[str, Any]]) -> dict[str, list[Any]]:
+def _collect_founder_metrics(founders: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Collect leg samples over all founders, retaining non-igniting founders at +inf."""
     during_pairs = [_extract_during_counts(c) for c in founders]
+    raw_ign = [_extract_ignition_day(c) for c in founders]
+    ign_censored = [float(d) if d is not None else float("inf") for d in raw_ign]
+    n_ignited = sum(1 for d in raw_ign if d is not None)
     return {
-        "ign_days": [d for c in founders if (d := _extract_ignition_day(c)) is not None],
+        "ign_days": ign_censored,
+        "n_ignited_founders": n_ignited,
+        "n_non_igniting_founders": len(founders) - n_ignited,
         "before_shares": [b for c in founders if (b := _extract_before_share(c)) is not None],
         "during_pax": [p for p, _ in during_pairs],
         "during_crew": [cr for _, cr in during_pairs],
         "captures": [cap for c in founders if (cap := _extract_capture_serial(c)) is not None],
-        "ashore_flags": [f for c in founders if (f := _extract_kagoshima_ashore(c)) is not None],
-    }
-
-
-def _evaluate_kagoshima_balance(
-    ashore_flags: Sequence[bool],
-    *,
-    require_balance: bool,
-) -> dict[str, Any]:
-    ashore_share = (
-        sum(1 for f in ashore_flags if f) / len(ashore_flags)
-        if ashore_flags
-        else None
-    )
-    balanced = True
-    if require_balance and ashore_share is not None:
-        balanced = KAGOSHIMA_ASHORE_RANGE[0] <= ashore_share <= KAGOSHIMA_ASHORE_RANGE[1]
-    return {
-        "n_labeled_founders": len(ashore_flags),
-        "ashore_share": ashore_share,
-        "target_range": list(KAGOSHIMA_ASHORE_RANGE),
-        "balanced": balanced,
     }
 
 
 def _score_four_legs(
-    medians: Mapping[str, float | None],
+    medians: Mapping[str, Any],
     *,
     quota_met: bool,
 ) -> dict[str, bool]:
@@ -233,7 +285,12 @@ def _score_four_legs(
     during_pax_med = medians["during_passenger"]
     capture_med = medians["capture_serial_icc"]
     return {
-        "timing_ignition": bool(quota_met and ign_med is not None and ign_med <= IGNITION_DAY_MAX),
+        "timing_ignition": bool(
+            quota_met
+            and ign_med is not None
+            and math.isfinite(float(ign_med))
+            and float(ign_med) <= IGNITION_DAY_MAX
+        ),
         "timing_before_share": bool(
             before_med is not None
             and BEFORE_SHARE_BAND[0] <= before_med <= BEFORE_SHARE_BAND[1]
@@ -246,32 +303,60 @@ def _score_four_legs(
     }
 
 
+def _assert_unique_seeds(theta: float, arm_id: str, cells: Sequence[Mapping[str, Any]]) -> None:
+    seen: set[int] = set()
+    dups: list[int] = []
+    for cell in cells:
+        seed = _extract_seed(cell)
+        if seed is None:
+            continue
+        if seed in seen:
+            dups.append(seed)
+        seen.add(seed)
+    if dups:
+        raise ValueError(
+            f"Duplicate seeds for arm {arm_id!r} at theta={theta}: {sorted(set(dups))}",
+        )
+
+
 def evaluate_rung(
     theta: float,
     cells: Sequence[Mapping[str, Any]],
     *,
     founder_min_cells: int = FOUNDER_MIN_CELLS,
     require_kagoshima_balance: bool = True,
+    ashore_range: tuple[float, float] = KAGOSHIMA_ASHORE_RANGE,
+    arm_id: str = PRIMARY_ARM_ID,
 ) -> dict[str, Any]:
     """Evaluate all 4 DP-UNION-04 scored legs and diagnostics on one theta rung."""
+    _assert_unique_seeds(theta, arm_id, cells)
     founders = [c for c in cells if _is_founder(c)]
     n_founder = len(founders)
     quota_met = n_founder >= founder_min_cells
     metrics = _collect_founder_metrics(founders)
-    medians = {
-        "ignition_day": _median(metrics["ign_days"]),
+    raw_ign_med = _median(metrics["ign_days"])
+    ign_censored = raw_ign_med is not None and not math.isfinite(raw_ign_med)
+    ign_med_json = None if (raw_ign_med is None or ign_censored) else raw_ign_med
+    medians: dict[str, Any] = {
+        "ignition_day": ign_med_json,
+        "ignition_day_censored": ign_censored,
+        "n_ignited_founders": metrics["n_ignited_founders"],
+        "n_non_igniting_founders": metrics["n_non_igniting_founders"],
         "before_share": _median(metrics["before_shares"]),
         "during_passenger": _median(metrics["during_pax"]),
         "during_crew_diagnostic": _median(metrics["during_crew"]),
         "capture_serial_icc": _median(metrics["captures"]),
     }
-    kagoshima = _evaluate_kagoshima_balance(
-        metrics["ashore_flags"], require_balance=require_kagoshima_balance,
+    kagoshima = evaluate_kagoshima_balance(
+        founders,
+        ashore_range=ashore_range,
+        require_balance=require_kagoshima_balance,
     )
     legs = _score_four_legs(medians, quota_met=quota_met)
     admissible = quota_met and all(legs.values()) and bool(kagoshima["balanced"])
     return {
         "theta": float(theta),
+        "arm_id": arm_id,
         "n_cells": len(cells),
         "n_founder": n_founder,
         "founder_quota_met": quota_met,
@@ -368,41 +453,148 @@ def select_theta_equivalence_set(
     }
 
 
+def _partition_by_arm(
+    cells_by_theta: Mapping[float, Sequence[Mapping[str, Any]]],
+    primary_arm_id: str,
+) -> tuple[dict[float, list[Mapping[str, Any]]], dict[str, dict[float, list[Mapping[str, Any]]]]]:
+    """Split primary-arm cells from sensitivity-arm cells so sensitivity never contaminates lock."""
+    primary: dict[float, list[Mapping[str, Any]]] = {}
+    sensitivity: dict[str, dict[float, list[Mapping[str, Any]]]] = {}
+    for theta, cells in cells_by_theta.items():
+        ftheta = float(theta)
+        for cell in cells:
+            arm = extract_arm_id(cell)
+            if arm == primary_arm_id:
+                primary.setdefault(ftheta, []).append(cell)
+            else:
+                sensitivity.setdefault(arm, {}).setdefault(ftheta, []).append(cell)
+    return primary, sensitivity
+
+
+def _check_campaign_completeness(
+    rungs: Sequence[Mapping[str, Any]],
+    *,
+    required_thetas: Sequence[float],
+    seed_budget_cap: int,
+    require_kagoshima_balance: bool,
+) -> tuple[list[float], list[float]]:
+    """Return ``(missing_rungs, incomplete_rungs)`` against declared theta grid."""
+    by_theta = {float(r["theta"]): r for r in rungs}
+    missing: list[float] = []
+    incomplete: list[float] = []
+    for theta in sorted(float(t) for t in required_thetas):
+        row = by_theta.get(theta)
+        if row is None or int(row["n_cells"]) == 0:
+            missing.append(theta)
+            continue
+        quota_done = bool(row["founder_quota_met"]) and (
+            not require_kagoshima_balance or bool(row["kagoshima_balance"]["balanced"])
+        )
+        budget_done = int(row["n_cells"]) >= int(seed_budget_cap)
+        if not (quota_done or budget_done):
+            incomplete.append(theta)
+    return missing, incomplete
+
+
 def evaluate_dp_union_04(
     cells_by_theta: Mapping[float, Sequence[Mapping[str, Any]]],
     *,
     design: Mapping[str, Any] | None = None,
+    primary_arm_id: str = PRIMARY_ARM_ID,
     founder_min_cells: int = FOUNDER_MIN_CELLS,
+    seed_budget_cap: int | None = None,
     require_kagoshima_balance: bool = True,
     n_resamples: int = BOOTSTRAP_RESAMPLES,
     ci_level: float = BOOTSTRAP_CI_LEVEL,
     bootstrap_seed: int = BOOTSTRAP_SEED,
 ) -> dict[str, Any]:
-    """Run the complete DP-UNION-04 training-only readout across theta rungs."""
+    """Run the complete DP-UNION-04 training-only readout across primary theta rungs."""
+    required_thetas: list[float] = []
+    resolved_budget_cap = SEED_BUDGET_CAP if seed_budget_cap is None else int(seed_budget_cap)
     if design is not None:
         assert_firewall_clean(design)
+        required_thetas = [float(t) for t in (design.get("thetas") or ())]
+        if seed_budget_cap is None:
+            adaptive = design.get("adaptive_founder_quota") or {}
+            resolved_budget_cap = int(adaptive.get("seed_budget_cap", SEED_BUDGET_CAP))
+
+    primary_by_theta, sensitivity_by_arm = _partition_by_arm(cells_by_theta, primary_arm_id)
     rungs = [
         evaluate_rung(
             theta,
-            cells_by_theta[theta],
+            primary_by_theta[theta],
             founder_min_cells=founder_min_cells,
             require_kagoshima_balance=require_kagoshima_balance,
+            arm_id=primary_arm_id,
         )
-        for theta in sorted(cells_by_theta)
+        for theta in sorted(primary_by_theta)
     ]
-    selection = select_theta_equivalence_set(
-        rungs, n_resamples=n_resamples, ci_level=ci_level, seed=bootstrap_seed,
+
+    missing_rungs, incomplete_rungs = (
+        _check_campaign_completeness(
+            rungs,
+            required_thetas=required_thetas,
+            seed_budget_cap=resolved_budget_cap,
+            require_kagoshima_balance=require_kagoshima_balance,
+        )
+        if required_thetas
+        else ([], [])
     )
+
+    if missing_rungs or incomplete_rungs:
+        selection: dict[str, Any] = {
+            "status": "INCOMPLETE",
+            "theta_star": None,
+            "selection_rule": "incomplete_campaign_rungs",
+            "missing_rungs": missing_rungs,
+            "incomplete_rungs": incomplete_rungs,
+            "stage1_equivalence_thetas": [],
+            "final_equivalence_thetas": [],
+            "bootstrap_cis": {},
+            "uses_only_training_observables": True,
+            "held_out_targets_read": False,
+            "blocked_targets_scored": [],
+        }
+    else:
+        selection = select_theta_equivalence_set(
+            rungs, n_resamples=n_resamples, ci_level=ci_level, seed=bootstrap_seed,
+        )
+
+    sensitivity_summaries: dict[str, list[dict[str, Any]]] = {}
+    for arm_id, arm_rungs in sorted(sensitivity_by_arm.items()):
+        sensitivity_summaries[arm_id] = [
+            {
+                k: v
+                for k, v in evaluate_rung(
+                    theta,
+                    arm_rungs[theta],
+                    founder_min_cells=founder_min_cells,
+                    require_kagoshima_balance=require_kagoshima_balance,
+                    arm_id=arm_id,
+                ).items()
+                if k != "_samples"
+            }
+            for theta in sorted(arm_rungs)
+        ]
+
     public_rungs = [{k: v for k, v in r.items() if k != "_samples"} for r in rungs]
     return {
         "campaign_id": "DP-UNION-04",
+        "primary_arm_id": primary_arm_id,
         "scored_legs": list(SCORED_LEGS),
         "firewall": {
             "held_out_targets_read": False,
             "blocked_targets_scored": [],
             "forbidden_targets": sorted(FORBIDDEN_TARGETS),
         },
+        "completeness": {
+            "declared_rungs": required_thetas,
+            "missing_rungs": missing_rungs,
+            "incomplete_rungs": incomplete_rungs,
+            "complete": not (missing_rungs or incomplete_rungs),
+        },
         "rungs": public_rungs,
+        "sensitivity_arms": sensitivity_summaries,
         "theta_selection": selection,
     }
 

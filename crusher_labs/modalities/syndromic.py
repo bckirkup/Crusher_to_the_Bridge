@@ -30,7 +30,6 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
-from scipy.special import betaincinv
 
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
@@ -43,6 +42,112 @@ from crusher_labs.specimen_provenance import (
 )
 from crusher_labs.testing_campaign import TestingCampaign
 from engines.sim_clock import SimClock
+
+
+def _logit_to_prob_pair(z: float) -> tuple[float, float]:
+    """Return ``(sigmoid(z), 1 - sigmoid(z))`` without overflow or cancellation."""
+    if z >= 0.0:
+        ez = math.exp(-z)
+        inv = 1.0 / (1.0 + ez)
+        return inv, ez * inv
+    ez = math.exp(z)
+    inv = 1.0 / (1.0 + ez)
+    return ez * inv, inv
+
+
+def _betainc_cf(a: float, b: float, x: float) -> float:
+    """Modified Lentz continued fraction for regularized incomplete beta I_x(a, b)."""
+    tiny = 1e-300
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    d = 1.0 / (tiny if abs(d) < tiny else d)
+    h = d
+    for m in range(1, 201):
+        m2 = 2 * m
+        for aa in (
+            m * (b - m) * x / ((qam + m2) * (a + m2)),
+            -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)),
+        ):
+            d = 1.0 + aa * d
+            d = 1.0 / (tiny if abs(d) < tiny else d)
+            c = 1.0 + aa / c
+            c = tiny if abs(c) < tiny else c
+            delta = d * c
+            h *= delta
+        if abs(delta - 1.0) <= 1e-14:
+            break
+    return h
+
+
+def _betainc(a: float, b: float, x: float) -> float:
+    """Regularized incomplete beta function I_x(a, b) using pure stdlib math."""
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    log_beta = math.lgamma(a) + math.lgamma(b) - math.lgamma(a + b)
+    front = math.exp(a * math.log(x) + b * math.log1p(-x) - log_beta)
+    if x < (a + 1.0) / (a + b + 2.0):
+        return min(max(front * _betainc_cf(a, b, x) / a, 0.0), 1.0)
+    return min(max(1.0 - front * _betainc_cf(b, a, 1.0 - x) / b, 0.0), 1.0)
+
+
+def _newton_logit_step(
+    z: float,
+    fx: float,
+    x: float,
+    one_minus_x: float,
+    a: float,
+    b: float,
+    log_beta: float,
+    lo_z: float,
+    hi_z: float,
+) -> float:
+    """Return safeguarded Newton update in logit space, falling back to bisection."""
+    if x > 0.0 and one_minus_x > 0.0:
+        log_deriv = a * math.log(x) + b * math.log(one_minus_x) - log_beta
+        if -600.0 < log_deriv < 600.0:
+            deriv = math.exp(log_deriv)
+            if deriv > 1e-300:
+                cand = z - fx / deriv
+                if lo_z < cand < hi_z:
+                    return cand
+    return 0.5 * (lo_z + hi_z)
+
+
+def _betaincinv(a: float, b: float, p: float) -> float:
+    """Inverse regularized incomplete beta I_x^{-1}(a, b) with zero scipy dependency."""
+    if p <= 0.0:
+        return 0.0
+    if p >= 1.0:
+        return 1.0
+    lo_z, hi_z = -700.0, 700.0
+    log_beta = math.lgamma(a) + math.lgamma(b) - math.lgamma(a + b)
+    mean = a / (a + b)
+    z = math.log(mean / (1.0 - mean))
+    tol = 1e-13 * min(p, 1.0 - p, 1.0)
+    for _ in range(100):
+        x, one_minus_x = _logit_to_prob_pair(z)
+        if x <= 0.0:
+            fx = -p
+        elif one_minus_x <= 0.0:
+            fx = 1.0 - p
+        else:
+            fx = _betainc(a, b, x) - p
+        if abs(fx) <= tol:
+            return x
+        if fx < 0.0:
+            lo_z = z
+        else:
+            hi_z = z
+        if hi_z - lo_z <= 1e-12:
+            break
+        z = _newton_logit_step(z, fx, x, one_minus_x, a, b, log_beta, lo_z, hi_z)
+    return _logit_to_prob_pair(z)[0]
+
 from engines.voyage_itinerary import (
     LOCATION_NOT_YET_BOARDED,
     agent_is_departed,
@@ -1134,7 +1239,7 @@ class SyndromicSurveillance:
         concentration = (1.0 - rho) / rho
         alpha = sensitivity * concentration
         beta = (1.0 - sensitivity) * concentration
-        p_host = float(betaincinv(alpha, beta, u_host))
+        p_host = float(_betaincinv(alpha, beta, u_host))
         if not math.isfinite(p_host):
             return sensitivity
         return min(max(p_host, 0.0), 1.0)

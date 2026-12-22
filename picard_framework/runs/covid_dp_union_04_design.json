@@ -648,5 +648,7 @@
     }
   ],
   "runner": "campaigns/covid/dp_union_04/runner.py",
-  "readout": "campaigns/covid/dp_union_04/readout.py"
+  "readout": "campaigns/covid/dp_union_04/readout.py",
+  "campaign_spec": "campaigns/covid/dp_union_04/campaign.json",
+  "entrypoint": "campaigns/covid/dp_union_04/entry.py"
 }

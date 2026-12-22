@@ -166,3 +166,32 @@ def test_intrinsic_gt_reconciliation_and_day7_sensitivity_arms() -> None:
     onset_gt = compute_intrinsic_gt_and_growth_rate(onset_profile, r0=2.5)
     assert 4.5 <= onset_gt["intrinsic_gt_mean_days"] <= 6.0
     assert 0.15 <= onset_gt["lotka_euler_r_per_day"] <= 0.25
+
+
+def test_pure_stdlib_betaincinv_matches_scipy_and_avoids_scipy_import() -> None:
+    """Core import isolation: syndromic._betaincinv matches scipy to < 1e-9 without importing scipy."""
+    from scipy.special import betaincinv as scipy_betaincinv
+
+    from crusher_labs.modalities.syndromic import _betaincinv
+
+    import ast
+
+    syndromic_src = (REPO / "crusher_labs/modalities/syndromic.py").read_text(encoding="utf-8")
+    tree = ast.parse(syndromic_src)
+    imported_modules = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported_modules.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported_modules.add(node.module.split(".")[0])
+    assert "scipy" not in imported_modules
+
+    for s in (0.01, 0.1, 0.25, 0.5, 0.8, 0.95):
+        for rho in (0.1, 0.5, 0.825, 0.9):
+            conc = (1.0 - rho) / rho
+            a = s * conc
+            b = (1.0 - s) * conc
+            for u in (1e-6, 1e-3, 0.01, 0.1, 0.5, 0.9, 0.99, 1.0 - 1e-3, 1.0 - 1e-6):
+                got = _betaincinv(a, b, u)
+                ref = float(scipy_betaincinv(a, b, u))
+                assert got == pytest.approx(ref, abs=1e-9, rel=1e-9)

@@ -40,6 +40,10 @@ from picard_framework.covid_boarding_screen import (  # noqa: E402
     enumerate_cells,
     load_design,
 )
+from picard_framework.covid_theta_fit import (  # noqa: E402
+    _emission_peak_copies_per_day,
+    load_covid_profile,
+)
 from simulation_utils.paths import repo_root  # noqa: E402
 from tools.covid_screen_readout_common import (  # noqa: E402
     anchor_legs,
@@ -95,10 +99,16 @@ def audit_cell(payload: dict, declared: dict, theta: float) -> list[str]:
         if draw.get("n"):
             failures.append("baseline frailty_draw.n > 0")
         return failures
+    emission_peak = payload.get("emission_peak_copies_per_day")
     _audit_armed_cell(
         failures, frailty_block, draw, sus, declared, dr, theta,
+        emission_peak=emission_peak,
     )
     return failures
+
+
+def _shipped_emission_peak() -> float:
+    return _emission_peak_copies_per_day(load_covid_profile(repo_root=str(REPO_ROOT)))
 
 
 def _audit_armed_cell(
@@ -109,6 +119,8 @@ def _audit_armed_cell(
     declared: dict,
     dr: dict,
     theta: float,
+    *,
+    emission_peak: float | None = None,
 ) -> None:
     # Armed cell: the block echoes declared verbatim.
     if not isinstance(frailty_block, dict):
@@ -126,17 +138,36 @@ def _audit_armed_cell(
         )
     _audit_draw(failures, draw, declared)
     # The theta-preserved beta block must be untouched by the arm.
-    _audit_scale(failures, dr, theta)
+    _audit_scale(failures, dr, theta, emission_peak=emission_peak)
 
 
-def _audit_scale(failures: list[str], dr: dict, theta: float) -> None:
+def _audit_scale(
+    failures: list[str],
+    dr: dict,
+    theta: float,
+    *,
+    emission_peak: float | None = None,
+) -> None:
     scale = float(dr.get("susceptibility_scale", -1.0))
-    want_scale = theta * (SHIPPED_ALPHA + SHIPPED_BETA) / SHIPPED_ALPHA
-    if scale <= 0 or abs(scale - want_scale) / want_scale > 1e-6:
-        failures.append(
-            f"dose_response.susceptibility_scale {scale} "
-            f"!= theta-preserved {want_scale:.4g}",
-        )
+    ratio = (SHIPPED_ALPHA + SHIPPED_BETA) / SHIPPED_ALPHA
+    if emission_peak is not None:
+        peak = float(emission_peak)
+        want_scale = (theta / peak) * ratio if peak > 0.0 else -1.0
+        if scale > 0 and want_scale > 0 and abs(scale - want_scale) / want_scale <= 1e-6:
+            return
+    else:
+        physical_scale = (theta / _shipped_emission_peak()) * ratio
+        legacy_scale = theta * ratio
+        if scale > 0 and (
+            abs(scale - physical_scale) / physical_scale <= 1e-6
+            or abs(scale - legacy_scale) / legacy_scale <= 1e-6
+        ):
+            return
+        want_scale = physical_scale
+    failures.append(
+        f"dose_response.susceptibility_scale {scale} "
+        f"!= theta-preserved {want_scale:.4g}",
+    )
 
 
 def _audit_armed_block(

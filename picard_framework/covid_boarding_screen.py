@@ -49,6 +49,7 @@ from picard_framework.covid_fit_targets import load_fit_targets
 from picard_framework.covid_hull_scenarios import REPO_ROOT, load_hull_scenarios
 from picard_framework.covid_theta_fit import (
     PATHOGEN_ID,
+    _emission_peak_copies_per_day,
     HullObservables,
     build_fit_run_spec,
     build_fit_sim,
@@ -949,14 +950,19 @@ def _apply_dose_response_frailty(
             f"dose_response_frailty needs the cell's positive theta, "
             f"got {theta!r}",
         )
+    emission_peak = _emission_peak_copies_per_day(profile)
+    per_copy_susceptibility = float(theta) / emission_peak
     raw.setdefault("pathogen_overrides", {}).setdefault(
         PATHOGEN_ID, {},
     )["dose_response"] = {
         "model": "beta_poisson",
         "alpha": float(alpha),
         "beta": float(beta),
-        "susceptibility_scale": float(theta) * (float(alpha) + float(beta))
-        / float(alpha),
+        "susceptibility_scale": (
+            per_copy_susceptibility
+            * (float(alpha) + float(beta))
+            / float(alpha)
+        ),
     }
 
 
@@ -2459,6 +2465,9 @@ def cell_payload(
             # payload alone.
             "dose_response": dict(
                 sim.pathogen_profiles[PATHOGEN_ID].get("dose_response") or {}
+            ),
+            "emission_peak_copies_per_day": _emission_peak_copies_per_day(
+                sim.pathogen_profiles[PATHOGEN_ID],
             ),
             # The resolved exposure-cap ring-inclusion flag, echoed so a
             # fixed-ring-inclusion arm is auditable from the payload
