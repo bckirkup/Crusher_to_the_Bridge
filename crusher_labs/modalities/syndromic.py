@@ -48,6 +48,7 @@ from engines.voyage_itinerary import (
 )
 from simulation_utils.numeric import default_simulation_rng
 
+
 def _logit_to_prob_pair(z: float) -> tuple[float, float]:
     """Return ``(sigmoid(z), 1 - sigmoid(z))`` without overflow or cancellation."""
     if z >= 0.0:
