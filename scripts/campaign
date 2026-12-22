@@ -300,6 +300,14 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def _render_jobdef(spec: dict, account: str, region: str) -> dict:
+    if (
+        spec.get("lifecycle_status") == "archived_historical"
+        or spec.get("archived_historical_pre_cycle3") is True
+    ):
+        raise _die(
+            f"campaign {spec.get('name')!r} is marked archived_historical "
+            "(pre-Cycle-3 legacy manifest) and cannot be rendered or submitted",
+        )
     template = _read_confined_text(_JOBDEF_TEMPLATE, allowed_roots=(str(_JOBDEF_TEMPLATE),))
     resources = spec.get("resources") or {}
     image_sep, image_ref = ":", str(spec.get("image_tag") or "")

@@ -7,6 +7,7 @@
   "s3_prefix": "campaign/noro_provisioned_source_01/",
   "queue": "picard-campaign-queue",
   "image_tag": "noro-provisioned-source01@sha256:97d99be4c1abf362af1f9914f476740bd1086e7b73491b371f8741bfb1ac95de",
+  "image_digest": "sha256:97d99be4c1abf362af1f9914f476740bd1086e7b73491b371f8741bfb1ac95de",
   "resources": {
     "vcpu": "1",
     "memory": "4096",

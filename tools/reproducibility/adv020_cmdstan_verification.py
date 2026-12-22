@@ -1,15 +1,20 @@
-"""Run the ADV-020/ADV-062 pinned-CmdStan statistical verification on AWS Batch.
+"""Run the ADV-020/ADV-062/ADV-070 pinned-CmdStan statistical verification on AWS Batch.
 
-This runner performs no outbreak simulation. It verifies compilation, pytest
-parity, HMC/CmdStan posterior agreement, simulation-based calibration, and
-prior-shift invariance for the committed Stan model.
+This runner performs no outbreak simulation. It verifies compilation of all
+committed Stan models (including ``norovirus_trajectory.stan``), pytest parity,
+HMC/CmdStan posterior agreement on raw row-level ``run_summary.csv`` inputs,
+converged un-jittered discrete-rank SBC (``>= 200`` replicates, ``R-hat <= 1.01``,
+``min_ess_bulk >= 400``, ``divergences == 0``), and non-vacuous ``d0`` prior-shift
+sensitivity with ``dose_adj`` held fixed.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
+import math
 import os
 import platform as host_platform
 import subprocess
@@ -23,7 +28,17 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from picard_framework.analysis.stan._data import (  # noqa: E402
+    DEFAULT_D0,
+    DEFAULT_VSP_REF,
+    build_outbreak_stan_data,
+    filter_norovirus_runs,
+)
+from picard_framework.analysis.stan._hmc_outbreak import (  # noqa: E402
+    build_outbreak_design,
+)
 from picard_framework.analysis.stan.sbc_harness import (  # noqa: E402
+    discrete_rank_uniformity_test,
     fit_outbreak_backend,
     outbreak_fit_divergences,
     outbreak_fit_max_rhat,
@@ -35,62 +50,24 @@ from picard_framework.analysis.stan.sbc_harness import (  # noqa: E402
 STAN_MODELS = [
     "sentinel_fleet.stan",
     "norovirus_outbreak.stan",
+    "norovirus_trajectory.stan",
     "synthetic_recovery_latent.stan",
     "boundary_outbreak.stan",
     "boundary_ar.stan",
 ]
-PARAMETER_LABELS = [
-    "alpha_platform[1]",
-    "alpha_platform[2]",
-    "alpha_platform[3]",
-    "alpha_platform[4]",
-    "beta_d",
-    "delta_surveillance_raw[1]",
-    "eta_vsp",
-]
-PLATFORMS = [
-    ("expedition_cruise_450", 3),
-    ("classic_cruise_1900", 3),
-    ("spirit_cruise_3000", 2),
-    ("mega_cruise_5000", 1),
-]
-ARMS = ["syndromic_comp65", "syndromic_high"]
-DOSES = [6.57, 7.57, 8.57]
-
-# Published Stage-2A aggregate VSP-posting counts by dose, hull, and arm.
-# They are not row-level outcomes; reconstruction provenance is explicit below.
-VSP_POSTED_COUNTS = {
-    (6.57, "expedition_cruise_450", "syndromic_comp65"): 5,
-    (6.57, "expedition_cruise_450", "syndromic_high"): 6,
-    (6.57, "classic_cruise_1900", "syndromic_comp65"): 5,
-    (6.57, "classic_cruise_1900", "syndromic_high"): 5,
-    (6.57, "spirit_cruise_3000", "syndromic_comp65"): 2,
-    (6.57, "spirit_cruise_3000", "syndromic_high"): 4,
-    (6.57, "mega_cruise_5000", "syndromic_comp65"): 0,
-    (6.57, "mega_cruise_5000", "syndromic_high"): 1,
-    (7.57, "expedition_cruise_450", "syndromic_comp65"): 4,
-    (7.57, "expedition_cruise_450", "syndromic_high"): 4,
-    (7.57, "classic_cruise_1900", "syndromic_comp65"): 3,
-    (7.57, "classic_cruise_1900", "syndromic_high"): 0,
-    (7.57, "spirit_cruise_3000", "syndromic_comp65"): 0,
-    (7.57, "spirit_cruise_3000", "syndromic_high"): 0,
-    (7.57, "mega_cruise_5000", "syndromic_comp65"): 0,
-    (7.57, "mega_cruise_5000", "syndromic_high"): 0,
-    (8.57, "expedition_cruise_450", "syndromic_comp65"): 3,
-    (8.57, "expedition_cruise_450", "syndromic_high"): 2,
-    (8.57, "classic_cruise_1900", "syndromic_comp65"): 0,
-    (8.57, "classic_cruise_1900", "syndromic_high"): 0,
-    (8.57, "spirit_cruise_3000", "syndromic_comp65"): 0,
-    (8.57, "spirit_cruise_3000", "syndromic_high"): 0,
-    (8.57, "mega_cruise_5000", "syndromic_comp65"): 0,
-    (8.57, "mega_cruise_5000", "syndromic_high"): 0,
-}
 
 MEAN_AGREEMENT_TOLERANCE = 0.15
 SD_AGREEMENT_TOLERANCE = 0.10
-PRIOR_SHIFT_TOLERANCE = 1.0e-6
+PRIOR_SHIFT_MIN_ALPHA_MOVE_RATIO = 0.25
+PRIOR_SHIFT_SENSITIVITY_TOLERANCE = 0.15
 CROSS_ADAPT_DELTA = 0.95
-MIN_SBC_REPLICATES = 100
+MIN_SBC_REPLICATES = 200
+MAX_SBC_RHAT = 1.01
+MIN_SBC_ESS_BULK = 400.0
+SBC_UNIFORMITY_ALPHA = 0.05
+DEFAULT_SBC_CHAINS = 4
+DEFAULT_SBC_WARMUP = 500
+DEFAULT_SBC_SAMPLING = 500
 
 
 def cli_workspace_path(raw_path: str | Path) -> Path:
@@ -186,6 +163,7 @@ def run_pytest_suite(out_dir: Path, timeout_seconds: int) -> dict[str, Any]:
         "pytest",
         "tests/test_sentinel_wastewater.py",
         "tests/test_stage0_stan_identifiability.py",
+        "tests/test_adv020_verification_runner.py",
         "-q",
         "-n",
         "auto",
@@ -207,110 +185,155 @@ def run_pytest_suite(out_dir: Path, timeout_seconds: int) -> dict[str, Any]:
     }
 
 
-def reconstructed_stage2a_rows() -> list[dict[str, Any]]:
-    rows = []
-    for dose in DOSES:
-        for hull, seeds_per_threshold in PLATFORMS:
-            for arm in ARMS:
-                remaining = int(VSP_POSTED_COUNTS[(dose, hull, arm)])
-                for vsp in (0.03, 1.0):
-                    successes = min(remaining, seeds_per_threshold)
-                    remaining -= successes
-                    for replicate in range(seeds_per_threshold):
-                        rows.append(
-                            {
-                                "replicate_id": (
-                                    f"d{dose}-{hull}-{arm}-vsp{vsp}-r{replicate + 1}"
-                                ),
-                                "dose_adj": dose,
-                                "platform": hull,
-                                "surveillance": arm,
-                                "vsp_threshold": vsp,
-                                "vsp_posted": int(replicate < successes),
-                                "aggregate_cell_vsp_posted_count": int(
-                                    VSP_POSTED_COUNTS[(dose, hull, arm)]
-                                ),
-                                "allocation_rule": "low_vsp_threshold_first",
-                            }
-                        )
+def parameter_labels_for_stan_data(stan_data: dict[str, Any]) -> list[str]:
+    """Exact active parameter labels for one ``norovirus_outbreak.stan`` dataset."""
+    design = build_outbreak_design(stan_data)
+    labels = [f"alpha_platform[{idx + 1}]" for idx in range(design.n_platforms)]
+    labels.append("beta_d")
+    for idx in range(max(0, design.n_surveillances - 1)):
+        labels.append(f"delta_surveillance_raw[{idx + 1}]")
+    if design.has_vsp_variation:
+        labels.append("eta_vsp")
+    return labels
+
+
+_EXPLICIT_OUTCOME_VALUES = frozenset({
+    "1",
+    "true",
+    "yes",
+    "t",
+    "y",
+    "0",
+    "false",
+    "no",
+    "f",
+    "n",
+})
+
+
+def _is_explicit_bool_outcome(raw_value: Any) -> bool:
+    if isinstance(raw_value, bool):
+        return True
+    if isinstance(raw_value, int):
+        return raw_value in (0, 1)
+    if raw_value is None:
+        return False
+    return str(raw_value).strip().lower() in _EXPLICIT_OUTCOME_VALUES
+
+
+def _validate_selected_outbreak_outcomes(
+    selected_rows: list[dict[str, Any]],
+    run_summary_csv: Path,
+) -> None:
+    invalid: list[str] = []
+    for idx, row in enumerate(selected_rows):
+        raw = row.get("outbreak_occurred")
+        if not _is_explicit_bool_outcome(raw):
+            run_id = str(row.get("run_id") or f"row_{idx}")
+            invalid.append(f"{run_id}={raw!r}")
+    if invalid:
+        sample = ", ".join(invalid[:5])
+        raise ValueError(
+            f"run_summary.csv contains missing or unrecognized outbreak_occurred values "
+            f"in {len(invalid)} selected norovirus run(s) ({sample}): {run_summary_csv}"
+        )
+
+
+def _read_raw_run_summary_rows(run_summary_csv: Path) -> list[dict[str, Any]]:
+    with run_summary_csv.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        raise ValueError(f"run_summary.csv contains zero rows: {run_summary_csv}")
+    required_cols = {"run_id", "platform_id", "outbreak_occurred"}
+    present = set(rows[0].keys())
+    missing = sorted(required_cols - present)
+    if missing:
+        raise ValueError(
+            f"run_summary.csv missing required row-level columns {missing}: {run_summary_csv}"
+        )
+    noro_rows = filter_norovirus_runs(rows)
+    if not noro_rows:
+        raise ValueError(f"No norovirus runs found in run_summary.csv: {run_summary_csv}")
+    _validate_selected_outbreak_outcomes(noro_rows, run_summary_csv)
     return rows
 
 
-def rows_to_stan_input(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    platforms = sorted({str(row["platform"]) for row in rows})
-    surveillance = sorted({str(row["surveillance"]) for row in rows})
-    return {
-        "N_runs": len(rows),
-        "P": len(platforms),
-        "S": len(surveillance),
-        "outbreak": [int(row["vsp_posted"]) for row in rows],
-        "platform": [platforms.index(str(row["platform"])) + 1 for row in rows],
-        "surveillance": [surveillance.index(str(row["surveillance"])) + 1 for row in rows],
-        "dose_adj": [float(row["dose_adj"]) for row in rows],
-        "vsp_threshold": [float(row["vsp_threshold"]) for row in rows],
-        "d0": 7.57,
-        "vsp_ref": 0.05,
+def load_run_summary_input(
+    out_dir: Path,
+    run_summary_csv: Path,
+    *,
+    d0: float = DEFAULT_D0,
+    vsp_ref: float = DEFAULT_VSP_REF,
+) -> dict[str, Any]:
+    """Ingest raw row-level ``run_summary.csv`` directly into ``norovirus_outbreak.stan`` data.
+
+    Reconstructed aggregate ``N = 108`` cell tables are prohibited for ADV-020
+    verification (ADV-070); only raw row-level ``run_summary.csv`` inputs with
+    explicit SHA-256 provenance are accepted.
+    """
+    rows = _read_raw_run_summary_rows(run_summary_csv)
+    stan_data, meta = build_outbreak_stan_data(rows, d0=d0, vsp_ref=vsp_ref)
+    source_sha = sha256_file(run_summary_csv)
+    payload: dict[str, Any] = {
+        "schema": "crusher/adv020-raw-run-summary-input/v2",
+        "input_source": str(run_summary_csv),
+        "input_source_sha256": source_sha,
+        "provenance": {
+            "basis": "raw row-level run_summary.csv",
+            "input_type": "raw_run_summary_csv",
+            "not_original_row_level_run_summary": False,
+            "reconstructed_from_aggregate": False,
+            "outcome_used_for_bernoulli_response": "outbreak_occurred",
+            "n_raw_rows": len(rows),
+            "n_norovirus_rows": int(stan_data["N_runs"]),
+        },
+        "meta": meta,
+        "stan_data": stan_data,
     }
-
-
-def write_stage2a_input(out_dir: Path, input_json: Path | None) -> dict[str, Any]:
-    if input_json is not None:
-        payload = json.loads(input_json.read_text())
-        payload["input_source"] = str(input_json)
-    else:
-        rows = reconstructed_stage2a_rows()
-        payload = {
-            "schema": "crusher/adv020-stage2a-statistical-input/v1",
-            "provenance": {
-                "basis": "published Stage-2A aggregate VSP-posting cell counts",
-                "not_original_row_level_run_summary": True,
-                "outcome_used_for_bernoulli_response": "vsp_posted",
-                "allocation_rule": (
-                    "low_vsp_threshold_first; no original seed row ordering is implied"
-                ),
-                "warning": (
-                    "statistical backend verification input only; not an outbreak "
-                    "refit and not evidence about post-ADV-014 operations"
-                ),
-            },
-            "rows": rows,
-        }
-    stan_data = rows_to_stan_input(payload["rows"])
-    payload["stan_data"] = stan_data
-    path = out_dir / "stage2a_n108_statistical_input.json"
+    path = out_dir / "adv020_raw_run_summary_stan_input.json"
     write_json(path, payload)
     payload["artifact_sha256"] = sha256_file(path)
     payload["artifact_path"] = path.name
     return payload
 
 
-def fit_summary(fit: Any, backend: str) -> dict[str, float | int]:
+def fit_summary(
+    fit: Any,
+    backend: str,
+    parameter_labels: list[str],
+) -> dict[str, Any]:
     if backend == "hmc":
         diagnostics = fit.parameter_diagnostics
         mean_sd = {
             name: {"mean": diagnostics[name]["mean"], "sd": diagnostics[name]["sd"]}
-            for name in PARAMETER_LABELS
+            for name in parameter_labels
         }
     else:
         summary = fit.summary()
         mean_sd = {
             name: {"mean": float(summary.loc[name, "Mean"]), "sd": float(summary.loc[name, "StdDev"])}
-            for name in PARAMETER_LABELS
+            for name in parameter_labels
         }
+    active = set(parameter_labels)
+    max_rhat = outbreak_fit_max_rhat(fit, active_params=active)
+    min_ess_bulk = outbreak_fit_min_ess(fit, active_params=active)
+    min_ess_tail = outbreak_fit_min_ess(fit, tail=True, active_params=active)
     return {
         "mean_sd": mean_sd,
         "divergences": outbreak_fit_divergences(fit),
-        "max_rhat": outbreak_fit_max_rhat(fit),
-        "min_ess_bulk": outbreak_fit_min_ess(fit),
-        "min_ess_tail": outbreak_fit_min_ess(fit, tail=True),
+        "max_rhat": max_rhat if math.isfinite(max_rhat) else None,
+        "min_ess_bulk": min_ess_bulk if math.isfinite(min_ess_bulk) else None,
+        "min_ess_tail": min_ess_tail if math.isfinite(min_ess_tail) else None,
     }
 
 
 def posterior_differences(
-    cmdstan_summary: dict[str, Any], hmc_summary: dict[str, Any]
+    cmdstan_summary: dict[str, Any],
+    hmc_summary: dict[str, Any],
+    parameter_labels: list[str],
 ) -> dict[str, Any]:
     per_parameter = {}
-    for name in PARAMETER_LABELS:
+    for name in parameter_labels:
         cmd = cmdstan_summary["mean_sd"][name]
         hmc = hmc_summary["mean_sd"][name]
         per_parameter[name] = {
@@ -335,9 +358,10 @@ def write_draws(fit: Any, path: Path) -> str:
 
 
 def run_cross_backend(
-    stage2a_input: dict[str, Any], seed: int, out_dir: Path, warmup: int, sampling: int
+    outbreak_input: dict[str, Any], seed: int, out_dir: Path, warmup: int, sampling: int
 ) -> dict[str, Any]:
-    stan_data = stage2a_input["stan_data"]
+    stan_data = outbreak_input["stan_data"]
+    parameter_labels = parameter_labels_for_stan_data(stan_data)
     common = {
         "chains": 4,
         "iter_warmup": warmup,
@@ -347,11 +371,11 @@ def run_cross_backend(
     }
     cmdstan_fit = fit_outbreak_backend(stan_data, backend="cmdstan", **common)
     hmc_fit = fit_outbreak_backend(stan_data, backend="hmc", **common)
-    cmdstan_summary = fit_summary(cmdstan_fit, "cmdstan")
-    hmc_summary = fit_summary(hmc_fit, "hmc")
+    cmdstan_summary = fit_summary(cmdstan_fit, "cmdstan", parameter_labels)
+    hmc_summary = fit_summary(hmc_fit, "hmc", parameter_labels)
     cmdstan_draws = out_dir / "cross_backend_cmdstan_draws.csv.gz"
     hmc_draws = out_dir / "cross_backend_hmc_draws.csv.gz"
-    comparison = posterior_differences(cmdstan_summary, hmc_summary)
+    comparison = posterior_differences(cmdstan_summary, hmc_summary, parameter_labels)
     return {
         "seed": seed,
         "chains": 4,
@@ -359,7 +383,8 @@ def run_cross_backend(
         "iter_sampling_per_chain": sampling,
         "post_warmup_draws_per_backend": 4 * sampling,
         "adapt_delta": CROSS_ADAPT_DELTA,
-        "input_sha256": stage2a_input["artifact_sha256"],
+        "parameter_labels": parameter_labels,
+        "input_sha256": outbreak_input["artifact_sha256"],
         "cmdstan": cmdstan_summary,
         "hmc": hmc_summary,
         "comparison": comparison,
@@ -370,13 +395,20 @@ def run_cross_backend(
     }
 
 
-def run_sbc(seed: int, replicates: int) -> dict[str, Any]:
+def run_sbc(
+    seed: int,
+    replicates: int,
+    *,
+    chains: int = DEFAULT_SBC_CHAINS,
+    iter_warmup: int = DEFAULT_SBC_WARMUP,
+    iter_sampling: int = DEFAULT_SBC_SAMPLING,
+) -> dict[str, Any]:
     result = run_outbreak_sbc(
         n_replicates=replicates,
         reps_per_cell=3,
-        chains=2,
-        iter_warmup=200,
-        iter_sampling=200,
+        chains=chains,
+        iter_warmup=iter_warmup,
+        iter_sampling=iter_sampling,
         n_thinned_draws=39,
         n_bins=10,
         seed=seed,
@@ -387,13 +419,23 @@ def run_sbc(seed: int, replicates: int) -> dict[str, Any]:
     return {
         "backend": "cmdstan",
         "seed": seed,
+        "chains": chains,
+        "iter_warmup": iter_warmup,
+        "iter_sampling": iter_sampling,
         "n_replicates": result.n_replicates,
+        "n_draws": result.n_draws,
+        "n_bins": result.n_bins,
         "total_divergences": result.total_divergences,
-        "max_rhat": result.max_rhat,
+        "nonfinite_diagnostic_replicates": result.nonfinite_diagnostic_replicates,
+        "max_rhat": result.max_rhat if math.isfinite(result.max_rhat) else None,
+        "min_ess_bulk": result.min_ess_bulk if math.isfinite(result.min_ess_bulk) else None,
+        "discrete_rank_test_jitter_free": True,
         "min_chi2_uniformity_p": result.min_chi2_p,
-        "min_ks_uniformity_p": result.min_ks_p,
+        "min_discrete_ecdf_p": result.min_ecdf_p,
+        "max_abs_ecdf_diff": result.max_abs_ecdf_diff,
+        "ecdf_within_envelope": result.ecdf_within_envelope,
         "chi2_uniformity_p": result.chi2_pvalues,
-        "ks_uniformity_p": result.ks_pvalues,
+        "discrete_ecdf_p": result.ecdf_pvalues,
         "ranks": result.ranks,
     }
 
@@ -401,9 +443,9 @@ def run_sbc(seed: int, replicates: int) -> dict[str, Any]:
 def run_prior_shift(seed: int) -> dict[str, Any]:
     result = run_prior_shift_invariance(
         shift_d0=0.5,
-        chains=2,
-        iter_warmup=300,
-        iter_sampling=400,
+        chains=4,
+        iter_warmup=500,
+        iter_sampling=500,
         seed=seed,
         adapt_delta=CROSS_ADAPT_DELTA,
         backend="cmdstan",
@@ -465,48 +507,184 @@ def upload_artifacts(
     return uploaded
 
 
-def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
-    cross = receipt["results"]["cross_backend"]
-    sbc = receipt["results"]["sbc"]
-    shift = receipt["results"]["prior_shift"]
-    comparison = cross["comparison"]
+def _is_finite_number(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+    )
+
+
+def _check_input_provenance(results: dict[str, Any]) -> bool:
+    inp = results.get("outbreak_input") or results.get("stage2a_input") or {}
+    prov = inp.get("provenance") if isinstance(inp, dict) else None
+    if not isinstance(prov, dict):
+        return False
+    return (
+        prov.get("input_type") == "raw_run_summary_csv"
+        and prov.get("not_original_row_level_run_summary") is False
+        and prov.get("reconstructed_from_aggregate") is False
+        and bool(inp.get("input_source_sha256"))
+    )
+
+
+def _check_compilation(compilation: Any) -> bool:
+    if not isinstance(compilation, list):
+        return False
+    compiled_by_name = {
+        str(row.get("model")): bool(row.get("compiled"))
+        for row in compilation
+        if isinstance(row, dict)
+    }
+    return all(compiled_by_name.get(model_name) is True for model_name in STAN_MODELS)
+
+
+def _check_sbc_discrete_uniformity(sbc: dict[str, Any]) -> tuple[bool, bool]:
+    ranks = sbc.get("ranks")
+    n_draws = sbc.get("n_draws")
+    n_bins = sbc.get("n_bins", 10)
+    if (
+        isinstance(ranks, dict)
+        and ranks
+        and isinstance(n_draws, int)
+        and n_draws > 0
+        and isinstance(n_bins, int)
+        and n_bins > 0
+    ):
+        recomputed = discrete_rank_uniformity_test(
+            ranks,
+            n_draws=n_draws,
+            n_bins=n_bins,
+            alpha=SBC_UNIFORMITY_ALPHA,
+        )
+        chi2_ok = recomputed["min_chi2_p"] > SBC_UNIFORMITY_ALPHA
+        ecdf_ok = (
+            sbc.get("discrete_rank_test_jitter_free") is True
+            and recomputed["min_ecdf_p"] > SBC_UNIFORMITY_ALPHA
+            and recomputed["ecdf_within_envelope"] is True
+        )
+        return chi2_ok, ecdf_ok
+
+    min_chi2 = sbc.get("min_chi2_uniformity_p")
+    min_ecdf = sbc.get("min_discrete_ecdf_p")
+    chi2_ok = _is_finite_number(min_chi2) and float(min_chi2) > SBC_UNIFORMITY_ALPHA
+    ecdf_ok = (
+        sbc.get("discrete_rank_test_jitter_free") is True
+        and _is_finite_number(min_ecdf)
+        and float(min_ecdf) > SBC_UNIFORMITY_ALPHA
+        and sbc.get("ecdf_within_envelope") is True
+    )
+    return chi2_ok, ecdf_ok
+
+
+def _check_sbc_gates(sbc: dict[str, Any]) -> dict[str, bool]:
+    max_rhat = sbc.get("max_rhat")
+    min_ess = sbc.get("min_ess_bulk")
+    n_reps = sbc.get("n_replicates")
+    total_div = sbc.get("total_divergences")
+    nonfinite_reps = sbc.get("nonfinite_diagnostic_replicates", 0)
+    diag_finite = (
+        isinstance(nonfinite_reps, int)
+        and not isinstance(nonfinite_reps, bool)
+        and nonfinite_reps == 0
+    )
+    chi2_ok, ecdf_ok = _check_sbc_discrete_uniformity(sbc)
     return {
-        "cmdstan_2_39_0_pinned": "v2.39.0" in receipt["environment"]["stanc_version_output"],
-        "deterministic_environment_pinned": receipt["environment"]["batch_environment"]["PYTHONHASHSEED"] == "1"
-        and receipt["environment"]["batch_environment"]["OPENBLAS_NUM_THREADS"] == "1"
-        and receipt["environment"]["batch_environment"]["OPENBLAS_CORETYPE"] == "NEHALEM",
-        "image_digest_supplied": str(receipt["environment"]["image_digest"]).startswith("sha256:"),
-        "all_stan_models_compiled": all(row["compiled"] for row in receipt["results"]["compilation"]),
-        "pytest_suite_passed": receipt["results"]["pytest"]["returncode"] == 0,
+        "sbc_replicate_count_met": isinstance(n_reps, int) and n_reps >= MIN_SBC_REPLICATES,
+        "sbc_zero_divergences": isinstance(total_div, int) and total_div == 0,
+        "sbc_diagnostics_all_finite": (
+            diag_finite and _is_finite_number(max_rhat) and _is_finite_number(min_ess)
+        ),
+        "sbc_max_rhat_at_most_1_01": (
+            diag_finite and _is_finite_number(max_rhat) and float(max_rhat) <= MAX_SBC_RHAT
+        ),
+        "sbc_min_ess_bulk_at_least_400": (
+            diag_finite and _is_finite_number(min_ess) and float(min_ess) >= MIN_SBC_ESS_BULK
+        ),
+        "sbc_discrete_chi2_uniform": chi2_ok,
+        "sbc_discrete_ecdf_uniform": ecdf_ok,
+    }
+
+
+def _check_prior_shift_gates(shift: dict[str, Any]) -> dict[str, bool]:
+    shift_d0 = shift.get("shift_d0")
+    max_alpha = shift.get("max_alpha_diff")
+    alpha_recentered = shift.get("alpha_recentered_diff")
+    beta_diff = shift.get("beta_d_diff")
+    delta_diff = shift.get("delta_diff")
+    eta_diff = shift.get("eta_vsp_diff")
+
+    valid_shift = _is_finite_number(shift_d0) and abs(float(shift_d0)) > 0.0
+    min_alpha_move = PRIOR_SHIFT_MIN_ALPHA_MOVE_RATIO * abs(float(shift_d0)) if valid_shift else float("inf")
+    slopes_numeric = all(_is_finite_number(v) for v in (beta_diff, delta_diff, eta_diff))
+    return {
+        "prior_shift_dose_adj_fixed": valid_shift and shift.get("dose_adj_unchanged") is True,
+        "prior_shift_non_vacuous_alpha_move": (
+            valid_shift
+            and _is_finite_number(max_alpha)
+            and float(max_alpha) >= min_alpha_move
+        ),
+        "prior_shift_recentered_alpha_bounded": (
+            _is_finite_number(alpha_recentered)
+            and float(alpha_recentered) <= PRIOR_SHIFT_SENSITIVITY_TOLERANCE
+        ),
+        "prior_shift_slopes_bounded": (
+            slopes_numeric
+            and max(float(beta_diff), float(delta_diff), float(eta_diff))
+            <= PRIOR_SHIFT_SENSITIVITY_TOLERANCE
+        ),
+    }
+
+
+def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
+    results = receipt["results"]
+    cross = results["cross_backend"]
+    sbc = results["sbc"]
+    shift = results["prior_shift"]
+    comparison = cross["comparison"]
+    env = receipt["environment"]
+    batch_env = env["batch_environment"]
+    checks = {
+        "cmdstan_2_39_0_pinned": "v2.39.0" in env["stanc_version_output"],
+        "deterministic_environment_pinned": (
+            batch_env["PYTHONHASHSEED"] == "1"
+            and batch_env["OPENBLAS_NUM_THREADS"] == "1"
+            and batch_env["OPENBLAS_CORETYPE"] == "NEHALEM"
+        ),
+        "image_digest_supplied": str(env["image_digest"]).startswith("sha256:"),
+        "all_stan_models_compiled": _check_compilation(results.get("compilation")),
+        "pytest_suite_passed": results["pytest"]["returncode"] == 0,
+        "raw_run_summary_input": _check_input_provenance(results),
         "cmdstan_zero_divergences": cross["cmdstan"]["divergences"] == 0,
         "hmc_zero_divergences": cross["hmc"]["divergences"] == 0,
         "cmdstan_max_rhat_at_most_1_01": cross["cmdstan"]["max_rhat"] <= 1.01,
         "hmc_max_rhat_at_most_1_01": cross["hmc"]["max_rhat"] <= 1.01,
         "cmdstan_min_ess_at_least_1000": cross["cmdstan"]["min_ess_bulk"] >= 1000.0,
         "hmc_min_ess_at_least_1000": cross["hmc"]["min_ess_bulk"] >= 1000.0,
-        "cross_backend_draw_contract_met": cross["chains"] == 4
-        and cross["iter_sampling_per_chain"] == 1000
-        and cross["post_warmup_draws_per_backend"] == 4000
-        and cross["adapt_delta"] == CROSS_ADAPT_DELTA,
+        "cross_backend_draw_contract_met": (
+            cross["chains"] == 4
+            and cross["iter_sampling_per_chain"] == 1000
+            and cross["post_warmup_draws_per_backend"] == 4000
+            and cross["adapt_delta"] == CROSS_ADAPT_DELTA
+        ),
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
-        "sbc_replicate_count_met": sbc["n_replicates"] >= MIN_SBC_REPLICATES,
-        "sbc_zero_divergences": sbc["total_divergences"] == 0,
-        "sbc_chi2_uniform": sbc["min_chi2_uniformity_p"] > 0.05,
-        "sbc_ks_uniform": sbc["min_ks_uniformity_p"] > 0.05,
-        "prior_shift_alpha_invariant": shift["max_alpha_diff"] <= PRIOR_SHIFT_TOLERANCE,
-        "prior_shift_slopes_invariant": max(
-            shift["beta_d_diff"], shift["delta_diff"], shift["eta_vsp_diff"]
-        )
-        <= PRIOR_SHIFT_TOLERANCE,
     }
+    checks.update(_check_sbc_gates(sbc))
+    checks.update(_check_prior_shift_gates(shift))
+    return checks
 
 
 def run_verification(args: argparse.Namespace) -> dict[str, Any]:
     out_dir = cli_workspace_path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if not args.run_summary_csv:
+        raise ValueError(
+            "ADV-020 verification requires raw row-level --run-summary-csv; "
+            "reconstructed aggregate N=108 inputs are prohibited (ADV-070)."
+        )
     receipt: dict[str, Any] = {
-        "schema": "crusher/adv020-cmdstan-verification/v1",
+        "schema": "crusher/adv020-cmdstan-verification/v2",
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "claim_scope": "statistical-model verification only; not an outbreak refit",
         "zero_outbreak_simulation_jobs": True,
@@ -518,7 +696,12 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         "tolerances": {
             "posterior_abs_mean_diff": MEAN_AGREEMENT_TOLERANCE,
             "posterior_abs_sd_diff": SD_AGREEMENT_TOLERANCE,
-            "prior_shift": PRIOR_SHIFT_TOLERANCE,
+            "prior_shift_min_alpha_move_ratio": PRIOR_SHIFT_MIN_ALPHA_MOVE_RATIO,
+            "prior_shift_sensitivity": PRIOR_SHIFT_SENSITIVITY_TOLERANCE,
+            "sbc_max_rhat": MAX_SBC_RHAT,
+            "sbc_min_ess_bulk": MIN_SBC_ESS_BULK,
+            "sbc_min_replicates": MIN_SBC_REPLICATES,
+            "sbc_uniformity_alpha": SBC_UNIFORMITY_ALPHA,
         },
         "environment": environment_receipt(args.image_digest),
     }
@@ -529,19 +712,26 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         if args.skip_pytest
         else run_pytest_suite(out_dir, args.pytest_timeout)
     )
-    stage2a_input = write_stage2a_input(
-        out_dir, cli_workspace_path(args.input_json) if args.input_json else None
+    outbreak_input = load_run_summary_input(
+        out_dir,
+        cli_workspace_path(args.run_summary_csv),
     )
     cross = run_cross_backend(
-        stage2a_input, args.cross_seed, out_dir, args.cross_warmup, args.cross_sampling
+        outbreak_input, args.cross_seed, out_dir, args.cross_warmup, args.cross_sampling
     )
-    sbc = run_sbc(args.sbc_seed, args.sbc_replicates)
+    sbc = run_sbc(
+        args.sbc_seed,
+        args.sbc_replicates,
+        chains=args.sbc_chains,
+        iter_warmup=args.sbc_warmup,
+        iter_sampling=args.sbc_sampling,
+    )
     shift = run_prior_shift(args.prior_seed)
     receipt["results"] = {
         "compilation": compilation,
         "pytest": pytest_result,
-        "stage2a_input": {
-            key: value for key, value in stage2a_input.items() if key not in {"rows", "stan_data"}
+        "outbreak_input": {
+            key: value for key, value in outbreak_input.items() if key != "stan_data"
         },
         "cross_backend": cross,
         "sbc": sbc,
@@ -557,8 +747,15 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--out-dir", default=".adv020-cmdstan-verification")
     parser.add_argument("--s3-prefix", default=os.environ.get("ADV020_S3_PREFIX", ""))
     parser.add_argument("--image-digest", default=os.environ.get("ADV020_IMAGE_DIGEST", ""))
-    parser.add_argument("--input-json", default="")
-    parser.add_argument("--sbc-replicates", type=int, default=100)
+    parser.add_argument(
+        "--run-summary-csv",
+        default="",
+        help="Path to raw row-level run_summary.csv (required for cross-backend verification)",
+    )
+    parser.add_argument("--sbc-replicates", type=int, default=MIN_SBC_REPLICATES)
+    parser.add_argument("--sbc-chains", type=int, default=DEFAULT_SBC_CHAINS)
+    parser.add_argument("--sbc-warmup", type=int, default=DEFAULT_SBC_WARMUP)
+    parser.add_argument("--sbc-sampling", type=int, default=DEFAULT_SBC_SAMPLING)
     parser.add_argument("--cross-warmup", type=int, default=1000)
     parser.add_argument("--cross-sampling", type=int, default=1000)
     parser.add_argument("--pytest-timeout", type=int, default=21600)
@@ -578,7 +775,7 @@ def main(argv: list[str] | None = None) -> int:
         receipt = run_verification(args)
     except Exception as exc:  # fail closed while preserving Batch evidence
         receipt = {
-            "schema": "crusher/adv020-cmdstan-verification/v1",
+            "schema": "crusher/adv020-cmdstan-verification/v2",
             "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "valid": False,
             "error": repr(exc),

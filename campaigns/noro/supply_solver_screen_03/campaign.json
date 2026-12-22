@@ -7,6 +7,7 @@
  "s3_prefix": "campaign/noro_supply_solver_screen_03/",
  "queue": "picard-campaign-queue",
  "image_tag": "noro-supply-solver03@sha256:203536dea284153523e1ea874ad76651efecb34d0458a08d957c8f465277452a",
+ "image_digest": "sha256:203536dea284153523e1ea874ad76651efecb34d0458a08d957c8f465277452a",
  "resources": {
   "vcpu": "1",
   "memory": "8192",

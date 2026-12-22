@@ -7,6 +7,9 @@
  "s3_prefix": "campaign/flu_open_voyage_01/",
  "queue": "picard-campaign-queue",
  "image_tag": "flu-open-voy01",
+ "lifecycle_status": "archived_historical",
+ "archived_historical_pre_cycle3": true,
+ "archive_reason": "Pre-Cycle-3 historical campaign manifest without immutable ECR image_digest; archived read-only per ADV-082 and blocked from new AWS Batch submission.",
  "resources": {
   "vcpu": "1",
   "memory": "4096",

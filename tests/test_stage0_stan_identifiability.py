@@ -6,8 +6,8 @@ import re
 from pathlib import Path
 
 import numpy as np
-import pytest
 import pandas as pd
+import pytest
 
 from picard_framework.analysis import synthetic_recovery_postprocess as sr
 
@@ -416,15 +416,18 @@ def test_sbc_rank_uniformity_and_prior_shift_invariance() -> None:
     )
     assert sbc.total_divergences == 0
     assert sbc.min_chi2_p > 0.05, f"SBC chi2 p-values failed uniformity: {sbc.chi2_pvalues}"
-    assert sbc.min_ks_p > 0.05, f"SBC KS p-values failed uniformity: {sbc.ks_pvalues}"
+    assert sbc.min_ecdf_p > 0.05, f"SBC discrete ECDF failed uniformity: {sbc.ecdf_pvalues}"
+    assert sbc.ecdf_within_envelope is True
 
     shift = run_prior_shift_invariance(
         shift_d0=0.5, chains=2, iter_warmup=200, iter_sampling=250, seed=1701,
     )
-    assert shift["max_alpha_diff"] < 1e-6
-    assert shift["beta_d_diff"] < 1e-6
-    assert shift["delta_diff"] < 1e-6
-    assert shift["eta_vsp_diff"] < 1e-6
+    assert shift["dose_adj_unchanged"] is True
+    assert shift["max_alpha_diff"] >= 0.25 * 0.5
+    assert shift["alpha_recentered_diff"] <= 0.15
+    assert shift["beta_d_diff"] <= 0.15
+    assert shift["delta_diff"] <= 0.15
+    assert shift["eta_vsp_diff"] <= 0.15
 
 
 def test_cmdstan_compiles_and_cross_verifies_hmc_outbreak(tmp_path: Path) -> None:

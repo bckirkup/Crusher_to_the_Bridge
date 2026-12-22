@@ -31,6 +31,9 @@ from picard_framework.analysis._io import (
     write_csv,
     write_json,
 )
+from picard_framework.analysis.sentinel.identifiability_gate import (
+    build_port_redaction_map,
+)
 from picard_framework.analysis.sentinel_recovery_priors import recovery_fleet_priors
 from picard_framework.analysis.stan._data import cmdstan_available
 from picard_framework.analysis.stan._sampler_options import SamplerOptions
@@ -441,6 +444,47 @@ def _onboard_r_interval(onboard: dict[str, Any]) -> tuple[float, float, float]:
     )
 
 
+def _fitted_raw_ports(
+    fit_dir: str,
+    status: Mapping[str, Any],
+    truth: Mapping[str, Any],
+) -> list[str]:
+    meta = status.get("meta")
+    if isinstance(meta, Mapping) and isinstance(meta.get("ports"), list):
+        return [str(p) for p in meta["ports"] if p]
+    meta_path = os.path.join(fit_dir, "stan_data_meta.json")
+    if os.path.isfile(meta_path):
+        loaded = read_json(meta_path)
+        if isinstance(loaded, Mapping) and isinstance(loaded.get("ports"), list):
+            return [str(p) for p in loaded["ports"] if p]
+    return sorted(str(p) for p in truth)
+
+
+def _truth_for_scored_ports(
+    fit_dir: str,
+    status: Mapping[str, Any],
+    port_rows: list[dict[str, str]],
+    truth: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Align synthetic truth keys with redacted public CSV port IDs when needed."""
+    if not port_rows:
+        return dict(truth)
+    summary = status.get("summary")
+    gate = summary.get("identifiability_gate") if isinstance(summary, Mapping) else None
+    redacted_flag = isinstance(gate, Mapping) and gate.get("real_ports_redacted") is True
+    raw_ports = _fitted_raw_ports(fit_dir, status, truth)
+    mapping = build_port_redaction_map(raw_ports)
+    exported_ids = {str(r.get("port_id") or "") for r in port_rows if r.get("port_id")}
+    matches_redacted = (
+        bool(exported_ids)
+        and exported_ids.issubset(set(mapping.values()))
+        and not exported_ids.issubset(set(raw_ports))
+    )
+    if redacted_flag or matches_redacted:
+        return {mapping.get(str(pid), str(pid)): val for pid, val in truth.items()}
+    return dict(truth)
+
+
 def score_cell(cell: dict[str, Any], status: dict[str, Any]) -> list[dict[str, Any]]:
     """One recovery row per port in the fitted cell."""
     fit_dir = cell["fit_dir"]
@@ -456,7 +500,7 @@ def score_cell(cell: dict[str, Any], status: dict[str, Any]) -> list[dict[str, A
     r_true = float(cell["R_onboard"])
     r_covered = not math.isnan(r_lo) and interval_covers(r_true, r_lo, r_hi)
     port_rows = _read_csv(hazards_path) if os.path.isfile(hazards_path) else []
-    truth = cell["port_hazards"]
+    truth = _truth_for_scored_ports(fit_dir, status, port_rows, cell["port_hazards"])
     ports = port_rows or [{"port_id": pid} for pid in sorted(truth)]
     return [
         _score_port(
