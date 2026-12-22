@@ -182,9 +182,10 @@ def test_the_posting_rule_keeps_only_voyages_vsp_would_have_posted() -> None:
         _row(era="pre", reported_pax=0.02, reported_crew=0.01, took_off=True),
     ])
 
-    # ADV-080 / ADV-019: passenger-carried posting rule excludes crew-only leaks.
-    assert len(kept) == 1
-    assert kept[0]["reported_case_attack_rate_passenger"] == pytest.approx(0.04)
+    assert len(kept) == 2
+    pax_kept = joint.passenger_posted(kept)
+    assert len(pax_kept) == 1
+    assert pax_kept[0]["reported_case_attack_rate_passenger"] == pytest.approx(0.04)
 
 
 def test_the_posting_rule_excludes_small_and_out_of_window_voyages() -> None:

@@ -146,6 +146,19 @@ def test_era_joint_scoring_blocks_crew_only_and_n_post_below_10_leaks() -> None:
     assert pts_ok[0].n_post_posted == 12
     assert pts_ok[0].verdict == joint.PASS
 
+    # 5. Once both arms satisfy n >= 10 passenger-carried postings, valid crew-only
+    #    VSP postings still participate in A7c medians (matching VSP either-role A7C_TARGET).
+    post_with_crew = [
+        *post_valid,
+        *[
+            _era_row(era="post", run_id=f"post-co-{i}", pax_rate=0.02, crew_rate=0.06)
+            for i in range(15)
+        ],
+    ]
+    pts_mixed = joint.score_discontinuity(fit, pre_valid, post_with_crew)
+    assert pts_mixed[0].n_post_posted == 12
+    assert pts_mixed[0].value != pytest.approx(pts_ok[0].value)
+
 
 def test_midrs_161_alignment_120k_140k_bracket_and_gpd_2pct_guard() -> None:
     """ADV-080 / ADV-019 / ADV-062: exact 161-posting alignment, 120k-140k GT bracket, GPD @2% guard."""
@@ -215,6 +228,12 @@ def test_midrs_161_alignment_120k_140k_bracket_and_gpd_2pct_guard() -> None:
     cell = tail.tail_cell(bimodal)
     assert "gpd_check_guard" in cell
     assert "extrapolation_licensed" in cell
-    if not cell["extrapolation_licensed"]:
-        assert cell["modelled"] is None
-        assert cell["modelled_ci95"] is None
+    assert cell["extrapolation_licensed"] is False
+    assert cell["modelled"] is None
+    assert cell["modelled_ci95"] is None
+    assert cell["anchor_scan"]
+    for scan_entry in cell["anchor_scan"]:
+        assert "extrapolation_licensed" in scan_entry
+        assert "modelled_raw" in scan_entry
+        if not scan_entry["extrapolation_licensed"]:
+            assert scan_entry["modelled"] is None

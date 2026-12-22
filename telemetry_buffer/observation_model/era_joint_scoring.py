@@ -135,19 +135,39 @@ def coordinate_key(coordinates: Mapping[str, float]) -> str:
     return ",".join(f"{name}={coordinates[name]:g}" for name in sorted(coordinates))
 
 
-def passes_posting_rule(row: dict[str, Any]) -> bool:
-    """Passenger-carried VSP posting rule shared with ``score_anchors`` (ADV-080)."""
+def _meets_vsp_voyage_eligibility(row: dict[str, Any]) -> bool:
     low, high = POSTING_VOYAGE_DAYS
-    if row["passenger_complement"] < POSTING_MIN_PASSENGERS:
+    return (
+        row["passenger_complement"] >= POSTING_MIN_PASSENGERS
+        and low <= row["voyage_days"] <= high
+    )
+
+
+def passes_posting_rule(row: dict[str, Any]) -> bool:
+    """VSP either-role posting rule matching the observed A7c cohort."""
+    if not _meets_vsp_voyage_eligibility(row):
         return False
-    if not low <= row["voyage_days"] <= high:
+    return (
+        row["reported_case_attack_rate_passenger"] >= POSTING_RATE_THRESHOLD
+        or row["reported_case_attack_rate_crew"] >= POSTING_RATE_THRESHOLD
+    )
+
+
+def passes_passenger_posting_rule(row: dict[str, Any]) -> bool:
+    """Passenger-carried VSP posting rule shared with ``score_anchors`` (ADV-080)."""
+    if not _meets_vsp_voyage_eligibility(row):
         return False
     return score_anchors.passes_vsp_passenger_posting_rule(row)
 
 
 def posted(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The simulated voyages VSP would have posted."""
+    """The simulated voyages VSP would have posted (either-role cohort)."""
     return [row for row in rows if passes_posting_rule(row)]
+
+
+def passenger_posted(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Passenger-carried VSP postings used for the n >= 10 verdict gate (ADV-080)."""
+    return [row for row in rows if passes_passenger_posting_rule(row)]
 
 
 def large_ships_only(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -299,22 +319,27 @@ def _a7c_verdict(
 def _point(
     dose: float,
     coordinates: str,
-    pre_posted: Sequence[dict[str, Any]],
+    pre_rows_for_dose: Sequence[dict[str, Any]],
     post_rows: Sequence[dict[str, Any]],
 ) -> DiscontinuityPoint:
-    post_posted = posted(post_rows)
-    value = a7c(pre_posted, post_posted)
+    pre_vsp_posted = posted(pre_rows_for_dose)
+    post_vsp_posted = posted(post_rows)
+    pre_pax_posted = passenger_posted(pre_rows_for_dose)
+    post_pax_posted = passenger_posted(post_rows)
+    value = a7c(pre_vsp_posted, post_vsp_posted)
     return DiscontinuityPoint(
         dose=dose,
         coordinates=coordinates,
-        n_pre_posted=len(pre_posted),
-        n_post_posted=len(post_posted),
+        n_pre_posted=len(pre_pax_posted),
+        n_post_posted=len(post_pax_posted),
         value=value,
         composition_controlled=a7c(
-            large_ships_only(pre_posted),
-            large_ships_only(post_posted),
+            large_ships_only(pre_vsp_posted),
+            large_ships_only(post_vsp_posted),
         ),
-        verdict=_a7c_verdict(value, len(post_posted), n_pre=len(pre_posted)),
+        verdict=_a7c_verdict(
+            value, len(post_pax_posted), n_pre=len(pre_pax_posted),
+        ),
     )
 
 
@@ -358,8 +383,8 @@ def score_discontinuity(
                 DiscontinuityPoint(
                     dose=dose,
                     coordinates=coordinates,
-                    n_pre_posted=len(posted(pre_by_dose[dose])),
-                    n_post_posted=len(posted(rows)),
+                    n_pre_posted=len(passenger_posted(pre_by_dose[dose])),
+                    n_post_posted=len(passenger_posted(rows)),
                     value=None,
                     composition_controlled=None,
                     verdict=UNSCORED_DOSE,
@@ -367,7 +392,7 @@ def score_discontinuity(
             )
             continue
         points.append(
-            _point(dose, coordinates, posted(pre_by_dose[dose]), rows),
+            _point(dose, coordinates, pre_by_dose[dose], rows),
         )
     return points
 

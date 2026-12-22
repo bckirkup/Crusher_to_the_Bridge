@@ -112,18 +112,22 @@ def test_a9_is_unresolvable_by_a_small_cell_and_resolvable_by_the_named_one() ->
 
 
 def test_a9_resolution_is_monotone_in_the_number_of_runs() -> None:
+    needed = gate.a9_design_resolution(5, "pre")["min_runs_for_one_posting_inside"]
+    assert isinstance(needed, int)
     resolvable = [
-        n for n in (5, 20, 50, 100, 200, 400)
+        n for n in (5, 20, 50, 100, needed, 2 * needed)
         if gate.a9_design_resolution(n, "pre")["resolvable"]
     ]
-    assert resolvable == [200, 400]
+    assert resolvable == [needed, 2 * needed]
 
 
 def test_only_an_unresolvable_anchor_is_named_design_limited() -> None:
     limited = gate.design_limited_anchors(5, "pre")
     assert set(limited) == {"A9"}
     assert "0.2" in limited["A9"]
-    assert gate.design_limited_anchors(200, "pre") == {}
+    needed = gate.a9_design_resolution(5, "pre")["min_runs_for_one_posting_inside"]
+    assert isinstance(needed, int)
+    assert gate.design_limited_anchors(needed, "pre") == {}
 
 
 def test_a4_and_a8_cannot_be_met_by_one_homogeneous_cell() -> None:
@@ -253,8 +257,10 @@ def test_summary_fractions_partition_the_sampled_points() -> None:
         _point(_verdicts(A8="n/a (no reporting)"), {"x": 3.0}),
         _point(_verdicts(A8="FAIL"), {"x": 4.0}),
     ]
+    needed = gate.a9_design_resolution(5, "pre")["min_runs_for_one_posting_inside"]
+    assert isinstance(needed, int)
     summary = gate.summarise_design(
-        points, gate.Design(), list(range(500, 700)),
+        points, gate.Design(), list(range(500, 500 + needed)),
     )
     assert summary["n_points"] == 4
     assert sum(summary["class_counts"].values()) == 4

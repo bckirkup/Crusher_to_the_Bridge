@@ -303,27 +303,42 @@ def tail_cell(values: list[float]) -> dict[str, Any]:
         record["modelled"] = None
         record["modelled_ci95"] = None
         record["modelled_reason"] = guard["reason"]
-    record["anchor_scan"] = _anchor_scan(values)
+    record["anchor_scan"] = _anchor_scan(values, direct_at_check)
     return record
 
 
-
-def _anchor_scan(values: list[float]) -> list[dict[str, Any]]:
-    """The same fit at every anchor, so anchor dependence is visible."""
+def _anchor_scan(
+    values: list[float],
+    direct_at_check: float | None = None,
+) -> list[dict[str, Any]]:
+    """The same fit at every anchor, guarded per-anchor at CHECK_LEVEL."""
+    if direct_at_check is None:
+        direct_at_check = (
+            sum(1 for value in values if value >= CHECK_LEVEL) / len(values)
+            if values else None
+        )
     scan = []
     for exceedance in ANCHOR_SCAN:
         anchor = float(np.quantile(values, 1.0 - exceedance))
         if anchor >= POSTING_THRESHOLD:
             continue
+        raw_modelled = _tail_probability(values, POSTING_THRESHOLD, anchor)
+        modelled_at_check = (
+            _tail_probability(values, CHECK_LEVEL, anchor)
+            if CHECK_LEVEL > anchor else None
+        )
+        guard = gpd_check_level_guard(modelled_at_check, direct_at_check)
+        licensed = bool(guard["extrapolation_licensed"])
         scan.append({
             "exceedance": exceedance,
             "anchor_margin": anchor,
             "n_exceedances": sum(1 for value in values if value > anchor),
-            "modelled": _tail_probability(values, POSTING_THRESHOLD, anchor),
-            "modelled_at_check_level": (
-                _tail_probability(values, CHECK_LEVEL, anchor)
-                if CHECK_LEVEL > anchor else None
-            ),
+            "modelled": raw_modelled if licensed else None,
+            "modelled_raw": raw_modelled,
+            "modelled_at_check_level": modelled_at_check,
+            "calibration_ratio_at_check_level": guard["calibration_ratio"],
+            "extrapolation_licensed": licensed,
+            "modelled_reason": "licensed" if licensed else guard["reason"],
         })
     return scan
 

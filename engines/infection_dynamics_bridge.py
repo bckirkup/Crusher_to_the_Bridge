@@ -38,7 +38,7 @@ import math
 import zlib
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Mapping, Iterable
+from typing import Any, Iterable, Mapping
 
 import numpy as np
 
