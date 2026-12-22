@@ -571,12 +571,14 @@ hvac:
 
 # ── Escalation thresholds ─────────────────────────────────────
 escalation:
-  # ADV-015 / ADV-061: non-omniscient observable escalation + complement-normalized
-  # ALERT/stoplight scaling so mega-ship background noise does not false-alarm.
+  # ADV-015 / ADV-061 / ADV-076: non-omniscient observable escalation + exact
+  # Poisson voyage-level FWER (<1% across 168 h) ALERT/stoplight scaling.
   non_omniscient: true
   complement_normalized_alert: true
+  alert_noise_fwer: 0.005             # exact upper Poisson voyage FWER (<1.0%)
+  voyage_fwer_hours: 168              # 7-day baseline horizon (wall-clock hours)
   # Level 0 → 1 ALERT: first signal of possible outbreak
-  alert_sick_call_threshold: 3        # ≥N sick calls → ALERT
+  alert_sick_call_threshold: 3        # ≥N sick calls → ALERT (small-ship floor)
   syndromic_suspect_threshold: 3      # deprecated alias for alert_sick_call_threshold
   # Level 1 → 2 SUSPECTED: CDC VSP 2% reporting threshold (cumulative AR)
   suspect_attack_rate: 0.02
@@ -599,12 +601,15 @@ escalation:
     suspected_delay_hours: 0
     confirmed_delay_hours: 0
     lockdown_delay_hours: 0
-  # Integrated detection-mode stoplights (SOP-015 / SOP-016)
+  # Integrated detection-mode stoplights (SOP-015 / SOP-016 / ADV-076)
   detection_modes:
     syndromic:
       complement_normalized: true
       amber_sick_call_count: 2
       red_sick_call_count: 5
+      amber_noise_fwer: 0.005         # exact Poisson 7-day voyage FWER (<1.0%)
+      red_noise_fwer: 0.001           # exact Poisson 7-day voyage FWER (<0.1%)
+      voyage_fwer_hours: 168
 
 # ── Observation pipeline master switch ────────────────────────
 # When false, air/swab/wastewater/clinical sampling and Picard PCR/seq

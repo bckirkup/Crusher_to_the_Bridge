@@ -19,8 +19,13 @@ from typing import Any
 
 from crusher_labs.cost_ledger import CATEGORY_INTERVENTION, CostLedger
 from crusher_labs.stoplight import (
+    DEFAULT_NOISE_AMBER_FWER,
+    DEFAULT_NOISE_RED_FWER,
     aggregate_stoplight_max,
+    expected_syndromic_noise_per_epoch,
     meets_threshold,
+    resolve_fwer_alpha,
+    resolve_voyage_fwer_epochs,
     stoplight_from_anomaly,
     stoplight_from_ct,
     stoplight_from_disruption,
@@ -59,21 +64,25 @@ def _default_wearable_fleet_thresholds(
 def _default_detection_mode_thresholds(cfg: dict[str, Any] | None) -> dict[str, Any]:
     """Resolve integrated detection-mode thresholds from config."""
     cfg_map = cfg or {}
-    esc = cfg_map.get("escalation", {})
-    modes = esc.get("detection_modes", {})
-    syndromic = modes.get("syndromic", {})
-    syn_cfg = cfg_map.get("syndromic", {})
+    esc = cfg_map.get("escalation") or {}
+    modes = esc.get("detection_modes") or {}
+    syndromic = modes.get("syndromic") or {}
     amber_rate = syndromic.get("amber_sick_call_rate")
     red_rate = syndromic.get("red_sick_call_rate")
-    bg_noise_raw = syn_cfg.get("background_noise_rate")
     return {
         "syndromic_amber": int(syndromic.get("amber_sick_call_count", 2)),
         "syndromic_red": int(syndromic.get("red_sick_call_count", 5)),
         "syndromic_amber_rate": float(amber_rate) if amber_rate is not None else None,
         "syndromic_red_rate": float(red_rate) if red_rate is not None else None,
         "complement_normalized": bool(syndromic.get("complement_normalized", False)),
-        "background_noise_rate": (
-            float(bg_noise_raw) if bg_noise_raw is not None else None
+        "amber_noise_fwer": resolve_fwer_alpha(
+            syndromic, "amber_noise_fwer", DEFAULT_NOISE_AMBER_FWER,
+        ),
+        "red_noise_fwer": resolve_fwer_alpha(
+            syndromic, "red_noise_fwer", DEFAULT_NOISE_RED_FWER,
+        ),
+        "voyage_fwer_epochs": resolve_voyage_fwer_epochs(
+            syndromic, fallback_mapping=esc, cfg=cfg_map,
         ),
     }
 
@@ -114,16 +123,7 @@ def _expected_syndromic_noise(
     """Expected healthy noise sick calls per epoch when complement-normalized."""
     if not mode_thresholds.get("complement_normalized"):
         return None
-    if population_size is None or population_size <= 0:
-        return None
-    bg_rate = mode_thresholds.get("background_noise_rate")
-    if bg_rate is None or bg_rate <= 0.0:
-        return None
-    clock = SimClock.from_config(cfg or {})
-    per_epoch_prob = 1.0 - (1.0 - min(bg_rate, 0.999999)) ** (
-        1.0 / max(clock.epochs_per_day, 1.0)
-    )
-    return float(population_size) * per_epoch_prob
+    return expected_syndromic_noise_per_epoch(cfg, population_size)
 
 
 def compute_detection_escalation_stoplights(
@@ -156,6 +156,9 @@ def compute_detection_escalation_stoplights(
         amber_rate=mode_thresholds["syndromic_amber_rate"],
         red_rate=mode_thresholds["syndromic_red_rate"],
         expected_noise_count=_expected_syndromic_noise(mode_thresholds, pop, cfg),
+        noise_amber_fwer=mode_thresholds["amber_noise_fwer"],
+        noise_red_fwer=mode_thresholds["red_noise_fwer"],
+        voyage_epochs=mode_thresholds["voyage_fwer_epochs"],
     )
 
     agent_wearable, fleet_wearable = compute_wearable_stoplights(wearable_result, cfg)

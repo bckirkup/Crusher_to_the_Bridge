@@ -843,8 +843,8 @@
       "duty0_oa_fractions": [
         1.0
       ],
-      "hvac_groups": 30,
-      "path_map_entries": 660,
+      "hvac_groups": 31,
+      "path_map_entries": 651,
       "r_base": [
         0.4
       ],
@@ -856,7 +856,7 @@
         12.0,
         15.0
       ],
-      "supply_groups": 13,
+      "supply_groups": 14,
       "supply_oa_fractions": [
         0.2
       ],
@@ -875,8 +875,8 @@
       "duty0_oa_fractions": [
         1.0
       ],
-      "hvac_groups": 22,
-      "path_map_entries": 319,
+      "hvac_groups": 23,
+      "path_map_entries": 314,
       "r_base": [
         0.4
       ],
@@ -887,7 +887,7 @@
         12.0,
         15.0
       ],
-      "supply_groups": 9,
+      "supply_groups": 10,
       "supply_oa_fractions": [
         0.2
       ],

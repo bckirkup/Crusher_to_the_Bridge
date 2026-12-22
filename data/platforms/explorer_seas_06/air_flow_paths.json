@@ -330,6 +330,26 @@
       "description": "Exhaust-only sanitary branch (HD_15C_F, 1 WC); makeup air enters from the served space's branch and leaves overboard."
     },
     {
+      "id": "AHU_HD_1M_M",
+      "rooms": [
+        "HD_1M_M"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Dedicated exhaust-only head branch for HD_1M_M (VSP \u00a77.3.1 medical/isolation)."
+    },
+    {
+      "id": "AHU_HD_1M_F",
+      "rooms": [
+        "HD_1M_F"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Dedicated exhaust-only head branch for HD_1M_F (VSP \u00a77.3.1 medical/isolation)."
+    },
+    {
       "id": "AHU_HD_1S_M",
       "rooms": [
         "HD_1S_M"
@@ -537,7 +557,7 @@
       "flow_rate_m3h": 18000.0,
       "is_hvac_ducted": false,
       "path": "Dining_Galley_Exhaust",
-      "description": "One-way make-up transfer into the galley while galley exhaust runs independent to atmosphere (CDC VSP 2025 §33.2.1-§33.2.2; ISO 9943:2009 §4.1/§5.2/A.2.3). Despite the historical path name this is transfer air, not recirculated exhaust; magnitude remains ASSUMED-GALLEY-TRANSFER-MAGNITUDE, Grade C, unchanged.",
+      "description": "One-way make-up transfer into the galley while galley exhaust runs independent to atmosphere (CDC VSP 2025 \u00a733.2.1-\u00a733.2.2; ISO 9943:2009 \u00a74.1/\u00a75.2/A.2.3). Despite the historical path name this is transfer air, not recirculated exhaust; magnitude remains ASSUMED-GALLEY-TRANSFER-MAGNITUDE, Grade C, unchanged.",
       "direction": "oneway",
       "mechanism": "prescribed_flow",
       "filtered": false
@@ -548,7 +568,7 @@
       "flow_rate_m3h": 18000.0,
       "is_hvac_ducted": true,
       "path": "Galley_Hood_Exhaust",
-      "description": "Galley hood exhaust is a once-through prescribed-flow sink to ambient (material leaves the ship/domain), separate from the recirculated HVAC supply and carrying no filtration/recirculation credit (CDC VSP 2025 §33.2.1-§33.2.2; ISO 9943:2009 §4.1/§5.2/A.2.1/A.2.3). Magnitude remains Grade C: no retrieved source gives a separate galley exhaust magnitude and ISO 9943 §5.2 gives no formula, so the declared value is the paired make-up-transfer magnitude with no invented margin; the make-up side remains the authored Dining_Galley_Exhaust/Galley_Service_Exhaust link.",
+      "description": "Galley hood exhaust is a once-through prescribed-flow sink to ambient (material leaves the ship/domain), separate from the recirculated HVAC supply and carrying no filtration/recirculation credit (CDC VSP 2025 \u00a733.2.1-\u00a733.2.2; ISO 9943:2009 \u00a74.1/\u00a75.2/A.2.1/A.2.3). Magnitude remains Grade C: no retrieved source gives a separate galley exhaust magnitude and ISO 9943 \u00a75.2 gives no formula, so the declared value is the paired make-up-transfer magnitude with no invented margin; the make-up side remains the authored Dining_Galley_Exhaust/Galley_Service_Exhaust link.",
       "direction": "oneway",
       "mechanism": "prescribed_flow",
       "filtered": false
@@ -562,7 +582,7 @@
       "direction": "oneway",
       "mechanism": "pressure_opening",
       "filtered": false,
-      "description": "One-way inward leakage under the medical negative-pressure regime: surrounding corridor/public air enters the medical AHU only, with zero outward recirculation back to public spaces (SOLAS II-2 / ISO 7547; CDC VSP 2025 §33.2.1-§33.2.2; ISO 9943:2009 A.2.3). Magnitude unchanged, Grade C."
+      "description": "One-way inward leakage under the medical negative-pressure regime: surrounding corridor/public air enters the medical AHU only, with zero outward recirculation back to public spaces (SOLAS II-2 / ISO 7547; CDC VSP 2025 \u00a733.2.1-\u00a733.2.2; ISO 9943:2009 A.2.3). Magnitude unchanged, Grade C."
     },
     {
       "from": "Windjammer",
@@ -779,9 +799,31 @@
       "description": "Transfer air into HD_15C_F; the head exhausts overboard, never back to the served space."
     },
     {
+      "from": "AHU_Medical",
+      "to": "AHU_HD_1M_M",
+      "flow_rate_m3h": 118.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "One-way make-up air into dedicated exhaust-only medical head HD_1M_M."
+    },
+    {
+      "from": "AHU_Medical",
+      "to": "AHU_HD_1M_F",
+      "flow_rate_m3h": 118.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "One-way make-up air into dedicated exhaust-only medical head HD_1M_F."
+    },
+    {
       "from": "AHU_Dining",
       "to": "AHU_HD_1S_M",
-      "flow_rate_m3h": 713.6,
+      "flow_rate_m3h": 594.7,
       "is_hvac_ducted": false,
       "path": "Sanitary_Makeup",
       "direction": "oneway",
@@ -792,7 +834,7 @@
     {
       "from": "AHU_Dining",
       "to": "AHU_HD_1S_F",
-      "flow_rate_m3h": 713.6,
+      "flow_rate_m3h": 594.7,
       "is_hvac_ducted": false,
       "path": "Sanitary_Makeup",
       "direction": "oneway",

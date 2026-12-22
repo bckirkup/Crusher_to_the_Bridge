@@ -1387,8 +1387,14 @@ def _effective_alert_sick_call_threshold(
     population_size: int | None,
     clock: SimClock | None = None,
 ) -> int:
-    """Resolve ALERT sick-call threshold, optionally normalized by complement."""
-    from crusher_labs.stoplight import effective_sick_call_thresholds
+    """Resolve ALERT sick-call threshold with exact Poisson voyage-FWER scaling."""
+    from crusher_labs.stoplight import (
+        DEFAULT_NOISE_AMBER_FWER,
+        effective_sick_call_thresholds,
+        expected_syndromic_noise_per_epoch,
+        resolve_fwer_alpha,
+        resolve_voyage_fwer_epochs,
+    )
 
     base = int(
         esc_cfg.get(
@@ -1398,15 +1404,15 @@ def _effective_alert_sick_call_threshold(
     )
     alert_rate = esc_cfg.get("alert_sick_call_rate")
     complement_norm = bool(esc_cfg.get("complement_normalized_alert", False))
-    expected_noise: float | None = None
-    if complement_norm and population_size is not None and population_size > 0:
-        bg_rate = float(cfg.get("syndromic", {}).get("background_noise_rate", 0.0))
-        if bg_rate > 0.0:
-            sim_clock = clock or SimClock.from_config(cfg)
-            per_epoch_prob = 1.0 - (1.0 - min(bg_rate, 0.999999)) ** (
-                1.0 / max(sim_clock.epochs_per_day, 1.0)
-            )
-            expected_noise = float(population_size) * per_epoch_prob
+    alert_fwer = resolve_fwer_alpha(
+        esc_cfg, "alert_noise_fwer", DEFAULT_NOISE_AMBER_FWER,
+    )
+    voyage_epochs = resolve_voyage_fwer_epochs(esc_cfg, clock=clock, cfg=cfg)
+    expected_noise = (
+        expected_syndromic_noise_per_epoch(cfg, population_size, clock=clock)
+        if complement_norm
+        else None
+    )
     eff_alert, _ = effective_sick_call_thresholds(
         amber_threshold=base,
         red_threshold=base,
@@ -1418,6 +1424,9 @@ def _effective_alert_sick_call_threshold(
         amber_rate=float(alert_rate) if alert_rate is not None else None,
         red_rate=float(alert_rate) if alert_rate is not None else None,
         expected_noise_count=expected_noise,
+        noise_amber_fwer=alert_fwer,
+        noise_red_fwer=alert_fwer,
+        voyage_epochs=voyage_epochs,
     )
     return eff_alert
 

@@ -6,7 +6,7 @@
   "representative_of": "Explorer of the Seas, Feb 26 - Mar 5 2006 voyage (3,245 passengers + 1,183 crew = 4,428; CDC VSP investigation denominators). Royal Caribbean Voyager-class, maiden voyage 2000: ~311m LOA × 48m beam, 1",
   "provenance": [
     "spatial_layout.json description and deck_dimensions",
-    "zone count: 119",
+    "zone count: 121",
     "per-deck non-overlapping compartment packing"
   ],
   "disclaimer": "Footprints are class-representative for simulation zones, not a surveyed deck plan of one vessel.",
@@ -110,6 +110,8 @@
     "HD_14C_F",
     "HD_15C_M",
     "HD_15C_F",
+    "HD_1M_M",
+    "HD_1M_F",
     "HD_1S_M",
     "HD_1S_F",
     "HD_2L_M",
@@ -142,6 +144,7 @@
     "14_Crown",
     "15_Chapel",
     "1_Crew",
+    "1_Medical",
     "1_Service",
     "2_Cabins",
     "2_Lower",

@@ -172,6 +172,43 @@ def _weather_exposure_tags(
     return out
 
 
+def _attach_same_deck_isolation_zones(zones: list[dict[str, Any]]) -> None:
+    """Attach unserved Medical isolation wards to pure-medical heads on their deck."""
+    by_id = {z["id"]: z for z in zones}
+    for zone in zones:
+        if zone.get("type") != "Medical" or "isol" not in str(zone["id"]).lower():
+            continue
+        deck = zone.get("deck")
+        for head in zones:
+            if head.get("type") != "Sanitary" or head.get("deck") != deck:
+                continue
+            serves = list(head.get("serves") or [])
+            if zone["id"] in serves or not serves:
+                continue
+            if all(by_id.get(sid, {}).get("type") == "Medical" for sid in serves):
+                serves.append(zone["id"])
+                head["serves"] = serves
+
+
+def _apply_sanitary_serves_reassignments(
+    zones: list[dict[str, Any]],
+    reassignments: tuple[tuple[str, str], ...],
+) -> None:
+    """Reassign served zone IDs onto role-segregated heads (CDC VSP §7.3.1)."""
+    for served_id, target_deck in reassignments:
+        for z in zones:
+            if z.get("type") != "Sanitary":
+                continue
+            serves = list(z.get("serves") or [])
+            if z.get("deck") == target_deck:
+                if served_id not in serves:
+                    serves.append(served_id)
+            elif served_id in serves:
+                serves = [s for s in serves if s != served_id]
+            z["serves"] = serves
+    _attach_same_deck_isolation_zones(zones)
+
+
 def build_spatial_layout(recipe: CruisePlatformRecipe) -> dict[str, Any]:
     extra: list[dict[str, Any]] = []
     for bank in recipe.extra_corridors:
@@ -183,6 +220,10 @@ def build_spatial_layout(recipe: CruisePlatformRecipe) -> dict[str, Any]:
         + extra
     )
     zones += sanitary_zone_dicts(zones)
+    if recipe.sanitary_serves_deck_reassignments:
+        _apply_sanitary_serves_reassignments(
+            zones, recipe.sanitary_serves_deck_reassignments,
+        )
     zones = _weather_exposure_tags(zones, recipe.exterior_zones)
     for z in zones:
         assert len(z["id"]) <= 15, f"Contam zone id too long: {z['id']!r}"
@@ -448,13 +489,9 @@ def build_air_flow_paths(
     for group in recipe.public_hvac:
         rooms = list(group.rooms)
         if group.id == "AHU_Crew" and recipe.crew_ahu_merged:
+            # SOLAS II-2 / ISO 7547: crew cabin corridors must NOT share an AHU
+            # with CrewMess / dining spaces (ADV-074).
             rooms = crew_ids + [r for r in rooms if r]
-            if "CrewMess" in zone_ids and "CrewMess" not in rooms:
-                rooms.append("CrewMess")
-            # Also fold officer mess variants if present
-            for mess in ("CrewMess_Officers", "CrewMessMain"):
-                if mess in zone_ids and mess not in rooms:
-                    rooms.append(mess)
         hvac.append({
             "id": group.id,
             "rooms": rooms,

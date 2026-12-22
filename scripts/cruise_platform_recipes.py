@@ -116,6 +116,10 @@ class CruisePlatformRecipe:
     oa_fraction: float = 0.2
     hvac_duty: float = 0.5
     isolation_unit_capacity: int = 0
+    # Optional VSP §7.3.1 sanitary-head service reassignments: pairs of
+    # (zone_id, target_deck) moving a crew/service zone off a passenger deck's
+    # head into the target crew deck's head without altering fixture counts.
+    sanitary_serves_deck_reassignments: tuple[tuple[str, str], ...] = ()
     # Display layout helpers
     pax_deck_y: dict[int, float] = field(default_factory=dict)
     crew_deck_y: dict[int, float] = field(default_factory=dict)
@@ -378,12 +382,18 @@ EXPEDITION_CRUISE_450 = CruisePlatformRecipe(
             8.0,
             "Main dining room.",
         ),
-        # Crew corridors + mess share one AHU (expedition scale)
+        # SOLAS II-2 / ISO 7547 (ADV-074): segregate crew cabins from CrewMess
         HvacGroupRecipe(
             "AHU_Crew",
-            (),  # filled by generator with crew corridors + CrewMess
+            (),  # filled by generator with crew cabin corridors only
             6.0,
-            "Crew corridors and mess.",
+            "Crew cabin corridors (SOLAS II-2 / ISO 7547 segregated from CrewMess).",
+        ),
+        HvacGroupRecipe(
+            "AHU_CrewMess",
+            ("CrewMess",),
+            8.0,
+            "Dedicated crew mess dining AHU (SOLAS II-2 / ISO 7547).",
         ),
     ),
     auto_pax_ahu=True,
@@ -721,7 +731,13 @@ CLASSIC_CRUISE_1900 = CruisePlatformRecipe(
             "AHU_Crew",
             (),
             6.0,
-            "Crew corridors and mess.",
+            "Crew cabin corridors (SOLAS II-2 / ISO 7547 segregated from CrewMess).",
+        ),
+        HvacGroupRecipe(
+            "AHU_CrewMess",
+            ("CrewMess",),
+            8.0,
+            "Dedicated crew mess dining AHU (SOLAS II-2 / ISO 7547).",
         ),
     ),
     auto_pax_ahu=True,
@@ -1006,6 +1022,7 @@ def _spirit_adjacency() -> tuple[dict[str, str], ...]:
 
 SPIRIT_CRUISE_3000 = CruisePlatformRecipe(
     platform_id="spirit_cruise_3000",
+    sanitary_serves_deck_reassignments=(("CrewMessOff", "1_Crew"),),
     nominal_complement={"passengers": 2100, "crew": 900},
     description=(
         "Extra-large Spirit-class cruise (~2,100 passengers + ~900 crew = 3,000). "
@@ -1857,12 +1874,12 @@ def _explorer_vent(deck: int, side: str, section: str) -> str:
 def _explorer_public_zones() -> tuple[PublicZoneRecipe, ...]:
     return (
         PublicZoneRecipe(
-            "MedicalCenter", "Medical", "medium", 350.0, "1_Service", 20,
+            "MedicalCenter", "Medical", "medium", 350.0, "1_Medical", 20,
             {"x": 110, "y": 82},
             "Medical center. Deck 1 (not on the passenger deck plans).",
         ),
         PublicZoneRecipe(
-            "IsolWard", "Medical", "low", 140.0, "1_Service", 4,
+            "IsolWard", "Medical", "low", 140.0, "1_Medical", 4,
             {"x": 130, "y": 82},
             "Isolation ward. Deck 1 (not on the passenger deck plans).",
         ),
@@ -2285,6 +2302,7 @@ def _explorer_lower_bank(
 
 EXPLORER_SEAS_06 = CruisePlatformRecipe(
     platform_id="explorer_seas_06",
+    sanitary_serves_deck_reassignments=(("MainGalley", "1_Service"),),
     nominal_complement={"passengers": 3245, "crew": 1183},
     description=(
         "Explorer of the Seas, Feb 26 - Mar 5 2006 voyage (3,245 passengers + "
