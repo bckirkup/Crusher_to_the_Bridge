@@ -11,6 +11,7 @@ import csv
 import importlib.machinery
 import importlib.util
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,8 @@ import pytest
 from picard_framework.analysis.sentinel.attribution import HAZARD_COLUMNS
 from picard_framework.analysis.sentinel.identifiability_gate import (
     IdentifiabilityGateError,
+    build_port_redaction_map,
+    gate_sentinel_csv_export,
     is_synthetic_port_id,
     is_synthetic_vessel_id,
 )
@@ -368,15 +371,102 @@ def test_adv020_raw_run_summary_csv_ingestion_and_reject_missing_csv(
 # ---------------------------------------------------------------------------
 
 
+def _zero_sum_basis(index: int, size: int, scale: float = 1.0) -> np.ndarray:
+    vec = np.full(size - 1, -scale)
+    if index < size - 1:
+        vec[:] = 0.0
+        vec[index] = scale
+    return vec
+
+
+def _trajectory_base_row(plat: int, day: int, p_cnt: int, t_cnt: int) -> np.ndarray:
+    v_p = np.zeros(p_cnt)
+    v_p[plat] = 1.0
+    v_f = _zero_sum_basis(day, t_cnt, 1.0)
+    v_g = _zero_sum_basis(plat, p_cnt, (day + 1) / float(t_cnt))
+    return np.concatenate([v_p, v_f, v_g])
+
+
+def _shared_trigger_identified(
+    cell_seen: dict[tuple[int, int], set[int]],
+    n_trig_obs: int,
+    n_total_obs: int,
+    p_cnt: int,
+    t_cnt: int,
+) -> int:
+    if n_trig_obs <= 0 or n_trig_obs >= n_total_obs:
+        return 0
+    if any(len(vals) > 1 for vals in cell_seen.values()):
+        return 1
+    x_cell = np.vstack([
+        _trajectory_base_row(plat, day, p_cnt, t_cnt)
+        for plat, day in sorted(cell_seen)
+    ])
+    y_cell = np.array([float(next(iter(cell_seen[k]))) for k in sorted(cell_seen)])
+    x_aug = np.column_stack([x_cell, y_cell])
+    return 1 if np.linalg.matrix_rank(x_aug) > np.linalg.matrix_rank(x_cell) else 0
+
+
+def _surveillance_contrast_vec(
+    surv: int,
+    trig_on: int,
+    arm_pos: dict[int, int],
+    k_trig: int,
+) -> np.ndarray:
+    if not trig_on or surv not in arm_pos:
+        return np.zeros(k_trig - 1)
+    return _zero_sum_basis(arm_pos[surv], k_trig, -1.0)
+
+
+def _trajectory_design_jacobian(
+    *,
+    p_cnt: int,
+    s_cnt: int,
+    t_cnt: int,
+    runs: list[tuple[int, int, float, float, list[int]]],
+) -> tuple[np.ndarray, int, int]:
+    """Build the exact active-parameter Jacobian mirroring norovirus_trajectory.stan."""
+    arm_trig = [0] * s_cnt
+    cell_seen: dict[tuple[int, int], set[int]] = {}
+    n_trig_obs = 0
+    for plat, surv, _dose, _vsp, trig_mask in runs:
+        for day, trig_on in enumerate(trig_mask):
+            cell_seen.setdefault((plat, day), set()).add(trig_on)
+            n_trig_obs += int(bool(trig_on))
+            arm_trig[surv] += int(bool(trig_on))
+
+    active_arms = [s for s, cnt in enumerate(arm_trig) if cnt > 0]
+    k_trig = len(active_arms)
+    arm_pos = {s: idx for idx, s in enumerate(active_arms)}
+    has_shared = _shared_trigger_identified(
+        cell_seen, n_trig_obs, len(runs) * t_cnt, p_cnt, t_cnt,
+    )
+
+    rows = []
+    for plat, surv, dose, vsp, trig_mask in runs:
+        cov = np.array([10.6 - dose, -(vsp - 0.05) / 0.05])
+        for day, trig_on in enumerate(trig_mask):
+            parts = [_trajectory_base_row(plat, day, p_cnt, t_cnt)]
+            if has_shared:
+                parts.append(np.array([-float(trig_on)]))
+            if k_trig > 1:
+                parts.append(_surveillance_contrast_vec(surv, trig_on, arm_pos, k_trig))
+            parts.append(cov)
+            rows.append(np.concatenate(parts))
+    return np.vstack(rows), has_shared, k_trig
+
+
 def test_norovirus_trajectory_stan_zero_sum_identifiability_and_svd_full_rank() -> None:
-    """ADV-020 / ADV-062: norovirus_trajectory.stan fixes all 3 rank deficiencies."""
+    """ADV-020 / ADV-062: norovirus_trajectory.stan is full rank and preserves shared trigger shifts."""
     stan = (STAN_DIR / "norovirus_trajectory.stan").read_text(encoding="utf-8")
     td_blk = _stan_block(stan, "transformed data")
     params_blk = _stan_block(stan, "parameters")
     tp_blk = _stan_block(stan, "transformed parameters")
 
     assert "has_vsp_variation" in td_blk
-    assert "vector[S - 1] delta_surveillance_raw;" in params_blk
+    assert "has_shared_trigger_ident" in td_blk
+    assert "array[has_shared_trigger_ident] real delta_surveillance_mean_raw;" in params_blk
+    assert "vector[n_delta_contrast] delta_surveillance_raw;" in params_blk
     assert "vector[T - 1] f_raw;" in params_blk
     assert "vector[P - 1] gamma_platform_raw;" in params_blk
     assert "array[has_vsp_variation] real<lower=0> eta_vsp_raw;" in params_blk
@@ -387,45 +477,66 @@ def test_norovirus_trajectory_stan_zero_sum_identifiability_and_svd_full_rank() 
     assert "-sum(f_raw)" in tp_blk
     assert "-sum(gamma_platform_raw)" in tp_blk
 
-    # Algebraic Jacobian SVD across P=3 platforms, S=2 surveillances, T=8 days
-    p_cnt, s_cnt, t_cnt = 3, 2, 8
-    rows_old = []
-    rows_new = []
-    for plat in range(p_cnt):
-        for surv in range(s_cnt):
-            for dose in (10.1, 11.0):
-                for vsp in (0.03, 0.05):
-                    for day in range(t_cnt):
-                        v_plat = np.zeros(p_cnt)
-                        v_plat[plat] = 1.0
-                        v_surv_old = np.zeros(s_cnt)
-                        v_surv_old[surv] = -1.0
-                        v_surv_new = np.full(s_cnt - 1, 1.0)
-                        if surv < s_cnt - 1:
-                            v_surv_new[:] = 0.0
-                            v_surv_new[surv] = -1.0
-                        v_f_old = np.zeros(t_cnt)
-                        v_f_old[day] = 1.0
-                        v_f_new = np.full(t_cnt - 1, -1.0)
-                        if day < t_cnt - 1:
-                            v_f_new[:] = 0.0
-                            v_f_new[day] = 1.0
-                        t_frac = (day + 1) / float(t_cnt)
-                        v_g_old = np.zeros(p_cnt)
-                        v_g_old[plat] = t_frac
-                        v_g_new = np.full(p_cnt - 1, -t_frac)
-                        if plat < p_cnt - 1:
-                            v_g_new[:] = 0.0
-                            v_g_new[plat] = t_frac
-                        cov = np.array([10.6 - dose, -(vsp - 0.05) / 0.05])
-                        rows_old.append(np.concatenate([v_plat, v_surv_old, v_f_old, v_g_old, cov]))
-                        rows_new.append(np.concatenate([v_plat, v_surv_new, v_f_new, v_g_new, cov]))
+    p_cnt, t_cnt = 3, 6
+    # Case 1: S=2, all cells triggered -> shared trigger absorbed into alpha_platform (has_shared=0)
+    runs_all_on = [
+        (plat, surv, dose, vsp, [1] * t_cnt)
+        for plat in range(p_cnt)
+        for surv in range(2)
+        for dose in (10.1, 11.0)
+        for vsp in (0.03, 0.05)
+    ]
+    x_all, shared_all, k_all = _trajectory_design_jacobian(
+        p_cnt=p_cnt, s_cnt=2, t_cnt=t_cnt, runs=runs_all_on,
+    )
+    assert shared_all == 0
+    assert k_all == 2
+    assert np.linalg.matrix_rank(x_all) == x_all.shape[1]
+    assert float(np.linalg.cond(x_all)) < 25.0
 
-    x_old = np.vstack(rows_old)
-    x_new = np.vstack(rows_new)
-    assert np.linalg.matrix_rank(x_old) < x_old.shape[1]  # Old model was rank-deficient
-    assert np.linalg.matrix_rank(x_new) == x_new.shape[1]  # New model is full column rank
-    assert float(np.linalg.cond(x_new)) < 25.0
+    # Case 2: S=2, uniform epoch trigger (t >= 3 for every run) -> collinear with f[t] (has_shared=0)
+    runs_unif = [
+        (plat, surv, dose, vsp, [0, 0, 1, 1, 1, 1])
+        for plat in range(p_cnt)
+        for surv in range(2)
+        for dose in (10.1, 11.0)
+        for vsp in (0.03, 0.05)
+    ]
+    x_unif, shared_unif, _ = _trajectory_design_jacobian(
+        p_cnt=p_cnt, s_cnt=2, t_cnt=t_cnt, runs=runs_unif,
+    )
+    assert shared_unif == 0
+    assert np.linalg.matrix_rank(x_unif) == x_unif.shape[1]
+    assert float(np.linalg.cond(x_unif)) < 25.0
+
+    # Case 3: S=1 single arm with staggered triggers -> shared post-trigger term MUST be preserved!
+    runs_s1 = [
+        (plat, 0, dose, vsp, [0, 1, 1, 1, 1, 1] if idx % 2 == 0 else [0, 0, 0, 0, 1, 1])
+        for plat in range(p_cnt)
+        for idx, (dose, vsp) in enumerate(((10.1, 0.03), (10.1, 0.05), (11.0, 0.03), (11.0, 0.05)))
+    ]
+    x_s1, shared_s1, k_s1 = _trajectory_design_jacobian(
+        p_cnt=p_cnt, s_cnt=1, t_cnt=t_cnt, runs=runs_s1,
+    )
+    assert shared_s1 == 1
+    assert k_s1 == 1
+    assert np.linalg.matrix_rank(x_s1) == x_s1.shape[1]
+    assert float(np.linalg.cond(x_s1)) < 25.0
+
+    # Case 4: S=2 staggered triggers -> both shared post-trigger shift and arm contrast identified
+    runs_s2 = [
+        (plat, surv, dose, vsp, [0, 1, 1, 1, 1, 1] if idx % 2 == 0 else [0, 0, 0, 1, 1, 1])
+        for plat in range(p_cnt)
+        for surv in range(2)
+        for idx, (dose, vsp) in enumerate(((10.1, 0.03), (10.1, 0.05), (11.0, 0.03), (11.0, 0.05)))
+    ]
+    x_s2, shared_s2, k_s2 = _trajectory_design_jacobian(
+        p_cnt=p_cnt, s_cnt=2, t_cnt=t_cnt, runs=runs_s2,
+    )
+    assert shared_s2 == 1
+    assert k_s2 == 2
+    assert np.linalg.matrix_rank(x_s2) == x_s2.shape[1]
+    assert float(np.linalg.cond(x_s2)) < 25.0
 
 
 def test_all_six_stan_models_pass_structural_identifiability_and_svd_rank_checks() -> None:
@@ -472,13 +583,15 @@ def test_all_six_stan_models_pass_structural_identifiability_and_svd_rank_checks
     # 2. norovirus_outbreak.stan, boundary_outbreak.stan, boundary_ar.stan, norovirus_trajectory.stan
     for name in (
         "norovirus_outbreak.stan",
-        "norovirus_trajectory.stan",
         "boundary_outbreak.stan",
         "boundary_ar.stan",
     ):
         txt = (STAN_DIR / name).read_text(encoding="utf-8")
         assert "vector[S - 1] delta_surveillance_raw;" in _stan_block(txt, "parameters"), name
         assert "-sum(delta_surveillance_raw)" in _stan_block(txt, "transformed parameters"), name
+    traj_txt = (STAN_DIR / "norovirus_trajectory.stan").read_text(encoding="utf-8")
+    assert "vector[n_delta_contrast] delta_surveillance_raw;" in _stan_block(traj_txt, "parameters")
+    assert "-sum(delta_surveillance_raw)" in _stan_block(traj_txt, "transformed parameters")
 
     # 3. synthetic_recovery_latent.stan: fixed intercept + anchored density main effect
     lat_text = (STAN_DIR / "synthetic_recovery_latent.stan").read_text(encoding="utf-8")
@@ -755,3 +868,245 @@ def test_non_covid_campaign_manifests_enforce_image_digest_or_archived_historica
 
     assert active_count == 21
     assert archived_count == 17
+
+
+# ---------------------------------------------------------------------------
+# 7. Regression tests for Devin Review findings (NaN SBC, blank outcomes,
+#    mixed-port redaction bijection, recovery scoring under redaction, voyage IDs)
+# ---------------------------------------------------------------------------
+
+
+def test_sbc_nan_diagnostics_propagate_and_fail_closed(monkeypatch) -> None:
+    """Undefined NaN diagnostics in any SBC replicate must never be masked by min/max."""
+    import types
+
+    from picard_framework.analysis.stan import sbc_harness
+
+    def _fake_fit(sim_data, **kwargs):
+        call_idx = _fake_fit.calls
+        _fake_fit.calls += 1
+        rhat = float("nan") if call_idx == 1 else 1.001
+        ess = float("nan") if call_idx == 1 else 520.0
+        draws = {
+            "alpha_platform": np.zeros((40, 2)),
+            "beta_d": np.full(40, 1.0),
+            "delta_surveillance": np.zeros((40, 2)),
+            "eta_vsp": np.full(40, 0.5),
+        }
+        diag = {
+            "alpha_platform[1]": {"rhat": 1.001, "ess_bulk": 520.0, "ess_tail": 500.0},
+            "alpha_platform[2]": {"rhat": rhat, "ess_bulk": ess, "ess_tail": 500.0},
+            "beta_d": {"rhat": 1.002, "ess_bulk": 510.0, "ess_tail": 500.0},
+            "delta_surveillance_raw[1]": {"rhat": 1.001, "ess_bulk": 530.0, "ess_tail": 500.0},
+            "eta_vsp": {"rhat": 1.001, "ess_bulk": 540.0, "ess_tail": 500.0},
+        }
+        return types.SimpleNamespace(
+            divergences=np.zeros(40),
+            parameter_diagnostics=diag,
+            stan_variables=lambda: draws,
+        )
+
+    _fake_fit.calls = 0
+    monkeypatch.setattr(sbc_harness, "fit_outbreak_backend", _fake_fit)
+    res = sbc_harness.run_outbreak_sbc(n_replicates=3, seed=1701, vary_vsp=True)
+    assert res.nonfinite_diagnostic_replicates == 1
+    assert math.isnan(res.max_rhat)
+    assert math.isnan(res.min_ess_bulk)
+
+    # Inactive constant parameter (eta_vsp when vary_vsp=False) is excluded from validation
+    inactive_fit = types.SimpleNamespace(
+        parameter_diagnostics={
+            "alpha_platform[1]": {"rhat": 1.002, "ess_bulk": 500.0, "ess_tail": 500.0},
+            "beta_d": {"rhat": 1.003, "ess_bulk": 480.0, "ess_tail": 470.0},
+            "eta_vsp": {"rhat": float("nan"), "ess_bulk": float("nan"), "ess_tail": float("nan")},
+        },
+    )
+    active = {"alpha_platform[1]", "beta_d"}
+    assert sbc_harness.outbreak_fit_max_rhat(inactive_fit, active_params=active) == pytest.approx(1.003)
+    assert sbc_harness.outbreak_fit_min_ess(inactive_fit, active_params=active) == pytest.approx(480.0)
+
+    # Receipt gate fails closed when nonfinite_diagnostic_replicates > 0 or max_rhat/min_ess is None
+    bad_receipt = _compliant_v2_receipt()
+    bad_receipt["results"]["sbc"]["nonfinite_diagnostic_replicates"] = 1
+    checks = adv020.verification_checks(bad_receipt)
+    assert checks["sbc_diagnostics_all_finite"] is False
+    assert checks["sbc_max_rhat_at_most_1_01"] is False
+    assert checks["sbc_min_ess_bulk_at_least_400"] is False
+
+
+def test_adv020_raw_run_summary_rejects_blank_and_unrecognized_outcomes(tmp_path: Path) -> None:
+    """Blank or unrecognized outbreak_occurred cells must raise with run_id rather than become 0."""
+    csv_blank = tmp_path / "blank_outcome.csv"
+    with csv_blank.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(
+            fh,
+            fieldnames=[
+                "run_id",
+                "pathogen_id",
+                "platform_id",
+                "surveillance_strategy",
+                "dose_adjustment",
+                "vsp_threshold",
+                "outbreak_occurred",
+            ],
+        )
+        writer.writeheader()
+        writer.writerow({
+            "run_id": "run_ok_false",
+            "pathogen_id": "norovirus",
+            "platform_id": "mega",
+            "surveillance_strategy": "passive",
+            "dose_adjustment": "10.6",
+            "vsp_threshold": "0.05",
+            "outbreak_occurred": "false",
+        })
+        writer.writerow({
+            "run_id": "run_missing_obs",
+            "pathogen_id": "norovirus",
+            "platform_id": "mega",
+            "surveillance_strategy": "passive",
+            "dose_adjustment": "10.6",
+            "vsp_threshold": "0.05",
+            "outbreak_occurred": "",
+        })
+    with pytest.raises(ValueError, match="run_missing_obs"):
+        adv020.load_run_summary_input(tmp_path, csv_blank)
+
+
+def test_port_redaction_map_reserves_existing_synthetic_ids_without_collision() -> None:
+    """Mixing a real port with pre-existing PORT_01 must remain strictly one-to-one."""
+    mapping = build_port_redaction_map(["Miami", "PORT_01", "Nassau"])
+    assert mapping["PORT_01"] == "PORT_01"
+    assert mapping["Miami"] == "PORT_02"
+    assert mapping["Nassau"] == "PORT_03"
+    assert len(set(mapping.values())) == 3
+
+    verdict, gate_map, gated_ports, _ = gate_sentinel_csv_export(
+        [
+            {"port_id": "Miami", "hazard_mean": 0.004},
+            {"port_id": "PORT_01", "hazard_mean": 0.001},
+        ],
+        mode="fleet",
+        status={"status": "smoke", "engine": "numpy_rw_mh"},
+        meta={"ports": ["Miami", "PORT_01"]},
+    )
+    assert verdict.passed is False
+    assert verdict.real_ports_redacted is True
+    assert gate_map == {"Miami": "PORT_02", "PORT_01": "PORT_01"}
+    assert [r["port_id"] for r in gated_ports] == ["PORT_02", "PORT_01"]
+
+
+def test_recovery_score_cell_matches_positive_truth_under_redacted_csv(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    """Public CSV stays redacted on failed gate while score_cell evaluates against true hazards."""
+    from picard_framework.analysis.sentinel_recovery_postprocess import score_cell
+
+    fleet_pairs = fit_sentinel_fleet.load_fleet_manifest(
+        str(REPO / "picard_framework/analysis/sentinel/data/example_fleet.json"),
+    )
+    voyages, resolved_pathogen = fit_sentinel_fleet.load_fleet_voyages(fleet_pairs)
+    inc, gen = fit_sentinel_fleet.delays_for_pathogen(resolved_pathogen, epoch_hours=1.0)
+    fdata, fmeta = fit_sentinel_fleet.build_sentinel_fleet_data(voyages, inc, gen)
+
+    monkeypatch.chdir(tmp_path)
+    fit_dir = tmp_path / "fit_cell"
+    fit_dir.mkdir()
+    (fit_dir / "stan_data_meta.json").write_text(json.dumps(fmeta), encoding="utf-8")
+
+    # Assign distinct known positive truth hazards per port and matching posterior intervals
+    raw_ports = list(fmeta["ports"])
+    truth_hazards = {pid: 0.001 * (idx + 1) for idx, pid in enumerate(raw_ports)}
+    posterior: dict[str, list[float]] = {
+        "aboard_cases": [1.0, 2.0, 3.0],
+        "secondary_cases": [0.5, 1.0, 1.5],
+        "import_share": [0.5, 0.6, 0.7],
+        "crew_hazard_ratio": [0.9, 1.0, 1.1],
+        "repeat_hazard_ratio": [0.8, 1.0, 1.2],
+        "loglik_clinical": [-60.0, -61.0, -62.0],
+    }
+    for i, pid in enumerate(raw_ports, start=1):
+        val = truth_hazards[pid]
+        posterior[f"lambda_port[{i}]"] = [0.8 * val, val, 1.2 * val]
+        posterior[f"imported_cases[{i}]"] = [2.0, 3.0, 4.0]
+        posterior[f"attribution_share[{i}]"] = [0.2, 0.3, 0.4]
+    for i in range(1, int(fdata["NV"]) + 1):
+        posterior[f"lambda_visit[{i}]"] = [0.001, 0.002, 0.003]
+        posterior[f"imported_cases_visit[{i}]"] = [1.0, 2.0, 3.0]
+    for i in range(1, int(fdata["W"]) + 1):
+        posterior[f"fleet_time[{i}]"] = [-0.1, 0.0, 0.1]
+    for i in range(1, int(fdata["S"]) + 1):
+        posterior[f"lambda_aboard[{i}]"] = [1e-6, 2e-6, 3e-6]
+        posterior[f"R_onboard[{i}]"] = [0.8, 1.0, 1.2]
+
+    summary = fit_sentinel_fleet.write_fleet_outputs(
+        str(fit_dir),
+        posterior,
+        fmeta,
+        resolved_pathogen,
+        status={"status": "smoke", "engine": "numpy_rw_mh"},
+    )
+    assert summary["identifiability_gate"]["real_ports_redacted"] is True
+    with (fit_dir / "fleet_port_hazards.csv").open(encoding="utf-8") as fh:
+        exported = list(csv.DictReader(fh))
+    for row in exported:
+        assert is_synthetic_port_id(row["port_id"]) is True
+
+    cell = {
+        "cell_id": "one_hot__fleet_crossed__R1p0",
+        "hazard_profile": "one_hot",
+        "fleet_config": "fleet_crossed",
+        "R_onboard": 1.0,
+        "port_hazards": truth_hazards,
+        "n_voyages": len(voyages),
+        "fit_dir": str(fit_dir),
+    }
+    status = {"status": "smoke", "engine": "numpy_rw_mh", "meta": fmeta, "summary": summary}
+    scored = {r["port_id"]: r for r in score_cell(cell, status)}
+    redaction_map = build_port_redaction_map(raw_ports)
+    for raw_pid, expected_lam in truth_hazards.items():
+        redacted_pid = redaction_map[raw_pid]
+        assert scored[redacted_pid]["lambda_true"] == pytest.approx(expected_lam)
+        assert scored[redacted_pid]["lambda_covered"] is True
+
+
+def test_sentinel_csv_gate_blocks_unchecked_embedded_voyage_ids() -> None:
+    """Undated visit_key and week cells carrying recognizable voyage IDs must fail closed."""
+    assert is_synthetic_vessel_id("VOY_01") is True
+    assert is_synthetic_vessel_id("VOY-2026-01-10-ENDEAVOR") is False
+
+    # Embedded recognizable voyage ID in undated visit_key fails closed
+    with pytest.raises(IdentifiabilityGateError, match="unchecked voyage ID"):
+        gate_sentinel_csv_export(
+            [{"port_id": "PORT_01", "hazard_mean": 1e-4}],
+            [{"visit_key": "PORT_01@VOY-2026-01-10-ENDEAVOR/d2", "port_id": "PORT_01"}],
+            mode="fleet",
+            status={"status": "ok", "engine": "cmdstan"},
+            meta={"identifiability_rank_passed": True},
+        )
+
+    # Embedded recognizable voyage ID in fleet_time week cell fails closed
+    from picard_framework.analysis.sentinel.identifiability_gate import (
+        PortIdentifiabilityVerdict,
+        assert_sentinel_csv_rows_safe,
+    )
+
+    ok_verdict = PortIdentifiabilityVerdict(
+        passed=True, reasons=(), n_ports=1, n_confounded=0, n_inadequate_resolution=0,
+    )
+    with pytest.raises(IdentifiabilityGateError, match="unchecked voyage ID"):
+        assert_sentinel_csv_rows_safe(
+            [{"week": "real_voyage_2024/unscheduled", "fleet_time_mean": 0.0}],
+            verdict=ok_verdict,
+            label="fleet time CSV",
+        )
+
+    # Synthetic undated voyage ID and dated ISO weeks pass cleanly
+    assert_sentinel_csv_rows_safe(
+        [
+            {"visit_key": "PORT_01@VOY_01/d2", "port_id": "PORT_01", "week": "VOY_01/unscheduled"},
+            {"visit_key": "PORT_01@2026-W02", "port_id": "PORT_01", "week": "2026-W02"},
+        ],
+        verdict=ok_verdict,
+        label="synthetic fleet CSV",
+    )

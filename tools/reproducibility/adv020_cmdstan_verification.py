@@ -32,6 +32,7 @@ from picard_framework.analysis.stan._data import (  # noqa: E402
     DEFAULT_D0,
     DEFAULT_VSP_REF,
     build_outbreak_stan_data,
+    filter_norovirus_runs,
 )
 from picard_framework.analysis.stan._hmc_outbreak import (  # noqa: E402
     build_outbreak_design,
@@ -196,6 +197,48 @@ def parameter_labels_for_stan_data(stan_data: dict[str, Any]) -> list[str]:
     return labels
 
 
+_EXPLICIT_OUTCOME_VALUES = frozenset({
+    "1",
+    "true",
+    "yes",
+    "t",
+    "y",
+    "0",
+    "false",
+    "no",
+    "f",
+    "n",
+})
+
+
+def _is_explicit_bool_outcome(raw_value: Any) -> bool:
+    if isinstance(raw_value, bool):
+        return True
+    if isinstance(raw_value, int):
+        return raw_value in (0, 1)
+    if raw_value is None:
+        return False
+    return str(raw_value).strip().lower() in _EXPLICIT_OUTCOME_VALUES
+
+
+def _validate_selected_outbreak_outcomes(
+    selected_rows: list[dict[str, Any]],
+    run_summary_csv: Path,
+) -> None:
+    invalid: list[str] = []
+    for idx, row in enumerate(selected_rows):
+        raw = row.get("outbreak_occurred")
+        if not _is_explicit_bool_outcome(raw):
+            run_id = str(row.get("run_id") or f"row_{idx}")
+            invalid.append(f"{run_id}={raw!r}")
+    if invalid:
+        sample = ", ".join(invalid[:5])
+        raise ValueError(
+            f"run_summary.csv contains missing or unrecognized outbreak_occurred values "
+            f"in {len(invalid)} selected norovirus run(s) ({sample}): {run_summary_csv}"
+        )
+
+
 def _read_raw_run_summary_rows(run_summary_csv: Path) -> list[dict[str, Any]]:
     with run_summary_csv.open("r", encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
@@ -208,6 +251,10 @@ def _read_raw_run_summary_rows(run_summary_csv: Path) -> list[dict[str, Any]]:
         raise ValueError(
             f"run_summary.csv missing required row-level columns {missing}: {run_summary_csv}"
         )
+    noro_rows = filter_norovirus_runs(rows)
+    if not noro_rows:
+        raise ValueError(f"No norovirus runs found in run_summary.csv: {run_summary_csv}")
+    _validate_selected_outbreak_outcomes(noro_rows, run_summary_csv)
     return rows
 
 
@@ -267,12 +314,16 @@ def fit_summary(
             name: {"mean": float(summary.loc[name, "Mean"]), "sd": float(summary.loc[name, "StdDev"])}
             for name in parameter_labels
         }
+    active = set(parameter_labels)
+    max_rhat = outbreak_fit_max_rhat(fit, active_params=active)
+    min_ess_bulk = outbreak_fit_min_ess(fit, active_params=active)
+    min_ess_tail = outbreak_fit_min_ess(fit, tail=True, active_params=active)
     return {
         "mean_sd": mean_sd,
         "divergences": outbreak_fit_divergences(fit),
-        "max_rhat": outbreak_fit_max_rhat(fit),
-        "min_ess_bulk": outbreak_fit_min_ess(fit),
-        "min_ess_tail": outbreak_fit_min_ess(fit, tail=True),
+        "max_rhat": max_rhat if math.isfinite(max_rhat) else None,
+        "min_ess_bulk": min_ess_bulk if math.isfinite(min_ess_bulk) else None,
+        "min_ess_tail": min_ess_tail if math.isfinite(min_ess_tail) else None,
     }
 
 
@@ -375,8 +426,9 @@ def run_sbc(
         "n_draws": result.n_draws,
         "n_bins": result.n_bins,
         "total_divergences": result.total_divergences,
-        "max_rhat": result.max_rhat,
-        "min_ess_bulk": result.min_ess_bulk,
+        "nonfinite_diagnostic_replicates": result.nonfinite_diagnostic_replicates,
+        "max_rhat": result.max_rhat if math.isfinite(result.max_rhat) else None,
+        "min_ess_bulk": result.min_ess_bulk if math.isfinite(result.min_ess_bulk) else None,
         "discrete_rank_test_jitter_free": True,
         "min_chi2_uniformity_p": result.min_chi2_p,
         "min_discrete_ecdf_p": result.min_ecdf_p,
@@ -530,12 +582,25 @@ def _check_sbc_gates(sbc: dict[str, Any]) -> dict[str, bool]:
     min_ess = sbc.get("min_ess_bulk")
     n_reps = sbc.get("n_replicates")
     total_div = sbc.get("total_divergences")
+    nonfinite_reps = sbc.get("nonfinite_diagnostic_replicates", 0)
+    diag_finite = (
+        isinstance(nonfinite_reps, int)
+        and not isinstance(nonfinite_reps, bool)
+        and nonfinite_reps == 0
+    )
     chi2_ok, ecdf_ok = _check_sbc_discrete_uniformity(sbc)
     return {
         "sbc_replicate_count_met": isinstance(n_reps, int) and n_reps >= MIN_SBC_REPLICATES,
         "sbc_zero_divergences": isinstance(total_div, int) and total_div == 0,
-        "sbc_max_rhat_at_most_1_01": _is_finite_number(max_rhat) and float(max_rhat) <= MAX_SBC_RHAT,
-        "sbc_min_ess_bulk_at_least_400": _is_finite_number(min_ess) and float(min_ess) >= MIN_SBC_ESS_BULK,
+        "sbc_diagnostics_all_finite": (
+            diag_finite and _is_finite_number(max_rhat) and _is_finite_number(min_ess)
+        ),
+        "sbc_max_rhat_at_most_1_01": (
+            diag_finite and _is_finite_number(max_rhat) and float(max_rhat) <= MAX_SBC_RHAT
+        ),
+        "sbc_min_ess_bulk_at_least_400": (
+            diag_finite and _is_finite_number(min_ess) and float(min_ess) >= MIN_SBC_ESS_BULK
+        ),
         "sbc_discrete_chi2_uniform": chi2_ok,
         "sbc_discrete_ecdf_uniform": ecdf_ok,
     }

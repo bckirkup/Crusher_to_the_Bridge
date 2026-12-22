@@ -26,9 +26,13 @@ _SYNTHETIC_PORT_RE = re.compile(
     re.IGNORECASE,
 )
 _SYNTHETIC_VESSEL_RE = re.compile(
-    r"^(?:SHIP|VESSEL|SYNTH|FED|TEST|SIM|MOCK|VOY)[_-]?\d[A-Z0-9_-]*$",
+    r"^(?:SHIP|VESSEL|SYNTH|FED|TEST|SIM|MOCK|VOY)[_-]?\d+(?:[_-]\d+)*$",
     re.IGNORECASE,
 )
+_ISO_WEEK_RE = re.compile(r"^\d{4}-W\d{2}$")
+_UNDATED_VISIT_SUFFIX_RE = re.compile(r"^(.+)/d\d+$")
+_UNSCHEDULED_WEEK_RE = re.compile(r"^(.+)/unscheduled$")
+_WEEK_COLUMNS = frozenset({"week", "week_key", "week_id"})
 _VESSEL_REIDENTIFYING_COLUMNS = frozenset({
     "ship",
     "ship_id",
@@ -292,21 +296,37 @@ def assess_port_identifiability(
     )
 
 
+def build_port_redaction_map(raw_ports: Sequence[str]) -> dict[str, str]:
+    """Build a collision-free one-to-one mapping from port IDs to synthetic codes.
+
+    Existing synthetic port IDs (e.g., ``PORT_01``) are reserved first so real
+    ports never collide with already-coded synthetic ports.
+    """
+    unique_ports = sorted({str(pid).strip() for pid in raw_ports if str(pid or "").strip()})
+    reserved = {pid for pid in unique_ports if is_synthetic_port_id(pid)}
+    mapping: dict[str, str] = {}
+    counter = 1
+    for pid in unique_ports:
+        if is_synthetic_port_id(pid):
+            mapping[pid] = pid
+            continue
+        candidate = f"PORT_{counter:02d}"
+        while candidate in reserved:
+            counter += 1
+            candidate = f"PORT_{counter:02d}"
+        mapping[pid] = candidate
+        reserved.add(candidate)
+        counter += 1
+    return mapping
+
+
 def _build_redaction_map(artifacts: SentinelArtifacts) -> dict[str, str]:
-    raw_ports = sorted({
+    raw_ports = [
         str(r.get("port_id") or "")
         for r in (*artifacts.port_rows, *artifacts.visit_rows)
         if r.get("port_id")
-    })
-    mapping: dict[str, str] = {}
-    counter = 1
-    for pid in raw_ports:
-        if is_synthetic_port_id(pid):
-            mapping[pid] = pid
-        else:
-            mapping[pid] = f"PORT_{counter:02d}"
-            counter += 1
-    return mapping
+    ]
+    return build_port_redaction_map(raw_ports)
 
 
 def _redact_visit_key(visit_key: Any, raw_port: str, mapped_port: str) -> Any:
@@ -375,6 +395,55 @@ def _port_token_from_cell(col: str, value: str) -> str:
     return value.strip()
 
 
+def _embedded_voyage_token(col_lower: str, value: str) -> str | None:
+    """Extract an embedded undated voyage ID from visit or week key cells."""
+    if col_lower in ("visit_key", "port_visit_key") and "@" in value:
+        suffix = value.split("@", 1)[1].strip()
+        if not suffix or _ISO_WEEK_RE.match(suffix):
+            return None
+        match = _UNDATED_VISIT_SUFFIX_RE.match(suffix)
+        return match.group(1).strip() if match else suffix
+    if col_lower in _WEEK_COLUMNS:
+        if _ISO_WEEK_RE.match(value):
+            return None
+        match = _UNSCHEDULED_WEEK_RE.match(value)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def _cell_reidentification_violations(
+    row_index: int,
+    col: str,
+    val: str,
+    *,
+    verdict: PortIdentifiabilityVerdict,
+) -> list[str]:
+    violations: list[str] = []
+    col_lower = str(col).strip().lower()
+    if col_lower in _VESSEL_REIDENTIFYING_COLUMNS and not is_synthetic_vessel_id(val):
+        violations.append(
+            f"row {row_index} exposes un-anonymized vessel column {col!r}={val!r}",
+        )
+    elif _NAMED_COMMERCIAL_VESSEL_RE.search(val):
+        violations.append(
+            f"row {row_index} exposes named commercial vessel in {col!r}={val!r}",
+        )
+    embedded_voyage = _embedded_voyage_token(col_lower, val)
+    if embedded_voyage and not is_synthetic_vessel_id(embedded_voyage):
+        violations.append(
+            f"row {row_index} exposes unchecked voyage ID {embedded_voyage!r} in {col!r}={val!r}",
+        )
+    if not verdict.passed and col_lower in _PORT_COLUMNS:
+        token = _port_token_from_cell(col_lower, val)
+        if token and not is_synthetic_port_id(token):
+            violations.append(
+                f"row {row_index} exposes unredacted real port {col!r}={val!r} "
+                "despite failed identifiability gate",
+            )
+    return violations
+
+
 def _row_reidentification_violations(
     row_index: int,
     row: Mapping[str, Any],
@@ -386,22 +455,9 @@ def _row_reidentification_violations(
         val = str(raw_val or "").strip()
         if not val:
             continue
-        col_lower = str(col).strip().lower()
-        if col_lower in _VESSEL_REIDENTIFYING_COLUMNS and not is_synthetic_vessel_id(val):
-            violations.append(
-                f"row {row_index} exposes un-anonymized vessel column {col!r}={val!r}",
-            )
-        elif _NAMED_COMMERCIAL_VESSEL_RE.search(val):
-            violations.append(
-                f"row {row_index} exposes named commercial vessel in {col!r}={val!r}",
-            )
-        if not verdict.passed and col_lower in _PORT_COLUMNS:
-            token = _port_token_from_cell(col_lower, val)
-            if token and not is_synthetic_port_id(token):
-                violations.append(
-                    f"row {row_index} exposes unredacted real port {col!r}={val!r} "
-                    "despite failed identifiability gate",
-                )
+        violations.extend(
+            _cell_reidentification_violations(row_index, str(col), val, verdict=verdict),
+        )
     return violations
 
 

@@ -43,6 +43,7 @@ class SbcResult:
     total_divergences: int
     max_rhat: float
     min_ess_bulk: float
+    nonfinite_diagnostic_replicates: int = 0
 
 
 def _sample_zero_sum_delta(
@@ -321,37 +322,104 @@ def outbreak_fit_divergences(fit: Any) -> int:
     return int(np.sum(divergent))
 
 
-def _cmdstan_model_parameter_rows(summary: Any) -> Any:
-    """Rows for outbreak model parameters, excluding lp__ and generated quantities."""
-    names = []
-    for idx in summary.index:
-        if (
-            idx == "beta_d"
-            or idx in {"eta_vsp", "eta_vsp_raw[1]"}
-            or idx.startswith("alpha_platform[")
-            or idx.startswith("delta_surveillance_raw[")
-        ):
-            names.append(idx)
+def _is_active_cmdstan_param(idx: str, active_params: set[str] | None) -> bool:
+    if active_params is not None:
+        if idx in active_params:
+            return True
+        return idx == "eta_vsp_raw[1]" and "eta_vsp" in active_params
+    return (
+        idx == "beta_d"
+        or idx in {"eta_vsp", "eta_vsp_raw[1]"}
+        or idx.startswith("alpha_platform[")
+        or idx.startswith("delta_surveillance_raw[")
+    )
+
+
+def _cmdstan_model_parameter_rows(
+    summary: Any,
+    active_params: set[str] | None = None,
+) -> Any:
+    """Rows for active outbreak model parameters, excluding inactive constants."""
+    names = [idx for idx in summary.index if _is_active_cmdstan_param(str(idx), active_params)]
     return summary.loc[names]
 
 
-def outbreak_fit_max_rhat(fit: Any) -> float:
-    """Backend-independent maximum rank-normalized split R-hat."""
-    diagnostics = getattr(fit, "parameter_diagnostics", None)
-    if diagnostics:
-        return float(max(s["rhat"] for s in diagnostics.values()))
-    return float(_cmdstan_model_parameter_rows(fit.summary())["R_hat"].max())
+def _finite_diagnostic_values(values: list[Any]) -> list[float] | None:
+    """Return finite floats or None when empty or any active diagnostic is NaN/Inf."""
+    if not values:
+        return None
+    out: list[float] = []
+    for raw in values:
+        if raw is None or isinstance(raw, bool):
+            return None
+        val = float(raw)
+        if not math.isfinite(val):
+            return None
+        out.append(val)
+    return out
 
 
-def outbreak_fit_min_ess(fit: Any, *, tail: bool = False) -> float:
-    """Backend-independent minimum bulk or tail ESS over model parameters."""
+def _fit_diagnostic_values(
+    fit: Any,
+    *,
+    hmc_key: str,
+    cmdstan_col: str,
+    active_params: set[str] | None = None,
+) -> list[float] | None:
     diagnostics = getattr(fit, "parameter_diagnostics", None)
-    if diagnostics:
-        key = "ess_tail" if tail else "ess_bulk"
-        return float(min(s[key] for s in diagnostics.values()))
-    column = "ESS_tail" if tail else "ESS_bulk"
-    rows = _cmdstan_model_parameter_rows(fit.summary())
-    return float(rows[column].min())
+    if diagnostics is not None:
+        selected = [
+            stats.get(hmc_key)
+            for name, stats in diagnostics.items()
+            if active_params is None or name in active_params
+        ]
+        return _finite_diagnostic_values(selected)
+    rows = _cmdstan_model_parameter_rows(fit.summary(), active_params=active_params)
+    return _finite_diagnostic_values(list(rows[cmdstan_col]))
+
+
+def outbreak_fit_max_rhat(
+    fit: Any,
+    *,
+    active_params: set[str] | None = None,
+) -> float:
+    """Backend-independent maximum split R-hat; returns NaN on any undefined active value."""
+    vals = _fit_diagnostic_values(
+        fit, hmc_key="rhat", cmdstan_col="R_hat", active_params=active_params,
+    )
+    if vals is None:
+        return math.nan
+    return float(max(vals))
+
+
+def outbreak_fit_min_ess(
+    fit: Any,
+    *,
+    tail: bool = False,
+    active_params: set[str] | None = None,
+) -> float:
+    """Backend-independent minimum ESS; returns NaN on any undefined active value."""
+    vals = _fit_diagnostic_values(
+        fit,
+        hmc_key="ess_tail" if tail else "ess_bulk",
+        cmdstan_col="ESS_tail" if tail else "ESS_bulk",
+        active_params=active_params,
+    )
+    if vals is None:
+        return math.nan
+    return float(min(vals))
+
+
+def _update_max_finite(current: float, value: float) -> float:
+    if not math.isfinite(current) or not math.isfinite(value):
+        return math.nan
+    return max(current, value)
+
+
+def _update_min_finite(current: float, value: float) -> float:
+    if math.isnan(current) or not math.isfinite(value):
+        return math.nan
+    return min(current, value)
 
 
 def run_outbreak_sbc(
@@ -377,9 +445,11 @@ def run_outbreak_sbc(
     total_div = 0
     max_rhat = 1.0
     min_ess_bulk = math.inf
+    nonfinite_replicates = 0
 
     for rep in range(n_replicates):
         truth, sim_data = _draw_prior_and_simulate(template, rng)
+        active_params = set(truth.keys())
         fit = fit_outbreak_backend(
             sim_data,
             backend=backend,
@@ -390,8 +460,12 @@ def run_outbreak_sbc(
             adapt_delta=adapt_delta,
         )
         total_div += outbreak_fit_divergences(fit)
-        max_rhat = max(max_rhat, outbreak_fit_max_rhat(fit))
-        min_ess_bulk = min(min_ess_bulk, outbreak_fit_min_ess(fit))
+        rep_rhat = outbreak_fit_max_rhat(fit, active_params=active_params)
+        rep_ess = outbreak_fit_min_ess(fit, active_params=active_params)
+        if not math.isfinite(rep_rhat) or not math.isfinite(rep_ess):
+            nonfinite_replicates += 1
+        max_rhat = _update_max_finite(max_rhat, rep_rhat)
+        min_ess_bulk = _update_min_finite(min_ess_bulk, rep_ess)
         thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
         for name, true_val in truth.items():
             ranks.setdefault(name, []).append(int(np.sum(thinned[name] < true_val)))
@@ -402,6 +476,9 @@ def run_outbreak_sbc(
         n_bins=n_bins,
     )
 
+    final_ess = math.nan if math.isnan(min_ess_bulk) else (
+        0.0 if math.isinf(min_ess_bulk) else float(min_ess_bulk)
+    )
     return SbcResult(
         n_replicates=n_replicates,
         n_draws=n_thinned_draws,
@@ -415,7 +492,8 @@ def run_outbreak_sbc(
         ecdf_within_envelope=calibration["ecdf_within_envelope"],
         total_divergences=total_div,
         max_rhat=max_rhat,
-        min_ess_bulk=0.0 if math.isinf(min_ess_bulk) else float(min_ess_bulk),
+        min_ess_bulk=final_ess,
+        nonfinite_diagnostic_replicates=nonfinite_replicates,
     )
 
 
@@ -433,8 +511,8 @@ def build_prior_shift_datasets(
     posterior must exhibit a non-trivial intercept shift (``alpha_shift ≈ alpha_base
     - beta_d * shift_d0``) alongside bounded weak-prior sensitivity on slopes.
     """
-    if float(shift_d0) == 0.0:
-        raise ValueError("shift_d0 must be non-zero for a non-vacuous prior-shift check")
+    if not math.isfinite(shift_d0) or abs(float(shift_d0)) <= 1e-12:
+        raise ValueError("shift_d0 must be finite and non-zero for a non-vacuous prior-shift check")
     rng = np.random.default_rng(seed)
     template = build_balanced_sbc_template(reps_per_cell=reps_per_cell, vary_vsp=True)
     design = build_outbreak_design(template)
