@@ -438,3 +438,239 @@ def test_joint_reports_a_split_verdict_and_its_disjoint_leg_pair():
     assert joint["disjoint_leg_pairs"] == [["attack", "during"]]
     assert joint["leg_pass_thetas"]["during"] == [1e10]
     assert joint["leg_pass_thetas"]["attack"] == [1e9]
+
+
+def _shipped_dedicated_protocols() -> dict[str, dict]:
+    catalog = json.loads(
+        (_REPO_ROOT / "data/config/protocols_covid_dp_dedicated.json")
+        .read_text(encoding="utf-8"),
+    )
+    return {p["protocol_id"]: p for p in catalog["protocols"]}
+
+
+def _real_dp_intersected_telemetry(seed: int = 20200205) -> dict:
+    """Build real diamond_princess_2020 engine and apply shipped SOP-017-DEDQUARTER."""
+    from types import SimpleNamespace
+
+    import orchestrator_epoch as oe
+    from crusher_labs.protocol_engine import resolve_exempt_work_zones
+    from picard_framework import covid_theta_fit as ctf
+    from picard_framework.covid_boarding_screen import (
+        ScreenCell,
+        load_design,
+        prepare_cell_run_spec,
+    )
+
+    by_id = _shipped_dedicated_protocols()
+    ded_mods = by_id["SOP-017-DEDICATED"]["modifiers"]
+    dedq_mods = by_id[_ORDER]["modifiers"]
+    design = load_design(
+        str(_RUNS / "covid_dp_union_01_design.json"),
+        repo_root=str(_REPO_ROOT),
+    )
+    sc = ScreenCell(
+        index=0,
+        scenario_id=design.scenario_id,
+        theta=1e8,
+        infection_age_days=float(design.infection_age_days[0]),
+        imports=int(design.imports[0]),
+        seed=seed,
+        arm_id="union_niid",
+    )
+    spec = prepare_cell_run_spec(
+        design, sc, repo_root=str(_REPO_ROOT), num_epochs=1,
+    )
+    sim = ctf.build_fit_sim(spec, repo_root=str(_REPO_ROOT))
+    eng = sim.engine
+    zones = eng.zones
+    zone_types = {
+        str(z.get("name") or z.get("id")): str(z.get("type", ""))
+        for z in zones
+    }
+    matched_zones, unmatched = resolve_exempt_work_zones(
+        dedq_mods["exempt_work_zones"], zones,
+    )
+    assert not unmatched
+
+    cell_mod = _load("cell")
+    obs = cell_mod._EligibleCrewObserver()
+    work = SimpleNamespace(
+        active_mods=[{"protocol_id": _ORDER, "modifiers": dedq_mods}],
+    )
+    obs.observe(sim, work)
+
+    agent_dicts = [
+        {
+            "agent_id": a.agent_id,
+            "agent_class": a.agent_class,
+            "work_zone": a.work_zone,
+        }
+        for a in eng.agents
+    ]
+    state = SimpleNamespace(exempt_fraction_draws={})
+    ex_ded = oe._order_exempt_ids(
+        agent_dicts, ded_mods, state, "SOP-017-DEDICATED", seed,
+        zone_types=zone_types, zones=zones,
+    )
+    ex_dedq = oe._order_exempt_ids(
+        agent_dicts, dedq_mods, state, _ORDER, seed,
+        zone_types=zone_types, zones=zones,
+    )
+    crew_agents = [a for a in eng.agents if str(getattr(a, "role", "")) == "crew"]
+    working_by_zone: dict[str, int] = {}
+    for agent in crew_agents:
+        if agent.agent_id in ex_dedq and agent.work_zone:
+            working_by_zone[agent.work_zone] = (
+                working_by_zone.get(agent.work_zone, 0) + 1
+            )
+    layout_zones = json.loads(
+        (_REPO_ROOT / "data/platforms/diamond_princess/spatial_layout.json")
+        .read_text(encoding="utf-8"),
+    )["zones"]
+    exercise_set, _ = resolve_exempt_work_zones(
+        ["function:fitness", "function:outdoor_recreation"], layout_zones,
+    )
+    exercise_zones = sorted(exercise_set)
+    assert exercise_zones
+    assert not (exercise_set & matched_zones)
+    return {
+        "total_crew": len(crew_agents),
+        "eligible_by_class": obs.eligible_by_class,
+        "eligible_crew_general": obs.eligible_by_class["crew_general"],
+        "ded_exempt_count": len(ex_ded),
+        "dedq_drawn": len(state.exempt_fraction_draws[_ORDER]["crew_general"]),
+        "working_by_zone": working_by_zone,
+        "declared_zones": sorted(dedq_mods["exempt_work_zones"]),
+        "matched_zones": matched_zones,
+        "exercise_zone": exercise_zones[0],
+    }
+
+
+def _intersected_cell(telemetry: dict, *, include_eligible: bool = True) -> dict:
+    cell = _cell(0)
+    at_act = {
+        "total_crew": telemetry["total_crew"],
+        "working_crew_count": telemetry["dedq_drawn"],
+        "confined_crew_count": telemetry["total_crew"] - telemetry["dedq_drawn"],
+        "realized_exempt_share": telemetry["dedq_drawn"] / telemetry["total_crew"],
+        "working_crew_by_posted_zone": dict(telemetry["working_by_zone"]),
+    }
+    if include_eligible:
+        at_act["eligible_crew_by_class"] = dict(telemetry["eligible_by_class"])
+        at_act["eligible_crew_general"] = telemetry["eligible_crew_general"]
+    cell["crew_window"] = {
+        "exempt_fraction": {"crew_general": 0.25},
+        "exempt_work_zones": list(telemetry["declared_zones"]),
+        "exempt_fraction_drawn": {
+            _ORDER: {"crew_general": telemetry["dedq_drawn"]},
+        },
+        "at_activation": at_act,
+    }
+    return cell
+
+
+def test_audit_arming_passes_shipped_intersected_sop_017_dedquarter_on_real_hull():
+    """ADV-069 / #1540: intersected SOP-017-DEDQUARTER passes on live DP hull telemetry."""
+    readout = _load("readout")
+    tel = _real_dp_intersected_telemetry(seed=20200205)
+
+    # With observed per-seed eligible_crew_general (from _EligibleCrewObserver)
+    live_cell = _intersected_cell(tel, include_eligible=True)
+    assert readout._audit_cell(live_cell, 1e9, _CONTRACT) == []
+    expected, eligible = readout._expected_exempt_crew(
+        live_cell["crew_window"], platform_id="diamond_princess",
+    )
+    assert eligible == pytest.approx(float(tel["eligible_crew_general"]))
+    assert expected == tel["dedq_drawn"]
+    assert set(tel["working_by_zone"]).issubset(tel["matched_zones"])
+
+    # Without explicit eligible_crew_general: falls back to real DP spatial_layout.json
+    fallback_cell = _intersected_cell(tel, include_eligible=False)
+    assert readout._audit_cell(fallback_cell, 1e9, _CONTRACT) == []
+
+
+def test_audit_arming_fails_closed_when_intersected_exempt_fraction_drifts_beyond_5pct():
+    """Deviations > +/-0.05 from eligible crew_general denominator fail closed."""
+    readout = _load("readout")
+    tel = _real_dp_intersected_telemetry(seed=20200205)
+    elig = tel["eligible_crew_general"]
+
+    # Boundary inside +/-0.05 passes; outside +/-0.05 fails (low, high, and legacy 261).
+    low_ok = int(0.20 * elig) + (1 if (int(0.20 * elig) / elig) < 0.20 else 0)
+    high_ok = int(0.30 * elig)
+    for ok_count in (low_ok, high_ok):
+        cell = _intersected_cell(tel, include_eligible=True)
+        cell["crew_window"]["exempt_fraction_drawn"] = {
+            _ORDER: {"crew_general": ok_count},
+        }
+        assert readout._audit_cell(cell, 1e9, _CONTRACT) == []
+
+    for bad_count in (low_ok - 1, high_ok + 1, int(0.25 * tel["total_crew"] + 0.5)):
+        cell = _intersected_cell(tel, include_eligible=True)
+        cell["crew_window"]["exempt_fraction_drawn"] = {
+            _ORDER: {"crew_general": bad_count},
+        }
+        assert readout._audit_cell(cell, 1e9, _CONTRACT) == ["exempt_fraction_drawn"]
+
+
+def test_audit_arming_fails_closed_on_exercise_deck_leak_or_tampered_zone_echo():
+    """Intersected SOP-017-DEDQUARTER rejects exercise-deck postings and wrong selectors."""
+    readout = _load("readout")
+    tel = _real_dp_intersected_telemetry(seed=20200205)
+
+    # Exercise-deck crew leak in working_crew_by_posted_zone fails closed.
+    leaked = _intersected_cell(tel, include_eligible=True)
+    leaked["crew_window"]["at_activation"]["working_crew_by_posted_zone"][
+        tel["exercise_zone"]
+    ] = 1
+    assert readout._audit_cell(leaked, 1e9, _CONTRACT) == ["exempt_fraction_drawn"]
+
+    # Tampered exempt_work_zones echo (adding fitness) fails closed.
+    tampered = _intersected_cell(tel, include_eligible=True)
+    tampered["crew_window"]["exempt_work_zones"].append("function:fitness")
+    assert "exempt_fraction_echo" in readout._audit_cell(tampered, 1e9, _CONTRACT)
+
+
+def test_zones_only_sop_017_dedicated_and_fraction_only_preserve_semantics():
+    """Zones-only SOP-017-DEDICATED and archived fraction-only protocols stay intact."""
+    readout = _load("readout")
+    tel = _real_dp_intersected_telemetry(seed=20200205)
+
+    # Zones-only (SOP-017-DEDICATED): expected exempt == 100% of eligible crew_general.
+    zones_only_cw = {
+        "exempt_fraction": None,
+        "exempt_work_zones": list(tel["declared_zones"]),
+        "exempt_fraction_drawn": None,
+        "at_activation": {
+            "total_crew": tel["total_crew"],
+            "eligible_crew_general": tel["eligible_crew_general"],
+            "working_crew_by_posted_zone": dict(tel["working_by_zone"]),
+        },
+    }
+    expected_ded, eligible_ded = readout._expected_exempt_crew(
+        zones_only_cw, platform_id="diamond_princess",
+    )
+    assert eligible_ded == pytest.approx(float(tel["eligible_crew_general"]))
+    assert expected_ded == tel["ded_exempt_count"]
+
+    # On the union arm audit, SOP-017-DEDICATED is still rejected as non-quarter.
+    ded_cell = _cell(0)
+    ded_cell["platform_fidelity"]["fired_protocol_ids"] = ["SOP-017-DEDICATED"]
+    ded_cell["crew_window"] = zones_only_cw
+    arming_ded = readout._audit_arming(ded_cell)
+    assert arming_ded["quarter_order_fired"] is False
+    assert arming_ded["exempt_fraction_echo"] is False
+    assert arming_ded["exempt_fraction_drawn"] is False
+
+    # Fraction-only (archived contract without exempt_work_zones): exact 261 of 1045.
+    frac_only = _cell(0)
+    assert readout._audit_cell(frac_only, 1e9, _CONTRACT) == []
+    expected_frac, eligible_frac = readout._expected_exempt_crew(
+        frac_only["crew_window"], platform_id="diamond_princess",
+    )
+    assert eligible_frac == pytest.approx(1045.0)
+    assert expected_frac == 261
+    frac_only["crew_window"]["exempt_fraction_drawn"] = {
+        _ORDER: {"crew_general": 260},
+    }
+    assert readout._audit_cell(frac_only, 1e9, _CONTRACT) == ["exempt_fraction_drawn"]

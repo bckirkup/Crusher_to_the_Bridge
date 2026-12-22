@@ -129,6 +129,98 @@ def union_block(
     }
 
 
+_SEMANTIC_PREFIXES = ("type:", "function:", "role:", "tag:")
+
+
+def _resolve_active_exempt_zones(
+    sim: Any, whole_body: list[dict[str, Any]],
+) -> frozenset[str] | None:
+    """Resolve active whole-body order work-zone exemptions against the hull."""
+    with_frac = [
+        e for e in whole_body if (e.get("modifiers") or {}).get("exempt_fraction")
+    ]
+    orders = with_frac or whole_body
+    raw_zones: list[str] = []
+    raw_types: list[str] = []
+    raw_funcs: list[str] = []
+    for entry in orders:
+        mods = entry.get("modifiers") or {}
+        raw_zones.extend(str(z) for z in (mods.get("exempt_work_zones") or ()))
+        raw_types.extend(str(t) for t in (mods.get("exempt_work_zone_types") or ()))
+        raw_funcs.extend(str(f) for f in (mods.get("exempt_work_zone_functions") or ()))
+    if not raw_zones and not raw_types and not raw_funcs:
+        return None
+    has_semantic = bool(raw_types or raw_funcs) or any(
+        z.lower().startswith(_SEMANTIC_PREFIXES) for z in raw_zones
+    )
+    if not has_semantic:
+        return frozenset(raw_zones)
+    from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+    engine_zones = getattr(getattr(sim, "engine", None), "zones", None) or ()
+    matched, _ = resolve_exempt_work_zones(
+        raw_zones,
+        zones=engine_zones,
+        extra_zone_types=raw_types,
+        extra_zone_functions=raw_funcs,
+    )
+    return matched
+
+
+def _eligible_crew_counts(
+    sim: Any, whole_body: list[dict[str, Any]],
+) -> dict[str, int]:
+    """Count crew per ``agent_class`` eligible under active ``exempt_work_zones``."""
+    resolved_zones = _resolve_active_exempt_zones(sim, whole_body)
+    counts: dict[str, int] = {}
+    for agent in getattr(getattr(sim, "engine", None), "agents", ()) or ():
+        if str(getattr(agent, "role", "")) != "crew":
+            continue
+        if (
+            resolved_zones is not None
+            and getattr(agent, "work_zone", None) not in resolved_zones
+        ):
+            continue
+        cls = str(getattr(agent, "agent_class", "") or "")
+        if cls:
+            counts[cls] = counts.get(cls, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+class _EligibleCrewObserver:
+    """Read-only observer recording essential-eligible crew counts at activation."""
+
+    def __init__(self, inner: Any | None = None) -> None:
+        self._inner = inner
+        self.eligible_by_class: dict[str, int] | None = None
+
+    def observe(self, sim: Any, work: Any) -> None:
+        if self._inner is not None:
+            self._inner.observe(sim, work)
+        if self.eligible_by_class is not None:
+            return
+        whole_body = [
+            e for e in (getattr(work, "active_mods", None) or ())
+            if (e.get("modifiers") or {}).get("confine_all_to_quarters")
+        ]
+        if not whole_body:
+            return
+        self.eligible_by_class = _eligible_crew_counts(sim, whole_body)
+
+
+def _attach_eligible_crew(
+    run: dict[str, Any],
+    eligible_by_class: dict[str, int] | None,
+) -> None:
+    """Record observed essential-eligible crew counts on ``at_activation``."""
+    at_activation = (run.get("crew_window") or {}).get("at_activation")
+    if eligible_by_class is None or not isinstance(at_activation, dict):
+        return
+    at_activation["eligible_crew_by_class"] = dict(eligible_by_class)
+    if "crew_general" in eligible_by_class:
+        at_activation["eligible_crew_general"] = eligible_by_class["crew_general"]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--design", required=True,
@@ -165,6 +257,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.stage2c_diagnostics:
         diagnostics = _load_module(_STAGE2C_DIAGNOSTICS, "dp_stage2c_diagnostics")
         occupancy = diagnostics.CabinOccupancyLedger()
+    eligible_observer = _EligibleCrewObserver(inner=occupancy)
     run = pf02.run_pf_cell(
         design, cell,
         raw_design=raw_design,
@@ -172,8 +265,9 @@ def main(argv: list[str] | None = None) -> int:
         num_epochs=args.num_epochs,
         specimen_provenance=args.obs_attrib or args.stage2c_diagnostics,
         reach_provenance=args.reach_attrib,
-        extra_epoch_observer=occupancy,
+        extra_epoch_observer=eligible_observer,
     )
+    _attach_eligible_crew(run, eligible_observer.eligible_by_class)
     block = {
         "smoke_num_epochs": args.num_epochs,
         "theta": cell.theta,

@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import statistics
@@ -32,12 +33,17 @@ from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 _DESIGN = _REPO_ROOT / "picard_framework/runs/covid_dp_union_01_design.json"
 _ARM = "union_niid"
 _PROTOCOLS = "data/config/protocols_covid_dp_dedicated.json"
 _ORDER = "SOP-017-DEDQUARTER"
 _PARENT_ORDER = "SOP-017-DEDICATED"
 _EXEMPT = {"crew_general": 0.25}
+_EXEMPT_FRACTION_TOL = 0.05
+_POSTABLE_CREW_ZONE_TYPES = frozenset({"Free", "Dining"})
 _WAVE = "crew_wave"
 _ACTIVATION_EPOCH = 391
 _ONSET_DAY = 3.0
@@ -203,27 +209,247 @@ def _audit_wave(
     }
 
 
+@functools.lru_cache(maxsize=4)
+def _protocol_modifiers(
+    protocols_rel: str = _PROTOCOLS,
+) -> dict[str, dict[str, Any]]:
+    """Load shipped protocol modifiers from a repo-confined JSON catalog."""
+    path = (_REPO_ROOT / protocols_rel).resolve()
+    if not path.is_relative_to(_REPO_ROOT) or not path.is_file():
+        return {}
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        str(proto["protocol_id"]): dict(proto.get("modifiers") or {})
+        for proto in catalog.get("protocols", ())
+        if proto.get("protocol_id")
+    }
+
+
+@functools.lru_cache(maxsize=8)
+def _platform_zones(platform_id: str) -> tuple[dict[str, Any], ...]:
+    """Load real hull zones from ``data/platforms/<id>/spatial_layout.json``."""
+    if (
+        not platform_id
+        or "/" in platform_id
+        or "\\" in platform_id
+        or ".." in platform_id
+    ):
+        return ()
+    path = (
+        _REPO_ROOT / "data/platforms" / platform_id / "spatial_layout.json"
+    ).resolve()
+    if not path.is_relative_to(_REPO_ROOT) or not path.is_file():
+        return ()
+    layout = json.loads(path.read_text(encoding="utf-8"))
+    return tuple(layout.get("zones") or ())
+
+
+def _resolve_exempt_work_zones_for_hull(
+    zone_specs: Any,
+    platform_id: str | None,
+) -> tuple[frozenset[str], frozenset[str], tuple[dict[str, Any], ...]]:
+    """Resolve literal/semantic ``exempt_work_zones`` against the hull layout.
+
+    Combines canonical ``spatial_layout.json`` resolution (preserving explicit
+    ``zone_function`` tags) with the runtime ``ShipSimulation`` projection
+    (where ``engine.zones`` omits ``zone_function`` and relies on
+    ``resolve_exempt_work_zones`` keyword fallback) while validating that every
+    declared selector matches the canonical hull layout.
+    """
+    if not zone_specs:
+        return frozenset(), frozenset(), ()
+    hull_zones = _platform_zones(str(platform_id or ""))
+    if not hull_zones:
+        return frozenset(), frozenset(str(z) for z in zone_specs), ()
+    from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+    matched_layout, unmatched = resolve_exempt_work_zones(zone_specs, hull_zones)
+    projected_zones = tuple(
+        {k: v for k, v in z.items() if k != "zone_function"}
+        for z in hull_zones
+    )
+    matched_runtime, _ = resolve_exempt_work_zones(zone_specs, projected_zones)
+    return matched_layout | matched_runtime, unmatched, hull_zones
+
+
+def _explicit_eligible_crew_general(
+    crew: dict[str, Any],
+    at_activation: dict[str, Any],
+) -> int | None:
+    """Extract observed per-cell essential-eligible ``crew_general`` count."""
+    by_class = at_activation.get("eligible_crew_by_class")
+    if isinstance(by_class, dict) and "crew_general" in by_class:
+        val = by_class["crew_general"]
+        if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+            return val
+    for mapping, key in (
+        (at_activation, "eligible_crew_general"),
+        (at_activation, "exempt_work_zones_eligible_crew"),
+        (crew, "exempt_work_zones_eligible_crew"),
+    ):
+        val = mapping.get(key)
+        if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+            return val
+    return None
+
+
+def _eligible_crew_general_denominator(
+    crew: dict[str, Any],
+    resolved_zones: frozenset[str],
+    hull_zones: tuple[dict[str, Any], ...],
+) -> float | None:
+    """Essential-eligible ``crew_general`` denominator matching runtime gating."""
+    at_activation = crew.get("at_activation") or {}
+    explicit = _explicit_eligible_crew_general(crew, at_activation)
+    if explicit is not None:
+        return float(explicit)
+    total = at_activation.get("total_crew")
+    if total is None or isinstance(total, bool) or total < 0:
+        return None
+    if not crew.get("exempt_work_zones"):
+        return float(total)
+    postable = [
+        str(z.get("name") or z.get("id"))
+        for z in hull_zones
+        if z.get("type") in _POSTABLE_CREW_ZONE_TYPES
+        and (z.get("name") or z.get("id"))
+    ]
+    if not postable:
+        return None
+    matched_postable = sum(1 for name in postable if name in resolved_zones)
+    return float(total) * (matched_postable / len(postable))
+
+
+def _expected_exempt_crew(
+    crew: dict[str, Any],
+    *,
+    platform_id: str | None = None,
+    target_fraction: float | None = None,
+) -> tuple[int | None, float | None]:
+    """Expected exempt ``crew_general`` count and its eligible denominator.
+
+    Matches ``orchestrator_epoch._order_exempt_ids`` intersection semantics:
+    - fraction-only: ``int(f * total_crew + 0.5)`` over all ``crew_general``;
+    - zones-only: ``int(eligible + 0.5)`` over essential-eligible crew;
+    - intersected: ``int(f * eligible + 0.5)`` over essential-eligible
+      ``crew_general``.
+    """
+    zone_specs = crew.get("exempt_work_zones") or ()
+    resolved_zones, unmatched, hull_zones = _resolve_exempt_work_zones_for_hull(
+        zone_specs, platform_id,
+    )
+    if zone_specs and (unmatched or not resolved_zones):
+        return None, None
+    eligible = _eligible_crew_general_denominator(
+        crew, resolved_zones, hull_zones,
+    )
+    if eligible is None:
+        return None, None
+    frac = target_fraction
+    if frac is None:
+        frac_map = crew.get("exempt_fraction") or {}
+        if "crew_general" in frac_map:
+            frac = float(frac_map["crew_general"])
+    if frac is not None:
+        return int(frac * eligible + 0.5), eligible
+    return int(eligible + 0.5), eligible
+
+
+def _audit_exempt_echo(
+    crew: dict[str, Any],
+    platform_id: str | None,
+) -> bool:
+    """Validate declared ``exempt_fraction`` and (when active) ``exempt_work_zones``."""
+    if crew.get("exempt_fraction") != _EXEMPT:
+        return False
+    zone_specs = crew.get("exempt_work_zones")
+    if not zone_specs:
+        return True
+    if not isinstance(zone_specs, list):
+        return False
+    declared = (
+        (_protocol_modifiers().get(_ORDER) or {}).get("exempt_work_zones") or ()
+    )
+    if not declared or set(zone_specs) != set(declared):
+        return False
+    resolved, unmatched, _ = _resolve_exempt_work_zones_for_hull(
+        zone_specs, platform_id,
+    )
+    return bool(resolved) and not unmatched
+
+
+def _working_zones_within_exempt(
+    crew: dict[str, Any],
+    resolved_zones: frozenset[str],
+) -> bool:
+    """Verify zero working crew are posted outside resolved essential zones."""
+    working_by_zone = (crew.get("at_activation") or {}).get(
+        "working_crew_by_posted_zone",
+    )
+    if not working_by_zone:
+        return True
+    if not isinstance(working_by_zone, dict):
+        return False
+    for zone, count in working_by_zone.items():
+        if isinstance(count, bool) or not isinstance(count, (int, float)) or count < 0:
+            return False
+        if count > 0 and zone not in resolved_zones:
+            return False
+    return True
+
+
+def _audit_exempt_drawn(
+    crew: dict[str, Any],
+    platform_id: str | None,
+) -> bool:
+    """Validate realized ``exempt_fraction_drawn`` against the eligible denominator."""
+    drawn = (crew.get("exempt_fraction_drawn") or {}).get(_ORDER) or {}
+    if set(drawn) != set(_EXEMPT):
+        return False
+    drawn_count = drawn.get("crew_general")
+    if (
+        not isinstance(drawn_count, int)
+        or isinstance(drawn_count, bool)
+        or drawn_count < 0
+    ):
+        return False
+    zone_specs = crew.get("exempt_work_zones") or ()
+    target_frac = float(_EXEMPT["crew_general"])
+    expected, eligible = _expected_exempt_crew(
+        crew, platform_id=platform_id, target_fraction=target_frac,
+    )
+    if expected is None or eligible is None:
+        return False
+    if not zone_specs:
+        return drawn_count == expected
+    resolved_zones, unmatched, _ = _resolve_exempt_work_zones_for_hull(
+        zone_specs, platform_id,
+    )
+    if unmatched or not _working_zones_within_exempt(crew, resolved_zones):
+        return False
+    if eligible <= 0:
+        return drawn_count == 0
+    return (
+        drawn_count == expected
+        or abs((drawn_count / eligible) - target_frac)
+        <= _EXEMPT_FRACTION_TOL + 1e-12
+    )
+
+
 def _audit_arming(cell: dict[str, Any]) -> dict[str, bool]:
     """The union's three arming keys, echoed as resolved by the engine."""
     fidelity = cell.get("platform_fidelity") or {}
     fired = set(fidelity.get("fired_protocol_ids") or ())
+    platform_id = fidelity.get("resolved_platform_id")
     crew = cell.get("crew_window") or {}
-    total = (crew.get("at_activation") or {}).get("total_crew")
-    drawn = (crew.get("exempt_fraction_drawn") or {}).get(_ORDER) or {}
     duty = (cell.get("crew_duty_exclusion") or {}).get("resolved") or {}
     channel = cell.get("specimen_channel") or {}
     capture = cell["dp_union"]["capture"]
     return {
         "protocols_path": fidelity.get("protocols_path") == _PROTOCOLS,
         "quarter_order_fired": _ORDER in fired and _PARENT_ORDER not in fired,
-        "exempt_fraction_echo": (
-            crew.get("exempt_fraction") == _EXEMPT
-            and not crew.get("exempt_work_zones")
-        ),
-        "exempt_fraction_drawn": (
-            total is not None
-            and drawn == {"crew_general": int(_EXEMPT["crew_general"] * total + 0.5)}
-        ),
+        "exempt_fraction_echo": _audit_exempt_echo(crew, platform_id),
+        "exempt_fraction_drawn": _audit_exempt_drawn(crew, platform_id),
         "crew_duty_exclusion": duty.get("enabled") is True,
         "retest_sweeps_armed": channel.get("retest_negatives_on_sweep") is True,
         "campaign_waves_armed": channel.get("campaign_waves") == [_WAVE],

@@ -340,3 +340,51 @@ def test_validator_fails_closed_on_audit_or_provenance_or_digest(tmp_path):
     assert any("input design sha256" in error for error in report["errors"])
     assert any("does not match campaign source SHA" in error for error in report["errors"])
     assert any("index_shedding_at_day0" in error for error in report["errors"])
+
+
+def test_validator_accepts_intersected_dedquarter_and_fails_closed_on_drift(tmp_path):
+    """DP-UNION-03 validator passes intersected SOP-017-DEDQUARTER and rejects drift."""
+    catalog = json.loads(
+        (REPO / "data/config/protocols_covid_dp_dedicated.json")
+        .read_text(encoding="utf-8"),
+    )
+    by_id = {p["protocol_id"]: p for p in catalog["protocols"]}
+    declared_zones = sorted(by_id["SOP-017-DEDQUARTER"]["modifiers"]["exempt_work_zones"])
+
+    cells = _write_gate_cells(tmp_path)
+    for path in sorted(cells.rglob("cell_*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["crew_window"] = {
+            "exempt_fraction": {"crew_general": 0.25},
+            "exempt_work_zones": declared_zones,
+            "exempt_fraction_drawn": {
+                "SOP-017-DEDQUARTER": {"crew_general": 33},
+            },
+            "at_activation": {
+                "total_crew": 1045,
+                "eligible_crew_general": 130,
+                "eligible_crew_by_class": {"crew_general": 130},
+                "working_crew_count": 33,
+                "confined_crew_count": 1012,
+                "realized_exempt_share": 33 / 1045,
+                "working_crew_by_posted_zone": {"Bridge": 5, "MainGalley": 8},
+            },
+        }
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    campaign_path = _campaign_file(tmp_path)
+    report = VALIDATOR.validate(cells, DESIGN_PATH, campaign_path, [], 24)
+    assert report["valid"] is True
+    assert report["errors"] == []
+    assert len(report["audit_invariants_expected"]) == 19
+
+    # Inject legacy un-intersected draw (261 on eligible=130) -> must fail closed.
+    first_cell = sorted(cells.rglob("cell_*.json"))[0]
+    bad_payload = json.loads(first_cell.read_text(encoding="utf-8"))
+    bad_payload["crew_window"]["exempt_fraction_drawn"] = {
+        "SOP-017-DEDQUARTER": {"crew_general": 261},
+    }
+    first_cell.write_text(json.dumps(bad_payload), encoding="utf-8")
+    bad_report = VALIDATOR.validate(cells, DESIGN_PATH, campaign_path, [], 24)
+    assert bad_report["valid"] is False
+    assert any("exempt_fraction_drawn" in err for err in bad_report["errors"])
