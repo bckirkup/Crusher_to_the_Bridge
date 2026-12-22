@@ -1,0 +1,575 @@
+{
+  "container_s3_objects": [
+    {
+      "key": "campaign/adv020_container_verification_20261222_1dd42470/receipt-4875d976-7234-4147-8d5c-ff50fb7bd00d-attempt-1.json",
+      "local_name": "receipt-4875d976-7234-4147-8d5c-ff50fb7bd00d-attempt-1.json",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_container_verification_20261222_1dd42470/receipt-4875d976-7234-4147-8d5c-ff50fb7bd00d-attempt-1.json",
+      "sha256": "afaa3775af33858a7e3f5cab494da6f3108a435cec2bd4725da0f8a8d8bdfd19",
+      "size": 3637
+    }
+  ],
+  "container_s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_container_verification_20261222_1dd42470/",
+  "container_verification_job_id": "4875d976-7234-4147-8d5c-ff50fb7bd00d",
+  "copied_docs_evidence": {
+    "container_cloudwatch": "adv020_container_cloudwatch_log_events_2026_12_22.json",
+    "container_receipt": "adv020_container_verification_receipt_2026_12_22.json",
+    "main_cloudwatch": "adv020_cloudwatch_log_events_2026_12_22.json",
+    "pytest_log": "adv020_pytest_sentinel_stage0_2026_12_22.log",
+    "raw_input": "adv020_raw_run_summary_stan_input_2026_12_22.json",
+    "verification_receipt": "adv020_cmdstan_verification_receipt_2026_12_22.json"
+  },
+  "engine_git_sha": "1dd42470a2f89c0618baea0b095fba1a3cdabd61",
+  "engine_tree_sha256_build_arg": "7878671969952621b29381d5893598d5a917ed308477bbb638149eee82997611",
+  "image": {
+    "digest": "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618",
+    "pushed": "2026-12-22T22:25:38.119000+00:00",
+    "size": 836957014,
+    "tag": "adv020-1dd42470-20261222t2215z"
+  },
+  "image_digest": "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618",
+  "image_reference": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis:adv020-1dd42470-20261222t2215z",
+  "job_definitions": {
+    "ResponseMetadata": {
+      "HTTPHeaders": {
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "X-amzn-errortype,X-amzn-requestid,X-amzn-errormessage,X-amzn-trace-id,X-amz-apigw-id,date",
+        "connection": "keep-alive",
+        "content-length": "5695",
+        "content-type": "application/json",
+        "date": "Tue, 22 Dec 2026 22:41:19 GMT",
+        "x-amz-apigw-id": "IzxmlFqMoAMEWDw=",
+        "x-amzn-requestid": "5d05f6b8-7bff-444b-a552-f85ea8f863e2",
+        "x-amzn-trace-id": "Root=1-6b2afc90-27d05b518c579e530103b3dd"
+      },
+      "HTTPStatusCode": 200,
+      "RequestId": "5d05f6b8-7bff-444b-a552-f85ea8f863e2",
+      "RetryAttempts": 0
+    },
+    "jobDefinitions": [
+      {
+        "containerOrchestrationType": "ECS",
+        "containerProperties": {
+          "command": [
+            "tools/reproducibility/adv020_cmdstan_verification.py",
+            "--run-summary-csv",
+            "docs/norovirus/run_summary.csv",
+            "--sbc-replicates",
+            "200",
+            "--s3-prefix",
+            "Ref::s3_prefix",
+            "--image-digest",
+            "Ref::image_digest"
+          ],
+          "environment": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/app"
+            },
+            {
+              "name": "CAMPAIGN_IMAGE",
+              "value": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+            },
+            {
+              "name": "MKL_NUM_THREADS",
+              "value": "1"
+            },
+            {
+              "name": "CMDSTAN",
+              "value": "/opt/cmdstan/cmdstan-2.39.0"
+            },
+            {
+              "name": "OPENBLAS_NUM_THREADS",
+              "value": "1"
+            },
+            {
+              "name": "ADV020_IMAGE_DIGEST",
+              "value": "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+            },
+            {
+              "name": "OPENBLAS_CORETYPE",
+              "value": "NEHALEM"
+            },
+            {
+              "name": "PYTHONHASHSEED",
+              "value": "1"
+            },
+            {
+              "name": "PYTHONUTF8",
+              "value": "1"
+            },
+            {
+              "name": "OMP_NUM_THREADS",
+              "value": "1"
+            }
+          ],
+          "executionRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-execution-role",
+          "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618",
+          "jobRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-job-role",
+          "linuxParameters": {
+            "devices": [],
+            "sharedMemorySize": 2048,
+            "tmpfs": []
+          },
+          "logConfiguration": {
+            "logDriver": "awslogs",
+            "options": {
+              "awslogs-group": "/aws/batch/picard-boundary-analysis",
+              "awslogs-region": "us-east-1",
+              "awslogs-stream-prefix": "adv020-cmdstan-verification"
+            },
+            "secretOptions": []
+          },
+          "mountPoints": [],
+          "resourceRequirements": [
+            {
+              "type": "VCPU",
+              "value": "16"
+            },
+            {
+              "type": "MEMORY",
+              "value": "30720"
+            }
+          ],
+          "secrets": [],
+          "ulimits": [],
+          "volumes": []
+        },
+        "jobDefinitionArn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-adv020-cmdstan-verification:2",
+        "jobDefinitionName": "picard-adv020-cmdstan-verification",
+        "parameters": {
+          "image_digest": "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618",
+          "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/"
+        },
+        "platformCapabilities": [
+          "EC2"
+        ],
+        "propagateTags": true,
+        "retryStrategy": {
+          "attempts": 1,
+          "evaluateOnExit": []
+        },
+        "revision": 2,
+        "status": "ACTIVE",
+        "tags": {},
+        "timeout": {
+          "attemptDurationSeconds": 43200
+        },
+        "type": "container"
+      },
+      {
+        "containerOrchestrationType": "ECS",
+        "containerProperties": {
+          "command": [
+            "tools/reproducibility/aws_container_verification.py",
+            "--require-ec2",
+            "--s3-uri",
+            "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_container_verification_20261222_1dd42470/"
+          ],
+          "environment": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/app"
+            },
+            {
+              "name": "CAMPAIGN_IMAGE",
+              "value": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+            },
+            {
+              "name": "MKL_NUM_THREADS",
+              "value": "1"
+            },
+            {
+              "name": "CMDSTAN",
+              "value": "/opt/cmdstan/cmdstan-2.39.0"
+            },
+            {
+              "name": "OPENBLAS_NUM_THREADS",
+              "value": "1"
+            },
+            {
+              "name": "ADV020_IMAGE_DIGEST",
+              "value": "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+            },
+            {
+              "name": "OPENBLAS_CORETYPE",
+              "value": "NEHALEM"
+            },
+            {
+              "name": "PYTHONHASHSEED",
+              "value": "1"
+            },
+            {
+              "name": "PYTHONUTF8",
+              "value": "1"
+            },
+            {
+              "name": "OMP_NUM_THREADS",
+              "value": "1"
+            }
+          ],
+          "executionRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-execution-role",
+          "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618",
+          "jobRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-job-role",
+          "logConfiguration": {
+            "logDriver": "awslogs",
+            "options": {
+              "awslogs-group": "/aws/batch/picard-boundary-analysis",
+              "awslogs-region": "us-east-1",
+              "awslogs-stream-prefix": "repro-container-verification"
+            },
+            "secretOptions": []
+          },
+          "mountPoints": [],
+          "resourceRequirements": [
+            {
+              "type": "VCPU",
+              "value": "1"
+            },
+            {
+              "type": "MEMORY",
+              "value": "2048"
+            }
+          ],
+          "secrets": [],
+          "ulimits": [],
+          "volumes": []
+        },
+        "jobDefinitionArn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-repro-container-verification:4",
+        "jobDefinitionName": "picard-repro-container-verification",
+        "parameters": {},
+        "platformCapabilities": [
+          "EC2"
+        ],
+        "propagateTags": true,
+        "retryStrategy": {
+          "attempts": 1,
+          "evaluateOnExit": []
+        },
+        "revision": 4,
+        "status": "ACTIVE",
+        "tags": {},
+        "timeout": {
+          "attemptDurationSeconds": 1800
+        },
+        "type": "container"
+      }
+    ]
+  },
+  "jobs": {
+    "ResponseMetadata": {
+      "HTTPHeaders": {
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "X-amzn-errortype,X-amzn-requestid,X-amzn-errormessage,X-amzn-trace-id,X-amz-apigw-id,date",
+        "connection": "keep-alive",
+        "content-length": "9017",
+        "content-type": "application/json",
+        "date": "Tue, 22 Dec 2026 22:41:19 GMT",
+        "x-amz-apigw-id": "IzxmiGt7oAMEVrA=",
+        "x-amzn-requestid": "cb291900-e5e7-4288-90be-1129a7f805cd",
+        "x-amzn-trace-id": "Root=1-6b2afc8f-4be4dd86bf6dcabea901db2d"
+      },
+      "HTTPStatusCode": 200,
+      "RequestId": "cb291900-e5e7-4288-90be-1129a7f805cd",
+      "RetryAttempts": 0
+    },
+    "jobs": [
+      {
+        "attempts": [
+          {
+            "container": {
+              "containerInstanceArn": "arn:aws:ecs:us-east-1:994254241749:container-instance/AWSBatch-picard-analysis-compute-ondemand-66084937-e163-3e31-b492-ef2c74f3b4ae/cfecc2fd54c942b6ad95c8e6121769aa",
+              "exitCode": 0,
+              "logStreamName": "repro-container-verification/default/895fa62965c14ea9bb463ecdf93c165d",
+              "networkInterfaces": [],
+              "taskArn": "arn:aws:ecs:us-east-1:994254241749:task/AWSBatch-picard-analysis-compute-ondemand-66084937-e163-3e31-b492-ef2c74f3b4ae/895fa62965c14ea9bb463ecdf93c165d"
+            },
+            "startedAt": 1797978568925,
+            "statusReason": "Essential container in task exited",
+            "stoppedAt": 1797978576148
+          }
+        ],
+        "container": {
+          "command": [
+            "tools/reproducibility/aws_container_verification.py",
+            "--require-ec2",
+            "--s3-uri",
+            "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_container_verification_20261222_1dd42470/"
+          ],
+          "containerInstanceArn": "arn:aws:ecs:us-east-1:994254241749:container-instance/AWSBatch-picard-analysis-compute-ondemand-66084937-e163-3e31-b492-ef2c74f3b4ae/cfecc2fd54c942b6ad95c8e6121769aa",
+          "environment": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/app"
+            },
+            {
+              "name": "CAMPAIGN_IMAGE",
+              "value": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+            },
+            {
+              "name": "MKL_NUM_THREADS",
+              "value": "1"
+            },
+            {
+              "name": "CMDSTAN",
+              "value": "/opt/cmdstan/cmdstan-2.39.0"
+            },
+            {
+              "name": "OPENBLAS_NUM_THREADS",
+              "value": "1"
+            },
+            {
+              "name": "ADV020_IMAGE_DIGEST",
+              "value": "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+            },
+            {
+              "name": "OPENBLAS_CORETYPE",
+              "value": "NEHALEM"
+            },
+            {
+              "name": "PYTHONHASHSEED",
+              "value": "1"
+            },
+            {
+              "name": "PYTHONUTF8",
+              "value": "1"
+            },
+            {
+              "name": "OMP_NUM_THREADS",
+              "value": "1"
+            }
+          ],
+          "executionRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-execution-role",
+          "exitCode": 0,
+          "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618",
+          "jobRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-job-role",
+          "logConfiguration": {
+            "logDriver": "awslogs",
+            "options": {
+              "awslogs-group": "/aws/batch/picard-boundary-analysis",
+              "awslogs-region": "us-east-1",
+              "awslogs-stream-prefix": "repro-container-verification"
+            },
+            "secretOptions": []
+          },
+          "logStreamName": "repro-container-verification/default/895fa62965c14ea9bb463ecdf93c165d",
+          "mountPoints": [],
+          "networkInterfaces": [],
+          "resourceRequirements": [
+            {
+              "type": "VCPU",
+              "value": "1"
+            },
+            {
+              "type": "MEMORY",
+              "value": "2048"
+            }
+          ],
+          "secrets": [],
+          "taskArn": "arn:aws:ecs:us-east-1:994254241749:task/AWSBatch-picard-analysis-compute-ondemand-66084937-e163-3e31-b492-ef2c74f3b4ae/895fa62965c14ea9bb463ecdf93c165d",
+          "ulimits": [],
+          "volumes": []
+        },
+        "createdAt": 1797978388697,
+        "dependsOn": [],
+        "eksAttempts": [],
+        "jobArn": "arn:aws:batch:us-east-1:994254241749:job/4875d976-7234-4147-8d5c-ff50fb7bd00d",
+        "jobDefinition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-repro-container-verification:4",
+        "jobId": "4875d976-7234-4147-8d5c-ff50fb7bd00d",
+        "jobName": "adv020-container-verification-20261222-1dd42470",
+        "jobQueue": "arn:aws:batch:us-east-1:994254241749:job-queue/picard-analysis-queue",
+        "parameters": {},
+        "platformCapabilities": [
+          "EC2"
+        ],
+        "propagateTags": true,
+        "retryStrategy": {
+          "attempts": 1,
+          "evaluateOnExit": []
+        },
+        "startedAt": 1797978568925,
+        "status": "SUCCEEDED",
+        "statusReason": "Essential container in task exited",
+        "stoppedAt": 1797978576148,
+        "tags": {},
+        "timeout": {
+          "attemptDurationSeconds": 1800
+        }
+      },
+      {
+        "attempts": [
+          {
+            "container": {
+              "containerInstanceArn": "arn:aws:ecs:us-east-1:994254241749:container-instance/AWSBatch-picard-analysis-compute-ondemand-66084937-e163-3e31-b492-ef2c74f3b4ae/79c493b32f1a4226af73b05a1f6ad390",
+              "exitCode": 1,
+              "logStreamName": "adv020-cmdstan-verification/default/bab28a42fe74486284524f1f5c0312b3",
+              "networkInterfaces": [],
+              "taskArn": "arn:aws:ecs:us-east-1:994254241749:task/AWSBatch-picard-analysis-compute-ondemand-66084937-e163-3e31-b492-ef2c74f3b4ae/bab28a42fe74486284524f1f5c0312b3"
+            },
+            "startedAt": 1797978563896,
+            "statusReason": "Essential container in task exited",
+            "stoppedAt": 1797979138038
+          }
+        ],
+        "container": {
+          "command": [
+            "tools/reproducibility/adv020_cmdstan_verification.py",
+            "--run-summary-csv",
+            "docs/norovirus/run_summary.csv",
+            "--sbc-replicates",
+            "200",
+            "--s3-prefix",
+            "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/",
+            "--image-digest",
+            "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+          ],
+          "containerInstanceArn": "arn:aws:ecs:us-east-1:994254241749:container-instance/AWSBatch-picard-analysis-compute-ondemand-66084937-e163-3e31-b492-ef2c74f3b4ae/79c493b32f1a4226af73b05a1f6ad390",
+          "environment": [
+            {
+              "name": "PYTHONPATH",
+              "value": "/app"
+            },
+            {
+              "name": "CAMPAIGN_IMAGE",
+              "value": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+            },
+            {
+              "name": "MKL_NUM_THREADS",
+              "value": "1"
+            },
+            {
+              "name": "CMDSTAN",
+              "value": "/opt/cmdstan/cmdstan-2.39.0"
+            },
+            {
+              "name": "OPENBLAS_NUM_THREADS",
+              "value": "1"
+            },
+            {
+              "name": "ADV020_IMAGE_DIGEST",
+              "value": "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618"
+            },
+            {
+              "name": "OPENBLAS_CORETYPE",
+              "value": "NEHALEM"
+            },
+            {
+              "name": "PYTHONHASHSEED",
+              "value": "1"
+            },
+            {
+              "name": "PYTHONUTF8",
+              "value": "1"
+            },
+            {
+              "name": "OMP_NUM_THREADS",
+              "value": "1"
+            }
+          ],
+          "executionRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-execution-role",
+          "exitCode": 1,
+          "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618",
+          "jobRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-job-role",
+          "linuxParameters": {
+            "devices": [],
+            "sharedMemorySize": 2048,
+            "tmpfs": []
+          },
+          "logConfiguration": {
+            "logDriver": "awslogs",
+            "options": {
+              "awslogs-group": "/aws/batch/picard-boundary-analysis",
+              "awslogs-region": "us-east-1",
+              "awslogs-stream-prefix": "adv020-cmdstan-verification"
+            },
+            "secretOptions": []
+          },
+          "logStreamName": "adv020-cmdstan-verification/default/bab28a42fe74486284524f1f5c0312b3",
+          "mountPoints": [],
+          "networkInterfaces": [],
+          "resourceRequirements": [
+            {
+              "type": "VCPU",
+              "value": "16"
+            },
+            {
+              "type": "MEMORY",
+              "value": "30720"
+            }
+          ],
+          "secrets": [],
+          "taskArn": "arn:aws:ecs:us-east-1:994254241749:task/AWSBatch-picard-analysis-compute-ondemand-66084937-e163-3e31-b492-ef2c74f3b4ae/bab28a42fe74486284524f1f5c0312b3",
+          "ulimits": [],
+          "volumes": []
+        },
+        "createdAt": 1797978386939,
+        "dependsOn": [],
+        "eksAttempts": [],
+        "jobArn": "arn:aws:batch:us-east-1:994254241749:job/91a43c94-94fc-4b0e-b28c-398f1c4f1e65",
+        "jobDefinition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-adv020-cmdstan-verification:2",
+        "jobId": "91a43c94-94fc-4b0e-b28c-398f1c4f1e65",
+        "jobName": "adv020-cmdstan-verification-20261222-1dd42470",
+        "jobQueue": "arn:aws:batch:us-east-1:994254241749:job-queue/picard-analysis-queue",
+        "parameters": {
+          "image_digest": "sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618",
+          "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/"
+        },
+        "platformCapabilities": [
+          "EC2"
+        ],
+        "propagateTags": true,
+        "retryStrategy": {
+          "attempts": 1,
+          "evaluateOnExit": []
+        },
+        "startedAt": 1797978563896,
+        "status": "FAILED",
+        "statusReason": "Essential container in task exited",
+        "stoppedAt": 1797979138038,
+        "tags": {},
+        "timeout": {
+          "attemptDurationSeconds": 43200
+        }
+      }
+    ]
+  },
+  "main_job_id": "91a43c94-94fc-4b0e-b28c-398f1c4f1e65",
+  "main_s3_objects": [
+    {
+      "key": "campaign/adv020_cmdstan_verification_20261222_1dd42470/adv020_cmdstan_verification_receipt.json",
+      "local_name": "adv020_cmdstan_verification_receipt.json",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/adv020_cmdstan_verification_receipt.json",
+      "sha256": "cd9bdde75553ed0a8a13d6bd9f8db2971be043c30bab06f27f9109cec7422b0f",
+      "size": 53231
+    },
+    {
+      "key": "campaign/adv020_cmdstan_verification_20261222_1dd42470/adv020_raw_run_summary_stan_input.json",
+      "local_name": "adv020_raw_run_summary_stan_input.json",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/adv020_raw_run_summary_stan_input.json",
+      "sha256": "180c975053054cd417e0286818cf7117eb9d9008b1434d22fda4d2605601194e",
+      "size": 44801
+    },
+    {
+      "key": "campaign/adv020_cmdstan_verification_20261222_1dd42470/cross_backend_cmdstan_draws.csv.gz",
+      "local_name": "cross_backend_cmdstan_draws.csv.gz",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/cross_backend_cmdstan_draws.csv.gz",
+      "sha256": "90877386d4b406d260c2092092d720d8df1db52d0a3aa16dce435fc4a99c0cb2",
+      "size": 530046
+    },
+    {
+      "key": "campaign/adv020_cmdstan_verification_20261222_1dd42470/cross_backend_hmc_draws.csv.gz",
+      "local_name": "cross_backend_hmc_draws.csv.gz",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/cross_backend_hmc_draws.csv.gz",
+      "sha256": "1d8c7b0e177de4f2b74619c46d86e04e72ee9af1bed88de4150e188b5e691d43",
+      "size": 758749
+    },
+    {
+      "key": "campaign/adv020_cmdstan_verification_20261222_1dd42470/pytest_sentinel_stage0.log",
+      "local_name": "pytest_sentinel_stage0.log",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/pytest_sentinel_stage0.log",
+      "sha256": "b3fd60d6d512a454c61afc0830713fe594f71b3ba23b949b208f33a891a83e75",
+      "size": 1118
+    }
+  ],
+  "main_s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_cmdstan_verification_20261222_1dd42470/",
+  "schema": "crusher/adv020-batch-evidence/v1"
+}
