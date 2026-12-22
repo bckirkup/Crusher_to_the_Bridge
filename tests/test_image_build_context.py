@@ -17,6 +17,7 @@ day it is committed, and the only way to drop one is to write it down here.
 
 from __future__ import annotations
 
+import ast
 import re
 import subprocess
 from pathlib import Path
@@ -392,3 +393,152 @@ def test_campaign_overlay_tree_sha_gate_fails_closed_against_baked_file(
 
     unpinned_ok = _run_campaign_gate(baked, overlay_sha="unknown", allow_unpinned="1")
     assert unpinned_ok.returncode == 0, unpinned_ok.stderr
+
+
+def _dockerfile_instructions(dockerfile: Path) -> list[str]:
+    """Return logical Dockerfile instructions with line continuations joined."""
+    instructions: list[str] = []
+    parts: list[str] = []
+    for raw in dockerfile.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.endswith("\\"):
+            parts.append(line[:-1].rstrip())
+            continue
+        parts.append(line)
+        instructions.append(" ".join(parts))
+        parts.clear()
+    if parts:
+        instructions.append(" ".join(parts))
+    return instructions
+
+
+def _stage_instructions(dockerfile: Path, stage_name: str) -> list[str]:
+    """Return instructions belonging to a named build stage."""
+    selected: list[str] = []
+    in_stage = False
+    target = f" as {stage_name.lower()}"
+    for instruction in _dockerfile_instructions(dockerfile):
+        if instruction.upper().startswith("FROM "):
+            in_stage = instruction.lower().endswith(target)
+            continue
+        if in_stage:
+            selected.append(instruction)
+    return selected
+
+
+def _parse_context_copy(instruction: str) -> tuple[list[str], str] | None:
+    """Parse build-context COPY sources and destination, ignoring COPY --from=."""
+    tokens = instruction.split()
+    if not tokens or tokens[0].upper() != "COPY":
+        return None
+    if any(tok.startswith("--from=") for tok in tokens[1:]):
+        return None
+    args = [tok for tok in tokens[1:] if not tok.startswith("--")]
+    if len(args) < 2:
+        return None
+    return args[:-1], args[-1]
+
+
+def _resolve_copy_dest(src: str, dest: str) -> str:
+    """Resolve the container-relative path for a copied build-context file."""
+    norm_dest = dest.removeprefix("/app/").removeprefix("./")
+    if norm_dest in {"", "."}:
+        return Path(src).name
+    if norm_dest.endswith("/"):
+        return f"{norm_dest}{Path(src).name}"
+    return norm_dest
+
+
+def _explicitly_copied_files(dockerfile: Path, stage_name: str) -> dict[str, str]:
+    """Map build-context files explicitly COPY'd in ``stage_name`` to target paths."""
+    copied: dict[str, str] = {}
+    for instruction in _stage_instructions(dockerfile, stage_name):
+        parsed = _parse_context_copy(instruction)
+        if parsed is None:
+            continue
+        sources, dest = parsed
+        for raw_src in sources:
+            src = raw_src.removeprefix("./")
+            if not src.endswith("/"):
+                copied[src] = _resolve_copy_dest(src, dest)
+    return copied
+
+
+def _extract_test_paths_from_ast(node: ast.AST) -> list[str]:
+    """Return all ``tests/*.py`` string literals found inside an AST subtree."""
+    found: list[str] = []
+    for child in ast.walk(node):
+        if not (isinstance(child, ast.Constant) and isinstance(child.value, str)):
+            continue
+        candidate = child.value.split("::", 1)[0]
+        if candidate.startswith("tests/") and candidate.endswith(".py"):
+            found.append(candidate)
+    return found
+
+
+def _module_bindings(tree: ast.Module) -> dict[str, ast.AST]:
+    """Index top-level variable assignments in ``tree`` by target name."""
+    bindings: dict[str, ast.AST] = {}
+    for stmt in tree.body:
+        if isinstance(stmt, ast.Assign):
+            targets = [t.id for t in stmt.targets if isinstance(t, ast.Name)]
+            for name in targets:
+                bindings[name] = stmt.value
+        elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+            if stmt.value is not None:
+                bindings[stmt.target.id] = stmt.value
+    return bindings
+
+
+def _adv020_runner_pytest_files() -> list[str]:
+    """Statically extract every pytest file invoked by ``run_pytest_suite()``."""
+    runner_path = REPO_ROOT / "tools" / "reproducibility" / "adv020_cmdstan_verification.py"
+    tree = ast.parse(runner_path.read_text(encoding="utf-8"), filename=str(runner_path))
+    func = next(
+        (
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "run_pytest_suite"
+        ),
+        None,
+    )
+    assert func is not None, "run_pytest_suite() not found in adv020_cmdstan_verification.py"
+
+    targets = set(_extract_test_paths_from_ast(func))
+    bindings = _module_bindings(tree)
+    referenced = {node.id for node in ast.walk(func) if isinstance(node, ast.Name)}
+    for name in referenced & bindings.keys():
+        targets.update(_extract_test_paths_from_ast(bindings[name]))
+    return sorted(targets)
+
+
+def test_analysis_dockerfile_copies_adv020_pytest_suite_and_run_summary() -> None:
+    """PR #1545 / ADV-020: Dockerfile.analysis must package runner pytest files and raw input."""
+    dockerfile = REPO_ROOT / "deploy" / "aws" / "Dockerfile.analysis"
+    copied = _explicitly_copied_files(dockerfile, stage_name="analysis")
+
+    pytest_files = _adv020_runner_pytest_files()
+    assert pytest_files, "run_pytest_suite() must invoke at least one pytest file"
+    assert "tests/test_adv020_verification_runner.py" in pytest_files
+    for test_file in pytest_files:
+        assert (REPO_ROOT / test_file).is_file(), f"missing runner pytest file: {test_file}"
+        assert not _dockerignored(test_file), f".dockerignore excludes runner pytest file: {test_file}"
+        assert test_file in copied, (
+            f"deploy/aws/Dockerfile.analysis must explicitly COPY {test_file} "
+            "(invoked by adv020_cmdstan_verification.py::run_pytest_suite())"
+        )
+        assert copied[test_file] == test_file, (
+            f"deploy/aws/Dockerfile.analysis copies {test_file} to {copied[test_file]!r}, "
+            f"expected {test_file!r}"
+        )
+
+    raw_input = "docs/norovirus/run_summary.csv"
+    assert (REPO_ROOT / raw_input).is_file(), f"missing raw input: {raw_input}"
+    assert not _dockerignored(raw_input), f".dockerignore excludes {raw_input}"
+    assert raw_input in copied, f"deploy/aws/Dockerfile.analysis must COPY {raw_input}"
+    assert copied[raw_input] == raw_input, (
+        f"deploy/aws/Dockerfile.analysis copies {raw_input} to {copied[raw_input]!r}, "
+        f"expected {raw_input!r}"
+    )

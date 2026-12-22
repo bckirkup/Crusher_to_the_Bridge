@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import copy
-import json
 from pathlib import Path
+from typing import Any
 
 import boto3
 import pytest
@@ -17,8 +16,77 @@ from tools.reproducibility.adv020_cmdstan_verification import (
     verification_checks,
 )
 
-REPO = Path(__file__).resolve().parent.parent
-RECEIPT = REPO / "docs/norovirus/adv020_cmdstan_verification_receipt.json"
+
+def _legacy_100rep_receipt() -> dict[str, Any]:
+    """Self-contained legacy 100-rep receipt fixture matching v1 schema."""
+    return {
+        "schema": "crusher/adv020-cmdstan-verification/v1",
+        "environment": {
+            "stanc_version_output": "stanc3 v2.39.0 (Unix)",
+            "image_digest": (
+                "sha256:c9a62491272ee4f707fab1f3f9d7eac40bdf5b6f7338eb0c79cd00f1d3926473"
+            ),
+            "batch_environment": {
+                "PYTHONHASHSEED": "1",
+                "OPENBLAS_NUM_THREADS": "1",
+                "OPENBLAS_CORETYPE": "NEHALEM",
+            },
+        },
+        "results": {
+            "compilation": [
+                {"model": "sentinel_fleet.stan", "compiled": True},
+                {"model": "norovirus_outbreak.stan", "compiled": True},
+                {"model": "synthetic_recovery_latent.stan", "compiled": True},
+                {"model": "boundary_outbreak.stan", "compiled": True},
+                {"model": "boundary_ar.stan", "compiled": True},
+            ],
+            "pytest": {"returncode": 0},
+            "stage2a_input": {
+                "schema": "crusher/adv020-stage2a-statistical-input/v1",
+                "provenance": {
+                    "basis": "published Stage-2A aggregate VSP-posting cell counts",
+                    "not_original_row_level_run_summary": True,
+                    "outcome_used_for_bernoulli_response": "vsp_posted",
+                },
+            },
+            "cross_backend": {
+                "chains": 4,
+                "iter_sampling_per_chain": 1000,
+                "post_warmup_draws_per_backend": 4000,
+                "adapt_delta": 0.95,
+                "cmdstan": {
+                    "divergences": 0,
+                    "max_rhat": 1.00233,
+                    "min_ess_bulk": 2596.52,
+                },
+                "hmc": {
+                    "divergences": 0,
+                    "max_rhat": 1.001254,
+                    "min_ess_bulk": 2243.2,
+                },
+                "comparison": {
+                    "max_abs_mean_diff": 0.028942,
+                    "max_abs_sd_diff": 0.052762,
+                },
+            },
+            "sbc": {
+                "backend": "cmdstan",
+                "n_replicates": 100,
+                "total_divergences": 0,
+                "max_rhat": 1.07691,
+                "min_chi2_uniformity_p": 0.26224875459496494,
+                "min_ks_uniformity_p": 0.050220441811825556,
+            },
+            "prior_shift": {
+                "backend": "cmdstan",
+                "shift_d0": 0.5,
+                "max_alpha_diff": 0.0,
+                "beta_d_diff": 0.0,
+                "delta_diff": 0.0,
+                "eta_vsp_diff": 0.0,
+            },
+        },
+    }
 
 
 class FakeS3Client:
@@ -96,7 +164,7 @@ def test_output_directory_defaults_to_invocation_workspace() -> None:
 
 
 def test_sbc_replicate_gate_has_fixed_protocol_floor() -> None:
-    receipt = copy.deepcopy(json.loads(RECEIPT.read_text()))
+    receipt = _legacy_100rep_receipt()
     assert receipt["results"]["sbc"]["n_replicates"] == 100
     # Historical 100-rep receipt fails the Cycle-4 >= 200 replicate protocol floor
     checks_hist = verification_checks(receipt)
