@@ -2846,7 +2846,7 @@ def _check_config_yaml(
     layout: "SpatialLayout | None" = None,
 ) -> None:
     """Validate config.yaml values: bounds, fractions, cross-references."""
-    _check_agent_classes(cfg, report, zone_ids)
+    _check_agent_classes(cfg, report, zone_ids, layout=layout)
     _check_gender_distribution(cfg, report)
     _check_infection_counters(cfg, report)
     _check_wearable_monitoring(cfg, report)
@@ -3761,6 +3761,7 @@ def _check_agent_classes(
     cfg: dict[str, Any],
     report: Report,
     zone_ids: set[str] | None = None,
+    layout: "SpatialLayout | None" = None,
 ) -> None:
     """Validate agent_classes fractions, role_groups, and zone references."""
     graph_cfg = cfg.get("ship_graph", {})
@@ -3781,7 +3782,7 @@ def _check_agent_classes(
         _warn_agent_class_schedules(parsed, report)
 
     if zone_ids and parsed:
-        _warn_agent_class_zone_refs(parsed, zone_ids, report)
+        _warn_agent_class_zone_refs(parsed, zone_ids, report, layout=layout)
 
 
 def _check_agent_class_totals(
@@ -3822,16 +3823,40 @@ def _warn_agent_class_schedules(
             )
 
 
+def _matches_semantic_selector(
+    selector: str,
+    layout: "SpatialLayout | None",
+) -> bool:
+    if layout is None:
+        return True
+    from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+    zone_dicts = [z.model_dump() for z in layout.zones]
+    matched, _ = resolve_exempt_work_zones([selector], zone_dicts)
+    return bool(matched)
+
+
+def _zone_ref_matches(
+    val: str,
+    zone_ids: set[str],
+    layout: "SpatialLayout | None",
+) -> bool:
+    if val.lower().startswith(("function:", "type:", "role:", "tag:")):
+        return _matches_semantic_selector(val, layout)
+    return any(val in zid for zid in zone_ids)
+
+
 def _warn_agent_class_zone_refs(
     parsed: list[AgentClassEntry],
     zone_ids: set[str],
     report: Report,
+    layout: "SpatialLayout | None" = None,
 ) -> None:
     """Warn on zone-preference fields that match no spatial_layout zone."""
     for c in parsed:
         for field_name in ("home_zone_preference", "free_zone_preference", "duty_zone"):
             val = getattr(c, field_name)
-            if val and not any(val in zid for zid in zone_ids):
+            if val and not _zone_ref_matches(val, zone_ids, layout):
                 report.warn(_CONFIG_YAML, "GRAPH_REF",
                             f"agent_classes.{c.class_id}.{field_name} = '{val}' "
                             f"does not match any zone in spatial_layout")

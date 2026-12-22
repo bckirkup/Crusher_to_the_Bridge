@@ -955,21 +955,39 @@ class RhythmLayer:
                     return z
         return corridors[0] if corridors else destination
 
-    def transit_dwell_fraction(self, agent: Any, hour: int) -> float:
-        """Fractional epoch dwell weight for an exercise_transit hour (ADV-052)."""
+    def exercise_transit_split(
+        self, agent: Any, hour: int,
+    ) -> tuple[float, float, str | None]:
+        """Split an ``exercise_transit`` hour into ``(cabin_frac, transit_frac, corridor)``.
+
+        Conserves total confined-host dwell (``cabin_frac + transit_frac == 1.0``):
+        during an active ``exercise_transit`` hour, the host spends
+        ``1 - dwell_fraction`` (e.g. ``5/6`` h) inside its stateroom and
+        ``dwell_fraction`` (e.g. ``1/6`` h) transiting the deck-local corridor
+        (ADV-075, ADV-052). Actively symptomatic hosts remain in quarters
+        (``(1.0, 0.0, None)``).
+        """
+        if SymptomWithdrawal.active_symptom_severity(agent) is not None:
+            return 1.0, 0.0, None
         entries = self._commitments.get(agent.agent_id)
         if not entries:
-            return 1.0
+            return 1.0, 0.0, None
         covering = [
             c for c in entries
             if c.event_class in _OUTING_CLASSES and c.covers(hour)
         ]
         if not covering:
-            return 1.0
+            return 1.0, 0.0, None
         best = min(covering, key=lambda c: c.start_min)
-        if best.event_class == "exercise_transit":
-            return float(best.dwell_fraction)
-        return 1.0
+        if best.event_class != "exercise_transit":
+            return 1.0, 0.0, None
+        transit_frac = min(max(float(best.dwell_fraction), 0.0), 1.0)
+        return 1.0 - transit_frac, transit_frac, str(best.zone)
+
+    def transit_dwell_fraction(self, agent: Any, hour: int) -> float:
+        """Fractional stateroom residence weight during an exercise_transit hour (ADV-075)."""
+        cabin_frac, _transit_frac, _zone = self.exercise_transit_split(agent, hour)
+        return cabin_frac
 
     def outing_zone_for(self, agent: Any, hour: int) -> str | None:
         """The authorized destination a confined agent may visit this epoch.

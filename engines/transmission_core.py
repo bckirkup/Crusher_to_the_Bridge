@@ -3440,6 +3440,7 @@ class _DropletUnitState:
     present_ids: frozenset[int] = frozenset()
     server_proximity_by_diner: dict[int, frozenset[int]] | None = None
     dining_staff_ids: frozenset[int] = frozenset()
+    corridor_egress: bool = False
 
 
 @dataclass(frozen=True)
@@ -7125,13 +7126,118 @@ class TransmissionCore:
             return self._cabin_fomite_rng
         return self.rng
 
-    def _epoch_dwell_fraction(self, agent: KorkinAgent, epoch: int) -> float:
-        """Fractional epoch dwell weight for sub-hour transit commitments (ADV-052)."""
+    def _exercise_transit_split(
+        self, agent: KorkinAgent, epoch: int,
+    ) -> tuple[float, float, str | None]:
+        """Split an exercise_transit epoch into ``(cabin_frac, transit_frac, corridor)``."""
         sched = self._event_schedule
-        if sched is None or not hasattr(sched, "transit_dwell_fraction"):
-            return 1.0
+        if sched is None:
+            return 1.0, 0.0, None
         hour = int(self.clock.hour_of_day(epoch))
-        return float(sched.transit_dwell_fraction(agent, hour))
+        if hasattr(sched, "exercise_transit_split"):
+            cabin_f, transit_f, zone = sched.exercise_transit_split(agent, hour)
+            return float(cabin_f), float(transit_f), zone
+        if hasattr(sched, "transit_dwell_fraction"):
+            cabin_f = min(max(float(sched.transit_dwell_fraction(agent, hour)), 0.0), 1.0)
+            transit_f = 1.0 - cabin_f
+            zone = getattr(agent, "home_zone", None) if transit_f > 0.0 else None
+            return cabin_f, transit_f, zone
+        return 1.0, 0.0, None
+
+    def _epoch_dwell_fraction(self, agent: KorkinAgent, epoch: int) -> float:
+        """Stateroom residence dwell fraction during an exercise_transit hour (ADV-075)."""
+        cabin_frac, _transit_frac, _zone = self._exercise_transit_split(agent, epoch)
+        return cabin_frac
+
+    def _transit_egress_fraction(self, agent: KorkinAgent, epoch: int) -> float:
+        """Deck-corridor egress dwell fraction during an exercise_transit hour (ADV-075)."""
+        _cabin_frac, transit_frac, _zone = self._exercise_transit_split(agent, epoch)
+        return transit_frac
+
+    def _unit_dwell_weight(
+        self,
+        agent: KorkinAgent,
+        unit_name: str,
+        epoch: int,
+        *,
+        corridor_egress: bool = False,
+    ) -> float:
+        """Dwell weight for *agent* in *unit_name* conserving cabin + corridor == 1.0."""
+        cabin_frac, transit_frac, transit_zone = self._exercise_transit_split(
+            agent, epoch,
+        )
+        if transit_frac <= 0.0:
+            return 1.0
+        if corridor_egress:
+            return transit_frac if unit_name == transit_zone else 1.0
+        if self._is_cabin_compartment(unit_name) or unit_name == transit_zone:
+            return cabin_frac
+        return 1.0
+
+    def _fomite_transit_corridor_active(
+        self, agent: KorkinAgent, unit_name: str, epoch: int,
+    ) -> bool:
+        """True when *agent* is transiting the unsplit corridor *unit_name* this epoch."""
+        if self._is_cabin_compartment(unit_name):
+            return False
+        _cab, transit_frac, transit_zone = self._exercise_transit_split(agent, epoch)
+        return transit_frac > 0.0 and unit_name == transit_zone
+
+    def _fomite_unit_blocked(
+        self, agent: KorkinAgent, unit_name: str, epoch: int,
+    ) -> bool:
+        """Surface confinement/exclusion gate allowing 1/6 h corridor egress (ADV-075)."""
+        if (
+            self._cabin_confinement_active(agent)
+            and not self._cabin_fomite_scoped(agent, unit_name)
+            and not self._fomite_transit_corridor_active(agent, unit_name, epoch)
+        ):
+            return True
+        return self._duty_excluded_zone_blocked(agent, unit_name)
+
+    def _fomite_unit_presence(
+        self, agent: KorkinAgent, unit_name: str, epoch: int,
+    ) -> float:
+        """Surface contact presence weight conserving 5/6 cabin + 1/6 corridor dwell."""
+        cabin_frac, transit_frac, transit_zone = self._exercise_transit_split(
+            agent, epoch,
+        )
+        if transit_frac > 0.0:
+            if not self._is_cabin_compartment(unit_name) and unit_name == transit_zone:
+                return transit_frac
+            if self._is_cabin_compartment(unit_name):
+                return self._cabin_presence_share(agent, epoch) * cabin_frac
+        return self._cabin_presence_share(agent, epoch)
+
+    def _corridor_egress_occupants(
+        self,
+        zone_occupants: dict[str, list[KorkinAgent]],
+        epoch: int,
+        *,
+        transiting_only: bool = False,
+    ) -> dict[str, list[KorkinAgent]]:
+        """Corridors hosting confined agents on sub-hour exercise_transit egress."""
+        egress: dict[str, list[KorkinAgent]] = {}
+        for zone_name, occupants in zone_occupants.items():
+            if self.zone_types.get(zone_name) != "Cabin_Corridor":
+                continue
+            transiting = [
+                a for a in occupants
+                if self._fomite_transit_corridor_active(a, zone_name, epoch)
+            ]
+            if not transiting:
+                continue
+            if transiting_only:
+                egress[zone_name] = transiting
+                continue
+            seen = {a.agent_id for a in transiting}
+            corridor_occ = list(transiting)
+            for agent in occupants:
+                if agent.agent_id not in seen and not self._cabin_confinement_active(agent):
+                    corridor_occ.append(agent)
+                    seen.add(agent.agent_id)
+            egress[zone_name] = corridor_occ
+        return egress
 
     def confinement_emission_factor(self, agent: KorkinAgent) -> float:
         """Scale emission into shared pools for cabin-confined agents."""
@@ -7312,18 +7418,23 @@ class TransmissionCore:
         emission_fraction: float,
         epoch: int,
         residence_factor: float,
+        target_dwell_frac: float = 1.0,
     ) -> float:
         """Restore withheld emission for cabin mates sharing the cabin.
 
         Under CABIN-OCC-01 the restored share is scaled by the pair's
-        co-presence (a shedder absent from the cabin airspace does not
-        top up its air, and a mate absent does not breathe it), and under
-        ROOM-AIR-01 by the room's air-exchange residence factor.
+        co-presence, under ROOM-AIR-01 by the room's air-exchange residence
+        factor, and under ADV-075 by both hosts' stateroom dwell fractions so
+        near-field, far-field, and addback scale identically across
+        ``exercise_transit``.
         """
         addback = 0.0
         for shedder, shedding in shedders:
             if shedder.agent_id not in target.cabin_mate_ids:
                 continue
+            pair_dwell = (
+                self._epoch_dwell_fraction(shedder, epoch) * target_dwell_frac
+            )
             unattenuated = (
                 shedding * emission_fraction
                 / max(volume, 1.0)
@@ -7332,6 +7443,7 @@ class TransmissionCore:
                 * vent_factor
                 * residence_factor
                 * self._cabin_pair_copresence(shedder, target, epoch)
+                * pair_dwell
             )
             addback += unattenuated * (
                 1.0
@@ -7579,6 +7691,7 @@ class TransmissionCore:
         *,
         proximity_ids: frozenset[int] | None = None,
         near_share: float | None = None,
+        corridor_egress: bool = False,
     ) -> float:
         """AERO-NEAR-02 two-box excess, or the AERO-SPLIT-01 plume share.
 
@@ -7611,7 +7724,7 @@ class TransmissionCore:
             if weight is None or weight <= 0.0:
                 continue
             pair_factor = target_factor
-            if shedder.agent_id in target.cabin_mate_ids:
+            if not corridor_egress and shedder.agent_id in target.cabin_mate_ids:
                 shedder_factor = self.confinement_emission_factor(shedder)
                 if shedder_factor > 0.0:
                     emitted /= shedder_factor
@@ -7741,28 +7854,54 @@ class TransmissionCore:
         shedder: KorkinAgent,
         target: KorkinAgent,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> float:
         """Scale direct-contact dose for cabin-corridor confinement pairs."""
         if self.zone_types.get(target.current_location) != "Cabin_Corridor":
             return 1.0
         if shedder.agent_id in target.cabin_mate_ids:
+            if hallway:
+                return (
+                    self._transit_egress_fraction(shedder, epoch)
+                    * self._transit_egress_fraction(target, epoch)
+                )
             # Awake co-presence contacts at the full share; both asleep
             # the declared asleep share — zero shipped, hand-mediated
-            # transfer needs a waking contact (CABIN-OCC-01).
+            # transfer needs a waking contact (CABIN-OCC-01 / ADV-075).
             share = (
                 self.cabin_cooccupancy.asleep_contact_share
                 if self._cabin_pair_asleep(shedder, target, epoch)
                 else 1.0
             )
+            pair_dwell = (
+                self._epoch_dwell_fraction(shedder, epoch)
+                * self._epoch_dwell_fraction(target, epoch)
+            )
             return (
                 self._cabin_pair_copresence(shedder, target, epoch)
                 * share
+                * pair_dwell
             )
         confined_target = self._cabin_confinement_active(target)
         confined_shedder = self._cabin_confinement_active(shedder)
         if not confined_target and not confined_shedder:
             return 1.0
-        return NON_MATE_CONFINEMENT_CONTACT_FACTOR
+        out_s = (
+            1.0
+            if not confined_shedder
+            else self._transit_egress_fraction(shedder, epoch)
+        )
+        out_t = (
+            1.0
+            if not confined_target
+            else self._transit_egress_fraction(target, epoch)
+        )
+        corridor_overlap = out_s * out_t
+        return (
+            corridor_overlap
+            + (1.0 - corridor_overlap) * NON_MATE_CONFINEMENT_CONTACT_FACTOR
+        )
 
     def initialize_zones(self, zone_names: list[str]) -> None:
         """Set up pools for all zones."""
@@ -9077,6 +9216,8 @@ class TransmissionCore:
         cabin_confinement: bool,
         pathogen_id: str,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> float:
         if self.contact_mode == "per_partner_contact":
             sampled, _ = self._sample_contact_partners(
@@ -9084,13 +9225,14 @@ class TransmissionCore:
             )
             dose, _moved = self._per_partner_contact_dose(
                 target, sampled, cabin_confinement, pathogen_id, epoch,
+                hallway=hallway,
             )
             return dose
         if cabin_confinement:
             dose = 0.0
             for shedder, sv in shedders:
                 pair_factor = self._cabin_pair_contact_factor(
-                    shedder, target, epoch,
+                    shedder, target, epoch, hallway=hallway,
                 )
                 dose += sv * pair_factor / n_occupants * r0_draw
             return dose
@@ -9272,6 +9414,8 @@ class TransmissionCore:
         pathogen_id: str,
         cabin_confinement: bool,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> list[tuple[KorkinAgent, float]]:
         """Debit each donor's hand and return what each moved to the recipient.
 
@@ -9289,7 +9433,7 @@ class TransmissionCore:
             ) * self._hand_deposit_factor(shedder, pathogen_id)
             if cabin_confinement:
                 fraction *= self._cabin_pair_contact_factor(
-                    shedder, target, epoch,
+                    shedder, target, epoch, hallway=hallway,
                 )
             amount = min(donor, donor * fraction)
             if amount <= 0.0:
@@ -9315,6 +9459,8 @@ class TransmissionCore:
         cabin_confinement: bool,
         pathogen_id: str,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> tuple[float, list[tuple[KorkinAgent, float]]]:
         """Compose interpersonal contact through the donor's hand reservoir.
 
@@ -9326,6 +9472,7 @@ class TransmissionCore:
         """
         moved = self._hand_contact_transfers(
             target, sampled_shedders, pathogen_id, cabin_confinement, epoch,
+            hallway=hallway,
         )
         acquired = sum(amount for _, amount in moved)
         if acquired <= 0.0:
@@ -9574,12 +9721,42 @@ class TransmissionCore:
     def _hallway_shedders(
         target: KorkinAgent,
         shedders: list[tuple[KorkinAgent, float]],
+        *,
+        transiting_ids: set[int] | None = None,
     ) -> list[tuple[KorkinAgent, float]]:
-        """Shedders a target can meet in the corridor: everyone but cabin mates."""
+        """Shedders a target can meet in the corridor: non-mates plus transiting roommates."""
+        target_transit = (
+            transiting_ids is not None and target.agent_id in transiting_ids
+        )
         return [
             (s, sv) for s, sv in shedders
-            if s.agent_id not in target.cabin_mate_ids
+            if (
+                s.agent_id not in target.cabin_mate_ids
+                or (
+                    target_transit
+                    and transiting_ids is not None
+                    and s.agent_id in transiting_ids
+                )
+            )
         ]
+
+    def _hallway_shedders_at(
+        self,
+        target: KorkinAgent,
+        shedders: list[tuple[KorkinAgent, float]],
+        epoch: int,
+    ) -> list[tuple[KorkinAgent, float]]:
+        """Epoch-aware hallway shedders admitting transiting roommates."""
+        transiting_ids: set[int] | None = None
+        if self._transit_egress_fraction(target, epoch) > 0.0:
+            transiting_ids = {target.agent_id}
+            transiting_ids.update(
+                s.agent_id for s, _ in shedders
+                if self._transit_egress_fraction(s, epoch) > 0.0
+            )
+        return self._hallway_shedders(
+            target, shedders, transiting_ids=transiting_ids,
+        )
 
     def _direct_contact_unit(
         self,
@@ -9744,6 +9921,8 @@ class TransmissionCore:
         pathogen_id: str,
         cabin_confinement: bool,
         epoch: int,
+        *,
+        hallway: bool = False,
     ) -> list[tuple[KorkinAgent, float, float]]:
         """Propose per-donor hand transfers against pre-epoch snapshots (ADV-016)."""
         proposals: list[tuple[KorkinAgent, float, float]] = []
@@ -9756,7 +9935,7 @@ class TransmissionCore:
             ) * self._hand_deposit_factor(shedder, pathogen_id)
             if cabin_confinement:
                 fraction *= self._cabin_pair_contact_factor(
-                    shedder, target, epoch,
+                    shedder, target, epoch, hallway=hallway,
                 )
             amount = min(donor, donor * fraction)
             if amount > 0.0:
@@ -9796,7 +9975,7 @@ class TransmissionCore:
                 self._pool_class_counts(ctx.occupants, target),
             )
         if ctx.hallway:
-            sampled = self._hallway_shedders(target, sampled)
+            sampled = self._hallway_shedders_at(target, sampled, ctx.epoch)
         return r0_draw, sampled, n_contacts
 
     def _direct_contact_unit_partner(
@@ -9848,6 +10027,7 @@ class TransmissionCore:
             proposals = self._propose_hand_transfers(
                 target, sampled, donor_hand0,
                 ctx.pathogen_id, ctx.cabin_confinement, ctx.epoch,
+                hallway=ctx.hallway,
             )
             for shedder, _sv, amt in proposals:
                 total_req[shedder.agent_id] = (
@@ -10050,22 +10230,25 @@ class TransmissionCore:
                 )
             )
             if ctx.hallway:
-                sampled_shedders = self._hallway_shedders(
-                    target, sampled_shedders,
+                sampled_shedders = self._hallway_shedders_at(
+                    target, sampled_shedders, ctx.epoch,
                 )
             dose, moved = self._per_partner_contact_dose(
                 target, sampled_shedders, ctx.cabin_confinement,
-                ctx.pathogen_id, ctx.epoch,
+                ctx.pathogen_id, ctx.epoch, hallway=ctx.hallway,
             )
         else:
             unit_shedders = donors
             unit_shedding = ctx.total_shedding
             if ctx.hallway:
-                unit_shedders = self._hallway_shedders(target, donors)
+                unit_shedders = self._hallway_shedders_at(
+                    target, donors, ctx.epoch,
+                )
                 unit_shedding = sum(sv for _, sv in unit_shedders)
             dose = self._direct_contact_dose(
                 target, unit_shedders, unit_shedding, ctx.n_occupants,
                 r0_draw, ctx.cabin_confinement, ctx.pathogen_id, ctx.epoch,
+                hallway=ctx.hallway,
             )
         return dose, moved, sampled_shedders, n_contacts
 
@@ -10139,6 +10322,62 @@ class TransmissionCore:
                 agent_coop_doses=agent_coop_doses,
                 occupants=occupants,
             )
+        self._apply_droplet_corridor_egress(
+            _epoch, zone_occupants, agent_doses, matrix,
+            agent_pathway_doses, pathogen_id, profile, ledger,
+            near_field_on=near_field_on,
+            emission_fraction=emission_fraction,
+            agent_coop_doses=agent_coop_doses,
+        )
+
+    def _apply_droplet_corridor_egress(
+        self,
+        epoch: int,
+        zone_occupants: dict[str, list[KorkinAgent]],
+        agent_doses: dict[int, float],
+        matrix: ContactTracingMatrix,
+        agent_pathway_doses: dict[int, dict[str, float]] | None,
+        pathogen_id: str,
+        profile: dict[str, Any] | None,
+        ledger: StrainDoseLedger | None,
+        *,
+        near_field_on: bool,
+        emission_fraction: float,
+        agent_coop_doses: dict[int, dict[str, float]] | None = None,
+    ) -> None:
+        """Apply 1/6 h corridor egress droplet doses without U->U double counting."""
+        for corridor_name, egress_occ in self._corridor_egress_occupants(
+            zone_occupants, epoch,
+        ).items():
+            transiting = [
+                a for a in egress_occ
+                if self._fomite_transit_corridor_active(a, corridor_name, epoch)
+            ]
+            transiting_ids = {a.agent_id for a in transiting}
+            unconfined = [a for a in egress_occ if a.agent_id not in transiting_ids]
+            pairs = (
+                (
+                    self._get_shedders(transiting, pathogen_id, profile),
+                    self._get_susceptible(egress_occ, pathogen_id),
+                ),
+                (
+                    self._get_shedders(unconfined, pathogen_id, profile),
+                    self._get_susceptible(transiting, pathogen_id),
+                ),
+            )
+            for shedders, susceptible in pairs:
+                if not shedders or not susceptible:
+                    continue
+                self._droplet_unit_doses(
+                    epoch, corridor_name, shedders, susceptible,
+                    agent_doses, matrix, agent_pathway_doses,
+                    pathogen_id, ledger,
+                    near_field_on=near_field_on,
+                    emission_fraction=emission_fraction,
+                    agent_coop_doses=agent_coop_doses,
+                    occupants=egress_occ,
+                    corridor_egress=True,
+                )
 
     def _droplet_unit_doses(
         self,
@@ -10156,6 +10395,7 @@ class TransmissionCore:
         emission_fraction: float,
         agent_coop_doses: dict[int, dict[str, float]] | None = None,
         occupants: list[KorkinAgent] | None = None,
+        corridor_egress: bool = False,
     ) -> None:
         """One air unit's shedders dosing its own susceptibles."""
         n_occupants = len(occupants) if occupants else 0
@@ -10164,8 +10404,10 @@ class TransmissionCore:
             (
                 shedder,
                 sv
-                * self.confinement_emission_factor(shedder)
-                * self._epoch_dwell_fraction(shedder, epoch),
+                * (1.0 if corridor_egress else self.confinement_emission_factor(shedder))
+                * self._unit_dwell_weight(
+                    shedder, unit_name, epoch, corridor_egress=corridor_egress,
+                ),
             )
             for shedder, sv in shedders
         ]
@@ -10254,6 +10496,7 @@ class TransmissionCore:
                 if occupants
                 else frozenset()
             ),
+            corridor_egress=corridor_egress,
             **self._droplet_server_proximity_kwargs(
                 near_field_on, occupants, shedders, unit_name, zone_name, epoch,
             ),
@@ -10334,10 +10577,17 @@ class TransmissionCore:
         dose *= self.droplet_scalar
         dose *= st.vent_factor
         dose *= st.residence
-        target_factor = self._confinement_factor(target)
-        dwell_frac = self._epoch_dwell_fraction(target, st.epoch)
+        target_factor = (
+            1.0 if st.corridor_egress else self._confinement_factor(target)
+        )
+        presence = (
+            1.0 if st.corridor_egress else self._cabin_presence_share(target, st.epoch)
+        )
+        dwell_frac = self._unit_dwell_weight(
+            target, st.unit_name, st.epoch, corridor_egress=st.corridor_egress,
+        )
         dose *= target_factor
-        dose *= self._cabin_presence_share(target, st.epoch)
+        dose *= presence
         dose *= dwell_frac
         if (
             st.pool_aerosol_by_target is None
@@ -10346,10 +10596,12 @@ class TransmissionCore:
         ):
             dose = 0.0
         pool_dose = dose
-        dose += self._cabin_mate_droplet_addback(
-            target, st.shedders, st.volume, st.vent_factor, target_factor,
-            st.emission_fraction * st.pool_share, st.epoch, st.residence,
-        )
+        if not st.corridor_egress:
+            dose += self._cabin_mate_droplet_addback(
+                target, st.shedders, st.volume, st.vent_factor, target_factor,
+                st.emission_fraction * st.pool_share, st.epoch, st.residence,
+                target_dwell_frac=dwell_frac,
+            )
         addback_dose = dose - pool_dose
         near_dose = (
             self._droplet_near_dose(st, target, target_factor) * dwell_frac
@@ -10379,6 +10631,7 @@ class TransmissionCore:
             target_factor, st.emission_fraction, st.epoch,
             proximity_ids=proximity_ids,
             near_share=self.droplet_field_split.near_field_share,
+            corridor_egress=st.corridor_egress,
         )
 
     def _record_droplet_exposure(
@@ -10635,6 +10888,7 @@ class TransmissionCore:
         air_unit: str | None = None,
         epoch: int = 0,
         shedder_ctx: list[tuple[KorkinAgent, str, str]] | None = None,
+        corridor_egress: bool = False,
     ) -> None:
         unit_name = air_unit or target_zone
         volume = self._air_unit_volume(unit_name)
@@ -10655,8 +10909,15 @@ class TransmissionCore:
             dose *= self.hvac_airborne_scalar
             dose *= vent_factor
             dose *= residence
-            dose *= self._confinement_factor(target)
-            dose *= self._cabin_presence_share(target, epoch)
+            dwell_w = self._unit_dwell_weight(
+                target, unit_name, epoch, corridor_egress=corridor_egress,
+            )
+            if corridor_egress:
+                dose *= dwell_w
+            else:
+                dose *= self._confinement_factor(target)
+                dose *= self._cabin_presence_share(target, epoch)
+                dose *= dwell_w
             dose = self._accumulate(
                 target.agent_id, "hvac_airborne", dose,
                 agent_doses, agent_pathway_doses, source_attribution,
@@ -10855,7 +11116,96 @@ class TransmissionCore:
                 epoch=epoch,
             )
 
+        self._apply_hvac_corridor_egress(
+            epoch, zone_occupants, zone_pathogen_mass, upstream,
+            zone_shedders, shedders_by_parent, source_cache,
+            agent_doses, matrix, agent_pathway_doses, pathogen_id, ledger,
+        )
+
         self._airborne_composition(pathogen_id, shedders_by_parent)
+
+    def _corridor_airborne_mass(
+        self,
+        target_zone: str,
+        zone_pathogen_mass: dict[str, float],
+    ) -> float:
+        """Return block airborne mass, folding partitioned stateroom pools if zeroed."""
+        direct = zone_pathogen_mass.get(target_zone, 0.0)
+        if direct > 0.0 or not self._is_cabin_block(target_zone):
+            return direct
+        prefix = target_zone + CABIN_COMPARTMENT_SEPARATOR
+        return sum(
+            mass for key, mass in zone_pathogen_mass.items()
+            if key.startswith(prefix) and mass > 0.0
+        )
+
+    def _corridor_hvac_sources(
+        self,
+        target_zone: str,
+        upstream: dict[str, list[str]],
+        shedders_by_parent: dict[str, list[tuple[KorkinAgent, float]]],
+    ) -> list[str]:
+        """Upstream and intra-block airborne sources for corridor egress dosing."""
+        sources = set(upstream.get(target_zone, ()))
+        if self._is_cabin_block(target_zone) and shedders_by_parent.get(target_zone):
+            sources.add(target_zone)
+        return sorted(sources)
+
+    def _apply_hvac_corridor_egress(
+        self,
+        epoch: int,
+        zone_occupants: dict[str, list[KorkinAgent]],
+        zone_pathogen_mass: dict[str, float],
+        upstream: dict[str, list[str]],
+        zone_shedders: dict[str, list[tuple[KorkinAgent, float]]],
+        shedders_by_parent: dict[str, list[tuple[KorkinAgent, float]]],
+        source_cache: dict[
+            tuple[str, ...], tuple[list[tuple[KorkinAgent, float]], list[int]]
+        ],
+        agent_doses: dict[int, float],
+        matrix: ContactTracingMatrix,
+        agent_pathway_doses: dict[int, dict[str, float]] | None,
+        pathogen_id: str,
+        ledger: StrainDoseLedger | None,
+    ) -> None:
+        """Apply 1/6 h deck-corridor HVAC inhalation for exercise_transit hosts."""
+        egress = self._corridor_egress_occupants(
+            zone_occupants, epoch, transiting_only=True,
+        )
+        for target_zone, transiting in egress.items():
+            mass_in_target = self._corridor_airborne_mass(
+                target_zone, zone_pathogen_mass,
+            )
+            source_zones = self._corridor_hvac_sources(
+                target_zone, upstream, shedders_by_parent,
+            )
+            if mass_in_target <= 0.0 or not source_zones:
+                continue
+            if not self._get_susceptible(transiting, pathogen_id):
+                continue
+            key = tuple(source_zones)
+            cached = source_cache.get(key)
+            if cached is None:
+                shedders = self._hvac_source_shedders(
+                    source_zones, zone_shedders, shedders_by_parent=shedders_by_parent,
+                )
+                cached = (shedders, [s.agent_id for s, _ in shedders])
+                source_cache[key] = cached
+            shedders, shedder_ids = cached
+            mix = self._reservoir_mix(
+                AIRBORNE_RESERVOIR, pathogen_id, target_zone,
+            ) or self._shedder_mix(shedders, pathogen_id)
+            self._apply_hvac_downstream_doses(
+                target_zone, source_zones,
+                shedder_ids,
+                mass_in_target,
+                transiting, agent_doses, matrix,
+                agent_pathway_doses, pathogen_id,
+                attribution(ledger, mix),
+                air_unit=target_zone,
+                epoch=epoch,
+                corridor_egress=True,
+            )
 
     def _hvac_zone_shedders(
         self,
@@ -11137,6 +11487,7 @@ class TransmissionCore:
         if (
             self._cabin_confinement_active(target)
             and not self._cabin_fomite_scoped(target, zone_name)
+            and not self._fomite_transit_corridor_active(target, zone_name, epoch)
         ):
             return 0.0
         hand_area, used_fraction, transfer_efficiency = (
@@ -11144,7 +11495,7 @@ class TransmissionCore:
         )
         request = (
             self._fomite_surface_contacts(zone_name, target, epoch)
-            * self._cabin_presence_share(target, epoch)
+            * self._fomite_unit_presence(target, zone_name, epoch)
             * (used_fraction * hand_area / surface_area_m2)
             * transfer_efficiency
             * surface_mass
@@ -11169,6 +11520,7 @@ class TransmissionCore:
         if (
             self._cabin_confinement_active(target)
             and not self._cabin_fomite_scoped(target, zone_name)
+            and not self._fomite_transit_corridor_active(target, zone_name, epoch)
         ):
             return None
         hand_area, used_fraction, transfer_efficiency = (
@@ -11176,7 +11528,7 @@ class TransmissionCore:
         )
         contacts = (
             self._fomite_surface_contacts(zone_name, target, epoch)
-            * self._cabin_presence_share(target, epoch)
+            * self._fomite_unit_presence(target, zone_name, epoch)
         )
         inv = self._per_surface_inventory(
             zone_name, self._fomite_surface_area_pooled(zone_name),
@@ -11209,13 +11561,14 @@ class TransmissionCore:
         if (
             self._cabin_confinement_active(target)
             and not self._cabin_fomite_scoped(target, zone_name)
+            and not self._fomite_transit_corridor_active(target, zone_name, epoch)
         ):
             return None
         state = self._per_surface
         rng = self._fomite_rng(target, zone_name)
         contacts = (
             self._fomite_surface_contacts(zone_name, target, epoch)
-            * self._cabin_presence_share(target, epoch)
+            * self._fomite_unit_presence(target, zone_name, epoch)
         )
         inv = self._per_surface_inventory(
             zone_name, self._fomite_surface_area_pooled(zone_name),
@@ -13265,44 +13618,55 @@ class TransmissionCore:
         self.caregiver_telemetry["cleanup_steward_responses"] += 1
         return steward
 
+    _HOTEL_SERVICE_ZONE_FUNCTIONS: frozenset[str] = frozenset({
+        "crew_service", "crew_mess",
+        "dining_mdr", "dining_buffet", "dining_specialty",
+        "cabin_passenger", "cabin_crew",
+    })
+
+    def _is_galley_crew(self, agent: KorkinAgent) -> bool:
+        """True for galley food-handlers barred from cabin delivery/cleanup (ADV-078)."""
+        if str(getattr(agent, "agent_class", "") or "").lower() == "crew_galley":
+            return True
+        meta = self.zone_metadata.get(getattr(agent, "work_zone", "")) or {}
+        return str(meta.get("zone_function") or "").lower() == "galley"
+
+    def _select_service_stewards(
+        self, pool: list[KorkinAgent],
+    ) -> list[KorkinAgent]:
+        """Select cabin-service stewards, preferring Hotel_Steward and excluding galley."""
+        non_galley = [a for a in pool if not self._is_galley_crew(a)]
+        classes = {
+            str(c) for c in (self._cg_service.get("service_function_classes") or ())
+        }
+        if not classes:
+            return non_galley
+        preferred = [a for a in non_galley if a.agent_class in classes]
+        if not preferred:
+            preferred = [
+                a for a in non_galley
+                if str(
+                    (self.zone_metadata.get(getattr(a, "work_zone", "")) or {}).get("zone_function")
+                    or ""
+                ) in self._HOTEL_SERVICE_ZONE_FUNCTIONS
+            ]
+        return preferred or non_galley
+
     def _draw_cleanup_steward(
         self,
         emitter: KorkinAgent,
         epoch: int,
     ) -> KorkinAgent | None:
-        """Select an available crew steward for R1 emesis cleanup.
-
-        Under ``service_responder_mode == "section"``, routes cleanup through
-        the same cabin-block steward binding and ``service_function_classes``
-        preference used by R3 confined meal delivery (ADV-015). Under
-        ``"uniform"``, preserves the uniform available-crew draw.
-        """
-        stewards = [
+        """Select an available non-galley crew steward for R1 emesis cleanup (ADV-078)."""
+        raw_pool = [
             a
             for a in self._agents_by_id.values()
             if a.role == "crew" and self._responder_available(a, epoch)
         ]
         if self._cg_service.get("service_responder_mode") == "section":
-            classes = set(
-                self._cg_service.get("service_function_classes") or ()
-            )
-            if classes:
-                preferred = [a for a in stewards if a.agent_class in classes]
-                if not preferred:
-                    hotel_zf = {
-                        "galley", "crew_service", "crew_mess",
-                        "dining_mdr", "dining_buffet", "dining_specialty",
-                        "cabin_passenger", "cabin_crew",
-                    }
-                    preferred = [
-                        a for a in stewards
-                        if str(
-                            (self.zone_metadata.get(getattr(a, "work_zone", "")) or {}).get("zone_function")
-                            or ""
-                        ) in hotel_zf
-                    ]
-                stewards = preferred or stewards
+            stewards = self._select_service_stewards(raw_pool)
             return self._service_section_steward_draw(emitter, epoch, stewards)
+        stewards = [a for a in raw_pool if not self._is_galley_crew(a)]
         if not stewards:
             return None
         return stewards[int(self.rng.integers(len(stewards)))]
@@ -13797,28 +14161,12 @@ class TransmissionCore:
         per-delivery lottery never fires and the voyage stream is
         untouched.
         """
-        pool = [
+        raw_pool = [
             a
             for a in self._agents_by_id.values()
             if a.role == "crew" and self._responder_available(a, epoch)
         ]
-        classes = {str(c) for c in (self._cg_service.get("service_function_classes") or ())}
-        if classes:
-            preferred = [a for a in pool if a.agent_class in classes]
-            if not preferred:
-                hotel_zf = {
-                    "galley", "crew_service", "crew_mess",
-                    "dining_mdr", "dining_buffet", "dining_specialty",
-                    "cabin_passenger", "cabin_crew",
-                }
-                preferred = [
-                    a for a in pool
-                    if str(
-                        (self.zone_metadata.get(getattr(a, "work_zone", "")) or {}).get("zone_function")
-                        or ""
-                    ) in hotel_zf
-                ]
-            pool = preferred or pool
+        pool = self._select_service_stewards(raw_pool)
         if (
             self._cg_service.get("service_responder_mode") == "section"
             and host is not None
@@ -15691,6 +16039,12 @@ class TransmissionCore:
             epoch, zone_occupants, pathogen_id, profile,
             agent_doses, agent_pathway_doses,
         )
+        for corridor_name, transiting in self._corridor_egress_occupants(
+            pickup_units, epoch, transiting_only=True,
+        ).items():
+            self._fomite_surface_deposits(
+                corridor_name, transiting, epoch, pathogen_id, profile,
+            )
 
         # a2) Hosts at ``Isolated_In_Quarters`` occupy no unit — physically
         # they are still in their stateroom, where the bolus lands — so
@@ -15771,6 +16125,12 @@ class TransmissionCore:
         for zone_name, occupants in zone_occupants.items():
             self._fomite_surface_deposits(
                 zone_name, occupants, epoch, pathogen_id, profile,
+            )
+        for corridor_name, transiting in self._corridor_egress_occupants(
+            pickup_units, epoch, transiting_only=True,
+        ).items():
+            self._fomite_surface_deposits(
+                corridor_name, transiting, epoch, pathogen_id, profile,
             )
         for zone_name, occupants in pickup_units.items():
             self._fomite_zone_pickup(
@@ -15877,8 +16237,13 @@ class TransmissionCore:
                 agents_by_id.setdefault(agent.agent_id, agent)
                 primary_unit.setdefault(agent.agent_id, unit_name)
 
+        deposit_units = dict(units)
+        for corridor_name, transiting in self._corridor_egress_occupants(
+            zone_occupants, epoch, transiting_only=True,
+        ).items():
+            deposit_units[corridor_name] = transiting
         surface_deposit = self._flow_surface_deposit_rates(
-            epoch, units, pathogen_id, profile, agents_by_id, primary_unit,
+            epoch, deposit_units, pathogen_id, profile, agents_by_id, primary_unit,
         )
         surface_pickup = self._flow_surface_pickup_rates(
             epoch, pickup_units, pathogen_id, agents_by_id, primary_unit,
@@ -15960,7 +16325,7 @@ class TransmissionCore:
             for agent, _sv in deponents:
                 agents_by_id.setdefault(agent.agent_id, agent)
                 primary_unit.setdefault(agent.agent_id, unit_name)
-                if self._surface_unit_blocked(agent, unit_name):
+                if self._fomite_unit_blocked(agent, unit_name, epoch):
                     continue
                 rng = self._fomite_rng(agent, unit_name)
                 used_fraction = rng.uniform(*SURFACE_CONTACT_FRACTION_RANGE)
@@ -15971,7 +16336,7 @@ class TransmissionCore:
                 transfer *= self._hand_deposit_factor(agent, pathogen_id)
                 contacts = (
                     self._fomite_surface_contacts(unit_name, agent, epoch)
-                    * self._cabin_presence_share(agent, epoch)
+                    * self._fomite_unit_presence(agent, unit_name, epoch)
                     / hours
                 )
                 rate = contacts * used_fraction * transfer
@@ -16054,7 +16419,7 @@ class TransmissionCore:
             for target in targets:
                 agents_by_id.setdefault(target.agent_id, target)
                 primary_unit.setdefault(target.agent_id, unit_name)
-                if self._surface_unit_blocked(target, unit_name):
+                if self._fomite_unit_blocked(target, unit_name, epoch):
                     continue
                 rng = self._fomite_rng(target, unit_name)
                 hand_area, used_fraction, transfer = (
@@ -16062,7 +16427,7 @@ class TransmissionCore:
                 )
                 contacts = (
                     self._fomite_surface_contacts(unit_name, target, epoch)
-                    * self._cabin_presence_share(target, epoch)
+                    * self._fomite_unit_presence(target, unit_name, epoch)
                     / hours
                 )
                 self._record_flow_surface_pickup(
@@ -16610,7 +16975,7 @@ class TransmissionCore:
         """Each shedder touches the unit's surfaces and loses the deposit."""
         deposits: list[tuple[KorkinAgent, float]] = []
         for agent, _sv in shedders:
-            if self._surface_unit_blocked(agent, zone_name):
+            if self._fomite_unit_blocked(agent, zone_name, epoch):
                 continue
             rng = self._fomite_rng(agent, zone_name)
             hand = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
@@ -16623,7 +16988,7 @@ class TransmissionCore:
             ) * self._hand_deposit_factor(agent, pathogen_id)
             contacts = (
                 self._fomite_surface_contacts(zone_name, agent, epoch)
-                * self._cabin_presence_share(agent, epoch)
+                * self._fomite_unit_presence(agent, zone_name, epoch)
             )
             requested = contacts * used_fraction * transfer_efficiency * hand
             deposit = min(hand, max(0.0, requested))

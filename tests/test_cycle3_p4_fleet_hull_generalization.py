@@ -533,7 +533,12 @@ class TestADV052WeatherDeckWindDilutionAndFractionalTransit:
             runtime=TransmissionRuntime(clock=clock, rhythm_layer=rhythm),
         )
         assert core._epoch_dwell_fraction(a_full, 10) == pytest.approx(1.0)
-        assert core._epoch_dwell_fraction(a_transit, 10) == pytest.approx(1.0 / 6.0)
+        assert core._epoch_dwell_fraction(a_transit, 10) == pytest.approx(5.0 / 6.0)
+        assert core._transit_egress_fraction(a_transit, 10) == pytest.approx(1.0 / 6.0)
+        assert (
+            core._epoch_dwell_fraction(a_transit, 10)
+            + core._transit_egress_fraction(a_transit, 10)
+        ) == pytest.approx(1.0)
 
 
 class TestADV018ADV040ADV060ADV037RolesConfinementAndGovernance:
@@ -574,7 +579,11 @@ class TestADV018ADV040ADV060ADV037RolesConfinementAndGovernance:
             for proto in catalog.get("protocols", []):
                 pid = str(proto.get("protocol_id", ""))
                 mods = proto.get("modifiers") or {}
-                if pid in ("SOP-017-DEDQUARTER", "SOP-017-QUARTER", "SOP-017-QUARTERMB"):
+                if pid == "SOP-017-DEDQUARTER":
+                    assert mods.get("exempt_fraction") == {"crew_general": 0.25}
+                    assert mods.get("exempt_work_zones")
+                    assert "Hotel_Steward" in (mods.get("exempt_classes") or [])
+                elif pid in ("SOP-017-QUARTER", "SOP-017-QUARTERMB"):
                     assert "exempt_fraction" not in mods
                     assert mods.get("exempt_work_zones")
                     assert "Hotel_Steward" in (mods.get("exempt_classes") or [])

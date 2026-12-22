@@ -39,7 +39,7 @@
     {
       "protocol_id": "SOP-017-DEDQUARTER",
       "name": "Diamond Princess Cabin Quarantine, 25% of Crew Exempt (DP-UNION-01 union arm)",
-      "description": "DP-UNION-01 (docs/covid/covid_dp_union_01_design.md): verbatim SOP-017-DEDICATED with the exempt_work_zones list replaced by exempt_fraction - a sticky exact-count draw of one quarter of crew_general taken once at order activation on a dedicated RNG stream; drawn agents keep working, all others confine. The dedicated-hull re-declaration of the quarter-exempt lever QUAR-TAIL-SEAM-01 measured on boxed_s1s2 (SOP-017-QUARTERMB); the 0.25 headcount is that arm's declared reading of 'skeleton crew', Grade C, not fitted. Crew meals stay this hull's documented staggered four-seating mess; the boxed-meal declaration is not carried across hulls. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "DP-UNION-01 (docs/covid/covid_dp_union_01_design.md, ADV-069 / ADV-060): SOP-017-DEDICATED intersected with sticky exempt_fraction = {crew_general: 0.25} taken once at order activation on a dedicated RNG stream over essential-only semantic exempt_work_zones; drawn essential crew_general and specialist essential departments keep working while all closed/recreation/exercise-deck crew confine (0 working crew on exercise decks). Crew meals stay this hull's documented staggered four-seating mess. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -54,6 +54,9 @@
           "crew_engineering",
           "crew_galley"
         ],
+        "exempt_fraction": {
+          "crew_general": 0.25
+        },
         "crew_meal_service": {
           "mode": "staggered",
           "seatings": 4

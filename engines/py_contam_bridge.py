@@ -1147,10 +1147,8 @@ class ContamTransportEngine:
             node = self.zone_nodes.get(zone_id)
             if node is not None:
                 concentrations[zone_id] = {
-                    "mass": round(mass, 3),
-                    "concentration_per_m3": round(
-                        node.concentration(mass), 3,
-                    ),
+                    "mass": float(mass),
+                    "concentration_per_m3": float(node.concentration(mass)),
                     "volume_m3": node.volume_m3,
                 }
 

@@ -685,6 +685,7 @@ CLASS_SCHEDULES: dict[str, list[str]] = {
     "passenger_family": PASSENGER_FAMILY_SCHEDULE,
     "passenger_elderly": PASSENGER_ELDERLY_SCHEDULE,
     "crew_general": CREW_SCHEDULE,
+    "Hotel_Steward": CREW_SCHEDULE,
     "crew_medical": MEDICAL_CREW_SCHEDULE,
     "crew_engineering": ENGINEERING_CREW_SCHEDULE,
     "crew_galley": GALLEY_CREW_SCHEDULE,
@@ -898,19 +899,45 @@ def _initial_emission_shape_seed(
     return zlib.crc32(material.encode("utf-8"))
 
 
+def _draw_uniform_series(
+    rng: np.random.Generator,
+    n_rows: int,
+    correlation: float,
+) -> list[float]:
+    """Draw ``n_rows`` Uniform(0,1) variates with optional Gaussian-copula correlation."""
+    if correlation <= 0.0:
+        return rng.random(n_rows).tolist()
+    rho = min(max(float(correlation), 0.0), 0.999)
+    z_host = float(rng.standard_normal())
+    eps = rng.standard_normal(n_rows)
+    w_host = math.sqrt(rho)
+    w_day = math.sqrt(1.0 - rho)
+    inv_sqrt2 = 1.0 / math.sqrt(2.0)
+    return [
+        0.5 * math.erfc(-(w_host * z_host + w_day * float(e)) * inv_sqrt2)
+        for e in eps
+    ]
+
+
 def _write_emission_shape_state(
     infection: dict[str, Any],
     profile: dict[str, Any],
     emission_shape_seed: int | None,
 ) -> None:
-    """Store the seeded daily occurrence and episodic-burst sequences."""
+    """Store the seeded daily occurrence and episodic-burst sequences (ADV-067)."""
     if emission_shape_seed is None:
         return
     infection["emission_shape_seed"] = emission_shape_seed
-    n_rows = len(profile.get("emission_shape", {}).get("daily") or ())
+    shape = profile.get("emission_shape") or {}
+    n_rows = len(shape.get("daily") or ())
+    correlation = float(shape.get("within_host_correlation", 0.0) or 0.0)
     shape_rng = np.random.default_rng(emission_shape_seed)
-    infection["emission_shape_occurrence"] = shape_rng.random(n_rows).tolist()
-    infection["emission_shape_burst"] = shape_rng.random(n_rows).tolist()
+    infection["emission_shape_occurrence"] = _draw_uniform_series(
+        shape_rng, n_rows, correlation,
+    )
+    infection["emission_shape_burst"] = _draw_uniform_series(
+        shape_rng, n_rows, correlation,
+    )
 
 
 def draw_shedding_multiplier(
@@ -1883,25 +1910,7 @@ class KorkinAgent:
                 return (index, row)
         return None
 
-    @staticmethod
-    def _draw_uniform_series(
-        rng: np.random.Generator,
-        n_rows: int,
-        correlation: float,
-    ) -> list[float]:
-        """Draw ``n_rows`` Uniform(0,1) variates with optional Gaussian-copula correlation."""
-        if correlation <= 0.0:
-            return rng.random(n_rows).tolist()
-        rho = min(max(float(correlation), 0.0), 0.999)
-        z_host = float(rng.standard_normal())
-        eps = rng.standard_normal(n_rows)
-        w_host = math.sqrt(rho)
-        w_day = math.sqrt(1.0 - rho)
-        inv_sqrt2 = 1.0 / math.sqrt(2.0)
-        return [
-            0.5 * math.erfc(-(w_host * z_host + w_day * float(e)) * inv_sqrt2)
-            for e in eps
-        ]
+    _draw_uniform_series = staticmethod(_draw_uniform_series)
 
     @staticmethod
     def _cached_uniform_pair(
@@ -2506,7 +2515,7 @@ class KorkinAgent:
             "infection_state": infection_state,
             "symptom_presentation": symptom_presentation,
             "compliance_status": COMPLIANCE_COMPLIANT,
-            "shedding_rate": round(self.current_shedding, 2),
+            "shedding_rate": float(self.current_shedding),
             "location": self.current_location,
             "role": self.role,
             "agent_class": self.agent_class,
@@ -2515,7 +2524,7 @@ class KorkinAgent:
             "days_post_infection": self.days_post_infection if self.is_infected else None,
             "pathogen_infections": pathogen_states,
             "susceptibility_multiplier": dict(self.susceptibility_multiplier),
-            "microflora_disruption": round(self.microflora_disruption_status, 4),
+            "microflora_disruption": float(self.microflora_disruption_status),
         }
         self._export_optional_state(result)
         return result
@@ -3064,15 +3073,24 @@ class KorkinShipEngine:
         return "unknown"
 
     def _resolve_duty_zone(self, preference: str) -> str:
-        """Resolve a duty pin against every zone, not just leisure types.
+        """Resolve a duty pin against every zone, including semantic selectors.
 
-        Duty stations live wherever the hull puts them — Engineering,
-        Medical, and ops spaces as well as Free and Dining — so the pin
-        matches against the full zone list. An unmatched pin falls back to
-        the leisure draw, keeping the stream shape identical to the old
-        Free+Dining-only resolution.
+        Supports ``function:<category>`` / ``type:<zone_type>`` selectors
+        against hull metadata across all 83 platforms (ADV-078), falling back
+        to crew-service or leisure zones on hulls lacking that function.
         """
         lower = preference.lower()
+        if lower.startswith(("function:", "type:", "role:", "tag:")):
+            from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+            matched, _ = resolve_exempt_work_zones([preference], self.zones)
+            if not matched and lower == "function:cabin_passenger":
+                matched, _ = resolve_exempt_work_zones(
+                    ["function:crew_service"], self.zones,
+                )
+            if matched:
+                return str(self.rng.choice(sorted(matched)))
+            return self._resolve_zone("", self._free_zones + self._dining_zones)
         matches = [z for z in self._all_zone_names if lower in z.lower()]
         if matches:
             return str(self.rng.choice(matches))
@@ -3177,16 +3195,60 @@ class KorkinShipEngine:
                 )
             return counts
 
-        counts = []
-        allocated = 0
-        for cls_cfg in self._agent_classes:
-            count = int(total * cls_cfg.get("fraction", 0.0))
-            counts.append((cls_cfg, count))
-            allocated += count
-        if allocated < total and counts:
-            first_cls, first_count = counts[0]
-            counts[0] = (first_cls, first_count + (total - allocated))
-        return counts
+        return self._allocate_fraction_counts(total)
+
+    @staticmethod
+    def _largest_remainder_counts(total: int, weights: list[float]) -> list[int]:
+        """Distribute ``total`` across ``weights`` via largest remainder without round()."""
+        if not weights:
+            return []
+        weight_sum = sum(weights)
+        if weight_sum <= 0.0:
+            out = [0] * len(weights)
+            out[0] = total
+            return out
+        raw = [total * (w / weight_sum) for w in weights]
+        floors = [int(x) for x in raw]
+        remainder = total - sum(floors)
+        if remainder > 0:
+            order = sorted(
+                range(len(weights)),
+                key=lambda idx: (floors[idx] - raw[idx], idx),
+            )
+            for idx in order[:remainder]:
+                floors[idx] += 1
+        return floors
+
+    def _allocate_fraction_counts(
+        self,
+        total: int,
+    ) -> list[tuple[dict[str, Any], int]]:
+        """Allocate role-group totals first so subclass splits preserve role berths."""
+        if not self._agent_classes:
+            return []
+        groups: dict[str, list[int]] = {}
+        for idx, cls_cfg in enumerate(self._agent_classes):
+            role = str(cls_cfg.get("role_group", ROLE_CREW))
+            groups.setdefault(role, []).append(idx)
+        role_keys = list(groups)
+        role_weights = [
+            sum(float(self._agent_classes[i].get("fraction", 0.0)) for i in groups[role])
+            for role in role_keys
+        ]
+        role_totals = self._largest_remainder_counts(total, role_weights)
+        per_idx = [0] * len(self._agent_classes)
+        for role, role_total in zip(role_keys, role_totals, strict=True):
+            indices = groups[role]
+            member_weights = [
+                float(self._agent_classes[i].get("fraction", 0.0)) for i in indices
+            ]
+            member_counts = self._largest_remainder_counts(role_total, member_weights)
+            for idx, count in zip(indices, member_counts, strict=True):
+                per_idx[idx] = count
+        return [
+            (cls_cfg, per_idx[idx])
+            for idx, cls_cfg in enumerate(self._agent_classes)
+        ]
 
     def _initialize_agents_from_classes(
         self,
@@ -4399,9 +4461,9 @@ class KorkinShipEngine:
             zname = zone["name"]
             per_pathogen = {}
             for pid, masses in self._multi_pathogen_mass.items():
-                per_pathogen[pid] = round(masses.get(zname, 0.0), 3)
+                per_pathogen[pid] = float(masses.get(zname, 0.0))
             spaces_out[zname] = {
-                "pathogen_mass": round(self._zone_pathogen_mass.get(zname, 0.0), 3),
+                "pathogen_mass": float(self._zone_pathogen_mass.get(zname, 0.0)),
                 "pathogen_mass_by_id": per_pathogen,
                 "microbiome_id": f"profile_{zname.lower()}",
             }

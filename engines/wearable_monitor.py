@@ -407,6 +407,8 @@ class WearableMonitor:
         empty if no devices were assigned due to coverage rolls).
         """
         assignments = self.class_device_assignments.get(agent.agent_class)
+        if assignments is None and getattr(agent, "role", "") == "crew":
+            assignments = self.class_device_assignments.get("crew_general")
         if assignments is None:
             assignments = self.class_device_assignments.get("default", [])
 

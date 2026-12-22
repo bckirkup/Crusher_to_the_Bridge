@@ -37,8 +37,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 HERE = Path(__file__).resolve().parent
 CAMPAIGN_DIR = HERE.parent
 REPO_ROOT = CAMPAIGN_DIR.parents[2]
@@ -295,12 +293,87 @@ def materialize(
     return effective
 
 
+# Frozen Paper-1 pre-ADV-078 class roster (before Hotel_Steward split in config.yaml)
+# so committed Paper-1 WP2 manifests remain bit-for-bit reproducible.
+_FROZEN_PAPER1_AGENT_CLASSES: tuple[dict[str, Any], ...] = (
+    {
+        "class_id": "passenger_general",
+        "role_group": "passenger",
+        "fraction": 0.5,
+        "home_zone_preference": "PC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+    },
+    {
+        "class_id": "passenger_family",
+        "role_group": "passenger",
+        "fraction": 0.1,
+        "home_zone_preference": "PC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+    },
+    {
+        "class_id": "passenger_elderly",
+        "role_group": "passenger",
+        "fraction": 0.1,
+        "home_zone_preference": "PC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+    },
+    {
+        "class_id": "crew_general",
+        "role_group": "crew",
+        "fraction": 0.1,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+        "schedule": {
+            "template": "crew_general",
+            "night_watch_fraction": 0.05,
+        },
+    },
+    {
+        "class_id": "crew_medical",
+        "role_group": "crew",
+        "fraction": 0.05,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "Medical",
+        "duty_zone": "Medical_Center",
+        "schedule": {
+            "template": "crew_medical",
+            "night_watch_fraction": 0.05,
+        },
+    },
+    {
+        "class_id": "crew_engineering",
+        "role_group": "crew",
+        "fraction": 0.1,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "Engine",
+        "duty_zone": "Engine",
+        "schedule": {
+            "template": "crew_engineering",
+            "night_watch_fraction": 0.05,
+        },
+    },
+    {
+        "class_id": "crew_galley",
+        "role_group": "crew",
+        "fraction": 0.05,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "Galley",
+        "schedule": {
+            "template": "crew_galley",
+            "night_watch_fraction": 0.05,
+        },
+    },
+)
+
+
 def shipped_classes() -> list[dict[str, Any]]:
-    """``ship_graph.agent_classes`` as shipped in crusher_labs/config.yaml."""
-    text = (REPO_ROOT / "crusher_labs" / "config.yaml").read_text(
-        encoding="utf-8",
-    )
-    return yaml.safe_load(text)["ship_graph"]["agent_classes"]
+    """Frozen Paper-1 ``ship_graph.agent_classes`` snapshot for WP2 manifests."""
+    return json.loads(json.dumps(list(_FROZEN_PAPER1_AGENT_CLASSES)))
 
 
 def class_mix(hull: str) -> list[dict[str, Any]]:
