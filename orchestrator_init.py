@@ -1660,6 +1660,27 @@ def check_escalation(
 
 # ── Pathogen loading & initialization ────────────────────────────────────
 
+def _apply_emesis_detectable_min_episodes(
+    profiles: dict[str, dict[str, Any]],
+    cfg: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """Propagate optional transmission.emesis_detectable_min_episodes into profiles."""
+    tx_cfg = cfg.get("transmission")
+    if not isinstance(tx_cfg, dict):
+        return profiles
+    raw_min = tx_cfg.get("emesis_detectable_min_episodes")
+    if raw_min is None:
+        return profiles
+    if isinstance(raw_min, bool) or not isinstance(raw_min, int) or raw_min < 1:
+        raise ValueError(
+            "transmission.emesis_detectable_min_episodes must be an integer >= 1, "
+            f"got {raw_min!r}"
+        )
+    for prof in profiles.values():
+        prof.setdefault("emesis_detectable_min_episodes", int(raw_min))
+    return profiles
+
+
 def load_pathogen_profiles(
     cfg: dict[str, Any],
 ) -> dict[str, dict[str, Any]]:
@@ -1674,6 +1695,7 @@ def load_pathogen_profiles(
         profiles = {
             str(pid): dict(prof) for pid, prof in resolved.items()
         }
+        _apply_emesis_detectable_min_episodes(profiles, cfg)
         _validate_symptom_severity_profiles(profiles)
         _validate_route_parameterisation(profiles)
         return _normalize_profile_units(profiles)
@@ -1687,6 +1709,7 @@ def load_pathogen_profiles(
     for p in data.get("pathogens", []):
         pid = p.get("pathogen_id", "unknown")
         profiles[pid] = p
+    _apply_emesis_detectable_min_episodes(profiles, cfg)
     _validate_symptom_severity_profiles(profiles)
     _validate_route_parameterisation(profiles)
     return _normalize_profile_units(profiles)

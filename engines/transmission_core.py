@@ -914,7 +914,14 @@ def draw_emesis_schedule(
     agent.emesis_episode_schedule_by_pathogen[pathogen_id] = sorted(
         float(age) for age in schedule
     )
-    censored = count < EMESIS_DETECTABLE_MIN_EPISODES
+    raw_min = profile.get(
+        "emesis_detectable_min_episodes", EMESIS_DETECTABLE_MIN_EPISODES,
+    )
+    if isinstance(raw_min, bool) or not isinstance(raw_min, int) or raw_min < 1:
+        raise ValueError(
+            f"emesis_detectable_min_episodes must be an integer >= 1, got {raw_min!r}"
+        )
+    censored = count < raw_min
     if censored:
         titre_key = "emesis_censored_titre_gec_per_ml_range"
         titre_default = EMESIS_CENSORED_TITRE_GEC_PER_ML_RANGE
@@ -3747,6 +3754,8 @@ class TransmissionCore:
             "service_dose_to_host_credited": 0.0,
             "service_reports": 0,
             "service_section_steward_draws": 0,
+            "galley_crew_cabin_deliveries": 0,
+            "galley_crew_emesis_cleanups": 0,
         }
         # MEAL-SVC-01 structure witnesses + sticky section state.
         # ``_service_stewards_by_host`` records every steward that
@@ -13648,6 +13657,8 @@ class TransmissionCore:
             return None
         self.caregiver_telemetry["steward_responses"] += 1
         self.caregiver_telemetry["cleanup_steward_responses"] += 1
+        if self._is_galley_crew(steward):
+            self.caregiver_telemetry["galley_crew_emesis_cleanups"] += 1
         return steward
 
     _HOTEL_SERVICE_ZONE_FUNCTIONS: frozenset[str] = frozenset({
@@ -14447,6 +14458,8 @@ class TransmissionCore:
     ) -> None:
         """Execute one door-drop delivery between *steward* and *host*."""
         self.caregiver_telemetry["service_deliveries"] += 1
+        if self._is_galley_crew(steward):
+            self.caregiver_telemetry["galley_crew_cabin_deliveries"] += 1
         self._service_stewards_by_host.setdefault(
             host.agent_id, set(),
         ).add(steward.agent_id)
