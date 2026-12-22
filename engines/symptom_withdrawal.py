@@ -1,4 +1,4 @@
-"""ADV-014 / ADV-055 voluntary symptom-driven cabin withdrawal.
+"""ADV-014 / ADV-055 / ADV-081 voluntary symptom-driven cabin withdrawal.
 
 This mechanism is deliberately independent of SHIP-RHYTHM-02: it is configured
 at the top-level ``symptom_withdrawal`` block, owned by the engine, and applies
@@ -13,10 +13,20 @@ non-medically-attended acute GI) withdraw at He et al. 2020 enteric rates
 (~45-55% passengers) and acute emesis episodes withdraw at >= 80% for both
 passengers and crew, with spell-level persistence across consecutive
 symptomatic days.
+
+ADV-081 replaces pathogen-ID substring heuristics with schema-native
+syndrome/category/sample_type/route metadata and proactively populates
+``infection["acute_emesis"]`` from scheduled enteric onset before the first
+venue vomit event occurs.
 """
 
 from __future__ import annotations
 
+import functools
+import json
+import math
+from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -71,7 +81,33 @@ DEFAULT_ENTERIC_WITHDRAWAL_BY_SEVERITY: dict[str, float] = {
 DEFAULT_ACUTE_EMESIS_WITHDRAWAL_PROBABILITY = 0.85
 DEFAULT_CREW_DUTY_PRESENTEEISM_FACTOR = 0.50
 MILD_DUTY_SEVERITIES = frozenset({"subclinical", "mild"})
-_ENTERIC_TOKENS = ("norwalk", "noro", "_gi", "enteric", "rota")
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_SHIPPED_BUNDLE_PATHS: tuple[Path, ...] = (
+    _REPO_ROOT / "data/pathogens/active_profiles.json",
+    _REPO_ROOT / "data/pathogens/edison_10pathogen_profiles.json",
+)
+_ENTERIC_CATEGORIES = frozenset({"gastrointestinal", "gi"})
+_ENTERIC_SYNDROMES = frozenset({"gastrointestinal", "enteric", "gi", "age"})
+_ENTERIC_SAMPLE_TYPES = frozenset({"stool"})
+_ENTERIC_DISRUPTION_TYPES = frozenset({"gastrointestinal", "enteric"})
+_ENTERIC_ROUTES = frozenset({"fecal_oral"})
+_ENTERIC_AXES = frozenset({"vomiting", "diarrhoea", "diarrhea", "emesis"})
+
+
+@functools.lru_cache(maxsize=1)
+def _shipped_pathogen_profiles() -> dict[str, dict[str, Any]]:
+    """Load schema-native pathogen metadata from shipped production bundles."""
+    profiles: dict[str, dict[str, Any]] = {}
+    for bundle_path in _SHIPPED_BUNDLE_PATHS:
+        if not bundle_path.exists():
+            continue
+        data = json.loads(bundle_path.read_text(encoding="utf-8"))
+        for prof in data.get("pathogens", ()):
+            pid = str(prof.get("pathogen_id") or "").strip()
+            if pid and pid not in profiles:
+                profiles[pid] = prof
+    return profiles
 
 
 def _validate_probability_table(
@@ -101,18 +137,77 @@ def _validate_unit_float(value: float, name: str) -> float:
     return p_val
 
 
-def _is_enteric_infection(pathogen_id: str, infection: Any) -> bool:
-    """Whether an infection record represents an enteric/GI syndrome."""
-    pid = str(pathogen_id or "").lower()
-    if any(tok in pid for tok in _ENTERIC_TOKENS):
+def _has_any_token(values: Any, allowed: frozenset[str]) -> bool:
+    if not values or isinstance(values, (str, bytes)):
+        return False
+    return any(str(item).strip().lower() in allowed for item in values)
+
+
+def _clinical_presentation_is_enteric(clinical: Any) -> bool:
+    if not isinstance(clinical, Mapping):
+        return False
+    return _has_any_token(
+        clinical.get("syndromes"), _ENTERIC_SYNDROMES
+    ) or _has_any_token(clinical.get("sample_types"), _ENTERIC_SAMPLE_TYPES)
+
+
+def _profile_is_enteric(profile: Any) -> bool:
+    """Classify a pathogen profile as enteric strictly from schema metadata."""
+    if not isinstance(profile, Mapping):
+        return False
+    category = str(profile.get("category") or "").strip().lower()
+    if category.startswith("enteric") or category in _ENTERIC_CATEGORIES:
         return True
-    if isinstance(infection, dict):
-        syndrome = str(infection.get("syndrome") or "").lower()
-        if syndrome in {"gi", "enteric", "age"}:
-            return True
-        axes = infection.get("symptom_axes")
-        if isinstance(axes, dict) and ("vomiting" in axes or "diarrhoea" in axes):
-            return True
+    if _clinical_presentation_is_enteric(profile.get("clinical_presentation")):
+        return True
+    micro = profile.get("microflora_disruption")
+    disruption = (
+        str(micro.get("disruption_type") or "").strip().lower()
+        if isinstance(micro, Mapping)
+        else ""
+    )
+    if disruption in _ENTERIC_DISRUPTION_TYPES:
+        return True
+    return _has_any_token(profile.get("transmission_routes"), _ENTERIC_ROUTES)
+
+
+def _infection_has_enteric_metadata(infection: Any) -> bool:
+    """Check schema-native enteric fields carried directly on an infection record."""
+    if not isinstance(infection, Mapping):
+        return False
+    syndrome = str(infection.get("syndrome") or "").strip().lower()
+    if syndrome in _ENTERIC_SYNDROMES:
+        return True
+    category = str(infection.get("category") or "").strip().lower()
+    if category.startswith("enteric") or category in _ENTERIC_CATEGORIES:
+        return True
+    if _profile_is_enteric(infection.get("profile")):
+        return True
+    axes = infection.get("symptom_axes")
+    if isinstance(axes, Mapping) and any(k in _ENTERIC_AXES for k in axes):
+        return True
+    sym_prof = infection.get("symptom_profile")
+    return isinstance(sym_prof, Mapping) and any(
+        k in _ENTERIC_AXES for k in sym_prof
+    )
+
+
+def _is_enteric_infection(
+    pathogen_id: str,
+    infection: Any,
+    pathogen_profiles: Mapping[str, Any] | None = None,
+) -> bool:
+    """Whether an infection record represents an enteric/GI syndrome (schema-native)."""
+    if _infection_has_enteric_metadata(infection):
+        return True
+    pid = str(pathogen_id or "").strip()
+    if not pid:
+        return False
+    if isinstance(pathogen_profiles, Mapping) and pid in pathogen_profiles:
+        return _profile_is_enteric(pathogen_profiles[pid])
+    shipped = _shipped_pathogen_profiles()
+    if pid in shipped:
+        return _profile_is_enteric(shipped[pid])
     return False
 
 
@@ -128,6 +223,84 @@ def _record_matches_day(agent: Any, record: Any, day: int | None) -> bool:
     return rec_day == int(day)
 
 
+def _onset_relative_age_days(agent: Any, infection: Any) -> float:
+    """Current symptom-onset-relative infection age in days."""
+    if not isinstance(infection, Mapping):
+        return 0.0
+    t_inf = float(infection.get("time_infected") or 0.0)
+    onset = infection.get("onset_time_infected")
+    dt_epochs = max(0.0, t_inf - float(onset)) if onset is not None else max(0.0, t_inf)
+    clock = getattr(agent, "clock", None)
+    if clock is not None and hasattr(clock, "days_for_epochs"):
+        return float(clock.days_for_epochs(dt_epochs))
+    return dt_epochs / 24.0  # clock-exempt: fallback when agent has no clock
+
+
+def _has_scheduled_emesis_today(
+    agent: Any,
+    pathogen_id: str,
+    infection: Any,
+) -> bool:
+    """Whether an enteric host has scheduled emesis on or before the current symptom day."""
+    sched_map = getattr(agent, "emesis_episode_schedule_by_pathogen", None)
+    if not isinstance(sched_map, Mapping):
+        return False
+    schedule = sched_map.get(pathogen_id) or ()
+    if not schedule:
+        return False
+    age_days = _onset_relative_age_days(agent, infection)
+    day_floor = float(math.floor(age_days))
+    day_ceil = day_floor + 1.0
+    return any(
+        float(ev) <= age_days or (day_floor <= float(ev) < day_ceil)
+        for ev in schedule
+    )
+
+
+def _has_emesis_record_on_day(
+    agent: Any,
+    pathogen_id: str,
+    day: int | None,
+) -> bool:
+    """Whether an emesis deposition record exists for *pathogen_id* on *day*."""
+    rec_map = getattr(agent, "emesis_deposition_records_by_pathogen", None)
+    if not isinstance(rec_map, Mapping):
+        return False
+    records = rec_map.get(pathogen_id) or ()
+    return any(_record_matches_day(agent, rec, day) for rec in records)
+
+
+def sync_acute_emesis(
+    agent: Any,
+    pathogen_id: str,
+    infection: Any,
+    *,
+    day: int | None = None,
+) -> bool:
+    """Proactively synchronize ``infection['acute_emesis']`` from onset schedule.
+
+    Scheduled enteric emesis episodes are populated at symptom onset before the
+    first venue vomit event fires. Synchronizing ``infection['acute_emesis']``
+    here ensures hosts enter acute-emesis cabin withdrawal (>= 80%) ahead of
+    public vomiting rather than only after an emitted event record exists.
+    """
+    if _has_scheduled_emesis_today(agent, pathogen_id, infection) or _has_emesis_record_on_day(
+        agent, pathogen_id, day,
+    ):
+        if isinstance(infection, dict):
+            infection["acute_emesis"] = True
+            infection["_acute_emesis_managed"] = True
+        return True
+    if isinstance(infection, dict):
+        if infection.get("_acute_emesis_managed"):
+            infection["acute_emesis"] = False
+            return False
+        return bool(infection.get("acute_emesis")) or bool(
+            infection.get("emesis_active"),
+        )
+    return False
+
+
 def _has_acute_emesis(
     agent: Any,
     pathogen_id: str,
@@ -135,17 +308,7 @@ def _has_acute_emesis(
     day: int | None = None,
 ) -> bool:
     """Whether this symptomatic enteric host is experiencing acute emesis."""
-    if isinstance(infection, dict) and (
-        bool(infection.get("acute_emesis"))
-        or bool(infection.get("emesis_active"))
-    ):
-        return True
-    rec_map = getattr(agent, "emesis_deposition_records_by_pathogen", None)
-    if isinstance(rec_map, dict):
-        records = rec_map.get(pathogen_id) or []
-        if any(_record_matches_day(agent, rec, day) for rec in records):
-            return True
-    return False
+    return sync_acute_emesis(agent, pathogen_id, infection, day=day)
 
 
 class SymptomWithdrawal:
@@ -156,6 +319,7 @@ class SymptomWithdrawal:
         config: dict[str, Any] | None,
         *,
         seed: int,
+        pathogen_profiles: Mapping[str, Any] | None = None,
     ) -> None:
         cfg = dict(config or {})
         self.enabled = bool(cfg.get("enabled", True))
@@ -191,6 +355,7 @@ class SymptomWithdrawal:
             "crew_duty_presenteeism_factor",
         )
         self.spell_persistence = bool(cfg.get("spell_persistence", True))
+        self._pathogen_profiles: dict[str, Any] = dict(pathogen_profiles or {})
         self._seed = int(seed) & 0xFFFFFFFF
         self._draw_cache: dict[tuple[int, int], float] = {}
         self._active_spells: dict[int, tuple[int, int]] = {}
@@ -290,14 +455,16 @@ class SymptomWithdrawal:
         severity = self._infection_symptom_severity(infection)
         if severity is None:
             return 0.0
-        enteric = _is_enteric_infection(pathogen_id, infection)
+        enteric = _is_enteric_infection(
+            pathogen_id, infection, pathogen_profiles=self._pathogen_profiles,
+        )
         table = (
             self.enteric_probability_by_severity
             if enteric
             else self.probability_by_severity
         )
         prob = float(table.get(severity, 0.0))
-        acute_emesis = enteric and _has_acute_emesis(
+        acute_emesis = enteric and sync_acute_emesis(
             agent, pathogen_id, infection, day=day,
         )
         if acute_emesis:

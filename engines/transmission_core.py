@@ -63,6 +63,8 @@ from engines.emesis_plume import (
     EMESIS_LOCAL_VOLUME_BRACKET_M3,
     EMESIS_RESPIRABLE_SETTLING_PER_H,
     classify_public_bystander_distance,
+    clip_opportunity_windows_to_epoch,
+    emesis_epoch_remaining_minutes,
     solve_two_zone_emesis_plume,
 )
 from engines.environmental_hazards import (
@@ -87,6 +89,7 @@ from engines.infection_dynamics_bridge import (
     DEFAULT_DINING_TABLE_SIZE,
     DEPARTMENT_TABLE_DINING_SERVICE_TYPES,
     HAND_CARRIAGE_PROPENSITY_BETA,
+    HAND_LOAD_REFERENCE_PEAK_LOG10,
     MEAL_PREFIX,
     PER_MEAL_TABLE_DINING_SERVICE_TYPES,
     SURFACE_DEPOSITION_FRACTION,
@@ -99,7 +102,6 @@ from engines.infection_dynamics_bridge import (
 )
 from engines.rhythm_layer import (
     DEFAULT_POST_PRANDIAL_EMESIS_MULTIPLIER,
-    platform_has_rhythm_catalog,
 )
 from engines.sim_clock import HOURS, HOURS_PER_DAY, LEGACY_EPOCH_DAY, SimClock
 from engines.strain_dose_ledger import (
@@ -2731,22 +2733,31 @@ def _platform_weather_winds(platform_id: str) -> dict[str, float]:
     return winds
 
 
-def platform_in_exposure_cap_scope(platform_id: str) -> bool:
-    """Whether EXPO-CAP-01 applies on *platform_id* (ADV-051).
-
-    Driven by schema-native ``deck_manifest.json`` metadata: active
-    ``passenger_cruise`` hulls (excluding ``superseded_by`` legacy hulls)
-    are in scope universally without platform-name whitelists.
-    """
+def _exposure_cap_scope_detail(platform_id: str) -> tuple[bool, str, str]:
+    """Return ``(in_scope, vessel_class, scope_reason)`` for *platform_id*."""
     if not platform_id:
-        return False
+        return False, "", "no_platform_id"
     manifest = _platform_deck_manifest(platform_id)
-    if manifest:
-        if manifest.get("superseded_by"):
-            return False
-        if str(manifest.get("vessel_class", "")) == "passenger_cruise":
-            return True
-    return platform_has_rhythm_catalog(platform_id)
+    if not manifest:
+        return False, "", "missing_deck_manifest"
+    vessel_class = str(manifest.get("vessel_class") or "")
+    if manifest.get("superseded_by"):
+        return False, vessel_class, "superseded_platform"
+    if vessel_class == "passenger_cruise":
+        return True, vessel_class, "passenger_cruise_in_scope"
+    label = vessel_class or "unspecified"
+    return False, vessel_class, f"vessel_class_excluded:{label}"
+
+
+def platform_in_exposure_cap_scope(platform_id: str) -> bool:
+    """Whether EXPO-CAP-01 applies on *platform_id* (ADV-051 / ADV-083).
+
+    Driven strictly by schema-native ``deck_manifest.json`` metadata: only
+    active ``passenger_cruise`` hulls (excluding ``superseded_by`` legacy
+    hulls, naval hulls, and starships) are in scope.
+    """
+    in_scope, _vessel_class, _reason = _exposure_cap_scope_detail(platform_id)
+    return in_scope
 
 
 def _parse_exposure_cap_enabled(tx: dict[str, Any]) -> bool:
@@ -4650,9 +4661,11 @@ class TransmissionCore:
         """
         self._exposure_cap_platform_id = _platform_id_from_cfg(cfg)
         self._exposure_cap_configured = _parse_exposure_cap_enabled(tx)
-        self._exposure_cap_in_scope = platform_in_exposure_cap_scope(
-            self._exposure_cap_platform_id,
-        )
+        (
+            self._exposure_cap_in_scope,
+            self._exposure_cap_vessel_class,
+            self._exposure_cap_scope_reason,
+        ) = _exposure_cap_scope_detail(self._exposure_cap_platform_id)
         self._exposure_cap_active = (
             self._exposure_cap_configured and self._exposure_cap_in_scope
         )
@@ -4679,12 +4692,16 @@ class TransmissionCore:
         self._agent_by_id: dict[int, KorkinAgent] = {}
 
     def exposure_cap_echo(self) -> dict[str, Any]:
-        """Explicit runtime status of EXPO-CAP-01 for result payload echo (ADV-051)."""
+        """Explicit runtime status of EXPO-CAP-01 for result payload echo (ADV-051 / ADV-083)."""
         return {
             "platform_id": self._exposure_cap_platform_id,
+            "vessel_class": self._exposure_cap_vessel_class,
             "configured_enabled": self._exposure_cap_configured,
+            "requested_enabled": self._exposure_cap_configured,
             "platform_in_scope": self._exposure_cap_in_scope,
             "active": self._exposure_cap_active,
+            "effective_enabled": self._exposure_cap_active,
+            "scope_reason": self._exposure_cap_scope_reason,
             "stateroom_exempt": True,
             "hvac_coupled": False,
         }
@@ -8295,9 +8312,6 @@ class TransmissionCore:
         )
         agent.cumulative_exposure[pathogen_id] = 0.0
         agent.cumulative_exposure_by_route.pop(pathogen_id, None)
-        self._record_sukhrie_source_attribution(
-            pathogen_id, source_agent_id,
-        )
         self._record_infection_with_passive_tree(
             epoch, agent, pathogen_id, p_dose, resident,
             parent_strain_id, source_agent_id, dict(route_ledger),
@@ -8403,13 +8417,18 @@ class TransmissionCore:
 
     @staticmethod
     def _source_ever_symptomatic(inf: dict[str, Any]) -> bool:
-        """True if an infection record reached symptomatic presentation."""
+        """True if an infection record reached symptomatic presentation (ADV-081)."""
         if inf.get("illness") == IllnessStatus.SYMPTOMATIC:
             return True
-        onset = inf.get("onset_time_infected")
-        if onset is None or inf.get("severity") in (None, "asymptomatic"):
+        if inf.get("presented") is True:
+            return True
+        severity = inf.get("symptom_severity_peak") or inf.get("symptom_severity")
+        if severity in (None, "", "asymptomatic"):
             return False
-        return inf.get("time_infected", 0) >= onset
+        onset = inf.get("onset_time_infected")
+        if onset is None:
+            return True
+        return float(inf.get("time_infected", 0)) >= float(onset)
 
     def sukhrie_transmission_summary(
         self,
@@ -8673,6 +8692,10 @@ class TransmissionCore:
             source_agent_id,
             matrix,
             resident=resident,
+        )
+        self._record_sukhrie_source_attribution(
+            pathogen_id,
+            source_agent_id if source_agent_id is not None else passive_src,
         )
         self.passive_transmission_tree.append({
             "epoch": int(epoch),
@@ -12908,7 +12931,14 @@ class TransmissionCore:
         whole pulse.
         """
         pulse = self.emesis_event_plume.pulse_minutes
-        offset = event_fraction * self.clock.hours_per_epoch * 60.0
+        frac = self._emesis_event_epoch_fraction(event_fraction)
+        offset = frac * self.clock.hours_per_epoch * 60.0
+        t_rem_minutes = emesis_epoch_remaining_minutes(
+            frac, self.clock.hours_per_epoch,
+        )
+        horizon = max(0.0, min(pulse, t_rem_minutes))
+        if horizon <= 0.0:
+            return []
         schedule = self._event_schedule
         if (
             schedule is not None
@@ -12920,17 +12950,19 @@ class TransmissionCore:
                 zone_name,
                 self.clock.hour_of_day(epoch),
                 offset,
-                pulse,
+                horizon,
             )
             if windows is not None:
-                return [
-                    (
-                        max(0.0, min(float(entry), pulse)),
-                        max(0.0, min(float(exit_), pulse)),
-                    )
-                    for entry, exit_ in windows
-                ]
-        return [(0.0, pulse)]
+                return clip_opportunity_windows_to_epoch(
+                    windows,
+                    pulse_minutes=pulse,
+                    t_rem_minutes=t_rem_minutes,
+                )
+        return clip_opportunity_windows_to_epoch(
+            [(0.0, pulse)],
+            pulse_minutes=pulse,
+            t_rem_minutes=t_rem_minutes,
+        )
 
     def _emesis_table_distance_class(
         self,
@@ -19371,6 +19403,36 @@ class TransmissionCore:
             transmissibility=strain.transmissibility_multiplier,
         )
 
+    def _handler_acute_lapse_gec(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        deposit_factor: float,
+        profile: dict[str, Any] | None,
+    ) -> float:
+        """Liu 2013 stool-titre-scaled acute hygiene-lapse transfer (ADV-040 / ADV-083)."""
+        if deposit_factor <= 0.0:
+            return 0.0
+        resolved = profile if profile is not None else self.pathogen_profiles.get(pathogen_id) or {}
+        titre_log10 = agent.get_pathogen_stool_titre_log10(pathogen_id, resolved)
+        if titre_log10 is None:
+            return 0.0
+        inf = agent.infections.get(pathogen_id) or {}
+        host_mult = float(inf.get("shedding_multiplier", 1.0))
+        strain_mult = float(inf.get("strain_shedding_multiplier", 1.0))
+        if host_mult <= 0.0 or strain_mult <= 0.0:
+            return 0.0
+        base_gec = math.pow(
+            10.0,
+            float(self._cs_rng.uniform(*HANDLER_LAPSE_DEPOSIT_LOG10_GEC_RANGE)),
+        )
+        titre_scale = (
+            math.pow(10.0, float(titre_log10) - HAND_LOAD_REFERENCE_PEAK_LOG10)
+            * host_mult
+            * strain_mult
+        )
+        return base_gec * titre_scale * deposit_factor
+
     def _cs_pan_deposit(
         self,
         source: tuple[str, KorkinAgent | None],
@@ -19379,6 +19441,7 @@ class TransmissionCore:
         pan_servings: int,
         cs_block: dict[str, Any] | None,
         mix: EmissionMix | None | object = _MIX_UNSET,
+        profile: dict[str, Any] | None = None,
     ) -> tuple[float, float, float | None, EmissionMix | None]:
         """(per-serving dose, pan mass, lot titre, strain mix).
 
@@ -19417,26 +19480,29 @@ class TransmissionCore:
         )
         steady_deposit = min(hand, max(0.0, contacts * transfer * hand))
         if kind == "ill_handler":
-            # ADV-040: decouple acute post-defecation/emesis food-handler
-            # hygiene-lapse seeding from washed steady-state hand averages
-            # using Liu et al. 2013 (10^2-10^3 GEC per lapse, floored at
-            # >= 1.0 whole virion copy whenever deposit_factor > 0).
-            if deposit_factor > 0.0:
-                lapse_gec = math.pow(
-                    10.0,
-                    float(self._cs_rng.uniform(*HANDLER_LAPSE_DEPOSIT_LOG10_GEC_RANGE)),
-                ) * deposit_factor
-                deposit = max(MIN_ACTIVE_HANDLER_PAN_GEC, lapse_gec, steady_deposit)
-            else:
-                deposit = 0.0
+            # ADV-040 / ADV-083: scale acute post-defecation/emesis food-handler
+            # hygiene-lapse seeding monotonically by host stool shedding titre
+            # anchored at Liu et al. 2013 (10^2-10^3 GEC at reference peak 11.0
+            # log10 GEC/g) and close the hand mass ledger via source_acute_lapse.
+            lapse_gec = self._handler_acute_lapse_gec(
+                agent, pathogen_id, deposit_factor, profile,
+            )
+            deposit = max(lapse_gec, steady_deposit)
             hand_debit = min(hand, deposit)
+            lapse_credit = max(0.0, deposit - hand_debit)
         else:
             deposit = steady_deposit
             hand_debit = deposit
+            lapse_credit = 0.0
+        if lapse_credit > 0.0:
+            self._hand_partition_add(
+                pathogen_id, "source_acute_lapse", lapse_credit,
+            )
         if hand_debit > 0.0:
             agent.hand_load_by_pathogen[pathogen_id] = hand - hand_debit
+        if deposit > 0.0:
             self._hand_partition_add(
-                pathogen_id, "sink_redeposited", hand_debit,
+                pathogen_id, "sink_redeposited", deposit,
             )
         if mix is _MIX_UNSET:
             mix = (
@@ -19517,6 +19583,7 @@ class TransmissionCore:
         per_serving, pan_mass, lot_titre, mix = self._cs_pan_deposit(
             source, state, pathogen_id, pan_servings, cs_block,
             mix=_MIX_UNSET if obj is None else obj["mix"],
+            profile=profile,
         )
         if obj is not None:
             obj["pan_serial"] += 1

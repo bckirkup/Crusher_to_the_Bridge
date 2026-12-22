@@ -641,8 +641,6 @@ def test_exposure_cap_parity_includes_explorer_diamond_and_mortimer() -> None:
     for pid in (
         "classic_cruise_1900",
         "diamond_princess",
-        "enterprise_constitution_tos",
-        "enterprise_galaxy_tng",
         "expedition_cruise_450",
         "explorer_seas_06",
         "greg_mortimer",
@@ -651,7 +649,13 @@ def test_exposure_cap_parity_includes_explorer_diamond_and_mortimer() -> None:
     ):
         assert platform_in_exposure_cap_scope(pid) is True, f"Expected {pid} in exposure-cap scope"
 
-    for non_cruise in ("destroyer_baseline", "submarine_ssn", "aircraft_carrier_5000"):
+    for non_cruise in (
+        "destroyer_baseline",
+        "submarine_ssn",
+        "aircraft_carrier_5000",
+        "enterprise_constitution_tos",
+        "enterprise_galaxy_tng",
+    ):
         assert platform_in_exposure_cap_scope(non_cruise) is False
 
 

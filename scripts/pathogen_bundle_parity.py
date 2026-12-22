@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Cross-bundle pathogen schema, physical-unit, and moment parity linter (ADV-044 / ADV-064 / ADV-001).
+"""Cross-bundle pathogen schema, physical-unit, and moment parity linter (ADV-044 / ADV-064 / ADV-001 / ADV-012).
 
 Audits ``data/pathogens/active_profiles.json`` and
-``data/pathogens/edison_10pathogen_profiles.json`` (plus optional companion
-bundles) for:
+``data/pathogens/edison_10pathogen_profiles.json`` (all 10/10 Edison profiles) for:
   1. Mean-normalized host shedding multiplier ``E[M]`` in ``[0.99, 1.01]`` across
      every pathogen in every bundle.
-  2. Zero unflagged ``> 2.0x`` physical-unit divergences (dose-response N50,
-     peak daily environmental/airborne release, and active route efficiencies)
-     between overlapping pathogens across active and Edison bundles.
-  3. Explicit ``route_efficiency_multipliers`` with ``food_contamination == 0.0``
-     on every respiratory pathogen (forbidding implicit 1.0 food defaults; ADV-064).
-  4. Onset-relative presymptomatic kinetics check on ``influenza_a`` (presymptomatic
+  2. Zero deprecated ``transmission_route_weights`` or ``surface_deposition_fraction``
+     aliases across all active and 10/10 Edison profiles, with explicit
+     ``route_efficiency_multipliers`` and explicit ``airborne_emission_mode``
+     (``emesis_conditioned`` or ``continuous_fraction`` with non-fallback
+     ``airborne_emission_fraction``).
+  3. Explicit ``route_efficiency_multipliers['food_contamination'] == 0.0`` on
+     every respiratory or non-foodborne pathogen (forbidding implicit 1.0 food
+     defaults; ADV-064).
+  4. Zero unflagged ``> 2.0x`` physical-unit divergences (dose-response N50,
+     peak daily environmental/airborne release, active route efficiencies,
+     airborne emission mode/fraction, and ``min_latent_days``) between
+     overlapping pathogens across active and Edison bundles.
+  5. Onset-relative presymptomatic kinetics check on ``influenza_a`` (presymptomatic
      emission share >= 0.05 and onset within 3.0 log10 of peak; ADV-001).
 """
 from __future__ import annotations
@@ -27,7 +33,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from engines.infection_dynamics_bridge import expected_shedding_multiplier  # noqa: E402
+from engines.infection_dynamics_bridge import (  # noqa: E402
+    UNSOURCED_AIRBORNE_EMISSION_FRACTION,
+    expected_shedding_multiplier,
+)
+from orchestrator_epoch import _airborne_emission_fraction  # noqa: E402
 
 OVERLAP_PAIRS: tuple[tuple[str, str], ...] = (
     ("influenza_a", "influenza_a"),
@@ -35,8 +45,10 @@ OVERLAP_PAIRS: tuple[tuple[str, str], ...] = (
     ("norwalk_gi", "norovirus_gii4"),
 )
 
-RESPIRATORY_IDS: frozenset[str] = frozenset({"influenza_a", "sars_cov2_resp"})
 MAX_RATIO_TOLERANCE: float = 2.0
+VALID_AIRBORNE_MODES: frozenset[str] = frozenset(
+    {"continuous_fraction", "emesis_conditioned"},
+)
 
 
 def _load_bundle(path: Path) -> dict[str, dict[str, Any]]:
@@ -93,38 +105,86 @@ def presymptomatic_emission_share(profile: dict[str, Any]) -> tuple[float, float
     return share, onset_gap
 
 
-def _ratio_gt(a: float, b: float, limit: float) -> float:
+def _ratio(a: float, b: float) -> float:
     lo = min(a, b)
     hi = max(a, b)
     return float("inf") if lo <= 0.0 else hi / lo
 
 
-def _check_bundle_moments(
-    bundle_name: str, profiles: dict[str, dict[str, Any]], errors: list[str],
+def _check_profile_airborne_schema(
+    label: str, prof: dict[str, Any], errors: list[str],
 ) -> None:
-    for pid, prof in profiles.items():
-        em = expected_shedding_multiplier(prof)
-        if not (0.99 <= em <= 1.01):
-            errors.append(f"{bundle_name}:{pid} E[M]={em:.4f} outside [0.99, 1.01]")
+    if "surface_deposition_fraction" in prof:
+        errors.append(
+            f"{label} uses deprecated surface_deposition_fraction alias (ADV-012 / ADV-044)",
+        )
+    mode = prof.get("airborne_emission_mode")
+    if mode not in VALID_AIRBORNE_MODES:
+        errors.append(
+            f"{label} missing valid airborne_emission_mode (got {mode!r})",
+        )
+        return
+    if mode == "emesis_conditioned":
+        if "airborne_emission_fraction" in prof:
+            errors.append(
+                f"{label} emesis_conditioned profile must not declare airborne_emission_fraction",
+            )
+        return
+    if "airborne_emission_fraction" not in prof:
+        errors.append(
+            f"{label} continuous_fraction profile missing airborne_emission_fraction",
+        )
+        return
+    frac = _airborne_emission_fraction(prof)
+    if math.isclose(frac, UNSOURCED_AIRBORNE_EMISSION_FRACTION, rel_tol=1e-9, abs_tol=1e-12):
+        errors.append(
+            f"{label} inherits unsourced airborne fallback ({UNSOURCED_AIRBORNE_EMISSION_FRACTION})",
+        )
 
 
-def _check_respiratory_food_guard(
-    bundle_name: str, profiles: dict[str, dict[str, Any]], errors: list[str],
+def _check_profile_route_schema(
+    label: str, prof: dict[str, Any], errors: list[str],
 ) -> None:
-    for pid in RESPIRATORY_IDS:
-        prof = profiles.get(pid)
-        if prof is None:
-            continue
-        rem = prof.get("route_efficiency_multipliers")
-        if not isinstance(rem, dict):
-            errors.append(
-                f"{bundle_name}:{pid} missing explicit route_efficiency_multipliers (ADV-064)",
-            )
-            continue
-        if float(rem.get("food_contamination", 1.0)) != 0.0:
-            errors.append(
-                f"{bundle_name}:{pid} food_contamination={rem.get('food_contamination')} != 0.0",
-            )
+    if "transmission_route_weights" in prof:
+        errors.append(
+            f"{label} uses deprecated transmission_route_weights alias (ADV-012 / ADV-064)",
+        )
+    rem = prof.get("route_efficiency_multipliers")
+    if not isinstance(rem, dict) or not rem:
+        errors.append(
+            f"{label} missing explicit route_efficiency_multipliers (ADV-064)",
+        )
+        return
+    routes = {str(r).strip().lower() for r in (prof.get("transmission_routes") or ())}
+    is_respiratory = str(prof.get("category") or "").strip().lower() == "respiratory_viral"
+    if (is_respiratory or "food" not in routes) and not math.isclose(
+        float(rem.get("food_contamination", 1.0)), 0.0, abs_tol=1e-12,
+    ):
+        errors.append(
+            f"{label} non-foodborne profile food_contamination={rem.get('food_contamination')} != 0.0",
+        )
+
+
+def _check_profile_invariants(
+    bundle_name: str,
+    pid: str,
+    prof: dict[str, Any],
+    *,
+    strict_schema: bool,
+) -> list[str]:
+    errs: list[str] = []
+    label = f"{bundle_name}:{pid}"
+    em = expected_shedding_multiplier(prof)
+    if not (0.99 <= em <= 1.01):
+        errs.append(f"{label} E[M]={em:.4f} outside [0.99, 1.01]")
+    if dose_response_n50(prof) <= 0.0:
+        errs.append(f"{label} non-positive dose_response N50")
+    if peak_daily_release(prof) <= 0.0:
+        errs.append(f"{label} non-positive peak_daily_release")
+    _check_profile_route_schema(label, prof, errs)
+    if strict_schema:
+        _check_profile_airborne_schema(label, prof, errs)
+    return errs
 
 
 def _check_overlap_pair(
@@ -136,44 +196,83 @@ def _check_overlap_pair(
 ) -> dict[str, float]:
     ap = active[active_id]
     ep = edison[edison_id]
-    n50_ratio = _ratio_gt(dose_response_n50(ap), dose_response_n50(ep), MAX_RATIO_TOLERANCE)
-    rel_ratio = _ratio_gt(peak_daily_release(ap), peak_daily_release(ep), MAX_RATIO_TOLERANCE)
+    n50_ratio = _ratio(dose_response_n50(ap), dose_response_n50(ep))
+    rel_ratio = _ratio(peak_daily_release(ap), peak_daily_release(ep))
     if n50_ratio > MAX_RATIO_TOLERANCE:
-        errors.append(f"overlap {active_id}/{edison_id} N50 ratio={n50_ratio:.2f}x > {MAX_RATIO_TOLERANCE}x")
+        errors.append(
+            f"overlap {active_id}/{edison_id} N50 ratio={n50_ratio:.2f}x > {MAX_RATIO_TOLERANCE}x",
+        )
     if rel_ratio > MAX_RATIO_TOLERANCE:
         errors.append(
             f"overlap {active_id}/{edison_id} peak daily release ratio={rel_ratio:.2f}x > {MAX_RATIO_TOLERANCE}x",
         )
     if ap.get("route_efficiency_multipliers") != ep.get("route_efficiency_multipliers"):
         errors.append(f"overlap {active_id}/{edison_id} route_efficiency_multipliers mismatch")
-    return {"n50_ratio": n50_ratio, "peak_release_ratio": rel_ratio}
+    if ap.get("airborne_emission_mode") != ep.get("airborne_emission_mode"):
+        errors.append(
+            f"overlap {active_id}/{edison_id} airborne_emission_mode mismatch: "
+            f"{ap.get('airborne_emission_mode')!r} vs {ep.get('airborne_emission_mode')!r}",
+        )
+    air_ratio = 1.0
+    if ap.get("airborne_emission_mode") == "continuous_fraction":
+        air_ratio = _ratio(_airborne_emission_fraction(ap), _airborne_emission_fraction(ep))
+        if air_ratio > MAX_RATIO_TOLERANCE:
+            errors.append(
+                f"overlap {active_id}/{edison_id} airborne_emission_fraction ratio={air_ratio:.2f}x > {MAX_RATIO_TOLERANCE}x",
+            )
+    if "min_latent_days" in ap:
+        a_lat = float(ap["min_latent_days"])
+        e_lat = ep.get("min_latent_days")
+        if e_lat is None or not math.isclose(a_lat, float(e_lat), rel_tol=1e-9, abs_tol=1e-9):
+            errors.append(
+                f"overlap {active_id}/{edison_id} min_latent_days mismatch: {a_lat} vs {e_lat}",
+            )
+    return {
+        "n50_ratio": n50_ratio,
+        "peak_release_ratio": rel_ratio,
+        "airborne_fraction_ratio": air_ratio,
+    }
 
 
 def audit_bundles(repo_root: Path = REPO_ROOT) -> tuple[list[str], dict[str, Any]]:
-    """Run all cross-bundle parity checks and return (errors, metrics)."""
+    """Run all cross-bundle and 10/10 Edison parity checks and return (errors, metrics)."""
     active = _load_bundle(repo_root / "data/pathogens/active_profiles.json")
     edison = _load_bundle(repo_root / "data/pathogens/edison_10pathogen_profiles.json")
     errors: list[str] = []
-    metrics: dict[str, Any] = {"overlaps": {}}
+    edison_profile_status: dict[str, bool] = {}
 
-    _check_bundle_moments("active_profiles", active, errors)
-    _check_bundle_moments("edison_10pathogen_profiles", edison, errors)
-    _check_respiratory_food_guard("active_profiles", active, errors)
-    _check_respiratory_food_guard("edison_10pathogen_profiles", edison, errors)
-
-    for aid, eid in OVERLAP_PAIRS:
-        metrics["overlaps"][f"{aid}::{eid}"] = _check_overlap_pair(
-            active, edison, aid, eid, errors,
+    for pid, prof in active.items():
+        errors.extend(
+            _check_profile_invariants("active_profiles", pid, prof, strict_schema=True),
         )
+    for pid, prof in edison.items():
+        p_errs = _check_profile_invariants(
+            "edison_10pathogen_profiles", pid, prof, strict_schema=True,
+        )
+        edison_profile_status[pid] = not p_errs
+        errors.extend(p_errs)
+
+    overlaps: dict[str, dict[str, float]] = {}
+    for aid, eid in OVERLAP_PAIRS:
+        before = len(errors)
+        overlaps[f"{aid}::{eid}"] = _check_overlap_pair(active, edison, aid, eid, errors)
+        if len(errors) > before:
+            edison_profile_status[eid] = False
 
     flu_share, flu_onset_gap = presymptomatic_emission_share(active["influenza_a"])
-    metrics["influenza_a_presymp_share"] = flu_share
-    metrics["influenza_a_onset_gap_log10"] = flu_onset_gap
     if flu_share < 0.05:
         errors.append(f"active_profiles:influenza_a presymptomatic share={flu_share:.4f} < 0.05")
     if flu_onset_gap > 3.0:
         errors.append(f"active_profiles:influenza_a onset gap={flu_onset_gap:.2f} log10 > 3.0")
 
+    metrics: dict[str, Any] = {
+        "overlaps": overlaps,
+        "influenza_a_presymp_share": flu_share,
+        "influenza_a_onset_gap_log10": flu_onset_gap,
+        "edison_profiles_checked": len(edison),
+        "edison_profiles_passing": sum(1 for ok in edison_profile_status.values() if ok),
+        "edison_profile_status": edison_profile_status,
+    }
     return errors, metrics
 
 
@@ -186,8 +285,16 @@ def main() -> int:
         print(json.dumps({"ok": not errors, "errors": errors, "metrics": metrics}, indent=2))
     else:
         print(f"Pathogen bundle parity: {'PASS' if not errors else 'FAIL'}")
+        print(
+            f"  edison_10pathogen_profiles: "
+            f"{metrics['edison_profiles_passing']}/{metrics['edison_profiles_checked']} passing",
+        )
         for pair, m in metrics["overlaps"].items():
-            print(f"  {pair}: N50_ratio={m['n50_ratio']:.4f}x, peak_release_ratio={m['peak_release_ratio']:.4f}x")
+            print(
+                f"  {pair}: N50_ratio={m['n50_ratio']:.4f}x, "
+                f"peak_release_ratio={m['peak_release_ratio']:.4f}x, "
+                f"airborne_ratio={m['airborne_fraction_ratio']:.4f}x",
+            )
         print(
             f"  influenza_a: presymp_share={metrics['influenza_a_presymp_share']:.4f}, "
             f"onset_gap={metrics['influenza_a_onset_gap_log10']:.2f} log10",

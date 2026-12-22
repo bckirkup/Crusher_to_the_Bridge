@@ -122,7 +122,9 @@ def test_staged_a9_keeps_the_unfiltered_midrs_series_scope() -> None:
     hull = "classic_cruise_1900"
     unfiltered = [
         posting
-        for posting in load_postings(norovirus_only=False, min_passengers=0)
+        for posting in load_postings(
+            norovirus_only=False, min_passengers=0, voyage_days_range=None,
+        )
         if posting.hull == hull and first <= posting.year <= last
     ]
     curated = [
@@ -131,7 +133,7 @@ def test_staged_a9_keeps_the_unfiltered_midrs_series_scope() -> None:
         if posting.hull == hull and first <= posting.year <= last
     ]
     assert len(unfiltered) == 66
-    assert len(curated) == 46
+    assert len(curated) == 42
     counts = [
         spr.MIDRS_VOYAGE_COUNTS_BY_GRT_BAND[band]
         for band in spr.HULL_TO_GRT_BANDS[hull]

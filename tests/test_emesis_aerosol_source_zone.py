@@ -111,6 +111,9 @@ def _core(
 def _emetic_shedder(core: TransmissionCore, *, event_age: float = 0.0) -> KorkinAgent:
     shedder = _agent(1, infected=True)
     shedder.clock = core.clock
+    # Advance one epoch so event_age=0.0 sits at epoch start (event_fraction=0.0,
+    # t_rem=60 min) rather than the exact closing boundary (t_rem=0.0 min).
+    shedder.infections[PATHOGEN]["time_infected"] = 1
     shedder.emesis_episode_schedule_by_pathogen[PATHOGEN] = [event_age]
     return shedder
 

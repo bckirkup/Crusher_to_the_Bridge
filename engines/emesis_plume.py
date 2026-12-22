@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 # Typical indoor random air speed 0.05 m/s = 180.0 m/h (Nicas 1996, AIHAJ
@@ -338,3 +339,37 @@ def classify_public_bystander_distance(
     if u < p_local + p_adjacent:
         return "adjacent"
     return "room"
+
+
+def emesis_epoch_remaining_minutes(
+    event_fraction: float | None,
+    hours_per_epoch: float,
+) -> float:
+    """Remaining minutes in the emitting epoch from *event_fraction* to boundary.
+
+    Matches the exact carryover handoff horizon ``t_rem_hours`` used by
+    ``TwoZoneEmesisPlume.mass_balance(t_rem_hours).aerosol_carryover`` so
+    in-epoch plume exposure and next-epoch HVAC carryover form a disjoint
+    time partition with 0.0% boundary overlap (ADV-083 / ADV-039).
+    """
+    frac = 0.5 if event_fraction is None else max(0.0, min(float(event_fraction), 1.0))
+    return max(0.0, (1.0 - frac) * max(float(hours_per_epoch), 0.0) * 60.0)
+
+
+def clip_opportunity_windows_to_epoch(
+    windows: Sequence[tuple[float, float]],
+    *,
+    pulse_minutes: float,
+    t_rem_minutes: float,
+) -> list[tuple[float, float]]:
+    """Clip relative exposure segments to ``[0, min(pulse_minutes, t_rem_minutes)]``."""
+    horizon = max(0.0, min(float(pulse_minutes), float(t_rem_minutes)))
+    if horizon <= 0.0:
+        return []
+    clipped: list[tuple[float, float]] = []
+    for entry, exit_ in windows:
+        lo = max(0.0, min(float(entry), horizon))
+        hi = max(0.0, min(float(exit_), horizon))
+        if hi > lo:
+            clipped.append((lo, hi))
+    return clipped

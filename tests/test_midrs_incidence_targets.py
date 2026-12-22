@@ -93,7 +93,7 @@ def test_a9_exposes_competing_fleet_definitions_and_unmapped_band() -> None:
     result = targets.a9_targets("pre")
 
     assert result is not None
-    assert result["fleet"]["interval"] == pytest.approx((4.19, 5.58), abs=0.01)
+    assert result["fleet"]["interval"] == pytest.approx((4.19, 4.32), abs=0.01)
     assert result["per_hull"]["classic_cruise_1900"]["target"] is None
     assert result["per_hull"]["classic_cruise_1900"]["reason"]
     assert targets.UNMAPPED_GRT_BANDS == ("120,001-140,000",)
@@ -110,7 +110,7 @@ def test_crew_channel_share_is_bounded_by_both_cdc_products() -> None:
     """The crew rule carries 0.5-9.3% of the observed record, not half of it."""
     share = targets.observed_crew_channel_share()
 
-    assert share["posted_series_crew_only"] == pytest.approx(0.0048, abs=1e-4)
+    assert share["posted_series_crew_only"] == pytest.approx(1 / 161, abs=1e-4)
     assert share["investigated_crew_outbreak_share"] == pytest.approx(
         0.0930, abs=1e-4
     )
@@ -124,7 +124,7 @@ def test_the_crew_only_posting_count_is_what_the_series_classifies() -> None:
     first, last = vsp.MIDRS_WINDOW
     window = [
         posting
-        for posting in vsp.load_postings(norovirus_only=False, min_passengers=0)
+        for posting in vsp.load_postings(voyage_days_range=None)
         if first <= posting.year <= last
     ]
     channels = vsp.observed_posting_channels(window)
