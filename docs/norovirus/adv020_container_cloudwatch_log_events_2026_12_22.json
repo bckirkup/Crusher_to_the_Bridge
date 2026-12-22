@@ -1,0 +1,481 @@
+{
+  "events": [
+    {
+      "ingestionTime": 1797978573784,
+      "message": "22:29:30 - cmdstanpy - INFO - compiling stan file /tmp/cmdstan-verify-b59i0ocs/trivial.stan to exe file /tmp/cmdstan-verify-b59i0ocs/trivial",
+      "timestamp": 1797978570410
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "22:29:35 - cmdstanpy - INFO - compiled model executable: /tmp/cmdstan-verify-b59i0ocs/trivial",
+      "timestamp": 1797978575319
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "{",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"verification\": \"pinned_analysis_container_v1\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"generated_at_utc\": \"2026-12-22T22:29:35.333182+00:00\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"non_simulation\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"host\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"ec2_instance_type\": \"c6i.4xlarge\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cpu_architecture\": \"x86_64\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cpu_model\": \"Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"openblas_coretype\": \"NEHALEM\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"openblas_num_threads\": \"1\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"pythonhashseed\": \"1\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"engine_tree_sha256\": \"7878671969952621b29381d5893598d5a917ed308477bbb638149eee82997611\"",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"execution_provenance_witness\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"engine_git_sha\": \"1dd42470a2f89c0618baea0b095fba1a3cdabd61\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"engine_tree_sha256\": \"7878671969952621b29381d5893598d5a917ed308477bbb638149eee82997611\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"overlay_tree_sha256\": null,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"overlay_unpinned\": false,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"campaign_image\": \"994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"campaign_image_digest\": \"sha256:a94bf7b96d9f851b511c99fff8160076a9bad801c010d8882dbd3d73b59a4618\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"completed_at_utc\": \"2026-12-22T22:29:35.331683+00:00\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cpu_architecture\": \"x86_64\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cpu_model\": \"Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cpu_flags_normalized_sorted_sha256\": \"cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"instance_type\": \"c6i.4xlarge\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"batch\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"compute_environment\": \"picard-analysis-compute-ondemand\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"job_id\": \"4875d976-7234-4147-8d5c-ff50fb7bd00d\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"job_name\": null,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"job_queue\": \"picard-analysis-queue\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"job_attempt\": \"1\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"array_index\": null,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"array_size\": null",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"host\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"ec2_instance_type\": \"c6i.4xlarge\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"cpu_architecture\": \"x86_64\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"cpu_model\": \"Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"openblas_coretype\": \"NEHALEM\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"openblas_num_threads\": \"1\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"pythonhashseed\": \"1\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"engine_tree_sha256\": \"7878671969952621b29381d5893598d5a917ed308477bbb638149eee82997611\"",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"entrypoint\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"path\": \"deploy/aws/campaign_entrypoint.py\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"block_args_sha256\": \"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    }",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"cmdstan\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"compile_ok\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"executable\": \"trivial\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"compile_seconds\": 4.909,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cmdstan_path\": \"/opt/cmdstan/cmdstan-2.39.0\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cmdstan_version\": \"2.39.0\"",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"campaign_fail_closed\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"missing_digest\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"rejected\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"message\": \"error: image_digest is required before rendering this campaign jobdef (or embed '@sha256:<64 hex>' in image_tag)\"",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"missing_canary_receipt\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"rejected\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"message\": \"error: --canary-receipt <validated_json> is required before a non-dry-run non-canary array submission\",",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "      \"aws_invocations_before_rejection\": 0",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    }",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"checks\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"campaign_entrypoint_host_integrated\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"host_provenance_complete\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"openblas_coretype_pinned\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"openblas_num_threads_pinned\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"pythonhashseed_pinned\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cmdstan_compile_ok\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"missing_digest_fail_closed\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"missing_canary_fail_closed\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"no_aws_before_canary_rejection\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"ec2_instance_type_present\": true",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"required_checks\": {",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"campaign_entrypoint_host_integrated\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"host_provenance_complete\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"openblas_coretype_pinned\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"openblas_num_threads_pinned\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"pythonhashseed_pinned\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"cmdstan_compile_ok\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"missing_digest_fail_closed\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"missing_canary_fail_closed\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"no_aws_before_canary_rejection\": true,",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "    \"ec2_instance_type_present\": true",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  },",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "  \"valid\": true",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "}",
+      "timestamp": 1797978575810
+    },
+    {
+      "ingestionTime": 1797978576103,
+      "message": "uploaded receipt: s3://crusherbucket-994254241749-us-east-1-an/campaign/adv020_container_verification_20261222_1dd42470/receipt-4875d976-7234-4147-8d5c-ff50fb7bd00d-attempt-1.json",
+      "timestamp": 1797978575810
+    }
+  ],
+  "logGroupName": "/aws/batch/picard-boundary-analysis",
+  "logStreamName": "repro-container-verification/default/895fa62965c14ea9bb463ecdf93c165d"
+}
