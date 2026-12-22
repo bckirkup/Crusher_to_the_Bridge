@@ -42,7 +42,11 @@ from crusher_labs.specimen_provenance import (
 )
 from crusher_labs.testing_campaign import TestingCampaign
 from engines.sim_clock import SimClock
-
+from engines.voyage_itinerary import (
+    LOCATION_NOT_YET_BOARDED,
+    agent_is_departed,
+)
+from simulation_utils.numeric import default_simulation_rng
 
 def _logit_to_prob_pair(z: float) -> tuple[float, float]:
     """Return ``(sigmoid(z), 1 - sigmoid(z))`` without overflow or cancellation."""
@@ -147,13 +151,6 @@ def _betaincinv(a: float, b: float, p: float) -> float:
             break
         z = _newton_logit_step(z, fx, x, one_minus_x, a, b, log_beta, lo_z, hi_z)
     return _logit_to_prob_pair(z)[0]
-
-from engines.voyage_itinerary import (
-    LOCATION_NOT_YET_BOARDED,
-    agent_is_departed,
-)
-from simulation_utils.numeric import default_simulation_rng
-
 
 def _symptomatic_infection(agent: dict[str, Any]) -> dict[str, Any]:
     """Return the first symptomatic pathogen infection on an agent."""

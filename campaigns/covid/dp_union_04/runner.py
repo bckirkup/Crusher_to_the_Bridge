@@ -195,8 +195,11 @@ class _KagoshimaExcursionObserver:
     def observe(self, sim: Any, work: Any) -> None:
         self._ledger.observe(sim, work)
         clock = getattr(sim.engine, "clock", None)
-        hours_per_epoch = float(getattr(clock, "epoch_duration_hours", 1.0) or 1.0)
-        voyage_day = 1 + int((int(work.epoch) * hours_per_epoch) // 24.0)
+        voyage_day = (
+            1 + int(clock.day_index(int(work.epoch)))
+            if clock is not None
+            else 1 + int(work.epoch)
+        )
         if voyage_day != self._kagoshima_day:
             return
         self.observed_kagoshima_day = True

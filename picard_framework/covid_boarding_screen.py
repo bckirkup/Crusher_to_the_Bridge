@@ -49,8 +49,8 @@ from picard_framework.covid_fit_targets import load_fit_targets
 from picard_framework.covid_hull_scenarios import REPO_ROOT, load_hull_scenarios
 from picard_framework.covid_theta_fit import (
     PATHOGEN_ID,
-    _emission_peak_copies_per_day,
     HullObservables,
+    _emission_peak_copies_per_day,
     build_fit_run_spec,
     build_fit_sim,
     compute_effective_susceptibility_summary,
