@@ -857,6 +857,25 @@ def emesis_episode_weights(low: int, high: int) -> tuple[float, ...]:
     return tuple(w / total for w in weights)
 
 
+def _coerce_emesis_detectable_min_episodes(raw_min: Any, field_name: str) -> int:
+    """Validate and normalize an emesis detectable-episode threshold (>= 1).
+
+    Accepts Python ``int`` (excluding ``bool``) as well as finite whole-valued
+    ``float`` (e.g. ``3.0``), matching JSON Schema ``"type": "integer"`` semantics.
+    """
+    if isinstance(raw_min, bool):
+        raise ValueError(f"{field_name} must be an integer >= 1, got {raw_min!r}")
+    if isinstance(raw_min, int):
+        val = raw_min
+    elif isinstance(raw_min, float) and math.isfinite(raw_min) and raw_min.is_integer():
+        val = int(raw_min)
+    else:
+        raise ValueError(f"{field_name} must be an integer >= 1, got {raw_min!r}")
+    if val < 1:
+        raise ValueError(f"{field_name} must be an integer >= 1, got {raw_min!r}")
+    return val
+
+
 def draw_emesis_schedule(
     agent: Any,
     pathogen_id: str,
@@ -917,11 +936,10 @@ def draw_emesis_schedule(
     raw_min = profile.get(
         "emesis_detectable_min_episodes", EMESIS_DETECTABLE_MIN_EPISODES,
     )
-    if isinstance(raw_min, bool) or not isinstance(raw_min, int) or raw_min < 1:
-        raise ValueError(
-            f"emesis_detectable_min_episodes must be an integer >= 1, got {raw_min!r}"
-        )
-    censored = count < raw_min
+    min_episodes = _coerce_emesis_detectable_min_episodes(
+        raw_min, "emesis_detectable_min_episodes",
+    )
+    censored = count < min_episodes
     if censored:
         titre_key = "emesis_censored_titre_gec_per_ml_range"
         titre_default = EMESIS_CENSORED_TITRE_GEC_PER_ML_RANGE

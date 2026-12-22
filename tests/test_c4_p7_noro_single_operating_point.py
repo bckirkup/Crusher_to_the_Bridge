@@ -122,9 +122,12 @@ def test_emesis_detectable_min_episodes_k1_uncensors_low_count_hosts() -> None:
         assert t1 > hi_cen
 
 
-@pytest.mark.parametrize("bad_value", [0, -1, True, False, 1.5, "2"])
+@pytest.mark.parametrize(
+    "bad_value",
+    [None, 0, 0.0, -1, -1.0, True, False, 1.5, float("nan"), float("inf"), float("-inf"), "2"],
+)
 def test_emesis_detectable_min_episodes_rejects_invalid_values(bad_value: object) -> None:
-    """Both draw_emesis_schedule and load_pathogen_profiles reject non-integer or < 1 values."""
+    """Both draw_emesis_schedule and load_pathogen_profiles reject blank, non-integer, or < 1 values."""
     agent = _make_agent()
     with pytest.raises(ValueError, match="emesis_detectable_min_episodes"):
         draw_emesis_schedule(
@@ -140,13 +143,52 @@ def test_emesis_detectable_min_episodes_rejects_invalid_values(bad_value: object
         load_pathogen_profiles(cfg)
 
 
+def test_emesis_detectable_min_episodes_accepts_schema_valid_whole_floats() -> None:
+    """Schema-valid whole-valued floats (e.g. 3.0, 1.0) normalize cleanly to int without aborting."""
+    for threshold in (1, 3):
+        a_int = _make_agent(agent_id=200 + threshold)
+        a_flt = _make_agent(agent_id=200 + threshold)
+        draw_emesis_schedule(
+            a_int,
+            PATHOGEN,
+            _emesis_profile(emesis_episodes_range=[1, 2], emesis_detectable_min_episodes=threshold),
+            np.random.default_rng(threshold),
+        )
+        draw_emesis_schedule(
+            a_flt,
+            PATHOGEN,
+            _emesis_profile(
+                emesis_episodes_range=[1, 2],
+                emesis_detectable_min_episodes=float(threshold),
+            ),
+            np.random.default_rng(threshold),
+        )
+        assert a_flt.emesis_episode_schedule_by_pathogen == a_int.emesis_episode_schedule_by_pathogen
+        assert a_flt.emesis_titre_gec_per_ml_by_pathogen == a_int.emesis_titre_gec_per_ml_by_pathogen
+        assert (
+            a_flt.emesis_censored_below_lod_by_pathogen
+            == a_int.emesis_censored_below_lod_by_pathogen
+        )
+
+    cfg = yaml.safe_load((REPO_ROOT / "crusher_labs" / "config.yaml").read_text())
+    cfg["multi_pathogen"] = {
+        "resolved_profiles": {
+            PATHOGEN: _emesis_profile(emesis_detectable_min_episodes=3.0),
+        },
+    }
+    loaded = load_pathogen_profiles(cfg)
+    assert loaded[PATHOGEN]["emesis_detectable_min_episodes"] == 3
+    assert type(loaded[PATHOGEN]["emesis_detectable_min_episodes"]) is int
+
+
 def test_load_pathogen_profiles_propagates_emesis_detectable_min_episodes() -> None:
     """Optional transmission.emesis_detectable_min_episodes propagates cleanly into loaded profiles."""
     cfg = yaml.safe_load((REPO_ROOT / "crusher_labs" / "config.yaml").read_text())
-    cfg.setdefault("transmission", {})["emesis_detectable_min_episodes"] = 1
+    cfg.setdefault("transmission", {})["emesis_detectable_min_episodes"] = 1.0
     profiles = load_pathogen_profiles(cfg)
     assert PATHOGEN in profiles
     assert profiles[PATHOGEN]["emesis_detectable_min_episodes"] == 1
+    assert type(profiles[PATHOGEN]["emesis_detectable_min_episodes"]) is int
 
 
 def test_caregiver_telemetry_tracks_galley_crew_separation() -> None:

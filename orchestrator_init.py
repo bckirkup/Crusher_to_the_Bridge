@@ -10,6 +10,7 @@ initialization, observation engine, and protocol engine setup.
 from __future__ import annotations
 
 import copy
+import math
 import os
 import warnings
 from collections import defaultdict, deque
@@ -1660,24 +1661,45 @@ def check_escalation(
 
 # ── Pathogen loading & initialization ────────────────────────────────────
 
+def _coerce_emesis_detectable_min_episodes(raw_min: Any, field_name: str) -> int:
+    """Validate and normalize an emesis detectable-episode threshold (>= 1).
+
+    Accepts Python ``int`` (excluding ``bool``) and finite whole-valued ``float``
+    (e.g. ``3.0``) to stay consistent with JSON Schema ``"type": "integer"``.
+    """
+    if isinstance(raw_min, bool):
+        raise ValueError(f"{field_name} must be an integer >= 1, got {raw_min!r}")
+    if isinstance(raw_min, int):
+        val = raw_min
+    elif isinstance(raw_min, float) and math.isfinite(raw_min) and raw_min.is_integer():
+        val = int(raw_min)
+    else:
+        raise ValueError(f"{field_name} must be an integer >= 1, got {raw_min!r}")
+    if val < 1:
+        raise ValueError(f"{field_name} must be an integer >= 1, got {raw_min!r}")
+    return val
+
+
 def _apply_emesis_detectable_min_episodes(
     profiles: dict[str, dict[str, Any]],
     cfg: dict[str, Any],
 ) -> dict[str, dict[str, Any]]:
-    """Propagate optional transmission.emesis_detectable_min_episodes into profiles."""
+    """Validate profile-native thresholds and propagate optional transmission setting."""
+    for pid, prof in profiles.items():
+        if "emesis_detectable_min_episodes" in prof:
+            prof["emesis_detectable_min_episodes"] = _coerce_emesis_detectable_min_episodes(
+                prof["emesis_detectable_min_episodes"],
+                f"pathogen {pid!r} emesis_detectable_min_episodes",
+            )
     tx_cfg = cfg.get("transmission")
-    if not isinstance(tx_cfg, dict):
+    if not isinstance(tx_cfg, dict) or "emesis_detectable_min_episodes" not in tx_cfg:
         return profiles
-    raw_min = tx_cfg.get("emesis_detectable_min_episodes")
-    if raw_min is None:
-        return profiles
-    if isinstance(raw_min, bool) or not isinstance(raw_min, int) or raw_min < 1:
-        raise ValueError(
-            "transmission.emesis_detectable_min_episodes must be an integer >= 1, "
-            f"got {raw_min!r}"
-        )
+    min_episodes = _coerce_emesis_detectable_min_episodes(
+        tx_cfg["emesis_detectable_min_episodes"],
+        "transmission.emesis_detectable_min_episodes",
+    )
     for prof in profiles.values():
-        prof.setdefault("emesis_detectable_min_episodes", int(raw_min))
+        prof.setdefault("emesis_detectable_min_episodes", min_episodes)
     return profiles
 
 
