@@ -29,6 +29,7 @@ from picard_framework.analysis._io import (
     write_csv,
     write_json,
 )
+from picard_framework.analysis.sentinel.artifacts import MODE_SINGLE
 from picard_framework.analysis.sentinel.attribution import (
     HAZARD_COLUMNS,
     hazard_rows,
@@ -39,6 +40,11 @@ from picard_framework.analysis.sentinel.attribution import (
 from picard_framework.analysis.sentinel.exposure import (
     ascertainment_fraction,
     build_exposure_design,
+)
+from picard_framework.analysis.sentinel.identifiability_gate import (
+    PortIdentifiabilityVerdict,
+    gate_sentinel_csv_export,
+    verdict_to_dict,
 )
 from picard_framework.analysis.sentinel.incubation import (
     default_pathogen,
@@ -92,24 +98,54 @@ def _posterior_from_fit(fit: Any) -> dict[str, list[float]]:
     return {str(col): [float(v) for v in draws[col]] for col in draws.columns}
 
 
+def export_port_hazards_csv(
+    csv_path: str,
+    rows: list[dict[str, Any]],
+    *,
+    meta: dict[str, Any],
+    status: dict[str, Any] | None = None,
+    fieldnames: list[str] | tuple[str, ...] = HAZARD_COLUMNS,
+    allow_port_redaction: bool = True,
+) -> tuple[PortIdentifiabilityVerdict, dict[str, str], list[dict[str, Any]]]:
+    """Apply ADV-027/ADV-082 ELSEI identifiability gate before writing port hazards CSV."""
+    eff_status = status if status is not None else {"status": "ok", "engine": "cmdstan"}
+    verdict, mapping, gated_ports, _ = gate_sentinel_csv_export(
+        rows,
+        mode=MODE_SINGLE,
+        status=eff_status,
+        meta=meta,
+        fit_dir=os.path.dirname(csv_path),
+        allow_port_redaction=allow_port_redaction,
+    )
+    write_csv(csv_path, gated_ports, list(fieldnames))
+    return verdict, mapping, gated_ports
+
+
 def _write_outputs(
     out: str,
     posterior: dict[str, list[float]],
     meta: dict[str, Any],
     pathogen: str,
+    *,
+    status: dict[str, Any] | None = None,
+    allow_port_redaction: bool = True,
 ) -> dict[str, Any]:
     estimates = summarize_port_hazards(posterior, meta, pathogen=pathogen)
-    write_csv(
+    verdict, mapping, _gated_ports = export_port_hazards_csv(
         os.path.join(out, "port_hazards.csv"),
         hazard_rows(estimates),
-        list(HAZARD_COLUMNS),
+        meta=meta,
+        status=status,
+        fieldnames=HAZARD_COLUMNS,
+        allow_port_redaction=allow_port_redaction,
     )
     onboard = onboard_summary(posterior)
     write_json(os.path.join(out, "onboard_summary.json"), onboard)
     return {
         "n_ports": len(estimates),
         "onboard": onboard,
-        "hazard_mean": {e.port_id: e.hazard_mean for e in estimates},
+        "hazard_mean": {mapping.get(e.port_id, e.port_id): e.hazard_mean for e in estimates},
+        "identifiability_gate": verdict_to_dict(verdict),
     }
 
 
@@ -205,7 +241,13 @@ def fit_sentinel_attribution(
             "status": "smoke",
             "reason": "fixture posterior; no sampling",
             "meta": meta,
-            "summary": _write_outputs(out, posterior, meta, resolved_pathogen),
+            "summary": _write_outputs(
+                out,
+                posterior,
+                meta,
+                resolved_pathogen,
+                status={"status": "smoke", "engine": "smoke"},
+            ),
         }
         write_json(os.path.join(out, _FIT_STATUS_JSON), status)
         return status
@@ -242,7 +284,13 @@ def fit_sentinel_attribution(
     status = {
         "status": "ok",
         "meta": meta,
-        "summary": _write_outputs(out, _posterior_from_fit(fit), meta, resolved_pathogen),
+        "summary": _write_outputs(
+            out,
+            _posterior_from_fit(fit),
+            meta,
+            resolved_pathogen,
+            status={"status": "ok", "engine": "cmdstan"},
+        ),
     }
     write_json(os.path.join(out, _FIT_STATUS_JSON), status)
     return status

@@ -40,6 +40,7 @@ from picard_framework.analysis._io import (
     write_csv,
     write_json,
 )
+from picard_framework.analysis.sentinel.artifacts import MODE_FLEET
 from picard_framework.analysis.sentinel.exposure import (
     ascertainment_fraction,
     build_exposure_design,
@@ -63,6 +64,12 @@ from picard_framework.analysis.sentinel.fleet import (
     summarize_visit_hazards,
     visit_hazard_rows,
     wastewater_summary,
+)
+from picard_framework.analysis.sentinel.identifiability_gate import (
+    PortIdentifiabilityVerdict,
+    assert_sentinel_csv_rows_safe,
+    gate_sentinel_csv_export,
+    verdict_to_dict,
 )
 from picard_framework.analysis.sentinel.incubation import (
     default_pathogen,
@@ -197,43 +204,80 @@ def _posterior_from_fit(fit: Any) -> dict[str, list[float]]:
     return {str(col): [float(v) for v in draws[col]] for col in draws.columns}
 
 
+def export_fleet_hazards_csvs(
+    out: str,
+    port_rows: list[dict[str, Any]],
+    visit_rows: list[dict[str, Any]],
+    *,
+    meta: dict[str, Any],
+    status: dict[str, Any] | None = None,
+    port_fieldnames: list[str] | tuple[str, ...] = FLEET_HAZARD_COLUMNS,
+    visit_fieldnames: list[str] | tuple[str, ...] = VISIT_HAZARD_COLUMNS,
+    allow_port_redaction: bool = True,
+) -> tuple[
+    PortIdentifiabilityVerdict,
+    dict[str, str],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+]:
+    """Apply ADV-027/ADV-082 ELSEI identifiability gate before writing fleet CSVs."""
+    eff_status = status if status is not None else {"status": "ok", "engine": "cmdstan"}
+    verdict, mapping, gated_ports, gated_visits = gate_sentinel_csv_export(
+        port_rows,
+        visit_rows,
+        mode=MODE_FLEET,
+        status=eff_status,
+        meta=meta,
+        fit_dir=out,
+        allow_port_redaction=allow_port_redaction,
+    )
+    write_csv(os.path.join(out, "fleet_port_hazards.csv"), gated_ports, list(port_fieldnames))
+    write_csv(os.path.join(out, "visit_hazards.csv"), gated_visits, list(visit_fieldnames))
+    return verdict, mapping, gated_ports, gated_visits
+
+
 def write_fleet_outputs(
     out: str,
     posterior: dict[str, list[float]],
     meta: dict[str, Any],
     pathogen: str,
+    *,
+    status: dict[str, Any] | None = None,
+    allow_port_redaction: bool = True,
 ) -> dict[str, Any]:
     """Pooled, per-visit, fleet-time, onboard, and crew summaries to ``out``."""
     ports = summarize_fleet_hazards(posterior, meta, pathogen=pathogen)
-    write_csv(
-        os.path.join(out, "fleet_port_hazards.csv"),
-        fleet_hazard_rows(ports),
-        list(FLEET_HAZARD_COLUMNS),
-    )
     visits = summarize_visit_hazards(posterior, meta)
-    write_csv(
-        os.path.join(out, "visit_hazards.csv"),
-        visit_hazard_rows(visits),
-        list(VISIT_HAZARD_COLUMNS),
-    )
     weeks = fleet_time_summary(posterior, meta)
-    write_csv(
-        os.path.join(out, "fleet_time.csv"), weeks, list(_FLEET_TIME_COLUMNS),
-    )
     sources = summarize_source_hazards(posterior, meta)
-    if sources:
-        write_csv(
-            os.path.join(out, "source_hazards.csv"),
-            source_hazard_rows(sources),
-            list(SOURCE_HAZARD_COLUMNS),
-        )
     markets = summarize_market_hazards(posterior, meta)
-    if markets:
-        write_csv(
-            os.path.join(out, "market_hazards.csv"),
-            market_hazard_rows(markets),
-            list(MARKET_HAZARD_COLUMNS),
-        )
+    source_rows = source_hazard_rows(sources) if sources else []
+    market_rows = market_hazard_rows(markets) if markets else []
+
+    eff_status = status if status is not None else {"status": "ok", "engine": "cmdstan"}
+    verdict, mapping, gated_ports, gated_visits = gate_sentinel_csv_export(
+        fleet_hazard_rows(ports),
+        visit_hazard_rows(visits),
+        mode=MODE_FLEET,
+        status=eff_status,
+        meta=meta,
+        fit_dir=out,
+        allow_port_redaction=allow_port_redaction,
+    )
+    assert_sentinel_csv_rows_safe(weeks, verdict=verdict, label="fleet time CSV")
+    if source_rows:
+        assert_sentinel_csv_rows_safe(source_rows, verdict=verdict, label="source hazards CSV")
+    if market_rows:
+        assert_sentinel_csv_rows_safe(market_rows, verdict=verdict, label="market hazards CSV")
+
+    write_csv(os.path.join(out, "fleet_port_hazards.csv"), gated_ports, list(FLEET_HAZARD_COLUMNS))
+    write_csv(os.path.join(out, "visit_hazards.csv"), gated_visits, list(VISIT_HAZARD_COLUMNS))
+    write_csv(os.path.join(out, "fleet_time.csv"), weeks, list(_FLEET_TIME_COLUMNS))
+    if source_rows:
+        write_csv(os.path.join(out, "source_hazards.csv"), source_rows, list(SOURCE_HAZARD_COLUMNS))
+    if market_rows:
+        write_csv(os.path.join(out, "market_hazards.csv"), market_rows, list(MARKET_HAZARD_COLUMNS))
+
     onboard = fleet_onboard_summary(posterior, meta)
     write_json(os.path.join(out, "onboard_summary.json"), onboard)
     crew = crew_exposure_summary(posterior)
@@ -247,10 +291,11 @@ def write_fleet_outputs(
         "onboard": onboard,
         "crew": crew,
         "wastewater": wastewater,
-        "hazard_mean": {p.port_id: p.hazard_mean for p in ports},
+        "hazard_mean": {mapping.get(p.port_id, p.port_id): p.hazard_mean for p in ports},
         "fleet_time_confounded": sorted(
-            p.port_id for p in ports if p.fleet_time_confounded
+            mapping.get(p.port_id, p.port_id) for p in ports if p.fleet_time_confounded
         ),
+        "identifiability_gate": verdict_to_dict(verdict),
         "n_sources": len(meta.get("sources") or []),
         "n_markets": len(meta.get("markets") or []),
         "source_home_confounded": sorted(source_home_confounded(meta)),
@@ -303,7 +348,13 @@ def _numpy_status(
         "engine": "numpy_rw_mh",
         "reason": "reference walker; intervals are indicative, not a NUTS fit",
         "meta": meta,
-        "summary": write_fleet_outputs(out, posterior, meta, pathogen),
+        "summary": write_fleet_outputs(
+            out,
+            posterior,
+            meta,
+            pathogen,
+            status={"status": "smoke" if smoke else "ok", "engine": "numpy_rw_mh"},
+        ),
     }
 
 
@@ -347,7 +398,11 @@ def _cmdstan_status(
         "engine": "cmdstan",
         "meta": meta,
         "summary": write_fleet_outputs(
-            out, _posterior_from_fit(fit), meta, pathogen,
+            out,
+            _posterior_from_fit(fit),
+            meta,
+            pathogen,
+            status={"status": "ok", "engine": "cmdstan"},
         ),
     }
 

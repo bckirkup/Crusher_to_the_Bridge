@@ -1,13 +1,15 @@
 """Reproducible Simulation-Based Calibration (SBC) and prior-shift invariance harness.
 
 Validates ``norovirus_outbreak.stan`` / ``_hmc_outbreak`` rank uniformity under
-exact prior-predictive draws (Talts et al. 2018) and checks that posterior
-inferences remain invariant to centering shifts without gauge drift (ADV-020,
-ADV-062).
+exact prior-predictive draws (Talts et al. 2018) using un-jittered discrete-rank
+calibration tests (exact discrete chi-squared and simultaneous binomial ECDF
+envelope) and verifies non-vacuous posterior sensitivity under ``d0`` centering
+shifts while holding ``dose_adj`` fixed (ADV-020, ADV-062, ADV-070).
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -15,7 +17,7 @@ from typing import Any
 
 import numpy as np
 from scipy.special import expit
-from scipy.stats import chisquare, kstest
+from scipy.stats import binom, chisquare
 
 from picard_framework.analysis.stan._hmc_outbreak import (
     DEFAULT_ADAPT_DELTA,
@@ -26,18 +28,21 @@ from picard_framework.analysis.stan._hmc_outbreak import (
 
 @dataclass(frozen=True)
 class SbcResult:
-    """Rank-uniformity diagnostics across prior-predictive SBC replicates."""
+    """Un-jittered discrete-rank uniformity diagnostics across SBC replicates."""
 
     n_replicates: int
     n_draws: int
     n_bins: int
     ranks: dict[str, list[int]]
     chi2_pvalues: dict[str, float]
-    ks_pvalues: dict[str, float]
+    ecdf_pvalues: dict[str, float]
     min_chi2_p: float
-    min_ks_p: float
+    min_ecdf_p: float
+    max_abs_ecdf_diff: float
+    ecdf_within_envelope: bool
     total_divergences: int
     max_rhat: float
+    min_ess_bulk: float
 
 
 def _sample_zero_sum_delta(
@@ -166,33 +171,90 @@ def _rank_bin_expected(
     return edges, expected
 
 
-def _rank_uniformity_pvalues(
+def _discrete_ecdf_binomial_envelope(
+    ranks_arr: np.ndarray,
+    n_draws: int,
+) -> tuple[float, float]:
+    """Exact un-jittered discrete-rank binomial ECDF simultaneous test (Talts et al. 2018).
+
+    For calibrated discrete ranks ``R_1, ..., R_N ~ DiscreteUniform{0, ..., L}``,
+    at each integer threshold ``k in 0 .. L - 1`` the cumulative count
+    ``C(k) = sum(R_i <= k)`` follows ``Binomial(N, (k + 1) / (L + 1))`` exactly
+    with zero random jitter. Returns ``(simultaneous_p, max_abs_ecdf_diff)`` using
+    the deterministic Sidak simultaneous envelope across all ``L`` thresholds.
+    """
+    n_reps = int(ranks_arr.shape[0])
+    if n_reps <= 0 or n_draws <= 0:
+        return 0.0, 1.0
+    int_ranks = np.asarray(ranks_arr, dtype=int)
+    if np.any((int_ranks < 0) | (int_ranks > n_draws)):
+        raise ValueError(f"SBC ranks out of range [0, {n_draws}]")
+    counts = np.bincount(int_ranks, minlength=n_draws + 1)[:n_draws]
+    cum = np.cumsum(counts)
+    p0 = (np.arange(n_draws, dtype=float) + 1.0) / float(n_draws + 1)
+    max_diff = float(np.max(np.abs((cum / float(n_reps)) - p0)))
+    p_lo = binom.cdf(cum, n_reps, p0)
+    p_hi = binom.sf(cum - 1, n_reps, p0)
+    p_two = np.minimum(1.0, 2.0 * np.minimum(p_lo, p_hi))
+    min_pointwise = float(np.min(p_two))
+    simultaneous_p = float(1.0 - (1.0 - min_pointwise) ** n_draws)
+    return simultaneous_p, max_diff
+
+
+def discrete_rank_uniformity_test(
     ranks: dict[str, list[int]],
     *,
     n_draws: int,
-    n_bins: int,
-    rng: np.random.Generator,
-) -> tuple[dict[str, float], dict[str, float]]:
-    """Chi-square and KS p-values against the discrete uniform rank null."""
-    chi2_p: dict[str, float] = {}
-    ks_p: dict[str, float] = {}
-    n_replicates = len(next(iter(ranks.values()), []))
+    n_bins: int = 10,
+    alpha: float = 0.05,
+) -> dict[str, Any]:
+    """Deterministic un-jittered discrete-rank calibration diagnostics (ADV-020/ADV-070).
+
+    Replaces jitter-fragile continuous KS testing with:
+      1. Exact discrete-bin chi-squared goodness-of-fit using exact integer bin
+         occupancy over ``0 .. n_draws``.
+      2. Exact un-jittered discrete-rank binomial ECDF simultaneous envelope test
+         across all integer thresholds ``0 .. n_draws - 1`` (Talts et al. 2018).
+    """
+    if not ranks:
+        raise ValueError("ranks dictionary must be non-empty")
+    n_replicates = len(next(iter(ranks.values())))
+    if n_replicates <= 0:
+        raise ValueError("ranks must contain at least one replicate")
     edges, expected = _rank_bin_expected(
         n_replicates=n_replicates,
         n_draws=n_draws,
         n_bins=n_bins,
     )
     supported = expected > 0.0
+    chi2_p: dict[str, float] = {}
+    ecdf_p: dict[str, float] = {}
+    ecdf_diffs: dict[str, float] = {}
+
     for name, r_list in ranks.items():
-        r_arr = np.asarray(r_list, dtype=float)
-        counts, _ = np.histogram(r_arr, bins=edges)
+        if len(r_list) != n_replicates:
+            raise ValueError(f"inconsistent rank count for {name}: {len(r_list)} != {n_replicates}")
+        r_arr = np.asarray(r_list, dtype=int)
+        counts, _ = np.histogram(r_arr.astype(float), bins=edges)
         chi2_p[name] = float(
             chisquare(counts[supported], f_exp=expected[supported]).pvalue
         )
-        # Randomize within each rank interval so continuous KS is valid.
-        u = (r_arr + rng.random(r_arr.shape[0])) / (n_draws + 1.0)
-        ks_p[name] = float(kstest(u, "uniform").pvalue)
-    return chi2_p, ks_p
+        sim_p, max_diff = _discrete_ecdf_binomial_envelope(r_arr, n_draws)
+        ecdf_p[name] = sim_p
+        ecdf_diffs[name] = max_diff
+
+    min_chi2 = min(chi2_p.values())
+    min_ecdf = min(ecdf_p.values())
+    return {
+        "chi2_pvalues": chi2_p,
+        "ecdf_pvalues": ecdf_p,
+        "max_abs_ecdf_diff_by_param": ecdf_diffs,
+        "min_chi2_p": float(min_chi2),
+        "min_ecdf_p": float(min_ecdf),
+        "max_abs_ecdf_diff": float(max(ecdf_diffs.values())),
+        "ecdf_within_envelope": bool(min_ecdf > alpha),
+        "jitter_free": True,
+    }
 
 
 def fit_outbreak_cmdstan(
@@ -314,6 +376,7 @@ def run_outbreak_sbc(
     ranks: dict[str, list[int]] = {}
     total_div = 0
     max_rhat = 1.0
+    min_ess_bulk = math.inf
 
     for rep in range(n_replicates):
         truth, sim_data = _draw_prior_and_simulate(template, rng)
@@ -328,15 +391,15 @@ def run_outbreak_sbc(
         )
         total_div += outbreak_fit_divergences(fit)
         max_rhat = max(max_rhat, outbreak_fit_max_rhat(fit))
+        min_ess_bulk = min(min_ess_bulk, outbreak_fit_min_ess(fit))
         thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
         for name, true_val in truth.items():
             ranks.setdefault(name, []).append(int(np.sum(thinned[name] < true_val)))
 
-    chi2_p, ks_p = _rank_uniformity_pvalues(
+    calibration = discrete_rank_uniformity_test(
         ranks,
         n_draws=n_thinned_draws,
         n_bins=n_bins,
-        rng=np.random.default_rng(seed + 91),
     )
 
     return SbcResult(
@@ -344,28 +407,36 @@ def run_outbreak_sbc(
         n_draws=n_thinned_draws,
         n_bins=n_bins,
         ranks=ranks,
-        chi2_pvalues=chi2_p,
-        ks_pvalues=ks_p,
-        min_chi2_p=min(chi2_p.values()),
-        min_ks_p=min(ks_p.values()),
+        chi2_pvalues=calibration["chi2_pvalues"],
+        ecdf_pvalues=calibration["ecdf_pvalues"],
+        min_chi2_p=calibration["min_chi2_p"],
+        min_ecdf_p=calibration["min_ecdf_p"],
+        max_abs_ecdf_diff=calibration["max_abs_ecdf_diff"],
+        ecdf_within_envelope=calibration["ecdf_within_envelope"],
         total_divergences=total_div,
         max_rhat=max_rhat,
+        min_ess_bulk=0.0 if math.isinf(min_ess_bulk) else float(min_ess_bulk),
     )
 
 
-def run_prior_shift_invariance(
+def build_prior_shift_datasets(
     *,
     shift_d0: float = 0.5,
-    chains: int = 2,
-    iter_warmup: int = 300,
-    iter_sampling: int = 400,
     seed: int = 1701,
-    adapt_delta: float = DEFAULT_ADAPT_DELTA,
-    backend: str = "hmc",
-) -> dict[str, float]:
-    """Check invariance of slope/contrast posteriors under covariate centering shift."""
+    reps_per_cell: int = 12,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Construct paired baseline and d0-shifted datasets with ``dose_adj`` held fixed.
+
+    Shifting BOTH ``d0`` and ``dose_adj`` by ``shift_d0`` leaves ``d0 - dose_adj``
+    identically unchanged and creates a vacuous tautology (ADV-070). This builder
+    shifts ONLY ``d0`` while keeping ``dose_adj`` strictly identical so the
+    posterior must exhibit a non-trivial intercept shift (``alpha_shift ≈ alpha_base
+    - beta_d * shift_d0``) alongside bounded weak-prior sensitivity on slopes.
+    """
+    if float(shift_d0) == 0.0:
+        raise ValueError("shift_d0 must be non-zero for a non-vacuous prior-shift check")
     rng = np.random.default_rng(seed)
-    template = build_balanced_sbc_template(reps_per_cell=12, vary_vsp=True)
+    template = build_balanced_sbc_template(reps_per_cell=reps_per_cell, vary_vsp=True)
     design = build_outbreak_design(template)
     alpha_true = np.array([-0.4, 0.5], dtype=float)
     beta_true = 1.1
@@ -381,10 +452,74 @@ def run_prior_shift_invariance(
 
     base_data = dict(template)
     base_data["outbreak"] = outbreak
-    shifted_data = dict(base_data)
-    shifted_data["d0"] = float(base_data["d0"]) + shift_d0
-    shifted_data["dose_adj"] = [float(x) + shift_d0 for x in base_data["dose_adj"]]
+    base_data["dose_adj"] = list(template["dose_adj"])
 
+    shifted_data = dict(base_data)
+    shifted_data["d0"] = float(base_data["d0"]) + float(shift_d0)
+    shifted_data["dose_adj"] = list(base_data["dose_adj"])
+    return base_data, shifted_data
+
+
+def summarize_prior_shift_fits(
+    fit_base: Any,
+    fit_shift: Any,
+    *,
+    base_data: dict[str, Any],
+    shifted_data: dict[str, Any],
+    shift_d0: float,
+) -> dict[str, float | int | bool]:
+    """Summarize non-vacuous posterior sensitivity between base and d0-shifted fits."""
+    v_base = fit_base.stan_variables()
+    v_shift = fit_shift.stan_variables()
+    alpha_base = np.mean(v_base["alpha_platform"], axis=0)
+    alpha_shift = np.mean(v_shift["alpha_platform"], axis=0)
+    beta_base = float(np.mean(v_base["beta_d"]))
+    beta_shift = float(np.mean(v_shift["beta_d"]))
+    # Under logit_p = alpha_shift + beta_shift * (d0 + shift_d0 - dose_adj),
+    # alpha_shift + beta_shift * shift_d0 is the intercept re-centered to d0.
+    alpha_recentered = np.mean(
+        v_shift["alpha_platform"] + v_shift["beta_d"][:, None] * float(shift_d0),
+        axis=0,
+    )
+    return {
+        "d0_base": float(base_data["d0"]),
+        "d0_shifted": float(shifted_data["d0"]),
+        "dose_adj_unchanged": bool(list(shifted_data["dose_adj"]) == list(base_data["dose_adj"])),
+        "max_alpha_diff": float(np.max(np.abs(alpha_base - alpha_shift))),
+        "expected_alpha_shift": float(abs(beta_base * float(shift_d0))),
+        "alpha_recentered_diff": float(np.max(np.abs(alpha_base - alpha_recentered))),
+        "beta_d_diff": float(abs(beta_base - beta_shift)),
+        "delta_diff": float(
+            np.max(
+                np.abs(
+                    np.mean(v_base["delta_surveillance"], axis=0)
+                    - np.mean(v_shift["delta_surveillance"], axis=0)
+                )
+            )
+        ),
+        "eta_vsp_diff": float(
+            abs(np.mean(v_base["eta_vsp"]) - np.mean(v_shift["eta_vsp"]))
+        ),
+        "max_rhat": float(max(outbreak_fit_max_rhat(fit_base), outbreak_fit_max_rhat(fit_shift))),
+        "min_ess_bulk": float(min(outbreak_fit_min_ess(fit_base), outbreak_fit_min_ess(fit_shift))),
+        "total_divergences": int(
+            outbreak_fit_divergences(fit_base) + outbreak_fit_divergences(fit_shift)
+        ),
+    }
+
+
+def run_prior_shift_invariance(
+    *,
+    shift_d0: float = 0.5,
+    chains: int = 2,
+    iter_warmup: int = 300,
+    iter_sampling: int = 400,
+    seed: int = 1701,
+    adapt_delta: float = DEFAULT_ADAPT_DELTA,
+    backend: str = "hmc",
+) -> dict[str, float | int | bool]:
+    """Check non-vacuous posterior sensitivity under ``d0`` centering shift with fixed ``dose_adj``."""
+    base_data, shifted_data = build_prior_shift_datasets(shift_d0=shift_d0, seed=seed)
     fit_base = fit_outbreak_backend(
         base_data,
         backend=backend,
@@ -403,16 +538,10 @@ def run_prior_shift_invariance(
         seed=seed,
         adapt_delta=adapt_delta,
     )
-
-    v_base = fit_base.stan_variables()
-    v_shift = fit_shift.stan_variables()
-    return {
-        "max_alpha_diff": float(
-            np.max(np.abs(np.mean(v_base["alpha_platform"], axis=0) - np.mean(v_shift["alpha_platform"], axis=0)))
-        ),
-        "beta_d_diff": float(abs(np.mean(v_base["beta_d"]) - np.mean(v_shift["beta_d"]))),
-        "delta_diff": float(
-            np.max(np.abs(np.mean(v_base["delta_surveillance"], axis=0) - np.mean(v_shift["delta_surveillance"], axis=0)))
-        ),
-        "eta_vsp_diff": float(abs(np.mean(v_base["eta_vsp"]) - np.mean(v_shift["eta_vsp"]))),
-    }
+    return summarize_prior_shift_fits(
+        fit_base,
+        fit_shift,
+        base_data=base_data,
+        shifted_data=shifted_data,
+        shift_d0=shift_d0,
+    )

@@ -98,7 +98,15 @@ def test_output_directory_defaults_to_invocation_workspace() -> None:
 def test_sbc_replicate_gate_has_fixed_protocol_floor() -> None:
     receipt = copy.deepcopy(json.loads(RECEIPT.read_text()))
     assert receipt["results"]["sbc"]["n_replicates"] == 100
-    assert verification_checks(receipt)["sbc_replicate_count_met"] is True
+    # Historical 100-rep receipt fails the Cycle-4 >= 200 replicate protocol floor
+    checks_hist = verification_checks(receipt)
+    assert checks_hist["sbc_replicate_count_met"] is False
+    assert checks_hist["sbc_max_rhat_at_most_1_01"] is False
+    assert checks_hist["sbc_min_ess_bulk_at_least_400"] is False
+    assert checks_hist["prior_shift_non_vacuous_alpha_move"] is False
+    assert checks_hist["raw_run_summary_input"] is False
 
-    receipt["results"]["sbc"]["n_replicates"] = 50
+    receipt["results"]["sbc"]["n_replicates"] = 200
+    assert verification_checks(receipt)["sbc_replicate_count_met"] is True
+    receipt["results"]["sbc"]["n_replicates"] = 199
     assert verification_checks(receipt)["sbc_replicate_count_met"] is False

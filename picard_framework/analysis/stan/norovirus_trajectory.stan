@@ -1,6 +1,16 @@
 // Phase-1b norovirus trajectory (Stage B): size | outbreak.
 // NegBin2 on per-epoch new_infections with reduce_sum; no N×T transformed params.
 // Intended for outbreak-conditioned run sets (hurdle Stage B).
+// Identifiability (ADV-020, ADV-062):
+//   - delta_surveillance carries a zero-sum constraint (S - 1 free contrasts) so
+//     alpha_platform[p] - delta_surveillance[s] * trig_on has no shift invariance.
+//   - f carries a zero-sum constraint (T - 1 free temporal offsets) so
+//     alpha_platform[p] + f[t] has no additive level invariance.
+//   - gamma_platform carries a zero-sum constraint (P - 1 free slope deviations)
+//     so f[t] + gamma_platform[p] * (t / T) has no linear-trend collinearity.
+//   - eta_vsp is active only when vsp_term varies across (run, epoch) cells;
+//     when VSP is constant or inactive, eta_vsp_raw is zero-length so the design
+//     matrix remains full column rank.
 
 functions {
   real trajectory_lpmf(
@@ -35,7 +45,7 @@ functions {
         }
         real I_prev = (t == 1) ? 0 : infected[r, t - 1];
         real vsp_on = (vsp_threshold[r] < 1.0 && trigger_state[r, t] >= 2) ? 1 : 0;
-        real vsp_strength = (vsp_threshold[r] <= 0)
+        real vsp_strength = (vsp_threshold[r] <= 0 || vsp_ref <= 0)
           ? 0
           : fmax(0.0, (vsp_ref - vsp_threshold[r]) / vsp_ref);
         real log_lambda =
@@ -77,34 +87,89 @@ data {
 
 transformed data {
   array[N_runs] int run_idx;
+  real vsp_min = positive_infinity();
+  real vsp_max = negative_infinity();
+  int<lower=0, upper=1> has_vsp_variation;
   for (r in 1:N_runs) {
     run_idx[r] = r;
+    real vsp_strength = (vsp_threshold[r] <= 0 || vsp_ref <= 0)
+      ? 0.0
+      : fmax(0.0, (vsp_ref - vsp_threshold[r]) / vsp_ref);
+    for (t in 1:T) {
+      real vsp_on = (vsp_threshold[r] < 1.0 && trigger_state[r, t] >= 2) ? 1.0 : 0.0;
+      real vsp_term = vsp_on * (1.0 + vsp_strength);
+      if (vsp_term < vsp_min) {
+        vsp_min = vsp_term;
+      }
+      if (vsp_term > vsp_max) {
+        vsp_max = vsp_term;
+      }
+    }
   }
+  has_vsp_variation = ((vsp_max - vsp_min) > 1e-12) ? 1 : 0;
 }
 
 parameters {
   vector[P] alpha_platform;
   real<lower=0> beta_d;
-  vector[T] f_raw;
+  vector[T - 1] f_raw;                              // T-1 free offsets; zero-sum across T epochs
   real<lower=0> sigma_f;
-  vector[P] gamma_platform;
-  vector<lower=0>[S] delta_surveillance;
-  real<lower=0> eta_vsp;
+  vector[P - 1] gamma_platform_raw;                 // P-1 free slope deviations; zero-sum across P hulls
+  vector[S - 1] delta_surveillance_raw;             // S-1 free contrasts; zero-sum across S arms
+  array[has_vsp_variation] real<lower=0> eta_vsp_raw; // active only when vsp_term varies across cells
   real<lower=0> phi;
 }
 
 transformed parameters {
-  vector[T] f = sigma_f * f_raw;
+  vector[T] f_unit;
+  vector[T] f;
+  vector[P] gamma_platform;
+  vector[S] delta_surveillance;
+  real<lower=0> eta_vsp = 0.0;
+
+  if (T == 1) {
+    f_unit[1] = 0.0;
+  } else {
+    f_unit[1:(T - 1)] = f_raw;
+    f_unit[T] = -sum(f_raw);
+  }
+  f = sigma_f * f_unit;
+
+  if (P == 1) {
+    gamma_platform[1] = 0.0;
+  } else {
+    gamma_platform[1:(P - 1)] = gamma_platform_raw;
+    gamma_platform[P] = -sum(gamma_platform_raw);
+  }
+
+  if (S == 1) {
+    delta_surveillance[1] = 0.0;
+  } else {
+    delta_surveillance[1:(S - 1)] = delta_surveillance_raw;
+    delta_surveillance[S] = -sum(delta_surveillance_raw);
+  }
+
+  if (has_vsp_variation == 1) {
+    eta_vsp = eta_vsp_raw[1];
+  }
 }
 
 model {
   alpha_platform ~ normal(0, 2);
   beta_d ~ normal(0, 1);
-  f_raw ~ normal(0, 1);
+  if (T > 1) {
+    f_unit ~ normal(0, 1);
+  }
   sigma_f ~ exponential(1);
-  gamma_platform ~ normal(0, 1);
-  delta_surveillance ~ normal(0, 1);
-  eta_vsp ~ normal(0, 1);
+  if (P > 1) {
+    gamma_platform ~ normal(0, 1);
+  }
+  if (S > 1) {
+    delta_surveillance ~ normal(0, 1);
+  }
+  if (has_vsp_variation == 1) {
+    eta_vsp_raw[1] ~ normal(0, 1);
+  }
   phi ~ exponential(1);
 
   target += reduce_sum(
@@ -141,7 +206,7 @@ generated quantities {
       }
       real I_prev = (t == 1) ? 0 : infected[r, t - 1];
       real vsp_on = (vsp_threshold[r] < 1.0 && trigger_state[r, t] >= 2) ? 1 : 0;
-      real vsp_strength = (vsp_threshold[r] <= 0)
+      real vsp_strength = (vsp_threshold[r] <= 0 || vsp_ref <= 0)
         ? 0
         : fmax(0.0, (vsp_ref - vsp_threshold[r]) / vsp_ref);
       real log_lambda =
