@@ -604,7 +604,7 @@ def test_exercise_transit_hallway_admits_roommates_with_squared_transit_factor()
     core.register_cabin_berths([shedder, mate])
     core._quarantined_ids = {1, 2}
 
-    hallway = core._hallway_shedders(mate, [(shedder, 1.0)], epoch=10)
+    hallway = core._hallway_shedders_at(mate, [(shedder, 1.0)], epoch=10)
     assert [a.agent_id for a, _ in hallway] == [1]
     copresence = core._cabin_pair_copresence(shedder, mate, 10)
     assert core._cabin_pair_contact_factor(shedder, mate, 10) == pytest.approx(

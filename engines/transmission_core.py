@@ -9717,24 +9717,46 @@ class TransmissionCore:
             units.append((zone_name, occupants, True))
         return units
 
+    @staticmethod
     def _hallway_shedders(
-        self,
         target: KorkinAgent,
         shedders: list[tuple[KorkinAgent, float]],
-        epoch: int = 0,
+        *,
+        transiting_ids: set[int] | None = None,
     ) -> list[tuple[KorkinAgent, float]]:
         """Shedders a target can meet in the corridor: non-mates plus transiting roommates."""
-        target_transit = self._transit_egress_fraction(target, epoch) > 0.0
+        target_transit = (
+            transiting_ids is not None and target.agent_id in transiting_ids
+        )
         return [
             (s, sv) for s, sv in shedders
             if (
                 s.agent_id not in target.cabin_mate_ids
                 or (
                     target_transit
-                    and self._transit_egress_fraction(s, epoch) > 0.0
+                    and transiting_ids is not None
+                    and s.agent_id in transiting_ids
                 )
             )
         ]
+
+    def _hallway_shedders_at(
+        self,
+        target: KorkinAgent,
+        shedders: list[tuple[KorkinAgent, float]],
+        epoch: int,
+    ) -> list[tuple[KorkinAgent, float]]:
+        """Epoch-aware hallway shedders admitting transiting roommates."""
+        transiting_ids: set[int] | None = None
+        if self._transit_egress_fraction(target, epoch) > 0.0:
+            transiting_ids = {target.agent_id}
+            transiting_ids.update(
+                s.agent_id for s, _ in shedders
+                if self._transit_egress_fraction(s, epoch) > 0.0
+            )
+        return self._hallway_shedders(
+            target, shedders, transiting_ids=transiting_ids,
+        )
 
     def _direct_contact_unit(
         self,
@@ -9953,7 +9975,7 @@ class TransmissionCore:
                 self._pool_class_counts(ctx.occupants, target),
             )
         if ctx.hallway:
-            sampled = self._hallway_shedders(target, sampled, ctx.epoch)
+            sampled = self._hallway_shedders_at(target, sampled, ctx.epoch)
         return r0_draw, sampled, n_contacts
 
     def _direct_contact_unit_partner(
@@ -10208,7 +10230,7 @@ class TransmissionCore:
                 )
             )
             if ctx.hallway:
-                sampled_shedders = self._hallway_shedders(
+                sampled_shedders = self._hallway_shedders_at(
                     target, sampled_shedders, ctx.epoch,
                 )
             dose, moved = self._per_partner_contact_dose(
@@ -10219,7 +10241,7 @@ class TransmissionCore:
             unit_shedders = donors
             unit_shedding = ctx.total_shedding
             if ctx.hallway:
-                unit_shedders = self._hallway_shedders(
+                unit_shedders = self._hallway_shedders_at(
                     target, donors, ctx.epoch,
                 )
                 unit_shedding = sum(sv for _, sv in unit_shedders)
