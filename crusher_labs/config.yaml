@@ -77,11 +77,18 @@ ship_graph:
       duty_zone: ""
     - class_id: "crew_general"
       role_group: "crew"
-      fraction: 0.10
+      fraction: 0.05
       home_zone_preference: "CC_"
       free_zone_preference: ""
       duty_zone: ""
       schedule: {template: "crew_general", night_watch_fraction: 0.05}
+    - class_id: "Hotel_Steward"
+      role_group: "crew"
+      fraction: 0.05
+      home_zone_preference: "CC_"
+      free_zone_preference: ""
+      duty_zone: "function:cabin_passenger"
+      schedule: {template: "Hotel_Steward", night_watch_fraction: 0.05}
     - class_id: "crew_medical"
       role_group: "crew"
       fraction: 0.05

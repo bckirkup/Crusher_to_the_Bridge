@@ -57,13 +57,28 @@ class ContactGraphBuilder:
                     w = self.pair_colocation_weight(ca, cb, loc) if class_matrix else 1.0
                     self._add_edge(a_id, b_id, w)
 
+    @staticmethod
+    def _first_present(mapping: dict[str, Any], *keys: str) -> Any:
+        for key in keys:
+            val = mapping.get(key)
+            if val is not None:
+                return val
+        return None
+
     def _record_tracing_edges(self, contact_tracing: dict[str, Any]) -> None:
         for exp in contact_tracing.get("shared_room_exposures", []):
-            target = exp.get("target_agent_id") or exp.get("agent_id")
+            target = self._first_present(
+                exp, "target_id", "target_agent_id", "agent_id",
+            )
             if target is None:
                 continue
             tid = int(target)
-            for sid in exp.get("source_agent_ids", []):
+            sources = self._first_present(exp, "source_ids", "source_agent_ids")
+            if not sources:
+                continue
+            for sid in sources:
+                if sid is None:
+                    continue
                 s_int = int(sid)
                 if tid == s_int:
                     continue

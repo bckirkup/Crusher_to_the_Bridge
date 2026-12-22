@@ -1462,14 +1462,17 @@ def _exempt_fraction_draw(
     fractions: dict[str, Any],
     order_key: str,
     run_seed: int | None,
+    *,
+    essential_zones: frozenset[str] | None = None,
 ) -> dict[str, list[int]]:
-    """The sticky exempt-subset draw of an ``exempt_fraction`` order (CW-02).
+    """The sticky exempt-subset draw of an ``exempt_fraction`` order (CW-02 / ADV-069).
 
-    Exact-count without replacement: ``k = int(f * n_class + 0.5)`` of each
-    listed class's agents. Drawn on a dedicated stream seeded
-    ``[run_seed, digest(order_key)]`` — it consumes nothing on the voyage
-    or host-draw streams, so the draw itself never reorders another arm's
-    RNG. Seedless callers (tests) get a fixed stream.
+    Exact-count without replacement: ``k = int(f * n_eligible + 0.5)`` of each
+    listed class's eligible agents. When ``essential_zones`` is supplied on
+    the same order, restricts eligibility to agents posted to essential zones
+    so zero crew remain active on closed/exercise decks while drawing the
+    declared fraction of essential-eligible crew. Drawn on a dedicated stream
+    seeded ``[run_seed, digest(order_key)]``.
     """
     digest = sum(
         (i + 1) * ord(ch) for i, ch in enumerate(f"exempt_fraction:{order_key}")
@@ -1478,7 +1481,10 @@ def _exempt_fraction_draw(
     drawn: dict[str, list[int]] = {}
     for cls in sorted(fractions):
         eligible = sorted(
-            agent_id(a) for a in agents if a.get(AGENT_CLASS, "") == cls
+            agent_id(a)
+            for a in agents
+            if a.get(AGENT_CLASS, "") == cls
+            and (essential_zones is None or a.get(AGENT_WORK_ZONE) in essential_zones)
         )
         k = min(len(eligible), int(float(fractions[cls]) * len(eligible) + 0.5))
         picked = rng.choice(eligible, size=k, replace=False) if k else []
@@ -1548,12 +1554,15 @@ def _order_exempt_ids(
     classes = {agent_id(a): a.get(AGENT_CLASS, "") for a in agents}
     ids = {aid for aid, cls in classes.items() if cls in exempt_classes}
     if essential is not None:
-        zones = {agent_id(a): a.get(AGENT_WORK_ZONE) for a in agents}
-        ids = {aid for aid in ids if zones.get(aid) in essential}
+        work_zones = {agent_id(a): a.get(AGENT_WORK_ZONE) for a in agents}
+        ids = {aid for aid in ids if work_zones.get(aid) in essential}
     if fractions:
         drawn = state.exempt_fraction_draws.get(order_key)
         if drawn is None:
-            drawn = _exempt_fraction_draw(agents, fractions, order_key, run_seed)
+            drawn = _exempt_fraction_draw(
+                agents, fractions, order_key, run_seed,
+                essential_zones=essential,
+            )
             state.exempt_fraction_draws[order_key] = drawn
         drawn_ids = {aid for picked in drawn.values() for aid in picked}
         ids = {

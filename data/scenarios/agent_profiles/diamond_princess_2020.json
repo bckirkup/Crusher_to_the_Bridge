@@ -71,6 +71,24 @@
         "spo2",
         "respiratory_rate"
       ]
+    },
+    "Hotel_Steward": {
+      "age_bands": [
+        "18-34",
+        "35-49",
+        "50-64"
+      ],
+      "age_band_weights": [
+        0.5,
+        0.35,
+        0.15
+      ],
+      "monitored_channels": [
+        "heart_rate",
+        "body_temp",
+        "spo2",
+        "respiratory_rate"
+      ]
     }
   }
 }

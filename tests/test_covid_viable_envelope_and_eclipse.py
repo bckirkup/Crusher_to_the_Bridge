@@ -92,6 +92,45 @@ def test_episodic_burst_gating_and_puhach_correlation_preserve_mean() -> None:
     assert 0.35 < corr_01 < 0.65
 
 
+def test_primary_infect_with_pathogen_honors_within_host_correlation() -> None:
+    """ADV-067 / ADV-059: end-to-end infect_with_pathogen applies within_host_correlation."""
+    profile = load_covid_profile()
+    puhach_ov = puhach_correlated_emission_overrides(profile, 3.16e6)
+    puhach_profile = copy.deepcopy(profile)
+    puhach_profile["emission_shape"] = puhach_ov["emission_shape"]
+    shape = puhach_profile["emission_shape"]
+    daily = shape["daily"]
+    day_to_idx = {int(r["day"]): idx for idx, r in enumerate(daily)}
+    d0 = day_to_idx[0]
+    d1 = day_to_idx[1]
+    det_probs = np.array([float(r["detection_probability"]) for r in daily])
+    max_viable = int(shape["episodic_burst"]["max_viable_day"])
+    viable_mask = np.array([int(r["day"]) <= max_viable for r in daily])
+    burst_p = float(shape["episodic_burst"]["burst_probability"])
+
+    n_hosts = 4000
+    rng = np.random.default_rng(20200323)
+    occ = np.empty((n_hosts, len(daily)))
+    brst = np.empty((n_hosts, len(daily)))
+    for i in range(n_hosts):
+        agent = KorkinAgent(
+            i, "passenger_general", False, "CABIN_01", "DINING", "CABIN_01", "LOUNGE", ["home"] * 24,
+        )
+        agent.infect_with_pathogen(
+            "sars_cov2_resp", dose=100.0, epoch=0, rng=rng, profile=puhach_profile,
+        )
+        inf = agent.infections["sars_cov2_resp"]
+        occ[i] = inf["emission_shape_occurrence"]
+        brst[i] = inf["emission_shape_burst"]
+
+    corr_occ = float(np.corrcoef(occ[:, d0], occ[:, d1])[0, 1])
+    corr_brst = float(np.corrcoef(brst[:, d0], brst[:, d1])[0, 1])
+    p_ge_1_burst = float(np.mean(np.any((occ < det_probs) & (brst < burst_p) & viable_mask, axis=1)))
+    assert 0.35 <= corr_occ <= 0.65
+    assert 0.35 <= corr_brst <= 0.65
+    assert 0.12 <= p_ge_1_burst <= 0.16
+
+
 def test_shipped_incubation_floor_and_exponential_comparator() -> None:
     """ADV-005 / ADV-059: 0.0% secondary onset < min_latent_days and exponential sensitivity arm."""
     profile = load_covid_profile()

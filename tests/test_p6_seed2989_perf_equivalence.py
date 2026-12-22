@@ -22,7 +22,7 @@ from decision_engine.social.class_interactions import ClassInteractionMatrix
 from decision_engine.social.contact_graph import ContactGraphBuilder
 from decision_engine.views import ObservationModel
 from engines.contamination_flow import HandFlowRates, integrate_hand_flow
-from engines.transmission_core import CABIN_COMPARTMENT_SEPARATOR, TransmissionCore
+from engines.transmission_core import CABIN_COMPARTMENT_SEPARATOR, ContactTracingMatrix, TransmissionCore
 from picard_framework.simulation.ship_simulation import ShipSimulation
 from tools.diag.instrument_common import materialized_picard_spec
 
@@ -34,6 +34,7 @@ class TestCompactContactGraphAndDiffusionEquivalence:
 
     def _make_fixture(self):
         agents = [
+            {"agent_id": 0, "location": "Buffet", "agent_class": "Passenger_Adult"},
             {"agent_id": 1, "location": "Buffet", "agent_class": "Passenger_Adult"},
             {"agent_id": 2, "location": "Buffet", "agent_class": "Passenger_Adult"},
             {"agent_id": 3, "location": "Buffet", "agent_class": "Crew_Galley"},
@@ -42,12 +43,18 @@ class TestCompactContactGraphAndDiffusionEquivalence:
             {"agent_id": 6, "location": "Cabin_A", "agent_class": "Passenger_Adult"},
             {"agent_id": 7, "location": "", "agent_class": "Crew_Deck"},
         ]
-        # Both same-zone tracing override (> colocation) and cross-zone tracing edge
-        tracing = {
-            "1": {"3": 2.5, "4": 1.2},
-            "2": {"5": 0.8},
-            "6": {"1": 0.4},
-        }
+        # Live ContactTracingMatrix schema (ADV-068): target_id + source_ids,
+        # covering same-zone override (> colocation), cross-zone edges, and agent_id == 0.
+        matrix = ContactTracingMatrix(
+            epoch=1,
+            shared_room_exposures=[
+                {"target_id": 0, "source_ids": [4, 7], "zone": "Buffet", "dose": 1.2},
+                {"target_id": 1, "source_ids": [0, 3, 4], "zone": "Buffet", "dose": 2.5},
+                {"target_id": 2, "source_ids": [5], "zone": "Buffet", "dose": 0.8},
+                {"target_id": 6, "source_ids": [0, 1], "zone": "Cabin_A", "dose": 0.4},
+            ],
+        )
+        tracing = matrix.to_dict()
         cm = ClassInteractionMatrix()
         classes = {int(a["agent_id"]): a["agent_class"] for a in agents}
         return agents, tracing, cm, classes
@@ -59,6 +66,15 @@ class TestCompactContactGraphAndDiffusionEquivalence:
         g_full.update(agents, tracing, cm, agent_classes=classes)
         g_grp.update_grouped(agents, tracing, cm, agent_classes=classes)
 
+        expected_trace_pairs = {
+            (0, 1), (0, 4), (0, 6), (0, 7),
+            (1, 3), (1, 4), (1, 6), (2, 5),
+        }
+        for a, b in expected_trace_pairs:
+            assert g_full.tracing_edges.get(a, {}).get(b) == pytest.approx(1.5)
+            assert g_grp.tracing_edges.get(a, {}).get(b) == pytest.approx(1.5)
+            assert g_full.agent_adjacency[a][b] >= 1.5
+
         full_deg = {aid: len(nbrs) for aid, nbrs in g_full.agent_adjacency.items()}
         assert g_grp.degree_counts() == full_deg
         assert g_grp.materialize_adjacency() == g_full.agent_adjacency
@@ -69,7 +85,7 @@ class TestCompactContactGraphAndDiffusionEquivalence:
         ids = [int(a["agent_id"]) for a in agents]
         eng_full.initialize_agents(ids, classes)
         eng_grp.initialize_agents(ids, classes)
-        for aid, init_sev in [(1, 0.9), (2, 0.2), (3, 0.7), (4, 0.5), (5, 0.1), (6, 0.8), (7, 0.3)]:
+        for aid, init_sev in [(0, 0.6), (1, 0.9), (2, 0.2), (3, 0.7), (4, 0.5), (5, 0.1), (6, 0.8), (7, 0.3)]:
             eng_full.agent_states[aid].severity_belief = init_sev
             eng_grp.agent_states[aid].severity_belief = init_sev
 

@@ -47,7 +47,7 @@
             "age_band_weights": [
                 0.12,
                 0.44,
-                0.20,
+                0.2,
                 0.24
             ]
         },
@@ -84,6 +84,12 @@
             ]
         },
         "crew_general": {
+            "age_bands": [
+                "adult",
+                "young_adult"
+            ]
+        },
+        "Hotel_Steward": {
             "age_bands": [
                 "adult",
                 "young_adult"
