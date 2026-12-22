@@ -16,7 +16,9 @@
       "transmission_routes": [
         "direct_contact",
         "fomite",
-        "droplet"
+        "droplet",
+        "hvac_airborne",
+        "food"
       ],
       "shedding_curve_log10": [
         7.75,
@@ -285,10 +287,6 @@
         "model": "beta_poisson",
         "alpha": 0.18,
         "beta": 58.0
-      },
-      "illness_probability": {
-        "eta": 0.4,
-        "gamma": 0.12
       },
       "recovery_day": 7,
       "shedding_duration_days": 15,
@@ -569,7 +567,23 @@
         "food_contamination": 0.0,
         "environmental_source": 1.0
       },
-      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired unsourced Grade-C sum-to-1 vector (ADV-013 / NORO-FOMITE-FLUSH-PARK-01). Active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite, environmental_source) are set to identity 1.0 because no Grade A/B per-portal SARS-CoV-2 ID50 ratio exists to attenuate one route relative to another beyond each pathway's physical transport chain; food_contamination is 0.0 (not a foodborne respiratory portal)."
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired unsourced Grade-C sum-to-1 vector (ADV-013 / NORO-FOMITE-FLUSH-PARK-01). Active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite, environmental_source) are set to identity 1.0 because no Grade A/B per-portal SARS-CoV-2 ID50 ratio exists to attenuate one route relative to another beyond each pathway's physical transport chain; food_contamination is 0.0 (not a foodborne respiratory portal).",
+      "airborne_emission_notes": "Fine (<=5 um) share of this arm's measured exhaled emission (COVID-EMIT-FINE-01): 0.85, Coleman 2021 (Clin Infect Dis, DOI 10.1093/cid/ciab691) - 85.4% of detected exhaled SARS-CoV-2 RNA in the <=5 um fraction, paired size-resolved exhaled-aerosol sampling of COVID-19 patients over 30-60-min activities, n=59 as tabulated in tranche 54. Setting: clinical patients, analogous to a vessel rather than measured on one, hence Grade B. Origin: R (Results chunk, docs/literature/consensus_tranche_54_covid_emission_level.md; the abstract-only read in tranche 27 gave 85%). Interval: [0.76, 0.92], Grade B, frozen 2026-09-05 in docs/literature/consensus_tranche_27_airborne_fraction_and_drying_axis.md sections 2 and 6 - floor Yan 2018 influenza 0.76, ceiling Chow 2023 influenza ~0.92 implied by fine load ~12x coarse; 0.85 is this virus's own published point estimate inside it, declared and selected against no anchor (not VSP, Park, the DP record or any attack rate), and the span is the declared sweep axis. Dimensionless because the arm's level is a measured exhaled rate (emission_shape.peak_positive_log10_copies_per_day 7.0755, COVID-EMIT-LEVEL-01), which is the condition tranche 27 section 6 set for adoption: numerator and denominator are both exhaled RNA copies. Replaces 5e-5, a unit-bearing titre-to-emission conversion (norovirus's 1e-4 halved, no stated reason) that deposited ~25 copies/epoch at the shipped peak, ~170x under the measured bracket floor [4.2e3, 5.8e7] copies/epoch; at 0.85 the peak deposit is 4.9e5 x 0.85 = 4.2e5 copies/epoch, in-bracket. Scope of the move: this field is read at one site only, the zone airborne reservoir deposit (orchestrator_epoch._accumulate_pathogen_zone_mass), which rises x1.7e4 (0.85 / 5e-5); the droplet/near-field route still uses the uniform engine DROPLET_AEROSOL_FRACTION and does not read this share (a separate open item), and direct and fomite do not read it either - so the route mix shifts toward the room-pool airborne route and every Theta measured before this change is in the old units and is not convertible by a single factor. The coarse remainder (0.15) is not separately deposited by this field.",
+      "min_latent_days": 1.7,
+      "min_latent_days_notes": "Post-infection eclipse/latent floor before respiratory shedding can open: 1.7 days (~40 h), Killingley et al. 2022 (Nat Med 28:1031-1041, DOI 10.1038/s41591-022-01780-9), tabulated in docs/covid/covid_shed_shape_library_01.json (killingley2022_ffa_piecewise_axis_bracket.control_points_post_inoculation.first_qpcr_quantifiable: throat ~1.7 d / 40 h, nose ~2.4 d / 58 h post-inoculation in the same 18-participant ancestral SARS-CoV-2 human challenge cohort as Zhou 2023). Grade B (human challenge setting, Origin R); throat onset (1.7 d) is the conservative earliest quantifiable floor vs nose (2.4 d). Prevents the onset-anchored -5 d presymptomatic gate from opening emission at infection age 0-40 h for secondary hosts whose drawn incubation period is <=5 days. Not fitted to Diamond Princess or any scored anchor. COVID-LATENT-BURST-01.",
+      "incubation": {
+        "distribution": "lognormal",
+        "median_days": 5.8,
+        "dispersion": 1.57,
+        "min_days": 1.7,
+        "max_days": 21.0,
+        "dose_reference_log10": 3.43,
+        "dose_log10_shortening": 0.0,
+        "dose_floor": 0.3,
+        "notes": "SARS-CoV-2 ancestral: mu 1.758, sigma 0.450 (median 5.8 d, GSD 1.57, 95% 2.3-14.6 d) from Wei et al. 2021 via docs/ctb_incubation_spec.md. Later lineages incubate faster (Omicron median 3.5 d, mu 1.253 / sigma 0.400): set median_days per scenario rather than treating 5.8 as current. ADV-005 / ADV-059 fix: dose_log10_shortening set to 0.0 (removing uncalibrated respiratory dose-incubation shortening under composite Theta) and min_days raised from 0.5 d to 1.7 d to match Killingley 2022 human-challenge min_latent_days = 1.7 d (0.0% secondary hosts with onset_days < min_latent_days; P(onset < 2.0 d) = 0.91%)."
+      },
+      "symptomatic_fraction": 0.69,
+      "symptomatic_fraction_notes": "0.69 = 1 - 0.31, the asymptomatic share among people found by SCREENING rather than by symptoms, Buitrago-Garcia 2020 (PLoS Med 17(9):e1003346), Grade B. Screened is the right denominator because a symptom-based denominator conditions on the outcome being measured. Sah 2021's 35.1% (PNAS 118(34):e2109229118) is the alternative and is a declared scenario axis, giving 0.649. This replaces illness_probability eta 0.4 / gamma 0.12, deleted as unattributed near-neighbours of norovirus's Korkin pair: the Hill form is strictly increasing in dose and no dose-conditional presentation measurement exists for SARS-CoV-2, so the arm carries a measured proportion instead, as influenza_a does after Carrat."
     },
     {
       "pathogen_id": "influenza_a",
@@ -578,6 +592,7 @@
       "name": "Influenza A",
       "category": "respiratory_viral",
       "transmission_routes": [
+        "direct_contact",
         "droplet",
         "hvac_airborne",
         "fomite"
@@ -629,12 +644,11 @@
         "dispersion": 1.51,
         "min_days": 0.5,
         "max_days": 7.0,
-        "dose_reference_log10": 0.59,
+        "dose_reference_log10": 3.06,
         "dose_log10_shortening": 0.1,
         "dose_floor": 0.4,
-        "notes": "Human influenza A: mu 0.336, sigma 0.412 (median 1.4 d, GSD 1.51) from Lessler et al. 2009 via docs/ctb_incubation_spec.md, truncated 0.5-7.0 d to match the tng_shipboard_influenza analogue that already carries this same kernel as a shape. Dose terms dose_shift 0.10 / floor 0.4 from the spec. dose_reference_log10 0.59 is this profile's own exponential-model N50 (ln(2)/k = 0.693/0.18 = 3.85 particles), the exponential analogue of the beta-Poisson N50 convention documented on norwalk_gi in active_profiles.json: acquired_particles is in model units, so referencing a literature TCID50 or EID50 figure would put every simulated host on the dose floor and turn a conditioning term into a constant. Consequence: a near-ID50 host presents at the literature median, and the dose effect is anchored in direction but not calibrated in magnitude. host_factors omitted, as on the shipped profiles."
+        "notes": "Human influenza A: mu 0.336, sigma 0.412 (median 1.4 d, GSD 1.51) from Lessler et al. 2009 via docs/ctb_incubation_spec.md, truncated 0.5-7.0 d to match the tng_shipboard_influenza analogue that already carries this same kernel as a shape. Dose terms dose_shift 0.10 / floor 0.4 from the spec. dose_reference_log10 3.06 is this profile's own exponential-model N50 (ln(2)/k = 0.693/0.0006 = 1155 particles), the exponential analogue of the beta-Poisson N50 convention documented on norwalk_gi in active_profiles.json: acquired_particles is in model units, so referencing a literature TCID50 or EID50 figure would put every simulated host on the dose floor and turn a conditioning term into a constant. Consequence: a near-ID50 host presents at the literature median, and the dose effect is anchored in direction but not calibrated in magnitude. host_factors omitted, as on the shipped profiles."
       },
-      "surface_deposition_fraction": 0.001,
       "base_susceptibility": 0.65,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -783,7 +797,10 @@
         "food_contamination": 0.0,
         "environmental_source": 0.0
       },
-      "route_efficiency_multipliers_notes": "ADV-064 explicit respiratory route efficiency multipliers: active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite) are set to unity 1.0 pending Memoli intranasal-vs-aerosol primary-text sourcing so no unmeasured arbitrary attenuation is stacked onto upstream transport; food_contamination and environmental_source are explicitly 0.0 so influenza_a never silently inherits identity 1.0 on non-respiratory portals."
+      "route_efficiency_multipliers_notes": "ADV-064 explicit respiratory route efficiency multipliers: active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite) are set to unity 1.0 pending Memoli intranasal-vs-aerosol primary-text sourcing so no unmeasured arbitrary attenuation is stacked onto upstream transport; food_contamination and environmental_source are explicitly 0.0 so influenza_a never silently inherits identity 1.0 on non-respiratory portals.",
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 0.76,
+      "airborne_emission_notes": "Fine (<=5 um) share of exhaled emission, 3.8e4 / (3.8e4 + 1.2e4) = 0.76 from the same Yan 2018 paired measurement. The coarse remainder deposits near the source, which is what the fomite route draws on. Replaces the Edison bundle's surface_deposition_fraction 1e-3, which was the deprecated alias of this key with no stated referent. Sourced interval [0.76, 0.92], grade B (#42, literature tranche 27): the floor is Yan 2018's own ratio, the ceiling is Chow 2023's fine load ~12x coarse, and Coleman 2021's SARS-CoV-2 0.85 falls inside. Dimensionless only because this arm's level is a measured exhaled rate rather than a specimen titre; the scalar ships at the interval floor and #36 sweeps the span."
     },
     {
       "pathogen_id": "measles_virus",
@@ -837,7 +854,6 @@
         "gamma": 0.05
       },
       "recovery_day": 9,
-      "surface_deposition_fraction": 1e-05,
       "base_susceptibility": 0.08,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -939,14 +955,6 @@
           }
         ]
       },
-      "transmission_route_weights": {
-        "direct_contact": 0.1,
-        "droplet": 0.35,
-        "hvac_airborne": 0.5,
-        "fomite": 0.05,
-        "food_contamination": 0.0,
-        "environmental_source": 0.0
-      },
       "innate_nonsusceptible_fraction": 0.0,
       "nonsusceptible_mechanism": "none",
       "strain_evolution": {
@@ -1027,7 +1035,18 @@
         "cost_usd": 100.0,
         "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
-      "presymptomatic_shedding_days": 0.0
+      "presymptomatic_shedding_days": 0.0,
+      "route_efficiency_multipliers": {
+        "direct_contact": 0.1,
+        "droplet": 0.35,
+        "hvac_airborne": 0.5,
+        "fomite": 0.05,
+        "food_contamination": 0.0,
+        "environmental_source": 0.0
+      },
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 1e-05,
+      "shedding_multiplier_cap_sigma": 2.5
     },
     {
       "pathogen_id": "legionella_pneumophila",
@@ -1081,7 +1100,6 @@
         "gamma": 0.02
       },
       "recovery_day": 10,
-      "surface_deposition_fraction": 2e-05,
       "base_susceptibility": 0.25,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -1163,7 +1181,10 @@
           }
         ]
       },
-      "transmission_route_weights": {
+      "innate_nonsusceptible_fraction": 0.0,
+      "nonsusceptible_mechanism": "none",
+      "presymptomatic_shedding_days": 0.0,
+      "route_efficiency_multipliers": {
         "direct_contact": 0.0,
         "droplet": 0.0,
         "hvac_airborne": 0.0,
@@ -1171,9 +1192,9 @@
         "food_contamination": 0.0,
         "environmental_source": 1.0
       },
-      "innate_nonsusceptible_fraction": 0.0,
-      "nonsusceptible_mechanism": "none",
-      "presymptomatic_shedding_days": 0.0
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 2e-05,
+      "shedding_multiplier_cap_sigma": 2.5
     },
     {
       "pathogen_id": "vibrio_cholerae_parahaemolyticus",
@@ -1231,7 +1252,6 @@
         "gamma": 0.1
       },
       "recovery_day": 5,
-      "surface_deposition_fraction": 0.0001,
       "base_susceptibility": 1.0,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -1311,7 +1331,10 @@
           }
         ]
       },
-      "transmission_route_weights": {
+      "innate_nonsusceptible_fraction": 0.0,
+      "nonsusceptible_mechanism": "none",
+      "presymptomatic_shedding_days": 0.0,
+      "route_efficiency_multipliers": {
         "direct_contact": 0.1,
         "droplet": 0.0,
         "hvac_airborne": 0.0,
@@ -1319,9 +1342,9 @@
         "food_contamination": 0.7,
         "environmental_source": 0.05
       },
-      "innate_nonsusceptible_fraction": 0.0,
-      "nonsusceptible_mechanism": "none",
-      "presymptomatic_shedding_days": 0.0
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 0.0,
+      "shedding_multiplier_cap_sigma": 2.5
     },
     {
       "pathogen_id": "campylobacter_jejuni",
@@ -1378,7 +1401,6 @@
         "gamma": 0.1
       },
       "recovery_day": 7,
-      "surface_deposition_fraction": 0.0005,
       "base_susceptibility": 1.0,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -1453,7 +1475,10 @@
           }
         ]
       },
-      "transmission_route_weights": {
+      "innate_nonsusceptible_fraction": 0.0,
+      "nonsusceptible_mechanism": "none",
+      "presymptomatic_shedding_days": 0.0,
+      "route_efficiency_multipliers": {
         "direct_contact": 0.15,
         "droplet": 0.0,
         "hvac_airborne": 0.0,
@@ -1461,9 +1486,9 @@
         "food_contamination": 0.6,
         "environmental_source": 0.05
       },
-      "innate_nonsusceptible_fraction": 0.0,
-      "nonsusceptible_mechanism": "none",
-      "presymptomatic_shedding_days": 0.0
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 0.0005,
+      "shedding_multiplier_cap_sigma": 2.5
     },
     {
       "pathogen_id": "clostridioides_difficile",
@@ -1517,7 +1542,6 @@
         "gamma": 0.2
       },
       "recovery_day": 10,
-      "surface_deposition_fraction": 0.05,
       "base_susceptibility": 0.15,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -1587,14 +1611,6 @@
           }
         ]
       },
-      "transmission_route_weights": {
-        "direct_contact": 0.25,
-        "droplet": 0.0,
-        "hvac_airborne": 0.0,
-        "fomite": 0.45,
-        "food_contamination": 0.0,
-        "environmental_source": 0.3
-      },
       "innate_nonsusceptible_fraction": 0.0,
       "nonsusceptible_mechanism": "none",
       "environmental_contamination": {
@@ -1618,7 +1634,18 @@
         "baseline_environmental_load": 50.0,
         "person_to_person": true
       },
-      "presymptomatic_shedding_days": 0.0
+      "presymptomatic_shedding_days": 0.0,
+      "route_efficiency_multipliers": {
+        "direct_contact": 0.25,
+        "droplet": 0.0,
+        "hvac_airborne": 0.0,
+        "fomite": 0.45,
+        "food_contamination": 0.0,
+        "environmental_source": 0.3
+      },
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 0.05,
+      "shedding_multiplier_cap_sigma": 2.5
     },
     {
       "pathogen_id": "andes_hantavirus",
@@ -1673,7 +1700,6 @@
         "gamma": 0.1
       },
       "recovery_day": 14,
-      "surface_deposition_fraction": 0.0002,
       "base_susceptibility": 1.0,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -1750,7 +1776,10 @@
           }
         ]
       },
-      "transmission_route_weights": {
+      "innate_nonsusceptible_fraction": 0.0,
+      "nonsusceptible_mechanism": "none",
+      "presymptomatic_shedding_days": 0.0,
+      "route_efficiency_multipliers": {
         "direct_contact": 0.15,
         "droplet": 0.25,
         "hvac_airborne": 0.45,
@@ -1758,9 +1787,9 @@
         "food_contamination": 0.0,
         "environmental_source": 0.05
       },
-      "innate_nonsusceptible_fraction": 0.0,
-      "nonsusceptible_mechanism": "none",
-      "presymptomatic_shedding_days": 0.0
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 0.0002,
+      "shedding_multiplier_cap_sigma": 2.5
     },
     {
       "pathogen_id": "ebola_virus",
@@ -1815,7 +1844,6 @@
         "gamma": 0.05
       },
       "recovery_day": 12,
-      "surface_deposition_fraction": 0.01,
       "base_susceptibility": 1.0,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -1902,7 +1930,10 @@
           }
         ]
       },
-      "transmission_route_weights": {
+      "innate_nonsusceptible_fraction": 0.0,
+      "nonsusceptible_mechanism": "none",
+      "presymptomatic_shedding_days": 0.0,
+      "route_efficiency_multipliers": {
         "direct_contact": 0.55,
         "droplet": 0.2,
         "hvac_airborne": 0.05,
@@ -1910,9 +1941,9 @@
         "food_contamination": 0.0,
         "environmental_source": 0.0
       },
-      "innate_nonsusceptible_fraction": 0.0,
-      "nonsusceptible_mechanism": "none",
-      "presymptomatic_shedding_days": 0.0
+      "airborne_emission_mode": "continuous_fraction",
+      "airborne_emission_fraction": 0.01,
+      "shedding_multiplier_cap_sigma": 2.5
     }
   ]
 }

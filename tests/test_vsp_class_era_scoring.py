@@ -39,40 +39,38 @@ SERIES_HEADER = (
 # series was re-extracted, and every A4 target moved with it.
 EXPECTED_COUNTS = {
     ("expedition_cruise_450", "pre"): 5,
-    ("expedition_cruise_450", "post"): 2,
-    ("classic_cruise_1900", "pre"): 62,
+    ("expedition_cruise_450", "post"): 1,
+    ("classic_cruise_1900", "pre"): 58,
     ("classic_cruise_1900", "post"): 5,
-    ("spirit_cruise_3000", "pre"): 112,
-    ("spirit_cruise_3000", "post"): 41,
+    ("spirit_cruise_3000", "pre"): 107,
+    ("spirit_cruise_3000", "post"): 33,
     ("mega_cruise_5000", "pre"): 14,
     ("mega_cruise_5000", "post"): 2,
 }
 
 # The one hull-era cell whose quantiles are pinned outright: the spirit pre
-# arm carries 112 curated pure-norovirus (>=100 pax) postings, so it is the
-# least noise-sensitive of the eight.
-SPIRIT_PRE_Q1 = 0.04595
-SPIRIT_PRE_MEDIAN = 0.05651
-SPIRIT_PRE_Q3 = 0.07742
+# arm carries 107 curated pure-norovirus (>=100 pax, 3-21 day) postings, so it
+# is the least noise-sensitive of the eight.
+SPIRIT_PRE_Q1 = 0.04588
+SPIRIT_PRE_MEDIAN = 0.05608
+SPIRIT_PRE_Q3 = 0.07752
 QUANTILE_TOLERANCE = 5e-5
 
-# Passenger-carried A4 counts: curated postings whose passenger rate itself
-# crosses 3%. Crew-only postings stay in EXPECTED_COUNTS / load_postings().
-# Change-detector: spirit pre drops the 2004 crew-carried 1.47% passenger
-# posting; mega pre drops the 2006 and 2019 crew-only / sub-3% passenger rows.
+# Passenger-carried A4 counts: curated 3-21 day postings whose passenger rate
+# itself crosses 3%. Crew-only postings stay in EXPECTED_COUNTS / load_postings().
 A4_PASSENGER_COUNTS = {
     ("expedition_cruise_450", "pre"): 5,
     ("expedition_cruise_450", "post"): 1,
-    ("classic_cruise_1900", "pre"): 62,
+    ("classic_cruise_1900", "pre"): 58,
     ("classic_cruise_1900", "post"): 4,
-    ("spirit_cruise_3000", "pre"): 111,
-    ("spirit_cruise_3000", "post"): 41,
+    ("spirit_cruise_3000", "pre"): 106,
+    ("spirit_cruise_3000", "post"): 33,
     ("mega_cruise_5000", "pre"): 12,
     ("mega_cruise_5000", "post"): 2,
 }
-A4_SPIRIT_PRE_Q1 = 0.04603
-A4_SPIRIT_PRE_MEDIAN = 0.05693
-A4_SPIRIT_PRE_Q3 = 0.07752
+A4_SPIRIT_PRE_Q1 = 0.04602
+A4_SPIRIT_PRE_MEDIAN = 0.05655
+A4_SPIRIT_PRE_Q3 = 0.07762
 
 
 def _load_harness() -> ModuleType:
@@ -98,9 +96,11 @@ def _row(
     pax_total: str = "1000",
     crew_ill: str = "2",
     crew_total: str = "400",
+    voyage_dates_raw: str | None = None,
 ) -> str:
+    dates = voyage_dates_raw if voyage_dates_raw is not None else f"01/01/{year}-01/08/{year}"
     return (
-        f"{year},Line,Ship,dates,{year}-01-01,norovirus,{pax_ill},{pax_total},"
+        f"{year},Line,Ship,{dates},{year}-01-08,norovirus,{pax_ill},{pax_total},"
         f"1.0,{crew_ill},{crew_total},0.5,{era},full,https://example.invalid,"
         "2026-08-30"
     )
@@ -370,7 +370,7 @@ def test_anchor_report_identifies_era_and_target_sample_sizes() -> None:
     report = score_anchors.render({}, "pre", targets)
 
     assert "`pre` era" in report
-    assert "| spirit_cruise_3000 | 0.0460-0.0775 (median 0.0569) | 111 |" in report
+    assert "| spirit_cruise_3000 | 0.0460-0.0776 (median 0.0566) | 106 |" in report
 
 
 def test_anchor_report_names_the_cells_with_too_few_postings() -> None:
@@ -477,7 +477,7 @@ def test_crew_alone_almost_never_carries_a_posting_in_the_cdc_record() -> None:
 
     channels = scoring.observed_posting_channels(window)
     assert channels["crew_only"] == 1
-    assert channels["passenger_only"] + channels["both"] == 159
+    assert channels["passenger_only"] + channels["both"] == 150
     assert scoring.observed_crew_only_share(window) < 0.01
 
 

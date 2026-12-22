@@ -93,10 +93,11 @@ class TestRouteWeights:
             (REPO_ROOT / "data/pathogens/edison_10pathogen_profiles.json").read_text(),
         )
         leg = next(p for p in edison["pathogens"] if p["pathogen_id"] == "legionella_pneumophila")
-        w = leg["transmission_route_weights"]
+        assert "transmission_route_weights" not in leg
+        w = leg["route_efficiency_multipliers"]
         assert w["environmental_source"] == pytest.approx(1.0)
         assert sum(w.values()) == pytest.approx(1.0)
-        assert all(w[k] == 0.0 for k in w if k != "environmental_source")
+        assert all(w[k] == pytest.approx(0.0) for k in w if k != "environmental_source")
 
 
 class TestDoseAdjustmentContracts:

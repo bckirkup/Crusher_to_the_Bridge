@@ -27,7 +27,7 @@ POST_COORDINATES = {name: 0.5 for name in swept_lever_names("post")}
 # The one all-PASS pre-2020 cell used below: 10 3-day outbreak voyages in
 # 1600 on classic_cruise_1900, satisfying MIN_VSP_POSTED_FOR_VERDICT=10 and
 # A4, A5, A8, and A9 at once by arithmetic (not fitted).
-OUTBREAK_PAX_RATE = 0.085
+OUTBREAK_PAX_RATE = 0.082
 OUTBREAK_CREW_RATE = 0.025
 CELL_OUTBREAKS = 10
 CELL_SEEDS = 1600
@@ -182,7 +182,9 @@ def test_the_posting_rule_keeps_only_voyages_vsp_would_have_posted() -> None:
         _row(era="pre", reported_pax=0.02, reported_crew=0.01, took_off=True),
     ])
 
-    assert len(kept) == 2
+    # ADV-080 / ADV-019: passenger-carried posting rule excludes crew-only leaks.
+    assert len(kept) == 1
+    assert kept[0]["reported_case_attack_rate_passenger"] == pytest.approx(0.04)
 
 
 def test_the_posting_rule_excludes_small_and_out_of_window_voyages() -> None:
@@ -234,11 +236,11 @@ def test_a_post_point_inside_the_a7c_target_becomes_the_region() -> None:
     points = joint.score_discontinuity(
         fit,
         _arm("pre"),
-        _arm("post", pax_rate=0.0662, crew_rate=0.025),
+        _arm("post", pax_rate=0.0638, crew_rate=0.025),
     )
 
     assert [point.verdict for point in points] == [joint.PASS]
-    assert points[0].value == pytest.approx(0.7789, abs=1e-3)
+    assert points[0].value == pytest.approx(0.7780, abs=1e-3)
     assert len(joint.admissible_region(points)) == 1
 
 

@@ -130,8 +130,8 @@ def test_staged_a9_keeps_the_unfiltered_midrs_series_scope() -> None:
         for posting in load_postings()
         if posting.hull == hull and first <= posting.year <= last
     ]
-    assert len(unfiltered) == 66
-    assert len(curated) == 46
+    assert len(unfiltered) == 58
+    assert len(curated) == 42
     counts = [
         spr.MIDRS_VOYAGE_COUNTS_BY_GRT_BAND[band]
         for band in spr.HULL_TO_GRT_BANDS[hull]

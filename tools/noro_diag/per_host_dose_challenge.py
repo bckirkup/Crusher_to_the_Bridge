@@ -2768,6 +2768,15 @@ def run_seed(
     summary["hand_partition"] = _hand_partition_audit(
         rec, pathogen_id,
     )
+    if (
+        rec.audit_core is not None
+        and hasattr(rec.audit_core, "sukhrie_transmission_summary")
+    ):
+        summary["sukhrie_transmission"] = (
+            rec.audit_core.sukhrie_transmission_summary(
+                pathogen_id, rec.audit_agents or (),
+            )
+        )
     # Only stamped when resolution diverges from configuration, so pooled
     # artifacts keep the pre-change schema exactly.
     if (

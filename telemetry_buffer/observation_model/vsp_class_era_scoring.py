@@ -31,7 +31,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+from datetime import date
 import math
+import re
 import statistics
 from collections import defaultdict
 from pathlib import Path
@@ -113,6 +115,7 @@ class Posting(NamedTuple):
     pax_total: int
     pax_rate: float
     crew_rate: float | None
+    voyage_days: int | None = None
 
 
 def _capacity_band(pax_total: float) -> str:
@@ -123,6 +126,42 @@ def _capacity_band(pax_total: float) -> str:
 
 
 MIN_PASSENGERS_ELIGIBLE = 100
+VOYAGE_DAYS_RANGE: tuple[int, int] = (3, 21)
+_DATE_SPAN_RE = re.compile(
+    r"^(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\s*[-–—]\s*"
+    r"(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?(?:,\s*(\d{4}))?"
+    r"(?:\s*\([^)]*\))?$",
+)
+
+
+def _expand_year(raw_year: str | None, fallback_year: int) -> int:
+    if not raw_year:
+        return int(fallback_year)
+    yr = int(raw_year)
+    return (2000 + yr) if yr < 100 else yr
+
+
+def parse_voyage_days(raw: str, year: int) -> int | None:
+    """Parse VSP ``voyage_dates_raw`` span into integer voyage duration in days."""
+    text = str(raw or "").strip()
+    match = _DATE_SPAN_RE.match(text)
+    if not match:
+        return None
+    m1, d1, y1_raw, m2, d2, y2_raw, trailing_year = match.groups()
+    y2 = _expand_year(y2_raw or trailing_year, year)
+    y1 = _expand_year(y1_raw, y2)
+    try:
+        start = date(y1, int(m1), int(d1))
+        end = date(y2, int(m2), int(d2))
+    except ValueError:
+        return None
+    if end < start and not y1_raw:
+        try:
+            start = date(y1 - 1, int(m1), int(d1))
+        except ValueError:
+            return None
+    delta = (end - start).days
+    return delta if delta >= 0 else None
 
 
 def is_norovirus_agent(agent: str) -> bool:
@@ -130,13 +169,25 @@ def is_norovirus_agent(agent: str) -> bool:
     return agent.strip().lower() == "norovirus"
 
 
+def _row_voyage_days_in_range(
+    days: int | None,
+    voyage_days_range: tuple[int, int] | None,
+) -> bool:
+    if voyage_days_range is None:
+        return True
+    if days is None:
+        return False
+    return voyage_days_range[0] <= days <= voyage_days_range[1]
+
+
 def load_postings(
     path: Path = SERIES,
     *,
     norovirus_only: bool = True,
     min_passengers: int = MIN_PASSENGERS_ELIGIBLE,
+    voyage_days_range: tuple[int, int] | None = VOYAGE_DAYS_RANGE,
 ) -> list[Posting]:
-    """Curated VSP postings (default: pure norovirus, >=100 passengers)."""
+    """Curated VSP postings (default: pure norovirus, >=100 passengers, 3-21 days)."""
     out: list[Posting] = []
     safe_path = resolve_repo_path(str(SERIES.parent), str(path))
     with validated_open(
@@ -156,6 +207,10 @@ def load_postings(
             total = int(float(pax_total))
             if total < min_passengers or total <= 0:
                 continue
+            year = int(row["year"])
+            days = parse_voyage_days(row.get("voyage_dates_raw", ""), year)
+            if not _row_voyage_days_in_range(days, voyage_days_range):
+                continue
             crew_ill = row["crew_ill"].strip()
             crew_total = row["crew_total"].strip()
             crew_rate = None
@@ -163,12 +218,13 @@ def load_postings(
                 crew_rate = float(crew_ill) / float(crew_total)
             out.append(
                 Posting(
-                    year=int(row["year"]),
+                    year=year,
                     era=row["era"].strip(),
                     hull=_capacity_band(total),
                     pax_total=total,
                     pax_rate=float(pax_ill) / total,
                     crew_rate=crew_rate,
+                    voyage_days=days,
                 ),
             )
     return out

@@ -38,7 +38,7 @@ import math
 import zlib
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Iterable
+from typing import Any, Mapping, Iterable
 
 import numpy as np
 
@@ -2942,11 +2942,14 @@ class KorkinShipEngine:
     def attach_symptom_withdrawal(
         self,
         withdrawal_config: dict[str, Any] | None,
+        *,
+        pathogen_profiles: Mapping[str, Any] | None = None,
     ) -> None:
         """Attach ADV-014 independently of any rhythm catalog or flag."""
         self._symptom_withdrawal = SymptomWithdrawal(
             withdrawal_config,
             seed=self._seed,
+            pathogen_profiles=pathogen_profiles,
         )
 
     def attach_rhythm(

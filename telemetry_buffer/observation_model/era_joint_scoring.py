@@ -84,11 +84,15 @@ A7C_COMPOSITION_INTERVAL: tuple[float, float] = (0.581, 1.053)
 POSTING_MIN_PASSENGERS = 100
 POSTING_VOYAGE_DAYS: tuple[float, float] = (3.0, 21.0)
 POSTING_RATE_THRESHOLD = score_anchors.A9_POSTING_THRESHOLD
+MIN_VSP_POSTED_FOR_VERDICT = score_anchors.MIN_VSP_POSTED_FOR_VERDICT
 
 PASS = "PASS"
 FAIL = "FAIL"
 UNSCORED_DOSE = "not scored (dose rejected by the pre-2020 levels)"
 NO_POSTINGS = "n/a (no simulated voyage passed the posting rule)"
+INSUFFICIENT_POSTINGS = (
+    f"n/a (insufficient passenger-carried VSP postings: n<{MIN_VSP_POSTED_FOR_VERDICT})"
+)
 ZERO_CREW = "n/a (crew median is zero: the ratio is undefined)"
 
 EMPTY_REGION_NOTE = (
@@ -132,13 +136,13 @@ def coordinate_key(coordinates: Mapping[str, float]) -> str:
 
 
 def passes_posting_rule(row: dict[str, Any]) -> bool:
-    """VSP's published posting rule, shared with ``score_anchors``."""
+    """Passenger-carried VSP posting rule shared with ``score_anchors`` (ADV-080)."""
     low, high = POSTING_VOYAGE_DAYS
     if row["passenger_complement"] < POSTING_MIN_PASSENGERS:
         return False
     if not low <= row["voyage_days"] <= high:
         return False
-    return score_anchors.passes_vsp_posting_rule(row)
+    return score_anchors.passes_vsp_passenger_posting_rule(row)
 
 
 def posted(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -275,9 +279,17 @@ class DiscontinuityPoint:
         return self.verdict == PASS
 
 
-def _a7c_verdict(value: float | None, n_post: int) -> str:
-    if n_post == 0:
+def _a7c_verdict(
+    value: float | None,
+    n_post: int,
+    n_pre: int | None = None,
+) -> str:
+    if n_post == 0 or (n_pre is not None and n_pre == 0):
         return NO_POSTINGS
+    if n_post < MIN_VSP_POSTED_FOR_VERDICT or (
+        n_pre is not None and n_pre < MIN_VSP_POSTED_FOR_VERDICT
+    ):
+        return INSUFFICIENT_POSTINGS
     if value is None:
         return ZERO_CREW
     low, high = A7C_TARGET
@@ -302,7 +314,7 @@ def _point(
             large_ships_only(pre_posted),
             large_ships_only(post_posted),
         ),
-        verdict=_a7c_verdict(value, len(post_posted)),
+        verdict=_a7c_verdict(value, len(post_posted), n_pre=len(pre_posted)),
     )
 
 

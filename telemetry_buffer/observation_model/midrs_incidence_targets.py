@@ -28,7 +28,12 @@ MIDRS_TOTAL_VOYAGES = 37_258
 MIDRS_DENOMINATOR_UNIT = "unduplicated voyage reports, pooled 2006-2019"
 MIDRS_DENOMINATOR_WINDOW = (2006, 2019)
 MIDRS_PASSENGER_OUTBREAKS_INVESTIGATED = 156
-MIDRS_PASSENGER_OUTBREAKS_POSTED = 208
+# ADV-080 / ADV-019 / ADV-062: exact 2006-2019 pure-norovirus (>=100 pax)
+# VSP postings in the curated series (161 total; 152 within strict 3-21 day
+# voyages), replacing the uncurated 208 count that carried +29.2% non-norovirus
+# and sub-100-passenger inflation.
+MIDRS_PASSENGER_OUTBREAKS_POSTED = 161
+MIDRS_PASSENGER_OUTBREAKS_POSTED_3_21_DAYS = 152
 
 # GRT population bands (MMWR Table 2 column labels).
 GRT_BAND_LE_30000 = "<=30,000"
@@ -300,6 +305,95 @@ def a8_targets(hull: str, era: str) -> dict[str, Any] | None:
     }
 
 
+def a8_targets_by_grt_band(grt_band: str, era: str = "pre") -> dict[str, Any] | None:
+    """Return pre-arm A8 MIDRS target bracket for any MMWR Table 2 GRT band.
+
+    Explicitly covers the 120,001-140,000 GT bracket (917 voyages; passenger
+    26.7, crew 14.7, total 22.9 per 100,000 travel-days) so no MMWR tonnage
+    stratum is silently omitted when reporting across all five GRT brackets
+    (ADV-080 / ADV-062).
+    """
+    if era not in _VALID_ERAS:
+        raise ValueError(f"unknown MIDRS era: {era!r}")
+    if grt_band not in GRT_BAND_LIMITS:
+        raise ValueError(f"unknown MIDRS GRT band: {grt_band!r}")
+    if era == "post":
+        return None
+    mapped_hulls = tuple(
+        hull for hull, bands in HULL_TO_GRT_BANDS.items() if grt_band in bands
+    )
+    pax_rate = MIDRS_PASSENGER_RATES_BY_GRT_BAND[grt_band]
+    crew_rate = MIDRS_CREW_RATES_BY_GRT_BAND[grt_band]
+    return {
+        "grt_band": grt_band,
+        "grt_limits": GRT_BAND_LIMITS[grt_band],
+        "voyages": MIDRS_VOYAGE_COUNTS_BY_GRT_BAND[grt_band],
+        "mapped_hulls": mapped_hulls,
+        "passenger": {
+            "end_of_period": MIDRS_PASSENGER_CALENDAR_ENDPOINTS[1],
+            "pooled_band": (pax_rate, pax_rate),
+        },
+        "crew": {
+            "end_of_period": MIDRS_CREW_CALENDAR_ENDPOINTS[1],
+            "pooled_band": (crew_rate, crew_rate),
+        },
+        "total_rate": MIDRS_TOTAL_RATES_BY_GRT_BAND[grt_band],
+    }
+
+
+def a8_all_grt_band_targets(era: str = "pre") -> dict[str, dict[str, Any]] | None:
+    """Return pre-arm A8 targets for all five MMWR GRT brackets including 120k-140k GT."""
+    if era not in _VALID_ERAS:
+        raise ValueError(f"unknown MIDRS era: {era!r}")
+    if era == "post":
+        return None
+    return {
+        band: a8_targets_by_grt_band(band, era)
+        for band in GRT_BAND_LIMITS
+    }
+
+
+
+# ADV-080 / ADV-062: calibration guard at 2% before a GPD tail fit is licensed
+# to extrapolate to the 3% VSP posting threshold.
+GPD_CHECK_LEVEL: float = 0.02
+GPD_CHECK_RATIO_BOUNDS: tuple[float, float] = (0.5, 2.0)
+
+
+def gpd_check_level_guard(
+    modelled_at_check: float | None,
+    direct_at_check: float | None,
+    *,
+    ratio_bounds: tuple[float, float] = GPD_CHECK_RATIO_BOUNDS,
+) -> dict[str, Any]:
+    """Auto-guard for GPD @2% calibration before extrapolating to 3% (ADV-080 / ADV-062)."""
+    ratio = (
+        None
+        if modelled_at_check is None or not direct_at_check
+        else modelled_at_check / direct_at_check
+    )
+    low, high = float(ratio_bounds[0]), float(ratio_bounds[1])
+    licensed = ratio is not None and low <= ratio <= high
+    if licensed:
+        reason = "ok"
+    elif ratio is None:
+        reason = "missing_check_level_calibration"
+    else:
+        reason = "check_level_miscalibrated"
+    return {
+        "check_level": GPD_CHECK_LEVEL,
+        "calibration_ratio": ratio,
+        "ratio_bounds": (low, high),
+        "extrapolation_licensed": licensed,
+        "reason": reason,
+    }
+
+
+MIDRS_GRT_120K_140K_BRACKET: dict[str, Any] = a8_targets_by_grt_band(
+    GRT_BAND_120001_140000, "pre",
+)
+
+
 def a9_targets(era: str) -> dict[str, Any] | None:
     """Return fleet and voyage-length A9 targets for the selected era.
 
@@ -355,4 +449,11 @@ def a9_targets(era: str) -> dict[str, Any] | None:
         },
         "passenger_by_voyage_length": by_length,
         "per_length": by_length,
+        "grt_120k_140k_bracket": a8_targets_by_grt_band(
+            GRT_BAND_120001_140000, era,
+        ),
+        "gpd_check_level_guard": {
+            "check_level": GPD_CHECK_LEVEL,
+            "ratio_bounds": GPD_CHECK_RATIO_BOUNDS,
+        },
     }

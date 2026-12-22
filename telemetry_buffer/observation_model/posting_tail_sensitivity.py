@@ -69,6 +69,10 @@ from telemetry_buffer.observation_model.boarding_posting_readout import (
 from telemetry_buffer.observation_model.expedition_posting_readout import (
     jeffreys_interval,
 )
+from telemetry_buffer.observation_model.midrs_incidence_targets import (
+    GPD_CHECK_LEVEL as CHECK_LEVEL,
+    gpd_check_level_guard,
+)
 from telemetry_buffer.observation_model.realism_ladder_readout import (
     ARCHITECTURE_KEYS,
     MECHANISM_KEYS,
@@ -115,9 +119,6 @@ ANCHOR_SCAN = (0.30, 0.20, 0.15, 0.10, 0.05)
 # spread of posted margins and wide enough to hold voyages.
 DENSITY_HALFWIDTH = 0.005
 
-# Where the tail model is checked against a still-well-resolved direct
-# estimate before it is allowed to extrapolate to the threshold.
-CHECK_LEVEL = 0.02
 
 BOOTSTRAP_DRAWS = 400
 BOOTSTRAP_SEED = 20260914
@@ -281,27 +282,30 @@ def tail_cell(values: list[float]) -> dict[str, Any]:
     fit = _gpd_pwm([value - anchor for value in values if value > anchor])
     record["gpd_xi"] = None if fit is None else fit[0]
     record["gpd_sigma"] = None if fit is None else fit[1]
-    record["modelled"] = _tail_probability(values, POSTING_THRESHOLD, anchor)
-    record["modelled_ci95"] = _tail_bootstrap(
-        values, POSTING_THRESHOLD, anchor,
-    )
-    record["modelled_at_check_level"] = (
+    raw_modelled = _tail_probability(values, POSTING_THRESHOLD, anchor)
+    raw_ci95 = _tail_bootstrap(values, POSTING_THRESHOLD, anchor)
+    modelled_at_check = (
         _tail_probability(values, CHECK_LEVEL, anchor)
         if CHECK_LEVEL > anchor else None
     )
-    record["calibration_ratio_at_check_level"] = _ratio(
-        record["modelled_at_check_level"],
-        record["direct_at_check_level"]["probability"],
-    )
+    direct_at_check = record["direct_at_check_level"]["probability"]
+    guard = gpd_check_level_guard(modelled_at_check, direct_at_check)
+    record["modelled_raw"] = raw_modelled
+    record["modelled_at_check_level"] = modelled_at_check
+    record["calibration_ratio_at_check_level"] = guard["calibration_ratio"]
+    record["gpd_check_guard"] = guard
+    record["extrapolation_licensed"] = guard["extrapolation_licensed"]
+    if guard["extrapolation_licensed"]:
+        record["modelled"] = raw_modelled
+        record["modelled_ci95"] = raw_ci95
+        record["modelled_reason"] = "licensed"
+    else:
+        record["modelled"] = None
+        record["modelled_ci95"] = None
+        record["modelled_reason"] = guard["reason"]
     record["anchor_scan"] = _anchor_scan(values)
     return record
 
-
-def _ratio(modelled: float | None, direct: float | None) -> float | None:
-    """Modelled over direct, where the direct estimate is nonzero."""
-    if modelled is None or not direct:
-        return None
-    return modelled / direct
 
 
 def _anchor_scan(values: list[float]) -> list[dict[str, Any]]:
