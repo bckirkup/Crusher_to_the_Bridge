@@ -13,21 +13,12 @@ import boto3
 
 
 def _list_children(client: Any, array_job_id: str) -> list[str]:
-    job_ids = []
-    token = None
-    while True:
-        kwargs = {"arrayJobId": array_job_id, "maxResults": 100}
-        if token:
-            kwargs["nextToken"] = token
-        page = client.list_jobs(**kwargs)
-        job_ids.extend(item["jobId"] for item in page.get("jobSummaryList", []))
-        token = page.get("nextToken")
-        if not token:
-            break
-    if job_ids:
-        return job_ids
     parent = client.describe_jobs(jobs=[array_job_id]).get("jobs", [])
-    size = int((parent[0].get("arrayProperties") or {}).get("size", 0)) if parent else 0
+    if not parent:
+        raise ValueError(f"Batch array job not found: {array_job_id}")
+    size = int((parent[0].get("arrayProperties") or {}).get("size", 0))
+    if size <= 0:
+        raise ValueError(f"Batch job is not a nonempty array job: {array_job_id}")
     return [f"{array_job_id}:{index}" for index in range(size)]
 
 
