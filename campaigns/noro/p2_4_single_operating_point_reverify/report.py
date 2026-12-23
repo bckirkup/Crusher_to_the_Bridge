@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import subprocess
 import sys
@@ -362,7 +363,13 @@ def main(argv: list[str] | None = None) -> int:
     analysis = json.loads(args.analysis.read_text(encoding="utf-8"))
     hmc = json.loads(args.hmc_receipt.read_text(encoding="utf-8"))
     meta = json.loads(args.metadata.read_text(encoding="utf-8"))
-    rows = list(csv.DictReader(args.run_summary.open(encoding="utf-8")))
+    csv_bytes = args.run_summary.read_bytes()
+    csv_sha256 = hashlib.sha256(csv_bytes).hexdigest()
+    if analysis.get("csv_sha256") != csv_sha256:
+        raise ValueError("reduction receipt does not match the supplied run summary CSV")
+    if hmc["input"].get("input_source_sha256") != csv_sha256:
+        raise ValueError("HMC receipt does not match the supplied run summary CSV")
+    rows = list(csv.DictReader(csv_bytes.decode("utf-8").splitlines()))
     promoted = analysis["gates"]["promoted_arm"]
     decision = (
         f"PROMOTE `{promoted}`" if promoted
