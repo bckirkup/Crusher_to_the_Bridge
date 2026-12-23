@@ -45,7 +45,7 @@ _BLOCKING_EXTERNAL_INPUTS = [
 ]
 
 _DEPENDENCY_LOCK = {
-    "python": ">=3.11",
+    "python": ">=3.12",
     "locked": ["boto3>=1.34", "pyarrow>=14.0", "jsonschema>=4.17"],
     "not_required_on_reduction_path": ["cmdstanpy", "CmdStan"],
 }

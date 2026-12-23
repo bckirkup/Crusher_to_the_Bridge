@@ -4,7 +4,7 @@ REM ============================================================================
 REM  run_campaign.bat — Mega Cruise ~17780 Picard campaign (Windows)
 REM
 REM  Prerequisites:
-REM    - Python 3.11+ on PATH as "python" or "python3"
+REM    - Python 3.12+ on PATH as "python" or "python3"
 REM    - uv sync --locked --all-extras --no-install-project --no-build  (from repo root)
 REM
 REM  From the repo root (or double-click this file):
@@ -23,7 +23,7 @@ if not defined PY (
 )
 if not defined PY (
   echo ERROR: Neither python nor python3 found on PATH.
-  echo Install Python 3.11+ and ensure it is on PATH.
+  echo Install Python 3.12+ and ensure it is on PATH.
   exit /b 1
 )
 

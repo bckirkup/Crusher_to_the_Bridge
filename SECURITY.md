@@ -43,7 +43,7 @@ will be patched on `main` and disclosed in the next release notes.
 - All Python dependencies are declared in `pyproject.toml` and resolved in
   `uv.lock`, which pins every version with its wheel hash; installs use
   `uv sync --locked` so a stale or edited lock fails rather than drifts.
-- CI runs on Python 3.11 and 3.12 against `ubuntu-latest`.
+- PR CI runs on canonical Python 3.13 (`.python-version`) against `ubuntu-latest`; nightly CI also runs the fast tier on Python 3.12 and 3.14.
 - No native C extensions or binary blobs are bundled; all simulation
   logic is pure Python + NumPy.
 

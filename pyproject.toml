@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "crusher-to-the-bridge"
 version = "0.1.0"
 description = "Maritime biodefense digital twin — multi-pathogen outbreak simulation"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = {text = "MIT"}
 dependencies = [
     "numpy>=1.24",
@@ -76,7 +76,7 @@ include = [
 "picard_framework.analysis.sentinel" = ["data/*.json", "fixtures/*.json"]
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 120
 
 [tool.ruff.lint]
