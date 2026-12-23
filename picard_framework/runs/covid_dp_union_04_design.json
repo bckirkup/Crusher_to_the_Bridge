@@ -16,17 +16,13 @@
   "split_role": "training",
   "voyage_mode": "declared",
   "thetas": [
-    100000.0,
-    316000.0,
-    1000000.0,
-    3160000.0,
-    10000000.0,
-    31600000.0,
-    100000000.0,
-    316000000.0,
-    1000000000.0,
-    3160000000.0,
-    10000000000.0
+    1000.0,
+    1780.0,
+    3160.0,
+    5620.0,
+    10000.0,
+    31600.0,
+    100000.0
   ],
   "infection_age_days": [
     2.8
@@ -581,7 +577,7 @@
       "note": "replay_niid verbatim (DP-THETA-FIT-01) plus three declared deltas: SOP-017-DEDQUARTER in place of SOP-017-DEDICATED (exempt_fraction crew_general 0.25), crew_duty_exclusion enabled (VSP 2018 OM 4.4.1.1.1 symptomatic working crew removed), and the record testing structure armed (retest sweeps + 23 Feb crew_wave). No mechanism code, no constant change."
     }
   ],
-  "cells": 330,
+  "cells": 140,
   "execution": {
     "s3_prefix": "campaign/covid_dp_union_04/",
     "queue": "picard-campaign-queue",
@@ -632,23 +628,18 @@
       "rationale": "Strict Day-+7 viable infectiousness cutoff (zero viable emission on days >= +8; PCR detectability unchanged at 21 d)."
     },
     {
-      "arm_id": "sens_onset_peaked_viable_gt",
-      "override_builder": "onset_peaked_viable_gt_overrides",
+      "arm_id": "sens_zhou_mask_rna",
+      "override_builder": "zhou_mask_rna_overrides",
       "parameters": {
-        "target_intrinsic_gt_days": [
-          4.5,
-          6.0
-        ],
-        "target_lotka_euler_r_per_day": [
-          0.15,
-          0.25
-        ]
+        "max_viable_day": 9,
+        "reference_intrinsic_gt_days": 9.54
       },
-      "rationale": "Onset-peaked viable GT archetype reconciling intrinsic GT (9.54 d shipped Zhou-RNA) with [4.5, 6.0] d and r in [0.15, 0.25]/d."
+      "rationale": "Zhou et al. 2023 exhaled mask-RNA comparator (intrinsic GT ~9.54 d, Hakki 2022 day +8/+9 attenuation, Cevik 2020 day >= +10 cutoff) retained after promoting onset-peaked viable infectiousness to the primary profile."
     }
   ],
   "runner": "campaigns/covid/dp_union_04/runner.py",
   "readout": "campaigns/covid/dp_union_04/readout.py",
   "campaign_spec": "campaigns/covid/dp_union_04/campaign.json",
-  "entrypoint": "campaigns/covid/dp_union_04/entry.py"
+  "entrypoint": "campaigns/covid/dp_union_04/entry.py",
+  "theta_lattice_rationale": "ADV-066 / ADV-073 / ADV-029: Re-centered from [1e5..1e10] to [1e3, 1.78e3, 3.16e3, 5.62e3, 1e4, 3.16e4, 1e5]. Scale direction: per_copy_susceptibility = theta / E_peak (E_peak = 10^7.0755 = 1.1899e7 copies/day, E_peak * E[s] == theta), so larger theta monotonically increases susceptibility and attack rate (verified on fixed seed 20200205: theta=1780 -> 0.00%, 3160 -> 0.73%, 5620 -> 16.49%, 10000 -> 35.22% pre-Day-16 AR). Transition shift vs DECOMP-02b: DECOMP-02b used ZHOU_MASK_RNA_DAILY (intrinsic GT 9.543 d, Lotka-Euler r = 0.1051/d, total unconditional mass 1.5470, pre-onset mass 0.2893 = 18.70%), where theta=1e5 gave 7.06% pre-Day-16 AR, 3.16e5 was saturated (61.3%), and 1e7-1e10 were burned out. Promoting ONSET_PEAKED_VIABLE_DAILY (intrinsic GT 5.975 d, r = 0.1723/d, max_viable_day = 3) raises total unconditional mass 1.823x (2.8204), peak daily mass 4.138x (0.9500 vs 0.2296), and pre-onset mass 7.40x (2.1400 = 75.88%, largely bypassing post-onset cabin withdrawal and adding ~1 transmission generation before Day 16), shifting the unsaturated Diamond Princess transition to ~3.16e3-1e4 while preserving adaptive founder quota n_founder >= 20 and keeping 1e5 for sens_zhou_mask_rna."
 }

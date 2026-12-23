@@ -849,6 +849,8 @@ def _force_covid_emission_positive(monkeypatch) -> None:
         if shape:
             for row in shape["daily"]:
                 row["detection_probability"] = 1.0
+                if float(row.get("conditional_positive_relative_shape", 0.0)) <= 0.0:
+                    row["conditional_positive_relative_shape"] = 0.1
         return profile
 
     monkeypatch.setattr(boarding_screen, "load_covid_profile", load_positive)

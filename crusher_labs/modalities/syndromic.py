@@ -377,6 +377,7 @@ class SyndromicSurveillance:
         # a case swabbed on day two is not a second case when it is still
         # sick on day three.
         self._lab_sampled: dict[tuple[str, int], int] = {}
+        self._lab_sample_count: dict[tuple[str, int], int] = {}
         self._lab_confirmed: dict[tuple[str, int], int] = {}
         # Replicated campaigns, one per pathogen; each spends its day's
         # capacity exactly once, on the first epoch of that day.
@@ -887,6 +888,7 @@ class SyndromicSurveillance:
             model, infection, epoch=epoch, acquisition_epoch=acq_epoch, host_key=key,
         )
         self._lab_sampled[key] = int(epoch)
+        self._lab_sample_count[key] = self._lab_sample_count.get(key, 0) + 1
         if not is_scheduled:
             self._off_budget_passive_pcr_specimens[pathogen_id] = (
                 self._off_budget_passive_pcr_specimens.get(pathogen_id, 0) + 1
@@ -1135,11 +1137,42 @@ class SyndromicSurveillance:
                 return True
         return False
 
+    def _has_persistent_clinical_indication(
+        self,
+        agent: dict[str, Any],
+        pathogen_id: str,
+        aid: int,
+        sampled_epoch: int,
+        current_day: int,
+    ) -> bool:
+        """Single >=72 h clinical/contact follow-up retest after an early negative.
+
+        A host whose first swab tested negative (e.g. during Kucirka's early
+        false-negative window) and who presented symptoms or shares a cabin
+        with a confirmed case >= 3 days later receives one follow-up retest
+        (capped at ``_lab_sample_count < 2``).
+        """
+        if self._lab_sample_count.get((pathogen_id, aid), 0) >= 2:
+            return False
+        if int(current_day) - self.clock.day_index(int(sampled_epoch)) < 3:
+            return False
+        infection = (agent.get("pathogen_infections") or {}).get(pathogen_id) or {}
+        if (
+            str(infection.get("illness") or "").upper() == "SYMPTOMATIC"
+            or aid in self._presentation_onset_epoch
+        ):
+            return True
+        return any(
+            (pathogen_id, int(mate)) in self._lab_confirmed
+            for mate in (agent.get("cabin_mate_ids") or ())
+        )
+
     def _has_new_post_negative_indication(
         self,
         agent: dict[str, Any],
         pathogen_id: str,
         negatives: set[int],
+        current_day: int | None = None,
     ) -> bool:
         """Whether one prior-negative host earned first-pass retest priority."""
         aid = int(agent["agent_id"])
@@ -1148,11 +1181,17 @@ class SyndromicSurveillance:
         sampled_epoch = self._lab_sampled.get((pathogen_id, aid))
         if sampled_epoch is None:
             return False
-        return (
+        if (
             self._post_negative_onset(pathogen_id, aid, int(sampled_epoch))
             or self._post_negative_cabin_confirmation(
                 agent, pathogen_id, int(sampled_epoch),
             )
+        ):
+            return True
+        if current_day is None:
+            return False
+        return self._has_persistent_clinical_indication(
+            agent, pathogen_id, aid, int(sampled_epoch), int(current_day),
         )
 
     def _new_indication_retestable(
@@ -1160,20 +1199,25 @@ class SyndromicSurveillance:
         agents: list[dict[str, Any]],
         pathogen_id: str,
         negatives: set[int],
+        current_day: int | None = None,
     ) -> set[int]:
-        """Prior-negative hosts whose indication arose strictly after their last swab.
+        """Prior-negative hosts eligible for first-pass clinical/contact retesting.
 
         A host holding an earlier negative earns first-pass indication priority
-        only when (a) its symptomatic onset for this pathogen occurred strictly
-        after ``sampled_epoch``, or (b) a cabin mate received laboratory
-        confirmation strictly after ``sampled_epoch`` (ADV-002).
+        when (a) its clinical onset occurred strictly after ``sampled_epoch``,
+        (b) a cabin mate received laboratory confirmation strictly after
+        ``sampled_epoch`` (ADV-002), or (c) it retains an active clinical or
+        confirmed-contact indication >= 3 days after its first negative swab
+        (capped at one persistent-indication follow-up swab; ADV-073).
         """
         if not self.retest_negatives_on_indication or not negatives:
             return set()
         return {
             int(agent["agent_id"])
             for agent in agents
-            if self._has_new_post_negative_indication(agent, pathogen_id, negatives)
+            if self._has_new_post_negative_indication(
+                agent, pathogen_id, negatives, current_day=current_day,
+            )
         }
 
     def _specimen_probability(
@@ -1414,17 +1458,21 @@ class SyndromicSurveillance:
         }
         negatives = self._negative_retestable(pathogen_id, epoch)
         new_indication = self._new_indication_retestable(
-            agents, pathogen_id, negatives,
+            agents, pathogen_id, negatives, current_day=day_index,
         )
         trace: dict[str, Any] | None = (
             {}
             if self._specimen_provenance_enabled or self._reach_provenance_enabled
             else None
         )
+        reported_symptomatic = {
+            int(aid) for aid in self._presentation_onset_epoch
+        }
         roster = campaign.specimen_roster(
             agents, day_index,
             confirmed_ids=confirmed,
             already_sampled=sampled,
+            reported_symptomatic_ids=reported_symptomatic,
             retest_on_indication=(
                 negatives if self.retest_negatives_on_indication else ()
             ),
@@ -1626,9 +1674,12 @@ class SyndromicSurveillance:
         infection: Any,
         epoch: int,
     ) -> None:
-        """Memoize one currently symptomatic pathogen presentation."""
+        """Memoize one currently symptomatic, syndrome-eligible presentation."""
         record = infection or {}
         if str(record.get("illness") or "").upper() != "SYMPTOMATIC":
+            return
+        severity = str(record.get("symptom_severity") or "")
+        if severity and not self._onset_eligible(str(pathogen_id), severity):
             return
         key = (str(pathogen_id), int(aid))
         existing = self._pathogen_presentation.get(key)
@@ -1989,12 +2040,20 @@ class SyndromicSurveillance:
             infection = (agent.get("pathogen_infections") or {}).get(
                 pathogen_id, {},
             ) or {}
-            onset_epoch, _ = self._pathogen_onset_for_episode(
+            onset_epoch, severity = self._pathogen_onset_for_episode(
                 pathogen_id, int(aid), infection, int(epoch),
             )
-            ever_symp = onset_epoch is not None and int(onset_epoch) <= int(epoch)
+            eligible_sev = (
+                not severity or self._onset_eligible(pathogen_id, severity)
+            )
+            ever_symp = (
+                onset_epoch is not None
+                and int(onset_epoch) <= int(epoch)
+                and eligible_sev
+            )
             currently_symp = (
                 str(infection.get("illness") or "").upper() == "SYMPTOMATIC"
+                and eligible_sev
             )
             peak_sev = str(
                 infection.get("symptom_severity_peak")

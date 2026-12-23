@@ -377,21 +377,64 @@ ONSET_PEAKED_VIABLE_DAILY: tuple[dict[str, float | int], ...] = (
 )
 
 
+# Zhou et al. 2023 exhaled mask-RNA daily envelope with Hakki 2022 day +8/+9
+# attenuation and Cevik 2020 day >= +10 truncation (intrinsic GT ~9.54 d),
+# retained as the sensitivity comparator after promoting ONSET_PEAKED_VIABLE_DAILY
+# to the primary shipped sars_cov2_resp emission_shape (ADV-029).
+ZHOU_MASK_RNA_DAILY: tuple[dict[str, float | int], ...] = (
+    {"day": -5, "detection_probability": 0.5, "conditional_positive_relative_shape": 0.02041738},
+    {"day": -4, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": -3, "detection_probability": 0.1, "conditional_positive_relative_shape": 0.06025596},
+    {"day": -2, "detection_probability": 0.2, "conditional_positive_relative_shape": 1.0},
+    {"day": -1, "detection_probability": 0.1765, "conditional_positive_relative_shape": 0.41399967},
+    {"day": 0, "detection_probability": 0.4118, "conditional_positive_relative_shape": 0.4130475},
+    {"day": 1, "detection_probability": 0.4118, "conditional_positive_relative_shape": 0.26730064},
+    {"day": 2, "detection_probability": 0.4118, "conditional_positive_relative_shape": 0.4852885},
+    {"day": 3, "detection_probability": 0.6471, "conditional_positive_relative_shape": 0.35481339},
+    {"day": 4, "detection_probability": 0.5882, "conditional_positive_relative_shape": 0.21183611},
+    {"day": 5, "detection_probability": 0.5294, "conditional_positive_relative_shape": 0.2032357},
+    {"day": 6, "detection_probability": 0.5625, "conditional_positive_relative_shape": 0.18030177},
+    {"day": 7, "detection_probability": 0.3125, "conditional_positive_relative_shape": 0.61094202},
+    {"day": 8, "detection_probability": 0.129825, "conditional_positive_relative_shape": 0.17947336},
+    {"day": 9, "detection_probability": 0.028837, "conditional_positive_relative_shape": 0.00831764},
+    {"day": 10, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 11, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 12, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": 13, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+)
+
+
+def zhou_mask_rna_overrides(
+    profile: dict[str, Any],
+    theta: float,
+) -> dict[str, Any]:
+    """Zhou-2023 exhaled mask-RNA comparator arm (intrinsic GT ~9.54 d; ADV-029)."""
+    overrides = theta_profile_overrides(profile, theta)
+    shape = overrides.get("emission_shape")
+    if isinstance(shape, dict):
+        shape["source_family"] = "zhou2023_mask_rna_hakki2022_cevik2020_viable_envelope"
+        shape["daily"] = [dict(row) for row in ZHOU_MASK_RNA_DAILY]
+        burst = shape.get("episodic_burst")
+        if isinstance(burst, dict):
+            burst["max_viable_day"] = 9
+    return overrides
+
+
 def day7_viable_cutoff_overrides(
     profile: dict[str, Any],
     theta: float,
 ) -> dict[str, Any]:
     """Day-+7 strict viable infectiousness cutoff sensitivity arm (ADV-005 / ADV-030).
 
-    Truncates viable emission and episodic super-bursts strictly to days <= +7
-    from symptom onset (zero viable emission on days >= +8), testing sensitivity
-    to the Hakki 2022 day +8/+9 attenuated tail while keeping PCR detectability
-    unchanged at 21 days.
+    Anchors on the Zhou-2023 exhaled mask-RNA envelope and truncates viable
+    emission and episodic super-bursts strictly to days <= +7 from symptom onset
+    (zero viable emission on days >= +8), testing sensitivity to the Hakki 2022
+    day +8/+9 attenuated tail while keeping PCR detectability unchanged at 21 d.
     """
-    overrides = theta_profile_overrides(profile, theta)
+    overrides = zhou_mask_rna_overrides(profile, theta)
     shape = overrides.get("emission_shape")
     if isinstance(shape, dict):
-        daily = shape.get("daily") or []
+        shape["source_family"] = "zhou2023_mask_rna_day7_viable_cutoff_adv005"
         shape["daily"] = [
             (
                 {
@@ -402,7 +445,7 @@ def day7_viable_cutoff_overrides(
                 if int(row["day"]) >= 8
                 else dict(row)
             )
-            for row in daily
+            for row in ZHOU_MASK_RNA_DAILY
         ]
         burst = shape.get("episodic_burst")
         if isinstance(burst, dict):

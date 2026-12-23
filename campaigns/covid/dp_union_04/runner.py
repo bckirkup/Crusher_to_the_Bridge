@@ -14,7 +14,7 @@ Closes ADV-066, ADV-035, ADV-036, ADV-037, and ADV-005:
       (a) sens_puhach_correlated_bursts
       (b) sens_exponential_dose_response
       (c) sens_day7_viable_cutoff
-      (d) sens_onset_peaked_viable_gt
+      (d) sens_zhou_mask_rna
   - Uses theta-qualified cell artifact filenames (``cell_{arm}_t{theta_tag}_{seed}.json``)
     so reused deterministic seeds across theta rungs never overwrite each other.
   - Strictly enforces the holdout firewall: zero reads of covid.H5 or blocked covid.T3.
@@ -52,9 +52,9 @@ from picard_framework.covid_theta_fit import (  # noqa: E402
     day7_viable_cutoff_overrides,
     exponential_dose_response_overrides,
     load_covid_profile,
-    onset_peaked_viable_gt_overrides,
     puhach_correlated_emission_overrides,
     run_fit_spec,
+    zhou_mask_rna_overrides,
 )
 
 DEFAULT_DESIGN_REL = "picard_framework/runs/covid_dp_union_04_design.json"
@@ -62,7 +62,7 @@ SENSITIVITY_ARMS: tuple[str, ...] = (
     "sens_puhach_correlated_bursts",
     "sens_exponential_dose_response",
     "sens_day7_viable_cutoff",
-    "sens_onset_peaked_viable_gt",
+    "sens_zhou_mask_rna",
 )
 ALL_ARM_IDS: tuple[str, ...] = (PRIMARY_ARM_ID, *SENSITIVITY_ARMS)
 FORBIDDEN_TARGETS: frozenset[str] = frozenset({"covid.H5", "covid.T3"})
@@ -114,8 +114,8 @@ def _sensitivity_pathogen_override(
         return exponential_dose_response_overrides(profile, theta, physical_units=True)
     if arm_id == "sens_day7_viable_cutoff":
         return day7_viable_cutoff_overrides(profile, theta)
-    if arm_id == "sens_onset_peaked_viable_gt":
-        return onset_peaked_viable_gt_overrides(profile, theta)
+    if arm_id == "sens_zhou_mask_rna":
+        return zhou_mask_rna_overrides(profile, theta)
     raise ValueError(f"Unknown DP-UNION-04 arm_id {arm_id!r}; allowed: {ALL_ARM_IDS}")
 
 

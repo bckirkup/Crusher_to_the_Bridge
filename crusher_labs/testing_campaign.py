@@ -162,16 +162,20 @@ def _is_crew(agent: Mapping[str, Any]) -> bool:
 
 
 def _is_symptomatic(agent: Mapping[str, Any]) -> bool:
-    """Whether the ship can see this host is unwell.
+    """Whether active shipboard symptom triage sees this host as unwell.
 
-    Reads the presentation axis the syndromic modality also reads; a
-    snapshot without one falls back to the infection record's illness flag.
+    Reads the presentation axis when present (covering both clinical and
+    pauci-symptomatic/subclinical hosts flagged on daily cabin health-check
+    questionnaires), falling back to active ``SYMPTOMATIC`` infection records.
+    Clinical onset dating and T4 symptomatic-case classification remain gated
+    on ``syndrome_case_eligibility_by_severity`` inside ``SyndromicModality``.
     """
     if "symptom_presentation" in agent:
         return agent_has_symptomatic_presentation(dict(agent))
-    infections = (agent.get("pathogen_infections") or {}).values()
     return any(
-        record.get("illness") == "SYMPTOMATIC" for record in infections
+        isinstance(rec, Mapping)
+        and str(rec.get("illness") or "").upper() == "SYMPTOMATIC"
+        for rec in (agent.get("pathogen_infections") or {}).values()
     )
 
 
@@ -525,13 +529,15 @@ class TestingCampaign:
         tier: EligibilityTier,
         agents: Sequence[Mapping[str, Any]],
         confirmed_ids: set[int],
+        reported_symptomatic_ids: set[int] | None = None,
     ) -> list[int]:
         members: list[int] = []
+        reported = reported_symptomatic_ids or set()
         for agent in agents:
             if agent_is_departed(agent):
                 # A host who left the ship is not swabbable.
                 continue
-            if self._matches(tier, agent, confirmed_ids):
+            if self._matches(tier, agent, confirmed_ids, reported):
                 members.append(int(agent["agent_id"]))
         return members
 
@@ -540,14 +546,18 @@ class TestingCampaign:
         tier: EligibilityTier,
         agent: Mapping[str, Any],
         confirmed_ids: set[int],
+        reported_symptomatic_ids: set[int] | None = None,
     ) -> bool:
         if tier.rule == RULE_EVERYONE:
             return True
         if tier.rule == RULE_CREW:
             return _is_crew(agent)
         if tier.rule == RULE_SYMPTOMATIC_OR_CONTACT:
-            return _is_symptomatic(agent) or _is_cabin_contact(
-                agent, confirmed_ids,
+            reported = reported_symptomatic_ids or set()
+            return (
+                _is_symptomatic(agent)
+                or int(agent["agent_id"]) in reported
+                or _is_cabin_contact(agent, confirmed_ids)
             )
         if _is_crew(agent):
             return False
@@ -564,6 +574,7 @@ class TestingCampaign:
         confirmed: set[int],
         indication_reopened: set[int],
         sweep_retests: set[int],
+        reported_symptomatic: set[int] | None = None,
     ) -> tuple[
         dict[str, list[int]],
         dict[str, set[int]],
@@ -577,6 +588,7 @@ class TestingCampaign:
         reopened_by_tier: dict[str, list[int]] = {}
         indication_by_tier: dict[str, list[int]] = {}
         sweep_by_tier: dict[str, list[int]] = {}
+        reported = reported_symptomatic or set()
         for tier_id in day.tiers:
             tier = self.tiers[tier_id]
             reopened: set[int] = set()
@@ -584,7 +596,7 @@ class TestingCampaign:
                 reopened |= indication_reopened
             if tier_id in day.retest_tiers:
                 reopened |= sweep_retests
-            eligible = self._tier_members(tier, agents, confirmed)
+            eligible = self._tier_members(tier, agents, confirmed, reported)
             tier_members[tier_id] = eligible
             eligible_set = set(eligible)
             reopened_sets[tier_id] = eligible_set & reopened
@@ -610,6 +622,7 @@ class TestingCampaign:
         *,
         confirmed_ids: Iterable[int] = (),
         already_sampled: Iterable[int] = (),
+        reported_symptomatic_ids: Iterable[int] = (),
         retest_on_indication: Iterable[int] = (),
         retest_on_new_indication: Iterable[int] = (),
         retest_on_sweep: Iterable[int] = (),
@@ -641,6 +654,7 @@ class TestingCampaign:
             return []
         confirmed = {int(aid) for aid in confirmed_ids}
         initially_taken = {int(aid) for aid in already_sampled}
+        reported_symptomatic = {int(aid) for aid in reported_symptomatic_ids} - confirmed
         new_indication = {int(aid) for aid in retest_on_new_indication} - confirmed
         indication_reopened = (
             {int(aid) for aid in retest_on_indication} | new_indication
@@ -658,7 +672,12 @@ class TestingCampaign:
             indication_reopened_by_tier,
             sweep_reopened_by_tier,
         ) = self._evaluate_day_tiers(
-            day, agents, confirmed, indication_reopened, sweep_retests,
+            day,
+            agents,
+            confirmed,
+            indication_reopened,
+            sweep_retests,
+            reported_symptomatic=reported_symptomatic,
         )
         # Pass 1: never-sampled hosts across the full active ladder, plus
         # genuinely new post-swab indications on indication tiers.

@@ -136,11 +136,29 @@ class DisembarkationController:
         self.confirmed_positive_disembarked += removed
         return removed
 
+    def _prioritized_passenger_pool(
+        self,
+        passengers: list[Any],
+        syndromic: Any,
+    ) -> list[Any]:
+        """Disembark PCR-negative-cleared passengers ahead of unsampled hosts."""
+        if syndromic is None:
+            return self._ordered_pool(passengers)
+        sampled_map = getattr(syndromic, "_lab_sampled", None) or {}
+        confirmed_map = getattr(syndromic, "_lab_confirmed", None) or {}
+        cleared_ids = {int(aid) for (_pid, aid) in sampled_map} - {
+            int(aid) for (_pid, aid) in confirmed_map
+        }
+        cleared = [a for a in passengers if int(a.agent_id) in cleared_ids]
+        other = [a for a in passengers if int(a.agent_id) not in cleared_ids]
+        return self._ordered_pool(cleared) + self._ordered_pool(other)
+
     def _enforce_milestone(
         self,
         milestone: DisembarkationMilestone,
         epoch: int,
         agents: list[Any],
+        syndromic: Any = None,
     ) -> None:
         aboard = [a for a in agents if _is_currently_aboard(a, epoch)]
         excess = len(aboard) - milestone.aboard_ex_index
@@ -148,7 +166,10 @@ class DisembarkationController:
         if excess > 0:
             passengers = [a for a in aboard if _is_passenger_agent(a)]
             crew = [a for a in aboard if not _is_passenger_agent(a)]
-            pool = self._ordered_pool(passengers) + self._ordered_pool(crew)
+            pool = (
+                self._prioritized_passenger_pool(passengers, syndromic)
+                + self._ordered_pool(crew)
+            )
             for agent in pool[:excess]:
                 _mark_agent_departed(agent, epoch)
                 removed += 1
@@ -183,7 +204,7 @@ class DisembarkationController:
         day = int(clock.day_index(int(epoch)))
         for milestone in self.milestones:
             if milestone.voyage_day <= day and milestone.voyage_day not in self._fired_days:
-                self._enforce_milestone(milestone, epoch, agents)
+                self._enforce_milestone(milestone, epoch, agents, syndromic=syndromic)
         aboard_now = sum(1 for a in agents if _is_currently_aboard(a, epoch))
         self.aboard_census_by_day[day] = aboard_now
         return aboard_now

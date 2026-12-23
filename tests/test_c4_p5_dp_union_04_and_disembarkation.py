@@ -242,8 +242,8 @@ def test_dp_union_04_schedules_all_four_virological_sensitivity_arms() -> None:
     assert day7_rows[8] == pytest.approx(0.0)
     assert day7_rows[7] > 0.0
 
-    gt_arm = scheduled["sens_onset_peaked_viable_gt"][0]["pathogen_overrides"][PATHOGEN_ID]
-    assert gt_arm["emission_shape"]["source_family"] == "onset_peaked_viable_gt_sensitivity_adv005"
+    gt_arm = scheduled["sens_zhou_mask_rna"][0]["pathogen_overrides"][PATHOGEN_ID]
+    assert gt_arm["emission_shape"]["source_family"] == "zhou2023_mask_rna_hakki2022_cevik2020_viable_envelope"
 
 
 def test_ship_simulation_disembarkation_schedule_enforces_day25_and_day28_census() -> None:
@@ -368,10 +368,11 @@ def test_dp_union_04_readout_separates_sensitivity_arms_and_rejects_duplicate_se
 def test_dp_union_04_readout_blocks_lock_on_missing_or_incomplete_rungs() -> None:
     """Incomplete campaigns cannot emit LOCKED until every declared rung completes or hits cap."""
     design = load_dp_union_04_raw(DP04_DESIGN_PATH, repo_root=REPO)
-    # Only 1 of 11 declared thetas present -> INCOMPLETE
+    # Only 1 of declared thetas present -> INCOMPLETE
+    first_theta = float(design["thetas"][0])
     partial_rungs = {
-        1e7: [
-            _synthetic_cell(theta=1e7, seed=20200205 + i, kagoshima_ashore=(i % 2 == 0))
+        first_theta: [
+            _synthetic_cell(theta=first_theta, seed=20200205 + i, kagoshima_ashore=(i % 2 == 0))
             for i in range(20)
         ],
     }
@@ -464,7 +465,7 @@ def test_dp_union_04_launcher_registration_and_entry_hook(tmp_path: Path) -> Non
     )
     assert "covid/dp_union_04" in lst.stdout
 
-    # Verify entry.py builds exact runner argv and unique filenames across all 11 thetas
+    # Verify entry.py builds exact runner argv and unique filenames across all 7 thetas
     spec_data = json.loads(
         (REPO / "campaigns/covid/dp_union_04/campaign.json").read_text(encoding="utf-8"),
     )
@@ -490,4 +491,4 @@ def test_dp_union_04_launcher_registration_and_entry_hook(tmp_path: Path) -> Non
         expected_name = cell_artifact_name("union_niid", block["args"]["theta"], 20200205)
         assert artifact.name == expected_name
         names.add(artifact.name)
-    assert len(names) == 11
+    assert len(names) == 7
