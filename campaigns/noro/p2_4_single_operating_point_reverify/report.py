@@ -378,8 +378,31 @@ def main(argv: list[str] | None = None) -> int:
         },
     }
     sha = _git_sha()
+    batch_parent_counts: dict[str, int] = {}
+    for child_job_id, count in (execution.get("batch_job_id_counts") or {}).items():
+        parent = str(child_job_id).split(":", maxsplit=1)[0]
+        batch_parent_counts[parent] = batch_parent_counts.get(parent, 0) + int(count)
+    batch_provenance = json.dumps(batch_parent_counts, sort_keys=True)
+    required_columns = (
+        "run_id",
+        "arm_id",
+        "cohort_type",
+        "hull_label",
+        "seed",
+        "sukhrie_sec_unknown",
+        "wall_clock_s",
+    )
+    missing_required = sum(
+        any(row.get(column) in {None, ""} for column in required_columns)
+        for row in rows
+    )
+    nan_literal_rows = sum(
+        any(value in {"NaN", "nan", "NaT"} for value in row.values())
+        for row in rows
+    )
+    recon_false = sum(row.get("recon_ok") != "True" for row in rows)
     arms_text = "; ".join(
-        f"`{arm['arm_id']}`=(sanitary `{arm['sanitary_visit_mode']}, rotation {arm['dining_rotation_probability']}, K≥{arm['emesis_detectable_min_episodes']})"
+        f"`{arm['arm_id']}` (sanitary `{arm['sanitary_visit_mode']}`, rotation `{arm['dining_rotation_probability']}`, K≥`{arm['emesis_detectable_min_episodes']}`)"
         for arm in ARMS
     )
     text = f"""# Cycle-4 P2-4 Norovirus Single-Operating-Point Reverify (`ADV-072`, `ADV-054`, `ADV-041`)
@@ -396,6 +419,7 @@ def main(argv: list[str] | None = None) -> int:
 - **IMDSv2 instance types:** `{json.dumps(execution.get('imds_instance_type_counts') or {}, sort_keys=True)}`
 - **S3 evidence prefix:** `{meta['s3_prefix']}`
 - **Raw row-level dataset:** `docs/norovirus/run_summary.csv` (`400` rows × `79` columns, SHA-256 `{analysis['csv_sha256']}`)
+- **Reduction completeness:** `0` failed Batch children, `{recon_false}` rows with `recon_ok != True`, `{missing_required}` rows missing any required key field, `{nan_literal_rows}` rows containing a NaN literal.
 - **Worker wall-clock total:** `{execution.get('worker_wall_clock_hours')}` hours
 - **Moratorium compliance:** bounded mechanistic counterfactual only (`200` non-food + `160` food-only + `40` pathogen-free = `400` voyages); all active voyages used shipped `dose_adjustment = 7.57`; no per-hull dose override, no ship-name whitelist, no production Stage-2B calibration grid, no `covid.H5`/blocked `covid.T3` read, and no *Greg Mortimer* execution. The Isakbaeva Day-5 cabinmate OR remains strictly unscored.
 - **Arms:** {arms_text}
@@ -431,7 +455,8 @@ def main(argv: list[str] | None = None) -> int:
 ## 5. Execution provenance and local verification
 
 - Exact measured commit `{meta['measured_commit']}` was built into the root Python 3.13 image and campaign overlay with matching overlay/base source SHA; the immutable digest above was used in the Batch job definition.
-- Batch job IDs counted in row-level artifact provenance: `{json.dumps(execution.get('batch_job_id_counts') or {}, sort_keys=True)}`.
+- Parent Batch job IDs counted in row-level artifact provenance: `{batch_provenance}`. Because campaign completion markers are idempotent, `380` rows were newly executed by the full array and the exact same-image canary outputs (`19` scientific + `1` operational) were reused for their pre-registered matrix cells; the full array itself still completed `400/400` children successfully.
+- Full-array attempt audit: `{meta['batch_audit_summary']}`; receipt `{meta['batch_audit_receipt']}`.
 - Image digest counts in row-level artifact provenance: `{json.dumps(execution.get('campaign_image_digest_counts') or {}, sort_keys=True)}`.
 - Engine SHA counts in row-level artifact provenance: `{json.dumps(execution.get('engine_git_sha_counts') or {}, sort_keys=True)}`.
 - Engine tree SHA counts in row-level artifact provenance: `{json.dumps(execution.get('engine_tree_sha256_counts') or {}, sort_keys=True)}`.

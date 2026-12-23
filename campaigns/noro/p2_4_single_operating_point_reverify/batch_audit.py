@@ -23,7 +23,12 @@ def _list_children(client: Any, array_job_id: str) -> list[str]:
         job_ids.extend(item["jobId"] for item in page.get("jobSummaryList", []))
         token = page.get("nextToken")
         if not token:
-            return job_ids
+            break
+    if job_ids:
+        return job_ids
+    parent = client.describe_jobs(jobs=[array_job_id]).get("jobs", [])
+    size = int((parent[0].get("arrayProperties") or {}).get("size", 0)) if parent else 0
+    return [f"{array_job_id}:{index}" for index in range(size)]
 
 
 def _describe(client: Any, job_ids: list[str]) -> list[dict[str, Any]]:

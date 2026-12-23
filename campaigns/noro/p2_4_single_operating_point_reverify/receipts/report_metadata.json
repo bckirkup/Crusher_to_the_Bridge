@@ -1,0 +1,14 @@
+{
+  "measured_commit": "453418cca484d1792b6718f827282c6ea82a81e3",
+  "base_tree_sha256": "7587e11418d111b1e7a716d1223e34b6068f746c70ad4e90d16c09e2543bd889",
+  "overlay_tree_sha256": "cf17a7a7d3e40242fb95fe0ef9f4414cf18d2117581c94252ad3001765dcf0b3",
+  "python_version": "3.13.18 inside the measured campaign image; 3.13.3 in the local locked uv environment",
+  "ecr_image_digest": "sha256:10ac247c4283273372407036487f89c29c0c72621619e15fb32a0b19882e04e7",
+  "operational_canary_job_id": "c4800363-7292-4d14-9e01-81255328dcef",
+  "scientific_canary_job_id": "9dd7bce7-29e6-4e0c-96fb-77a74eabdfd3",
+  "full_array_job_id": "31bd2d0d-f743-4644-9d5b-dfa6eaeb2961",
+  "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/p2_4_noro_reverify_453418cc/",
+  "batch_audit_summary": "{\"attempt_class_counts\": {\"ok\": 400}, \"children_listed\": 400, \"final_status_counts\": {\"SUCCEEDED\": 400}, \"retried_children\": 0}",
+  "batch_audit_receipt": "campaigns/noro/p2_4_single_operating_point_reverify/receipts/full_array_audit.json",
+  "verification_markdown": "- `source .venv/bin/activate` (`Python 3.13.3`) before the user-specified local commands.\n- `python3 tools/sanity_checker.py --from-config`: PASS (exit `0`).\n- `python3 scripts/clock_guard.py`: PASS (exit `0`).\n- `pytest -q tests/test_stage0_governance_contracts.py tests/test_c4_p7_noro_single_operating_point.py tests/test_p2_1_noro_asym_and_passenger_physics.py`: PASS (`45 passed in 20.57s`).\n- `python3 scripts/sonar_guard.py`: exit `1`. The no-argument mode scans the entire pre-existing `tests/` tree and reports `235` mechanical findings in unchanged legacy test files; all findings are confined to test files unchanged by this campaign diff. The repository/CI-scoped guards all pass: tracked non-test Python Sonar exit `0`, tracked non-test Python clock exit `0`, workflow Sonar exit `0`, action Sonar exit `0`, and config clock exit `0`.\n"
+}
