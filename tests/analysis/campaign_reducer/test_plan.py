@@ -105,7 +105,7 @@ def test_plan_emits_blocking_inputs_checklist(scratch: Path) -> None:
     assert blocking["unset_budget_fields"] == canonical["budgets_required"]
     assert "budgets.max_list_pages" in blocking["null_leaves"]
     assert blocking["external_inputs"]
-    assert blocking["dependency_lock"]["python"] == ">=3.11"
+    assert blocking["dependency_lock"]["python"] == ">=3.12"
     assert "cmdstanpy" in blocking["dependency_lock"]["not_required_on_reduction_path"]
 
 

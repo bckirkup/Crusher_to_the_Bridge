@@ -6,7 +6,7 @@
 #   docker run --rm picard-campaign --smoke
 #
 # See deploy/aws/README.md for the full ECR + AWS Batch array-job workflow.
-FROM python:3.11-slim@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535
+FROM python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
 
 WORKDIR /app
 
@@ -31,7 +31,7 @@ ENV PYTHONPATH=/app \
     ENGINE_TREE_SHA256=${ENGINE_TREE_SHA256} \
     PATH=/app/.venv/bin:$PATH
 
-COPY --from=ghcr.io/astral-sh/uv:0.7.9@sha256:563b73ab264117698521303e361fb781a0b421058661b4055750b6c822262d1e /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /bin/uv
 
 # Install dependencies first for better layer caching.
 # Locked resolution from uv.lock (hash-verified) + wheels-only (Sonar docker:S8541 / S8544).

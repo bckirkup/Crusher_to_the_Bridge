@@ -15,7 +15,7 @@ maritime disease outbreaks.
 ## Quick Start
 
 ```bash
-# Install dependencies (Python 3.11+)
+# Install dependencies (Python 3.12+, canonical 3.13 via .python-version)
 uv sync --locked --all-extras --no-install-project --no-build
 source .venv/bin/activate
 
@@ -209,9 +209,8 @@ docs/ledger/                 Repository-wide defect/measurement ledger entries
 ```
 
 CI and quality gates: see [Testing & code quality](#testing--code-quality).
-Workflows: `.github/workflows/ci.yml` (fast-tier suite + smokes),
-`.github/workflows/nightly.yml` (whole suite on cron / on demand), and
-`.github/workflows/picard-presidio.yml` (framework sanity, imports, schemas and fleet smoke).
+Workflows: `.github/workflows/ci.yml` (static checks, schemas, fast-tier suite and smokes on canonical Python 3.13) and
+`.github/workflows/nightly.yml` (whole suite on canonical 3.13 plus 3.12/3.14 fast-tier compatibility matrix on cron / on demand).
 
 ## Configuration Reference (`crusher_labs/config.yaml`)
 
@@ -837,13 +836,12 @@ honest as the suite grows:
 |-------|-------|------------------|
 | **Locked installs** | `uv.lock` | CI, Docker, and agents install with `uv sync --locked --all-extras --no-install-project --no-build` so every dependency resolves to the locked, hash-verified published wheel |
 | **Pre-commit** | `.pre-commit-config.yaml` | Local Ruff autofix, Sonar and clock guards, and [zizmor](https://github.com/woodruffw/zizmor) on GitHub Actions |
-| **Blocking Ruff lint** | `.github/workflows/ci.yml` (`lint`) | `F` (undefined names / unused imports) plus `E`/`W`/`I`/`C901` on production packages; line-length `E501` and ambiguous-name `E741` ignored; repository `C901` ceiling ratchets downward only |
-| **Sonar mechanical guards** | `scripts/sonar_guard.py` (CI + pre-commit) | Fast, conservative checks for Sonar-class patterns and unsafe workflow install commands without waiting on a live Sonar scan |
-| **Workflow lint** | `ci.yml` (`workflow-lint`) | zizmor on the main, nightly and Picard/Presidio workflows |
-| **Config & schema contracts** | `tools/sanity_checker.py`, `schemas/`, `tests/test_json_schema_validation.py` | Pydantic + cross-refs for ship/fleet/social config; JSON Schema validation for data contracts and platforms |
-| **Fast pytest + coverage** | `ci.yml` (`test` and `coverage-report`) | Non-slow tests on Python 3.11 and 3.12; the 3.12 shards supply combined XML coverage. Nightly includes the slow tier by default |
-| **Import & smoke gates** | `ci.yml` | Picard/Presidio/Stackelberg import hygiene; orchestrator module split + stoplight dedup; dashboard LCARS import; Presidio 1-cruise smoke; Sentinel analysis smoke; 24-epoch orchestrator + OIS telemetry fields; campaign Docker image `--smoke` |
-| **Framework CI slice** | `.github/workflows/picard-presidio.yml` | Sanity, import hygiene, schema checks and a Presidio smoke on PRs to `main` and pushes to `main` or `cursor/**`; pytest runs in main CI |
+| **Blocking Ruff lint** | `.github/workflows/ci.yml` (`static-checks`) | `F` (undefined names / unused imports) plus `E`/`W`/`I`/`C901` (`--target-version py312`) on production packages; line-length `E501` and ambiguous-name `E741` ignored; repository `C901` ceiling ratchets downward only |
+| **Sonar mechanical guards** | `scripts/sonar_guard.py` (CI + pre-commit) | Fast, conservative checks for Sonar-class patterns and unsafe workflow/action install commands without waiting on a live Sonar scan |
+| **Workflow lint** | `ci.yml` (`static-checks`) | zizmor on every `.github/workflows/*.yml` workflow and `.github/actions/*/action.yml` local action |
+| **Config & schema contracts** | `tools/sanity_checker.py`, `schemas/`, `tests/test_json_schema_validation.py`, `check-jsonschema` | Pydantic + cross-refs for ship/fleet/social config; JSON Schema validation for data contracts, Stackelberg configs, pathogens and platforms |
+| **Fast pytest + coverage** | `ci.yml` (`test` and `coverage-report`) | Non-slow tests across 4 shards on canonical Python 3.13 (`.python-version`) supplying combined XML coverage; `nightly.yml` runs the full slow tier on 3.13 plus a fast-tier compatibility matrix on Python 3.12 and 3.14 |
+| **Import & smoke gates** | `ci.yml` (`smoke-and-imports` + `docker-campaign-smoke`) | Picard/Presidio/Stackelberg import hygiene; orchestrator module split + stoplight dedup; dashboard LCARS import; Presidio 1-cruise smoke; Sentinel analysis smoke; 24-epoch orchestrator + OIS telemetry fields; campaign Docker image `--smoke` |
 | **SonarQube Cloud** | `sonar-project.properties` + `ci.yml` (`sonar`) | The CI scanner reads the combined coverage report when `SONAR_TOKEN` is set; `.sonarcloud.properties` is for Automatic Analysis only |
 
 Agent-oriented validation commands (pre-commit, sonar_guard, ruff, pytest,

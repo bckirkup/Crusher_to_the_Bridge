@@ -1,0 +1,67 @@
+name: Set up Crusher Python environment
+description: Install pinned uv, resolve Python (from .python-version by default), and sync locked wheels.
+
+inputs:
+  python-version:
+    description: Optional Python version override (defaults to .python-version).
+    required: false
+    default: ""
+  sync-deps:
+    description: Whether to sync locked dependencies into .venv.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Python version
+      id: pyver
+      shell: bash
+      env:
+        INPUT_PYTHON_VERSION: ${{ inputs.python-version }}
+      run: |
+        set -euo pipefail
+        if [ -n "$INPUT_PYTHON_VERSION" ]; then
+          version="$INPUT_PYTHON_VERSION"
+        else
+          version="$(tr -d ' \t\r\n' < .python-version)"
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Set up uv
+      id: setup_uv
+      continue-on-error: true
+      uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v6
+      with:
+        version: "0.14.0"
+        python-version: ${{ steps.pyver.outputs.version }}
+        enable-cache: true
+
+    - name: Set up uv (fallback installer)
+      if: steps.setup_uv.outcome == 'failure'
+      shell: bash
+      env:
+        UV_FALLBACK_PYTHON: ${{ steps.pyver.outputs.version }}
+      run: | # zizmor: ignore[github-env] -- appends static $HOME/.local/bin path only
+        set -euo pipefail
+        installer=$(mktemp)
+        trap 'rm -f "$installer"' EXIT
+        curl -LsSf https://astral.sh/uv/0.14.0/install.sh -o "$installer"
+        echo "1cf969be5fcc047c827961e3d01261692caa370a456a3c422cdb1e8baed247f3  $installer" | sha256sum -c -
+        env UV_NO_MODIFY_PATH=1 sh "$installer"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        uv python install "$UV_FALLBACK_PYTHON"
+
+    - name: Install locked dependencies
+      if: inputs.sync-deps == 'true'
+      shell: bash
+      env:
+        UV_PYTHON: ${{ steps.pyver.outputs.version }}
+      run: | # zizmor: ignore[github-env] -- appends static $PWD/.venv/bin path only
+        set -euo pipefail
+        uv sync --python "$UV_PYTHON" --locked --all-extras --no-install-project --no-build || {
+          echo 'dependency sync failed once; retrying in 10s'
+          sleep 10
+          uv sync --python "$UV_PYTHON" --locked --all-extras --no-install-project --no-build
+        }
+        echo "$PWD/.venv/bin" >> "$GITHUB_PATH"

@@ -4,7 +4,7 @@ REM ============================================================================
 REM  run_contam_compare.bat — native vs ContamX results + speed suite (Windows)
 REM
 REM  Prerequisites:
-REM    - Python 3.11+ on PATH as "python"
+REM    - Python 3.12+ on PATH as "python"
 REM    - ContamX binary under third_party\contamx\  (e.g. ContamX3.exe)
 REM      OR set CONTAMX_BINARY / CONTAMX_HOME
 REM
@@ -46,7 +46,7 @@ echo.
 
 where python >nul 2>&1
 if errorlevel 1 (
-  echo ERROR: python not found on PATH. Install Python 3.11+ and retry.
+  echo ERROR: python not found on PATH. Install Python 3.12+ and retry.
   exit /b 1
 )
 

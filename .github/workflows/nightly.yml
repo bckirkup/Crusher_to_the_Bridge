@@ -1,11 +1,11 @@
 name: Nightly
 
-# The tier that PR CI no longer runs. `ci.yml` runs `pytest -m 'not slow'`; this
-# runs the whole suite, slow tests included. The slow tier is dominated by the
-# posterior-recovery fits in tests/test_sentinel_fleet_validation.py and
-# tests/test_sentinel_wastewater.py, which are independent of each other, so the
-# suite is split by module across jobs (tests/conftest.py, --ci-shard-*) and
-# each job spreads its tests over the runner's cores with xdist.
+# The tiers that PR CI does not repeat on every commit:
+# 1. `full-suite` runs the entire test suite (slow posterior-recovery fits
+#    included) on the canonical Python (.python-version = 3.13).
+# 2. `compat-matrix` runs the fast tier across the minimum supported floor
+#    (3.12) and the next-version canary (3.14) so cross-version regressions
+#    surface nightly without multiplying per-commit PR CI cost.
 on:
   schedule:
     # 05:40 UTC — offset from the hour to reduce shared-runner contention.
@@ -14,8 +14,8 @@ on:
     inputs:
       pytest_selection:
         description: >
-          pytest -m selection. Empty runs the whole suite; "slow" runs only the
-          nightly tier.
+          pytest -m selection for full-suite. Empty runs the whole suite;
+          "slow" runs only the nightly tier.
         type: string
         default: ''
 
@@ -28,45 +28,20 @@ concurrency:
 
 jobs:
   full-suite:
-    name: full suite (${{ matrix.python-version }}, shard ${{ matrix.shard-index }})
+    name: full suite (canonical, shard ${{ matrix.shard-index }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
         shard-count: [2]
         shard-index: [0, 1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Set up uv
-        id: setup_uv
-        continue-on-error: true
-        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v6
-        with:
-          version: "0.7.9"
-          python-version: ${{ matrix.python-version }}
-          enable-cache: true
-      - name: Set up uv (fallback installer)
-        if: steps.setup_uv.outcome == 'failure'
-        run: |
-          installer=$(mktemp)
-          trap 'rm -f "$installer"' EXIT
-          curl -LsSf https://astral.sh/uv/0.7.9/install.sh -o "$installer"
-          echo "a542a56d98790ec2c66614663ecd706b3d813e159ad48db94053a567274986f1  $installer" | sha256sum -c -
-          env UV_NO_MODIFY_PATH=1 sh "$installer"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          uv python install "${{ matrix.python-version }}"
-      - name: Install dependencies
-        run: |
-          uv sync --locked --all-extras --no-install-project --no-build || {
-            echo 'dependency sync failed once; retrying in 10s'
-            sleep 10
-            uv sync --locked --all-extras --no-install-project --no-build
-          }
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Set up Crusher environment
+        uses: ./.github/actions/setup-crusher-env
       - name: Run this shard of the full test suite
         env:
           PYTEST_SELECTION: ${{ inputs.pytest_selection }}
@@ -83,3 +58,29 @@ jobs:
           pytest tests/ "$@" -v --tb=short -n auto --dist load \
             --ci-shard-count "$SHARD_COUNT" --ci-shard-index "$SHARD_INDEX" \
             || { status=$?; [ "$status" -eq 5 ] || exit "$status"; }
+
+  compat-matrix:
+    name: compat fast tier (${{ matrix.python-version }}, shard ${{ matrix.shard-index }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+        shard-count: [2]
+        shard-index: [0, 1]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Crusher environment
+        uses: ./.github/actions/setup-crusher-env
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run this shard of the fast test tier
+        env:
+          SHARD_COUNT: ${{ matrix.shard-count }}
+          SHARD_INDEX: ${{ matrix.shard-index }}
+        run: |
+          pytest tests/ -m 'not slow' -v --tb=short -n auto --dist loadfile \
+            --ci-shard-count "$SHARD_COUNT" --ci-shard-index "$SHARD_INDEX"

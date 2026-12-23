@@ -30,7 +30,7 @@ elsewhere.
 
 ## Cursor Cloud specific instructions
 
-Pure-Python simulation (no databases or external APIs for local dev). **Python 3.11+** required. Docker is used for campaign images, but is not needed for the Python test suite.
+Pure-Python simulation (no databases or external APIs for local dev). **Python 3.12+** required (canonical `3.13` via `.python-version`). Docker is used for campaign images, but is not needed for the Python test suite.
 
 ### Running services
 
@@ -82,10 +82,10 @@ Pure-Python simulation (no databases or external APIs for local dev). **Python 3
 ### CI and local validation
 
 Use the [root validation commands](../AGENTS.md#validation). [Main CI](../.github/workflows/ci.yml)
-runs blocking Ruff, mechanical guards, the non-slow pytest tier with coverage,
-and smoke checks. [Nightly](../.github/workflows/nightly.yml) includes slow tests
-by default. The [framework workflow](../.github/workflows/picard-presidio.yml)
-checks sanity, imports, schemas and a fleet smoke without a second pytest run.
+runs blocking Ruff, mechanical guards, schemas, sanity, the non-slow pytest tier
+with coverage, and import/smoke checks on canonical Python 3.13 (`.python-version`).
+[Nightly](../.github/workflows/nightly.yml) runs the full suite (including slow
+tests) on canonical 3.13 plus the fast tier on Python 3.12 and 3.14.
 
 ### Agent skills
 

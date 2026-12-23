@@ -30,7 +30,7 @@ repos:
         name: Sonar workflow guards
         entry: python scripts/sonar_guard.py --workflows
         language: system
-        files: ^\.github/workflows/.*\.(yml|yaml)$
+        files: ^\.github/(workflows|actions)/.*\.(yml|yaml)$
         types: [yaml]
   - repo: https://github.com/woodruffw/zizmor-pre-commit
     rev: v1.29.0

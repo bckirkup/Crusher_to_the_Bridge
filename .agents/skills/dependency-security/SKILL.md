@@ -39,14 +39,14 @@ locked version before acting; alert lists can lag a recently merged repair.
 ## Locked security upgrades
 
 - `uv.lock` is authoritative for CI and campaign images. Never hand-edit it.
-- Regenerate it with the repository-pinned uv line, currently 0.7.9. Using a
+- Regenerate it with the repository-pinned uv line, currently 0.14.0. Using a
   newer local uv can rewrite the lockfile `revision` into a format the pinned
   CI installer cannot read:
 
 ```bash
-uv tool run --from uv==0.7.9 uv lock \
+uv tool run --from uv==0.14.0 uv lock \
   --upgrade-package <pkg-one> --upgrade-package <pkg-two>
-uv tool run --from uv==0.7.9 uv sync --locked --all-extras --no-install-project --no-build
+uv tool run --from uv==0.14.0 uv sync --locked --all-extras --no-install-project --no-build
 ```
 
 - If a vulnerable transitive dependency disappears after the upgrade (for

@@ -147,9 +147,15 @@ def test_dockerfiles_and_jobdef_pin_determinism_env() -> None:
         text = (REPO / rel).read_text(encoding="utf-8")
         assert "write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256" in text
 
+    canonical_python = (REPO / ".python-version").read_text(encoding="utf-8").strip()
+    for rel in ("Dockerfile", "deploy/aws/Dockerfile.design"):
+        text = (REPO / rel).read_text(encoding="utf-8")
+        assert f"python:{canonical_python}-slim@sha256:" in text, rel
+        assert "ghcr.io/astral-sh/uv:0.14.0@sha256:" in text, rel
+
     analysis = (REPO / "deploy/aws/Dockerfile.analysis").read_text(encoding="utf-8")
-    assert "python:3.11-slim-bookworm@sha256:" in analysis
-    assert "ghcr.io/astral-sh/uv:0.7.9@sha256:" in analysis
+    assert f"python:{canonical_python}-slim-bookworm@sha256:" in analysis
+    assert "ghcr.io/astral-sh/uv:0.14.0@sha256:" in analysis
     assert "cmdstanpy.install_cmdstan(version=os.environ['CMDSTAN_VERSION']" in analysis
 
 
