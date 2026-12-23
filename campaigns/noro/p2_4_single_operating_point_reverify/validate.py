@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Validate P2-4 operational/scientific canary cell artifacts."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+_CAMPAIGN_DIR = str(Path(__file__).resolve().parent)
+if _CAMPAIGN_DIR not in sys.path:
+    sys.path.insert(0, _CAMPAIGN_DIR)
+
+from design import SCHEMA_COLUMNS, cell_for_index  # noqa: E402
+from reduce import load_artifacts  # noqa: E402
+
+
+def _canonical_scientific_payload(payload: dict[str, Any]) -> str:
+    row = dict(payload.get("row") or {})
+    for key in (
+        "wall_clock_s", "run_id", "cohort_type", "hull_label", "platform_id",
+        "provenance_badge", "seed", "arm_id",
+    ):
+        row.pop(key, None)
+    witness = dict(payload.get("config_witness") or {})
+    witness.pop("expected", None)
+    body = {"row": row, "config_witness": witness}
+    return json.dumps(body, sort_keys=True, separators=(",", ":"))
+
+
+def validate_cells(
+    cells: dict[int, dict[str, Any]], expected_count: int,
+) -> tuple[list[str], list[str], bool]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    expected_indexes = set(range(expected_count))
+    missing = sorted(expected_indexes - set(cells))
+    extra = sorted(set(cells) - expected_indexes)
+    if missing:
+        errors.append(f"missing canary indexes {missing}")
+    if extra:
+        warnings.append(f"ignoring extra indexes {extra}")
+    hashes: set[str] = set()
+    for index in sorted(expected_indexes & set(cells)):
+        payload = cells[index]
+        if payload.get("schema") != "crusher/p2-4-noro-cell/v1":
+            errors.append(f"index {index}: wrong schema {payload.get('schema')!r}")
+            continue
+        design = cell_for_index(index)
+        row = payload.get("row") or {}
+        coordinate = {
+            "cohort_type": design["cohort_type"],
+            "seed": int(design["seed"]),
+            "arm_id": design["arm"]["arm_id"],
+            "hull_label": design["hull"]["hull_label"],
+        }
+        if payload.get("cell") != coordinate:
+            errors.append(f"index {index}: coordinate mismatch {payload.get('cell')!r} != {coordinate!r}")
+        absent = [col for col in SCHEMA_COLUMNS if col not in row]
+        if absent:
+            errors.append(f"index {index}: missing row columns {absent}")
+        if row.get("recon_ok") is not True:
+            errors.append(f"index {index}: line-list reconciliation failed")
+        if int(row.get("sukhrie_sec_unknown") or 0) != 0:
+            warnings.append(f"index {index}: nonzero sukhrie_sec_unknown")
+        hashes.add(hashlib.sha256(
+            _canonical_scientific_payload(payload).encode("utf-8"),
+        ).hexdigest())
+    nondegenerate = len(hashes) == len(expected_indexes & set(cells)) and bool(hashes)
+    if hashes and not nondegenerate:
+        errors.append("scientific payload hashes are duplicated across canary cells")
+    return errors, warnings, nondegenerate
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input-dir", type=Path, required=True)
+    parser.add_argument("--expected-count", type=int, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--campaign-queue", required=True)
+    parser.add_argument("--campaign-s3-prefix", required=True)
+    parser.add_argument("--campaign-image-digest", default=None)
+    parser.add_argument("--campaign-engine-git-sha", default=None)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    cells = load_artifacts(args.input_dir)
+    errors, warnings, nondegenerate = validate_cells(cells, args.expected_count)
+    present = len(set(range(args.expected_count)) & set(cells))
+    payload: dict[str, Any] = {
+        "valid": not errors and present == args.expected_count and nondegenerate,
+        "errors": errors,
+        "warnings": warnings,
+        "cells_present": present,
+        "canary_cells_validated": present if not errors else 0,
+        "canary_nondegenerate": nondegenerate,
+        "campaign_queue": args.campaign_queue,
+        "campaign_s3_prefix": args.campaign_s3_prefix,
+    }
+    if args.campaign_image_digest:
+        payload["campaign_image_digest"] = args.campaign_image_digest
+    if args.campaign_engine_git_sha:
+        payload["campaign_engine_git_sha"] = args.campaign_engine_git_sha
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"valid": payload["valid"], "cells_present": present, "errors": errors}))
+    return 0 if payload["valid"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

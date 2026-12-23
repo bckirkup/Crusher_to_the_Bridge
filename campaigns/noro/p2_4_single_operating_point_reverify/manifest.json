@@ -1,0 +1,7 @@
+{
+ "campaign": "noro_p2_4_single_operating_point_reverify",
+ "description": "Frozen 400-cell P2-4 norovirus single-operating-point reverify matrix; cell.py owns spec construction and does not consume runner tiers.",
+ "schema": "crusher/p2-4-design-matrix-manifest/v1",
+ "matrix_rows": 400,
+ "design_file": "campaigns/noro/p2_4_single_operating_point_reverify/design.py"
+}
