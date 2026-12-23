@@ -250,6 +250,7 @@ def _run_sukhrie_paired_cohort(
         a_ag.infections["norwalk_gi"].update({
             "illness": IllnessStatus.NOT_ILL,
             "onset_time_infected": None,
+            "incubation_days": 3.0,
             "symptom_severity": "asymptomatic",
             "presented": False,
             "strain_id": a_strain,
@@ -264,7 +265,7 @@ def _run_sukhrie_paired_cohort(
             susceptibles.append(_make_agent(1000 + idx * 10 + r, zone=sz, clock=clock))
             susceptibles.append(_make_agent(2000 + idx * 10 + r, zone=az, clock=clock))
 
-    ztypes = {z: "Dining" for z in zones}
+    ztypes = {z: "Sanitary" for z in zones}
     ztypes["Recovery_Isolate"] = "Room"
     cohort_core = _make_shipped_core(
         seed=303, zones=tuple(zones), zone_types=ztypes, strain_registry=registry,

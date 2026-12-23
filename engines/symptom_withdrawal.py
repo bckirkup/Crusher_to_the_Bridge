@@ -241,7 +241,7 @@ def _has_scheduled_emesis_today(
     pathogen_id: str,
     infection: Any,
 ) -> bool:
-    """Whether an enteric host has scheduled emesis on or before the current symptom day."""
+    """Whether an enteric host has scheduled emesis during the current symptom day."""
     sched_map = getattr(agent, "emesis_episode_schedule_by_pathogen", None)
     if not isinstance(sched_map, Mapping):
         return False
@@ -252,7 +252,7 @@ def _has_scheduled_emesis_today(
     day_floor = float(math.floor(age_days))
     day_ceil = day_floor + 1.0
     return any(
-        float(ev) <= age_days or (day_floor <= float(ev) < day_ceil)
+        day_floor <= float(ev) < day_ceil
         for ev in schedule
     )
 

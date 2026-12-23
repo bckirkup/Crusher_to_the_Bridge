@@ -632,6 +632,7 @@ def _advance_one_infection(
         agent.cumulative_exposure_by_route.pop(pid, None)
         agent.cumulative_supply_exposure.pop(pid, None)
         agent.hand_load_by_pathogen.pop(pid, None)
+        agent.hand_source_agent_by_pathogen.pop(pid, None)
         agent.hand_protected_load_by_pathogen.pop(pid, None)
         agent.hand_protected_pending_by_pathogen.pop(pid, None)
         agent.hand_sequester_capacity_by_pathogen.pop(pid, None)

@@ -672,6 +672,13 @@ SANITARY_VOIDS_PER_NIGHT = 0.5
 # and strain multiplier rather than a second, incommensurable titre.
 # Grade B. Origin: Sec.
 FLUSH_STOOL_MASS_G = 107.0
+# Formed solid stool vs liquid watery diarrhoea toilet-flush dispersion ratio
+# (Barker & Jones 2005, J Appl Microbiol 99:339-347; Best et al. 2012,
+# J Hosp Infect 80:1-5): watery diarrhoea suspends completely in bowl water
+# (1.0), whereas formed solid stool (asymptomatic, presymptomatic, convalescent,
+# or vomiting-only hosts) elutes only from its outer boundary layer (~1.5-2.0
+# log10 lower flush droplet/aerosol dispersal; remaining copies enter blackwater).
+FORMED_STOOL_BOWL_DISPERSION_FRACTION = 0.02
 # Aerosolised fraction of the bowl load per flush. The two primary
 # measurements disagree by four to five decades because they measure
 # different fractions: Johnson et al. 2013 (flushometer, fluorescent-
@@ -5101,6 +5108,7 @@ class TransmissionCore:
         )
         # Strain composition of the lagged pools (air, surfaces, food, environment)
         self._reservoir = ReservoirComposition()
+        self._passive_reservoir = ReservoirComposition()
         # Founder strain of each pathogen's environmental reservoir
         self._env_strain_ids: dict[str, str] = {}
         # Per-epoch strain-resolved dose: {agent: {pathogen: {contributor: dose}}}
@@ -5388,6 +5396,28 @@ class TransmissionCore:
             return [(strain_id, emitted)]
         return [(sid, emitted * share) for sid, share in shares.items()]
 
+    @staticmethod
+    def _biological_source_agent_id(
+        agent: KorkinAgent,
+        pathogen_id: str,
+        donor_source0: dict[int, int | None] | None = None,
+        *,
+        direct_shedding: bool = False,
+    ) -> int | None:
+        """Originating infected host id, tracing through hand-carried mass."""
+        if not direct_shedding:
+            if donor_source0 is not None and agent.agent_id in donor_source0:
+                return donor_source0[agent.agent_id]
+            hand_src = agent.hand_source_agent_by_pathogen.get(pathogen_id)
+            if hand_src is not None:
+                return hand_src
+        inf = agent.infections.get(pathogen_id)
+        if inf is not None and inf.get("status") == InfectionStatus.INFECTED:
+            return agent.agent_id
+        if not agent.infections and agent.is_infected:
+            return agent.agent_id
+        return None
+
     def _emissions(
         self,
         weighted_shedders: list[tuple[KorkinAgent, float]],
@@ -5395,10 +5425,11 @@ class TransmissionCore:
     ) -> list[EmissionContribution]:
         contributions: list[EmissionContribution] = []
         for agent, emitted in weighted_shedders:
+            source_id = self._biological_source_agent_id(agent, pathogen_id)
             for strain_id, mass in self._shed_masses(agent, pathogen_id, emitted):
                 contributions.append(EmissionContribution(
                     strain_id=strain_id,
-                    source_agent_id=agent.agent_id,
+                    source_agent_id=source_id,
                     emitted=mass,
                     transmissibility=self._transmissibility(strain_id),
                 ))
@@ -5448,18 +5479,46 @@ class TransmissionCore:
         config = self.strain_configs.get(pathogen_id)
         return 0.0 if config is None else config.min_strain_fraction
 
+    def _provenance_reservoir(self) -> ReservoirComposition:
+        """Active lagged reservoir tracking host/lineage shares."""
+        if self.strain_registry is not None:
+            return self._reservoir
+        return self._passive_reservoir
+
+    @staticmethod
+    def _mix_source_weights(
+        mix: EmissionMix | None,
+        exclude_agent_id: int | None = None,
+    ) -> dict[int, float]:
+        """Aggregate positive biological-source weights from an EmissionMix."""
+        if mix is None or not mix.shares:
+            return {}
+        weights: dict[int, float] = {}
+        for (_strain_id, source_id), share in mix.shares.items():
+            if source_id is None or share <= 0.0:
+                continue
+            sid = int(source_id)
+            if exclude_agent_id is not None and sid == exclude_agent_id:
+                continue
+            weights[sid] = weights.get(sid, 0.0) + float(share)
+        return weights
+
     def _reservoir_mix(
         self, kind: str, pathogen_id: str, zone_name: str,
     ) -> EmissionMix | None:
-        """Emission mix of a pool's current strain composition."""
-        if self.strain_registry is None:
+        """Emission mix of a pool's current strain/source composition."""
+        if self.strain_registry is None and kind == ENV_RESERVOIR:
             return None
+        reservoir = self._provenance_reservoir()
         key = ReservoirComposition.key(kind, pathogen_id, zone_name)
+        contributors = reservoir.contributors(key)
+        if not contributors:
+            return None
         multipliers = {
             strain_id: self._transmissibility(strain_id)
-            for strain_id, _ in self._reservoir.contributors(key)
+            for strain_id, _ in contributors
         }
-        return self._reservoir.mix(key, multipliers)
+        return reservoir.mix(key, multipliers)
 
     def _deposit_reservoir_strains(
         self,
@@ -5467,17 +5526,34 @@ class TransmissionCore:
         pathogen_id: str,
         zone_name: str,
         deposits: list[tuple[KorkinAgent, float]],
+        *,
+        direct_shedding: bool = False,
     ) -> None:
         """Record who deposited what into a lagged pool."""
-        if self.strain_registry is None:
+        if self.strain_registry is None and kind == ENV_RESERVOIR:
             return
+        reservoir = self._provenance_reservoir()
         key = ReservoirComposition.key(kind, pathogen_id, zone_name)
         for agent, mass in deposits:
+            if mass <= 0.0:
+                continue
+            source_id = self._biological_source_agent_id(
+                agent, pathogen_id, direct_shedding=direct_shedding,
+            )
+            if self.strain_registry is None:
+                if source_id is not None:
+                    reservoir.deposit(key, (UNRESOLVED_STRAIN, source_id), mass)
+                continue
             for strain_id, strain_mass in self._shed_masses(agent, pathogen_id, mass):
-                self._reservoir.deposit(
-                    key, (strain_id, agent.agent_id), strain_mass,
+                reservoir.deposit(
+                    key, (strain_id, source_id), strain_mass,
                 )
-        self._reservoir.lump(self._min_strain_fraction(pathogen_id), key)
+        lump_floor = (
+            self._min_strain_fraction(pathogen_id)
+            if self.strain_registry is not None
+            else 0.001
+        )
+        reservoir.lump(lump_floor, key)
 
     def surface_lineage_masses(
         self,
@@ -5602,13 +5678,14 @@ class TransmissionCore:
 
     def _decay_surface_composition(self) -> None:
         """Age surface strain composition with the surface pools it shadows."""
-        if self.strain_registry is None:
-            return
+        reservoir = self._provenance_reservoir()
         for pathogen_id, profile in self.pathogen_profiles.items():
-            self._reservoir.decay_kind(
+            reservoir.decay_kind(
                 self._surface_survival(profile),
                 f"{SURFACE_RESERVOIR}|{pathogen_id}",
             )
+        if self.strain_registry is None:
+            reservoir.drop_empty(POOL_EXTINCTION_MASS)
 
     def _age_aerosol_pools(self) -> None:
         """Age telemetry aerosol pools once before this epoch's deposits.
@@ -5790,13 +5867,12 @@ class TransmissionCore:
                 retention = 1.0 - (old_cleanable / total) * (1.0 - multiplier)
                 self._scale_surface_mass(pathogen_id, zone_name, retention)
                 cleanable[zone_name] = old_cleanable * multiplier
-                if self.strain_registry is not None:
-                    self._reservoir.decay(
-                        retention,
-                        ReservoirComposition.key(
-                            SURFACE_RESERVOIR, pathogen_id, zone_name,
-                        ),
-                    )
+                self._provenance_reservoir().decay(
+                    retention,
+                    ReservoirComposition.key(
+                        SURFACE_RESERVOIR, pathogen_id, zone_name,
+                    ),
+                )
         # Emesis patches sit on high-touch surface, so a routine pass sees
         # them as cleanable at the zone's routine coverage.
         for pathogen_id, patches_by_unit in (
@@ -5869,13 +5945,12 @@ class TransmissionCore:
         cleanable[zone_name] = self._per_surface.cleanable_total(
             zone_name, pathogen_id,
         )
-        if not decay_requires_registry or self.strain_registry is not None:
-            self._reservoir.decay(
-                retention,
-                ReservoirComposition.key(
-                    SURFACE_RESERVOIR, pathogen_id, zone_name,
-                ),
-            )
+        self._provenance_reservoir().decay(
+            retention,
+            ReservoirComposition.key(
+                SURFACE_RESERVOIR, pathogen_id, zone_name,
+            ),
+        )
         return new_total
 
     def _scale_emesis_patch(self, patch: EmesisPatch, factor: float) -> float:
@@ -5987,13 +6062,12 @@ class TransmissionCore:
             ) / total
             self._scale_surface_mass(pathogen_id, zone_name, retention)
             cleanable[zone_name] = old_cleanable * cleanable_factor
-            if self.strain_registry is not None:
-                self._reservoir.decay(
-                    retention,
-                    ReservoirComposition.key(
-                        SURFACE_RESERVOIR, pathogen_id, zone_name,
-                    ),
-                )
+            self._provenance_reservoir().decay(
+                retention,
+                ReservoirComposition.key(
+                    SURFACE_RESERVOIR, pathogen_id, zone_name,
+                ),
+            )
 
     def _disinfect_zone_by_class(
         self,
@@ -8427,13 +8501,16 @@ class TransmissionCore:
         if source_agent_id is None:
             counts["unknown"] += 1
             return
-        per_src = self._secondary_counts_by_source.setdefault(pathogen_id, {})
-        per_src[source_agent_id] = per_src.get(source_agent_id, 0) + 1
         src_agent = self._agents_by_id.get(source_agent_id)
         if src_agent is None:
             counts["unknown"] += 1
             return
-        inf = src_agent.infections.get(pathogen_id) or {}
+        inf = src_agent.infections.get(pathogen_id)
+        if inf is None:
+            counts["unknown"] += 1
+            return
+        per_src = self._secondary_counts_by_source.setdefault(pathogen_id, {})
+        per_src[source_agent_id] = per_src.get(source_agent_id, 0) + 1
         illness = inf.get("illness")
         if illness == IllnessStatus.SYMPTOMATIC:
             counts["symptomatic"] += 1
@@ -8457,30 +8534,62 @@ class TransmissionCore:
             return True
         return float(inf.get("time_infected", 0)) >= float(onset)
 
+    @staticmethod
+    def _source_resolved_asymptomatic(inf: dict[str, Any]) -> bool:
+        """True if an infection resolved as asymptomatic rather than still incubating."""
+        if TransmissionCore._source_ever_symptomatic(inf):
+            return False
+        if inf.get("symptom_severity") == "asymptomatic":
+            return True
+        if inf.get("presentation_drawn") is True:
+            return True
+        return inf.get("status") == InfectionStatus.RECOVERED
+
+    def _sukhrie_cohort_totals(
+        self,
+        pathogen_id: str,
+        agents: Iterable[KorkinAgent],
+        per_src: dict[int, int],
+    ) -> tuple[int, int, int, int]:
+        """Count ever-symptomatic vs resolved-asymptomatic hosts and secondaries."""
+        sym_hosts = 0
+        asym_hosts = 0
+        sec_sym = 0
+        sec_asym = 0
+        for ag in agents:
+            inf = ag.infections.get(pathogen_id)
+            if inf is None:
+                continue
+            n_sec = int(per_src.get(ag.agent_id, 0))
+            if self._source_ever_symptomatic(inf):
+                sym_hosts += 1
+                sec_sym += n_sec
+            elif self._source_resolved_asymptomatic(inf):
+                asym_hosts += 1
+                sec_asym += n_sec
+        return sym_hosts, asym_hosts, sec_sym, sec_asym
+
     def sukhrie_transmission_summary(
         self,
         pathogen_id: str,
         agents: Iterable[KorkinAgent],
     ) -> dict[str, Any]:
-        """Compute modeled R_asym/R_sym vs Sukhrie et al. 2012 (0.52 [0.32, 0.67])."""
+        """Compute cohort-aligned R_asym/R_sym vs Sukhrie et al. 2012 (0.52 [0.32, 0.67])."""
         counts = dict(
             self.source_illness_transmissions_by_pathogen.get(
                 pathogen_id,
                 {"symptomatic": 0, "asymptomatic": 0, "recovered_shedding": 0, "unknown": 0},
             )
         )
-        sym_hosts = 0
-        asym_hosts = 0
-        for ag in agents:
-            inf = ag.infections.get(pathogen_id)
-            if inf is None:
-                continue
-            if self._source_ever_symptomatic(inf):
-                sym_hosts += 1
-            else:
-                asym_hosts += 1
-        sec_sym = counts["symptomatic"]
-        sec_asym = counts["asymptomatic"] + counts["recovered_shedding"]
+        per_src = self._secondary_counts_by_source.get(pathogen_id, {})
+        sym_hosts, asym_hosts, sec_sym_c, sec_asym_c = self._sukhrie_cohort_totals(
+            pathogen_id, agents, per_src,
+        )
+        if per_src:
+            sec_sym, sec_asym = sec_sym_c, sec_asym_c
+        else:
+            sec_sym = counts["symptomatic"] + counts["recovered_shedding"]
+            sec_asym = counts["asymptomatic"]
         r_sym = sec_sym / sym_hosts if sym_hosts > 0 else None
         r_asym = sec_asym / asym_hosts if asym_hosts > 0 else None
         ratio = (
@@ -8491,7 +8600,7 @@ class TransmissionCore:
         return {
             "pathogen_id": pathogen_id,
             "secondary_from_symptomatic": sec_sym,
-            "secondary_from_asymptomatic": counts["asymptomatic"],
+            "secondary_from_asymptomatic": sec_asym,
             "secondary_from_recovered_shedding": counts["recovered_shedding"],
             "secondary_from_unknown": counts["unknown"],
             "symptomatic_source_hosts": sym_hosts,
@@ -8535,9 +8644,77 @@ class TransmissionCore:
             return [int(s) for s in raw_sources if int(s) != target_id]
         return []
 
-    @classmethod
+    def _resolve_passive_biological_source(
+        self, pathogen_id: str, src_id: int,
+    ) -> int | None:
+        """Resolve a passive exposure source id to its originating infected host."""
+        src_agent = (
+            self._agent_by_id.get(src_id)
+            or self._agents_by_id.get(src_id)
+        )
+        if src_agent is None:
+            return src_id
+        resolved = self._biological_source_agent_id(src_agent, pathogen_id)
+        if resolved is not None:
+            return resolved
+        if pathogen_id in src_agent.infections:
+            return src_agent.agent_id
+        return None
+
+    def _add_weighted_exposure_sources(
+        self,
+        rec_weights: dict[int, float],
+        pathogen_id: str,
+        target_id: int,
+        dose: float,
+        weights: dict[int, float],
+    ) -> bool:
+        resolved_weights: dict[int, float] = {}
+        total_w = 0.0
+        for raw_src, w in rec_weights.items():
+            if w <= 0.0:
+                continue
+            resolved = self._resolve_passive_biological_source(pathogen_id, int(raw_src))
+            if resolved is None or resolved == target_id:
+                continue
+            resolved_weights[resolved] = resolved_weights.get(resolved, 0.0) + float(w)
+            total_w += float(w)
+        if total_w <= 0.0:
+            return False
+        for src, w in resolved_weights.items():
+            weights[src] = weights.get(src, 0.0) + dose * (w / total_w)
+        return True
+
+    def _add_single_exposure_weight(
+        self,
+        rec: dict[str, Any],
+        pathogen_id: str,
+        target_id: int,
+        source_key: str,
+        dose: float,
+        weights: dict[int, float],
+    ) -> None:
+        rec_weights = rec.get("source_weights")
+        if isinstance(rec_weights, dict) and rec_weights and self._add_weighted_exposure_sources(
+            rec_weights, pathogen_id, target_id, dose, weights,
+        ):
+            return
+        raw_list = self._extract_exposure_sources(rec, source_key, target_id)
+        src_list = [
+            resolved
+            for src in raw_list
+            if (resolved := self._resolve_passive_biological_source(pathogen_id, src))
+            is not None
+            and resolved != target_id
+        ]
+        if not src_list:
+            return
+        share = dose / float(len(src_list))
+        for src in src_list:
+            weights[src] = weights.get(src, 0.0) + share
+
     def _add_exposure_list_weights(
-        cls,
+        self,
         entries: list[dict[str, Any]],
         pathogen_id: str,
         target_id: int,
@@ -8556,12 +8733,9 @@ class TransmissionCore:
                 or dose <= 0.0
             ):
                 continue
-            src_list = cls._extract_exposure_sources(rec, source_key, target_id)
-            if not src_list:
-                continue
-            share = dose / float(len(src_list))
-            for src in src_list:
-                weights[src] = weights.get(src, 0.0) + share
+            self._add_single_exposure_weight(
+                rec, pathogen_id, target_id, source_key, dose, weights,
+            )
 
     def _indexed_matrix_exposures(
         self,
@@ -8572,6 +8746,7 @@ class TransmissionCore:
             (matrix.droplet_exposures, "source_ids", "droplet"),
             (matrix.hvac_downstream_exposures, "source_agent_ids", "hvac_airborne"),
             (matrix.fomite_trailing_exposures, "prev_shedder_ids", "fomite"),
+            (matrix.food_contamination_exposures, "source_ids", "food"),
             (matrix.emesis_aerosol_exposures, "source_agent_ids", "emesis_aerosol"),
             (matrix.flush_aerosol_exposures, "source_agent_ids", "flush_aerosol"),
         )
@@ -9541,6 +9716,9 @@ class TransmissionCore:
             )
             if strain_id:
                 target.hand_strain_by_pathogen[pathogen_id] = strain_id
+            source_id = self._biological_source_agent_id(donor, pathogen_id)
+            if source_id is not None:
+                target.hand_source_agent_by_pathogen[pathogen_id] = source_id
         dose = self._hand_to_mouth_dose(target, epoch, hand + acquired)
         target.hand_load_by_pathogen[pathogen_id] = hand + acquired - dose
         self._hand_partition_add(
@@ -10051,6 +10229,10 @@ class TransmissionCore:
             )
             for d, _ in ordered_donors
         }
+        donor_source0 = {
+            d.agent_id: self._biological_source_agent_id(d, ctx.pathogen_id)
+            for d, _ in ordered_donors
+        }
         (
             staff_sampled,
             server_donors_for_diner,
@@ -10104,12 +10286,13 @@ class TransmissionCore:
         # newly credited lineages onto outgoing transfers.
         for target, r0_draw, sampled, n_contacts, proposals in target_plans:
             dose, moved = self._credit_partner_target(
-                ctx, target, proposals, donor_scale, donor_strain0,
+                ctx, target, proposals, donor_scale, donor_strain0, donor_source0,
             )
             self._book_direct_contact_target(
                 ctx, target, dose, r0_draw, moved, sampled,
                 n_contacts, agent_doses, matrix, agent_pathway_doses, ledger,
                 donor_strain0=donor_strain0,
+                donor_source0=donor_source0,
             )
 
     def _partner_shedder_mix(
@@ -10117,6 +10300,7 @@ class TransmissionCore:
         moved: list[tuple[KorkinAgent, float]],
         pathogen_id: str,
         donor_strain0: dict[int, str | None] | None,
+        donor_source0: dict[int, int | None] | None = None,
     ) -> EmissionMix | None:
         """Emission mix for simultaneous hand transfers using starting donor lineages."""
         if self.strain_registry is None:
@@ -10125,6 +10309,9 @@ class TransmissionCore:
             return self._shedder_mix(moved, pathogen_id)
         contributions: list[EmissionContribution] = []
         for agent, emitted in moved:
+            source_id = self._biological_source_agent_id(
+                agent, pathogen_id, donor_source0,
+            )
             shares = agent.strain_shedding_shares(
                 pathogen_id, self.pathogen_profiles.get(pathogen_id, {}),
             )
@@ -10140,7 +10327,7 @@ class TransmissionCore:
             for strain_id, mass in items:
                 contributions.append(EmissionContribution(
                     strain_id=strain_id,
-                    source_agent_id=agent.agent_id,
+                    source_agent_id=source_id,
                     emitted=mass,
                     transmissibility=self._transmissibility(strain_id),
                 ))
@@ -10153,6 +10340,7 @@ class TransmissionCore:
         proposals: list[tuple[KorkinAgent, float, float]],
         donor_scale: dict[int, float],
         donor_strain0: dict[int, str | None] | None = None,
+        donor_source0: dict[int, int | None] | None = None,
     ) -> tuple[float, list[tuple[KorkinAgent, float]]]:
         """Apply scaled donor transfers to one recipient and draw mouth dose."""
         pid = ctx.pathogen_id
@@ -10186,6 +10374,9 @@ class TransmissionCore:
         )
         if strain_id:
             target.hand_strain_by_pathogen[pid] = strain_id
+        source_id = self._biological_source_agent_id(donor, pid, donor_source0)
+        if source_id is not None:
+            target.hand_source_agent_by_pathogen[pid] = source_id
         dose = self._hand_to_mouth_dose(target, ctx.epoch, hand + acquired)
         target.hand_load_by_pathogen[pid] = hand + acquired - dose
         self._hand_partition_add(pid, "sink_mouth_pickup", dose)
@@ -10205,6 +10396,7 @@ class TransmissionCore:
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         ledger: StrainDoseLedger | None,
         donor_strain0: dict[int, str | None] | None = None,
+        donor_source0: dict[int, int | None] | None = None,
     ) -> None:
         """Scale, attribute, accumulate, and log one direct-contact target."""
         dose *= self.direct_contact_scalar
@@ -10214,7 +10406,9 @@ class TransmissionCore:
             exposure_factor = self._zone_exposure_factor(ctx.zone_name)
             dose *= exposure_factor
         mix = (
-            self._partner_shedder_mix(moved, ctx.pathogen_id, donor_strain0)
+            self._partner_shedder_mix(
+                moved, ctx.pathogen_id, donor_strain0, donor_source0,
+            )
             if ctx.use_partner
             else self._direct_contact_mix(
                 target, sampled_shedders, ctx.pathogen_id,
@@ -12076,6 +12270,8 @@ class TransmissionCore:
             efficacy, wet = self._hand_wash_act()
             current *= math.pow(10.0, -efficacy)
             wet_seconds += wet
+            if current > 0.0 and target > 0.0:
+                agent.hand_source_agent_by_pathogen[pathogen_id] = agent.agent_id
             self._hand_partition_add(
                 pathogen_id, "source_priming", current,
             )
@@ -12092,51 +12288,11 @@ class TransmissionCore:
         )
         propensity = self._hand_carriage_propensity(agent, pathogen_id)
         if self._stool_event_occurs(events_per_day):
-            if self.rng.random() < propensity:
-                self._hand_partition_add(
-                    pathogen_id, "source_stool_topup",
-                    max(0.0, target - accessible),
-                )
-                accessible = max(accessible, target)
-                sequestered = math.pow(
-                    10.0,
-                    self.rng.uniform(
-                        math.log10(HAND_PROTECTED_SEQUESTER_GEC_RANGE[0]),
-                        math.log10(HAND_PROTECTED_SEQUESTER_GEC_RANGE[1]),
-                    ),
-                )
-                # Only a shedding target can queue stool-linked protected
-                # mass; target <= 0 hosts consume the draw without producing
-                # copies from a stool that cannot carry this pathogen.
-                if target > 0.0:
-                    # A contaminating visit queues material for the protected
-                    # sites at the measured post-bathroom magnitude, but it
-                    # settles over days -- the post-visit wash still acts on
-                    # the fresh accessible load first (NORO-HAND-CARRIAGE-01
-                    # iii, McNeil 2001).
-                    pending = agent.hand_protected_pending_by_pathogen.get(
-                        pathogen_id, 0.0,
-                    )
-                    agent.hand_protected_pending_by_pathogen[pathogen_id] = (
-                        pending + sequestered
-                    )
-                    self._hand_partition_add(
-                        pathogen_id, "source_stool_draw", sequestered,
-                    )
-                    self._hand_prov_note(
-                        agent, pathogen_id, "fill_stool",
-                    )
-            if self.rng.random() < practice["wash_compliance"]:
-                efficacy, wet = self._hand_wash_act()
-                stripped = accessible * math.pow(10.0, -efficacy)
-                self._hand_partition_add(
-                    pathogen_id, "sink_wash_visit", accessible - stripped,
-                )
-                accessible = stripped
-                wet_seconds += wet
-            self._route_stool_event_venue(
+            accessible, visit_wet = self._apply_stool_visit_hand_event(
                 agent, pathogen_id, profile, zone_name,
+                target, accessible, propensity, practice,
             )
+            wet_seconds += visit_wet
         accessible, wet = self._hand_practice_epoch(
             agent, pathogen_id, profile, target, practice, accessible,
         )
@@ -12144,6 +12300,75 @@ class TransmissionCore:
         agent.hand_load_by_pathogen[pathogen_id] = accessible + protected
         agent.hand_protected_load_by_pathogen[pathogen_id] = protected
         self._set_hand_wet_factor(agent, pathogen_id, wet_seconds)
+
+    def _apply_stool_visit_hand_event(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        profile: dict | None,
+        zone_name: str | None,
+        target: float,
+        accessible: float,
+        propensity: float,
+        practice: dict[str, Any],
+    ) -> tuple[float, float]:
+        """Apply one bathroom stool event: hand contamination, wash, and flush."""
+        wet_seconds = 0.0
+        if self.rng.random() < propensity:
+            accessible = self._contaminate_hand_from_stool_visit(
+                agent, pathogen_id, target, accessible,
+            )
+        if self.rng.random() < practice["wash_compliance"]:
+            efficacy, wet = self._hand_wash_act()
+            stripped = accessible * math.pow(10.0, -efficacy)
+            self._hand_partition_add(
+                pathogen_id, "sink_wash_visit", accessible - stripped,
+            )
+            accessible = stripped
+            wet_seconds += wet
+        self._route_stool_event_venue(agent, pathogen_id, profile, zone_name)
+        return accessible, wet_seconds
+
+    def _contaminate_hand_from_stool_visit(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        target: float,
+        accessible: float,
+    ) -> float:
+        """Top up accessible hand load and queue stool-linked subungual mass."""
+        if target > accessible and target > 0.0:
+            agent.hand_source_agent_by_pathogen[pathogen_id] = agent.agent_id
+        self._hand_partition_add(
+            pathogen_id, "source_stool_topup", max(0.0, target - accessible),
+        )
+        accessible = max(accessible, target)
+        sequestered = math.pow(
+            10.0,
+            self.rng.uniform(
+                math.log10(HAND_PROTECTED_SEQUESTER_GEC_RANGE[0]),
+                math.log10(HAND_PROTECTED_SEQUESTER_GEC_RANGE[1]),
+            ),
+        )
+        # Only a shedding target can queue stool-linked protected mass;
+        # target <= 0 hosts consume the draw without producing copies.
+        if target <= 0.0:
+            return accessible
+        # Liu 2013 Table 3 measured post-bathroom protected loads (50-3200 GEC)
+        # on symptomatic gastroenteritis hosts. For non-symptomatic formed-stool
+        # shedding, bound queued protected mass by that visit's stool target
+        # so low-titre shedding cannot exceed the contaminating event (McNeil 2001).
+        inf_rec = agent.infections.get(pathogen_id)
+        is_symptomatic_host = (
+            inf_rec is not None
+            and inf_rec.get("illness") == IllnessStatus.SYMPTOMATIC
+        )
+        queued = sequestered if is_symptomatic_host else min(sequestered, target)
+        pending = agent.hand_protected_pending_by_pathogen.get(pathogen_id, 0.0)
+        agent.hand_protected_pending_by_pathogen[pathogen_id] = pending + queued
+        self._hand_partition_add(pathogen_id, "source_stool_draw", queued)
+        self._hand_prov_note(agent, pathogen_id, "fill_stool")
+        return accessible
 
     def _route_stool_event_venue(
         self,
@@ -12188,6 +12413,8 @@ class TransmissionCore:
         bowl_copies = self._stool_bowl_copies(agent, pathogen_id, profile)
         if bowl_copies is None:
             return
+        dispersion = self._flush_dispersion_fraction(agent, pathogen_id)
+        dispersed_copies = bowl_copies * dispersion
         aerosol_load = 0.0
         if self.flush_aerosol_fraction > 0.0 and (
             self.zone_types.get(flush_venue) == "Sanitary"
@@ -12195,14 +12422,15 @@ class TransmissionCore:
         ):
             aerosol_load = self._emit_flush(
                 agent, pathogen_id, profile, flush_venue,
+                bowl_copies=dispersed_copies,
             )
         remaining_frac = (
-            max(0.0, 1.0 - aerosol_load / bowl_copies)
-            if bowl_copies > 0.0
+            max(0.0, 1.0 - aerosol_load / dispersed_copies)
+            if dispersed_copies > 0.0
             else 0.0
         )
         surface_deposited = self._emit_flush_surface(
-            agent, pathogen_id, flush_venue, bowl_copies, remaining_frac,
+            agent, pathogen_id, flush_venue, dispersed_copies, remaining_frac,
         )
         self.blackwater_tank.add_copies(
             pathogen_id,
@@ -12795,12 +13023,29 @@ class TransmissionCore:
         """
         return self.emesis_aerosol_pending_by_pathogen.pop(pathogen_id, {})
 
+    @staticmethod
+    def _flush_dispersion_fraction(
+        agent: KorkinAgent,
+        pathogen_id: str,
+    ) -> float:
+        """Flush water-column dispersion factor: watery diarrhoea vs formed stool."""
+        inf = agent.infections.get(pathogen_id)
+        if inf is None:
+            return FORMED_STOOL_BOWL_DISPERSION_FRACTION
+        if inf.get("illness") == IllnessStatus.SYMPTOMATIC and has_symptom_axis(
+            inf, DIARRHOEA_AXIS,
+        ):
+            return 1.0
+        return FORMED_STOOL_BOWL_DISPERSION_FRACTION
+
     def _emit_flush(
         self,
         agent: KorkinAgent,
         pathogen_id: str,
         profile: dict | None,
         venue: str,
+        *,
+        bowl_copies: float | None = None,
     ) -> float:
         """Aerosolised copies one defecation event's flush puts into a venue.
 
@@ -12822,9 +13067,13 @@ class TransmissionCore:
         continuous shedding, via ``confinement_emission_factor``), so a
         flush in a confined cabin emits the same way.
         """
-        bowl_copies = self._stool_bowl_copies(agent, pathogen_id, profile)
         if bowl_copies is None:
-            return 0.0
+            raw_copies = self._stool_bowl_copies(agent, pathogen_id, profile)
+            if raw_copies is None:
+                return 0.0
+            bowl_copies = raw_copies * self._flush_dispersion_fraction(
+                agent, pathogen_id,
+            )
         aerosol_load = bowl_copies * self.flush_aerosol_fraction
         if aerosol_load <= 0.0:
             return 0.0
@@ -12890,6 +13139,10 @@ class TransmissionCore:
             pathogen_id, venue, class_masses,
         )
         if deposited > 0.0:
+            self._deposit_reservoir_strains(
+                SURFACE_RESERVOIR, pathogen_id, venue, [(agent, deposited)],
+                direct_shedding=True,
+            )
             self._credit_own_environment_pool(
                 agent, pathogen_id, venue, deposited,
             )
@@ -14741,6 +14994,7 @@ class TransmissionCore:
         # zone-wide pool. Only the strain attribution records it here.
         self._deposit_reservoir_strains(
             SURFACE_RESERVOIR, pathogen_id, zone_name, [(agent, pool_gain)],
+            direct_shedding=True,
         )
         if self.strain_registry is not None:
             key = ReservoirComposition.key(
@@ -14796,19 +15050,32 @@ class TransmissionCore:
         self,
         target: KorkinAgent,
         pathogen_id: str,
-        surface_attribution: DoseAttribution | None,
+        surface_attribution: DoseAttribution | EmissionMix | None,
+        *,
+        overwrite_source: bool = True,
     ) -> None:
-        """Remember the lineage of mass just added to a hand."""
+        """Remember the lineage and biological source of mass just added to a hand."""
         if surface_attribution is None:
             return
-        shares = surface_attribution.mix.shares
-        if not shares:
-            return
-        (strain_id, _source), _weight = max(
-            shares.items(), key=lambda item: item[1],
+        mix = (
+            surface_attribution.mix
+            if isinstance(surface_attribution, DoseAttribution)
+            else surface_attribution
         )
-        if strain_id:
+        if not mix.shares:
+            return
+        (strain_id, source_id), _weight = max(
+            mix.shares.items(), key=lambda item: item[1],
+        )
+        if strain_id and strain_id != UNRESOLVED_STRAIN and (
+            overwrite_source or pathogen_id not in target.hand_strain_by_pathogen
+        ):
             target.hand_strain_by_pathogen[pathogen_id] = strain_id
+        if source_id is not None and (
+            overwrite_source
+            or pathogen_id not in target.hand_source_agent_by_pathogen
+        ):
+            target.hand_source_agent_by_pathogen[pathogen_id] = int(source_id)
 
     def _deliver_one_pickup(
         self,
@@ -14833,7 +15100,15 @@ class TransmissionCore:
         hand = target.hand_load_by_pathogen.get(pathogen_id, 0.0)
         target.hand_load_by_pathogen[pathogen_id] = hand + delivered
         self._hand_prov_note(target, pathogen_id, "acquired")
-        self._record_hand_strain(target, pathogen_id, surface_attribution)
+        surf_mix = (
+            surface_attribution.mix
+            if surface_attribution is not None
+            else self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, zone_name)
+        )
+        self._record_hand_strain(
+            target, pathogen_id, surf_mix,
+            overwrite_source=delivered >= hand,
+        )
         dose = self._hand_to_mouth_dose(
             target,
             epoch,
@@ -14854,6 +15129,7 @@ class TransmissionCore:
             prev_occupant_ids, prev_shedders,
             agent_doses, matrix, agent_pathway_doses, pathogen_id,
             surface_attribution,
+            surface_mix=surf_mix,
         )
         return dose
 
@@ -15058,7 +15334,7 @@ class TransmissionCore:
             # The unit's composition bucket holds the zone pool's deposits as
             # well as this patch's, so it is scaled by the delivered share of
             # the unit's total surface mass, not of the patch alone.
-            self._reservoir.decay(
+            self._provenance_reservoir().decay(
                 max(0.0, (total - delivered) / total),
                 ReservoirComposition.key(
                     SURFACE_RESERVOIR, pathogen_id, unit_name,
@@ -15116,6 +15392,8 @@ class TransmissionCore:
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         pathogen_id: str,
         surface_attribution: DoseAttribution | None = None,
+        *,
+        surface_mix: EmissionMix | None = None,
     ) -> None:
         # Every occupant picks mass up in the sole-active hygiene-cycle
         # reservoir, but only a challengeable target can be dosed: reservoir
@@ -15132,8 +15410,13 @@ class TransmissionCore:
             target.agent_id not in prev_occupant_ids
             and len(prev_shedders) > 0
         )
-
-        matrix.fomite_trailing_exposures.append({
+        resolved_mix = (
+            surface_mix
+            if surface_mix is not None
+            else (surface_attribution.mix if surface_attribution is not None else None)
+        )
+        source_weights = self._mix_source_weights(resolved_mix, target.agent_id)
+        record: dict[str, Any] = {
             "target_id": target.agent_id,
             "zone": self.compartment_parent(zone_name),
             # The pickup unit itself — a cabin compartment key when the
@@ -15145,7 +15428,10 @@ class TransmissionCore:
             "dose": float(credited_dose),
             "is_trailing": is_trailing,
             "prev_shedder_ids": prev_shedders if is_trailing else [],
-        })
+        }
+        if source_weights:
+            record["source_weights"] = source_weights
+        matrix.fomite_trailing_exposures.append(record)
 
     def _consume_surface_mass(
         self,
@@ -15161,7 +15447,7 @@ class TransmissionCore:
         self._scale_surface_mass(
             pathogen_id, zone_name, remaining / previous_mass,
         )
-        self._reservoir.decay(
+        self._provenance_reservoir().decay(
             remaining / previous_mass,
             ReservoirComposition.key(SURFACE_RESERVOIR, pathogen_id, zone_name),
         )
@@ -15390,10 +15676,8 @@ class TransmissionCore:
             return
         prev_shedders = self._prev_zone_shedders.get(zone_name, [])
         prev_occupants = self._prev_zone_occupants.get(zone_name, set())
-        surface_attribution = attribution(
-            ledger,
-            self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, zone_name),
-        )
+        surf_mix = self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, zone_name)
+        surface_attribution = attribution(ledger, surf_mix)
         requests = [
             (
                 target,
@@ -15415,6 +15699,7 @@ class TransmissionCore:
                 target, zone_name, surface_mass, delivered, delivered,
                 prev_occupants, prev_shedders, agent_doses, matrix,
                 agent_pathway_doses, pathogen_id, surface_attribution,
+                surface_mix=surf_mix,
             )
             delivered_total += delivered
         self._consume_surface_mass(
@@ -15511,7 +15796,67 @@ class TransmissionCore:
                 continue
             for agent in occupants:
                 self._draw_agent_sanitary_visits(zone_name, agent)
+        self._cap_sanitary_venue_visits()
         return self._sanitary_visits
+
+    def _sanitary_stall_capacity(self, venue: str) -> int | None:
+        """Maximum physical visits per epoch a Sanitary head can serve (ADV-072)."""
+        if self.zone_types.get(venue) != "Sanitary":
+            return None
+        declared = self.zone_floor_areas.get(venue)
+        if declared is None:
+            return None
+        water_closets = max(
+            1,
+            int(math.floor(float(declared) / SANITARY_FLOOR_AREA_M2_PER_WC + 0.5)),
+        )
+        epoch_seconds = self.clock.hours_per_epoch * 3600.0
+        return max(
+            1,
+            int(math.floor((epoch_seconds / SANITARY_DWELL_SECONDS) * water_closets + 0.5)),
+        )
+
+    def _collect_overflow_sanitary_visits(self) -> set[tuple[int, int]]:
+        """Identify (agent_id, visit_idx) pairs exceeding each head's WC capacity."""
+        by_venue: dict[str, list[tuple[int, int]]] = {}
+        for agent_id in sorted(self._sanitary_visits):
+            for idx, venue in enumerate(self._sanitary_visits[agent_id]):
+                by_venue.setdefault(venue, []).append((agent_id, idx))
+        dropped: set[tuple[int, int]] = set()
+        for venue, entries in by_venue.items():
+            cap = self._sanitary_stall_capacity(venue)
+            if cap is None or len(entries) <= cap:
+                continue
+            keep = set(
+                self._sanitary_visits_rng.choice(
+                    len(entries), size=cap, replace=False,
+                ).tolist()
+            )
+            dropped.update(
+                key for pos, key in enumerate(entries) if pos not in keep
+            )
+        return dropped
+
+    def _cap_sanitary_venue_visits(self) -> None:
+        """Overflow visits exceeding a head's physical WC throughput to own fittings."""
+        if not self._sanitary_visits:
+            return
+        dropped = self._collect_overflow_sanitary_visits()
+        if not dropped:
+            return
+        self.sanitary_telemetry["stall_overflow"] = (
+            self.sanitary_telemetry.get("stall_overflow", 0) + len(dropped)
+        )
+        for agent_id in list(self._sanitary_visits):
+            kept = [
+                venue
+                for idx, venue in enumerate(self._sanitary_visits[agent_id])
+                if (agent_id, idx) not in dropped
+            ]
+            if kept:
+                self._sanitary_visits[agent_id] = kept
+            else:
+                del self._sanitary_visits[agent_id]
 
     def _schedule_wake_sleep_hours(self, schedule: list[Any]) -> tuple[float, float]:
         sched_key = tuple(schedule)
@@ -15857,6 +16202,11 @@ class TransmissionCore:
         surface_attribution: DoseAttribution | None,
     ) -> float:
         """Deliver scaled pickup requests at one venue; returns mass removed."""
+        surf_mix = (
+            surface_attribution.mix
+            if surface_attribution is not None
+            else self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, venue)
+        )
         delivered_total = 0.0
         for agent, requested in requests:
             delivered = requested * scale
@@ -15865,7 +16215,10 @@ class TransmissionCore:
             hand = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
             agent.hand_load_by_pathogen[pathogen_id] = hand + delivered
             self._hand_prov_note(agent, pathogen_id, "acquired")
-            self._record_hand_strain(agent, pathogen_id, surface_attribution)
+            self._record_hand_strain(
+                agent, pathogen_id, surf_mix,
+                overwrite_source=delivered >= hand,
+            )
             dose = self._hand_to_mouth_dose(agent, epoch, hand + delivered)
             agent.hand_load_by_pathogen[pathogen_id] = (
                 hand + delivered - dose
@@ -15880,6 +16233,7 @@ class TransmissionCore:
                 agent, venue, surface_mass, delivered, dose,
                 set(), [], agent_doses, matrix, agent_pathway_doses,
                 pathogen_id, surface_attribution,
+                surface_mix=surf_mix,
             )
             if agent in self._get_susceptible([agent], pathogen_id):
                 self.sanitary_telemetry["dose_delivered"] += dose
@@ -16363,10 +16717,18 @@ class TransmissionCore:
             ),
             steps=steps,
         )
+        self._deposit_flow_reservoir_strains(
+            pathogen_id, surface_deposit, food["deposits"],
+            agents_by_id, hand0, result.hand, hours,
+        )
+        pickup_unit = self._flow_primary_pickup_units(
+            surface_pickup, surface0, primary_unit,
+        )
         self._apply_contamination_flow(
             pathogen_id, profile, ledger, agent_doses, matrix,
             agent_pathway_doses, result, agents_by_id, primary_unit,
             primary_food_zone, surface0, food0, food["zone_occupants"],
+            pickup_unit=pickup_unit,
         )
 
     def _flow_surface_deposit_rates(
@@ -16683,6 +17045,137 @@ class TransmissionCore:
             rates[agent_id] = contacts * used_fraction * transfer
         return rates
 
+    def _deposit_flow_edges(
+        self,
+        kind: str,
+        pathogen_id: str,
+        edges: dict[tuple[int, str], float],
+        agents_by_id: dict[int, KorkinAgent],
+        hand0: dict[int, float],
+        result_hand: dict[int, float],
+        hours: float,
+        *,
+        strip_class_sep: bool,
+    ) -> None:
+        """Record hand-to-reservoir strain/source deposits from RK4 edges."""
+        sep = self._FLOW_CLASS_SEP
+        by_target: dict[str, list[tuple[KorkinAgent, float]]] = {}
+        for (agent_id, raw_key), rate in edges.items():
+            if rate <= 0.0:
+                continue
+            agent = agents_by_id.get(agent_id)
+            if agent is None:
+                continue
+            hand_mid = 0.5 * (
+                hand0.get(agent_id, 0.0) + max(0.0, result_hand.get(agent_id, 0.0))
+            )
+            mass = hand_mid * rate * hours
+            if mass <= 0.0:
+                continue
+            target = raw_key.split(sep, 1)[0] if strip_class_sep and sep in raw_key else raw_key
+            by_target.setdefault(target, []).append((agent, mass))
+        for target_name, deposits in by_target.items():
+            self._deposit_reservoir_strains(kind, pathogen_id, target_name, deposits)
+
+    def _deposit_flow_reservoir_strains(
+        self,
+        pathogen_id: str,
+        surface_deposit: dict[tuple[int, str], float],
+        food_deposits: dict[tuple[int, str], float],
+        agents_by_id: dict[int, KorkinAgent],
+        hand0: dict[int, float],
+        result_hand: dict[int, float],
+        hours: float,
+    ) -> None:
+        """Populate lagged surface and food reservoirs from RK4 hand deposits."""
+        self._deposit_flow_edges(
+            SURFACE_RESERVOIR, pathogen_id, surface_deposit,
+            agents_by_id, hand0, result_hand, hours, strip_class_sep=True,
+        )
+        self._deposit_flow_edges(
+            FOOD_RESERVOIR, pathogen_id, food_deposits,
+            agents_by_id, hand0, result_hand, hours, strip_class_sep=False,
+        )
+
+    def _flow_primary_pickup_units(
+        self,
+        surface_pickup: dict[tuple[int, str], float],
+        surface0: dict[str, float],
+        primary_unit: dict[int, str],
+    ) -> dict[int, str]:
+        """Select each agent's highest-flux surface pickup unit."""
+        sep = self._FLOW_CLASS_SEP
+        best: dict[int, tuple[float, str]] = {}
+        for (agent_id, raw_key), rate in surface_pickup.items():
+            flux = rate * float(surface0.get(raw_key, 0.0))
+            unit = raw_key.split(sep, 1)[0] if sep in raw_key else raw_key
+            prev = best.get(agent_id)
+            if prev is None or flux > prev[0]:
+                best[agent_id] = (flux, unit)
+        resolved = dict(primary_unit)
+        for agent_id, (_flux, unit) in best.items():
+            resolved[agent_id] = unit
+        return resolved
+
+    def _hand_source_mix(
+        self, agent: KorkinAgent, pathogen_id: str,
+    ) -> EmissionMix | None:
+        """Build an EmissionMix for virus already carried on an agent's hands."""
+        source_id = self._biological_source_agent_id(agent, pathogen_id)
+        if source_id is None:
+            return None
+        if self.strain_registry is None:
+            return build_emission_mix([
+                EmissionContribution(
+                    strain_id=UNRESOLVED_STRAIN,
+                    source_agent_id=source_id,
+                    emitted=1.0,
+                    transmissibility=1.0,
+                ),
+            ])
+        contributions = [
+            EmissionContribution(
+                strain_id=strain_id,
+                source_agent_id=source_id,
+                emitted=mass,
+                transmissibility=self._transmissibility(strain_id),
+            )
+            for strain_id, mass in self._shed_masses(agent, pathogen_id, 1.0)
+        ]
+        return build_emission_mix(contributions)
+
+    def _blend_flow_mouth_mix(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        unit_name: str | None,
+        previous_hand: float,
+        net_acquired: float,
+    ) -> EmissionMix | None:
+        """Blend carried hand provenance with newly picked-up surface composition."""
+        hand_mix = (
+            self._hand_source_mix(agent, pathogen_id) if previous_hand > 0.0 else None
+        )
+        surf_mix = (
+            self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, unit_name)
+            if unit_name
+            else None
+        )
+        if hand_mix is None:
+            return surf_mix
+        if surf_mix is None or net_acquired <= 0.0:
+            return hand_mix
+        contributions: list[EmissionContribution] = []
+        for mix_obj, weight in ((hand_mix, previous_hand), (surf_mix, net_acquired)):
+            for (strain_id, source_id), share in mix_obj.shares.items():
+                contributions.append(EmissionContribution(
+                    strain_id=strain_id,
+                    source_agent_id=source_id,
+                    emitted=weight * share,
+                    transmissibility=self._transmissibility(strain_id),
+                ))
+        return build_emission_mix(contributions)
+
     def _apply_contamination_flow(
         self,
         pathogen_id: str,
@@ -16698,26 +17191,23 @@ class TransmissionCore:
         surface0: dict[str, float],
         food0: dict[str, float],
         food_zone_occupants: dict[str, list[KorkinAgent]],
+        *,
+        pickup_unit: dict[int, str] | None = None,
     ) -> None:
         """Write integrated masses back and book mouth/food doses."""
         del profile, food_zone_occupants
-        if self._per_surface is None:
-            book_surface0 = surface0
-        else:
-            sep = self._FLOW_CLASS_SEP
-            unit_names = {
-                key.split(sep, 1)[0] if sep in key else key
-                for key in surface0
-            }
-            book_surface0 = {
-                unit: self._per_surface.total(unit, pathogen_id)
-                for unit in unit_names
-            }
+        active_pickup = pickup_unit if pickup_unit is not None else primary_unit
+        book_surface0 = self._flow_booking_surface_totals(pathogen_id, surface0)
         for agent_id, agent in agents_by_id.items():
+            previous = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
+            resolved = max(0.0, result.hand.get(agent_id, 0.0))
+            mouth = max(0.0, result.mouth_dose.get(agent_id, 0.0))
+            net_acquired = max(0.0, resolved + mouth - previous)
             self._book_flow_mouth_dose(
-                agent, agent_id, pathogen_id, result.mouth_dose.get(agent_id, 0.0),
-                primary_unit.get(agent_id), book_surface0, agent_doses, matrix,
+                agent, agent_id, pathogen_id, mouth,
+                active_pickup.get(agent_id), book_surface0, agent_doses, matrix,
                 agent_pathway_doses, ledger,
+                previous_hand=previous, net_acquired=net_acquired,
             )
             self._book_flow_food_dose(
                 agent_id, pathogen_id, result.food_dose.get(agent_id, 0.0),
@@ -16727,20 +17217,84 @@ class TransmissionCore:
             )
         self._write_flow_surface(pathogen_id, result.surface, surface0)
         self._write_flow_food(pathogen_id, result.food, food0)
+        self._update_flow_agent_hands(
+            pathogen_id, result, agents_by_id, active_pickup,
+        )
+
+    def _flow_booking_surface_totals(
+        self,
+        pathogen_id: str,
+        surface0: dict[str, float],
+    ) -> dict[str, float]:
+        """Resolve per-unit initial surface totals for mouth-dose booking."""
+        if self._per_surface is None:
+            return surface0
+        sep = self._FLOW_CLASS_SEP
+        unit_names = {
+            key.split(sep, 1)[0] if sep in key else key
+            for key in surface0
+        }
+        return {
+            unit: self._per_surface.total(unit, pathogen_id)
+            for unit in unit_names
+        }
+
+    def _update_flow_agent_hands(
+        self,
+        pathogen_id: str,
+        result: Any,
+        agents_by_id: dict[int, KorkinAgent],
+        active_pickup: dict[int, str],
+    ) -> None:
+        """Write resolved hand loads and update hand strain/source provenance."""
         for agent_id, agent in agents_by_id.items():
             previous = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
             resolved = max(0.0, result.hand.get(agent_id, 0.0))
+            mouth = max(0.0, result.mouth_dose.get(agent_id, 0.0))
+            net_acquired = max(0.0, resolved + mouth - previous)
             agent.hand_load_by_pathogen[pathogen_id] = resolved
-            if resolved >= previous:
-                self._hand_partition_add(
-                    pathogen_id, "source_flow_net", resolved - previous,
-                )
-                if resolved > 0.0:
-                    self._hand_prov_note(agent, pathogen_id, "acquired")
-            else:
-                self._hand_partition_add(
-                    pathogen_id, "sink_flow_net", previous - resolved,
-                )
+            self._record_flow_hand_pickup_source(
+                agent, pathogen_id, active_pickup.get(agent_id),
+                previous, net_acquired,
+            )
+            self._record_flow_hand_partition(
+                agent, pathogen_id, previous, resolved,
+            )
+
+    def _record_flow_hand_pickup_source(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        unit_name: str | None,
+        previous: float,
+        net_acquired: float,
+    ) -> None:
+        if net_acquired <= 0.0 or not unit_name:
+            return
+        surf_mix = self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, unit_name)
+        if surf_mix is not None:
+            self._record_hand_strain(
+                agent, pathogen_id, surf_mix,
+                overwrite_source=net_acquired >= previous,
+            )
+
+    def _record_flow_hand_partition(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        previous: float,
+        resolved: float,
+    ) -> None:
+        if resolved >= previous:
+            self._hand_partition_add(
+                pathogen_id, "source_flow_net", resolved - previous,
+            )
+            if resolved > 0.0:
+                self._hand_prov_note(agent, pathogen_id, "acquired")
+            return
+        self._hand_partition_add(
+            pathogen_id, "sink_flow_net", previous - resolved,
+        )
 
     def _write_flow_surface_per_class(
         self,
@@ -16792,13 +17346,12 @@ class TransmissionCore:
                     continue
                 factor = end / start
                 self._scale_surface_mass(pathogen_id, unit_name, factor)
-                if self.strain_registry is not None:
-                    self._reservoir.decay(
-                        factor,
-                        ReservoirComposition.key(
-                            SURFACE_RESERVOIR, pathogen_id, unit_name,
-                        ),
-                    )
+                self._provenance_reservoir().decay(
+                    factor,
+                    ReservoirComposition.key(
+                        SURFACE_RESERVOIR, pathogen_id, unit_name,
+                    ),
+                )
             else:
                 delta = end - start
                 self._deposit_surface_mass(pathogen_id, unit_name, delta)
@@ -16814,12 +17367,8 @@ class TransmissionCore:
             start = max(0.0, float(initial.get(zone_name, 0.0)))
             end = max(0.0, float(final_mass))
             food_zones[zone_name] = end
-            if (
-                start > 0.0
-                and end < start
-                and self.strain_registry is not None
-            ):
-                self._reservoir.decay(
+            if start > 0.0 and end < start:
+                self._provenance_reservoir().decay(
                     end / start,
                     ReservoirComposition.key(FOOD_RESERVOIR, pathogen_id, zone_name),
                 )
@@ -16836,22 +17385,24 @@ class TransmissionCore:
         matrix: ContactTracingMatrix,
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         ledger: StrainDoseLedger | None,
+        *,
+        previous_hand: float = 0.0,
+        net_acquired: float = 0.0,
     ) -> None:
         if dose <= 0.0:
             return
         if agent not in self._get_susceptible([agent], pathogen_id):
             return
-        mix = (
-            self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, unit_name)
-            if unit_name
-            else None
+        mix = self._blend_flow_mouth_mix(
+            agent, pathogen_id, unit_name, previous_hand, net_acquired,
         )
         source_attribution = attribution(ledger, mix)
         credited = self._accumulate(
             agent_id, "fomite", dose, agent_doses, agent_pathway_doses,
             source_attribution,
         )
-        matrix.fomite_trailing_exposures.append({
+        source_weights = self._mix_source_weights(mix, agent_id)
+        record: dict[str, Any] = {
             "target_id": agent_id,
             "zone": self.compartment_parent(unit_name) if unit_name else "",
             "unit": unit_name or "",
@@ -16861,8 +17412,11 @@ class TransmissionCore:
             ),
             "dose": float(credited),
             "is_trailing": False,
-            "prev_shedder_ids": [],
-        })
+            "prev_shedder_ids": sorted(source_weights),
+        }
+        if source_weights:
+            record["source_weights"] = source_weights
+        matrix.fomite_trailing_exposures.append(record)
 
     def _book_flow_food_dose(
         self,
@@ -16879,22 +17433,24 @@ class TransmissionCore:
         if dose <= 0.0 or zone_name is None:
             return
         pool_before = float(food_pool_mass)
-        food_attribution = attribution(
-            ledger,
-            self._reservoir_mix(FOOD_RESERVOIR, pathogen_id, zone_name),
-        )
+        food_mix = self._reservoir_mix(FOOD_RESERVOIR, pathogen_id, zone_name)
+        food_attribution = attribution(ledger, food_mix)
         credited = self._accumulate(
             agent_id, "food", dose, agent_doses, agent_pathway_doses,
             food_attribution,
         )
-        matrix.food_contamination_exposures.append({
+        source_weights = self._mix_source_weights(food_mix, agent_id)
+        record: dict[str, Any] = {
             "target_id": agent_id,
             "zone": zone_name,
             "pathogen_id": pathogen_id,
             "food_pool_mass": float(pool_before),
             "food_zone_multiplier": self._food_zone_multiplier(zone_name),
             "dose": float(credited),
-        })
+        }
+        if source_weights:
+            record["source_weights"] = source_weights
+        matrix.food_contamination_exposures.append(record)
 
     def _get_hand_depositors(
         self,
@@ -17518,7 +18074,7 @@ class TransmissionCore:
         if pool > 0:
             pool *= growth_factor * decay_factor
             food_zones[zone_name] = max(pool, 0.0)
-            self._reservoir.decay(
+            self._provenance_reservoir().decay(
                 growth_factor * decay_factor,
                 ReservoirComposition.key(
                     FOOD_RESERVOIR, pathogen_id, zone_name,
@@ -17560,10 +18116,8 @@ class TransmissionCore:
         """
         susceptible = self._get_susceptible(occupants, pathogen_id)
         zone_mult = self._food_zone_multiplier(zone_name)
-        food_attribution = attribution(
-            ledger,
-            self._reservoir_mix(FOOD_RESERVOIR, pathogen_id, zone_name),
-        )
+        food_mix = self._reservoir_mix(FOOD_RESERVOIR, pathogen_id, zone_name)
+        food_attribution = attribution(ledger, food_mix)
         n_occupants = len(occupants)
         pool_before = food_zones[zone_name]
         per_head = (
@@ -17580,19 +18134,22 @@ class TransmissionCore:
                 target.agent_id, "food", eaten_each,
                 agent_doses, agent_pathway_doses, food_attribution,
             )
-
-            matrix.food_contamination_exposures.append({
+            source_weights = self._mix_source_weights(food_mix, target.agent_id)
+            record: dict[str, Any] = {
                 "target_id": target.agent_id,
                 "zone": zone_name,
                 "pathogen_id": pathogen_id,
                 "food_pool_mass": float(pool_before),
                 "food_zone_multiplier": zone_mult,
                 "dose": float(dose),
-            })
+            }
+            if source_weights:
+                record["source_weights"] = source_weights
+            matrix.food_contamination_exposures.append(record)
         remaining = max(0.0, pool_before - eaten_each * n_occupants)
         food_zones[zone_name] = remaining
         if pool_before > 0.0 and remaining < pool_before:
-            self._reservoir.decay(
+            self._provenance_reservoir().decay(
                 remaining / pool_before,
                 ReservoirComposition.key(
                     FOOD_RESERVOIR, pathogen_id, zone_name,

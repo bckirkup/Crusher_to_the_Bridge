@@ -93,14 +93,14 @@ ship_graph:
       role_group: "crew"
       fraction: 0.05
       home_zone_preference: "CC_"
-      free_zone_preference: "Medical"
+      free_zone_preference: ""
       duty_zone: "Medical_Center"
       schedule: {template: "crew_medical", night_watch_fraction: 0.05}
     - class_id: "crew_engineering"
       role_group: "crew"
       fraction: 0.10
       home_zone_preference: "CC_"
-      free_zone_preference: "Engine"
+      free_zone_preference: ""
       duty_zone: "Engine"
       schedule: {template: "crew_engineering", night_watch_fraction: 0.05}
     - class_id: "crew_galley"
@@ -326,8 +326,8 @@ emod_progression:
 # Probabilistic venue selection (0 = fixed assigned zones; goldens stable).
 # Campaigns may raise dining_rotation_probability to increase large-ship mixing.
 agent_behavior:
-  dining_rotation_probability: 0.0
-  free_zone_rotation_probability: 0.0
+  dining_rotation_probability: 0.3
+  free_zone_rotation_probability: 0.5
   # schedule_jitter_hours: persistent per-agent phase offset on the hourly
   # clock, drawn uniform(-jitter, +jitter) at spawn — Java's `randomness`
   # field. A scalar applies to all agents (1.0 = Java crew ±1h); a
