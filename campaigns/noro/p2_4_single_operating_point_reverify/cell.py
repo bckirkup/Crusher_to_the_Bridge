@@ -66,6 +66,7 @@ class StoplightWatch:
     """Accumulate non-GREEN detection-escalation channels over the voyage."""
 
     def __init__(self) -> None:
+        self.alert = False
         self.syndromic_amber = False
         self.syndromic_red = False
         self.environmental = False
@@ -74,6 +75,8 @@ class StoplightWatch:
         self.any_red = False
 
     def observe(self, _sim: Any, work: Any) -> None:
+        status = str(getattr(getattr(work, "state", None), "trigger_status", "BASELINE"))
+        self.alert |= STATUS_RANK.get(status, 0) >= STATUS_RANK["ALERT"]
         modes = (getattr(work, "stoplights", None) or {}).get(
             "detection_escalation",
         ) or {}
@@ -419,7 +422,7 @@ def build_flat_row(
         **_sukhrie_row(sim),
         **_core_count_row(sim),
         **_route_counts(summary),
-        "stoplight_alert_fired": bool(watch.syndromic_amber),
+        "stoplight_alert_fired": bool(watch.alert),
         "stoplight_syndromic_amber_fired": bool(watch.syndromic_amber),
         "stoplight_syndromic_red_fired": bool(watch.syndromic_red),
         "stoplight_env_amber_or_red_fired": bool(watch.environmental),
