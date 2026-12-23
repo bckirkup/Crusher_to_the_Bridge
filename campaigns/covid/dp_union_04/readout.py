@@ -319,6 +319,34 @@ def _assert_unique_seeds(theta: float, arm_id: str, cells: Sequence[Mapping[str,
         )
 
 
+def _aggregate_grandplaza_hvac_audit(
+    cells: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Aggregate ADV-057 pre- vs post-enforcement GrandPlaza HVAC counts across cells."""
+    cells_with_audit = 0
+    total_pre = 0
+    total_post = 0
+    cells_with_post = 0
+    for cell in cells:
+        audit = cell.get("grandplaza_hvac_enforcement_audit")
+        if not isinstance(audit, Mapping):
+            continue
+        cells_with_audit += 1
+        pre = int(audit.get("pre_enforcement_events", 0))
+        post = int(audit.get("post_enforcement_events", 0))
+        total_pre += pre
+        total_post += post
+        if post > 0:
+            cells_with_post += 1
+    return {
+        "enforcement_boundary_semantics": "post_enforcement_strictly_gt_activation_epoch",
+        "cells_with_audit": cells_with_audit,
+        "total_pre_enforcement_events": total_pre,
+        "total_post_enforcement_events": total_post,
+        "cells_with_post_enforcement_events": cells_with_post,
+    }
+
+
 def evaluate_rung(
     theta: float,
     cells: Sequence[Mapping[str, Any]],
@@ -364,6 +392,7 @@ def evaluate_rung(
         "admissible": admissible,
         "medians": medians,
         "kagoshima_balance": kagoshima,
+        "grandplaza_hvac_enforcement_audit": _aggregate_grandplaza_hvac_audit(cells),
         "_samples": {
             "before_share": metrics["before_shares"],
             "during_passenger": metrics["during_pax"],

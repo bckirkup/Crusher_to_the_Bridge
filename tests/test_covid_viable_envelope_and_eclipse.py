@@ -11,9 +11,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 import yaml
-from engines.sim_clock import SimClock
+
+from engines.incubation import HostIncubationState, IncubationModel
 from engines.infection_dynamics_bridge import (
     InfectionStatus,
     KorkinAgent,
@@ -21,7 +21,7 @@ from engines.infection_dynamics_bridge import (
     episodic_burst_multiplier,
     expected_shedding_multiplier,
 )
-from engines.incubation import HostIncubationState, IncubationModel
+from engines.sim_clock import SimClock
 from picard_framework.covid_theta_fit import (
     exponential_dose_response_overrides,
     implied_per_copy_risk,
@@ -68,10 +68,10 @@ def test_episodic_burst_gating_and_puhach_correlation_preserve_mean() -> None:
     shape = profile["emission_shape"]
     assert expected_shedding_multiplier(profile) == pytest.approx(1.0, abs=1e-9)
 
-    # Zero super-bursts past max_viable_day = 9 even at burst_uniform = 0.0
-    for day in (10, 11, 12, 13):
+    # Zero super-bursts past promoted max_viable_day = 3 even at burst_uniform = 0.0
+    for day in (4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
         assert episodic_burst_multiplier(shape, 0.0, day=day) == pytest.approx(1.0)
-    assert episodic_burst_multiplier(shape, 0.0, day=9) > 10.0
+    assert episodic_burst_multiplier(shape, 0.0, day=3) > 10.0
 
     # Puhach (r = +0.7597 -> gamma = 0.2403) + Gaussian-copula within-host correlation arm
     puhach_ov = puhach_correlated_emission_overrides(profile, 3.16e6)

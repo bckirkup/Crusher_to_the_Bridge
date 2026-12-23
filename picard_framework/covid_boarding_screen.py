@@ -2007,6 +2007,54 @@ def _tally_during_events(
     return by_role, by_zone, by_route, by_age_band, confined_passengers
 
 
+def _grandplaza_hvac_enforcement_audit(
+    sim: Any,
+    ledger: QuarantineAttributionLedger,
+    agents_by_id: dict[int, Any],
+    start: int,
+    end: int | None,
+) -> dict[str, Any]:
+    """Partition quarantine-window GrandPlaza HVAC passenger events by enforcement epoch.
+
+    ADV-057: Whole-body quarantine activates at ``activation_epoch`` (e.g. Day 16
+    07:00 = epoch 391), so events with ``epoch <= activation_epoch`` occurred
+    before passenger confinement took effect while ``epoch > activation_epoch``
+    identifies strictly post-enforcement leaks.
+    """
+    activation_epoch = ledger.activation_epoch
+    pre_epochs: list[int] = []
+    post_epochs: list[int] = []
+    for ev in ledger.events:
+        ep = int(ev["epoch"])
+        day = sim.clock.day_index(ep)
+        if day < start or (end is not None and day > end):
+            continue
+        if str(ev.get("zone") or "") != "GrandPlaza":
+            continue
+        if str(ev.get("pathway") or "") != "hvac":
+            continue
+        agent = agents_by_id.get(ev["target_agent_id"])
+        if getattr(agent, "role", None) != "passenger":
+            continue
+        if activation_epoch is not None and ep > int(activation_epoch):
+            post_epochs.append(ep)
+        else:
+            pre_epochs.append(ep)
+    return {
+        "zone": "GrandPlaza",
+        "pathway": "hvac",
+        "target_role": "passenger",
+        "activated": bool(ledger.activated),
+        "activation_epoch": activation_epoch,
+        "enforcement_boundary_semantics": "post_enforcement_strictly_gt_activation_epoch",
+        "total_quarantine_window_events": len(pre_epochs) + len(post_epochs),
+        "pre_enforcement_events": len(pre_epochs),
+        "post_enforcement_events": len(post_epochs),
+        "pre_enforcement_epochs": pre_epochs,
+        "post_enforcement_epochs": post_epochs,
+    }
+
+
 def _attribution_block(
     sim: Any,
     ledger: QuarantineAttributionLedger,
@@ -2065,6 +2113,9 @@ def _attribution_block(
             confined_passengers if activated else None
         ),
         "quarantine_witness": witness,
+        "grandplaza_hvac_enforcement_audit": _grandplaza_hvac_enforcement_audit(
+            sim, ledger, agents_by_id, start, end,
+        ),
         "crew_duty_exclusion": _crew_duty_block(sim, raw),
         "crew_window": _crew_window_block(sim, ledger),
     }

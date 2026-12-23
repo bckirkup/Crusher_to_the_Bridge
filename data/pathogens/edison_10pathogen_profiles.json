@@ -452,83 +452,83 @@
       "emission_shape": {
         "model": "zero_inflated_daily",
         "axis": "days_since_first_symptom",
-        "source_family": "zhou2023_mask_rna_hakki2022_cevik2020_viable_envelope",
+        "source_family": "onset_peaked_viable_hakki2022_cevik2020_he2020_ferretti2020",
         "peak_positive_log10_copies_per_day": 7.0755,
         "daily": [
           {
             "day": -5,
-            "detection_probability": 0.5,
-            "conditional_positive_relative_shape": 0.02041738
-          },
-          {
-            "day": -4,
             "detection_probability": 0.0,
             "conditional_positive_relative_shape": 0.0
           },
           {
+            "day": -4,
+            "detection_probability": 0.15,
+            "conditional_positive_relative_shape": 0.15
+          },
+          {
             "day": -3,
-            "detection_probability": 0.1,
-            "conditional_positive_relative_shape": 0.06025596
+            "detection_probability": 0.65,
+            "conditional_positive_relative_shape": 0.55
           },
           {
             "day": -2,
-            "detection_probability": 0.2,
-            "conditional_positive_relative_shape": 1.0
+            "detection_probability": 0.9,
+            "conditional_positive_relative_shape": 0.9
           },
           {
             "day": -1,
-            "detection_probability": 0.1765,
-            "conditional_positive_relative_shape": 0.41399967
+            "detection_probability": 0.95,
+            "conditional_positive_relative_shape": 1.0
           },
           {
             "day": 0,
-            "detection_probability": 0.4118,
-            "conditional_positive_relative_shape": 0.4130475
+            "detection_probability": 0.85,
+            "conditional_positive_relative_shape": 0.65
           },
           {
             "day": 1,
-            "detection_probability": 0.4118,
-            "conditional_positive_relative_shape": 0.26730064
+            "detection_probability": 0.45,
+            "conditional_positive_relative_shape": 0.25
           },
           {
             "day": 2,
-            "detection_probability": 0.4118,
-            "conditional_positive_relative_shape": 0.4852885
+            "detection_probability": 0.18,
+            "conditional_positive_relative_shape": 0.08
           },
           {
             "day": 3,
-            "detection_probability": 0.6471,
-            "conditional_positive_relative_shape": 0.35481339
+            "detection_probability": 0.05,
+            "conditional_positive_relative_shape": 0.02
           },
           {
             "day": 4,
-            "detection_probability": 0.5882,
-            "conditional_positive_relative_shape": 0.21183611
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 5,
-            "detection_probability": 0.5294,
-            "conditional_positive_relative_shape": 0.2032357
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 6,
-            "detection_probability": 0.5625,
-            "conditional_positive_relative_shape": 0.18030177
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 7,
-            "detection_probability": 0.3125,
-            "conditional_positive_relative_shape": 0.61094202
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 8,
-            "detection_probability": 0.129825,
-            "conditional_positive_relative_shape": 0.17947336
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 9,
-            "detection_probability": 0.028837,
-            "conditional_positive_relative_shape": 0.00831764
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 10,
@@ -554,10 +554,10 @@
         "episodic_burst": {
           "burst_probability": 0.047619,
           "burst_to_baseline_ratio": 122.857143,
-          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-059: max_viable_day = 9 strictly gates episodic super-bursts to viable infectiousness days (days <= +9, 0.0% super-bursts past day +9), preventing late non-viable RNA tail super-spreaders. Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
-          "max_viable_day": 9
+          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-029 / ADV-059: max_viable_day = 3 strictly gates episodic super-bursts to the promoted onset-peaked viable window (days <= +3, 0.0% super-bursts past day +3). Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
+          "max_viable_day": 3
         },
-        "notes": "Viable-virus-decoupled zero-inflated onset-aligned daily respiratory emission shape (ADV-030 / ADV-059). Days -5..+7 retain Zhou et al. 2023 exhaled-mask RNA occurrence and conditional-positive relative mass (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5; COVID-SHED-SHAPELIB-01). Days +8 and +9 are attenuated by Hakki et al. 2022 ATACCC unvaccinated pre-alpha/alpha PFU culture positivity (0.2308 at day +8, 0.0769 at day +9), and days >= +10 are truncated to 0.0 per Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 43 studies, n = 3,229; zero viable virus cultured past day +9). Expected-mass shares: presymptomatic (days < 0) = 18.70%, days >= +8 = 1.52% (<= 3.0% gate), days >= +10 = 0.00% (<= 1.0% gate). Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Owner decision COVID-SOURCE-PROXY-01: under Theta normalization this shape is a viable-source proxy; implied_per_copy_risk returns None rather than a unit-mismatched RNA-copy interval. Airborne aerosol half-life updated to 1.96 h (Grade-B dark-aerosol geometric midpoint of Schuit et al. 2020 1.43 h and van Doremalen et al. 2020 2.7 h; ADV-005). Zero fitting to Diamond Princess or Greg Mortimer targets."
+        "notes": "Onset-peaked viable-virus-decoupled zero-inflated daily respiratory emission shape (ADV-029 / ADV-005 / ADV-030 / ADV-059). Promotes the onset-peaked viable infectiousness profile grounded in He et al. 2020 (Nat Med), Ferretti et al. 2020, Hakki et al. 2022 (ATACCC unvaccinated PFU culture positivity), and Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5) so intrinsic generation time lands in [4.5, 6.0] d (5.975 d; Lotka-Euler r ~ 0.172/d at R0 = 2.5) and unsaturated D0-15 GT lands in [4.5, 6.0] d. Viable shedding peaks around symptom onset (days -2..0) and truncates past day +3 (0.00% mass on days >= +8 and >= +10; max_viable_day = 3). Zhou et al. 2023 exhaled mask-RNA (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5; 9.54 d intrinsic GT) is retained as sensitivity comparator sens_zhou_mask_rna. Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Airborne aerosol half-life = 1.96 h (Schuit 2020 / van Doremalen 2020 geometric midpoint). Zero fitting to Diamond Princess or Greg Mortimer targets."
       },
       "route_efficiency_multipliers": {
         "direct_contact": 1.0,

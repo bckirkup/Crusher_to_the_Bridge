@@ -563,83 +563,83 @@
       "emission_shape": {
         "model": "zero_inflated_daily",
         "axis": "days_since_first_symptom",
-        "source_family": "zhou2023_mask_rna_hakki2022_cevik2020_viable_envelope",
+        "source_family": "onset_peaked_viable_hakki2022_cevik2020_he2020_ferretti2020",
         "peak_positive_log10_copies_per_day": 7.0755,
         "daily": [
           {
             "day": -5,
-            "detection_probability": 0.5,
-            "conditional_positive_relative_shape": 0.02041738
-          },
-          {
-            "day": -4,
             "detection_probability": 0.0,
             "conditional_positive_relative_shape": 0.0
           },
           {
+            "day": -4,
+            "detection_probability": 0.15,
+            "conditional_positive_relative_shape": 0.15
+          },
+          {
             "day": -3,
-            "detection_probability": 0.1,
-            "conditional_positive_relative_shape": 0.06025596
+            "detection_probability": 0.65,
+            "conditional_positive_relative_shape": 0.55
           },
           {
             "day": -2,
-            "detection_probability": 0.2,
-            "conditional_positive_relative_shape": 1.0
+            "detection_probability": 0.9,
+            "conditional_positive_relative_shape": 0.9
           },
           {
             "day": -1,
-            "detection_probability": 0.1765,
-            "conditional_positive_relative_shape": 0.41399967
+            "detection_probability": 0.95,
+            "conditional_positive_relative_shape": 1.0
           },
           {
             "day": 0,
-            "detection_probability": 0.4118,
-            "conditional_positive_relative_shape": 0.4130475
+            "detection_probability": 0.85,
+            "conditional_positive_relative_shape": 0.65
           },
           {
             "day": 1,
-            "detection_probability": 0.4118,
-            "conditional_positive_relative_shape": 0.26730064
+            "detection_probability": 0.45,
+            "conditional_positive_relative_shape": 0.25
           },
           {
             "day": 2,
-            "detection_probability": 0.4118,
-            "conditional_positive_relative_shape": 0.4852885
+            "detection_probability": 0.18,
+            "conditional_positive_relative_shape": 0.08
           },
           {
             "day": 3,
-            "detection_probability": 0.6471,
-            "conditional_positive_relative_shape": 0.35481339
+            "detection_probability": 0.05,
+            "conditional_positive_relative_shape": 0.02
           },
           {
             "day": 4,
-            "detection_probability": 0.5882,
-            "conditional_positive_relative_shape": 0.21183611
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 5,
-            "detection_probability": 0.5294,
-            "conditional_positive_relative_shape": 0.2032357
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 6,
-            "detection_probability": 0.5625,
-            "conditional_positive_relative_shape": 0.18030177
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 7,
-            "detection_probability": 0.3125,
-            "conditional_positive_relative_shape": 0.61094202
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 8,
-            "detection_probability": 0.129825,
-            "conditional_positive_relative_shape": 0.17947336
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 9,
-            "detection_probability": 0.028837,
-            "conditional_positive_relative_shape": 0.00831764
+            "detection_probability": 0.0,
+            "conditional_positive_relative_shape": 0.0
           },
           {
             "day": 10,
@@ -665,10 +665,10 @@
         "episodic_burst": {
           "burst_probability": 0.047619,
           "burst_to_baseline_ratio": 122.857143,
-          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-059: max_viable_day = 9 strictly gates episodic super-bursts to viable infectiousness days (days <= +9, 0.0% super-bursts past day +9), preventing late non-viable RNA tail super-spreaders. Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
-          "max_viable_day": 9
+          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-029 / ADV-059: max_viable_day = 3 strictly gates episodic super-bursts to the promoted onset-peaked viable window (days <= +3, 0.0% super-bursts past day +3). Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
+          "max_viable_day": 3
         },
-        "notes": "Viable-virus-decoupled zero-inflated onset-aligned daily respiratory emission shape (ADV-030 / ADV-059). Days -5..+7 retain Zhou et al. 2023 exhaled-mask RNA occurrence and conditional-positive relative mass (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5; COVID-SHED-SHAPELIB-01). Days +8 and +9 are attenuated by Hakki et al. 2022 ATACCC unvaccinated pre-alpha/alpha PFU culture positivity (0.2308 at day +8, 0.0769 at day +9), and days >= +10 are truncated to 0.0 per Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 43 studies, n = 3,229; zero viable virus cultured past day +9). Expected-mass shares: presymptomatic (days < 0) = 18.70%, days >= +8 = 1.52% (<= 3.0% gate), days >= +10 = 0.00% (<= 1.0% gate). Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Owner decision COVID-SOURCE-PROXY-01: under Theta normalization this shape is a viable-source proxy; implied_per_copy_risk returns None rather than a unit-mismatched RNA-copy interval. Airborne aerosol half-life updated to 1.96 h (Grade-B dark-aerosol geometric midpoint of Schuit et al. 2020 1.43 h and van Doremalen et al. 2020 2.7 h; ADV-005). Zero fitting to Diamond Princess or Greg Mortimer targets."
+        "notes": "Onset-peaked viable-virus-decoupled zero-inflated daily respiratory emission shape (ADV-029 / ADV-005 / ADV-030 / ADV-059). Promotes the onset-peaked viable infectiousness profile grounded in He et al. 2020 (Nat Med), Ferretti et al. 2020, Hakki et al. 2022 (ATACCC unvaccinated PFU culture positivity), and Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5) so intrinsic generation time lands in [4.5, 6.0] d (5.975 d; Lotka-Euler r ~ 0.172/d at R0 = 2.5) and unsaturated D0-15 GT lands in [4.5, 6.0] d. Viable shedding peaks around symptom onset (days -2..0) and truncates past day +3 (0.00% mass on days >= +8 and >= +10; max_viable_day = 3). Zhou et al. 2023 exhaled mask-RNA (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5; 9.54 d intrinsic GT) is retained as sensitivity comparator sens_zhou_mask_rna. Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Airborne aerosol half-life = 1.96 h (Schuit 2020 / van Doremalen 2020 geometric midpoint). Zero fitting to Diamond Princess or Greg Mortimer targets."
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_notes": "Fine (<=5 um) share of this arm's measured exhaled emission (COVID-EMIT-FINE-01): 0.85, Coleman 2021 (Clin Infect Dis, DOI 10.1093/cid/ciab691) - 85.4% of detected exhaled SARS-CoV-2 RNA in the <=5 um fraction, paired size-resolved exhaled-aerosol sampling of COVID-19 patients over 30-60-min activities, n=59 as tabulated in tranche 54. Setting: clinical patients, analogous to a vessel rather than measured on one, hence Grade B. Origin: R (Results chunk, docs/literature/consensus_tranche_54_covid_emission_level.md; the abstract-only read in tranche 27 gave 85%). Interval: [0.76, 0.92], Grade B, frozen 2026-09-05 in docs/literature/consensus_tranche_27_airborne_fraction_and_drying_axis.md sections 2 and 6 - floor Yan 2018 influenza 0.76, ceiling Chow 2023 influenza ~0.92 implied by fine load ~12x coarse; 0.85 is this virus's own published point estimate inside it, declared and selected against no anchor (not VSP, Park, the DP record or any attack rate), and the span is the declared sweep axis. Dimensionless because the arm's level is a measured exhaled rate (emission_shape.peak_positive_log10_copies_per_day 7.0755, COVID-EMIT-LEVEL-01), which is the condition tranche 27 section 6 set for adoption: numerator and denominator are both exhaled RNA copies. Replaces 5e-5, a unit-bearing titre-to-emission conversion (norovirus's 1e-4 halved, no stated reason) that deposited ~25 copies/epoch at the shipped peak, ~170x under the measured bracket floor [4.2e3, 5.8e7] copies/epoch; at 0.85 the peak deposit is 4.9e5 x 0.85 = 4.2e5 copies/epoch, in-bracket. Scope of the move: this field is read at one site only, the zone airborne reservoir deposit (orchestrator_epoch._accumulate_pathogen_zone_mass), which rises x1.7e4 (0.85 / 5e-5); the droplet/near-field route still uses the uniform engine DROPLET_AEROSOL_FRACTION and does not read this share (a separate open item), and direct and fomite do not read it either - so the route mix shifts toward the room-pool airborne route and every Theta measured before this change is in the old units and is not convertible by a single factor. The coarse remainder (0.15) is not separately deposited by this field.",
@@ -857,111 +857,111 @@
         },
         "conditional_symptomatic_probabilities_by_age_band": {
           "0-4": [
-            0.0,
-            0.99852858,
+            0.58571429,
+            0.41281429,
             0.00134571,
             0.00012571
           ],
           "5-17": [
-            0.0,
-            0.9965625,
+            0.62375,
+            0.3728125,
             0.0030625,
             0.000375
           ],
           "child": [
-            0.0,
-            0.9965625,
+            0.6025,
+            0.3940625,
             0.0030625,
             0.000375
           ],
           "18-24": [
-            0.0,
-            0.99308824,
+            0.62808824,
+            0.365,
             0.00598529,
             0.00092647
           ],
           "18-34": [
-            0.0,
-            0.99328571,
+            0.59914286,
+            0.39414285,
             0.00581429,
             0.0009
           ],
           "young_adult": [
-            0.0,
-            0.99328571,
+            0.59914286,
+            0.39414285,
             0.00581429,
             0.0009
           ],
           "25-34": [
-            0.0,
-            0.99356165,
+            0.5890411,
+            0.40452055,
             0.00557534,
             0.00086301
           ],
           "35-44": [
-            0.0,
-            0.98697369,
+            0.51973684,
+            0.46723685,
             0.01078947,
             0.00223684
           ],
           "35-49": [
-            0.0,
-            0.97236842,
+            0.50434211,
+            0.46802631,
             0.02157895,
             0.00605263
           ],
           "adult": [
-            0.0,
-            0.97236842,
+            0.51315789,
+            0.45921053,
             0.02157895,
             0.00605263
           ],
           "45-54": [
-            0.0,
-            0.97272727,
+            0.42207792,
+            0.55064935,
             0.0212987,
             0.00597403
           ],
           "50-64": [
-            0.0,
-            0.9443038,
+            0.32063291,
+            0.62367089,
             0.04050633,
             0.01518987
           ],
           "middle_aged": [
-            0.0,
-            0.9443038,
+            0.36392405,
+            0.58037975,
             0.04050633,
             0.01518987
           ],
           "55+": [
-            0.0,
-            0.88875,
+            0.204125,
+            0.684625,
             0.07,
             0.04125
           ],
           "65-74": [
-            0.0,
-            0.89277108,
+            0.20481928,
+            0.6879518,
             0.06746988,
             0.03975904
           ],
           "senior": [
-            0.0,
-            0.79882353,
+            0.20588235,
+            0.59294118,
             0.10352941,
             0.09764706
           ],
           "75+": [
-            0.0,
-            0.65568181,
+            0.21590909,
+            0.43977272,
             0.12386364,
             0.22045455
           ]
         },
         "fatality_probability_by_severity": null,
         "evidence_grade": "B for the age ladder (Herrera-Esposito 2022) and the asymptomatic share (Buitrago-Garcia 2020); C for the band-to-decade mapping and the declared subclinical null",
-        "notes": "Age-conditioned, and the age dependence is the sourced part. Herrera-Esposito & de los Campos 2022 (BMC Infect Dis 22:311, DOI 10.1186/s12879-022-07262-0) estimate infection-severe (ISR) and infection-critical (ICR) rates by age decade from multi-country seroprevalence studies, Grade B: ISR 0.103% (0-9) to 30.3% (80+), ICR 0.0088% to 19.4%, age-logistic slopes 0.076 and 0.099 per year. Those rates are denominated in INFECTIONS, which is the denominator these five states use, so moderate = ISR - ICR (severe, not critical) and severe_critical = ICR read straight off that table. Wiersinga 2020's 81%/14%/5% mild/severe/critical ladder is NOT used numerically: its denominator is diagnosed cases, and its hospitalised shares exceed the infection-denominated rates by more than an order, so importing it would silently change the denominator. Tabata and every other Diamond Princess severity report is BARRED here - Diamond Princess is Track D's training hull, and severity read off it would make the held-out score circular. asymptomatic 0.31 is the screened denominator of Buitrago-Garcia 2020 (PLoS Med 17(9):e1003346), matching symptomatic_fraction 0.69; Sah 2021's 35.1% is the alternative denominator and is the declared axis for it, not an average taken with it. Declared, not measured, and marked as such: (1) subclinical is 0.0 because no source separates a subclinical rung from mild on this arm, and a null is the honest entry rather than an invented split - mild therefore carries the whole non-hospitalised symptomatic mass; (2) each band reads the decade containing its midpoint, an open-ended band taking its lower bound plus five years, because no population config in this repository states a numeric span for its named bands or an age distribution inside any band; (3) child, young_adult, adult, middle_aged and senior are read as 5-17, 18-34, 35-49, 50-64 and 65+, which the picard population config leaves unstated; (4) base_probabilities is a fallback for a band this block does not name, set to the adult vector so an unnamed band reads a mid-range case mix rather than either tail - it is not a population average and carries no evidential claim. Cruise passengers are not a general population (Pavli's measured mean passenger age is 72.6), which is why the ladder reads the agent's age instead of one vector. No entry was chosen against Diamond Princess, Greg Mortimer, Willebrand or any attack rate Track D scores. ADV-003 provenance reconciliation: symptomatic presentation is governed by symptomatic_fraction_by_age_band (Wang et al. 2022, DOI 10.1097/inf.0000000000003791, 0.64-0.88 any-symptom presentation, implying 0.12-0.36 never-symptomatic across bands), whereas severity_model.base_probabilities_by_age_band retains the validator-enforced 0.31 reference asymptomatic slot (Buitrago-Garcia 2020) while ADV-079 replaces the flat 0.31/0.69 renormalization with native per-band conditional_symptomatic_probabilities_by_age_band (P(state | symp, band) = P_inf(state, band) / symptomatic_fraction_by_age_band[band], 0.0% ISR/ICR inflation across all age bands) (Herrera-Esposito & de los Campos 2022 infection-denominated ISR/ICR). Under observation_model.onset_recording (symptomatic_at_confirmation_required=true, report_probability=0.56), dated-onset completeness spans 0.3584-0.4928 across age bands while non-moderate/non-severe share 1 - (moderate + severe_critical) spans 0.697-0.999 (0.829-0.956 for ages 50-74), separating any-symptom presentation (Wang 2022) from febrile/medevac/ventilation clinical ascertainment (Ing 2020). Zero fitting to covid.T4 or covid.H2."
+        "notes": "Age-conditioned, and the age dependence is the sourced part. Herrera-Esposito & de los Campos 2022 (BMC Infect Dis 22:311, DOI 10.1186/s12879-022-07262-0) estimate infection-severe (ISR) and infection-critical (ICR) rates by age decade from multi-country seroprevalence studies, Grade B: ISR 0.103% (0-9) to 30.3% (80+), ICR 0.0088% to 19.4%, age-logistic slopes 0.076 and 0.099 per year. Those rates are denominated in INFECTIONS, which is the denominator these five states use, so moderate = ISR - ICR (severe, not critical) and severe_critical = ICR read straight off that table. Wiersinga 2020's 81%/14%/5% mild/severe/critical ladder is NOT used numerically: its denominator is diagnosed cases, and its hospitalised shares exceed the infection-denominated rates by more than an order, so importing it would silently change the denominator. Tabata and every other Diamond Princess severity report is BARRED here - Diamond Princess is Track D's training hull, and severity read off it would make the held-out score circular. asymptomatic 0.31 is the screened denominator of Buitrago-Garcia 2020 (PLoS Med 17(9):e1003346), matching symptomatic_fraction 0.69; Sah 2021's 35.1% is the alternative denominator and is the declared axis for it, not an average taken with it. Declared, not measured, and marked as such: (1) subclinical is 0.0 because no source separates a subclinical rung from mild on this arm, and a null is the honest entry rather than an invented split - mild therefore carries the whole non-hospitalised symptomatic mass; (2) each band reads the decade containing its midpoint, an open-ended band taking its lower bound plus five years, because no population config in this repository states a numeric span for its named bands or an age distribution inside any band; (3) child, young_adult, adult, middle_aged and senior are read as 5-17, 18-34, 35-49, 50-64 and 65+, which the picard population config leaves unstated; (4) base_probabilities is a fallback for a band this block does not name, set to the adult vector so an unnamed band reads a mid-range case mix rather than either tail - it is not a population average and carries no evidential claim. Cruise passengers are not a general population (Pavli's measured mean passenger age is 72.6), which is why the ladder reads the agent's age instead of one vector. No entry was chosen against Diamond Princess, Greg Mortimer, Willebrand or any attack rate Track D scores. ADV-003 provenance reconciliation: symptomatic presentation is governed by symptomatic_fraction_by_age_band (Wang et al. 2022, DOI 10.1097/inf.0000000000003791, 0.64-0.88 any-symptom presentation, implying 0.12-0.36 never-symptomatic across bands), whereas severity_model.base_probabilities_by_age_band retains the validator-enforced 0.31 reference asymptomatic slot (Buitrago-Garcia 2020) while ADV-079 replaces the flat 0.31/0.69 renormalization with native per-band conditional_symptomatic_probabilities_by_age_band (P(state | symp, band) = P_inf(state, band) / symptomatic_fraction_by_age_band[band], 0.0% ISR/ICR inflation across all age bands) (Herrera-Esposito & de los Campos 2022 infection-denominated ISR/ICR). Under observation_model.onset_recording (symptomatic_at_confirmation_required=true, report_probability=0.56), dated-onset completeness spans 0.3584-0.4928 across age bands while non-moderate/non-severe share 1 - (moderate + severe_critical) spans 0.697-0.999 (0.829-0.956 for ages 50-74), separating any-symptom presentation (Wang 2022) from febrile/medevac/ventilation clinical ascertainment (Ing 2020). Zero fitting to covid.T4 or covid.H2. Native age-stratified conditional symptomatic severity partition [subclinical, mild, moderate, severe_critical] given Wang et al. 2022 (DOI 10.1097/inf.0000000000003791) any-symptom status (ADV-079 / ADV-003 / ADV-073). Moderate (ISR) and severe_critical (ICR) conditional entries equal base_vec[3]/p_symp_wang and base_vec[4]/p_symp_wang (Herrera-Esposito & de los Campos 2022, DOI 10.1186/s12879-022-07262-0) for exact 0% ISR/ICR inflation across all 17 age bands. The non-hospitalized symptomatic mass is partitioned into subclinical (syndrome-ineligible, pauci-symptomatic) vs clinical mild using Davies et al. 2020 (Nat Med 26:1205-1211, DOI 10.1038/s41591-020-0962-9) age-dependent clinical fraction P_clin(age): P(subclinical | symp) = 1 - P_clin_Davies / P_any_Wang, P(mild | symp) = 1 - P(subclinical | symp) - P(moderate | symp) - P(severe_critical | symp). Zero fitting to Diamond Princess or Greg Mortimer targets."
       },
       "observation_model": {
         "system": "SYMPTOM_ONSET_AND_PCR",

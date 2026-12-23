@@ -41,7 +41,7 @@ import yaml
 import engines.transmission_core as tc
 from crusher_labs.protocol_engine import resolve_exempt_work_zones
 from engines.infection_dynamics_bridge import IllnessStatus, KorkinAgent
-from engines.rhythm_layer import _Commitment, RhythmLayer, platform_has_rhythm_catalog
+from engines.rhythm_layer import RhythmLayer, _Commitment, platform_has_rhythm_catalog
 from engines.sim_clock import HOURS, SimClock
 from engines.transmission_core import (
     BALCONY_OUTDOOR_AIR_EXCHANGE_PER_HOUR,
@@ -146,8 +146,8 @@ def _make_agent(
         inf = agent.infections[pathogen]
         inf["illness"] = IllnessStatus.SYMPTOMATIC
         inf["onset_time_infected"] = 0
-        # Deterministic positive-emission day draw (below detection_probability=0.6471 at day 3)
-        inf["emission_shape_occurrence"] = [0.05] * 19
+        # Deterministic positive-emission day draw (strictly below day-3 detection_probability=0.05)
+        inf["emission_shape_occurrence"] = [0.01] * 19
         inf["emission_shape_burst"] = [0.5] * 19
     return agent
 
