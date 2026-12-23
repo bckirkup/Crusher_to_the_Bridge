@@ -866,7 +866,7 @@ def test_non_covid_campaign_manifests_enforce_image_digest_or_archived_historica
                 f"Invalid image_digest in {manifest_path}: {digest!r}"
             )
 
-    assert active_count == 21
+    assert active_count == 22
     assert archived_count == 17
 
 
