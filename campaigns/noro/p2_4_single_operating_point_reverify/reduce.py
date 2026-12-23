@@ -9,6 +9,7 @@ import hashlib
 import json
 import statistics
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -265,6 +266,39 @@ def arm_hull_table(cells: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def execution_summary(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate Batch/IMDS provenance carried by the per-cell JSON artifacts."""
+    instances: Counter[str] = Counter()
+    job_ids: Counter[str] = Counter()
+    image_digests: Counter[str] = Counter()
+    engine_shas: Counter[str] = Counter()
+    tree_shas: Counter[str] = Counter()
+    wall_clock = 0.0
+    for payload in cells.values():
+        provenance = payload.get("execution_provenance") or {}
+        instance = provenance.get("instance_type") or (provenance.get("host") or {}).get("ec2_instance_type")
+        if instance:
+            instances[str(instance)] += 1
+        batch = provenance.get("batch") or {}
+        if batch.get("job_id"):
+            job_ids[str(batch["job_id"])] += 1
+        if provenance.get("campaign_image_digest"):
+            image_digests[str(provenance["campaign_image_digest"])] += 1
+        if provenance.get("engine_git_sha"):
+            engine_shas[str(provenance["engine_git_sha"])] += 1
+        if provenance.get("engine_tree_sha256"):
+            tree_shas[str(provenance["engine_tree_sha256"])] += 1
+        wall_clock += float((payload.get("row") or {}).get("wall_clock_s") or 0.0)
+    return {
+        "imds_instance_type_counts": dict(sorted(instances.items())),
+        "batch_job_id_counts": dict(sorted(job_ids.items())),
+        "campaign_image_digest_counts": dict(sorted(image_digests.items())),
+        "engine_git_sha_counts": dict(sorted(engine_shas.items())),
+        "engine_tree_sha256_counts": dict(sorted(tree_shas.items())),
+        "worker_wall_clock_hours": round(wall_clock / 3600.0, 3),
+    }
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True)
@@ -287,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
         "n_rows": len(cells),
         "gates": evaluate_gates(cells),
         "arm_hull_table": arm_hull_table(cells),
+        "execution_summary": execution_summary(cells),
     }
     analysis_path = args.analysis_output or args.output.with_suffix(".analysis.json")
     analysis_path.parent.mkdir(parents=True, exist_ok=True)
