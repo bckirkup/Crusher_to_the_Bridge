@@ -15,7 +15,7 @@ _CAMPAIGN_DIR = str(Path(__file__).resolve().parent)
 if _CAMPAIGN_DIR not in sys.path:
     sys.path.insert(0, _CAMPAIGN_DIR)
 
-from design import ARMS  # noqa: E402
+from design import ARMS, HULLS  # noqa: E402
 
 
 def _fmt(value: Any, digits: int = 3) -> str:
@@ -29,6 +29,53 @@ def _fmt(value: Any, digits: int = 3) -> str:
         return f"{float(value):.{digits}f}"
     except (TypeError, ValueError):
         return str(value)
+
+
+def _num(row: dict[str, str], column: str) -> float | None:
+    raw = row.get(column, "")
+    return float(raw) if raw not in ("", None) else None
+
+
+def _int_num(row: dict[str, str], column: str) -> int:
+    return int(float(row.get(column) or 0.0))
+
+
+def _median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    midpoint = len(ordered) // 2
+    return (
+        ordered[midpoint]
+        if len(ordered) % 2
+        else (ordered[midpoint - 1] + ordered[midpoint]) / 2.0
+    )
+
+
+def _stat(values: list[float], digits: int = 3, scale: float = 1.0) -> str:
+    if not values:
+        return "N/A"
+    ordered = sorted(values)
+    median = _median(values)
+    return (
+        f"{median * scale:.{digits}f} "
+        f"[{ordered[0] * scale:.{digits}f}, {ordered[-1] * scale:.{digits}f}]"
+    )
+
+
+def _rows_for(rows: list[dict[str, str]], cohort: str, arm: str, hull: str) -> list[dict[str, str]]:
+    return [
+        row for row in rows
+        if row["cohort_type"] == cohort and row["arm_id"] == arm and row["hull_label"] == hull
+    ]
+
+
+def _posted(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    return [row for row in rows if row["vsp_posted"] == "True"]
+
+
+def _numeric_values(rows: list[dict[str, str]], column: str) -> list[float]:
+    return [value for row in rows if (value := _num(row, column)) is not None]
 
 
 def _md_table(headers: list[str], rows: list[list[Any]]) -> str:
@@ -87,41 +134,170 @@ def gate_matrix(analysis: dict[str, Any]) -> str:
     )
 
 
-def arm_hull_tables(analysis: dict[str, Any]) -> str:
-    sections = []
-    for cohort, title in (
-        ("nonfood_explicit5", "Non-food explicit-5 verbatim arm/hull table"),
-        ("food_only_minted8", "Food-only minted-8 verbatim arm/hull table"),
-    ):
-        rows = []
-        for row in analysis["arm_hull_table"]:
-            if row["cohort_type"] != cohort:
-                continue
-            rows.append([
-                f"`{row['arm_id']}`", f"`{row['hull_label']}`", row["n"],
-                f"{row['vsp_posted']}/{row['n']}",
-                f"{row['passenger_vsp']}/{row['crew_only_vsp']}",
-                f"{row['epidemic_took_off']}/{row['n']}",
-                _fmt(100 * (row["median_pax_reported_ar"] or 0.0), 2) + "%",
-                _fmt(100 * (row["median_crew_reported_ar"] or 0.0), 2) + "%",
-                f"{_fmt(row['mean_a5_posted'])} (k={row['posted_a5_rows']})",
-                _fmt(row["median_cabinmate_sar"], 4),
-                _fmt(row["median_sukhrie_ratio"]),
-                row["sukhrie_unknown_total"],
-                f"{row['food_dominant_total']}/{row['fomite_dominant_total']}/{row['direct_contact_dominant_total']}/{row['caregiver_dominant_total']}/{row['aerosol_dominant_total']}",
+def nonfood_verbatim_table(rows: list[dict[str, str]]) -> str:
+    out = []
+    cohort = "nonfood_explicit5"
+    for arm in [item["arm_id"] for item in ARMS]:
+        for hull in [item["hull_label"] for item in HULLS]:
+            sel = _rows_for(rows, cohort, arm, hull)
+            posted = _posted(sel)
+            pax_driven = sum(1 for row in posted if (_num(row, "pax_reported_ar") or 0.0) >= 0.03)
+            crew_driven = sum(1 for row in posted if (_num(row, "crew_reported_ar") or 0.0) >= 0.03)
+            a5 = _numeric_values(posted, "a5_posted")
+            out.append([
+                f"`{arm}`", f"`{hull}`",
+                f"{len(posted)}/{len(sel)} (p={pax_driven}, c={crew_driven})",
+                f"{sum(1 for row in sel if row['epidemic_took_off'] == 'True')}/{len(sel)}",
+                _stat(_numeric_values(sel, "pax_reported_ar"), 2, 100.0) + "%",
+                _stat(_numeric_values(sel, "crew_reported_ar"), 2, 100.0) + "%",
+                (_stat(a5, 3) + f" (k={len(a5)})") if a5 else "N/A (0 posted)",
+                _stat(_numeric_values(sel, "cabinmate_sar_strict_temporal"), 4),
+                _stat(_numeric_values(sel, "sukhrie_r_asym_over_r_sym"), 3),
             ])
-        sections.append(
-            f"### {title}\n\n"
-            + _md_table(
-                [
-                    "Arm", "Hull", "n", "VSP", "pax/crew-only VSP", "takeoff",
-                    "med pax reported AR", "med crew reported AR", "mean posted A5",
-                    "med strict SAR", "med Sukhrie ratio", "Sukhrie unknown", "food/fomite/direct/caregiver/aerosol",
-                ],
-                rows,
-            ),
-        )
-    return "\n\n".join(sections)
+    return _md_table(
+        [
+            "Arm", "Hull", "VSP posted (pax>=3%, crew>=3%)", "takeoff",
+            "pax VSP AR % med [min,max]", "crew VSP AR % med [min,max]",
+            "A5_posted med [min,max] (k)", "strict SAR med [min,max]", "Sukhrie med [min,max]",
+        ],
+        out,
+    )
+
+
+def food_verbatim_table(rows: list[dict[str, str]]) -> str:
+    out = []
+    cohort = "food_only_minted8"
+    for arm in [item["arm_id"] for item in ARMS]:
+        for hull in [item["hull_label"] for item in HULLS]:
+            sel = _rows_for(rows, cohort, arm, hull)
+            posted = _posted(sel)
+            a2 = _numeric_values(sel, "a2_onboard_presentation")
+            a5 = _numeric_values(posted, "a5_posted")
+            out.append([
+                f"`{arm}`", f"`{hull}`",
+                f"{len(posted)}/{len(sel)}",
+                f"{sum(1 for row in sel if row['epidemic_took_off'] == 'True')}/{len(sel)}",
+                _stat(a2, 4) + f" (mean {sum(a2) / len(a2):.4f})" if a2 else "N/A",
+                (_stat(a5, 3) + f" (k={len(a5)})") if a5 else "N/A (0 posted)",
+                _stat([float(_int_num(row, "food_dominant_infections")) for row in sel], 1),
+                _stat([float(_int_num(row, "fomite_dominant_infections")) for row in sel], 1),
+                _stat(_numeric_values(sel, "sukhrie_r_asym_over_r_sym"), 3),
+            ])
+    return _md_table(
+        [
+            "Arm", "Hull", "VSP", "takeoff", "A2 med [min,max] (mean)",
+            "A5_posted med [min,max] (k)", "food dominant med [min,max]",
+            "fomite dominant med [min,max]", "Sukhrie med [min,max]",
+        ],
+        out,
+    )
+
+
+def individual_posted_table(rows: list[dict[str, str]]) -> str:
+    selected = [
+        row for row in rows
+        if row["cohort_type"] == "nonfood_explicit5"
+        and row["hull_label"] in {"mega_cruise_5000", "explorer_seas_06"}
+        and row["vsp_posted"] == "True"
+    ]
+    out = []
+    for row in sorted(selected, key=lambda item: item["run_id"]):
+        pax = _int_num(row, "reported_pax")
+        crew = _int_num(row, "reported_crew")
+        out.append([
+            f"`{row['run_id']}`",
+            f"{pax} ({100 * (_num(row, 'pax_reported_ar') or 0.0):.2f}%)",
+            f"{crew} ({100 * (_num(row, 'crew_reported_ar') or 0.0):.2f}%)",
+            _fmt(_num(row, "a5_posted")),
+            row["epidemic_took_off"],
+            f"{row['gi_onsets_day7_pax']} / {row['gi_onsets_day7_crew']}",
+            _fmt(_num(row, "cabinmate_sar_strict_temporal"), 4),
+            _fmt(_num(row, "sukhrie_r_asym_over_r_sym")),
+        ])
+    if not out:
+        return "No non-food `mega_cruise_5000` or `explorer_seas_06` voyage posted VSP."
+    return _md_table(
+        [
+            "run_id", "reported pax (VSP AR)", "reported crew (VSP AR)", "A5",
+            "takeoff", "Day-7 GI pax/crew", "SAR", "Sukhrie",
+        ],
+        out,
+    )
+
+
+def route_attribution_table(rows: list[dict[str, str]]) -> str:
+    out = []
+    fields = [
+        ("fomite_dominant_infections", "Fomite"),
+        ("direct_contact_dominant_infections", "Direct contact"),
+        ("caregiver_dominant_infections", "Caregiver"),
+        ("aerosol_dominant_infections", "Aerosol"),
+        ("food_dominant_infections", "Food"),
+    ]
+    for arm in [item["arm_id"] for item in ARMS]:
+        sel = [
+            row for row in rows
+            if row["cohort_type"] == "nonfood_explicit5" and row["arm_id"] == arm
+        ]
+        totals = {label: sum(_int_num(row, field) for row in sel) for field, label in fields}
+        total = sum(totals.values())
+        row_out = [f"`{arm}`", total]
+        for _field, label in fields:
+            count = totals[label]
+            row_out.append(f"{count} ({100 * count / total:.1f}%)" if total else "0")
+        out.append(row_out)
+    return _md_table(
+        ["Arm", "total dominant infections", "fomite", "direct contact", "caregiver", "aerosol", "food"],
+        out,
+    )
+
+
+def explorer_separation_table(rows: list[dict[str, str]]) -> str:
+    out = []
+    for cohort, label in (
+        ("nonfood_explicit5", "Non-Food Explicit-5"),
+        ("food_only_minted8", "Food-Only Minted-8"),
+    ):
+        for arm in [item["arm_id"] for item in ARMS]:
+            sel = _rows_for(rows, cohort, arm, "explorer_seas_06")
+            n_pax = float(sel[0]["n_pax"])
+            n_crew = float(sel[0]["n_crew"])
+            day_pax = [float(_int_num(row, "gi_onsets_day7_pax")) for row in sel]
+            day_crew = [float(_int_num(row, "gi_onsets_day7_crew")) for row in sel]
+            vsp_pax = [float(_int_num(row, "reported_pax")) for row in sel]
+            vsp_crew = [float(_int_num(row, "reported_crew")) for row in sel]
+            out.append([
+                label, f"`{arm}`",
+                _stat(day_pax, 1),
+                f"{100 * (_median(day_pax) or 0.0) / n_pax:.2f}%",
+                _stat(day_crew, 1),
+                f"{100 * (_median(day_crew) or 0.0) / n_crew:.2f}%",
+                _stat([float(_int_num(row, "infirmary_ex_decl_pax")) for row in sel], 1),
+                _stat([float(_int_num(row, "infirmary_crew")) for row in sel], 1),
+                _stat(vsp_pax, 1),
+                f"{100 * (_median(vsp_pax) or 0.0) / n_pax:.2f}%",
+                _stat(vsp_crew, 1),
+                f"{100 * (_median(vsp_crew) or 0.0) / n_crew:.2f}%",
+            ])
+    return _md_table(
+        [
+            "Cohort", "Arm", "Day-7 GI pax med [min,max]", "pax GI %",
+            "Day-7 GI crew med [min,max]", "crew GI %", "infirmary pax med [min,max]",
+            "infirmary crew med [min,max]", "VSP pax med [min,max]", "VSP pax %",
+            "VSP crew med [min,max]", "VSP crew %",
+        ],
+        out,
+    )
+
+
+def verbatim_tables(rows: list[dict[str, str]]) -> str:
+    return "\n\n".join([
+        "### Non-food explicit-5 verbatim arm/hull table\n\n" + nonfood_verbatim_table(rows),
+        "### Individual posted non-food voyages on mega_cruise_5000 and explorer_seas_06\n\n" + individual_posted_table(rows),
+        "### Non-food dominant route attribution (summed across all 40 voyages/arm)\n\n" + route_attribution_table(rows),
+        "### Explorer of the Seas GI onsets versus VSP postings, strictly separated\n\n" + explorer_separation_table(rows),
+        "### Food-only minted-8 verbatim arm/hull table\n\n" + food_verbatim_table(rows),
+    ])
 
 
 def pathogen_free_table(rows: list[dict[str, str]]) -> str:
@@ -236,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
 
 ## 2. Verbatim per-arm/per-hull readout
 
-{arm_hull_tables(analysis)}
+{verbatim_tables(rows)}
 
 ## 3. Pathogen-free stoplight FWER table
 
