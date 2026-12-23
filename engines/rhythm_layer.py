@@ -1343,7 +1343,7 @@ class RhythmLayer:
             staggered,
         )
         egress_min = occ_end if egress_mode == "synchronized_end" else None
-        corridor = self._pick_corridor() if egress_min is not None else None
+        corridor = self._pick_corridor(agent) if egress_min is not None else None
         port_span = None
         if eclass == "port_call":
             port_span = self._port_span(start, end)
@@ -1478,12 +1478,49 @@ class RhythmLayer:
         self._apply_crew_shore_leave(crew, leaving, epoch_state)
         return True
 
-    def _pick_corridor(self) -> str | None:
-        if not self._corridor_zones:
+    def _is_crew_berthing_corridor(self, zid: str) -> bool:
+        """True if *zid* is a crew berthing corridor off-limits to passengers."""
+        zmeta = self._zone_by_name.get(zid, {})
+        zfunc = str(zmeta.get("zone_function", "")).lower()
+        if zfunc == "cabin_crew":
+            return True
+        ztype = str(zmeta.get("type", ""))
+        return ztype == _CORRIDOR_ZONE_TYPE and not zfunc and zid.startswith("CC_")
+
+    def _eligible_corridors(self, agent: Any | None) -> list[str]:
+        """Corridors physically reachable by *agent* on egress (ADV-072).
+
+        Excludes crew berthing corridors for passengers and prefers public
+        transit promenades plus the agent's own cabin corridor so egressing
+        agents never leak into foreign berthing blocks.
+        """
+        if agent is None:
+            return list(self._corridor_zones)
+        is_passenger = str(getattr(agent, "role", "") or "").lower() == "passenger"
+        home = str(getattr(agent, "home_zone", "") or "")
+        role_allowed = [
+            zid for zid in self._corridor_zones
+            if not (is_passenger and self._is_crew_berthing_corridor(zid))
+        ]
+        preferred = [
+            zid for zid in role_allowed
+            if str(self._zone_by_name.get(zid, {}).get("type", "")) != _CORRIDOR_ZONE_TYPE
+            or zid == home
+        ]
+        return preferred or role_allowed or list(self._corridor_zones)
+
+    def _pick_corridor(self, agent: Any | None = None) -> str | None:
+        candidates = self._eligible_corridors(agent)
+        if not candidates:
             return None
-        weights = np.array([self._zone_capacity[z] for z in self._corridor_zones])
-        weights = weights / weights.sum()
-        return str(self.rng.choice(self._corridor_zones, p=weights))
+        weights = np.array(
+            [self._zone_capacity[z] for z in candidates], dtype=float,
+        )
+        total = float(weights.sum())
+        if total <= 0.0:
+            return str(candidates[int(self.rng.integers(len(candidates)))])
+        weights = weights / total
+        return str(self.rng.choice(candidates, p=weights))
 
     def _post_prandial_hours(self, occ_end_min: int) -> set[int]:
         """Epochs intersecting [meal end, meal end + window)."""

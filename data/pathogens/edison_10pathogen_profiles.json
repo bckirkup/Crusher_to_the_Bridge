@@ -21,12 +21,10 @@
         "food"
       ],
       "shedding_curve_log10": [
-        7.75,
-        9.0,
+        10.5,
         11.0,
         11.0,
-        11.0,
-        10.0,
+        10.5,
         10.0,
         9.5,
         9.0,
@@ -35,15 +33,17 @@
         8.0,
         8.0,
         8.0,
+        8.0,
+        8.0,
         8.0
       ],
       "asymptomatic_shedding_log10": [
-        7.75,
-        9.0,
+        10.0,
         10.5,
         10.0,
         9.0,
         8.0,
+        7.75,
         7.75,
         7.75,
         7.75,
@@ -223,7 +223,7 @@
         "notes": "Lee et al., Epidemiol Infect 2013: pooled norovirus incubation median 1.2 days, with onsets spanning approximately 12 hours to 3 days."
       },
       "dose_adjustment_reference": 7.57,
-      "asymptomatic_shedding_notes": "Day-by-day asymptomatic stool shedding curve (log10 copies/g) aligned to shedding_curve_log10 with day-1 inversion repaired (ADV-011: index 1 lowered from 9.5 to 9.0 so asymptomatic_shedding_log10[d] <= shedding_curve_log10[d] for all days d). Non-positive asymptomatic-minus-symptomatic offset is corroborated for GII norovirus by Cornejo-Sanchez et al. 2023 (Sci Rep 13(1):1659, DOI 10.1038/s41598-023-28448-9; GII asymptomatic median Ct 25.16 vs symptomatic 23.74, p < 0.01; Grade B; origin Ab/R) and Barrabeig et al. 2010 (BMC Infect Dis 10:269, DOI 10.1186/1471-2334-10-269; GII asymptomatic mean 3.31e8 vs symptomatic 5.53e8 copies/g stool; Grade B; origin R), confirming asymptomatic shedding does not exceed symptomatic shedding on onset/early days while retaining the 0.5-2.0 log10 post-peak offset on days 2-14. Zero fitting to Explorer, VSP, or any attack-rate anchor.",
+      "asymptomatic_shedding_notes": "Day-by-day asymptomatic stool shedding curve (log10 copies/g) aligned to shedding_curve_log10 on the engine's onset axis (days since onset / virtual onset; Atmar et al. 2008 DOI 10.3201/eid1410.080117, Tu et al. 2008 DOI 10.1128/JCM.02198-07, and Kirby et al. 2014 DOI 10.1002/jmv.23905: acute-onset stool shedding at 10.5/10.0 log10 on day 0 post-onset rising to peak 11.0/10.5 log10 on days 1-2 post-onset [= days 2-4 post-inoculation] before log-linear decline; ADV-011 / ADV-054 / ADV-081). Non-positive asymptomatic-minus-symptomatic offset (asymptomatic_shedding_log10[d] <= shedding_curve_log10[d] for all days d) is corroborated for GII norovirus by Cornejo-Sanchez et al. 2023 (Sci Rep 13(1):1659, DOI 10.1038/s41598-023-28448-9; GII asymptomatic median Ct 25.16 vs symptomatic 23.74, p < 0.01; Grade B; origin Ab/R) and Barrabeig et al. 2010 (BMC Infect Dis 10:269, DOI 10.1186/1471-2334-10-269; GII asymptomatic mean 3.31e8 vs symptomatic 5.53e8 copies/g stool; Grade B; origin R), confirming asymptomatic shedding does not exceed symptomatic shedding on onset or post-onset days while retaining the 0.5-2.0 log10 offset on days 0-14. Zero fitting to Explorer, VSP, or any attack-rate anchor.",
       "shedding_multiplier_cap_sigma": 2.5,
       "route_efficiency_multipliers": {
         "direct_contact": 1.0,

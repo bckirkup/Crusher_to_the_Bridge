@@ -241,7 +241,14 @@ def _has_scheduled_emesis_today(
     pathogen_id: str,
     infection: Any,
 ) -> bool:
-    """Whether an enteric host has scheduled emesis on or before the current symptom day."""
+    """Whether an enteric host has pending emesis due by end of the current symptom day.
+
+    ``emesis_episode_schedule_by_pathogen`` holds pending (unfired) episodes only:
+    ``_emit_emesis`` removes each episode once emitted, while ``_resolve_due_emesis_episodes``
+    may defer an overdue episode across a day boundary at its original scheduled age.
+    Checking ``float(ev) < day_ceil`` preserves acute withdrawal for deferred pending
+    episodes without latching past days once emitted.
+    """
     sched_map = getattr(agent, "emesis_episode_schedule_by_pathogen", None)
     if not isinstance(sched_map, Mapping):
         return False
@@ -249,12 +256,8 @@ def _has_scheduled_emesis_today(
     if not schedule:
         return False
     age_days = _onset_relative_age_days(agent, infection)
-    day_floor = float(math.floor(age_days))
-    day_ceil = day_floor + 1.0
-    return any(
-        float(ev) <= age_days or (day_floor <= float(ev) < day_ceil)
-        for ev in schedule
-    )
+    day_ceil = float(math.floor(age_days)) + 1.0
+    return any(float(ev) < day_ceil for ev in schedule)
 
 
 def _has_emesis_record_on_day(

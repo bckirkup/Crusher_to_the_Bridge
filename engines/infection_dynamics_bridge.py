@@ -1011,6 +1011,7 @@ class KorkinAgent:
         "frailty_multiplier", "cumulative_exposure",
         "cumulative_exposure_by_route", "cumulative_supply_exposure",
         "hand_load_by_pathogen", "hand_strain_by_pathogen",
+        "hand_source_agent_by_pathogen",
         "hand_inactivation_rate_by_pathogen",
         "hand_carriage_propensity_by_pathogen",
         "hand_practice_by_pathogen", "hand_wet_transfer_by_pathogen",
@@ -1150,6 +1151,8 @@ class KorkinAgent:
         # shedding (fomite/hand-contact pickup). Single-id bookkeeping for the
         # carrier-redeposit arm; mixtures resolve to UNRESOLVED_STRAIN.
         self.hand_strain_by_pathogen: dict[str, str] = {}
+        # Originating infected host id for passive hand-carried mass.
+        self.hand_source_agent_by_pathogen: dict[str, int] = {}
         # Per-host/pathogen hand inactivation draws, sampled lazily.
         self.hand_inactivation_rate_by_pathogen: dict[str, float] = {}
         # Per-host/pathogen hand-carriage propensity, drawn once per infection.
@@ -3536,6 +3539,7 @@ class KorkinShipEngine:
                 agent.illness_status = IllnessStatus.RECOVERED
                 agent.hand_load_by_pathogen.clear()
                 agent.hand_strain_by_pathogen.clear()
+                agent.hand_source_agent_by_pathogen.clear()
                 agent.hand_protected_load_by_pathogen.clear()
                 agent.hand_protected_pending_by_pathogen.clear()
                 agent.hand_sequester_capacity_by_pathogen.clear()

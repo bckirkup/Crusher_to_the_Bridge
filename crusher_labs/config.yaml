@@ -93,14 +93,14 @@ ship_graph:
       role_group: "crew"
       fraction: 0.05
       home_zone_preference: "CC_"
-      free_zone_preference: "Medical"
+      free_zone_preference: ""
       duty_zone: "Medical_Center"
       schedule: {template: "crew_medical", night_watch_fraction: 0.05}
     - class_id: "crew_engineering"
       role_group: "crew"
       fraction: 0.10
       home_zone_preference: "CC_"
-      free_zone_preference: "Engine"
+      free_zone_preference: ""
       duty_zone: "Engine"
       schedule: {template: "crew_engineering", night_watch_fraction: 0.05}
     - class_id: "crew_galley"
