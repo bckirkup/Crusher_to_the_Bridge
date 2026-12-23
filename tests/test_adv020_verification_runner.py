@@ -178,3 +178,95 @@ def test_sbc_replicate_gate_has_fixed_protocol_floor() -> None:
     assert verification_checks(receipt)["sbc_replicate_count_met"] is True
     receipt["results"]["sbc"]["n_replicates"] = 199
     assert verification_checks(receipt)["sbc_replicate_count_met"] is False
+
+
+def test_default_sampling_budgets_and_fixed_convergence_gates() -> None:
+    """ADV-020 / ADV-070: default sampling budgets increase without relaxing any gate."""
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    args = parse_args([])
+    assert args.sbc_replicates == 200
+    assert args.sbc_chains == 4
+    assert args.sbc_warmup == 1000
+    assert args.sbc_sampling == 1500
+    assert args.cross_warmup == 2000
+    assert args.cross_sampling == 3000
+
+    assert adv020.MAX_CROSS_RHAT == pytest.approx(1.01)
+    assert adv020.MIN_CROSS_ESS_BULK == pytest.approx(1000.0)
+    assert adv020.MAX_SBC_RHAT == pytest.approx(1.01)
+    assert adv020.MIN_SBC_ESS_BULK == pytest.approx(400.0)
+    assert adv020.MIN_SBC_REPLICATES == 200
+    assert adv020.SBC_UNIFORMITY_ALPHA == pytest.approx(0.05)
+    assert adv020.CROSS_ADAPT_DELTA >= 0.95
+
+
+def test_cross_backend_draw_contract_enforces_floor_and_fails_closed() -> None:
+    """ADV-020: draw contract accepts >= 4x1000 consistent runs and rejects under-budget or NaN fits."""
+    import copy
+
+    receipt = _legacy_100rep_receipt()
+    assert verification_checks(receipt)["cross_backend_draw_contract_met"] is True
+
+    # Upgraded default 4x3000 (12,000 draws/backend) satisfies the contract
+    upgraded = copy.deepcopy(receipt)
+    upgraded["results"]["cross_backend"]["iter_sampling_per_chain"] = 3000
+    upgraded["results"]["cross_backend"]["post_warmup_draws_per_backend"] = 12000
+    assert verification_checks(upgraded)["cross_backend_draw_contract_met"] is True
+
+    # Under-budget per-chain draws fail closed
+    low_draws = copy.deepcopy(receipt)
+    low_draws["results"]["cross_backend"]["iter_sampling_per_chain"] = 999
+    low_draws["results"]["cross_backend"]["post_warmup_draws_per_backend"] = 3996
+    assert verification_checks(low_draws)["cross_backend_draw_contract_met"] is False
+
+    # Mismatched total draw count fails closed
+    mismatch = copy.deepcopy(receipt)
+    mismatch["results"]["cross_backend"]["post_warmup_draws_per_backend"] = 12000
+    assert verification_checks(mismatch)["cross_backend_draw_contract_met"] is False
+
+    # Under-floor adapt_delta and non-integer/bool fields fail closed
+    low_delta = copy.deepcopy(receipt)
+    low_delta["results"]["cross_backend"]["adapt_delta"] = 0.90
+    assert verification_checks(low_delta)["cross_backend_draw_contract_met"] is False
+
+    bad_bool = copy.deepcopy(receipt)
+    bad_bool["results"]["cross_backend"]["chains"] = True
+    assert verification_checks(bad_bool)["cross_backend_draw_contract_met"] is False
+
+    bad_delta = copy.deepcopy(receipt)
+    bad_delta["results"]["cross_backend"]["adapt_delta"] = float("nan")
+    assert verification_checks(bad_delta)["cross_backend_draw_contract_met"] is False
+
+    # Non-finite / None cross-backend diagnostics fail closed without raising TypeError
+    missing_diag = copy.deepcopy(receipt)
+    missing_diag["results"]["cross_backend"]["cmdstan"]["max_rhat"] = None
+    missing_diag["results"]["cross_backend"]["hmc"]["min_ess_bulk"] = float("nan")
+    checks = verification_checks(missing_diag)
+    assert checks["cmdstan_max_rhat_at_most_1_01"] is False
+    assert checks["hmc_min_ess_at_least_1000"] is False
+
+
+def test_run_prior_shift_uses_upgraded_default_sampling_budgets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADV-020 / ADV-070: run_prior_shift passes upgraded warmup/sampling defaults and CmdStan backend."""
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    captured: dict[str, object] = {}
+
+    def _fake_prior_shift(**kwargs: object) -> dict[str, object]:
+        captured.update(kwargs)
+        return {"dose_adj_unchanged": True, "max_rhat": 1.001, "min_ess_bulk": 4200.0}
+
+    monkeypatch.setattr(adv020, "run_prior_shift_invariance", _fake_prior_shift)
+    out = adv020.run_prior_shift(seed=1701)
+    assert captured["shift_d0"] == pytest.approx(0.5)
+    assert captured["chains"] == 4
+    assert captured["iter_warmup"] == adv020.DEFAULT_PRIOR_SHIFT_WARMUP
+    assert captured["iter_sampling"] == adv020.DEFAULT_PRIOR_SHIFT_SAMPLING
+    assert captured["adapt_delta"] == pytest.approx(adv020.CROSS_ADAPT_DELTA)
+    assert captured["backend"] == "cmdstan"
+    assert out["backend"] == "cmdstan"
+    assert out["seed"] == 1701
+    assert out["dose_adj_unchanged"] is True
