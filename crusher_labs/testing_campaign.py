@@ -654,7 +654,7 @@ class TestingCampaign:
             return []
         confirmed = {int(aid) for aid in confirmed_ids}
         initially_taken = {int(aid) for aid in already_sampled}
-        reported_symptomatic = {int(aid) for aid in reported_symptomatic_ids} - confirmed
+        reported_symptomatic = {int(aid) for aid in reported_symptomatic_ids} - confirmed - initially_taken
         new_indication = {int(aid) for aid in retest_on_new_indication} - confirmed
         indication_reopened = (
             {int(aid) for aid in retest_on_indication} | new_indication

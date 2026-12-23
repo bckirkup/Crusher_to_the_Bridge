@@ -38,6 +38,8 @@ from campaigns.covid.dp_union_04.runner import (
 from crusher_labs import testing_campaigns_from_config as campaigns_from_config
 from crusher_labs.modalities.syndromic import SyndromicSurveillance
 from crusher_labs.testing_campaign import (
+    RULE_PASSENGERS_IN_AGE_BANDS,
+    RULE_SYMPTOMATIC_OR_CONTACT,
     CampaignDay,
     EligibilityTier,
 )
@@ -704,3 +706,93 @@ def test_readout_aggregate_grandplaza_hvac_audit_and_evaluate_rung() -> None:
     assert rung["grandplaza_hvac_enforcement_audit"]["total_pre_enforcement_events"] == 1
     assert rung["grandplaza_hvac_enforcement_audit"]["total_post_enforcement_events"] == 0
     assert rung["grandplaza_hvac_enforcement_audit"]["cells_with_post_enforcement_events"] == 0
+
+
+def test_resolved_symptom_prior_negative_does_not_take_first_pass_retest() -> None:
+    """Devin review regression: resolved pre-swab symptoms must not take Pass-1 retests."""
+    clock = SimClock(epoch_duration_hours=1.0, mode="hours")
+    tiers = {
+        "symptomatic_or_contact": EligibilityTier(
+            tier_id="symptomatic_or_contact",
+            rule=RULE_SYMPTOMATIC_OR_CONTACT,
+        ),
+        "age_80_plus": EligibilityTier(
+            tier_id="age_80_plus",
+            rule=RULE_PASSENGERS_IN_AGE_BANDS,
+            age_bands=("80+",),
+        ),
+    }
+    campaign = CampaignSchedule(
+        campaign_id="dp_tight",
+        pathogen_id=PATHOGEN,
+        source="unit",
+        evidence_grade="n/a",
+        tiers=tiers,
+        days=[
+            CampaignDay(
+                day_offset=0,
+                tests=2,
+                tiers=("symptomatic_or_contact", "age_80_plus"),
+            ),
+        ],
+        start_day=20,
+    )
+    mod = SyndromicSurveillance(
+        clock=clock,
+        rng=np.random.default_rng(20200205),
+        symptom_severity_profiles=_minimal_profile([1.0] * 15),
+        testing_campaigns=[campaign],
+        retest_negatives_on_indication=True,
+    )
+    # Two prior-negative passengers sampled on Day 16 (epoch 384), both with
+    # historical symptom onset on Day 10 (epoch 240):
+    # - agent 1: already RECOVERED, no confirmed cabin contact -> must NOT get Pass-1 retest
+    # - agent 2: still SYMPTOMATIC on Day 20 -> MUST get Pass-1 follow-up retest
+    # - agent 3: never-sampled passenger (age 80+) -> MUST beat agent 1 for Pass-1 capacity
+    mod._presentation_onset_epoch[1] = 240
+    mod._presentation_onset_epoch[2] = 240
+    mod._lab_sampled[(PATHOGEN, 1)] = 384
+    mod._lab_sampled[(PATHOGEN, 2)] = 384
+    mod._lab_sample_count[(PATHOGEN, 1)] = 1
+    mod._lab_sample_count[(PATHOGEN, 2)] = 1
+
+    agents = [
+        {
+            "agent_id": 1,
+            "role": "passenger",
+            "age_band": "70-79",
+            "cabin_mate_ids": (),
+            "pathogen_infections": {PATHOGEN: {"illness": "RECOVERED"}},
+        },
+        {
+            "agent_id": 2,
+            "role": "passenger",
+            "age_band": "70-79",
+            "cabin_mate_ids": (),
+            "pathogen_infections": {PATHOGEN: {"illness": "SYMPTOMATIC"}},
+        },
+        {
+            "agent_id": 3,
+            "role": "passenger",
+            "age_band": "80+",
+            "cabin_mate_ids": (),
+            "pathogen_infections": {},
+        },
+    ]
+    negatives = {1, 2}
+    new_ind = mod._new_indication_retestable(agents, PATHOGEN, negatives, current_day=20)
+    assert 2 in new_ind
+    assert 1 not in new_ind
+
+    roster = campaign.specimen_roster(
+        agents,
+        20,
+        confirmed_ids=set(),
+        already_sampled={1, 2},
+        reported_symptomatic_ids={1, 2},
+        retest_on_indication=negatives,
+        retest_on_new_indication=new_ind,
+        rng=np.random.default_rng(7),
+    )
+    assert set(roster) == {2, 3}
+    assert 1 not in roster

@@ -1145,22 +1145,21 @@ class SyndromicSurveillance:
         sampled_epoch: int,
         current_day: int,
     ) -> bool:
-        """Single >=72 h clinical/contact follow-up retest after an early negative.
+        """Single >=72 h active-clinical/contact follow-up retest after an early negative.
 
         A host whose first swab tested negative (e.g. during Kucirka's early
-        false-negative window) and who presented symptoms or shares a cabin
-        with a confirmed case >= 3 days later receives one follow-up retest
-        (capped at ``_lab_sample_count < 2``).
+        false-negative window) and who still has an active clinical indication
+        or shares a cabin with a confirmed case >= 3 days later receives one
+        follow-up retest (capped at ``_lab_sample_count < 2``). Hosts whose
+        symptoms resolved before their first negative swab and who have no
+        confirmed cabin contact do not claim first-pass retest slots.
         """
         if self._lab_sample_count.get((pathogen_id, aid), 0) >= 2:
             return False
         if int(current_day) - self.clock.day_index(int(sampled_epoch)) < 3:
             return False
         infection = (agent.get("pathogen_infections") or {}).get(pathogen_id) or {}
-        if (
-            str(infection.get("illness") or "").upper() == "SYMPTOMATIC"
-            or aid in self._presentation_onset_epoch
-        ):
+        if str(infection.get("illness") or "").upper() == "SYMPTOMATIC":
             return True
         return any(
             (pathogen_id, int(mate)) in self._lab_confirmed

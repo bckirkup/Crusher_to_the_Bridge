@@ -388,12 +388,21 @@ class TestShippedRespiratoryArmReachesItsCurve:
         covid = _shipped("sars_cov2_resp")
         illness_end = ONSET_DAYS + covid["recovery_day"]
         shedding_end = ONSET_DAYS + covid["shedding_duration_days"]
+        daily = (covid.get("emission_shape") or {}).get("daily") or []
+        positive_days = [
+            int(row["day"])
+            for row in daily
+            if float(row.get("detection_probability", 0.0)) > 0.0
+            and float(row.get("conditional_positive_relative_shape", 0.0)) > 0.0
+        ]
+        last_viable_day = max(positive_days) if positive_days else int(covid["shedding_duration_days"])
+        saw_active_viable = False
         saw_convalescent_viable = False
-        # ADV-030: viable emission on days +7..+9 is zero-inflated (keyed on
-        # agent_id) and truncated at day +9; check across a small cohort of
-        # hosts that clinical recovery ends at day +7 while infection status
-        # persists to shedding_end, viable shedding still occurs past day +7,
-        # and days >= +10 emit zero viable mass.
+        # ADV-030 / ADV-032: clinical recovery ends at recovery_day (+7) while
+        # PCR-detectable infection status persists to shedding_end (+14).
+        # Under the onset-peaked viable envelope (last_viable_day=+3), viable
+        # shedding completes before clinical recovery; longer comparator
+        # envelopes (e.g. Zhou mask RNA through day +9) continue past day +7.
         agent_ids = range(1, 25) if "emission_shape" in covid else (1,)
         for aid in agent_ids:
             host = _agent(presented=True)
@@ -404,6 +413,12 @@ class TestShippedRespiratoryArmReachesItsCurve:
             )
             assert recovered.days == pytest.approx(illness_end, abs=0.1)
             assert recovered.status == InfectionStatus.INFECTED
+            if any(
+                sample.shedding > 0.0
+                for sample in trace
+                if sample.days <= ONSET_DAYS + last_viable_day + 1.0
+            ):
+                saw_active_viable = True
             convalescent = [
                 sample for sample in trace
                 if illness_end <= sample.days < shedding_end
@@ -413,7 +428,11 @@ class TestShippedRespiratoryArmReachesItsCurve:
             if any(sample.shedding > 0.0 for sample in convalescent):
                 saw_convalescent_viable = True
             assert _clearance_day(trace) == pytest.approx(shedding_end, abs=0.1)
-        assert saw_convalescent_viable
+        assert saw_active_viable
+        if last_viable_day >= int(covid["recovery_day"]):
+            assert saw_convalescent_viable
+        else:
+            assert not saw_convalescent_viable
 
 
 class TestEmesisStaysIllnessLinked:
