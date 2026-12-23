@@ -22,6 +22,10 @@ instructions.
 
 ---
 
+## 0. Current single-operating-point status
+
+**`NORO-P2-4-SINGLE-OP-REVERIFY-01` (measured 2026-12-23 at `453418cca484`): zero of five Cycle-4 hull-agnostic intervention arms clears all eight hard gates.** The post-`P2-1`/`P2-2`/`P2-3` 400-voyage AWS Batch reverify completed `400/400` rows and passed analytical-HMC ingestion (`max_rhat = 1.000612`, `min_ess_bulk = 12000`, `0` divergences), but every arm has nonzero `sukhrie_sec_unknown` and no intervention arm clears both sides of the fleet/Explorer `A5_posted` interval. `crusher_labs/config.yaml` remains unpromoted at its shipped settings. Use `docs/norovirus/post_cycle4_noro_single_operating_point_v2_2026_12_22.md` and `docs/norovirus/run_summary.csv` as the current row-level measurement of record for this question.
+
 ## 1. Currently withdrawn
 
 **`STAGE2C-ADV002-ADV003-ADV014` (closed ledger entry): every pre-ADV-014 symptomatic-host location, contact, and outbreak measurement remains historical on the voluntary cabin-withdrawal channel.** ADV-014 is default-on from the independent top-level `symptom_withdrawal` block and applies whether rhythm is enabled or not; the labelled pre-change baseline is `symptom_withdrawal.enabled: false`. The [closed ledger entry](../ledger/STAGE2C-ADV002-ADV003-ADV014.md) cross-links [DP-UNION-03](../covid/covid_dp_union_03_readout.md) (`116` post-review audit-clean SARS-CoV-2 artifacts on engine SHA `c6037d8`) and the `norwalk_gi` rhythm-on/off withdrawal parity invariant; the pre-repair Stage-2C decomposition remains diagnostic context, not current effect estimates.
