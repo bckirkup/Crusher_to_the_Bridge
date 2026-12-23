@@ -17285,6 +17285,21 @@ class TransmissionCore:
         ]
         return build_emission_mix(contributions)
 
+    @staticmethod
+    def _accumulate_weighted_mix(
+        weighted: dict[tuple[str, int | None], float],
+        mix_obj: EmissionMix,
+        raw_mass: float,
+    ) -> float:
+        """Add one transmissibility-weighted EmissionMix into ``weighted``."""
+        eff_mass = raw_mass * mix_obj.emission_factor
+        if eff_mass <= 0.0:
+            return 0.0
+        for key, share in mix_obj.shares.items():
+            if share > 0.0:
+                weighted[key] = weighted.get(key, 0.0) + eff_mass * share
+        return eff_mass
+
     def _blend_flow_mouth_mix(
         self,
         agent: KorkinAgent,
@@ -17310,16 +17325,10 @@ class TransmissionCore:
         if total_mass <= 0.0:
             return None
         weighted: dict[tuple[str, int | None], float] = {}
-        total_eff = 0.0
-        for mix_obj, raw_mass in ((hand_mix, previous_hand), (surf_mix, net_acquired)):
-            eff_mass = raw_mass * mix_obj.emission_factor
-            if eff_mass <= 0.0:
-                continue
-            total_eff += eff_mass
-            for key, share in mix_obj.shares.items():
-                if share <= 0.0:
-                    continue
-                weighted[key] = weighted.get(key, 0.0) + eff_mass * share
+        total_eff = (
+            self._accumulate_weighted_mix(weighted, hand_mix, previous_hand)
+            + self._accumulate_weighted_mix(weighted, surf_mix, net_acquired)
+        )
         if total_eff <= 0.0 or not weighted:
             return None
         return EmissionMix(
