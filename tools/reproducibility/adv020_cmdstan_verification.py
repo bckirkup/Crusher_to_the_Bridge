@@ -61,13 +61,22 @@ SD_AGREEMENT_TOLERANCE = 0.10
 PRIOR_SHIFT_MIN_ALPHA_MOVE_RATIO = 0.25
 PRIOR_SHIFT_SENSITIVITY_TOLERANCE = 0.15
 CROSS_ADAPT_DELTA = 0.95
+MIN_CROSS_CHAINS = 4
+MIN_CROSS_SAMPLING_PER_CHAIN = 1000
+MIN_CROSS_POST_WARMUP_DRAWS = MIN_CROSS_CHAINS * MIN_CROSS_SAMPLING_PER_CHAIN
+DEFAULT_CROSS_WARMUP = 2000
+DEFAULT_CROSS_SAMPLING = 3000
+MAX_CROSS_RHAT = 1.01
+MIN_CROSS_ESS_BULK = 1000.0
 MIN_SBC_REPLICATES = 200
 MAX_SBC_RHAT = 1.01
 MIN_SBC_ESS_BULK = 400.0
 SBC_UNIFORMITY_ALPHA = 0.05
 DEFAULT_SBC_CHAINS = 4
-DEFAULT_SBC_WARMUP = 500
-DEFAULT_SBC_SAMPLING = 500
+DEFAULT_SBC_WARMUP = 1000
+DEFAULT_SBC_SAMPLING = 1500
+DEFAULT_PRIOR_SHIFT_WARMUP = 1000
+DEFAULT_PRIOR_SHIFT_SAMPLING = 1500
 
 
 def cli_workspace_path(raw_path: str | Path) -> Path:
@@ -444,8 +453,8 @@ def run_prior_shift(seed: int) -> dict[str, Any]:
     result = run_prior_shift_invariance(
         shift_d0=0.5,
         chains=4,
-        iter_warmup=500,
-        iter_sampling=500,
+        iter_warmup=DEFAULT_PRIOR_SHIFT_WARMUP,
+        iter_sampling=DEFAULT_PRIOR_SHIFT_SAMPLING,
         seed=seed,
         adapt_delta=CROSS_ADAPT_DELTA,
         backend="cmdstan",
@@ -507,11 +516,41 @@ def upload_artifacts(
     return uploaded
 
 
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _is_finite_number(value: Any) -> bool:
     return (
         isinstance(value, (int, float))
         and not isinstance(value, bool)
         and math.isfinite(float(value))
+    )
+
+
+def _lte_finite(value: Any, bound: float) -> bool:
+    return _is_finite_number(value) and float(value) <= bound
+
+
+def _gte_finite(value: Any, bound: float) -> bool:
+    return _is_finite_number(value) and float(value) >= bound
+
+
+def _check_cross_backend_draw_contract(cross: dict[str, Any]) -> bool:
+    chains = cross.get("chains")
+    per_chain = cross.get("iter_sampling_per_chain")
+    total_draws = cross.get("post_warmup_draws_per_backend")
+    adapt_delta = cross.get("adapt_delta")
+    if not (_is_int(chains) and _is_int(per_chain) and _is_int(total_draws)):
+        return False
+    if not _is_finite_number(adapt_delta):
+        return False
+    return (
+        chains >= MIN_CROSS_CHAINS
+        and per_chain >= MIN_CROSS_SAMPLING_PER_CHAIN
+        and total_draws == chains * per_chain
+        and total_draws >= MIN_CROSS_POST_WARMUP_DRAWS
+        and float(adapt_delta) >= CROSS_ADAPT_DELTA
     )
 
 
@@ -657,16 +696,11 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         "raw_run_summary_input": _check_input_provenance(results),
         "cmdstan_zero_divergences": cross["cmdstan"]["divergences"] == 0,
         "hmc_zero_divergences": cross["hmc"]["divergences"] == 0,
-        "cmdstan_max_rhat_at_most_1_01": cross["cmdstan"]["max_rhat"] <= 1.01,
-        "hmc_max_rhat_at_most_1_01": cross["hmc"]["max_rhat"] <= 1.01,
-        "cmdstan_min_ess_at_least_1000": cross["cmdstan"]["min_ess_bulk"] >= 1000.0,
-        "hmc_min_ess_at_least_1000": cross["hmc"]["min_ess_bulk"] >= 1000.0,
-        "cross_backend_draw_contract_met": (
-            cross["chains"] == 4
-            and cross["iter_sampling_per_chain"] == 1000
-            and cross["post_warmup_draws_per_backend"] == 4000
-            and cross["adapt_delta"] == CROSS_ADAPT_DELTA
-        ),
+        "cmdstan_max_rhat_at_most_1_01": _lte_finite(cross["cmdstan"].get("max_rhat"), MAX_CROSS_RHAT),
+        "hmc_max_rhat_at_most_1_01": _lte_finite(cross["hmc"].get("max_rhat"), MAX_CROSS_RHAT),
+        "cmdstan_min_ess_at_least_1000": _gte_finite(cross["cmdstan"].get("min_ess_bulk"), MIN_CROSS_ESS_BULK),
+        "hmc_min_ess_at_least_1000": _gte_finite(cross["hmc"].get("min_ess_bulk"), MIN_CROSS_ESS_BULK),
+        "cross_backend_draw_contract_met": _check_cross_backend_draw_contract(cross),
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
     }
@@ -756,8 +790,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--sbc-chains", type=int, default=DEFAULT_SBC_CHAINS)
     parser.add_argument("--sbc-warmup", type=int, default=DEFAULT_SBC_WARMUP)
     parser.add_argument("--sbc-sampling", type=int, default=DEFAULT_SBC_SAMPLING)
-    parser.add_argument("--cross-warmup", type=int, default=1000)
-    parser.add_argument("--cross-sampling", type=int, default=1000)
+    parser.add_argument("--cross-warmup", type=int, default=DEFAULT_CROSS_WARMUP)
+    parser.add_argument("--cross-sampling", type=int, default=DEFAULT_CROSS_SAMPLING)
     parser.add_argument("--pytest-timeout", type=int, default=21600)
     parser.add_argument("--skip-pytest", action="store_true")
     parser.add_argument("--cross-seed", type=int, default=20261217)

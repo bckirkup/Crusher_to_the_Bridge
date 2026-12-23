@@ -376,6 +376,7 @@ def test_boundary_stan_models_impose_zero_sum_surveillance_contrasts() -> None:
 def test_default_adapt_delta_at_least_095_across_fitters() -> None:
     """ADV-062: default target acceptance / adapt_delta >= 0.95 across Stan & HMC fitters."""
     import inspect
+
     from picard_framework.analysis.stan import _hmc_outbreak, fit_norovirus_outbreak
 
     assert _hmc_outbreak.DEFAULT_ADAPT_DELTA >= 0.95
@@ -433,6 +434,7 @@ def test_sbc_rank_uniformity_and_prior_shift_invariance() -> None:
 def test_cmdstan_compiles_and_cross_verifies_hmc_outbreak(tmp_path: Path) -> None:
     """ADV-062: CmdStan compiles sentinel_fleet.stan + norovirus_outbreak.stan and matches HMC."""
     import pytest
+
     from picard_framework.analysis.stan._data import cmdstan_available
     from picard_framework.analysis.stan._hmc_outbreak import fit_outbreak_hmc
     from picard_framework.analysis.stan.sbc_harness import build_balanced_sbc_template
@@ -479,3 +481,77 @@ def test_cmdstan_compiles_and_cross_verifies_hmc_outbreak(tmp_path: Path) -> Non
             atol=0.12,
         )
         assert abs(float(np.mean(sv["eta_vsp"])) - float(np.mean(hv["eta_vsp"]))) < 0.12
+
+
+def test_norovirus_outbreak_centered_shear_preserves_exact_posterior_and_ridge_ess() -> None:
+    """ADV-020 / ADV-070: covariate-centered unit-Jacobian shear matches exact density and lifts ESS."""
+    import csv
+
+    from picard_framework.analysis.stan._data import build_outbreak_stan_data
+    from picard_framework.analysis.stan._hmc_outbreak import (
+        build_outbreak_design,
+        fit_outbreak_hmc,
+        log_posterior_and_grad,
+        log_posterior_and_grad_centered,
+    )
+    from picard_framework.analysis.stan.sbc_harness import (
+        build_balanced_sbc_template,
+        outbreak_fit_divergences,
+        outbreak_fit_max_rhat,
+        outbreak_fit_min_ess,
+    )
+
+    stan = (STAN_DIR / "norovirus_outbreak.stan").read_text(encoding="utf-8")
+    td_blk = _stan_block(stan, "transformed data")
+    params_blk = _stan_block(stan, "parameters")
+    tp_blk = _stan_block(stan, "transformed parameters")
+    model_blk = _stan_block(stan, "model")
+    assert "dose_term_mean" in td_blk
+    assert "dose_term_centered" in td_blk
+    assert "vsp_term_mean" in td_blk
+    assert "vsp_term_centered" in td_blk
+    assert "vector[P] alpha_platform_centered;" in params_blk
+    assert "alpha_platform = alpha_platform_centered" in tp_blk
+    assert "target += normal_lpdf(alpha_platform | 0, 2);" in model_blk
+
+    with (REPO / "docs" / "norovirus" / "run_summary.csv").open(encoding="utf-8", newline="") as fh:
+        csv_rows = list(csv.DictReader(fh))
+    csv_stan_data, _ = build_outbreak_stan_data(csv_rows)
+
+    rng = np.random.default_rng(20261222)
+    sbc_data = build_balanced_sbc_template(reps_per_cell=3, vary_vsp=True)
+    sbc_data["outbreak"] = rng.integers(0, 2, size=sbc_data["N_runs"]).tolist()
+
+    for dataset in (csv_stan_data, sbc_data):
+        design = build_outbreak_design(dataset)
+        theta_u = rng.normal(0.0, 0.5, size=design.dim)
+        p = design.n_platforms
+        eta = float(np.exp(theta_u[-1])) if design.has_vsp_variation else 0.0
+        theta_c = theta_u.copy()
+        theta_c[:p] = theta_u[:p] + theta_u[p] * design.dose_term_mean - eta * design.vsp_term_mean
+
+        lp_u, _ = log_posterior_and_grad(theta_u, design)
+        lp_c, g_c = log_posterior_and_grad_centered(theta_c, design)
+        assert lp_c == pytest.approx(lp_u, abs=1e-12)
+
+        eps = 1e-6
+        fd = np.zeros_like(theta_c)
+        for j in range(theta_c.size):
+            step = np.zeros_like(theta_c)
+            step[j] = eps
+            lp_plus, _ = log_posterior_and_grad_centered(theta_c + step, design)
+            lp_minus, _ = log_posterior_and_grad_centered(theta_c - step, design)
+            fd[j] = (lp_plus - lp_minus) / (2.0 * eps)
+        assert np.allclose(g_c, fd, atol=1e-6, rtol=1e-6)
+
+    fit = fit_outbreak_hmc(
+        csv_stan_data,
+        chains=4,
+        iter_warmup=1000,
+        iter_sampling=1000,
+        seed=20261217,
+        adapt_delta=0.95,
+    )
+    assert outbreak_fit_divergences(fit) == 0
+    assert outbreak_fit_max_rhat(fit) <= 1.005
+    assert outbreak_fit_min_ess(fit) >= 1200.0

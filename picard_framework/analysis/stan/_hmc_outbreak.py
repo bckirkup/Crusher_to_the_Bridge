@@ -10,7 +10,7 @@ compatible wrapper consumed directly by ``summarize_outbreak_fit``.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -31,6 +31,22 @@ class _OutbreakDesign:
     n_platforms: int
     n_surveillances: int
     has_vsp_variation: bool = True
+    dose_term_mean: float = field(init=False)
+    vsp_term_mean: float = field(init=False)
+    dose_term_centered: np.ndarray = field(init=False)
+    vsp_term_centered: np.ndarray = field(init=False)
+
+    def __post_init__(self) -> None:
+        d_mean = float(np.mean(self.dose_term)) if self.dose_term.size > 0 else 0.0
+        v_mean = (
+            float(np.mean(self.vsp_term))
+            if self.has_vsp_variation and self.vsp_term.size > 0
+            else 0.0
+        )
+        object.__setattr__(self, "dose_term_mean", d_mean)
+        object.__setattr__(self, "vsp_term_mean", v_mean)
+        object.__setattr__(self, "dose_term_centered", self.dose_term - d_mean)
+        object.__setattr__(self, "vsp_term_centered", self.vsp_term - v_mean)
 
     @property
     def n_free_surv(self) -> int:
@@ -122,25 +138,32 @@ def _unpack_theta(
     return alpha, beta_d, delta, eta
 
 
-def log_posterior_and_grad(
+def _eval_log_posterior_and_grad(
     theta: np.ndarray,
     design: _OutbreakDesign,
+    *,
+    centered: bool,
 ) -> tuple[float, np.ndarray]:
-    """Exact unconstrained log-density and gradient for ``norovirus_outbreak.stan``."""
     p = design.n_platforms
     k = design.n_free_surv
-    alpha, beta_d, delta, eta = _unpack_theta(theta, design)
+    alpha_param, beta_d, delta, eta = _unpack_theta(theta, design)
+    d_mean = design.dose_term_mean if centered else 0.0
+    v_mean = design.vsp_term_mean if centered else 0.0
+    dose_cov = design.dose_term_centered if centered else design.dose_term
+    vsp_cov = design.vsp_term_centered if centered else design.vsp_term
+    alpha = alpha_param - beta_d * d_mean + eta * v_mean
 
     logit_p = (
-        alpha[design.platform]
-        + beta_d * design.dose_term
+        alpha_param[design.platform]
+        + beta_d * dose_cov
         - delta[design.surveillance]
-        - eta * design.vsp_term
+        - eta * vsp_cov
     )
     # Numerically stable Bernoulli-logit log-likelihood
     softplus = np.maximum(logit_p, 0.0) + log1p(np.exp(-np.abs(logit_p)))
     ll = float(np.sum(design.outbreak * logit_p - softplus))
-    # Exact Stan priors + Jacobian (+log_eta for eta = exp(log_eta) > 0)
+    # Exact Stan priors + Jacobian (+log_eta for eta = exp(log_eta) > 0).
+    # Centered shear alpha = alpha_param - beta_d * d_mean + eta * v_mean has det(J) == 1.
     lp_alpha = -0.125 * float(np.sum(alpha * alpha))
     lp_beta = -0.5 * beta_d * beta_d
     lp_delta = -0.5 * float(np.sum(delta * delta)) if design.n_surveillances > 1 else 0.0
@@ -151,7 +174,8 @@ def log_posterior_and_grad(
     grad = np.zeros_like(theta)
     np.add.at(grad[:p], design.platform, resid)
     grad[:p] -= 0.25 * alpha
-    grad[p] = float(np.dot(resid, design.dose_term)) - beta_d
+    alpha_sum = float(np.sum(alpha))
+    grad[p] = float(np.dot(resid, dose_cov)) - beta_d + 0.25 * d_mean * alpha_sum
     if k > 0:
         d_delta = np.zeros(design.n_surveillances, dtype=float)
         np.add.at(d_delta, design.surveillance, -resid)
@@ -159,9 +183,25 @@ def log_posterior_and_grad(
         # Chain rule through delta[S-1] = -sum(delta_raw)
         grad[p + 1 : p + 1 + k] = d_delta[:k] - d_delta[k]
     if design.has_vsp_variation:
-        d_eta = -float(np.dot(resid, design.vsp_term)) - eta
+        d_eta = -float(np.dot(resid, vsp_cov)) - eta - 0.25 * v_mean * alpha_sum
         grad[-1] = d_eta * eta + 1.0
     return logp, grad
+
+
+def log_posterior_and_grad(
+    theta: np.ndarray,
+    design: _OutbreakDesign,
+) -> tuple[float, np.ndarray]:
+    """Exact unconstrained log-density and gradient for ``norovirus_outbreak.stan``."""
+    return _eval_log_posterior_and_grad(theta, design, centered=False)
+
+
+def log_posterior_and_grad_centered(
+    theta_centered: np.ndarray,
+    design: _OutbreakDesign,
+) -> tuple[float, np.ndarray]:
+    """Exact covariate-centered unit-Jacobian log-density and gradient."""
+    return _eval_log_posterior_and_grad(theta_centered, design, centered=True)
 
 
 def _leapfrog(
@@ -174,7 +214,7 @@ def _leapfrog(
 ) -> tuple[np.ndarray, np.ndarray, float, np.ndarray]:
     r_half = r + 0.5 * step_size * grad_q
     q_new = q + step_size * (inv_mass * r_half)
-    logp_new, grad_new = log_posterior_and_grad(q_new, design)
+    logp_new, grad_new = log_posterior_and_grad_centered(q_new, design)
     r_new = r_half + 0.5 * step_size * grad_new
     return q_new, r_new, logp_new, grad_new
 
@@ -339,7 +379,7 @@ def _accept_subtree(
 
 def _estimate_map_and_inv_mass(design: _OutbreakDesign) -> tuple[np.ndarray, np.ndarray]:
     def neg_obj(theta: np.ndarray) -> tuple[float, np.ndarray]:
-        lp, g = log_posterior_and_grad(theta, design)
+        lp, g = log_posterior_and_grad_centered(theta, design)
         return -lp, -g
 
     res = minimize(
@@ -355,8 +395,8 @@ def _estimate_map_and_inv_mass(design: _OutbreakDesign) -> tuple[np.ndarray, np.
     for j in range(design.dim):
         e = np.zeros(design.dim, dtype=float)
         e[j] = eps
-        _, gp = log_posterior_and_grad(q_map + e, design)
-        _, gm = log_posterior_and_grad(q_map - e, design)
+        _, gp = log_posterior_and_grad_centered(q_map + e, design)
+        _, gm = log_posterior_and_grad_centered(q_map - e, design)
         curv = -(gp[j] - gm[j]) / (2.0 * eps)
         diag_h[j] = max(0.25, float(curv)) if math.isfinite(curv) else 1.0
     inv_mass = np.clip(1.0 / diag_h, 1e-3, 10.0)
@@ -375,7 +415,7 @@ def _run_single_chain(
 ) -> tuple[np.ndarray, int, float]:
     rng = np.random.default_rng(seed)
     q = q_map + rng.normal(scale=0.15, size=design.dim) * np.sqrt(inv_mass_init)
-    logp, grad = log_posterior_and_grad(q, design)
+    logp, grad = log_posterior_and_grad_centered(q, design)
     inv_mass = inv_mass_init.copy()
 
     step_size = 0.25
@@ -607,7 +647,7 @@ def fit_outbreak_hmc(
     theta_3d = np.stack(raw_chains, axis=0)  # (C, N, D)
     p = design.n_platforms
     k = design.n_free_surv
-    alpha_3d = theta_3d[:, :, :p]
+    alpha_centered_3d = theta_3d[:, :, :p]
     beta_3d = theta_3d[:, :, p]
     if k == 0:
         delta_3d = np.zeros((chains, iter_sampling, 1), dtype=float)
@@ -619,6 +659,11 @@ def fit_outbreak_hmc(
         eta_3d = np.exp(theta_3d[:, :, -1])
     else:
         eta_3d = np.zeros((chains, iter_sampling), dtype=float)
+    alpha_3d = (
+        alpha_centered_3d
+        - beta_3d[:, :, None] * design.dose_term_mean
+        + eta_3d[:, :, None] * design.vsp_term_mean
+    )
 
     diag_inputs: dict[str, np.ndarray] = {
         "alpha_platform": alpha_3d,
