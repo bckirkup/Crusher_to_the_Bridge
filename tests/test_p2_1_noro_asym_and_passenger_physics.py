@@ -34,15 +34,19 @@ from engines.infection_dynamics_bridge import (
 from engines.natural_history import advance_infections
 from engines.rhythm_layer import RhythmLayer
 from engines.sim_clock import HOURS, SimClock
+from engines.strain_dose_ledger import EmissionMix, ReservoirComposition
+from engines.strain_state import Phenotype, StrainRegistry
 from engines.symptom_withdrawal import _has_scheduled_emesis_today
 from engines.transmission_core import (
     DEFAULT_FLUSH_SURFACE_DEPOSITION_FRACTION_PER_100CM2,
     DIARRHOEA_AXIS,
     FORMED_STOOL_BOWL_DISPERSION_FRACTION,
     HAND_PROTECTED_SEQUESTER_GEC_RANGE,
+    SANITARY_DWELL_FEMALE_MULTIPLIER,
     SANITARY_DWELL_SECONDS,
     SANITARY_FLOOR_AREA_M2_PER_WC,
     SUKHRIE_2012_R_ASYM_OVER_R_SYM_CI95,
+    SURFACE_RESERVOIR,
     ContactTracingMatrix,
     TransmissionCore,
     TransmissionRuntime,
@@ -249,7 +253,7 @@ def test_non_symptomatic_subungual_sequestration_bounded_by_target() -> None:
 
 
 def test_symptom_withdrawal_emesis_is_same_day_not_permanent_latch() -> None:
-    """ADV-081: acute emesis withdrawal fires only on scheduled emesis days."""
+    """ADV-081: pending emesis (today or overdue deferred) withdraws; fired emesis clears."""
     clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
     ag = _make_agent(5, clock=clock)
     ag.infect_with_pathogen(PATHOGEN, 1.0, 0, time_infected=30)
@@ -260,11 +264,19 @@ def test_symptom_withdrawal_emesis_is_same_day_not_permanent_latch() -> None:
     })
     ag.emesis_episode_schedule_by_pathogen[PATHOGEN] = [0.25]
 
-    # Day 0 post-onset (elapsed = 6h = 0.25d): scheduled emesis is today.
+    # Day 0 post-onset (elapsed = 6h = 0.25d): pending emesis is due today.
     assert _has_scheduled_emesis_today(ag, PATHOGEN, ag.infections[PATHOGEN]) is True
 
-    # Day 1 post-onset (elapsed = 30h = 1.25d): emesis was yesterday, no permanent latch.
+    # Day 1 post-onset with unfired deferred episode (still in schedule): keeps withdrawal.
     ag.infections[PATHOGEN]["time_infected"] = 54
+    assert _has_scheduled_emesis_today(ag, PATHOGEN, ag.infections[PATHOGEN]) is True
+
+    # Future episode (day 2.5) does not trigger withdrawal on day 1.
+    ag.emesis_episode_schedule_by_pathogen[PATHOGEN] = [2.5]
+    assert _has_scheduled_emesis_today(ag, PATHOGEN, ag.infections[PATHOGEN]) is False
+
+    # Once fired episodes are cleared from the schedule, acute_emesis is no permanent latch.
+    ag.emesis_episode_schedule_by_pathogen[PATHOGEN] = []
     assert _has_scheduled_emesis_today(ag, PATHOGEN, ag.infections[PATHOGEN]) is False
 
 
@@ -402,10 +414,7 @@ def test_sanitary_stall_capacity_caps_oversubscribed_head() -> None:
         zone_floor_areas={"Sanitary_1": area_m2, "Dining_1": 200.0},
     )
     expected_wcs = max(1, int(math.floor(area_m2 / SANITARY_FLOOR_AREA_M2_PER_WC + 0.5)))
-    expected_cap = max(
-        1,
-        int(math.floor((3600.0 / SANITARY_DWELL_SECONDS) * expected_wcs + 0.5)),
-    )
+    expected_cap = max(1, int(math.floor((3600.0 * expected_wcs) / SANITARY_DWELL_SECONDS)))
     assert core._sanitary_stall_capacity("Sanitary_1") == expected_cap
     assert core._sanitary_stall_capacity("Dining_1") is None
 
@@ -455,14 +464,14 @@ def test_rhythm_layer_corridor_egress_excludes_crew_berthing_across_all_platform
 
 
 def test_shipped_config_crew_preferences_and_venue_rotation_invariants() -> None:
-    """ADV-072: crew_medical/crew_engineering have no crew-corridor free magnet; rotation active."""
+    """ADV-072 / ADV-048: crew free magnet removed while golden rotation defaults remain 0.0."""
     cfg = _shipped_cfg()
     classes = {c["class_id"]: c for c in cfg["ship_graph"]["agent_classes"]}
     assert classes["crew_medical"]["free_zone_preference"] == ""
     assert classes["crew_engineering"]["free_zone_preference"] == ""
     behavior_cfg = cfg["agent_behavior"]
-    assert float(behavior_cfg["dining_rotation_probability"]) > 0.0
-    assert float(behavior_cfg["free_zone_rotation_probability"]) > 0.0
+    assert float(behavior_cfg["dining_rotation_probability"]) == pytest.approx(0.0)
+    assert float(behavior_cfg["free_zone_rotation_probability"]) == pytest.approx(0.0)
     assert cfg["transmission"]["sanitary_visit_mode"] == "none"
 
 
@@ -647,3 +656,109 @@ def test_passive_source_uninfected_and_rhythm_pick_corridor_edges() -> None:
     pax = _make_agent(71, role="passenger", zone="Dining_1", home_zone="PC_Pax_Deck5", clock=core.clock)
     picked = rl._pick_corridor(pax)
     assert picked != "CC_Crew_Deck1"
+
+
+def test_blend_flow_mouth_mix_preserves_exact_transmissibility_weighting() -> None:
+    """Blending carried hand mix with surface mix must not double-weight transmissibility."""
+    core = _make_core(seed=71)
+    reg = StrainRegistry()
+    core.strain_registry = reg
+    s_hi = reg.mint(PATHOGEN, genotype="GII.4", phenotype=Phenotype(transmissibility_multiplier=2.0))
+    s_lo = reg.mint(PATHOGEN, genotype="GII.17", phenotype=Phenotype(transmissibility_multiplier=1.0))
+
+    agent = _make_agent(80, zone="Dining_1", clock=core.clock)
+    agent.hand_strain_by_pathogen[PATHOGEN] = s_hi.strain_id
+    agent.hand_source_agent_by_pathogen[PATHOGEN] = 10
+
+    key = ReservoirComposition.key(SURFACE_RESERVOIR, PATHOGEN, "Dining_1")
+    core._reservoir.deposit(key, (s_hi.strain_id, 10), 5.0)
+    core._reservoir.deposit(key, (s_lo.strain_id, 20), 5.0)
+
+    blended = core._blend_flow_mouth_mix(
+        agent, PATHOGEN, "Dining_1", previous_hand=10.0, net_acquired=10.0,
+    )
+    assert isinstance(blended, EmissionMix)
+    # Raw mass: 10 (hand, hi) + 5 (surf, hi) = 15 hi (tau=2 -> eff 30);
+    # 5 (surf, lo, tau=1 -> eff 5). Total raw=20, total eff=35 -> factor=1.75.
+    assert blended.emission_factor == pytest.approx(35.0 / 20.0)
+    assert blended.shares[(s_hi.strain_id, 10)] == pytest.approx(30.0 / 35.0)
+    assert blended.shares[(s_lo.strain_id, 20)] == pytest.approx(5.0 / 35.0)
+
+
+def test_sanitary_stall_budget_accounts_for_female_dwell_and_stool_visits() -> None:
+    """Stall-seconds budget respects female dwell multiplier and enforces stool + routine total."""
+    core = _make_core(
+        seed=73,
+        zones=("Sanitary_1", "Dining_1"),
+        zone_types={"Sanitary_1": "Sanitary", "Dining_1": "Dining"},
+        zone_floor_areas={"Sanitary_1": SANITARY_FLOOR_AREA_M2_PER_WC, "Dining_1": 200.0},
+        sanitary_visit_mode="dwell_weighted",
+    )
+    budget = core._sanitary_stall_budget_seconds("Sanitary_1")
+    assert budget == pytest.approx(3600.0)
+
+    female_dwell = SANITARY_DWELL_SECONDS * SANITARY_DWELL_FEMALE_MULTIPLIER
+    max_female = int(math.floor(budget / female_dwell))
+    agents: dict[int, KorkinAgent] = {}
+    for aid in range(1, max_female + 15):
+        ag = _make_agent(aid, zone="Dining_1", clock=core.clock)
+        ag.gender = "female"
+        agents[aid] = ag
+        core._sanitary_agent_dwell[aid] = female_dwell
+
+    # Oversubscribe with all-female routine visits.
+    core._sanitary_visits = {aid: ["Sanitary_1"] for aid in agents}
+    core._cap_sanitary_venue_visits(agents)
+    kept_routine = sum(len(v) for v in core._sanitary_visits.values())
+    assert kept_routine == max_female
+    assert kept_routine * female_dwell <= budget + 1e-9
+
+    # Adding 2 urgent stool visits trims routine visits so combined dwell stays <= budget.
+    stool_a = _make_agent(901, zone="Dining_1", clock=core.clock)
+    stool_b = _make_agent(902, zone="Dining_1", clock=core.clock)
+    stool_a.gender = "female"
+    stool_b.gender = "female"
+    agents[901] = stool_a
+    agents[902] = stool_b
+    core._sanitary_stool_venues[PATHOGEN] = {901: "Sanitary_1", 902: "Sanitary_1"}
+
+    flush_visitors = core._flush_visits_at_venue(PATHOGEN, agents)
+    venue_counts = flush_visitors.get("Sanitary_1", {})
+    assert 901 in venue_counts
+    assert 902 in venue_counts
+    total_dwell = sum(
+        cnt * core._sanitary_dwell_seconds(agents[aid])
+        for aid, cnt in venue_counts.items()
+    )
+    assert total_dwell <= budget + 1e-9
+
+    # Stool-only overflow is also bounded when urgent stools alone exceed stall-seconds.
+    core._sanitary_visits = {}
+    core._sanitary_stool_venues[PATHOGEN] = {aid: "Sanitary_1" for aid in agents}
+    core._enforce_sanitary_records_budget(PATHOGEN, agents)
+    kept_stools = len(core._sanitary_stool_venues[PATHOGEN])
+    assert kept_stools * female_dwell <= budget + 1e-9
+
+
+def test_emissions_direct_shedding_ignores_carried_hand_source() -> None:
+    """Airborne/direct emissions credit the shedding host, not carried hand provenance."""
+    core = _make_core(seed=79)
+    reg = StrainRegistry()
+    core.strain_registry = reg
+    strain = reg.mint(PATHOGEN, genotype="GII.4")
+
+    emitter = _make_agent(85, zone="Dining_1", clock=core.clock)
+    emitter.infect_with_pathogen(PATHOGEN, 1.0, 0, time_infected=24, strain_id=strain.strain_id)
+    emitter.infections[PATHOGEN]["illness"] = IllnessStatus.SYMPTOMATIC
+    # Contaminate emitter's hands with another host's provenance (host 999).
+    emitter.hand_source_agent_by_pathogen[PATHOGEN] = 999
+
+    direct_mix = core._shedder_mix([(emitter, 100.0)], PATHOGEN)
+    assert direct_mix is not None
+    assert (strain.strain_id, 85) in direct_mix.shares
+    assert all(src == 85 for _, src in direct_mix.shares)
+
+    # Partner hand transfer fallback (donor_strain0=None) still traces carried provenance.
+    partner_mix = core._partner_shedder_mix([(emitter, 100.0)], PATHOGEN, donor_strain0=None)
+    assert partner_mix is not None
+    assert (strain.strain_id, 999) in partner_mix.shares

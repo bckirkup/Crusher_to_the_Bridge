@@ -4903,6 +4903,7 @@ class TransmissionCore:
         )
         self._sanitary_epoch = -1
         self._sanitary_visits: dict[int, list[str]] = {}
+        self._sanitary_agent_dwell: dict[int, float] = {}
         self._sanitary_stool_venues: dict[str, dict[int, str]] = {}
         self._sanitary_stool_exposed: dict[str, set[int]] = {}
         self._sanitary_epoch_hours: float | None = None
@@ -5422,10 +5423,14 @@ class TransmissionCore:
         self,
         weighted_shedders: list[tuple[KorkinAgent, float]],
         pathogen_id: str,
+        *,
+        direct_shedding: bool = True,
     ) -> list[EmissionContribution]:
         contributions: list[EmissionContribution] = []
         for agent, emitted in weighted_shedders:
-            source_id = self._biological_source_agent_id(agent, pathogen_id)
+            source_id = self._biological_source_agent_id(
+                agent, pathogen_id, direct_shedding=direct_shedding,
+            )
             for strain_id, mass in self._shed_masses(agent, pathogen_id, emitted):
                 contributions.append(EmissionContribution(
                     strain_id=strain_id,
@@ -5439,11 +5444,15 @@ class TransmissionCore:
         self,
         shedders: list[tuple[KorkinAgent, float]],
         pathogen_id: str,
+        *,
+        direct_shedding: bool = True,
     ) -> EmissionMix | None:
         """Emission mix of the strains shed into one zone."""
         if self.strain_registry is None:
             return None
-        return build_emission_mix(self._emissions(shedders, pathogen_id))
+        return build_emission_mix(
+            self._emissions(shedders, pathogen_id, direct_shedding=direct_shedding),
+        )
 
     def _direct_contact_mix(
         self,
@@ -5484,6 +5493,12 @@ class TransmissionCore:
         if self.strain_registry is not None:
             return self._reservoir
         return self._passive_reservoir
+
+    def _decay_provenance_reservoir(self, factor: float, key: Any) -> None:
+        """Scale lagged reservoir shares across strain and passive ledgers."""
+        self._reservoir.decay(factor, key)
+        if self.strain_registry is None:
+            self._passive_reservoir.decay(factor, key)
 
     @staticmethod
     def _mix_source_weights(
@@ -5867,7 +5882,7 @@ class TransmissionCore:
                 retention = 1.0 - (old_cleanable / total) * (1.0 - multiplier)
                 self._scale_surface_mass(pathogen_id, zone_name, retention)
                 cleanable[zone_name] = old_cleanable * multiplier
-                self._provenance_reservoir().decay(
+                self._decay_provenance_reservoir(
                     retention,
                     ReservoirComposition.key(
                         SURFACE_RESERVOIR, pathogen_id, zone_name,
@@ -5945,7 +5960,7 @@ class TransmissionCore:
         cleanable[zone_name] = self._per_surface.cleanable_total(
             zone_name, pathogen_id,
         )
-        self._provenance_reservoir().decay(
+        self._decay_provenance_reservoir(
             retention,
             ReservoirComposition.key(
                 SURFACE_RESERVOIR, pathogen_id, zone_name,
@@ -6062,7 +6077,7 @@ class TransmissionCore:
             ) / total
             self._scale_surface_mass(pathogen_id, zone_name, retention)
             cleanable[zone_name] = old_cleanable * cleanable_factor
-            self._provenance_reservoir().decay(
+            self._decay_provenance_reservoir(
                 retention,
                 ReservoirComposition.key(
                     SURFACE_RESERVOIR, pathogen_id, zone_name,
@@ -10306,7 +10321,7 @@ class TransmissionCore:
         if self.strain_registry is None:
             return None
         if donor_strain0 is None:
-            return self._shedder_mix(moved, pathogen_id)
+            return self._shedder_mix(moved, pathogen_id, direct_shedding=False)
         contributions: list[EmissionContribution] = []
         for agent, emitted in moved:
             source_id = self._biological_source_agent_id(
@@ -13678,7 +13693,7 @@ class TransmissionCore:
             for occ in zone_occupants.values()
             for a in occ
         }
-        visits_at_venue = self._flush_visits_at_venue(pathogen_id)
+        visits_at_venue = self._flush_visits_at_venue(pathogen_id, agents)
         units = self._cabin_compartments(zone_occupants)
         for venue, entries in emitted.items():
             mass = sum(load for _, load in entries)
@@ -13702,7 +13717,9 @@ class TransmissionCore:
                 )
 
     def _flush_visits_at_venue(
-        self, pathogen_id: str,
+        self,
+        pathogen_id: str,
+        agents: dict[int, KorkinAgent] | None = None,
     ) -> dict[str, dict[int, int]]:
         """Visitor counts per venue from the per-epoch caches.
 
@@ -13710,6 +13727,7 @@ class TransmissionCore:
         calls its records. Empty when the visit mode is off -- a sanitary
         flush then emits into a room no one enters and doses nobody.
         """
+        self._enforce_sanitary_records_budget(pathogen_id, agents)
         visits_at_venue: dict[str, dict[int, int]] = {}
         for aid, venues in self._sanitary_visits.items():
             for venue in venues:
@@ -15334,7 +15352,7 @@ class TransmissionCore:
             # The unit's composition bucket holds the zone pool's deposits as
             # well as this patch's, so it is scaled by the delivered share of
             # the unit's total surface mass, not of the patch alone.
-            self._provenance_reservoir().decay(
+            self._decay_provenance_reservoir(
                 max(0.0, (total - delivered) / total),
                 ReservoirComposition.key(
                     SURFACE_RESERVOIR, pathogen_id, unit_name,
@@ -15447,7 +15465,7 @@ class TransmissionCore:
         self._scale_surface_mass(
             pathogen_id, zone_name, remaining / previous_mass,
         )
-        self._provenance_reservoir().decay(
+        self._decay_provenance_reservoir(
             remaining / previous_mass,
             ReservoirComposition.key(SURFACE_RESERVOIR, pathogen_id, zone_name),
         )
@@ -15789,18 +15807,24 @@ class TransmissionCore:
             return self._sanitary_visits
         self._sanitary_epoch = epoch
         self._sanitary_visits = {}
+        self._sanitary_agent_dwell = {}
         self._sanitary_stool_venues.clear()
         self._sanitary_stool_exposed.clear()
+        agents_by_id: dict[int, KorkinAgent] = {}
         for zone_name, occupants in zone_occupants.items():
             if self._is_cabin_compartment(zone_name):
                 continue
             for agent in occupants:
+                agents_by_id[agent.agent_id] = agent
+                self._sanitary_agent_dwell[agent.agent_id] = (
+                    self._sanitary_dwell_seconds(agent)
+                )
                 self._draw_agent_sanitary_visits(zone_name, agent)
-        self._cap_sanitary_venue_visits()
+        self._cap_sanitary_venue_visits(agents_by_id)
         return self._sanitary_visits
 
-    def _sanitary_stall_capacity(self, venue: str) -> int | None:
-        """Maximum physical visits per epoch a Sanitary head can serve (ADV-072)."""
+    def _sanitary_stall_budget_seconds(self, venue: str) -> float | None:
+        """Total physical WC stall-seconds per epoch at a Sanitary head (ADV-072)."""
         if self.zone_types.get(venue) != "Sanitary":
             return None
         declared = self.zone_floor_areas.get(venue)
@@ -15810,43 +15834,50 @@ class TransmissionCore:
             1,
             int(math.floor(float(declared) / SANITARY_FLOOR_AREA_M2_PER_WC + 0.5)),
         )
-        epoch_seconds = self.clock.hours_per_epoch * 3600.0
-        return max(
-            1,
-            int(math.floor((epoch_seconds / SANITARY_DWELL_SECONDS) * water_closets + 0.5)),
-        )
+        return self.clock.hours_per_epoch * 3600.0 * water_closets
 
-    def _collect_overflow_sanitary_visits(self) -> set[tuple[int, int]]:
-        """Identify (agent_id, visit_idx) pairs exceeding each head's WC capacity."""
-        by_venue: dict[str, list[tuple[int, int]]] = {}
-        for agent_id in sorted(self._sanitary_visits):
-            for idx, venue in enumerate(self._sanitary_visits[agent_id]):
-                by_venue.setdefault(venue, []).append((agent_id, idx))
-        dropped: set[tuple[int, int]] = set()
-        for venue, entries in by_venue.items():
-            cap = self._sanitary_stall_capacity(venue)
-            if cap is None or len(entries) <= cap:
-                continue
-            keep = set(
-                self._sanitary_visits_rng.choice(
-                    len(entries), size=cap, replace=False,
-                ).tolist()
-            )
-            dropped.update(
-                key for pos, key in enumerate(entries) if pos not in keep
-            )
-        return dropped
+    def _sanitary_stall_capacity(self, venue: str) -> int | None:
+        """Nominal male-dwell visits per epoch a Sanitary head can serve (ADV-072)."""
+        budget = self._sanitary_stall_budget_seconds(venue)
+        if budget is None:
+            return None
+        return max(1, int(math.floor(budget / SANITARY_DWELL_SECONDS)))
 
-    def _cap_sanitary_venue_visits(self) -> None:
-        """Overflow visits exceeding a head's physical WC throughput to own fittings."""
-        if not self._sanitary_visits:
-            return
-        dropped = self._collect_overflow_sanitary_visits()
-        if not dropped:
-            return
-        self.sanitary_telemetry["stall_overflow"] = (
-            self.sanitary_telemetry.get("stall_overflow", 0) + len(dropped)
-        )
+    def _sanitary_visit_dwell_seconds(
+        self,
+        agent_id: int,
+        agents: dict[int, KorkinAgent] | None = None,
+    ) -> float:
+        """Per-visit dwell duration in seconds for one visitor."""
+        if agents is not None and agent_id in agents:
+            return self._sanitary_dwell_seconds(agents[agent_id])
+        cached = self._sanitary_agent_dwell.get(agent_id)
+        if cached is not None:
+            return cached
+        return SANITARY_DWELL_SECONDS
+
+    def _select_within_stall_budget(
+        self,
+        entries: list[tuple[Any, float]],
+        budget_seconds: float,
+    ) -> set[int]:
+        """Randomly admit visits whose cumulative dwell fits ``budget_seconds``."""
+        if not entries or budget_seconds <= 0.0:
+            return set()
+        if sum(dwell for _, dwell in entries) <= budget_seconds + 1e-9:
+            return set(range(len(entries)))
+        order = self._sanitary_visits_rng.permutation(len(entries)).tolist()
+        kept: set[int] = set()
+        used = 0.0
+        for pos in order:
+            dwell = entries[pos][1]
+            if used + dwell <= budget_seconds + 1e-9:
+                kept.add(pos)
+                used += dwell
+        return kept
+
+    def _drop_sanitary_visit_keys(self, dropped: set[tuple[int, int]]) -> None:
+        """Remove overflowed ``(agent_id, visit_idx)`` entries from drawn visits."""
         for agent_id in list(self._sanitary_visits):
             kept = [
                 venue
@@ -15857,6 +15888,111 @@ class TransmissionCore:
                 self._sanitary_visits[agent_id] = kept
             else:
                 del self._sanitary_visits[agent_id]
+
+    def _collect_overflow_sanitary_visits(
+        self,
+        agents: dict[int, KorkinAgent] | None = None,
+    ) -> set[tuple[int, int]]:
+        """Identify (agent_id, visit_idx) pairs exceeding each head's stall-seconds."""
+        by_venue: dict[str, list[tuple[tuple[int, int], float]]] = {}
+        for agent_id in sorted(self._sanitary_visits):
+            dwell = self._sanitary_visit_dwell_seconds(agent_id, agents)
+            for idx, venue in enumerate(self._sanitary_visits[agent_id]):
+                by_venue.setdefault(venue, []).append(((agent_id, idx), dwell))
+        dropped: set[tuple[int, int]] = set()
+        for venue, entries in by_venue.items():
+            budget = self._sanitary_stall_budget_seconds(venue)
+            if budget is None:
+                continue
+            keep = self._select_within_stall_budget(entries, budget)
+            if len(keep) == len(entries):
+                continue
+            dropped.update(
+                key for pos, (key, _) in enumerate(entries) if pos not in keep
+            )
+        return dropped
+
+    def _cap_sanitary_venue_visits(
+        self,
+        agents: dict[int, KorkinAgent] | None = None,
+    ) -> None:
+        """Overflow visits exceeding a head's physical WC throughput to own fittings."""
+        if not self._sanitary_visits:
+            return
+        dropped = self._collect_overflow_sanitary_visits(agents)
+        if not dropped:
+            return
+        self.sanitary_telemetry["stall_overflow"] = (
+            self.sanitary_telemetry.get("stall_overflow", 0) + len(dropped)
+        )
+        self._drop_sanitary_visit_keys(dropped)
+
+    def _trim_venue_visits_to_budget(
+        self,
+        venue: str,
+        pathogen_id: str,
+        budget_seconds: float,
+        agents: dict[int, KorkinAgent] | None,
+    ) -> int:
+        """Enforce stall-seconds at one venue, prioritizing urgent stool visits."""
+        stool_map = self._sanitary_stool_venues.get(pathogen_id, {})
+        stool_entries = [
+            (aid, self._sanitary_visit_dwell_seconds(aid, agents))
+            for aid in sorted(stool_map)
+            if stool_map[aid] == venue
+        ]
+        routine_entries = [
+            ((aid, idx), self._sanitary_visit_dwell_seconds(aid, agents))
+            for aid in sorted(self._sanitary_visits)
+            for idx, v in enumerate(self._sanitary_visits[aid])
+            if v == venue
+        ]
+        total_dwell = (
+            sum(d for _, d in stool_entries) + sum(d for _, d in routine_entries)
+        )
+        if total_dwell <= budget_seconds + 1e-9:
+            return 0
+        kept_stool = self._select_within_stall_budget(stool_entries, budget_seconds)
+        dropped_stools = [
+            stool_entries[pos][0]
+            for pos in range(len(stool_entries))
+            if pos not in kept_stool
+        ]
+        for aid in dropped_stools:
+            del stool_map[aid]
+        stool_used = sum(stool_entries[pos][1] for pos in kept_stool)
+        rem_budget = max(0.0, budget_seconds - stool_used)
+        kept_routine = self._select_within_stall_budget(routine_entries, rem_budget)
+        dropped_routine = {
+            routine_entries[pos][0]
+            for pos in range(len(routine_entries))
+            if pos not in kept_routine
+        }
+        if dropped_routine:
+            self._drop_sanitary_visit_keys(dropped_routine)
+        return len(dropped_stools) + len(dropped_routine)
+
+    def _enforce_sanitary_records_budget(
+        self,
+        pathogen_id: str,
+        agents: dict[int, KorkinAgent] | None = None,
+    ) -> None:
+        """Ensure drawn plus stool sanitary visits fit every head's stall budget."""
+        stool_map = self._sanitary_stool_venues.get(pathogen_id)
+        if not stool_map:
+            return
+        dropped_total = 0
+        for venue in sorted(set(stool_map.values())):
+            budget = self._sanitary_stall_budget_seconds(venue)
+            if budget is None:
+                continue
+            dropped_total += self._trim_venue_visits_to_budget(
+                venue, pathogen_id, budget, agents,
+            )
+        if dropped_total > 0:
+            self.sanitary_telemetry["stall_overflow"] = (
+                self.sanitary_telemetry.get("stall_overflow", 0) + dropped_total
+            )
 
     def _schedule_wake_sleep_hours(self, schedule: list[Any]) -> tuple[float, float]:
         sched_key = tuple(schedule)
@@ -16014,8 +16150,13 @@ class TransmissionCore:
         pathogen_id: str,
     ) -> dict[tuple[int, str], int]:
         """(agent, venue) → visit count, drawn visits plus rerouted stools."""
+        drawn = self._draw_sanitary_visits(epoch, zone_occupants)
+        agents = {
+            a.agent_id: a for occ in zone_occupants.values() for a in occ
+        }
+        self._enforce_sanitary_records_budget(pathogen_id, agents)
         records: dict[tuple[int, str], int] = {}
-        for aid, venues in self._draw_sanitary_visits(epoch, zone_occupants).items():
+        for aid, venues in drawn.items():
             for venue in venues:
                 records[(aid, venue)] = records.get((aid, venue), 0) + 1
         exposed = self._sanitary_stool_exposed.setdefault(pathogen_id, set())
@@ -17165,16 +17306,26 @@ class TransmissionCore:
             return surf_mix
         if surf_mix is None or net_acquired <= 0.0:
             return hand_mix
-        contributions: list[EmissionContribution] = []
-        for mix_obj, weight in ((hand_mix, previous_hand), (surf_mix, net_acquired)):
-            for (strain_id, source_id), share in mix_obj.shares.items():
-                contributions.append(EmissionContribution(
-                    strain_id=strain_id,
-                    source_agent_id=source_id,
-                    emitted=weight * share,
-                    transmissibility=self._transmissibility(strain_id),
-                ))
-        return build_emission_mix(contributions)
+        total_mass = previous_hand + net_acquired
+        if total_mass <= 0.0:
+            return None
+        weighted: dict[tuple[str, int | None], float] = {}
+        total_eff = 0.0
+        for mix_obj, raw_mass in ((hand_mix, previous_hand), (surf_mix, net_acquired)):
+            eff_mass = raw_mass * mix_obj.emission_factor
+            if eff_mass <= 0.0:
+                continue
+            total_eff += eff_mass
+            for key, share in mix_obj.shares.items():
+                if share <= 0.0:
+                    continue
+                weighted[key] = weighted.get(key, 0.0) + eff_mass * share
+        if total_eff <= 0.0 or not weighted:
+            return None
+        return EmissionMix(
+            shares={key: val / total_eff for key, val in weighted.items()},
+            emission_factor=total_eff / total_mass,
+        )
 
     def _apply_contamination_flow(
         self,
@@ -17346,7 +17497,7 @@ class TransmissionCore:
                     continue
                 factor = end / start
                 self._scale_surface_mass(pathogen_id, unit_name, factor)
-                self._provenance_reservoir().decay(
+                self._decay_provenance_reservoir(
                     factor,
                     ReservoirComposition.key(
                         SURFACE_RESERVOIR, pathogen_id, unit_name,
@@ -17368,7 +17519,7 @@ class TransmissionCore:
             end = max(0.0, float(final_mass))
             food_zones[zone_name] = end
             if start > 0.0 and end < start:
-                self._provenance_reservoir().decay(
+                self._decay_provenance_reservoir(
                     end / start,
                     ReservoirComposition.key(FOOD_RESERVOIR, pathogen_id, zone_name),
                 )
@@ -18074,7 +18225,7 @@ class TransmissionCore:
         if pool > 0:
             pool *= growth_factor * decay_factor
             food_zones[zone_name] = max(pool, 0.0)
-            self._provenance_reservoir().decay(
+            self._decay_provenance_reservoir(
                 growth_factor * decay_factor,
                 ReservoirComposition.key(
                     FOOD_RESERVOIR, pathogen_id, zone_name,
@@ -18149,7 +18300,7 @@ class TransmissionCore:
         remaining = max(0.0, pool_before - eaten_each * n_occupants)
         food_zones[zone_name] = remaining
         if pool_before > 0.0 and remaining < pool_before:
-            self._provenance_reservoir().decay(
+            self._decay_provenance_reservoir(
                 remaining / pool_before,
                 ReservoirComposition.key(
                     FOOD_RESERVOIR, pathogen_id, zone_name,

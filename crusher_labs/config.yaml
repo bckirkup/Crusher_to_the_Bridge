@@ -326,8 +326,8 @@ emod_progression:
 # Probabilistic venue selection (0 = fixed assigned zones; goldens stable).
 # Campaigns may raise dining_rotation_probability to increase large-ship mixing.
 agent_behavior:
-  dining_rotation_probability: 0.3
-  free_zone_rotation_probability: 0.5
+  dining_rotation_probability: 0.0
+  free_zone_rotation_probability: 0.0
   # schedule_jitter_hours: persistent per-agent phase offset on the hourly
   # clock, drawn uniform(-jitter, +jitter) at spawn — Java's `randomness`
   # field. A scalar applies to all agents (1.0 = Java crew ±1h); a

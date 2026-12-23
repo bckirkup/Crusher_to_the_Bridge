@@ -413,8 +413,11 @@ def _superinfections(susceptibility: float, *, epochs: int = 6) -> int:
     targets = []
     for i in range(30):
         agent = _agent(100 + i)
+        # Day 3 post-onset on the onset-aligned curve (9.0 log10) preserves the
+        # 2 log10 below-peak target shedding ratio so the 4 acute shedders
+        # remain the dominant donor pool rather than being back-superinfected.
         agent.infect_with_pathogen(
-            PATHOGEN, 1e3, 0, time_infected=1,
+            PATHOGEN, 1e3, 0, time_infected=3,
             strain_id=target_strain.strain_id,
             strain_phenotype=Phenotype.of(target_strain),
         )
