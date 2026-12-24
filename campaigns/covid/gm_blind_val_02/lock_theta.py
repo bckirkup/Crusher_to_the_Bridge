@@ -27,6 +27,7 @@ from crusher_labs.canonical_json import canonical_json_sha256_without_keys  # no
 
 _DEFAULT_DESIGN = _REPO_ROOT / "picard_framework/runs/covid_gm_blind_val_02_design.json"
 _DEFAULT_CAMPAIGN = _REPO_ROOT / "campaigns/covid/gm_blind_val_02/campaign.json"
+REQUIRED_PREREQ_CAMPAIGN_ID = "DP-UNION-04"
 REQUIRED_PREREQ_DESIGN_ID = "covid-dp-union-04"
 REQUIRED_PREREQ_TASK_ID = "DP-UNION-04"
 
@@ -46,22 +47,36 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 
 
 def _validate_dp_union_04_provenance(readout: dict[str, Any]) -> None:
-    design_id = readout.get("design_id")
-    task_id = readout.get("task_id")
-    if design_id != REQUIRED_PREREQ_DESIGN_ID and task_id != REQUIRED_PREREQ_TASK_ID:
+    expected = (
+        ("campaign_id", REQUIRED_PREREQ_CAMPAIGN_ID),
+        ("design_id", REQUIRED_PREREQ_DESIGN_ID),
+        ("task_id", REQUIRED_PREREQ_TASK_ID),
+    )
+    matched = False
+    for field, canonical in expected:
+        val = readout.get(field)
+        if val is None:
+            continue
+        if val != canonical:
+            raise ValueError(
+                f"readout {field}={val!r} does not match {canonical!r}",
+            )
+        matched = True
+    if not matched:
         raise ValueError(
             "GM-BLIND-VAL-02 requires DP-UNION-04 training readout provenance "
-            f"(design_id={REQUIRED_PREREQ_DESIGN_ID!r} or task_id={REQUIRED_PREREQ_TASK_ID!r}); "
-            f"got design_id={design_id!r}, task_id={task_id!r}",
+            f"(campaign_id={REQUIRED_PREREQ_CAMPAIGN_ID!r}, "
+            f"design_id={REQUIRED_PREREQ_DESIGN_ID!r}, or "
+            f"task_id={REQUIRED_PREREQ_TASK_ID!r}); none were present",
         )
-    if design_id is not None and design_id != REQUIRED_PREREQ_DESIGN_ID:
-        raise ValueError(
-            f"readout design_id={design_id!r} does not match {REQUIRED_PREREQ_DESIGN_ID!r}",
-        )
-    if task_id is not None and task_id != REQUIRED_PREREQ_TASK_ID:
-        raise ValueError(
-            f"readout task_id={task_id!r} does not match {REQUIRED_PREREQ_TASK_ID!r}",
-        )
+    firewall = readout.get("firewall")
+    if isinstance(firewall, dict):
+        if firewall.get("held_out_targets_read") is True:
+            raise ValueError("training readout firewall reports held_out_targets_read=true")
+        if firewall.get("blocked_targets_scored"):
+            raise ValueError(
+                "training readout firewall reports non-empty blocked_targets_scored",
+            )
 
 
 def selection_theta(readout_path: Path) -> float:

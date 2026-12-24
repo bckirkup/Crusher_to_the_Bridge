@@ -30,7 +30,7 @@ Check all three open ledgers before quoting any quantitative output:
   voluntary withdrawal; Stage-2C is closed as post-review machinery evidence.
 - **SARS-CoV-2** (`docs/covid/covid_open_ledger.md`): `DP-UNION-03` returned
   `NO-ADMISSIBLE` with no fitted operating point; bounded post-P2-5A/P2-5B
-  witness `COVID-DP-ROUTE-DECOMP-02b` (`DECOMP-02b-v3`, `d139865d`) returned
+  witness `COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v3`, `d139865d`) returned
   `FAIL` (`10/11` invariants PASS; `ADV-029` GT, `T4`, and `1e3` onset share
   FAIL). `GM-BLIND-VAL-01` is hard-archived and disabled (`ADV-092`);
   `GM-BLIND-VAL-02` remains strictly SEALED (`theta_lock.theta: null`).

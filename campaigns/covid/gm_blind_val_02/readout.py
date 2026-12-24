@@ -357,3 +357,41 @@ def evaluate_gm_blind_val_02(
         },
         "gm_verdict": verdict_info["verdict"],
     }
+
+
+_DEFAULT_CAMPAIGN_REL = "campaigns/covid/gm_blind_val_02/campaign.json"
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    campaign_path: Path | None = None,
+    design_path: Path | None = None,
+) -> int:
+    """Fail-closed CLI entry point for GM-BLIND-VAL-02 readout (ADV-092 / ADV-048)."""
+    del argv
+    resolved_campaign = campaign_path or (_REPO_ROOT / _DEFAULT_CAMPAIGN_REL)
+    resolved_design = design_path or (_REPO_ROOT / DEFAULT_DESIGN_REL)
+    campaign_raw = json.loads(resolved_campaign.read_text(encoding="utf-8"))
+    design_raw = json.loads(resolved_design.read_text(encoding="utf-8"))
+    campaign_theta = (campaign_raw.get("theta_lock") or {}).get("theta")
+    design_theta = (design_raw.get("theta_lock") or {}).get("theta")
+    if (
+        campaign_raw.get("sealed") is True
+        or campaign_raw.get("status") == "sealed"
+        or campaign_theta is None
+        or design_theta is None
+    ):
+        raise SystemExit(
+            "error: GM-BLIND-VAL-02 is SEALED (theta_lock.theta is null; "
+            "ADV-092 / ADV-048) — refusing CLI readout.",
+        )
+    raise SystemExit(
+        "error: GM-BLIND-VAL-02 CLI readout is not yet authorized under ADV-048 "
+        "moratorium; invoke evaluate_gm_blind_val_02() only after explicit "
+        "post-lock authorization.",
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

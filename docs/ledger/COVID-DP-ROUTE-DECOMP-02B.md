@@ -1,4 +1,4 @@
-# COVID-DP-ROUTE-DECOMP-02b
+# COVID-DP-ROUTE-DECOMP-02B
 **Date:** 2026-12-24
 **Commit:** #1557
 **Pathogens:** sars_cov2_resp

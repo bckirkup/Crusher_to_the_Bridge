@@ -18,6 +18,7 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -252,19 +253,29 @@ def test_gm_blind_val_02_entry_fails_closed_when_sealed_and_accepts_unlocked_fix
 def _write_dp04_readout(
     path: Path,
     *,
-    design_id: str | None = "covid-dp-union-04",
-    task_id: str | None = "DP-UNION-04",
+    campaign_id: str | None = "DP-UNION-04",
+    design_id: str | None = None,
+    task_id: str | None = None,
     status: str = "LOCKED",
     theta_star: float | None = 10000.0,
     training_only: bool = True,
+    held_out_targets_read: bool = False,
 ) -> Path:
+    """Write a producer-shaped DP-UNION-04 readout matching dp_union_04/readout.py."""
     payload: dict[str, Any] = {
+        "firewall": {
+            "held_out_targets_read": held_out_targets_read,
+            "blocked_targets_scored": [],
+        },
+        "completeness": {"complete": True},
         "theta_selection": {
             "status": status,
             "theta_star": theta_star,
             "uses_only_training_observables": training_only,
         },
     }
+    if campaign_id is not None:
+        payload["campaign_id"] = campaign_id
     if design_id is not None:
         payload["design_id"] = design_id
     if task_id is not None:
@@ -291,12 +302,29 @@ def test_gm_blind_val_02_lock_theta_enforces_dp_union_04_provenance_and_lattice(
         encoding="utf-8",
     )
 
-    # Negative controls: wrong prerequisite, NO-ADMISSIBLE, non-training-only, off-lattice theta
+    # Negative controls: wrong campaign_id, conflicting design_id, missing IDs, firewall leak,
+    # NO-ADMISSIBLE, non-training-only, off-lattice theta
     wrong_source = _write_dp04_readout(
-        tmp_path / "wrong_source.json", design_id="covid-dp-union-03", task_id="DP-UNION-03",
+        tmp_path / "wrong_source.json", campaign_id="DP-UNION-03",
     )
     with pytest.raises(ValueError, match="DP-UNION-04"):
         lock_mod.lock_theta(wrong_source, design_path=design_copy, campaign_path=campaign_copy)
+
+    conflicting_design = _write_dp04_readout(
+        tmp_path / "conflict.json", campaign_id="DP-UNION-04", design_id="covid-dp-union-03",
+    )
+    with pytest.raises(ValueError, match="covid-dp-union-04"):
+        lock_mod.lock_theta(conflicting_design, design_path=design_copy, campaign_path=campaign_copy)
+
+    missing_ids = _write_dp04_readout(tmp_path / "missing_ids.json", campaign_id=None)
+    with pytest.raises(ValueError, match="none were present"):
+        lock_mod.lock_theta(missing_ids, design_path=design_copy, campaign_path=campaign_copy)
+
+    firewall_leak = _write_dp04_readout(
+        tmp_path / "firewall_leak.json", held_out_targets_read=True,
+    )
+    with pytest.raises(ValueError, match="held_out_targets_read"):
+        lock_mod.lock_theta(firewall_leak, design_path=design_copy, campaign_path=campaign_copy)
 
     no_admissible = _write_dp04_readout(
         tmp_path / "no_adm.json", status="NO-ADMISSIBLE", theta_star=None,
@@ -555,7 +583,7 @@ def test_decomp_02b_v3_indexed_in_ledgers_and_s3_hardening_archived() -> None:
     expected_digest = prov["campaign_image_digest"]
 
     for rel in (
-        "docs/ledger/COVID-DP-ROUTE-DECOMP-02b.md",
+        "docs/ledger/COVID-DP-ROUTE-DECOMP-02B.md",
         "docs/covid/covid_open_ledger.md",
     ):
         txt = (REPO / rel).read_text(encoding="utf-8")
@@ -565,7 +593,7 @@ def test_decomp_02b_v3_indexed_in_ledgers_and_s3_hardening_archived() -> None:
         assert "DECOMP-02b-v3" in txt or "COVID-DP-ROUTE-DECOMP-02b" in txt
 
     ledger_readme = (REPO / "docs/ledger/README.md").read_text(encoding="utf-8")
-    assert "COVID-DP-ROUTE-DECOMP-02b.md" in ledger_readme
+    assert "COVID-DP-ROUTE-DECOMP-02B.md" in ledger_readme
 
     forensics = (REPO / "docs/ledger/AWS-REPRO-FORENSICS-01.md").read_text(encoding="utf-8")
     for token in (
@@ -603,3 +631,20 @@ def test_governance_security_and_norovirus_provenance_badges_synced() -> None:
     ).read_text(encoding="utf-8")
     for tier in ("Untouched Holdout", "In-Sample Diagnostic", "Context-Only"):
         assert tier in v3_readout, f"Missing ADV-043 provenance tier {tier!r} in v3 readout"
+
+
+def test_gm_blind_val_02_readout_cli_fails_closed_nonzero() -> None:
+    """ADV-092: running gm_blind_val_02/readout.py directly or via scripts/campaign fails closed."""
+    readout_mod = _load_py("campaigns/covid/gm_blind_val_02/readout.py", "c5_gm02_readout_cli")
+    with pytest.raises(SystemExit, match="SEALED"):
+        readout_mod.main([])
+
+    proc = subprocess.run(
+        [sys.executable, str(REPO / "campaigns/covid/gm_blind_val_02/readout.py")],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "SEALED" in proc.stderr
