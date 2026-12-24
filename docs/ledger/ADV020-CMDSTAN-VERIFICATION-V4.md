@@ -14,6 +14,6 @@ Measured outcome: **FAIL** — canonical seed 1701 `41/44` gates (FAIL); pre-spe
 - Stan compilation: `9/9` discovered models compiled inside the pinned image.
 - Constant-dose raw row-level SVD: rank `4/4`, condition `1.0`; all per-model varying/constant-dose design matrices full rank.
 - Multi-covariate CmdStan/analytical-HMC parity: maximum absolute mean difference `0.006012000000000128`, maximum absolute SD difference `0.005240999999999996`.
-- Scope correction: frozen base `e1aea01a0902931acea547ced7a6f7a6f2a77e68` did not implement trajectory SBC; the owner-approved verifier patch at `4a53c7b5596032b49952c2037321ecc599fd1d76` adds conditional `norovirus_trajectory.stan` SBC and cross-parameter Bonferroni family gates while leaving outbreak gates unchanged.
+- Scope correction: frozen base `e1aea01a0902931acea547ced7a6f7a6f2a77e68` did not implement trajectory SBC; the owner-approved verifier patch at `4a53c7b5596032b49952c2037321ecc599fd1d76` adds conditional `norovirus_trajectory.stan` SBC and cross-parameter Bonferroni family gates while leaving outbreak gates unchanged. The PR head also contains a post-verification behavior-preserving Sonar duplication refactor that is not part of the measured immutable image.
 
 Full provenance, exact per-seed artifacts, CloudWatch streams, raw and adjusted uniformity statistics, and interpretation boundaries are in `docs/norovirus/adv020_cmdstan_sbc_verified_v4_2026_12_24.md` plus the committed JSON evidence bundle beside it.

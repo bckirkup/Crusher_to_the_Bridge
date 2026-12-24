@@ -435,6 +435,64 @@ def discrete_rank_uniformity_test(
     }
 
 
+def _sbc_result_from_replicates(
+    *,
+    replicate_results: list[dict[str, Any]],
+    n_replicates: int,
+    n_draws: int,
+    n_bins: int,
+) -> SbcResult:
+    """Aggregate per-replicate fit diagnostics and ranks into calibration tests."""
+    ranks: dict[str, list[int]] = {}
+    total_div = 0
+    max_rhat = 1.0
+    min_ess_bulk = math.inf
+    nonfinite_replicates = 0
+
+    for result in sorted(replicate_results, key=lambda item: int(item["rep"])):
+        total_div += int(result["divergences"])
+        rep_rhat = float(result["max_rhat"])
+        rep_ess = float(result["min_ess_bulk"])
+        if not math.isfinite(rep_rhat) or not math.isfinite(rep_ess):
+            nonfinite_replicates += 1
+        max_rhat = _update_max_finite(max_rhat, rep_rhat)
+        min_ess_bulk = _update_min_finite(min_ess_bulk, rep_ess)
+        for name, rank in result["ranks"].items():
+            ranks.setdefault(name, []).append(int(rank))
+
+    calibration = discrete_rank_uniformity_test(
+        ranks,
+        n_draws=n_draws,
+        n_bins=n_bins,
+    )
+    final_ess = math.nan if math.isnan(min_ess_bulk) else (
+        0.0 if math.isinf(min_ess_bulk) else float(min_ess_bulk)
+    )
+    return SbcResult(
+        n_replicates=n_replicates,
+        n_draws=n_draws,
+        n_bins=n_bins,
+        ranks=ranks,
+        chi2_pvalues=calibration["chi2_pvalues"],
+        ecdf_pvalues=calibration["ecdf_pvalues"],
+        min_chi2_p=calibration["min_chi2_p"],
+        min_ecdf_p=calibration["min_ecdf_p"],
+        max_abs_ecdf_diff=calibration["max_abs_ecdf_diff"],
+        ecdf_within_envelope=calibration["ecdf_within_envelope"],
+        total_divergences=total_div,
+        max_rhat=max_rhat,
+        min_ess_bulk=final_ess,
+        nonfinite_diagnostic_replicates=nonfinite_replicates,
+        ks_pvalues=calibration["ks_pvalues"],
+        min_ks_p=calibration["min_ks_p"],
+        rank_mean_z=calibration["rank_mean_z"],
+        rank_mean_pvalues=calibration["rank_mean_pvalues"],
+        min_rank_mean_p=calibration["min_rank_mean_p"],
+        rank_mean_bonferroni_min_p=calibration["rank_mean_bonferroni_min_p"],
+        ecdf_method=calibration["ecdf_method"],
+        ecdf_mc_simulations=calibration["ecdf_mc_simulations"],
+    )
+
 
 # ---------------------------------------------------------------------------
 # Trajectory-stage Simulation-Based Calibration
@@ -851,11 +909,6 @@ def run_trajectory_sbc(
     """Run Simulation-Based Calibration on ``norovirus_trajectory.stan``."""
     rng = np.random.default_rng(seed)
     template = build_balanced_trajectory_sbc_template()
-    ranks: dict[str, list[int]] = {}
-    total_div = 0
-    max_rhat = 1.0
-    min_ess_bulk = math.inf
-    nonfinite_replicates = 0
 
     replicate_specs = []
     for rep in range(n_replicates):
@@ -880,48 +933,11 @@ def run_trajectory_sbc(
     else:
         replicate_results = [_fit_trajectory_sbc_replicate(spec) for spec in replicate_specs]
 
-    for result in sorted(replicate_results, key=lambda item: int(item["rep"])):
-        total_div += int(result["divergences"])
-        rep_rhat = float(result["max_rhat"])
-        rep_ess = float(result["min_ess_bulk"])
-        if not math.isfinite(rep_rhat) or not math.isfinite(rep_ess):
-            nonfinite_replicates += 1
-        max_rhat = _update_max_finite(max_rhat, rep_rhat)
-        min_ess_bulk = _update_min_finite(min_ess_bulk, rep_ess)
-        for name, rank in result["ranks"].items():
-            ranks.setdefault(name, []).append(int(rank))
-
-    calibration = discrete_rank_uniformity_test(
-        ranks,
-        n_draws=n_thinned_draws,
-        n_bins=n_bins,
-    )
-    final_ess = math.nan if math.isnan(min_ess_bulk) else (
-        0.0 if math.isinf(min_ess_bulk) else float(min_ess_bulk)
-    )
-    return SbcResult(
+    return _sbc_result_from_replicates(
+        replicate_results=replicate_results,
         n_replicates=n_replicates,
         n_draws=n_thinned_draws,
         n_bins=n_bins,
-        ranks=ranks,
-        chi2_pvalues=calibration["chi2_pvalues"],
-        ecdf_pvalues=calibration["ecdf_pvalues"],
-        min_chi2_p=calibration["min_chi2_p"],
-        min_ecdf_p=calibration["min_ecdf_p"],
-        max_abs_ecdf_diff=calibration["max_abs_ecdf_diff"],
-        ecdf_within_envelope=calibration["ecdf_within_envelope"],
-        total_divergences=total_div,
-        max_rhat=max_rhat,
-        min_ess_bulk=final_ess,
-        nonfinite_diagnostic_replicates=nonfinite_replicates,
-        ks_pvalues=calibration["ks_pvalues"],
-        min_ks_p=calibration["min_ks_p"],
-        rank_mean_z=calibration["rank_mean_z"],
-        rank_mean_pvalues=calibration["rank_mean_pvalues"],
-        min_rank_mean_p=calibration["min_rank_mean_p"],
-        rank_mean_bonferroni_min_p=calibration["rank_mean_bonferroni_min_p"],
-        ecdf_method=calibration["ecdf_method"],
-        ecdf_mc_simulations=calibration["ecdf_mc_simulations"],
     )
 
 
@@ -1111,11 +1127,7 @@ def run_outbreak_sbc(
     template = build_balanced_sbc_template(
         reps_per_cell=reps_per_cell, vary_dose=vary_dose, vary_vsp=vary_vsp,
     )
-    ranks: dict[str, list[int]] = {}
-    total_div = 0
-    max_rhat = 1.0
-    min_ess_bulk = math.inf
-    nonfinite_replicates = 0
+    replicate_results = []
 
     for rep in range(n_replicates):
         truth, sim_data = _draw_prior_and_simulate(template, rng)
@@ -1129,49 +1141,25 @@ def run_outbreak_sbc(
             seed=seed + 10007 * (rep + 1),
             adapt_delta=adapt_delta,
         )
-        total_div += outbreak_fit_divergences(fit)
         rep_rhat = outbreak_fit_max_rhat(fit, active_params=active_params)
         rep_ess = outbreak_fit_min_ess(fit, active_params=active_params)
-        if not math.isfinite(rep_rhat) or not math.isfinite(rep_ess):
-            nonfinite_replicates += 1
-        max_rhat = _update_max_finite(max_rhat, rep_rhat)
-        min_ess_bulk = _update_min_finite(min_ess_bulk, rep_ess)
         thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
-        for name, true_val in truth.items():
-            ranks.setdefault(name, []).append(int(np.sum(thinned[name] < true_val)))
+        replicate_results.append({
+            "rep": rep,
+            "divergences": outbreak_fit_divergences(fit),
+            "max_rhat": rep_rhat,
+            "min_ess_bulk": rep_ess,
+            "ranks": {
+                name: int(np.sum(thinned[name] < true_val))
+                for name, true_val in truth.items()
+            },
+        })
 
-    calibration = discrete_rank_uniformity_test(
-        ranks,
-        n_draws=n_thinned_draws,
-        n_bins=n_bins,
-    )
-
-    final_ess = math.nan if math.isnan(min_ess_bulk) else (
-        0.0 if math.isinf(min_ess_bulk) else float(min_ess_bulk)
-    )
-    return SbcResult(
+    return _sbc_result_from_replicates(
+        replicate_results=replicate_results,
         n_replicates=n_replicates,
         n_draws=n_thinned_draws,
         n_bins=n_bins,
-        ranks=ranks,
-        chi2_pvalues=calibration["chi2_pvalues"],
-        ecdf_pvalues=calibration["ecdf_pvalues"],
-        min_chi2_p=calibration["min_chi2_p"],
-        min_ecdf_p=calibration["min_ecdf_p"],
-        max_abs_ecdf_diff=calibration["max_abs_ecdf_diff"],
-        ecdf_within_envelope=calibration["ecdf_within_envelope"],
-        total_divergences=total_div,
-        max_rhat=max_rhat,
-        min_ess_bulk=final_ess,
-        nonfinite_diagnostic_replicates=nonfinite_replicates,
-        ks_pvalues=calibration["ks_pvalues"],
-        min_ks_p=calibration["min_ks_p"],
-        rank_mean_z=calibration["rank_mean_z"],
-        rank_mean_pvalues=calibration["rank_mean_pvalues"],
-        min_rank_mean_p=calibration["min_rank_mean_p"],
-        rank_mean_bonferroni_min_p=calibration["rank_mean_bonferroni_min_p"],
-        ecdf_method=calibration["ecdf_method"],
-        ecdf_mc_simulations=calibration["ecdf_mc_simulations"],
     )
 
 
