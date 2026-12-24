@@ -3477,6 +3477,7 @@ class _DropletUnitState:
     # ADV-012: per-shedder attributed far-field aerosol mass by target_id
     # so multi-shedder pooled dosing scales O(S) rather than O(S^2).
     pool_aerosol_by_target: dict[int, float] | None = None
+    pool_source_aerosol_by_target: dict[int, dict[int, float]] | None = None
     # ADV-016/ADV-038: unit occupants and reciprocal dining-server proximity
     # shedder IDs for table/role-clustered near-field breathing-zone sampling.
     occupants: tuple[KorkinAgent, ...] = ()
@@ -3484,6 +3485,7 @@ class _DropletUnitState:
     server_proximity_by_diner: dict[int, frozenset[int]] | None = None
     dining_staff_ids: frozenset[int] = frozenset()
     corridor_egress: bool = False
+    shedder_weights: dict[int, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -5680,16 +5682,56 @@ class TransmissionCore:
         that is already in the zone rather than to whoever is shedding upstream
         right now — the composition is the lag the scalar pool does not carry.
         """
-        if self.strain_registry is None:
-            return
-        self._reservoir.decay_kind(
+        reservoir = self._provenance_reservoir()
+        reservoir.decay_kind(
             self._airborne_survival(pathogen_id),
             f"{AIRBORNE_RESERVOIR}|{pathogen_id}",
         )
         for zone_name, shedders in zone_shedders.items():
             self._deposit_reservoir_strains(
                 AIRBORNE_RESERVOIR, pathogen_id, zone_name, list(shedders),
+                direct_shedding=True,
             )
+        if self.strain_registry is None:
+            reservoir.drop_empty(POOL_EXTINCTION_MASS)
+
+    def _airborne_provenance_zones(self, pathogen_id: str) -> set[str]:
+        """Zones holding decaying airborne provenance above the extinction floor."""
+        reservoir = self._provenance_reservoir()
+        prefix = f"{AIRBORNE_RESERVOIR}|{pathogen_id}|"
+        zones: set[str] = set()
+        for key in reservoir.keys():
+            if not key.startswith(prefix):
+                continue
+            if reservoir.total_mass(key) > POOL_EXTINCTION_MASS:
+                zones.add(key[len(prefix):])
+        return zones
+
+    def _airborne_upstream_mix(
+        self,
+        pathogen_id: str,
+        source_zones: list[str],
+    ) -> EmissionMix | None:
+        """Combined strain EmissionMix across upstream airborne provenance pools."""
+        if self.strain_registry is None or not source_zones:
+            return None
+        combined: dict[Contributor, float] = {}
+        for src_zone in source_zones:
+            key = ReservoirComposition.key(AIRBORNE_RESERVOIR, pathogen_id, src_zone)
+            for contributor, mass in self._reservoir.contributors(key).items():
+                if mass > 0.0:
+                    combined[contributor] = combined.get(contributor, 0.0) + float(mass)
+        if not combined:
+            return None
+        return build_emission_mix(
+            EmissionContribution(
+                strain_id=strain_id,
+                source_agent_id=source_id,
+                emitted=mass,
+                transmissibility=self._transmissibility(strain_id),
+            )
+            for (strain_id, source_id), mass in combined.items()
+        )
 
     def _decay_surface_composition(self) -> None:
         """Age surface strain composition with the surface pools it shadows."""
@@ -7552,6 +7594,8 @@ class TransmissionCore:
         epoch: int,
         residence_factor: float,
         target_dwell_frac: float = 1.0,
+        *,
+        source_doses: dict[int, float] | None = None,
     ) -> float:
         """Restore withheld emission for cabin mates sharing the cabin.
 
@@ -7578,11 +7622,15 @@ class TransmissionCore:
                 * self._cabin_pair_copresence(shedder, target, epoch)
                 * pair_dwell
             )
-            addback += unattenuated * (
+            pair_addback = unattenuated * (
                 1.0
                 - self.confinement_emission_factor(shedder)
                 * target_factor
             )
+            addback += pair_addback
+            if source_doses is not None and pair_addback > 0.0:
+                sid = int(shedder.agent_id)
+                source_doses[sid] = source_doses.get(sid, 0.0) + pair_addback
         return addback
 
     def _near_field_unit(
@@ -7812,6 +7860,33 @@ class TransmissionCore:
                 )
         return flushed_m3
 
+    def _near_field_pair_emission(
+        self,
+        shedder: KorkinAgent,
+        emitted: float,
+        target: KorkinAgent,
+        target_factor: float,
+        corridor_egress: bool,
+    ) -> tuple[float, float]:
+        """Restore unattenuated cabinmate emission and factor for a near-field pair."""
+        if corridor_egress or shedder.agent_id not in target.cabin_mate_ids:
+            return emitted, target_factor
+        shedder_factor = self.confinement_emission_factor(shedder)
+        if shedder_factor > 0.0:
+            emitted /= shedder_factor
+        return emitted, 1.0
+
+    @staticmethod
+    def _near_field_gain(
+        flushed_vol: float,
+        volume: float,
+        near_share: float | None,
+    ) -> float:
+        """Concentration gain factor for pre-partition or split near-field plumes."""
+        if near_share is None:
+            return 1.0 / max(flushed_vol, 1.0) - 1.0 / max(volume, 1.0)
+        return near_share / max(flushed_vol, 1.0)
+
     def _near_field_droplet_dose(
         self,
         zone_name: str,
@@ -7825,6 +7900,7 @@ class TransmissionCore:
         proximity_ids: frozenset[int] | None = None,
         near_share: float | None = None,
         corridor_egress: bool = False,
+        source_doses: dict[int, float] | None = None,
     ) -> float:
         """AERO-NEAR-02 two-box excess, or the AERO-SPLIT-01 plume share.
 
@@ -7836,19 +7912,14 @@ class TransmissionCore:
         the far share, so the near field is a partition of mass, not an
         excess on top of it.
         """
-        near = self.near_field_air
-        if not near.active:
+        if not self.near_field_air.active:
             return 0.0
-        flushed_vol = self._near_field_flushed_volume(zone_name)
-        if near_share is None:
-            gain = (
-                1.0 / max(flushed_vol, 1.0)
-                - 1.0 / max(volume, 1.0)
-            )
-        else:
-            gain = near_share / max(flushed_vol, 1.0)
+        gain = self._near_field_gain(
+            self._near_field_flushed_volume(zone_name), volume, near_share,
+        )
         if gain <= 0.0:
             return 0.0
+        scale = emission_fraction * gain * self.inhaled_air_volume_m3_per_epoch * self.droplet_scalar
         dose = 0.0
         for shedder, emitted in emitted_shedders:
             weight = self._near_field_unit(
@@ -7856,20 +7927,14 @@ class TransmissionCore:
             )
             if weight is None or weight <= 0.0:
                 continue
-            pair_factor = target_factor
-            if not corridor_egress and shedder.agent_id in target.cabin_mate_ids:
-                shedder_factor = self.confinement_emission_factor(shedder)
-                if shedder_factor > 0.0:
-                    emitted /= shedder_factor
-                pair_factor = 1.0
-            dose += (
-                weight
-                * emitted * emission_fraction
-                * gain
-                * self.inhaled_air_volume_m3_per_epoch
-                * self.droplet_scalar
-                * pair_factor
+            pair_emitted, pair_factor = self._near_field_pair_emission(
+                shedder, emitted, target, target_factor, corridor_egress,
             )
+            pair_dose = weight * pair_emitted * scale * pair_factor
+            dose += pair_dose
+            if source_doses is not None and pair_dose > 0.0:
+                sid = int(shedder.agent_id)
+                source_doses[sid] = source_doses.get(sid, 0.0) + pair_dose
         return dose
 
     def _proximity_contact_draw(
@@ -8659,8 +8724,31 @@ class TransmissionCore:
             return [int(s) for s in raw_sources if int(s) != target_id]
         return []
 
+    _PASSIVE_DIRECT_SHEDDING_ROUTES = frozenset({
+        "droplet",
+        "hvac_airborne",
+        "emesis_aerosol",
+        "flush_aerosol",
+    })
+
+    @staticmethod
+    def _shedder_emission_weights(
+        shedders: list[tuple[KorkinAgent, float]],
+    ) -> dict[int, float]:
+        """Aggregate positive direct-emission weights by shedding host id."""
+        weights: dict[int, float] = {}
+        for shedder, emitted in shedders:
+            if emitted > 0.0:
+                sid = int(shedder.agent_id)
+                weights[sid] = weights.get(sid, 0.0) + float(emitted)
+        return weights
+
     def _resolve_passive_biological_source(
-        self, pathogen_id: str, src_id: int,
+        self,
+        pathogen_id: str,
+        src_id: int,
+        *,
+        direct_shedding: bool = False,
     ) -> int | None:
         """Resolve a passive exposure source id to its originating infected host."""
         src_agent = (
@@ -8669,7 +8757,9 @@ class TransmissionCore:
         )
         if src_agent is None:
             return src_id
-        resolved = self._biological_source_agent_id(src_agent, pathogen_id)
+        resolved = self._biological_source_agent_id(
+            src_agent, pathogen_id, direct_shedding=direct_shedding,
+        )
         if resolved is not None:
             return resolved
         if pathogen_id in src_agent.infections:
@@ -8684,12 +8774,17 @@ class TransmissionCore:
         dose: float,
         weights: dict[int, float],
     ) -> bool:
+        # ``source_weights`` keys are already resolved biological source host ids
+        # (from direct emission or reservoir deposition), so never re-chase
+        # carried hand provenance on them (ADV-029).
         resolved_weights: dict[int, float] = {}
         total_w = 0.0
         for raw_src, w in rec_weights.items():
             if w <= 0.0:
                 continue
-            resolved = self._resolve_passive_biological_source(pathogen_id, int(raw_src))
+            resolved = self._resolve_passive_biological_source(
+                pathogen_id, int(raw_src), direct_shedding=True,
+            )
             if resolved is None or resolved == target_id:
                 continue
             resolved_weights[resolved] = resolved_weights.get(resolved, 0.0) + float(w)
@@ -8708,6 +8803,8 @@ class TransmissionCore:
         source_key: str,
         dose: float,
         weights: dict[int, float],
+        *,
+        direct_shedding: bool = False,
     ) -> None:
         rec_weights = rec.get("source_weights")
         if isinstance(rec_weights, dict) and rec_weights and self._add_weighted_exposure_sources(
@@ -8718,7 +8815,9 @@ class TransmissionCore:
         src_list = [
             resolved
             for src in raw_list
-            if (resolved := self._resolve_passive_biological_source(pathogen_id, src))
+            if (resolved := self._resolve_passive_biological_source(
+                pathogen_id, src, direct_shedding=direct_shedding,
+            ))
             is not None
             and resolved != target_id
         ]
@@ -8736,6 +8835,8 @@ class TransmissionCore:
         source_key: str,
         weights: dict[int, float],
         scale: float = 1.0,
+        *,
+        direct_shedding: bool = False,
     ) -> None:
         if scale <= 0.0:
             return
@@ -8750,6 +8851,7 @@ class TransmissionCore:
                 continue
             self._add_single_exposure_weight(
                 rec, pathogen_id, target_id, source_key, dose, weights,
+                direct_shedding=direct_shedding,
             )
 
     def _indexed_matrix_exposures(
@@ -8816,6 +8918,7 @@ class TransmissionCore:
             )
             self._add_exposure_list_weights(
                 entries, pathogen_id, target_id, key, weights, scale=scale,
+                direct_shedding=(route_name in self._PASSIVE_DIRECT_SHEDDING_ROUTES),
             )
         cg_scale = self._passive_route_scale(
             route_weights, npi_reductions, "caregiver",
@@ -10707,6 +10810,7 @@ class TransmissionCore:
         mix = self._shedder_mix(emitted_shedders, pathogen_id)
         pool_recipients: frozenset[int] | None = None
         pool_aerosol_by_target: dict[int, float] | None = None
+        pool_source_aerosol_by_target: dict[int, dict[int, float]] | None = None
         # ADV-051: Private staterooms (in_compartment) are universally exempt
         # from personal exposure_cap budgets; public venues attribute each
         # shedder's far-field aerosol individually for O(S) scaling (ADV-012).
@@ -10715,6 +10819,7 @@ class TransmissionCore:
             and total_aerosol > 0.0
             and not in_compartment
         ):
+            pool_source_aerosol_by_target = {}
             pool_aerosol_by_target = self._exposure_cap_target_aerosol(
                 [
                     (shedder, unit_name, zone_name, emitted)
@@ -10726,6 +10831,7 @@ class TransmissionCore:
                 pathogen_id,
                 emission_fraction=emission_fraction,
                 pool_share=pool_share,
+                source_aerosol_by_target=pool_source_aerosol_by_target,
             )
             pool_recipients = frozenset(pool_aerosol_by_target)
         st = _DropletUnitState(
@@ -10749,6 +10855,7 @@ class TransmissionCore:
             in_compartment=in_compartment,
             pool_recipients=pool_recipients,
             pool_aerosol_by_target=pool_aerosol_by_target,
+            pool_source_aerosol_by_target=pool_source_aerosol_by_target,
             occupants=tuple(occupants) if occupants else (),
             present_ids=(
                 frozenset(a.agent_id for a in occupants)
@@ -10756,14 +10863,24 @@ class TransmissionCore:
                 else frozenset()
             ),
             corridor_egress=corridor_egress,
+            shedder_weights=(
+                self._shedder_emission_weights(emitted_shedders)
+                or self._shedder_emission_weights(shedders)
+            ),
             **self._droplet_server_proximity_kwargs(
                 near_field_on, occupants, shedders, unit_name, zone_name, epoch,
             ),
         )
 
         for target in susceptible:
+            addback_sources: dict[int, float] = {}
+            near_sources: dict[int, float] = {}
             dose, near_dose, pool_dose, addback_dose = (
-                self._droplet_target_dose(st, target)
+                self._droplet_target_dose(
+                    st, target,
+                    addback_source_doses=addback_sources,
+                    near_source_doses=near_sources,
+                )
             )
             source_attribution = attribution(ledger, st.mix)
             dose = self._accumulate(
@@ -10771,7 +10888,13 @@ class TransmissionCore:
                 agent_doses, agent_pathway_doses,
                 source_attribution,
             )
-            self._record_droplet_exposure(st, matrix, target, dose, near_dose)
+            source_weights = self._droplet_source_weights(
+                st, target, pool_dose, addback_sources, near_sources,
+            )
+            self._record_droplet_exposure(
+                st, matrix, target, dose, near_dose,
+                source_weights=source_weights,
+            )
             self._record_droplet_coop_dose(
                 agent_coop_doses, st, target.agent_id, source_attribution,
                 pool_dose, near_dose, addback_dose,
@@ -10818,6 +10941,9 @@ class TransmissionCore:
         self,
         st: _DropletUnitState,
         target: KorkinAgent,
+        *,
+        addback_source_doses: dict[int, float] | None = None,
+        near_source_doses: dict[int, float] | None = None,
     ) -> tuple[float, float, float, float]:
         """Pooled-air plus near-field dose for one target, with the parts.
 
@@ -10860,11 +10986,22 @@ class TransmissionCore:
                 target, st.shedders, st.volume, st.vent_factor, target_factor,
                 st.emission_fraction * st.pool_share, st.epoch, st.residence,
                 target_dwell_frac=dwell_frac,
+                source_doses=addback_source_doses,
             )
         addback_dose = dose - pool_dose
         near_dose = (
-            self._droplet_near_dose(st, target, target_factor) * dwell_frac
+            self._droplet_near_dose(
+                st, target, target_factor, source_doses=near_source_doses,
+            )
+            * dwell_frac
         )
+        if near_source_doses:
+            for sid in list(near_source_doses):
+                scaled = near_source_doses[sid] * dwell_frac
+                if scaled > 0.0:
+                    near_source_doses[sid] = scaled
+                else:
+                    del near_source_doses[sid]
         dose += near_dose
         return dose, near_dose, pool_dose, addback_dose
 
@@ -10873,6 +11010,8 @@ class TransmissionCore:
         st: _DropletUnitState,
         target: KorkinAgent,
         target_factor: float,
+        *,
+        source_doses: dict[int, float] | None = None,
     ) -> float:
         """The near-field dose term, 0.0 when the profile gate excludes it."""
         if not st.near_field_on:
@@ -10891,7 +11030,44 @@ class TransmissionCore:
             proximity_ids=proximity_ids,
             near_share=self.droplet_field_split.near_field_share,
             corridor_egress=st.corridor_egress,
+            source_doses=source_doses,
         )
+
+    @staticmethod
+    def _add_positive_source_weights(
+        weights: dict[int, float],
+        source_map: dict[int, float],
+        scale: float = 1.0,
+    ) -> None:
+        """Accumulate positive per-source contributions scaled by ``scale``."""
+        for sid, contrib in source_map.items():
+            if contrib > 0.0:
+                weights[sid] = weights.get(sid, 0.0) + contrib * scale
+
+    @staticmethod
+    def _droplet_source_weights(
+        st: _DropletUnitState,
+        target: KorkinAgent,
+        pool_dose: float,
+        addback_sources: dict[int, float],
+        near_sources: dict[int, float],
+    ) -> dict[int, float]:
+        """Combine far-field pool, cabinmate addback, and near-field per-source doses."""
+        weights: dict[int, float] = {}
+        if pool_dose > 0.0:
+            pool_shares = (
+                st.pool_source_aerosol_by_target.get(target.agent_id, {})
+                if st.pool_source_aerosol_by_target is not None
+                else st.shedder_weights
+            )
+            pool_total = sum(pool_shares.values())
+            if pool_total > 0.0:
+                TransmissionCore._add_positive_source_weights(
+                    weights, pool_shares, pool_dose / pool_total,
+                )
+        TransmissionCore._add_positive_source_weights(weights, addback_sources)
+        TransmissionCore._add_positive_source_weights(weights, near_sources)
+        return weights
 
     def _record_droplet_exposure(
         self,
@@ -10900,6 +11076,8 @@ class TransmissionCore:
         target: KorkinAgent,
         dose: float,
         near_dose: float,
+        *,
+        source_weights: dict[int, float] | None = None,
     ) -> None:
         """Append one target's droplet exposure record to the matrix."""
         exposure: dict[str, Any] = {
@@ -10920,6 +11098,11 @@ class TransmissionCore:
         if near_dose > 0.0:
             # Written only when the target received partner-bounded near-field dose.
             exposure["near_field_dose"] = float(near_dose)
+        resolved_weights = (
+            source_weights if source_weights is not None else st.shedder_weights
+        )
+        if resolved_weights:
+            exposure["source_weights"] = dict(resolved_weights)
         matrix.droplet_exposures.append(exposure)
 
     # ── EXPO-CAP-01: per-shedder exposure-reach budget ────────────────
@@ -11107,6 +11290,7 @@ class TransmissionCore:
         *,
         emission_fraction: float,
         pool_share: float,
+        source_aerosol_by_target: dict[int, dict[int, float]] | None = None,
     ) -> dict[int, float]:
         """Per-shedder far-field aerosol attribution for O(S) scaling (ADV-012)."""
         attributed: dict[int, float] = {}
@@ -11122,9 +11306,13 @@ class TransmissionCore:
             k = min(remaining, n)
             picked = self._exposure_cap_rng.choice(n, size=k, replace=False)
             shedder_aerosol = emitted * emission_fraction * pool_share
+            sid = int(shedder.agent_id)
             for idx in np.atleast_1d(picked):
                 tid = susceptible[int(idx)].agent_id
                 attributed[tid] = attributed.get(tid, 0.0) + shedder_aerosol
+                if source_aerosol_by_target is not None and shedder_aerosol > 0.0:
+                    by_src = source_aerosol_by_target.setdefault(tid, {})
+                    by_src[sid] = by_src.get(sid, 0.0) + shedder_aerosol
             self._exposure_budgets[
                 (epoch, pathogen_id, shedder.agent_id)
             ] = remaining - k
@@ -11148,6 +11336,7 @@ class TransmissionCore:
         epoch: int = 0,
         shedder_ctx: list[tuple[KorkinAgent, str, str]] | None = None,
         corridor_egress: bool = False,
+        source_weights: dict[int, float] | None = None,
     ) -> None:
         unit_name = air_unit or target_zone
         volume = self._air_unit_volume(unit_name)
@@ -11196,15 +11385,60 @@ class TransmissionCore:
                 # Written only under the compartment mode, so a zone-pool
                 # run's payload is the pre-change payload.
                 exposure["air_unit"] = unit_name
+            if source_weights:
+                exposure["source_weights"] = dict(source_weights)
             matrix.hvac_downstream_exposures.append(exposure)
+
+    def _hvac_emitted_shedders(
+        self,
+        shedders: list[tuple[KorkinAgent, float]],
+    ) -> list[tuple[KorkinAgent, float]]:
+        """Confinement-attenuated upstream emissions matching airborne deposition."""
+        emitted: list[tuple[KorkinAgent, float]] = []
+        for shedder, sv in shedders:
+            attenuated = sv * self.confinement_emission_factor(shedder)
+            if attenuated > 0.0:
+                emitted.append((shedder, attenuated))
+        return emitted
+
+    def _hvac_source_weights(
+        self,
+        pathogen_id: str,
+        target_zone: str,
+        source_zones: list[str],
+        shedders: list[tuple[KorkinAgent, float]],
+    ) -> dict[int, float]:
+        """Confinement-attenuated and decayed upstream airborne source weights."""
+        weights: dict[int, float] = {}
+        reservoir = self._provenance_reservoir()
+        survival = self._airborne_survival(pathogen_id)
+        for src_zone in source_zones:
+            key = ReservoirComposition.key(AIRBORNE_RESERVOIR, pathogen_id, src_zone)
+            for (_strain_id, source_id), mass in reservoir.contributors(key).items():
+                if source_id is not None and mass > 0.0:
+                    sid = int(source_id)
+                    weights[sid] = weights.get(sid, 0.0) + float(mass) * survival
+        for shedder, emitted in self._hvac_emitted_shedders(shedders):
+            sid = int(shedder.agent_id)
+            weights[sid] = weights.get(sid, 0.0) + float(emitted)
+        if weights:
+            return weights
+        target_weights = self._mix_source_weights(
+            self._reservoir_mix(AIRBORNE_RESERVOIR, pathogen_id, target_zone),
+        )
+        return target_weights or self._shedder_emission_weights(shedders)
 
     @staticmethod
     def _hvac_upstream_sources(
         zone_shedders: dict[str, list[tuple[KorkinAgent, float]]],
         hvac_downstream_zones: dict[str, list[str]],
+        provenance_zones: set[str] | None = None,
     ) -> dict[str, list[str]]:
         upstream: dict[str, set[str]] = {}
-        for source_zone in zone_shedders:
+        candidate_sources = set(zone_shedders)
+        if provenance_zones:
+            candidate_sources.update(provenance_zones)
+        for source_zone in candidate_sources:
             route_source = source_zone.split(
                 CABIN_COMPARTMENT_SEPARATOR, 1,
             )[0]
@@ -11231,6 +11465,7 @@ class TransmissionCore:
         zone_pathogen_mass: dict[str, float],
         shedding_by_parent: dict[str, set[str]] | None = None,
         mass_keys_by_parent: dict[str, list[str]] | None = None,
+        provenance_zones: set[str] | None = None,
     ) -> list[tuple[str, str, list[str]]]:
         """One cabin block's stateroom targets, their block and their sources."""
         shedding_units = (
@@ -11242,7 +11477,7 @@ class TransmissionCore:
             }
         )
         sources = set(upstream.get(block, []))
-        if shedding_units:
+        if shedding_units or (provenance_zones and block in provenance_zones):
             sources.add(block)
         if not self.stateroom_air_shares(block):
             return [(block, block, sorted(sources))]
@@ -11268,11 +11503,16 @@ class TransmissionCore:
         zone_shedders: dict[str, list[tuple[KorkinAgent, float]]],
         units: dict[str, list[KorkinAgent]],
         zone_pathogen_mass: dict[str, float],
+        provenance_zones: set[str] | None = None,
     ) -> list[tuple[str, str, list[str]]]:
         """The (air unit, ship zone, source zones) triples dosed this epoch."""
         blocks = set(upstream) | {
             zone for zone in zone_shedders if self._is_cabin_block(zone)
         }
+        if provenance_zones:
+            blocks |= {
+                zone for zone in provenance_zones if self._is_cabin_block(zone)
+            }
         shedding_by_parent: dict[str, set[str]] = {}
         for unit in zone_shedders:
             parent = self.compartment_parent(unit)
@@ -11296,6 +11536,7 @@ class TransmissionCore:
                 zone, upstream, zone_shedders, units, zone_pathogen_mass,
                 shedding_by_parent=shedding_by_parent,
                 mass_keys_by_parent=mass_keys_by_parent,
+                provenance_zones=provenance_zones,
             ))
         return jobs
 
@@ -11336,14 +11577,21 @@ class TransmissionCore:
         units = self._cabin_air_units(zone_occupants)
         zone_shedders = self._hvac_zone_shedders(units, pathogen_id)
         shedders_by_parent = self._airborne_composition_sources(zone_shedders)
+        provenance_zones = self._airborne_provenance_zones(pathogen_id)
         upstream = self._hvac_upstream_sources(
             zone_shedders, hvac_downstream_zones,
+            provenance_zones=provenance_zones,
         )
         source_cache: dict[
             tuple[str, ...], tuple[list[tuple[KorkinAgent, float]], list[int]]
         ] = {}
+        attr_cache: dict[
+            tuple[str, tuple[str, ...]],
+            tuple[list[int], dict[int, float], EmissionMix | None],
+        ] = {}
         for air_unit, target_zone, source_zones in self._hvac_air_units(
             upstream, zone_shedders, units, zone_pathogen_mass,
+            provenance_zones=provenance_zones,
         ):
             mass_in_target = zone_pathogen_mass.get(air_unit, 0.0)
             if mass_in_target <= 0:
@@ -11352,36 +11600,84 @@ class TransmissionCore:
             if not self._get_susceptible(occupants, pathogen_id):
                 continue
 
-            key = tuple(source_zones)
-            cached = source_cache.get(key)
-            if cached is None:
-                shedders = self._hvac_source_shedders(
-                    source_zones, zone_shedders, shedders_by_parent=shedders_by_parent,
-                )
-                cached = (shedders, [s.agent_id for s, _ in shedders])
-                source_cache[key] = cached
-            shedders, shedder_ids = cached
-            mix = self._reservoir_mix(
-                AIRBORNE_RESERVOIR, pathogen_id, target_zone,
-            ) or self._shedder_mix(shedders, pathogen_id)
+            effective_shedders, source_weights, mix = self._resolve_hvac_attribution(
+                pathogen_id, target_zone, source_zones,
+                zone_shedders, shedders_by_parent, source_cache, attr_cache,
+            )
             self._apply_hvac_downstream_doses(
                 target_zone, source_zones,
-                shedder_ids,
+                effective_shedders,
                 mass_in_target,
                 occupants, agent_doses, matrix,
                 agent_pathway_doses, pathogen_id,
                 attribution(ledger, mix),
                 air_unit=air_unit,
                 epoch=epoch,
+                source_weights=source_weights,
             )
 
         self._apply_hvac_corridor_egress(
             epoch, zone_occupants, zone_pathogen_mass, upstream,
             zone_shedders, shedders_by_parent, source_cache,
             agent_doses, matrix, agent_pathway_doses, pathogen_id, ledger,
+            provenance_zones=provenance_zones,
+            attr_cache=attr_cache,
         )
 
-        self._airborne_composition(pathogen_id, shedders_by_parent)
+        emitted_by_parent = {
+            parent: emitted
+            for parent, sh in shedders_by_parent.items()
+            if (emitted := self._hvac_emitted_shedders(sh))
+        }
+        self._airborne_composition(pathogen_id, emitted_by_parent)
+
+    def _resolve_hvac_attribution(
+        self,
+        pathogen_id: str,
+        target_zone: str,
+        source_zones: list[str],
+        zone_shedders: dict[str, list[tuple[KorkinAgent, float]]],
+        shedders_by_parent: dict[str, list[tuple[KorkinAgent, float]]],
+        source_cache: dict[
+            tuple[str, ...], tuple[list[tuple[KorkinAgent, float]], list[int]]
+        ],
+        attr_cache: dict[
+            tuple[str, tuple[str, ...]],
+            tuple[list[int], dict[int, float], EmissionMix | None],
+        ],
+    ) -> tuple[list[int], dict[int, float], EmissionMix | None]:
+        """Resolve and cache upstream shedder ids, weights, and strain mix per target zone."""
+        key = tuple(source_zones)
+        akey = (target_zone, key)
+        resolved = attr_cache.get(akey)
+        if resolved is not None:
+            return resolved
+        cached = source_cache.get(key)
+        if cached is None:
+            shedders = self._hvac_source_shedders(
+                source_zones, zone_shedders, shedders_by_parent=shedders_by_parent,
+            )
+            cached = (shedders, [s.agent_id for s, _ in shedders])
+            source_cache[key] = cached
+        shedders, shedder_ids = cached
+        source_weights = self._hvac_source_weights(
+            pathogen_id, target_zone, source_zones, shedders,
+        )
+        effective_shedders = (
+            sorted(set(shedder_ids) | set(source_weights))
+            if source_weights
+            else shedder_ids
+        )
+        mix = (
+            self._reservoir_mix(AIRBORNE_RESERVOIR, pathogen_id, target_zone)
+            or self._shedder_mix(
+                self._hvac_emitted_shedders(shedders) or shedders, pathogen_id,
+            )
+            or self._airborne_upstream_mix(pathogen_id, source_zones)
+        )
+        resolved = (effective_shedders, source_weights, mix)
+        attr_cache[akey] = resolved
+        return resolved
 
     def _corridor_airborne_mass(
         self,
@@ -11403,10 +11699,14 @@ class TransmissionCore:
         target_zone: str,
         upstream: dict[str, list[str]],
         shedders_by_parent: dict[str, list[tuple[KorkinAgent, float]]],
+        provenance_zones: set[str] | None = None,
     ) -> list[str]:
         """Upstream and intra-block airborne sources for corridor egress dosing."""
         sources = set(upstream.get(target_zone, ()))
-        if self._is_cabin_block(target_zone) and shedders_by_parent.get(target_zone):
+        if self._is_cabin_block(target_zone) and (
+            shedders_by_parent.get(target_zone)
+            or (provenance_zones and target_zone in provenance_zones)
+        ):
             sources.add(target_zone)
         return sorted(sources)
 
@@ -11426,8 +11726,15 @@ class TransmissionCore:
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         pathogen_id: str,
         ledger: StrainDoseLedger | None,
+        *,
+        provenance_zones: set[str] | None = None,
+        attr_cache: dict[
+            tuple[str, tuple[str, ...]],
+            tuple[list[int], dict[int, float], EmissionMix | None],
+        ] | None = None,
     ) -> None:
         """Apply 1/6 h deck-corridor HVAC inhalation for exercise_transit hosts."""
+        cache = attr_cache if attr_cache is not None else {}
         egress = self._corridor_egress_occupants(
             zone_occupants, epoch, transiting_only=True,
         )
@@ -11437,26 +11744,19 @@ class TransmissionCore:
             )
             source_zones = self._corridor_hvac_sources(
                 target_zone, upstream, shedders_by_parent,
+                provenance_zones=provenance_zones,
             )
             if mass_in_target <= 0.0 or not source_zones:
                 continue
             if not self._get_susceptible(transiting, pathogen_id):
                 continue
-            key = tuple(source_zones)
-            cached = source_cache.get(key)
-            if cached is None:
-                shedders = self._hvac_source_shedders(
-                    source_zones, zone_shedders, shedders_by_parent=shedders_by_parent,
-                )
-                cached = (shedders, [s.agent_id for s, _ in shedders])
-                source_cache[key] = cached
-            shedders, shedder_ids = cached
-            mix = self._reservoir_mix(
-                AIRBORNE_RESERVOIR, pathogen_id, target_zone,
-            ) or self._shedder_mix(shedders, pathogen_id)
+            effective_shedders, source_weights, mix = self._resolve_hvac_attribution(
+                pathogen_id, target_zone, source_zones,
+                zone_shedders, shedders_by_parent, source_cache, cache,
+            )
             self._apply_hvac_downstream_doses(
                 target_zone, source_zones,
-                shedder_ids,
+                effective_shedders,
                 mass_in_target,
                 transiting, agent_doses, matrix,
                 agent_pathway_doses, pathogen_id,
@@ -11464,6 +11764,7 @@ class TransmissionCore:
                 air_unit=target_zone,
                 epoch=epoch,
                 corridor_egress=True,
+                source_weights=source_weights,
             )
 
     def _hvac_zone_shedders(
@@ -11472,9 +11773,10 @@ class TransmissionCore:
         pathogen_id: str,
     ) -> dict[str, list[tuple[KorkinAgent, float]]]:
         """Emitters per air unit, for upstream routing and attribution."""
+        profile = self.pathogen_profiles.get(pathogen_id)
         zone_shedders: dict[str, list[tuple[KorkinAgent, float]]] = {}
         for zone_name, occupants in units.items():
-            shedders = self._get_shedders(occupants, pathogen_id, None)
+            shedders = self._get_shedders(occupants, pathogen_id, profile)
             if shedders:
                 zone_shedders[zone_name] = shedders
         return zone_shedders
@@ -15659,8 +15961,9 @@ class TransmissionCore:
         pathogen_id: str,
     ) -> None:
         """Deposit shedders' surface mass into each zone's pool."""
+        profile = self.pathogen_profiles.get(pathogen_id)
         for zone_name, occupants in zone_occupants.items():
-            shedders = self._get_shedders(occupants, pathogen_id, None)
+            shedders = self._get_shedders(occupants, pathogen_id, profile)
             deposits: list[tuple[KorkinAgent, float]] = []
             for agent, shedding in shedders:
                 if self._cabin_confinement_active(agent):
