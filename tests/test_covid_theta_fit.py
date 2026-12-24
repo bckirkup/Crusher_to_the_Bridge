@@ -231,7 +231,11 @@ def test_the_incubation_term_is_referenced_to_the_installed_n50(profile, theta):
     assert model.dose_factor(n50 / 100) == pytest.approx(1.0)
     assert model.dose_log10_shortening == shipped.dose_log10_shortening
     assert model.dose_floor == shipped.dose_floor
-    assert model.median_days == shipped.median_days
+    # ADV-029 / ADV-085: ancestral 2020 scenarios apply Lauer et al. (2020)
+    # median 5.2 d (GSD 1.43) while the shipped global catalog stays Wei 2021 (5.8 d).
+    assert model.median_days == pytest.approx(5.2)
+    assert model.dispersion == pytest.approx(1.43)
+    assert shipped.median_days == pytest.approx(5.8)
     assert shipped.dose_factor(n50) == pytest.approx(1.0)
 
 

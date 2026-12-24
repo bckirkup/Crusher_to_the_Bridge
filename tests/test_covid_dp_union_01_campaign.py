@@ -159,8 +159,7 @@ def test_quarter_order_differs_from_the_dedicated_order_only_in_the_gate():
     p_mod, q_mod = dict(parent["modifiers"]), dict(quarter["modifiers"])
     assert p_mod != q_mod
     assert "exempt_fraction" not in p_mod
-    assert isinstance(q_mod["exempt_fraction"], dict)
-    assert {"Hotel_Steward", "crew_galley", "crew_engineering", "crew_bridge", "crew_medical", "crew_general"}.issubset(q_mod["exempt_fraction"])
+    assert q_mod["exempt_fraction"] == {"crew_general": 0.25}
     assert q_mod["exempt_work_zones"] == p_mod["exempt_work_zones"]
     assert all(str(s).startswith("function:") for s in q_mod["exempt_work_zones"])
     assert "Hotel_Steward" in q_mod["exempt_classes"]
@@ -537,6 +536,9 @@ def _real_dp_intersected_telemetry(seed: int = 20200205) -> dict:
     crew_general_count = sum(
         1 for a in crew_agents if str(getattr(a, "agent_class", "")) == "crew_general"
     )
+    drawn_counts = {
+        cls: len(ids) for cls, ids in state.exempt_fraction_draws[_ORDER].items()
+    }
     return {
         "total_crew": len(crew_agents),
         "crew_general_count": crew_general_count,
@@ -544,7 +546,9 @@ def _real_dp_intersected_telemetry(seed: int = 20200205) -> dict:
         "eligible_crew_general": obs.eligible_by_class["crew_general"],
         "ded_exempt_count": len(ex_ded),
         "dedq_total_exempt": len(ex_dedq),
-        "dedq_drawn": int(0.25 * obs.eligible_by_class["crew_general"] + 0.5),
+        "dedq_drawn": drawn_counts["crew_general"],
+        "dedq_drawn_map": drawn_counts,
+        "exempt_fraction_echo": dict(dedq_mods["exempt_fraction"]),
         "working_by_zone": working_by_zone,
         "declared_zones": sorted(dedq_mods["exempt_work_zones"]),
         "matched_zones": matched_zones,
@@ -565,10 +569,10 @@ def _intersected_cell(telemetry: dict, *, include_eligible: bool = True) -> dict
         at_act["eligible_crew_by_class"] = dict(telemetry["eligible_by_class"])
         at_act["eligible_crew_general"] = telemetry["eligible_crew_general"]
     cell["crew_window"] = {
-        "exempt_fraction": {"crew_general": 0.25},
+        "exempt_fraction": dict(telemetry["exempt_fraction_echo"]),
         "exempt_work_zones": list(telemetry["declared_zones"]),
         "exempt_fraction_drawn": {
-            _ORDER: {"crew_general": telemetry["dedq_drawn"]},
+            _ORDER: dict(telemetry["dedq_drawn_map"]),
         },
         "at_activation": at_act,
     }
@@ -668,7 +672,6 @@ def test_zones_only_sop_017_dedicated_and_fraction_only_preserve_semantics():
     )
     assert eligible_ded == pytest.approx(float(tel["eligible_crew_general"]))
     assert expected_ded == tel["eligible_crew_general"]
-    assert 0.20 <= tel["dedq_total_exempt"] / tel["total_crew"] <= 0.30
 
     # On the union arm audit, SOP-017-DEDICATED is still rejected as non-quarter.
     ded_cell = _cell(0)

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import inspect
 import json
 import sys
 from collections.abc import Callable, Mapping
@@ -221,13 +222,60 @@ class _KagoshimaExcursionObserver:
         if not seeded:
             return
         for agent in sim.engine.agents:
-            if agent.agent_id in seeded and getattr(agent, "current_location", None) == LOCATION_ASHORE:
+            if agent.agent_id in seeded and (
+                bool(getattr(agent, "ashore", False))
+                or getattr(agent, "current_location", None) == LOCATION_ASHORE
+            ):
                 self.index_visited_ashore = True
                 return
 
     @property
     def kagoshima_index_ashore(self) -> bool | None:
         return self.index_visited_ashore if self.observed_kagoshima_day else None
+
+
+def preassigned_kagoshima_stratum_for_seed(
+    seed: int,
+    *,
+    seed_base: int = 20200205,
+) -> str:
+    """Deterministically map a paired block seed to its preassigned Kagoshima stratum (ADV-086)."""
+    return "ashore" if ((int(seed) - int(seed_base)) % 2 == 0) else "aboard"
+
+
+def _invoke_cell_runner(
+    cell_runner: Callable[..., dict[str, Any]],
+    theta: float,
+    seed: int,
+    arm_id: str,
+    stratum: str,
+) -> dict[str, Any]:
+    """Forward ``kagoshima_stratum`` to runners that accept it while preserving 3-arg mock compatibility."""
+    sig = inspect.signature(cell_runner)
+    params = sig.parameters
+    if "kagoshima_stratum" in params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+    ):
+        return cell_runner(float(theta), int(seed), arm_id, kagoshima_stratum=stratum)
+    positional = [
+        p
+        for p in params.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params.values())
+    if len(positional) >= 4 or has_varargs:
+        return cell_runner(float(theta), int(seed), arm_id, stratum)
+    return cell_runner(float(theta), int(seed), arm_id)
+
+
+def _extract_observed_kagoshima(payload: Mapping[str, Any]) -> bool | None:
+    val = payload.get("kagoshima_index_ashore")
+    if isinstance(val, bool):
+        return val
+    seed_ring = payload.get("seed_ring")
+    if isinstance(seed_ring, Mapping) and isinstance(seed_ring.get("kagoshima_index_ashore"), bool):
+        return bool(seed_ring["kagoshima_index_ashore"])
+    return None
 
 
 def build_prestratified_paired_plan(
@@ -244,23 +292,22 @@ def build_prestratified_paired_plan(
         raise ValueError(f"n_pairs must be >= 1, got {n_pairs}")
     plan: list[dict[str, Any]] = []
     for pair_id in range(int(n_pairs)):
-        plan.append({
-            "pair_id": pair_id,
-            "seed": int(seed_base) + 2 * pair_id,
-            "prestratified_kagoshima_stratum": "ashore",
-        })
-        plan.append({
-            "pair_id": pair_id,
-            "seed": int(seed_base) + 2 * pair_id + 1,
-            "prestratified_kagoshima_stratum": "aboard",
-        })
+        for offset in (0, 1):
+            seed = int(seed_base) + 2 * pair_id + offset
+            plan.append({
+                "pair_id": pair_id,
+                "seed": seed,
+                "prestratified_kagoshima_stratum": preassigned_kagoshima_stratum_for_seed(
+                    seed, seed_base=seed_base,
+                ),
+            })
     return plan
 
 
 def run_prestratified_paired_seeding(
     *,
     theta: float,
-    cell_runner: Callable[[float, int, str], dict[str, Any]],
+    cell_runner: Callable[..., dict[str, Any]],
     arm_id: str = PRIMARY_ARM_ID,
     n_pairs: int = 20,
     founder_quota_min: int = 20,
@@ -282,18 +329,27 @@ def run_prestratified_paired_seeding(
     cells: list[dict[str, Any]] = []
     founder_cells: list[dict[str, Any]] = []
     seeds_run: list[int] = []
+    stratum_mismatch_seeds: list[int] = []
     for slot in plan:
         seed = int(slot["seed"])
-        payload = copy.deepcopy(cell_runner(float(theta), seed, arm_id))
+        stratum = str(slot["prestratified_kagoshima_stratum"])
+        expected_ashore = stratum == "ashore"
+        payload = copy.deepcopy(_invoke_cell_runner(cell_runner, float(theta), seed, arm_id, stratum))
+        observed_ashore = _extract_observed_kagoshima(payload)
+        stratum_verified = observed_ashore is not None and (observed_ashore == expected_ashore)
+        if observed_ashore is not None and observed_ashore != expected_ashore:
+            stratum_mismatch_seeds.append(seed)
         payload.setdefault("cell", {})
         payload["cell"]["theta"] = float(theta)
         payload["cell"]["seed"] = seed
         payload["cell"]["arm_id"] = arm_id
         payload["cell"]["pair_id"] = int(slot["pair_id"])
-        payload["cell"]["prestratified_kagoshima_stratum"] = slot["prestratified_kagoshima_stratum"]
+        payload["cell"]["prestratified_kagoshima_stratum"] = stratum
+        payload["cell"]["kagoshima_stratum_verified"] = stratum_verified
         payload["dp_union_04_arm_id"] = arm_id
         payload["prestratified_pair_id"] = int(slot["pair_id"])
-        payload["prestratified_kagoshima_stratum"] = slot["prestratified_kagoshima_stratum"]
+        payload["prestratified_kagoshima_stratum"] = stratum
+        payload["kagoshima_stratum_verified"] = stratum_verified
         cells.append(payload)
         seeds_run.append(seed)
         if _is_founder_cell(payload, min_acquisitions=min_founder_acquisitions):
@@ -309,24 +365,37 @@ def run_prestratified_paired_seeding(
         ashore_range=ashore_share_range,
         require_balance=require_kagoshima_balance,
     )
+    pair_stratification_verified = (
+        len(stratum_mismatch_seeds) == 0
+        and all(c.get("kagoshima_stratum_verified") is True for c in cells)
+    )
+    balance_ok = bool(founder_bal["balanced"]) and (
+        not require_kagoshima_balance or len(stratum_mismatch_seeds) == 0
+    )
     quota_met = len(founder_cells) >= founder_quota_min
+    planned_cells = len(plan)
+    block_complete = len(seeds_run) >= planned_cells
     return {
         "theta": float(theta),
         "arm_id": arm_id,
         "stopping_rule": "pre_stratified_paired_fixed_block",
         "outcome_coupled_stopping": False,
         "n_pairs_planned": effective_pairs,
+        "planned_cells": planned_cells,
+        "block_complete": block_complete,
         "seeds_run": seeds_run,
         "n_seeds_run": len(seeds_run),
         "n_founder": len(founder_cells),
         "founder_quota_min": founder_quota_min,
         "seed_budget_cap": seed_budget_cap,
         "founder_quota_met": quota_met,
-        "budget_exhausted": len(seeds_run) >= seed_budget_cap and not (quota_met and bool(founder_bal["balanced"])),
+        "budget_exhausted": block_complete and not (quota_met and balance_ok),
+        "pair_stratification_verified": pair_stratification_verified,
+        "stratum_mismatch_seeds": stratum_mismatch_seeds,
         "kagoshima_founder_ashore_share": founder_bal["ashore_share"],
         "kagoshima_all_ashore_share": all_bal["ashore_share"],
-        "kagoshima_balance_met": bool(founder_bal["balanced"]),
-        "kagoshima_all_balance_met": bool(all_bal["balanced"]),
+        "kagoshima_balance_met": balance_ok,
+        "kagoshima_all_balance_met": bool(all_bal["balanced"]) and len(stratum_mismatch_seeds) == 0,
         "kagoshima_balance": founder_bal,
         "reporting_lag_sensitivity": compute_reporting_lag_sensitivity(cells),
         "held_out_targets_read": False,
@@ -421,6 +490,26 @@ def _enable_provenance(sim: Any) -> None:
         syndromic.enable_reach_provenance()
 
 
+def _resolve_kagoshima_stratum(
+    kagoshima_stratum: str | None,
+    *,
+    seed: int,
+    seed_base: int,
+    require_stratified: bool,
+) -> str | None:
+    if kagoshima_stratum == "none":
+        return None
+    if kagoshima_stratum in ("ashore", "aboard"):
+        return kagoshima_stratum
+    if kagoshima_stratum in (None, "auto") and require_stratified:
+        return preassigned_kagoshima_stratum_for_seed(seed, seed_base=seed_base)
+    if kagoshima_stratum not in (None, "auto"):
+        raise ValueError(
+            f"kagoshima_stratum must be 'ashore', 'aboard', 'auto', or 'none', got {kagoshima_stratum!r}",
+        )
+    return None
+
+
 def run_single_cell(
     theta: float,
     seed: int,
@@ -429,16 +518,25 @@ def run_single_cell(
     design_path: Path | str | None = None,
     repo_root: Path = _REPO_ROOT,
     num_epochs: int | None = None,
+    kagoshima_stratum: str | None = "auto",
 ) -> dict[str, Any]:
     """Execute one DP-UNION-04 cell through the real ShipSimulation engine."""
     resolved_path = (
         Path(design_path) if design_path is not None else repo_root / DEFAULT_DESIGN_REL
     )
     raw_design = load_dp_union_04_raw(resolved_path, repo_root=repo_root)
-    kagoshima_day = int(
-        (raw_design.get("kagoshima_excursion_balance") or {}).get(
-            "voyage_day", DEFAULT_KAGOSHIMA_VOYAGE_DAY,
+    kag_cfg = raw_design.get("kagoshima_excursion_balance") or {}
+    kagoshima_day = int(kag_cfg.get("voyage_day", DEFAULT_KAGOSHIMA_VOYAGE_DAY))
+    seed_base = int(
+        (raw_design.get("adaptive_founder_quota") or {}).get(
+            "deterministic_seed_base", raw_design.get("seed_base", 20200205),
         ),
+    )
+    resolved_stratum = _resolve_kagoshima_stratum(
+        kagoshima_stratum,
+        seed=int(seed),
+        seed_base=seed_base,
+        require_stratified=bool(kag_cfg.get("require_stratified_balance", True)),
     )
     design = load_design(str(resolved_path), repo_root=str(repo_root))
     cell = ScreenCell(
@@ -452,6 +550,18 @@ def run_single_cell(
     )
     profile = load_covid_profile(repo_root=str(repo_root))
     sens_override = _sensitivity_pathogen_override(arm_id, profile, float(theta))
+
+    def _before_run(sim: Any) -> None:
+        _enable_provenance(sim)
+        rhythm = getattr(getattr(sim, "engine", None), "_rhythm", None)
+        if rhythm is None:
+            rhythm = getattr(sim, "rhythm_layer", None)
+        if resolved_stratum in ("ashore", "aboard") and rhythm is not None:
+            seeded = sorted(int(aid) for aid in (getattr(sim.engine, "explicit_seed_agent_ids", None) or ()))
+            if seeded:
+                rhythm.port_call_agent_overrides[kagoshima_day] = {
+                    aid: (resolved_stratum == "ashore") for aid in seeded
+                }
 
     def _runner(des: Any, scell: ScreenCell) -> dict[str, Any]:
         raw = prepare_cell_run_spec(
@@ -467,12 +577,25 @@ def run_single_cell(
             raw,
             repo_root=str(repo_root),
             epoch_observer=observer.observe,
-            before_run=_enable_provenance,
+            before_run=_before_run,
         )
         out = cell_payload(des, scell, sim, ledger, raw)
         out["kagoshima_index_ashore"] = observer.kagoshima_index_ashore
+        if resolved_stratum is not None:
+            out["prestratified_kagoshima_stratum"] = resolved_stratum
+            expected_ashore = resolved_stratum == "ashore"
+            if observer.observed_kagoshima_day and observer.kagoshima_index_ashore != expected_ashore:
+                raise RuntimeError(
+                    f"Pre-stratified Kagoshima stratum mismatch on seed={seed}: "
+                    f"planned={resolved_stratum!r}, observed_ashore={observer.kagoshima_index_ashore!r}",
+                )
+            out["kagoshima_stratum_verified"] = (
+                observer.observed_kagoshima_day and observer.kagoshima_index_ashore == expected_ashore
+            )
         if isinstance(out.get("seed_ring"), dict):
             out["seed_ring"]["kagoshima_index_ashore"] = observer.kagoshima_index_ashore
+            if resolved_stratum is not None:
+                out["seed_ring"]["prestratified_kagoshima_stratum"] = resolved_stratum
         out["has_observation_provenance"] = bool(out.get("has_observation_provenance"))
         out["has_reach_provenance"] = bool(out.get("has_reach_provenance"))
         if not out.get("exposure_cap_status"):
@@ -488,6 +611,9 @@ def run_single_cell(
     payload = run_cell(design, cell, runner=_runner)
     payload["dp_union_04_arm_id"] = arm_id
     payload.setdefault("cell", {})["arm_id"] = arm_id
+    if resolved_stratum is not None:
+        payload["cell"]["prestratified_kagoshima_stratum"] = resolved_stratum
+        payload["cell"]["kagoshima_stratum_verified"] = bool(payload.get("kagoshima_stratum_verified"))
     if "arm_id" in payload:
         payload["arm_id"] = arm_id
     return payload
@@ -511,16 +637,27 @@ def _run_adaptive_cli(args: argparse.Namespace, design_path: Path, out_dir: Path
         if args.seed_budget_cap is not None
         else int(adaptive_cfg.get("seed_budget_cap", 120))
     )
+    declared_pairs = (
+        int(args.n_pairs)
+        if args.n_pairs is not None
+        else int(adaptive_cfg.get("fixed_paired_block_pairs", max(quota_min, 20)))
+    )
     cohort = run_adaptive_founder_quota(
         theta=args.theta,
-        cell_runner=lambda th, sd, arm: run_single_cell(
-            th, sd, arm_id=arm, design_path=design_path, num_epochs=args.num_epochs,
+        cell_runner=lambda th, sd, arm, kagoshima_stratum="auto": run_single_cell(
+            th,
+            sd,
+            arm_id=arm,
+            design_path=design_path,
+            num_epochs=args.num_epochs,
+            kagoshima_stratum=kagoshima_stratum,
         ),
         arm_id=args.arm,
         founder_quota_min=quota_min,
         seed_budget_cap=budget_cap,
         seed_base=seed_base,
         require_kagoshima_balance=not args.no_kagoshima_balance,
+        n_pairs=declared_pairs,
     )
     for cell_data in cohort["cells"]:
         seed = int(cell_data["cell"]["seed"])
@@ -541,8 +678,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arm", default=PRIMARY_ARM_ID, choices=ALL_ARM_IDS)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--seed-base", type=int, default=None)
+    parser.add_argument("--n-pairs", type=int, default=None)
     parser.add_argument("--founder-quota-min", type=int, default=None)
     parser.add_argument("--seed-budget-cap", type=int, default=None)
+    parser.add_argument(
+        "--kagoshima-stratum",
+        choices=("auto", "ashore", "aboard", "none"),
+        default="auto",
+    )
     parser.add_argument("--no-kagoshima-balance", action="store_true")
     parser.add_argument("--out", required=True)
     parser.add_argument("--num-epochs", type=int, default=None)
@@ -563,6 +706,7 @@ def main(argv: list[str] | None = None) -> int:
             arm_id=args.arm,
             design_path=design_path,
             num_epochs=args.num_epochs,
+            kagoshima_stratum=args.kagoshima_stratum,
         )
         target = out_dir / cell_artifact_name(args.arm, args.theta, args.seed)
         target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

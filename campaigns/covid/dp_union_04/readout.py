@@ -813,17 +813,64 @@ def _partition_by_arm(
     return primary, sensitivity
 
 
+def _resolve_planned_block_cells(
+    design: Mapping[str, Any] | None,
+    *,
+    planned_block_cells: int | None,
+    resolved_budget_cap: int,
+) -> int:
+    """Resolve one declared fixed paired-block cell count shared by runner and readout (ADV-086)."""
+    if planned_block_cells is not None:
+        return int(planned_block_cells)
+    if design is not None:
+        adaptive = design.get("adaptive_founder_quota") or {}
+        if adaptive.get("planned_cells_per_rung") is not None:
+            return int(adaptive["planned_cells_per_rung"])
+        if adaptive.get("fixed_paired_block_pairs") is not None:
+            return 2 * int(adaptive["fixed_paired_block_pairs"])
+    return int(resolved_budget_cap)
+
+
+def _resolve_crew_exemption_policy(
+    design: Mapping[str, Any] | None,
+    require_crew_exemption_window: bool | None,
+) -> tuple[bool, tuple[float, float]]:
+    """Resolve fail-closed crew exemption presence and target range from design (ADV-084)."""
+    crew_cfg: Mapping[str, Any] = {}
+    if design is not None:
+        jc = design.get("joint_contract") or {}
+        crew_cfg = jc.get("crew_exemption_window") or design.get("crew_exemption_window") or {}
+    raw_range = crew_cfg.get("realized_exempt_share_range")
+    if isinstance(raw_range, Sequence) and len(raw_range) == 2:
+        share_range = (float(raw_range[0]), float(raw_range[1]))
+    else:
+        share_range = CREW_EXEMPT_SHARE_RANGE
+    if require_crew_exemption_window is not None:
+        return bool(require_crew_exemption_window), share_range
+    if design is not None:
+        return bool(crew_cfg.get("fail_closed", True)), share_range
+    return False, share_range
+
+
 def _check_campaign_completeness(
     rungs: Sequence[Mapping[str, Any]],
     *,
     required_thetas: Sequence[float],
+    planned_block_cells: int,
     seed_budget_cap: int,
     require_kagoshima_balance: bool,
-) -> tuple[list[float], list[float]]:
-    """Return ``(missing_rungs, incomplete_rungs)`` against declared theta grid."""
+) -> tuple[list[float], list[float], list[float]]:
+    """Return ``(missing_rungs, incomplete_rungs, failed_quota_or_balance_rungs)``.
+
+    Distinguishes a finished fixed paired block (``n_cells >= planned_block_cells``)
+    that fails founder quota or excursion balance from an incomplete rung with
+    missing cells (``n_cells < planned_block_cells`` and unmet quota/balance).
+    """
     by_theta = {float(r["theta"]): r for r in rungs}
     missing: list[float] = []
     incomplete: list[float] = []
+    failed_quota_or_balance: list[float] = []
+    finish_threshold = min(int(planned_block_cells), int(seed_budget_cap))
     for theta in sorted(float(t) for t in required_thetas):
         row = by_theta.get(theta)
         if row is None or int(row["n_cells"]) == 0:
@@ -832,10 +879,12 @@ def _check_campaign_completeness(
         quota_done = bool(row["founder_quota_met"]) and (
             not require_kagoshima_balance or bool(row["kagoshima_balance"]["balanced"])
         )
-        budget_done = int(row["n_cells"]) >= int(seed_budget_cap)
-        if not (quota_done or budget_done):
+        block_done = int(row["n_cells"]) >= finish_threshold
+        if not (quota_done or block_done):
             incomplete.append(theta)
-    return missing, incomplete
+        elif block_done and not quota_done:
+            failed_quota_or_balance.append(theta)
+    return missing, incomplete, failed_quota_or_balance
 
 
 def evaluate_dp_union_04(
@@ -845,8 +894,9 @@ def evaluate_dp_union_04(
     primary_arm_id: str = PRIMARY_ARM_ID,
     founder_min_cells: int = FOUNDER_MIN_CELLS,
     seed_budget_cap: int | None = None,
+    planned_block_cells: int | None = None,
     require_kagoshima_balance: bool = True,
-    require_crew_exemption_window: bool = False,
+    require_crew_exemption_window: bool | None = None,
     n_resamples: int = BOOTSTRAP_RESAMPLES,
     ci_level: float = BOOTSTRAP_CI_LEVEL,
     bootstrap_seed: int = BOOTSTRAP_SEED,
@@ -860,6 +910,15 @@ def evaluate_dp_union_04(
         if seed_budget_cap is None:
             adaptive = design.get("adaptive_founder_quota") or {}
             resolved_budget_cap = int(adaptive.get("seed_budget_cap", SEED_BUDGET_CAP))
+    resolved_planned_cells = _resolve_planned_block_cells(
+        design,
+        planned_block_cells=planned_block_cells,
+        resolved_budget_cap=resolved_budget_cap,
+    )
+    resolved_require_crew, resolved_crew_range = _resolve_crew_exemption_policy(
+        design,
+        require_crew_exemption_window,
+    )
 
     primary_by_theta, sensitivity_by_arm = _partition_by_arm(cells_by_theta, primary_arm_id)
     rungs = [
@@ -868,21 +927,30 @@ def evaluate_dp_union_04(
             primary_by_theta[theta],
             founder_min_cells=founder_min_cells,
             require_kagoshima_balance=require_kagoshima_balance,
-            require_crew_exemption_window=require_crew_exemption_window,
+            require_crew_exemption_window=resolved_require_crew,
+            crew_exempt_share_range=resolved_crew_range,
             arm_id=primary_arm_id,
         )
         for theta in sorted(primary_by_theta)
     ]
+    finish_threshold = min(resolved_planned_cells, resolved_budget_cap)
+    for row in rungs:
+        quota_done = bool(row["founder_quota_met"]) and (
+            not require_kagoshima_balance or bool(row["kagoshima_balance"]["balanced"])
+        )
+        row["planned_cells_per_rung"] = resolved_planned_cells
+        row["block_complete"] = (int(row["n_cells"]) >= finish_threshold) or quota_done
 
-    missing_rungs, incomplete_rungs = (
+    missing_rungs, incomplete_rungs, failed_quota_or_balance_rungs = (
         _check_campaign_completeness(
             rungs,
             required_thetas=required_thetas,
+            planned_block_cells=resolved_planned_cells,
             seed_budget_cap=resolved_budget_cap,
             require_kagoshima_balance=require_kagoshima_balance,
         )
         if required_thetas
-        else ([], [])
+        else ([], [], [])
     )
 
     if missing_rungs or incomplete_rungs:
@@ -914,7 +982,8 @@ def evaluate_dp_union_04(
                     arm_rungs[theta],
                     founder_min_cells=founder_min_cells,
                     require_kagoshima_balance=require_kagoshima_balance,
-                    require_crew_exemption_window=require_crew_exemption_window,
+                    require_crew_exemption_window=resolved_require_crew,
+                    crew_exempt_share_range=resolved_crew_range,
                     arm_id=arm_id,
                 ).items()
                 if k != "_samples"
@@ -934,8 +1003,10 @@ def evaluate_dp_union_04(
         },
         "completeness": {
             "declared_rungs": required_thetas,
+            "planned_cells_per_rung": resolved_planned_cells,
             "missing_rungs": missing_rungs,
             "incomplete_rungs": incomplete_rungs,
+            "failed_quota_or_balance_rungs": failed_quota_or_balance_rungs,
             "complete": not (missing_rungs or incomplete_rungs),
         },
         "rungs": public_rungs,

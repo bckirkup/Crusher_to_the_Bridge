@@ -56,6 +56,7 @@ from picard_framework.covid_theta_fit import (
     day7_viable_cutoff_overrides,
     load_covid_profile,
     theta_profile_overrides,
+    with_ancestral_incubation,
     zhou_mask_rna_overrides,
 )
 from picard_framework.simulation.disembarkation import (
@@ -595,13 +596,14 @@ def test_shipped_primary_viable_profile_intrinsic_gt_and_zhou_comparator() -> No
     assert active["emission_shape"]["daily"] == [dict(r) for r in ONSET_PEAKED_VIABLE_DAILY]
     assert active["emission_shape"]["episodic_burst"]["max_viable_day"] == 8
 
-    primary_gt = compute_intrinsic_gt_and_growth_rate(active, r0=2.5)
+    ancestral = with_ancestral_incubation(active)
+    primary_gt = compute_intrinsic_gt_and_growth_rate(ancestral, r0=2.5)
     assert 4.5 <= primary_gt["intrinsic_gt_mean_days"] <= 6.0
 
     zhou_ov = zhou_mask_rna_overrides(active, 1e5)
     assert zhou_ov["emission_shape"]["daily"] == [dict(r) for r in ZHOU_MASK_RNA_DAILY]
     assert zhou_ov["emission_shape"]["episodic_burst"]["max_viable_day"] == 9
-    zhou_profile = {**active, "emission_shape": zhou_ov["emission_shape"]}
+    zhou_profile = {**ancestral, "emission_shape": zhou_ov["emission_shape"]}
     zhou_gt = compute_intrinsic_gt_and_growth_rate(zhou_profile, r0=2.5)
     # Under Lauer 2020 ancestral incubation (5.2 d, GSD 1.43), Zhou mask-RNA
     # shifts to ~8.65 d (still > 8.0 d and > 2.5 d above primary viable GT).

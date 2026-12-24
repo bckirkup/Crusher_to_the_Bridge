@@ -1,10 +1,10 @@
 {
-  "description": "DP-REPLAY-ENVIRON-01 dedicated-hull protocols for the diamond_princess_2020 pair. Carries the scheduled confinement order (SOP-017-DEDICATED) and its declared quarter-exempt variant (SOP-017-DEDQUARTER, DP-UNION-01) with diamond_princess zone IDs and the documented staggered crew-mess reference, and no reactive protocols: the protocol engine may only activate what this file declares. Distinct from protocols_covid_pf_dp.json (the boxed-meal diagnostic counterfactual), which stays untouched.",
+  "description": "DP-REPLAY-ENVIRON-01 dedicated-hull protocols for the diamond_princess_2020 pair. Carries the scheduled confinement order (SOP-017-DEDICATED), its frozen DP-UNION-01/02/03 quarter-exempt variant (SOP-017-DEDQUARTER), and the Cycle 5 ADV-084 departmental exempt_fraction variant (SOP-017-DEDDEPT, DP-UNION-04) with diamond_princess zone IDs and the documented staggered crew-mess reference, and no reactive protocols: the protocol engine may only activate what this file declares. Distinct from protocols_covid_pf_dp.json (the boxed-meal diagnostic counterfactual), which stays untouched.",
   "protocols": [
     {
       "protocol_id": "SOP-017-DEDICATED",
       "name": "Diamond Princess Cabin Quarantine (2020-02-05)",
-      "description": "Historical reference for DP-REPLAY-ENVIRON-01: cabin confinement of all passengers, essential-zone crew exempt, crew meals served in staggered mess seatings (the documented historical crew feeding mode; boxed delivery is the named diagnostic alternative in protocols_covid_pf_dp.json). Crew movement to work zones is granted by the rhythm layer's service_route commitments on the confinement variant (meal delivery, galley production, medical, service) — this file only declares who is exempt from the cabin rule and which zones remain work destinations. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "Historical reference for DP-REPLAY-ENVIRON-01: cabin confinement of all passengers, essential-zone crew exempt, crew meals served in staggered mess seatings (the documented historical crew feeding mode; boxed delivery is the named diagnostic alternative in protocols_covid_pf_dp.json). Crew movement to work zones is granted by the rhythm layer's service_route commitments on the confinement variant (meal delivery, galley production, medical, service) \u2014 this file only declares who is exempt from the cabin rule and which zones remain work destinations. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -43,7 +43,49 @@
     {
       "protocol_id": "SOP-017-DEDQUARTER",
       "name": "Diamond Princess Cabin Quarantine, 25% of Crew Exempt (DP-UNION-01 union arm)",
-      "description": "DP-UNION-04 (ADV-084 / ADV-069 / ADV-060): SOP-017-DEDICATED with sticky per-department exempt_fraction drawn once at order activation against each class's full roster (eliminating exempt_work_zones x exempt_fraction double-thinning) from essential-zone-posted crew, yielding ~268/1,045 (~25.6%, inside [0.20, 0.30]) active essential crew across Hotel_Steward, crew_galley, crew_engineering, crew_bridge, crew_medical, and essential crew_general while confining all closed/recreation/exercise-deck crew (0 active crew on exercise decks or passenger SelfLaundry). crew_berthing cohort mode is reconciled directly against the resolved exempt IDs. Crew meals stay this hull's documented staggered four-seating mess. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "Frozen DP-UNION-01/02/03 contract (ADV-069 / ADV-060): SOP-017-DEDICATED with sticky 25% exempt_fraction on crew_general drawn once at order activation from essential-zone-posted crew, confining all closed/recreation/exercise-deck crew while leaving Hotel_Steward and specialist essential crew active on essential zones. Crew meals stay this hull's documented staggered four-seating mess. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "trigger": {
+        "instrument_class": "scenario_calendar",
+        "stoplight_level": "RED"
+      },
+      "modifiers": {
+        "confine_all_to_quarters": true,
+        "confinement_enforced": true,
+        "exempt_classes": [
+          "crew_general",
+          "Hotel_Steward",
+          "crew_medical",
+          "crew_engineering",
+          "crew_galley",
+          "crew_bridge"
+        ],
+        "exempt_fraction": {
+          "crew_general": 0.25
+        },
+        "crew_meal_service": {
+          "mode": "staggered",
+          "seatings": 4
+        },
+        "exempt_work_zones": [
+          "function:galley",
+          "function:engineering",
+          "function:bridge",
+          "function:crew_service",
+          "function:crew_mess",
+          "function:medical",
+          "function:cabin"
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
+      },
+      "category": "intervention",
+      "required_cascade_tier": null
+    },
+    {
+      "protocol_id": "SOP-017-DEDDEPT",
+      "name": "Diamond Princess Cabin Quarantine, Departmental Essential Crew Exempt (DP-UNION-04 Cycle 5)",
+      "description": "DP-UNION-04 (ADV-084 / ADV-069 / ADV-060): SOP-017-DEDICATED with sticky per-department exempt_fraction drawn once at order activation against each class's full roster (exempt_fraction_denominator='class_roster', eliminating exempt_work_zones x exempt_fraction double-thinning) from essential-zone-posted crew, yielding ~268/1,045 (~25.6%, inside [0.20, 0.30]) active essential crew across Hotel_Steward, crew_galley, crew_engineering, crew_bridge, crew_medical, and essential crew_general while confining all closed/recreation/exercise-deck crew (0 active crew on exercise decks or passenger SelfLaundry). crew_berthing cohort mode is reconciled directly against the resolved exempt IDs. Crew meals stay this hull's documented staggered four-seating mess. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -67,6 +109,7 @@
           "crew_medical": 1.0,
           "crew_general": 0.08
         },
+        "exempt_fraction_denominator": "class_roster",
         "crew_meal_service": {
           "mode": "staggered",
           "seatings": 4

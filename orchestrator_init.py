@@ -934,6 +934,9 @@ def build_engine(
             "zone_function": z.get("zone_function", ""),
             "exposure": z.get("exposure", ""),
             "tags": list(z.get("tags") or []),
+            "cabin_size": z.get("cabin_size"),
+            "cabin_size_by_class": dict(z.get("cabin_size_by_class") or {}),
+            "hot_bunk_ratio": z.get("hot_bunk_ratio"),
         }
         for z in zones
     ]

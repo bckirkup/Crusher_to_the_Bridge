@@ -278,7 +278,7 @@
       "overrides": {
         "platform_id": "diamond_princess",
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "scheduled_protocol_id": "SOP-017-DEDQUARTER",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
         "scheduled_protocol_window": {
           "start_day": 16,
           "end_day": 30,
@@ -595,7 +595,7 @@
           ]
         }
       },
-      "note": "replay_niid verbatim (DP-THETA-FIT-01) plus three declared deltas: SOP-017-DEDQUARTER in place of SOP-017-DEDICATED (exempt_fraction crew_general 0.25), crew_duty_exclusion enabled (VSP 2018 OM 4.4.1.1.1 symptomatic working crew removed), and the record testing structure armed (retest sweeps + 23 Feb crew_wave). No mechanism code, no constant change."
+      "note": "DP-UNION-04 (ADV-084 / ADV-085 / ADV-086 / ADV-093): replay_niid with versioned SOP-017-DEDDEPT (6-department roster-sized exempt_fraction yielding ~268/1,045 = 25.6% active essential crew in [0.20, 0.30], crew_berthing cohort mode, preserving archived DP-UNION-01 SOP-017-DEDQUARTER unchanged), crew_duty_exclusion enabled, and the record testing structure armed."
     }
   ],
   "cells": 140,
@@ -619,9 +619,11 @@
       0.4,
       0.6
     ],
-    "rationale": "ADV-066 / ADV-035: replaces flat N=30 (which risked n_founder < 20 on low-theta or unbalanced rungs) with deterministic adaptive founder-quota seeding guaranteeing n_founder >= 20 up to seed_budget_cap = 120.",
+    "rationale": "ADV-086 / ADV-066 / ADV-035: fixed pre-stratified (ashore, aboard) paired block of 20 pairs (40 planned cells per rung; up to seed_budget_cap = 120 when reserve blocks are explicitly scheduled) with zero outcome-coupled stopping; execution and readout completeness share the same declared planned_cells_per_rung = 40.",
     "stopping_rule": "pre_stratified_paired_fixed_block",
-    "outcome_coupled_stopping": false
+    "outcome_coupled_stopping": false,
+    "fixed_paired_block_pairs": 20,
+    "planned_cells_per_rung": 40
   },
   "virological_sensitivity_arms": [
     {

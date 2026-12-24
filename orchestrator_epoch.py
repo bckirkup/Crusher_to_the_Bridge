@@ -1469,22 +1469,25 @@ def _exempt_fraction_draw(
     run_seed: int | None,
     *,
     essential_zones: frozenset[str] | None = None,
+    denominator_mode: str = "eligible",
 ) -> dict[str, list[int]]:
     """The sticky exempt-subset draw of an ``exempt_fraction`` order (CW-02 / ADV-069 / ADV-084).
 
-    Exact-count without replacement: ``target_k = int(f * class_total + 0.5)``
-    of each listed class's total roster, capped by ``len(eligible)`` when
-    ``essential_zones`` restricts eligibility to essential-zone postings.
-    Sizing ``target_k`` against ``class_total`` rather than ``len(eligible)``
-    eliminates ``exempt_work_zones × exempt_fraction`` double-thinning while
-    still guaranteeing zero crew remain active on closed/non-essential zones.
-    Drawn on a dedicated stream seeded ``[run_seed, digest(order_key)]``.
+    Exact-count without replacement drawn on a dedicated stream seeded
+    ``[run_seed, digest(order_key)]`` from essential-zone-eligible crew:
+    - ``denominator_mode="eligible"`` (archived DP-UNION-01/02/03 default):
+      ``k = int(f * len(eligible) + 0.5)``.
+    - ``denominator_mode="class_roster"`` (Cycle 5 ADV-084 ``SOP-017-DEDDEPT``):
+      ``target_k = int(f * len(class_members) + 0.5)``, capped by ``len(eligible)``
+      so ``exempt_work_zones × exempt_fraction`` never double-thins the roster while
+      still guaranteeing zero crew remain active on closed/non-essential zones.
     """
     digest = sum(
         (i + 1) * ord(ch) for i, ch in enumerate(f"exempt_fraction:{order_key}")
     )
     rng = np.random.default_rng([int(run_seed or 0), digest])
     drawn: dict[str, list[int]] = {}
+    use_class_roster = str(denominator_mode).strip().lower() == "class_roster"
     for cls in sorted(fractions):
         class_members = [a for a in agents if a.get(AGENT_CLASS, "") == cls]
         eligible = sorted(
@@ -1492,7 +1495,8 @@ def _exempt_fraction_draw(
             for a in class_members
             if essential_zones is None or a.get(AGENT_WORK_ZONE) in essential_zones
         )
-        target_k = int(float(fractions[cls]) * len(class_members) + 0.5)
+        denom = len(class_members) if use_class_roster else len(eligible)
+        target_k = int(float(fractions[cls]) * denom + 0.5)
         k = min(len(eligible), target_k)
         picked = rng.choice(eligible, size=k, replace=False) if k else []
         drawn[cls] = sorted(int(a) for a in picked)
@@ -1569,6 +1573,7 @@ def _order_exempt_ids(
             drawn = _exempt_fraction_draw(
                 agents, fractions, order_key, run_seed,
                 essential_zones=essential,
+                denominator_mode=str(mods.get("exempt_fraction_denominator") or "eligible"),
             )
             state.exempt_fraction_draws[order_key] = drawn
         drawn_ids = {aid for picked in drawn.values() for aid in picked}

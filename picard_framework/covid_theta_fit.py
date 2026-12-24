@@ -276,9 +276,15 @@ def theta_profile_overrides(
         # ADV-030: preserve physical peak_positive_log10_copies_per_day (no 1.19e7x folding).
         overrides["emission_shape"] = copy.deepcopy(profile["emission_shape"])
     if "incubation" in profile:
+        # Ancestral Wuhan scenario incubation (Lauer et al. 2020, Ann Intern Med
+        # 172(9):577-582: median 5.2 d, GSD 1.43, min_days 1.7 d Killingley 2022
+        # eclipse floor, max_days 14.0 d, dose_log10_shortening 0.0; ADV-085 / ADV-029),
+        # applied per-scenario so the global active_profiles.json catalog stays
+        # synchronized with picard_framework/analysis/sentinel/data/incubation_distributions.json.
         # Physical N50 in copies matching the preserved emission amplitude:
         # ln 2 / (Theta / E_peak) = E_peak * ln 2 / Theta.
         overrides["incubation"] = {
+            **LAUER_2020_ANCESTRAL_INCUBATION,
             "dose_reference_log10": math.log10(math.log(2.0) / per_copy_susceptibility),
         }
     return overrides
@@ -349,6 +355,29 @@ def puhach_correlated_emission_overrides(
         if isinstance(burst, dict):
             burst["puhach_viable_exponent"] = float(puhach_viable_exponent)
     return overrides
+
+
+# Ancestral SARS-CoV-2 Wuhan incubation distribution (Lauer et al. 2020,
+# Ann Intern Med 172(9):577-582, DOI 10.7326/M20-0504; Killingley et al. 2022
+# 1.7 d eclipse floor; ADV-085 / ADV-029). Applied at the COVID scenario /
+# theta_profile_overrides layer per incubation_distributions.json policy.
+LAUER_2020_ANCESTRAL_INCUBATION: dict[str, Any] = {
+    "distribution": "lognormal",
+    "median_days": 5.2,
+    "dispersion": 1.43,
+    "min_days": 1.7,
+    "max_days": 14.0,
+    "dose_log10_shortening": 0.0,
+}
+
+
+def with_ancestral_incubation(profile: dict[str, Any]) -> dict[str, Any]:
+    """Return a copy of ``profile`` with Lauer 2020 ancestral Wuhan incubation applied (ADV-085)."""
+    out = copy.deepcopy(profile)
+    inc = dict(out.get("incubation") or {})
+    inc.update(LAUER_2020_ANCESTRAL_INCUBATION)
+    out["incubation"] = inc
+    return out
 
 
 # Primary-culture viable emission curve (He 2020 / Ferretti 2020 / Hakki 2022 /

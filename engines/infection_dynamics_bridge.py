@@ -3650,9 +3650,17 @@ class KorkinShipEngine:
         controller = self._symptom_withdrawal
         if controller is None or not controller.enabled:
             return
+        rhythm = self._rhythm
+        day_overrides = (
+            rhythm.port_call_agent_overrides.get(rhythm.dealt_day) or {}
+            if rhythm is not None
+            else {}
+        )
         day = self._withdrawal_day()
         for agent in agents:
             if not getattr(agent, "ashore", False):
+                continue
+            if day_overrides.get(agent.agent_id) is True:
                 continue
             if controller.is_withdrawn(agent, is_duty=False, day=day):
                 agent.ashore = False

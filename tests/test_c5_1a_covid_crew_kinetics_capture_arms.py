@@ -20,6 +20,7 @@ Comprehensive positive + negative control unit and bounded integration tests cov
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import json
 import math
@@ -61,11 +62,14 @@ from picard_framework.covid_boarding_screen import (
 )
 from picard_framework.covid_hull_scenarios import load_hull_scenarios
 from picard_framework.covid_theta_fit import (
+    LAUER_2020_ANCESTRAL_INCUBATION,
     PRIMARY_CULTURE_VIABLE_DAILY,
     compute_intrinsic_gt_and_growth_rate,
     exponential_dose_response_overrides,
     fit_theta,
     load_covid_profile,
+    theta_profile_overrides,
+    with_ancestral_incubation,
 )
 from picard_framework.run_spec import PicardRunSpec
 from picard_framework.simulation.ship_simulation import ShipSimulation
@@ -245,16 +249,23 @@ def test_adv085_primary_culture_viable_curve_shares_gt_and_eclipse_floor() -> No
     assert ge8_share <= 0.03
     assert ge9_share == pytest.approx(0.0)
 
-    # Incubation & eclipse floor (Lauer 2020 + Killingley 2022)
+    # Shipped catalog incubation stays synced with sentinel catalog (5.8/1.57, min_days=1.7);
+    # scenario-level DP-UNION-04 / theta_profile_overrides applies Lauer 2020 ancestral (5.2/1.43).
     inc = active["incubation"]
-    assert inc["median_days"] == pytest.approx(5.2)
-    assert inc["dispersion"] == pytest.approx(1.43)
+    assert inc["median_days"] == pytest.approx(5.8)
+    assert inc["dispersion"] == pytest.approx(1.57)
     assert inc["min_days"] == pytest.approx(1.7)
     assert inc["dose_log10_shortening"] == pytest.approx(0.0)
     assert active["min_latent_days"] == pytest.approx(1.7)
 
-    # Analytical intrinsic GT in [4.5, 6.0] d
-    gt_stats = compute_intrinsic_gt_and_growth_rate(active, r0=2.5)
+    ov_inc = theta_profile_overrides(active, 1e4)["incubation"]
+    assert ov_inc["median_days"] == pytest.approx(LAUER_2020_ANCESTRAL_INCUBATION["median_days"])
+    assert ov_inc["dispersion"] == pytest.approx(LAUER_2020_ANCESTRAL_INCUBATION["dispersion"])
+    assert ov_inc["min_days"] == pytest.approx(1.7)
+
+    # Analytical intrinsic GT under ancestral Lauer 2020 incubation lands in [4.5, 6.0] d
+    ancestral = with_ancestral_incubation(active)
+    gt_stats = compute_intrinsic_gt_and_growth_rate(ancestral, r0=2.5)
     assert 4.5 <= gt_stats["intrinsic_gt_mean_days"] <= 6.0
 
     # Verify zero pre-eclipse emission and zero post-max_viable_day emission at agent level
@@ -444,14 +455,20 @@ def test_adv086_prestratified_paired_seeding_zero_outcome_coupled_stopping() -> 
     # Negative control: 0% founders vs 100% founders run the EXACT same fixed seed sequence.
     out_zero = run_prestratified_paired_seeding(
         theta=1e4,
-        cell_runner=lambda th, sd, arm: {"is_founder": False, "kagoshima_index_ashore": (sd % 2 == 0)},
+        cell_runner=lambda th, sd, arm, kagoshima_stratum="ashore": {
+            "is_founder": False,
+            "kagoshima_index_ashore": (kagoshima_stratum == "ashore"),
+        },
         n_pairs=5,
         founder_quota_min=4,
         seed_budget_cap=10,
     )
     out_all = run_prestratified_paired_seeding(
         theta=1e4,
-        cell_runner=lambda th, sd, arm: {"is_founder": True, "kagoshima_index_ashore": (sd % 2 == 0)},
+        cell_runner=lambda th, sd, arm, kagoshima_stratum="ashore": {
+            "is_founder": True,
+            "kagoshima_index_ashore": (kagoshima_stratum == "ashore"),
+        },
         n_pairs=5,
         founder_quota_min=4,
         seed_budget_cap=10,
@@ -461,12 +478,16 @@ def test_adv086_prestratified_paired_seeding_zero_outcome_coupled_stopping() -> 
     assert out_zero["seeds_run"] == out_all["seeds_run"]
     assert out_zero["n_seeds_run"] == 10
     assert out_all["n_seeds_run"] == 10
+    assert out_all["pair_stratification_verified"] is True
     assert out_all["kagoshima_balance_met"] is True
 
     # Wrapper run_adaptive_founder_quota also runs fixed paired block with zero outcome-coupled stopping.
     wrapped = run_adaptive_founder_quota(
         theta=1e4,
-        cell_runner=lambda th, sd, arm: {"is_founder": True, "kagoshima_index_ashore": (sd % 2 == 0)},
+        cell_runner=lambda th, sd, arm, kagoshima_stratum="ashore": {
+            "is_founder": True,
+            "kagoshima_index_ashore": (kagoshima_stratum == "ashore"),
+        },
         founder_quota_min=4,
         seed_budget_cap=12,
         n_pairs=5,
@@ -611,7 +632,7 @@ def test_adv093_dockerfiles_pin_numpy_cpu_features() -> None:
         assert "OPENBLAS_CORETYPE=NEHALEM" in txt, rel
 
 
-def test_c5_1a_bounded_live_dp_cell_smoke_provenance_crew_berthing_and_lags() -> None:
+def test_c5_1a_bounded_live_dp_cell_smoke_provenance_crew_berthing_and_lags(monkeypatch) -> None:
     """Bounded live Diamond Princess smoke cell verifies Pillars 1-4 end-to-end (< 15s)."""
     design = load_design(
         str(REPO / "picard_framework/runs/covid_dp_union_04_design.json"),
@@ -626,11 +647,15 @@ def test_c5_1a_bounded_live_dp_cell_smoke_provenance_crew_berthing_and_lags() ->
         seed=20200205,
         arm_id=PRIMARY_ARM_ID,
     )
-    raw = build_dp_union_04_run_spec(theta=1e4, seed=20200205, num_epochs=30, repo_root=REPO)
+    raw = build_dp_union_04_run_spec(theta=1e4, seed=20200205, num_epochs=18, repo_root=REPO)
     raw["config_overrides"]["epoch_duration_hours"] = 24
     raw["config_overrides"]["voyage"]["epoch_duration_hours"] = 24
-    raw["config_overrides"]["voyage"]["total_epochs"] = 30
+    raw["config_overrides"]["voyage"]["total_epochs"] = 18
+    raw["config_overrides"].setdefault("labs", {}).setdefault("wastewater_sequencing_grid", {})["enabled"] = False
 
+    from picard_framework.simulation.ship_simulation import ShipSimulation
+
+    monkeypatch.setattr(ShipSimulation, "_query_pcr_seq", lambda self, work: None)
     ledger = QuarantineAttributionLedger()
     with contextlib.redirect_stdout(io.StringIO()):
         sim = run_fit_spec(
@@ -657,3 +682,173 @@ def test_c5_1a_bounded_live_dp_cell_smoke_provenance_crew_berthing_and_lags() ->
     assert bw.get("working_count", 0) + bw.get("confined_count", 0) == 1045
     assert cell["realized_exempt_crew_count"] <= bw.get("working_count", 0)
     assert bw.get("mixed_status_cabins") == 0
+
+    # Cabin capacity preservation after quarantine cohorting (Devin #5):
+    # crew_medical and crew_engineering cabins must never exceed their 2-person cap.
+    assert any(z.get("cabin_size_by_class") for z in sim.engine.zones)
+    for cls_name in ("crew_medical", "crew_engineering"):
+        cls_agents = [a for a in sim.engine.agents if getattr(a, "agent_class", "") == cls_name]
+        assert cls_agents
+        max_occ = max(1 + len(getattr(a, "cabin_mate_ids", ()) or ()) for a in cls_agents)
+        assert max_occ <= 2, f"{cls_name} cabin overfilled after cohorting: max_occ={max_occ}"
+
+
+def test_c5_1a_real_worker_kagoshima_prestratification_and_batch_argv(monkeypatch) -> None:
+    """Devin #1: real DP-UNION-04 worker and Batch entrypoint enforce ashore/aboard pairs."""
+    from campaigns.covid.dp_union_04 import entry as dp04_entry
+    from campaigns.covid.dp_union_04.runner import (
+        preassigned_kagoshima_stratum_for_seed,
+        run_single_cell,
+    )
+
+    # Batch entrypoint emits alternating --kagoshima-stratum ashore / aboard for paired seeds.
+    block = {
+        "artifact": "cell_union_niid_t3160_{seed}.json",
+        "args": {
+            "theta": 3160.0,
+            "arm_id": "union_niid",
+            "design": "picard_framework/runs/covid_dp_union_04_design.json",
+        },
+    }
+    ns = SimpleNamespace(block="union_t3160_pilot", platform="diamond_princess")
+    cmd_even, _ = dp04_entry.build_argv(ns, block, 20200205, REPO / "tmp_out")
+    cmd_odd, _ = dp04_entry.build_argv(ns, block, 20200206, REPO / "tmp_out")
+    assert "--kagoshima-stratum" in cmd_even
+    assert cmd_even[cmd_even.index("--kagoshima-stratum") + 1] == "ashore"
+    assert cmd_odd[cmd_odd.index("--kagoshima-stratum") + 1] == "aboard"
+    assert preassigned_kagoshima_stratum_for_seed(20200205) == "ashore"
+    assert preassigned_kagoshima_stratum_for_seed(20200206) == "aboard"
+
+    # Real worker path crossing Kagoshima Day 3 (08:00-16:00) via 2h epochs (32 epochs = 64h)
+    # so 2 live 3,711-agent cells sample Day 3 excursion hours (10:00-14:00) in ~15s.
+    from campaigns.covid.dp_union_04 import runner as dp04_runner
+    from picard_framework.simulation.ship_simulation import ShipSimulation
+
+    orig_prepare = dp04_runner.prepare_cell_run_spec
+
+    def _fast_prepare(*args, **kwargs):
+        raw = orig_prepare(*args, **kwargs)
+        raw.setdefault("config_overrides", {})["epoch_duration_hours"] = 2
+        raw["config_overrides"].setdefault("voyage", {})["epoch_duration_hours"] = 2
+        raw["config_overrides"]["voyage"]["total_epochs"] = 32
+        return raw
+
+    monkeypatch.setattr(dp04_runner, "prepare_cell_run_spec", _fast_prepare)
+    monkeypatch.setattr(ShipSimulation, "_query_pcr_seq", lambda self, work: None)
+    with contextlib.redirect_stdout(io.StringIO()):
+        ashore_cell = run_single_cell(
+            1e4, 20200205, num_epochs=32, repo_root=REPO, kagoshima_stratum="ashore",
+        )
+        aboard_cell = run_single_cell(
+            1e4, 20200205, num_epochs=32, repo_root=REPO, kagoshima_stratum="aboard",
+        )
+    assert ashore_cell["prestratified_kagoshima_stratum"] == "ashore"
+    assert ashore_cell["kagoshima_index_ashore"] is True
+    assert ashore_cell["kagoshima_stratum_verified"] is True
+    assert aboard_cell["prestratified_kagoshima_stratum"] == "aboard"
+    assert aboard_cell["kagoshima_index_ashore"] is False
+    assert aboard_cell["kagoshima_stratum_verified"] is True
+
+    # Negative control: paired runner rejects mismatched observed strata.
+    mismatch_cohort = run_prestratified_paired_seeding(
+        theta=1e4,
+        cell_runner=lambda th, sd, arm, kagoshima_stratum="ashore": {
+            "cell": {"theta": th, "seed": sd, "arm_id": arm},
+            "is_founder": True,
+            "kagoshima_index_ashore": False,
+        },
+        n_pairs=2,
+        founder_quota_min=4,
+        seed_budget_cap=4,
+        require_kagoshima_balance=True,
+    )
+    assert mismatch_cohort["pair_stratification_verified"] is False
+    assert len(mismatch_cohort["stratum_mismatch_seeds"]) == 2
+    assert mismatch_cohort["kagoshima_balance_met"] is False
+
+
+def test_c5_1a_cli_readout_fails_closed_on_missing_crew_telemetry_and_completes_fixed_blocks(
+    tmp_path: Path,
+) -> None:
+    """Devin #2 & #4: design/CLI readout fails closed on missing crew telemetry and marks finished fixed blocks complete."""
+    from campaigns.covid.dp_union_04.readout import evaluate_dp_union_04
+    from campaigns.covid.dp_union_04.readout import main as readout_main
+
+    design = _load_json("picard_framework/runs/covid_dp_union_04_design.json")
+    one_rung_design = copy.deepcopy(design)
+    one_rung_design["thetas"] = [3160.0]
+
+    # Devin #2: cells omitting realized_exempt_share MUST fail closed under shipped design & CLI.
+    cells_missing_crew = []
+    for i in range(20):
+        c = _synthetic_dp04_cell(
+            theta=3160.0, seed=20200205 + i, kagoshima_ashore=(i % 2 == 0),
+        )
+        c.pop("realized_exempt_share", None)
+        c.pop("realized_exempt_crew_count", None)
+        c.pop("crew_total", None)
+        cells_missing_crew.append(c)
+
+    res_missing = evaluate_dp_union_04(
+        {3160.0: cells_missing_crew},
+        design=one_rung_design,
+        n_resamples=100,
+    )
+    assert res_missing["rungs"][0]["crew_exemption_window"]["n_missing"] == 20
+    assert res_missing["rungs"][0]["crew_exemption_window"]["ok"] is False
+    assert res_missing["rungs"][0]["admissible"] is False
+    assert res_missing["theta_selection"]["status"] == "NO-ADMISSIBLE"
+
+    # Explicit legacy opt-out (require_crew_exemption_window=False) still works when requested.
+    res_opt_out = evaluate_dp_union_04(
+        {3160.0: cells_missing_crew},
+        design=one_rung_design,
+        require_crew_exemption_window=False,
+        n_resamples=100,
+    )
+    assert res_opt_out["rungs"][0]["admissible"] is True
+
+    # CLI equivalent on disk fails closed when crew telemetry is omitted.
+    cells_dir = tmp_path / "cells"
+    cells_dir.mkdir()
+    for c in cells_missing_crew:
+        seed = c["cell"]["seed"]
+        (cells_dir / f"cell_union_niid_t3160_{seed}.json").write_text(
+            json.dumps(c), encoding="utf-8",
+        )
+    design_file = tmp_path / "design.json"
+    design_file.write_text(json.dumps(one_rung_design), encoding="utf-8")
+    out_file = tmp_path / "readout.json"
+    rc = readout_main([
+        "--cells-dir", str(cells_dir),
+        "--design", str(design_file),
+        "--out", str(out_file),
+    ])
+    assert rc == 0
+    cli_doc = json.loads(out_file.read_text(encoding="utf-8"))
+    assert cli_doc["rungs"][0]["crew_exemption_window"]["ok"] is False
+    assert cli_doc["theta_selection"]["status"] == "NO-ADMISSIBLE"
+
+    # Devin #4: finished 40-cell fixed paired block with only 19 founders is block_complete (NOT INCOMPLETE!).
+    finished_40 = [
+        _synthetic_dp04_cell(
+            theta=3160.0,
+            seed=20200205 + i,
+            is_founder=(i < 19),
+            kagoshima_ashore=(i % 2 == 0),
+        )
+        for i in range(40)
+    ]
+    res_finished = evaluate_dp_union_04(
+        {3160.0: finished_40},
+        design=one_rung_design,
+        n_resamples=100,
+    )
+    assert res_finished["completeness"]["planned_cells_per_rung"] == 40
+    assert res_finished["completeness"]["complete"] is True
+    assert res_finished["completeness"]["incomplete_rungs"] == []
+    assert res_finished["completeness"]["failed_quota_or_balance_rungs"] == [pytest.approx(3160.0)]
+    assert res_finished["rungs"][0]["block_complete"] is True
+    assert res_finished["rungs"][0]["founder_quota_met"] is False
+    assert res_finished["rungs"][0]["admissible"] is False
+    assert res_finished["theta_selection"]["status"] == "NO-ADMISSIBLE"

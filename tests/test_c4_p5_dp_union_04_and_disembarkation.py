@@ -58,6 +58,9 @@ def _synthetic_cell(
         "during_passenger": during_passenger,
         "during_crew": during_crew,
         "capture_serial_icc": capture_serial_icc,
+        "realized_exempt_share": 0.256,
+        "realized_exempt_crew_count": 268,
+        "crew_total": 1045,
     }
 
 

@@ -4817,7 +4817,8 @@
           ],
           "trigger_protocol_ids": [
             "SOP-017-DEDICATED",
-            "SOP-017-DEDQUARTER"
+            "SOP-017-DEDQUARTER",
+            "SOP-017-DEDDEPT"
           ]
         }
       },

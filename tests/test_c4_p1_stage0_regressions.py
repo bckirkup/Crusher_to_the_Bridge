@@ -181,10 +181,19 @@ def test_sop_017_dedquarter_distinct_quarter_crew_and_zero_exercise_deck_crew(hu
     by_id = {p["protocol_id"]: p for p in catalog["protocols"]}
     ded = by_id["SOP-017-DEDICATED"]
     dedq = by_id["SOP-017-DEDQUARTER"]
+    dedq_c5 = by_id["SOP-017-DEDDEPT"]
     assert dedq["modifiers"] != ded["modifiers"]
-    ef = dedq["modifiers"]["exempt_fraction"]
-    assert isinstance(ef, dict)
-    assert {"Hotel_Steward", "crew_galley", "crew_engineering", "crew_bridge", "crew_medical", "crew_general"}.issubset(ef)
+    assert dedq["modifiers"]["exempt_fraction"] == {"crew_general": 0.25}
+    ef_c5 = dedq_c5["modifiers"]["exempt_fraction"]
+    assert isinstance(ef_c5, dict)
+    assert {
+        "Hotel_Steward",
+        "crew_galley",
+        "crew_engineering",
+        "crew_bridge",
+        "crew_medical",
+        "crew_general",
+    }.issubset(ef_c5)
 
     engine, spatial = _build_shipped_engine(hull, cfg, seed=42)
     zone_types = {str(z["id"]): str(z.get("type", "")) for z in spatial["zones"]}
@@ -202,20 +211,27 @@ def test_sop_017_dedquarter_distinct_quarter_crew_and_zero_exercise_deck_crew(hu
         agent_dicts, dedq["modifiers"], state, "SOP-017-DEDQUARTER", 42,
         zone_types=zone_types, zones=spatial["zones"],
     )
+    ex_dedq_c5 = oe._order_exempt_ids(
+        agent_dicts, dedq_c5["modifiers"], state, "SOP-017-DEDDEPT", 42,
+        zone_types=zone_types, zones=spatial["zones"],
+    )
     assert ex_ded is not None
     assert ex_dedq is not None
+    assert ex_dedq_c5 is not None
 
     total_crew = sum(1 for a in engine.agents if getattr(a, "role", "") == "crew")
     assert total_crew > 0
     assert ex_dedq.issubset(ex_ded)
-    realized_share = len(ex_dedq) / total_crew
-    assert 0.20 <= realized_share <= 0.30
+    assert ex_dedq_c5.issubset(ex_ded)
+    realized_share_c5 = len(ex_dedq_c5) / total_crew
+    assert 0.20 <= realized_share_c5 <= 0.30
 
-    working_on_exercise_decks = [
-        a for a in engine.agents
-        if a.agent_id in ex_dedq and zone_funcs.get(a.work_zone) in CLOSED_EXERCISE_FUNCTIONS
-    ]
-    assert working_on_exercise_decks == []
+    for exempt_set in (ex_dedq, ex_dedq_c5):
+        working_on_exercise_decks = [
+            a for a in engine.agents
+            if a.agent_id in exempt_set and zone_funcs.get(a.work_zone) in CLOSED_EXERCISE_FUNCTIONS
+        ]
+        assert working_on_exercise_decks == []
 
 
 # ── ADV-075 / ADV-052 / ADV-051: exercise_transit dwell conservation ────

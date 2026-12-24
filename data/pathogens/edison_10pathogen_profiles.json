@@ -2,7 +2,7 @@
   "meta": {
     "description": "Multi-pathogen profile definitions for shipboard outbreak simulation",
     "version": "2.0",
-    "notes": "10 pathogen profiles covering enteric viral, respiratory viral, bacterial waterborne, enteric bacterial, and filovirus categories. Parameters grounded in published dose-response models (Teunis, Watanabe, Alford) and shedding kinetics literature. No *_by_age_band keys: the HOST-AGE-01..03 age maps live only in active_profiles.json, so sars_cov2_resp and influenza_a here read the flat reference draws — mirror deliberately if Edison cells should see age structure, not by drift.",
+    "notes": "10 pathogen profiles covering enteric viral, respiratory viral, bacterial waterborne, enteric bacterial, and filovirus categories. Parameters grounded in published dose-response models (Teunis, Watanabe, Alford) and shedding kinetics literature. No *_by_age_band keys: the HOST-AGE-01..03 age maps live only in active_profiles.json, so sars_cov2_resp and influenza_a here read the flat reference draws \u2014 mirror deliberately if Edison cells should see age structure, not by drift.",
     "pathogens_count": 10,
     "adv044_parity_sync": "Overlapping pathogens (influenza_a, sars_cov2_resp, norovirus_gii4) synchronized to data/pathogens/active_profiles.json physical units, dose-response, route efficiencies, and mean-normalized dispersion (ADV-044)."
   },
@@ -66,7 +66,7 @@
       },
       "recovery_day": 3,
       "shedding_duration_days": 15,
-      "shedding_duration_notes": "Internal-consistency repair, not a new literature claim: 15 is the extent of this profile's own authored shedding_curve_log10 (and asymptomatic_shedding_log10), which were unreachable past day 3 while shedding fell back to recovery_day = 3. The value is the curve's own length and is not transferred from the GI.1 norwalk_gi evidence — it asserts that the authored curve is the shedding period the profile intends to emit, nothing about the literature.",
+      "shedding_duration_notes": "Internal-consistency repair, not a new literature claim: 15 is the extent of this profile's own authored shedding_curve_log10 (and asymptomatic_shedding_log10), which were unreachable past day 3 while shedding fell back to recovery_day = 3. The value is the curve's own length and is not transferred from the GI.1 norwalk_gi evidence \u2014 it asserts that the authored curve is the shedding period the profile intends to emit, nothing about the literature.",
       "detectable_duration_days": 28,
       "detectable_duration_notes": "Atmar et al. 2008, Emerg Infect Dis 14(10), DOI 10.3201/eid1410.080117: 16 experimentally challenged adults, GI.1, faecal RT-PCR detectability median 28 days (range 13-56) measured from inoculation. Grade A for duration-of-RT-PCR-detectability, origin R. This is the window the asymptomatic RNA positivity boarding prevalence was measured over; it outlasts this profile's shedding window, so stationary_detectable boarding draws can land in the representability boundary state 'cleared'.",
       "airborne_emission_mode": "emesis_conditioned",
@@ -203,14 +203,14 @@
           "residual_protection": 0.0
         },
         "min_strain_fraction": 0.001,
-        "notes": "Rates from docs/paper3/variant_surveillance_spec.md §1.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md §7). immune_waning: refractory_days 56 and half_life_days 1095 are anchored on homotypic challenge protection lasting at least months and modelled immunity duration of 4.1-8.7 years (Simmons et al., Emerg Infect Dis 2013); the homotypic HR 0.39 of Ford-Siltz et al. (Clin Infect Dis 2020) is a multi-year hazard ratio, not a per-epoch susceptibility. Both are sensitivity axes. refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract."
+        "notes": "Rates from docs/paper3/variant_surveillance_spec.md \u00a71.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md \u00a77). immune_waning: refractory_days 56 and half_life_days 1095 are anchored on homotypic challenge protection lasting at least months and modelled immunity duration of 4.1-8.7 years (Simmons et al., Emerg Infect Dis 2013); the homotypic HR 0.39 of Ford-Siltz et al. (Clin Infect Dis 2020) is a multi-year hazard ratio, not a per-epoch susceptibility. Both are sensitivity axes. refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract."
       },
       "sequencing_assay": {
         "amplicon_target": "Capsid (VP1)",
         "read_accuracy": 0.92,
         "ct_threshold": 30.0,
         "cost_usd": 150.0,
-        "notes": "Assay design from docs/paper3/variant_surveillance_spec.md §2.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
+        "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
       "presymptomatic_shedding_days": 0.5,
       "presymptomatic_shedding_notes": "Atmar et al., Emerg Infect Dis 2008: virus was first detected in stool at a median approximately 36 hours post-challenge, essentially concurrent with symptom onset; 0.5 days is the generous presymptomatic window.",
@@ -290,7 +290,7 @@
       },
       "recovery_day": 12,
       "shedding_duration_days": 15,
-      "shedding_duration_notes": "Separated from recovery_day = 12 (mild-COVID outpatient symptom duration 10-14 d: Schneider et al. 2021 DOI 10.1371/journal.pone.0246312, Fisher et al. 2021 DOI 10.1111/irv.12832, Blair et al. 2021 DOI 10.1093/ofid/ofab007, Bošnjak et al. 2020 DOI 10.1101/2020.07.12.20151407; ADV-086) so clinical resolution does not truncate RT-PCR detectability. Upper-respiratory RT-PCR detectability and viable infectiousness are decoupled onto separate clocks (ADV-085 / ADV-030 / ADV-050 / ADV-059): PCR detectability spans days 0..21 post-infection via observation_model.detectable_duration_days = 21 (Kucirka et al. 2020, DOI 10.7326/M20-1495; Cevik et al. 2020 pooled mean URT RNA 17.0 d post-onset [95% CI 15.5-18.6], Fontana et al. 2020 median 18.4 d). Viable infectious emission is governed by emission_shape.daily (PRIMARY_CULTURE_VIABLE_DAILY, max_viable_day = 8, presymptomatic 48.73%, days >= +1 25.10%, days >= +8 0.022%, days >= +9 0.00%) with episodic_burst strictly gated to max_viable_day = 8. Legacy shedding_duration_days = 15 remains for non-emission_shape consumers.",
+      "shedding_duration_notes": "Separated from recovery_day = 12 (mild-COVID outpatient symptom duration 10-14 d: Schneider et al. 2021 DOI 10.1371/journal.pone.0246312, Fisher et al. 2021 DOI 10.1111/irv.12832, Blair et al. 2021 DOI 10.1093/ofid/ofab007, Bo\u0161njak et al. 2020 DOI 10.1101/2020.07.12.20151407; ADV-086) so clinical resolution does not truncate RT-PCR detectability. Upper-respiratory RT-PCR detectability and viable infectiousness are decoupled onto separate clocks (ADV-085 / ADV-030 / ADV-050 / ADV-059): PCR detectability spans days 0..21 post-infection via observation_model.detectable_duration_days = 21 (Kucirka et al. 2020, DOI 10.7326/M20-1495; Cevik et al. 2020 pooled mean URT RNA 17.0 d post-onset [95% CI 15.5-18.6], Fontana et al. 2020 median 18.4 d). Viable infectious emission is governed by emission_shape.daily (PRIMARY_CULTURE_VIABLE_DAILY, max_viable_day = 8, presymptomatic 48.73%, days >= +1 25.10%, days >= +8 0.022%, days >= +9 0.00%) with episodic_burst strictly gated to max_viable_day = 8. Legacy shedding_duration_days = 15 remains for non-emission_shape consumers.",
       "base_susceptibility": 1.0,
       "microflora_disruption": {
         "causes_disruption": true,
@@ -436,14 +436,14 @@
           "residual_protection": 0.05
         },
         "min_strain_fraction": 0.001,
-        "notes": "Rates from docs/paper3/variant_surveillance_spec.md §1.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md §7). immune_waning: refractory_days 90 follows the 90-day reinfection convention; half_life_days 180 reflects rapid waning of protection against infection, with a small residual. Sensitivity axis. refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract."
+        "notes": "Rates from docs/paper3/variant_surveillance_spec.md \u00a71.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md \u00a77). immune_waning: refractory_days 90 follows the 90-day reinfection convention; half_life_days 180 reflects rapid waning of protection against infection, with a small residual. Sensitivity axis. refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract."
       },
       "sequencing_assay": {
         "amplicon_target": "Spike + WGS",
         "read_accuracy": 0.97,
         "ct_threshold": 28.0,
         "cost_usd": 100.0,
-        "notes": "Assay design from docs/paper3/variant_surveillance_spec.md §2.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
+        "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
       "presymptomatic_shedding_days": 5.0,
       "presymptomatic_shedding_notes": "For the active Zhou onset-aligned zero-inflated emission shape, the presymptomatic gate is the shape's own negative support: rows begin at onset-relative day -5. This is not a new emission magnitude; day-resolved occurrence and conditional mass remain the shape rows. He et al., Nat Med 2020 independently supports infectiousness before onset (approximately 2.3 days), but the 2.0-day legacy gate truncated the authored Zhou support.",
@@ -557,7 +557,7 @@
           "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-085 / ADV-029 / ADV-059: max_viable_day = 8 strictly gates episodic super-bursts to the primary-culture viable window (days <= +8, 0.0% super-bursts past day +8). Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
           "max_viable_day": 8
         },
-        "notes": "Primary-culture viable-virus-decoupled zero-inflated daily respiratory emission shape (ADV-085 / ADV-029 / ADV-005 / ADV-030 / ADV-059). Transparently digitized from primary infectiousness and viral-culture literature: He et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0869-5 & Author Correction DOI 10.1038/s41591-020-1016-z; presymptomatic share 0.44 [0.30-0.57]), Ferretti et al. 2020 (presymptomatic 0.41 [0.31-0.50], onset/day+1 0.35 [0.26-0.45]), Hakki et al. 2022 (Lancet Respir Med, DOI 10.1016/S2213-2600(22)00226-0; ATACCC unvaccinated PFU culture growth +2.17 log10/d and decline -1.13 log10/d), Killingley et al. 2022 (Nat Med 28:1031-1041, DOI 10.1038/s41591-022-01780-9; throat qPCR eclipse floor 1.7 d, FFA peak near onset), Wölfel et al. 2020 (no viable isolates past day +8), and Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 0 viable isolates past day +9 across 43 studies, n=3,229). Expected-mass shares: presymptomatic (days < 0) = 48.73% (in [0.35, 0.55]), day 0 = 26.17%, days >= +1 = 25.10% (>= 10%), days >= +8 = 0.022% (<= 3%), max_viable_day = 8 (in {7, 8, 9}). Paired with Lauer et al. 2020 ancestral incubation (median 5.2 d, GSD 1.43, min_days = 1.7 d), intrinsic generation time = 5.885 d (Lotka-Euler r = 0.1688 /d at R0 = 2.5) and growth-weighted realized unsaturated GT = 4.52-5.10 d across r = 0.15-0.30 /d (all inside [4.5, 6.0] d). Zhou et al. 2023 exhaled mask-RNA (9.54 d intrinsic GT) is retained as sensitivity comparator sens_zhou_mask_rna. Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Zero fitting to Diamond Princess or Greg Mortimer targets."
+        "notes": "Primary-culture viable-virus-decoupled zero-inflated daily respiratory emission shape (ADV-085 / ADV-029 / ADV-005 / ADV-030 / ADV-059). Transparently digitized from primary infectiousness and viral-culture literature: He et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0869-5 & Author Correction DOI 10.1038/s41591-020-1016-z; presymptomatic share 0.44 [0.30-0.57]), Ferretti et al. 2020 (presymptomatic 0.41 [0.31-0.50], onset/day+1 0.35 [0.26-0.45]), Hakki et al. 2022 (Lancet Respir Med, DOI 10.1016/S2213-2600(22)00226-0; ATACCC unvaccinated PFU culture growth +2.17 log10/d and decline -1.13 log10/d), Killingley et al. 2022 (Nat Med 28:1031-1041, DOI 10.1038/s41591-022-01780-9; throat qPCR eclipse floor 1.7 d, FFA peak near onset), W\u00f6lfel et al. 2020 (no viable isolates past day +8), and Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 0 viable isolates past day +9 across 43 studies, n=3,229). Expected-mass shares: presymptomatic (days < 0) = 48.73% (in [0.35, 0.55]), day 0 = 26.17%, days >= +1 = 25.10% (>= 10%), days >= +8 = 0.022% (<= 3%), max_viable_day = 8 (in {7, 8, 9}). Paired with Lauer et al. 2020 ancestral incubation (median 5.2 d, GSD 1.43, min_days = 1.7 d), intrinsic generation time = 5.885 d (Lotka-Euler r = 0.1688 /d at R0 = 2.5) and growth-weighted realized unsaturated GT = 4.52-5.10 d across r = 0.15-0.30 /d (all inside [4.5, 6.0] d). Zhou et al. 2023 exhaled mask-RNA (9.54 d intrinsic GT) is retained as sensitivity comparator sens_zhou_mask_rna. Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Zero fitting to Diamond Princess or Greg Mortimer targets."
       },
       "route_efficiency_multipliers": {
         "direct_contact": 1.0,
@@ -573,14 +573,14 @@
       "min_latent_days_notes": "Post-infection eclipse/latent floor before respiratory shedding can open: 1.7 days (~40 h), Killingley et al. 2022 (Nat Med 28:1031-1041, DOI 10.1038/s41591-022-01780-9), tabulated in docs/covid/covid_shed_shape_library_01.json (killingley2022_ffa_piecewise_axis_bracket.control_points_post_inoculation.first_qpcr_quantifiable: throat ~1.7 d / 40 h, nose ~2.4 d / 58 h post-inoculation in the same 18-participant ancestral SARS-CoV-2 human challenge cohort as Zhou 2023). Grade B (human challenge setting, Origin R); throat onset (1.7 d) is the conservative earliest quantifiable floor vs nose (2.4 d). Prevents the onset-anchored -5 d presymptomatic gate from opening emission at infection age 0-40 h for secondary hosts whose drawn incubation period is <=5 days. Not fitted to Diamond Princess or any scored anchor. COVID-LATENT-BURST-01.",
       "incubation": {
         "distribution": "lognormal",
-        "median_days": 5.2,
-        "dispersion": 1.43,
+        "median_days": 5.8,
+        "dispersion": 1.57,
         "min_days": 1.7,
         "max_days": 21.0,
         "dose_reference_log10": 3.43,
         "dose_log10_shortening": 0.0,
         "dose_floor": 0.3,
-        "notes": "SARS-CoV-2 ancestral: median 5.2 d (95% CI 4.4-6.0 d), dispersion GSD 1.43 (95% CI 1.22-1.67; log-normal mu = 1.6487, sigma = 0.3577) from Lauer et al. 2020 (Ann Intern Med 172(9):577-582, preprint DOI 10.1101/2020.02.02.20020016), corroborated by Bar-On et al. 2020 (eLife 9:e57309, DOI 10.7554/elife.57309; mean 5.2 d [4.1-7.0], 95th percentile 12.5 d). Replaces unverified Finding-F10 (?nr) Wei 2021 (5.8 d, GSD 1.57) per ADV-085 / ADV-029. Later lineages incubate faster (Omicron median 3.5 d): override per scenario when modeling post-ancestral variants. ADV-005 / ADV-059: dose_log10_shortening = 0.0 (no uncalibrated dose-incubation shortening under composite Theta) and min_days = 1.7 d matching Killingley 2022 human-challenge min_latent_days = 1.7 d (0.0% pre-eclipse emission)."
+        "notes": "SARS-CoV-2 ancestral baseline catalog projection: mu 1.758, sigma 0.450 (median 5.8 d, GSD 1.57, 95% 2.3-14.6 d) from Wei et al. 2021 via docs/ctb_incubation_spec.md (kept synchronized with picard_framework/analysis/sentinel/data/incubation_distributions.json). Scenario-specific ancestral Wuhan DP-UNION-04 / covid_theta_fit runs apply Lauer et al. 2020 (Ann Intern Med 172(9):577-582; median 5.2 d, GSD 1.43, min_days 1.7 d, max_days 14.0 d) via theta_profile_overrides so intrinsic GT lands in [4.5, 6.0] d (5.885 d, Lotka-Euler r = 0.1688/d at R0 = 2.5) with PRIMARY_CULTURE_VIABLE_DAILY (ADV-085 / ADV-029). ADV-005 / ADV-059 fix: dose_log10_shortening = 0.0 and min_days = 1.7 d (Killingley 2022 eclipse floor)."
       },
       "symptomatic_fraction": 0.69,
       "symptomatic_fraction_notes": "0.69 = 1 - 0.31, the asymptomatic share among people found by SCREENING rather than by symptoms, Buitrago-Garcia 2020 (PLoS Med 17(9):e1003346), Grade B. Screened is the right denominator because a symptom-based denominator conditions on the outcome being measured. Sah 2021's 35.1% (PNAS 118(34):e2109229118) is the alternative and is a declared scenario axis, giving 0.649. This replaces illness_probability eta 0.4 / gamma 0.12, deleted as unattributed near-neighbours of norovirus's Korkin pair: the Hill form is strictly increasing in dose and no dose-conditional presentation measurement exists for SARS-CoV-2, so the arm carries a measured proportion instead, as influenza_a does after Carrat."
@@ -767,14 +767,14 @@
           "residual_protection": 0.0
         },
         "min_strain_fraction": 0.001,
-        "notes": "Rates from docs/paper3/variant_surveillance_spec.md §1.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md §7). recombination_rate stands in for reassortment between co-resident segments. immune_waning: strain-specific protection stiff for ~45 days, matched protection halving in about a year as antigenic distance grows. Placeholder pending a literature anchor. refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract."
+        "notes": "Rates from docs/paper3/variant_surveillance_spec.md \u00a71.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md \u00a77). recombination_rate stands in for reassortment between co-resident segments. immune_waning: strain-specific protection stiff for ~45 days, matched protection halving in about a year as antigenic distance grows. Placeholder pending a literature anchor. refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract."
       },
       "sequencing_assay": {
         "amplicon_target": "HA + NA",
         "read_accuracy": 0.95,
         "ct_threshold": 30.0,
         "cost_usd": 120.0,
-        "notes": "Assay design from docs/paper3/variant_surveillance_spec.md §2.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
+        "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
       "presymptomatic_shedding_days": 1.0,
       "presymptomatic_shedding_notes": "Ip et al., Clin Infect Dis 2017: shedding begins approximately 1 day before symptom onset; 1.0 day is the profile window.",
@@ -1026,14 +1026,14 @@
           "residual_protection": 0.0
         },
         "min_strain_fraction": 0.001,
-        "notes": "Rates from docs/paper3/variant_surveillance_spec.md §1.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md §7). Genotype-independent immunity: cross-protection is near-complete. immune_waning: protection after a resolved infection is lifelong on any voyage timescale (long refractory window, no waning term). refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract."
+        "notes": "Rates from docs/paper3/variant_surveillance_spec.md \u00a71.3. superinfection_susceptibility and recombination_rate are placeholders pending a literature anchor (docs/paper3/variant_surveillance_plan.md \u00a77). Genotype-independent immunity: cross-protection is near-complete. immune_waning: protection after a resolved infection is lifelong on any voyage timescale (long refractory window, no waning term). refractory_protection is applied as a per-epoch hazard reduction, so any value below 1.0 leaks at that rate every hour: 1.0 makes within-window re-infection escape-only, which is the intended contract."
       },
       "sequencing_assay": {
         "amplicon_target": "N gene",
         "read_accuracy": 0.98,
         "ct_threshold": 25.0,
         "cost_usd": 100.0,
-        "notes": "Assay design from docs/paper3/variant_surveillance_spec.md §2.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
+        "notes": "Assay design from docs/paper3/variant_surveillance_spec.md \u00a72.1. read_accuracy is per-read consensus accuracy for this amplicon; read depth and the reporting floor are operator dials set at run time, not pathogen properties."
       },
       "presymptomatic_shedding_days": 0.0,
       "route_efficiency_multipliers": {
