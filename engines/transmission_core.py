@@ -3737,6 +3737,9 @@ class TransmissionCore:
             else None
         )
         self._last_service_source_weights: dict[int, float] = {}
+        self._last_service_hand_context: tuple[float, int | None, float] = (
+            0.0, None, 0.0,
+        )
         effective_host_factor = (
             raw_factor if raw_host_factor is None else raw_host_factor
         )
@@ -4847,6 +4850,7 @@ class TransmissionCore:
         self._passive_caregiver_doses: dict[
             tuple[str, int], dict[int, float]
         ] = {}
+        self._passive_caregiver_unattributed: dict[tuple[str, int], float] = {}
         self._passive_hand_mouth_doses: dict[
             tuple[str, int], dict[int, float]
         ] = {}
@@ -8242,6 +8246,7 @@ class TransmissionCore:
         self._last_pathogen_route_doses = {}
         self._cs_supply_doses = {}
         self._passive_caregiver_doses = {}
+        self._passive_caregiver_unattributed = {}
         self._passive_hand_mouth_doses = {}
 
         # Determine which pathogens are active this epoch
@@ -8457,11 +8462,12 @@ class TransmissionCore:
         )
         for route, route_dose in route_doses.items():
             route_ledger[route] = route_ledger.get(route, 0.0) + route_dose
+        current_supply_dose = self._effective_supply_dose(
+            agent.agent_id, pathogen_id, effective_dose,
+        )
         agent.cumulative_supply_exposure[pathogen_id] = (
             agent.cumulative_supply_exposure.get(pathogen_id, 0.0)
-            + self._effective_supply_dose(
-                agent.agent_id, pathogen_id, effective_dose,
-            )
+            + current_supply_dose
         )
         if model == CUMULATIVE_TOXICITY_MODEL:
             self._resolve_toxicity_challenge(
@@ -8505,6 +8511,7 @@ class TransmissionCore:
             supply_dose,
             agent_pathway_doses.get(agent.agent_id, {}),
             matrix, events,
+            current_supply_dose=current_supply_dose,
         )
 
     def _resolve_toxicity_challenge(
@@ -8739,6 +8746,68 @@ class TransmissionCore:
         bucket[src] = bucket.get(src, 0.0) + float(dose)
 
     @staticmethod
+    def _combine_hand_source_weights(
+        hand: float,
+        prev_src: int | None,
+        new_weights: dict[int, float],
+    ) -> dict[int, float]:
+        combined: dict[int, float] = {}
+        if hand > 0.0 and prev_src is not None:
+            combined[int(prev_src)] = float(hand)
+        for src_id, weight in new_weights.items():
+            if weight > 0.0:
+                sid = int(src_id)
+                combined[sid] = combined.get(sid, 0.0) + float(weight)
+        return combined
+
+    def _update_combined_hand_source(
+        self,
+        agent: KorkinAgent,
+        pathogen_id: str,
+        hand: float,
+        prev_src: int | None,
+        new_weights: dict[int, float],
+        total_load: float,
+    ) -> None:
+        """Keep dominant attributed source without masking dominant unattributed load."""
+        combined = self._combine_hand_source_weights(hand, prev_src, new_weights)
+        if not combined:
+            return
+        dominant_src, dominant_w = min(
+            combined.items(), key=lambda kv: (-kv[1], kv[0]),
+        )
+        unattributed_mass = max(0.0, float(total_load) - sum(combined.values()))
+        if dominant_w >= unattributed_mass:
+            agent.hand_source_agent_by_pathogen[pathogen_id] = int(dominant_src)
+
+    def _record_passive_combined_caregiver_dose(
+        self,
+        pathogen_id: str,
+        target_id: int,
+        credited: float,
+        *,
+        hand: float,
+        prev_src: int | None,
+        new_weights: dict[int, float],
+        total_load: float,
+    ) -> None:
+        """Split caregiver/service credit across prior hand load, new pickups, and unattributed mass."""
+        if credited <= 0.0 or total_load <= 0.0:
+            return
+        combined = self._combine_hand_source_weights(hand, prev_src, new_weights)
+        for src_id, weight in sorted(combined.items()):
+            self._record_passive_caregiver_dose(
+                pathogen_id, target_id, src_id, credited * (weight / total_load),
+            )
+        unattributed_mass = max(0.0, float(total_load) - sum(combined.values()))
+        if unattributed_mass > 0.0:
+            key = (pathogen_id, int(target_id))
+            self._passive_caregiver_unattributed[key] = (
+                self._passive_caregiver_unattributed.get(key, 0.0)
+                + credited * (unattributed_mass / total_load)
+            )
+
+    @staticmethod
     def _extract_exposure_sources(
         rec: dict[str, Any], source_key: str, target_id: int,
     ) -> list[int]:
@@ -8806,6 +8875,29 @@ class TransmissionCore:
         )
         return int(resolved) if resolved is not None else None
 
+    def _passive_agent_by_id(self, agent_id: int) -> KorkinAgent | None:
+        return (
+            self._agent_by_id.get(agent_id)
+            or self._agents_by_id.get(agent_id)
+        )
+
+    def _next_passive_hand_source(
+        self, pathogen_id: str, current: int,
+    ) -> tuple[int | None, bool]:
+        """Advance one hop along hand-carried passive provenance."""
+        src_agent = self._passive_agent_by_id(current)
+        if src_agent is None:
+            return current, True
+        if pathogen_id in src_agent.infections:
+            return int(src_agent.agent_id), True
+        next_src = src_agent.hand_source_agent_by_pathogen.get(pathogen_id)
+        if next_src is None:
+            next_src = self._biological_source_agent_id(src_agent, pathogen_id)
+        if next_src is None:
+            return None, True
+        next_id = int(next_src)
+        return next_id, next_id == current
+
     def _trace_passive_hand_source_chain(
         self, pathogen_id: str, src_id: int,
     ) -> int | None:
@@ -8816,20 +8908,10 @@ class TransmissionCore:
             if current is None or current in seen:
                 return None
             seen.add(current)
-            src_agent = (
-                self._agent_by_id.get(current)
-                or self._agents_by_id.get(current)
-            )
-            if src_agent is None:
-                return current
-            if pathogen_id in src_agent.infections:
-                return int(src_agent.agent_id)
-            next_src = src_agent.hand_source_agent_by_pathogen.get(pathogen_id)
-            if next_src is None:
-                next_src = self._biological_source_agent_id(src_agent, pathogen_id)
-            if next_src is None or int(next_src) == current:
-                return int(next_src) if next_src is not None else None
-            current = int(next_src)
+            nxt, done = self._next_passive_hand_source(pathogen_id, current)
+            if done:
+                return nxt
+            current = nxt
         return None
 
     def _resolve_passive_biological_source(
@@ -8983,6 +9065,38 @@ class TransmissionCore:
             npi_reductions.get(wkey, 1.0),
         )
 
+    def _passive_target_route_scales(
+        self, pathogen_id: str, target_id: int,
+    ) -> tuple[dict[str, float], dict[str, float]]:
+        profile = self.pathogen_profiles.get(pathogen_id)
+        route_weights = self._route_efficiencies(profile)
+        target_agent = self._passive_agent_by_id(target_id)
+        npi_reductions = (
+            getattr(target_agent, "dose_reduction_multipliers", None) or {}
+        )
+        return route_weights, npi_reductions
+
+    def _add_passive_dose_map_weights(
+        self,
+        dose_map: dict[tuple[str, int], dict[int, float]],
+        pathogen_id: str,
+        target_id: int,
+        scale: float,
+        weights: dict[int, float],
+    ) -> None:
+        """Add scaled per-source passive weights from an auxiliary dose map."""
+        if scale <= 0.0:
+            return
+        for src, dose in (dose_map.get((pathogen_id, target_id)) or {}).items():
+            scaled = float(dose) * scale
+            if scaled <= 0.0:
+                continue
+            resolved = self._resolve_passive_biological_source(
+                pathogen_id, int(src),
+            )
+            if resolved is not None and resolved != target_id:
+                weights[resolved] = weights.get(resolved, 0.0) + scaled
+
     def _passive_source_weights(
         self,
         pathogen_id: str,
@@ -8990,14 +9104,8 @@ class TransmissionCore:
         matrix: ContactTracingMatrix,
     ) -> dict[int, float]:
         weights: dict[int, float] = {}
-        profile = self.pathogen_profiles.get(pathogen_id)
-        route_weights = self._route_efficiencies(profile)
-        target_agent = (
-            self._agent_by_id.get(target_id)
-            or self._agents_by_id.get(target_id)
-        )
-        npi_reductions = (
-            getattr(target_agent, "dose_reduction_multipliers", None) or {}
+        route_weights, npi_reductions = self._passive_target_route_scales(
+            pathogen_id, target_id,
         )
         for by_target, key, route_name in self._indexed_matrix_exposures(matrix):
             entries = by_target.get(target_id)
@@ -9010,28 +9118,20 @@ class TransmissionCore:
                 entries, pathogen_id, target_id, key, weights, scale=scale,
                 direct_shedding=(route_name in self._PASSIVE_DIRECT_SHEDDING_ROUTES),
             )
-        cg_scale = self._passive_route_scale(
-            route_weights, npi_reductions, "caregiver",
+        self._add_passive_dose_map_weights(
+            self._passive_caregiver_doses,
+            pathogen_id,
+            target_id,
+            self._passive_route_scale(route_weights, npi_reductions, "caregiver"),
+            weights,
         )
-        if cg_scale > 0.0:
-            for src, dose in (
-                self._passive_caregiver_doses.get((pathogen_id, target_id)) or {}
-            ).items():
-                resolved = self._resolve_passive_biological_source(pathogen_id, int(src))
-                scaled = float(dose) * cg_scale
-                if resolved is not None and resolved != target_id and scaled > 0.0:
-                    weights[resolved] = weights.get(resolved, 0.0) + scaled
-        fomite_scale = self._passive_route_scale(
-            route_weights, npi_reductions, "fomite",
+        self._add_passive_dose_map_weights(
+            self._passive_hand_mouth_doses,
+            pathogen_id,
+            target_id,
+            self._passive_route_scale(route_weights, npi_reductions, "fomite"),
+            weights,
         )
-        if fomite_scale > 0.0:
-            for src, dose in (
-                self._passive_hand_mouth_doses.get((pathogen_id, target_id)) or {}
-            ).items():
-                resolved = self._resolve_passive_biological_source(pathogen_id, int(src))
-                scaled = float(dose) * fomite_scale
-                if resolved is not None and resolved != target_id and scaled > 0.0:
-                    weights[resolved] = weights.get(resolved, 0.0) + scaled
         return weights
 
     def _passive_supply_food_weight(
@@ -9039,17 +9139,11 @@ class TransmissionCore:
         pathogen_id: str,
         target_id: int,
         matrix: ContactTracingMatrix,
-        supply_dose: float,
+        current_supply_dose: float,
     ) -> float:
-        """Scaled passive weight from externally provisioned common-source food lots."""
-        profile = self.pathogen_profiles.get(pathogen_id)
-        route_weights = self._route_efficiencies(profile)
-        target_agent = (
-            self._agent_by_id.get(target_id)
-            or self._agents_by_id.get(target_id)
-        )
-        npi_reductions = (
-            getattr(target_agent, "dose_reduction_multipliers", None) or {}
+        """Current-epoch scaled passive weight from provisioned common-source food lots."""
+        route_weights, npi_reductions = self._passive_target_route_scales(
+            pathogen_id, target_id,
         )
         cs_scale = self._passive_route_scale(
             route_weights, npi_reductions, "common_source_food",
@@ -9066,7 +9160,29 @@ class TransmissionCore:
                     total += max(0.0, float(rec.get("dose") or 0.0)) * cs_scale
         if total > 0.0:
             return total
-        return max(0.0, float(supply_dose))
+        raw_supply = float(
+            self._cs_supply_doses.get(pathogen_id, {}).get(target_id, 0.0),
+        )
+        if raw_supply > 0.0 and cs_scale > 0.0:
+            return raw_supply * cs_scale
+        return max(0.0, float(current_supply_dose))
+
+    def _passive_unattributed_caregiver_weight(
+        self, pathogen_id: str, target_id: int,
+    ) -> float:
+        """Scaled current-epoch caregiver mass from unattributed prior hand load."""
+        raw = float(
+            self._passive_caregiver_unattributed.get((pathogen_id, target_id), 0.0),
+        )
+        if raw <= 0.0:
+            return 0.0
+        route_weights, npi_reductions = self._passive_target_route_scales(
+            pathogen_id, target_id,
+        )
+        cg_scale = self._passive_route_scale(
+            route_weights, npi_reductions, "caregiver",
+        )
+        return raw * cg_scale if cg_scale > 0.0 else 0.0
 
     def _draw_passive_source_id(
         self, weights: dict[int, float],
@@ -9085,6 +9201,45 @@ class TransmissionCore:
                 return int(src)
         return int(ordered[-1][0])
 
+    def _draw_passive_edge_source(
+        self,
+        pathogen_id: str,
+        target_id: int,
+        source_agent_id: int | None,
+        matrix: ContactTracingMatrix,
+        supply_dose: float,
+    ) -> tuple[int | None, bool]:
+        """Select passive infector id and whether a provisioned food lot won."""
+        if source_agent_id is not None:
+            return int(source_agent_id), False
+        weights = self._passive_source_weights(pathogen_id, target_id, matrix)
+        supply_w = self._passive_supply_food_weight(
+            pathogen_id, target_id, matrix, supply_dose,
+        )
+        unattributed_w = self._passive_unattributed_caregiver_weight(
+            pathogen_id, target_id,
+        )
+        human_w = sum(w for w in weights.values() if w > 0.0)
+        total_w = human_w + supply_w + unattributed_w
+        if supply_w > 0.0 or unattributed_w > 0.0:
+            roll = self._passive_telemetry_rng.random() * total_w
+            if roll < supply_w:
+                return None, True
+            if roll < supply_w + unattributed_w:
+                return None, False
+        return self._draw_passive_source_id(weights), False
+
+    def _classify_passive_emitter(
+        self, passive_src: int | None, supply_food_primary: bool,
+    ) -> str:
+        """Classify passive infector id into role/common_source_food/environmental."""
+        if passive_src is not None:
+            src_agent = self._passive_agent_by_id(passive_src)
+            if src_agent is not None:
+                return str(getattr(src_agent, "role", "unknown"))
+            return "unknown"
+        return "common_source_food" if supply_food_primary else "environmental"
+
     def _resolve_passive_edge(
         self,
         pathogen_id: str,
@@ -9095,40 +9250,12 @@ class TransmissionCore:
         resident: bool,
         supply_dose: float = 0.0,
     ) -> tuple[int | None, int | None, str]:
-        supply_food_primary = False
-        if source_agent_id is not None:
-            passive_src: int | None = int(source_agent_id)
-        else:
-            weights = self._passive_source_weights(
-                pathogen_id, target_id, matrix,
-            )
-            supply_w = self._passive_supply_food_weight(
-                pathogen_id, target_id, matrix, supply_dose,
-            )
-            human_w = sum(w for w in weights.values() if w > 0.0)
-            if supply_w > 0.0 and (
-                human_w <= 0.0
-                or self._passive_telemetry_rng.random() * (human_w + supply_w)
-                < supply_w
-            ):
-                passive_src = None
-                supply_food_primary = True
-            else:
-                passive_src = self._draw_passive_source_id(weights)
-        src_agent = (
-            self._agent_by_id.get(passive_src)
-            or self._agents_by_id.get(passive_src)
-            if passive_src is not None
-            else None
+        passive_src, supply_food_primary = self._draw_passive_edge_source(
+            pathogen_id, target_id, source_agent_id, matrix, supply_dose,
         )
-        if src_agent is not None:
-            emitter_class = str(getattr(src_agent, "role", "unknown"))
-        elif supply_food_primary:
-            emitter_class = "common_source_food"
-        elif passive_src is None:
-            emitter_class = "environmental"
-        else:
-            emitter_class = "unknown"
+        emitter_class = self._classify_passive_emitter(
+            passive_src, supply_food_primary,
+        )
         parent_gen = (
             self._passive_infection_generation.get((pathogen_id, passive_src))
             if passive_src is not None
@@ -9155,16 +9282,21 @@ class TransmissionCore:
         pw_doses: dict[str, float],
         matrix: ContactTracingMatrix,
         events: list[TransmissionEvent],
+        *,
+        current_supply_dose: float | None = None,
     ) -> None:
         """Resolve passive lineage edge, archive it, and emit the event."""
         dominant = max(pw_doses, key=pw_doses.get) if pw_doses else "unknown"
+        passive_supply_dose = (
+            supply_dose if current_supply_dose is None else current_supply_dose
+        )
         passive_src, generation, emitter_class = self._resolve_passive_edge(
             pathogen_id,
             int(agent.agent_id),
             source_agent_id,
             matrix,
             resident=resident,
-            supply_dose=supply_dose,
+            supply_dose=passive_supply_dose,
         )
         self._record_sukhrie_source_attribution(
             pathogen_id,
@@ -14549,12 +14681,15 @@ class TransmissionCore:
             or int(emitter.agent_id)
         )
         hand = responder.hand_load_by_pathogen.get(pathogen_id, 0.0)
-        dose = self._hand_to_mouth_dose(responder, epoch, hand + picked)
-        responder.hand_load_by_pathogen[pathogen_id] = (
-            hand + picked - dose
+        prev_src = responder.hand_source_agent_by_pathogen.get(pathogen_id)
+        total_load = hand + picked
+        new_weights = {int(emitter_src_id): picked} if picked > 0.0 else {}
+        dose = self._hand_to_mouth_dose(responder, epoch, total_load)
+        responder.hand_load_by_pathogen[pathogen_id] = total_load - dose
+        self._update_combined_hand_source(
+            responder, pathogen_id, hand, prev_src, new_weights, total_load,
         )
         if picked > 0.0:
-            responder.hand_source_agent_by_pathogen[pathogen_id] = int(emitter_src_id)
             self._hand_prov_note(responder, pathogen_id, "acquired")
         self._hand_partition_add(
             pathogen_id, "source_delivered", picked,
@@ -14576,8 +14711,14 @@ class TransmissionCore:
             )
             self.caregiver_telemetry["caregiver_dose_credited"] += credited
             self.caregiver_telemetry["cleanup_dose_credited"] += credited
-            self._record_passive_caregiver_dose(
-                pathogen_id, responder.agent_id, emitter_src_id, credited,
+            self._record_passive_combined_caregiver_dose(
+                pathogen_id,
+                responder.agent_id,
+                credited,
+                hand=hand,
+                prev_src=prev_src,
+                new_weights=new_weights,
+                total_load=total_load,
             )
         if (
             emitter.caregiver_report_due_epoch is None
@@ -15149,15 +15290,18 @@ class TransmissionCore:
         host_id: int,
         credited: float,
     ) -> None:
-        """Book R3 cabin-service dose against biological patch emitters when present."""
-        weights = self._last_service_source_weights
-        total_w = sum(w for w in weights.values() if w > 0.0)
-        if total_w > 0.0:
-            for src_id, w in sorted(weights.items()):
-                if w > 0.0:
-                    self._record_passive_caregiver_dose(
-                        pathogen_id, steward_id, src_id, credited * (w / total_w),
-                    )
+        """Book R3 cabin-service dose across prior hand load and patch emitters."""
+        hand, prev_src, total_load = self._last_service_hand_context
+        if total_load > 0.0:
+            self._record_passive_combined_caregiver_dose(
+                pathogen_id,
+                steward_id,
+                credited,
+                hand=hand,
+                prev_src=prev_src,
+                new_weights=self._last_service_source_weights,
+                total_load=total_load,
+            )
             return
         self._record_passive_caregiver_dose(
             pathogen_id, steward_id, host_id, credited,
@@ -15173,6 +15317,7 @@ class TransmissionCore:
     ) -> float:
         """Noro-side service pickup: bounded touches off cabin deposits."""
         self._last_service_source_weights = {}
+        self._last_service_hand_context = (0.0, None, 0.0)
         pools = self.emesis_patch_pools_by_pathogen.get(pathogen_id) or {}
         unit = self._emesis_deposit_unit(host)
         patches = list(pools.get(unit, ())) if unit else []
@@ -15204,13 +15349,16 @@ class TransmissionCore:
                 src_weights[int(patch_src)] = src_weights.get(int(patch_src), 0.0) + take
         if picked <= 0.0:
             return 0.0
-        self._last_service_source_weights = src_weights
         hand = steward.hand_load_by_pathogen.get(pathogen_id, 0.0)
-        dose = self._hand_to_mouth_dose(steward, epoch, hand + picked)
-        steward.hand_load_by_pathogen[pathogen_id] = hand + picked - dose
-        if src_weights:
-            dominant_src = min(src_weights.items(), key=lambda kv: (-kv[1], kv[0]))[0]
-            steward.hand_source_agent_by_pathogen[pathogen_id] = int(dominant_src)
+        prev_src = steward.hand_source_agent_by_pathogen.get(pathogen_id)
+        total_load = hand + picked
+        self._last_service_source_weights = src_weights
+        self._last_service_hand_context = (hand, prev_src, total_load)
+        dose = self._hand_to_mouth_dose(steward, epoch, total_load)
+        steward.hand_load_by_pathogen[pathogen_id] = total_load - dose
+        self._update_combined_hand_source(
+            steward, pathogen_id, hand, prev_src, src_weights, total_load,
+        )
         self._hand_prov_note(steward, pathogen_id, "acquired")
         self._hand_partition_add(
             pathogen_id, "source_delivered", picked,
@@ -15255,6 +15403,7 @@ class TransmissionCore:
             host.agent_id, set(),
         ).add(steward.agent_id)
         self._last_service_source_weights = {}
+        self._last_service_hand_context = (0.0, None, 0.0)
         factor = self._service_contact_factor()
         dose = self._caregiver_service_dose(
             host, steward, epoch, pathogen_id, profile,
@@ -16287,6 +16436,18 @@ class TransmissionCore:
             return candidates[int(rng.integers(len(candidates)))]
         return candidates[int(agent.agent_id) % len(candidates)]
 
+    def _crew_eligible_sanitary_options(
+        self, candidates: list[str], agent: KorkinAgent,
+    ) -> list[str]:
+        """Exclude passenger-only heads for crew, falling back to crew heads."""
+        non_pax = [
+            head for head in candidates
+            if not self._is_passenger_only_sanitary_head(head)
+        ]
+        if non_pax:
+            return non_pax
+        return self._crew_designated_sanitary_options(agent)
+
     def _crew_designated_sanitary_options(self, agent: KorkinAgent) -> list[str]:
         """Resolve non-passenger crew sanitary heads from work/dining zones (VSP §5.3.1)."""
         for fallback_zone in (
@@ -16325,14 +16486,14 @@ class TransmissionCore:
         candidates = self._sanitary_options_for_zone(zone_name, agent)
         if not candidates:
             return None
-        if agent.role == "crew" and all(
-            self._is_passenger_only_sanitary_head(head) for head in candidates
-        ):
-            crew_heads = self._crew_designated_sanitary_options(agent)
-            if crew_heads:
-                return self._pick_sanitary_option(crew_heads, agent, rng)
-            if agent.home_zone:
-                return self._sanitary_occupancy_key(agent.home_zone, agent)
+        if agent.role == "crew":
+            candidates = self._crew_eligible_sanitary_options(candidates, agent)
+            if not candidates:
+                return (
+                    self._sanitary_occupancy_key(agent.home_zone, agent)
+                    if agent.home_zone
+                    else None
+                )
         return self._pick_sanitary_option(candidates, agent, rng)
 
     def _sanitary_occupancy_key(self, zone_name: str, agent: KorkinAgent) -> str:

@@ -499,3 +499,258 @@ def test_crew_sanitary_segregation_generalizes_across_all_83_platforms() -> None
         )
 
     assert cruise_platforms_checked >= 9
+
+
+def test_surviving_past_food_lot_exposure_does_not_mislabel_later_human_infection() -> None:
+    """Devin PR #1557 #1: surviving an earlier food-lot exposure must not win a later human-only infection draw."""
+    core = _make_core(seed=108)
+    human_src = _make_agent(1, role="passenger", clock=core.clock)
+    diner = _make_agent(2, role="passenger", clock=core.clock)
+    _infect_host(human_src)
+    core._agents_by_id = {1: human_src, 2: diner}
+    core._agent_by_id = {1: human_src, 2: diner}
+
+    # Epoch 1: diner ingests a provisioned food-lot dose and survives (no infection).
+    core._cs_supply_doses = {PATHOGEN: {diner.agent_id: 500.0}}
+    core._last_pathogen_route_doses = {
+        PATHOGEN: {diner.agent_id: {"common_source_food": 500.0}},
+    }
+    matrix_ep1 = ContactTracingMatrix(epoch=1)
+    matrix_ep1.common_source_exposures.append({
+        "epoch": 1,
+        "zone": "Dining_Main",
+        "pathogen_id": PATHOGEN,
+        "target_id": diner.agent_id,
+        "source_kind": "supply_chain_lot",
+        "source_agent_id": None,
+        "dose": 500.0,
+    })
+    events: list = []
+    base_rng = core.rng
+
+    class _OverrideRandomRng:
+        def __init__(self, val: float) -> None:
+            self._val = val
+
+        def random(self) -> float:
+            return self._val
+
+        def __getattr__(self, name: str) -> Any:
+            return getattr(base_rng, name)
+
+    # Force non-establishment on epoch 1 food-lot challenge.
+    core.rng = _OverrideRandomRng(1.0)
+    core._resolve_pathogen_challenge(
+        epoch=1,
+        agent=diner,
+        pathogen_id=PATHOGEN,
+        agent_pathogen_doses={diner.agent_id: {PATHOGEN: 500.0}},
+        agent_pathway_doses={diner.agent_id: {"common_source_food": 500.0}},
+        matrix=matrix_ep1,
+        events=events,
+    )
+    assert len(events) == 0
+    assert diner.cumulative_supply_exposure[PATHOGEN] > 0.0
+    prior_supply = diner.cumulative_supply_exposure[PATHOGEN]
+
+    # Epoch 2: fresh epoch with zero supply food exposure; only human_src exposes diner.
+    core._cs_supply_doses = {}
+    core._last_pathogen_route_doses = {
+        PATHOGEN: {diner.agent_id: {"direct_contact": 50.0}},
+    }
+    matrix_ep2 = ContactTracingMatrix(epoch=2)
+    matrix_ep2.shared_room_exposures.append({
+        "epoch": 2,
+        "zone": "Dining_Main",
+        "pathogen_id": PATHOGEN,
+        "target_id": diner.agent_id,
+        "source_ids": [human_src.agent_id],
+        "dose": 50.0,
+    })
+    # Force infection establishment on epoch 2 human-only challenge.
+    core.rng = _OverrideRandomRng(0.0)
+    core._resolve_pathogen_challenge(
+        epoch=2,
+        agent=diner,
+        pathogen_id=PATHOGEN,
+        agent_pathogen_doses={diner.agent_id: {PATHOGEN: 50.0}},
+        agent_pathway_doses={diner.agent_id: {"direct_contact": 50.0}},
+        matrix=matrix_ep2,
+        events=events,
+    )
+    assert len(events) == 1
+    # Cumulative supply ledger stays preserved on the emitted event record.
+    assert events[0].acquired_supply_chain_dose == pytest.approx(prior_supply)
+    # Passive attribution uses current-epoch weights only -> human_src wins.
+    assert len(core.passive_transmission_tree) == 1
+    edge = core.passive_transmission_tree[0]
+    assert edge["source_agent_id"] == human_src.agent_id
+    assert edge["emitter_class"] == "passenger"
+    summary = core.sukhrie_transmission_summary(PATHOGEN, [human_src, diner])
+    assert summary["primary_from_common_source_food"] == 0
+    assert summary["secondary_from_symptomatic"] == 1
+    assert summary["secondary_from_unknown"] == 0
+
+
+def test_mixed_crew_and_passenger_heads_serving_same_zone_never_route_crew_to_passenger_head() -> None:
+    """Devin PR #1557 #2: production _sanitary_zone_map mixed bucket must filter passenger heads out for crew."""
+    from picard_framework.simulation.ship_simulation import _sanitary_zone_map
+
+    platform_layout = {
+        "zones": [
+            {"id": "Lobby", "type": "Public_Venue", "zone_function": "public_lounge"},
+            {"id": "Crew_Cabins", "type": "Cabin_Corridor", "zone_function": "crew_berthing"},
+            {"id": "Pax_Cabins", "type": "Cabin_Corridor", "zone_function": "passenger_berthing"},
+            {
+                "id": "HD_Lobby_Pax_M",
+                "type": "Sanitary",
+                "zone_function": "sanitary_passenger",
+                "serves": ["Lobby"],
+            },
+            {
+                "id": "HD_Lobby_Crew_M",
+                "type": "Sanitary",
+                "zone_function": "sanitary_crew",
+                "serves": ["Lobby"],
+            },
+        ],
+    }
+    sanitary_map = _sanitary_zone_map(platform_layout)
+    # Confirm production mapper retains both sibling heads under the same (zone, sex) key.
+    assert set(sanitary_map["Lobby"]["male"]) == {"HD_Lobby_Pax_M", "HD_Lobby_Crew_M"}
+
+    zone_types = {z["id"]: z["type"] for z in platform_layout["zones"]}
+    zone_meta = {z["id"]: dict(z) for z in platform_layout["zones"]}
+    core = _make_core(
+        seed=209,
+        zone_types=zone_types,
+        zone_metadata=zone_meta,
+        sanitary_zone_map=sanitary_map,
+    )
+    crew_m = _make_agent(
+        10, role="crew", gender="male", zone="Lobby",
+        home_zone="Crew_Cabins", work_zone="Lobby", dining_zone="Lobby",
+        clock=core.clock,
+    )
+    pax_m = _make_agent(
+        11, role="passenger", gender="male", zone="Lobby",
+        home_zone="Pax_Cabins", clock=core.clock,
+    )
+    draw_rng = np.random.default_rng(777)
+    crew_choices = {core._sanitary_venue("Lobby", crew_m, rng=draw_rng) for _ in range(50)}
+    assert crew_choices == {"HD_Lobby_Crew_M"}
+    pax_choices = {core._sanitary_venue("Lobby", pax_m, rng=draw_rng) for _ in range(50)}
+    assert "HD_Lobby_Pax_M" in pax_choices
+
+
+def test_caregiver_cleanup_and_service_attribute_prior_hand_load_and_retain_unattributed_mass() -> None:
+    """Devin PR #1557 #3: R1 cleanup and R3 meal service split combined load across prior hand source, new pickup, and unattributed mass."""
+    # --- Part A: R1 _caregiver_response with KNOWN prior source A + newcomer B ---
+    core_a = _make_core(seed=310)
+    pax_a = _make_agent(1, role="passenger", zone="Dining_Main", clock=core_a.clock)
+    pax_b = _make_agent(2, role="passenger", zone="Dining_Main", clock=core_a.clock)
+    steward = _make_agent(9, role="crew", zone="Dining_Main", clock=core_a.clock)
+    _infect_host(pax_a)
+    _infect_host(pax_b)
+    core_a._agents_by_id = {1: pax_a, 2: pax_b, 9: steward}
+    core_a._agent_by_id = {1: pax_a, 2: pax_b, 9: steward}
+
+    steward.hand_load_by_pathogen[PATHOGEN] = 200.0
+    steward.hand_source_agent_by_pathogen[PATHOGEN] = pax_a.agent_id
+    agent_doses: dict[int, float] = {}
+    agent_pw: dict[int, dict[str, float]] = {}
+    contacted = core_a._caregiver_response(
+        pax_b, PATHOGEN, 5, "Dining_Main", 1.0e6, 2.0, agent_doses, agent_pw,
+    )
+    assert contacted > 0.0
+    credited = agent_doses[steward.agent_id]
+    assert credited > 0.0
+    cg_bucket = core_a._passive_caregiver_doses[(PATHOGEN, steward.agent_id)]
+    assert pax_a.agent_id in cg_bucket and pax_b.agent_id in cg_bucket
+    assert cg_bucket[pax_a.agent_id] > 0.0
+    assert cg_bucket[pax_b.agent_id] > 0.0
+    assert cg_bucket[pax_a.agent_id] + cg_bucket[pax_b.agent_id] == pytest.approx(credited)
+    assert core_a._passive_caregiver_unattributed.get((PATHOGEN, steward.agent_id), 0.0) == 0.0
+
+    # --- Part B: R1 _caregiver_response with UNKNOWN prior source + small newcomer B ---
+    core_b = _make_core(seed=311)
+    pax_b2 = _make_agent(2, role="passenger", zone="Dining_Main", clock=core_b.clock)
+    steward2 = _make_agent(9, role="crew", zone="Dining_Main", clock=core_b.clock)
+    _infect_host(pax_b2)
+    core_b._agents_by_id = {2: pax_b2, 9: steward2}
+    core_b._agent_by_id = {2: pax_b2, 9: steward2}
+
+    steward2.hand_load_by_pathogen[PATHOGEN] = 1.0e6
+    steward2.hand_source_agent_by_pathogen.clear()
+    agent_doses2: dict[int, float] = {}
+    agent_pw2: dict[int, dict[str, float]] = {}
+    core_b._caregiver_response(
+        pax_b2, PATHOGEN, 5, "Dining_Main", 100.0, 2.0, agent_doses2, agent_pw2,
+    )
+    credited2 = agent_doses2[steward2.agent_id]
+    assert credited2 > 0.0
+    b_share = core_b._passive_caregiver_doses[(PATHOGEN, steward2.agent_id)][pax_b2.agent_id]
+    unattr_share = core_b._passive_caregiver_unattributed[(PATHOGEN, steward2.agent_id)]
+    assert b_share < 0.01 * credited2
+    assert unattr_share > 0.99 * credited2
+    assert b_share + unattr_share == pytest.approx(credited2)
+    # Dominant unattributed load must not be relabeled to newcomer B.
+    assert steward2.hand_source_agent_by_pathogen.get(PATHOGEN) is None
+    # Passive edge draw respects unattributed mass instead of forcing B to win 100%.
+    draws = [
+        core_b._draw_passive_edge_source(
+            PATHOGEN, steward2.agent_id, None, ContactTracingMatrix(epoch=5), 0.0,
+        )[0]
+        for _ in range(30)
+    ]
+    assert any(src is None for src in draws)
+
+    # --- Part C: R3 _deliver_confined_meal_service with KNOWN prior source A and UNKNOWN prior source ---
+    core_c = _make_core(seed=312)
+    profile = _shipped_noro_profile()
+    pax_a3 = _make_agent(1, role="passenger", home_zone="Cabin_1", clock=core_c.clock)
+    pax_b3 = _make_agent(2, role="passenger", home_zone="Cabin_1", clock=core_c.clock)
+    steward3 = _make_agent(9, role="crew", home_zone="Crew_Cabins", clock=core_c.clock)
+    _infect_host(pax_a3)
+    _infect_host(pax_b3)
+    core_c._agents_by_id = {1: pax_a3, 2: pax_b3, 9: steward3}
+    core_c._agent_by_id = {1: pax_a3, 2: pax_b3, 9: steward3}
+    unit_key = core_c._emesis_deposit_unit(pax_b3)
+    core_c.emesis_patch_pools_by_pathogen.setdefault(PATHOGEN, {})[unit_key] = [
+        EmesisPatch(
+            mass=1.0e5,
+            high_touch_area_m2=1.5,
+            occupant_share=1.0,
+            epoch=4,
+            source_agent_id=pax_b3.agent_id,
+        ),
+    ]
+    steward3.hand_load_by_pathogen[PATHOGEN] = 500.0
+    steward3.hand_source_agent_by_pathogen[PATHOGEN] = pax_a3.agent_id
+    doses_c: dict[int, float] = {}
+    pw_c: dict[int, dict[str, float]] = {}
+    core_c._deliver_confined_meal_service(
+        pax_b3, steward3, 5, PATHOGEN, profile, doses_c, pw_c,
+    )
+    credited_c = doses_c[steward3.agent_id]
+    bucket_c = core_c._passive_caregiver_doses[(PATHOGEN, steward3.agent_id)]
+    assert bucket_c[pax_a3.agent_id] > 0.0
+    assert bucket_c[pax_b3.agent_id] > 0.0
+    assert bucket_c[pax_a3.agent_id] + bucket_c[pax_b3.agent_id] == pytest.approx(credited_c)
+
+    # Repeat R3 with unknown prior source dominating: unattributed mass stays retained.
+    core_c._passive_caregiver_doses.clear()
+    core_c._passive_caregiver_unattributed.clear()
+    steward3.hand_load_by_pathogen[PATHOGEN] = 1.0e7
+    steward3.hand_source_agent_by_pathogen.clear()
+    doses_c2: dict[int, float] = {}
+    pw_c2: dict[int, dict[str, float]] = {}
+    core_c._deliver_confined_meal_service(
+        pax_b3, steward3, 6, PATHOGEN, profile, doses_c2, pw_c2,
+    )
+    credited_c2 = doses_c2[steward3.agent_id]
+    b_share_c2 = core_c._passive_caregiver_doses[(PATHOGEN, steward3.agent_id)][pax_b3.agent_id]
+    unattr_c2 = core_c._passive_caregiver_unattributed[(PATHOGEN, steward3.agent_id)]
+    assert b_share_c2 < 0.05 * credited_c2
+    assert unattr_c2 > 0.95 * credited_c2
+    assert b_share_c2 + unattr_c2 == pytest.approx(credited_c2)
