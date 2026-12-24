@@ -24,7 +24,7 @@ instructions.
 
 ## 0. Current single-operating-point status
 
-**`NORO-P2-4-SINGLE-OP-REVERIFY-01` (measured 2026-12-23 at `453418cca484`): zero of five Cycle-4 hull-agnostic intervention arms clears all eight hard gates.** The post-`P2-1`/`P2-2`/`P2-3` 400-voyage AWS Batch reverify completed `400/400` rows and passed analytical-HMC ingestion (`max_rhat = 1.000612`, `min_ess_bulk = 12000`, `0` divergences), but every arm has nonzero `sukhrie_sec_unknown` and no intervention arm clears both sides of the fleet/Explorer `A5_posted` interval. `crusher_labs/config.yaml` remains unpromoted at its shipped settings. Use `docs/norovirus/post_cycle4_noro_single_operating_point_v2_2026_12_22.md` and `docs/norovirus/run_summary.csv` as the current row-level measurement of record for this question.
+**`NORO-P2-4-SINGLE-OP-REVERIFY-02` (measured 2026-12-24 at `2fb34730bcf0`): zero of five Cycle-4 hull-agnostic intervention arms clears all eight hard gates.** The post-`P2-5A`/`P2-5B` 400-voyage AWS Batch reverify completed `400/400` rows and passed analytical-HMC ingestion (`max_rhat = 1.000178`, `min_ess_bulk = 12000`, `0` divergences). Measured `sukhrie_sec_unknown` is now `0` in every arm (v2 total `17275`), so all intervention arms pass C1, C5, and the safety gates; however `arm_1` fails C4, `arm_2`/`arm_4` fail the Explorer side of C2, and `arm_3` fails C3. `crusher_labs/config.yaml` remains unpromoted at its shipped settings. Use `docs/norovirus/post_cycle4_noro_single_operating_point_v3_2026_12_24.md` and `docs/norovirus/run_summary.csv` as the current row-level measurement of record for this question; the v2 report remains historical context, and the v2-to-v3 contrast is descriptive rather than causal attribution.
 
 ## 1. Currently withdrawn
 

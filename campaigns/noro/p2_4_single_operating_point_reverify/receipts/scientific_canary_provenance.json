@@ -1,0 +1,518 @@
+{
+  "schema": "session/p2-4-artifact-provenance-check/v1",
+  "expected_count": 20,
+  "artifacts_checked": 20,
+  "pass": true,
+  "errors": [],
+  "failed_indexes": [],
+  "expected": {
+    "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+    "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+    "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+    "job_queue": "picard-campaign-queue",
+    "operational_job_id": "6491df76-c795-4e88-8996-c2dc3f75e413",
+    "scientific_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72"
+  },
+  "rows": [
+    {
+      "matrix_index": 0,
+      "run_id": "nonfood_explicit5__arm_0_shipped_baseline__classic_cruise_1900__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "6491df76-c795-4e88-8996-c2dc3f75e413",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": null,
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:43:10.493509+00:00"
+      },
+      "wall_clock_s": 36.8,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 1,
+      "run_id": "nonfood_explicit5__arm_0_shipped_baseline__mega_cruise_5000__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:1",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "1",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:48:05.947617+00:00"
+      },
+      "wall_clock_s": 130.2,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 2,
+      "run_id": "nonfood_explicit5__arm_0_shipped_baseline__explorer_seas_06__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:2",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "2",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:46:01.088430+00:00"
+      },
+      "wall_clock_s": 90.8,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 3,
+      "run_id": "nonfood_explicit5__arm_0_shipped_baseline__isakbaeva_c1__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:3",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "3",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:45:46.439394+00:00"
+      },
+      "wall_clock_s": 76.1,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 4,
+      "run_id": "nonfood_explicit5__arm_1_dw_rot0_k3__classic_cruise_1900__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:4",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "4",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:45:49.479062+00:00"
+      },
+      "wall_clock_s": 79.3,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 5,
+      "run_id": "nonfood_explicit5__arm_1_dw_rot0_k3__mega_cruise_5000__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:5",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "5",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:49:22.840246+00:00"
+      },
+      "wall_clock_s": 292.5,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 6,
+      "run_id": "nonfood_explicit5__arm_1_dw_rot0_k3__explorer_seas_06__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:6",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "6",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:46:30.086821+00:00"
+      },
+      "wall_clock_s": 119.8,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 7,
+      "run_id": "nonfood_explicit5__arm_1_dw_rot0_k3__isakbaeva_c1__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:7",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "7",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:46:52.052812+00:00"
+      },
+      "wall_clock_s": 141.8,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 8,
+      "run_id": "nonfood_explicit5__arm_2_dw_rot03_k3__classic_cruise_1900__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:8",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "8",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:45:47.662058+00:00"
+      },
+      "wall_clock_s": 77.4,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 9,
+      "run_id": "nonfood_explicit5__arm_2_dw_rot03_k3__mega_cruise_5000__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:9",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "9",
+        "batch_job_attempt": "1",
+        "instance_type": "c7i.4xlarge",
+        "completed_at_utc": "2026-12-24T02:52:04.126462+00:00"
+      },
+      "wall_clock_s": 325.4,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 10,
+      "run_id": "nonfood_explicit5__arm_2_dw_rot03_k3__explorer_seas_06__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:10",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "10",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:48:25.596894+00:00"
+      },
+      "wall_clock_s": 138.9,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 11,
+      "run_id": "nonfood_explicit5__arm_2_dw_rot03_k3__isakbaeva_c1__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:11",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "11",
+        "batch_job_attempt": "1",
+        "instance_type": "c7i.4xlarge",
+        "completed_at_utc": "2026-12-24T02:48:57.620607+00:00"
+      },
+      "wall_clock_s": 138.9,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 12,
+      "run_id": "nonfood_explicit5__arm_3_dw_rot0_k1__classic_cruise_1900__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:12",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "12",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:48:00.656821+00:00"
+      },
+      "wall_clock_s": 80.9,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 13,
+      "run_id": "nonfood_explicit5__arm_3_dw_rot0_k1__mega_cruise_5000__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:13",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "13",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:50:48.702456+00:00"
+      },
+      "wall_clock_s": 292.9,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 14,
+      "run_id": "nonfood_explicit5__arm_3_dw_rot0_k1__explorer_seas_06__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:14",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "14",
+        "batch_job_attempt": "1",
+        "instance_type": "c7i.4xlarge",
+        "completed_at_utc": "2026-12-24T02:49:20.077599+00:00"
+      },
+      "wall_clock_s": 161.4,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 15,
+      "run_id": "nonfood_explicit5__arm_3_dw_rot0_k1__isakbaeva_c1__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:15",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "15",
+        "batch_job_attempt": "1",
+        "instance_type": "c7i.4xlarge",
+        "completed_at_utc": "2026-12-24T02:49:02.293318+00:00"
+      },
+      "wall_clock_s": 143.6,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 16,
+      "run_id": "nonfood_explicit5__arm_4_dw_rot03_k1__classic_cruise_1900__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:16",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "16",
+        "batch_job_attempt": "1",
+        "instance_type": "c7i.4xlarge",
+        "completed_at_utc": "2026-12-24T02:47:55.980522+00:00"
+      },
+      "wall_clock_s": 77.4,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 17,
+      "run_id": "nonfood_explicit5__arm_4_dw_rot03_k1__mega_cruise_5000__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:17",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "17",
+        "batch_job_attempt": "1",
+        "instance_type": "c7a.4xlarge",
+        "completed_at_utc": "2026-12-24T02:51:41.269809+00:00"
+      },
+      "wall_clock_s": 334.5,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 18,
+      "run_id": "nonfood_explicit5__arm_4_dw_rot03_k1__explorer_seas_06__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:18",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "18",
+        "batch_job_attempt": "1",
+        "instance_type": "c7i.4xlarge",
+        "completed_at_utc": "2026-12-24T02:49:21.495656+00:00"
+      },
+      "wall_clock_s": 162.8,
+      "sukhrie_sec_unknown": 0
+    },
+    {
+      "matrix_index": 19,
+      "run_id": "nonfood_explicit5__arm_4_dw_rot03_k1__isakbaeva_c1__s8105",
+      "pass": true,
+      "checks": {
+        "campaign_image_digest": true,
+        "engine_git_sha": true,
+        "engine_tree_sha256": true,
+        "batch_job_id": true,
+        "batch_job_queue": true
+      },
+      "observed": {
+        "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+        "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+        "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+        "batch_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:19",
+        "batch_job_queue": "picard-campaign-queue",
+        "batch_array_index": "19",
+        "batch_job_attempt": "1",
+        "instance_type": "c7i.4xlarge",
+        "completed_at_utc": "2026-12-24T02:48:57.371183+00:00"
+      },
+      "wall_clock_s": 138.6,
+      "sukhrie_sec_unknown": 0
+    }
+  ]
+}
