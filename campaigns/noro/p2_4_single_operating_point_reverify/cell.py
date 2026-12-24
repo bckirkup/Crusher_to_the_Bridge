@@ -489,6 +489,9 @@ def run_cell(
             "cabin_clustering": context["cabin_clustering"]["sar_and_multiplicity"],
             "common_source_telemetry": sim.tx_core.common_source_telemetry,
             "caregiver_telemetry": sim.tx_core.caregiver_telemetry,
+            "sukhrie_summary": sim.tx_core.sukhrie_transmission_summary(
+                PATHOGEN_ID, sim.engine.agents,
+            ),
         },
     }
     json_path.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
