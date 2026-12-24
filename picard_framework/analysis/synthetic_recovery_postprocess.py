@@ -700,14 +700,14 @@ def _latent_posterior_fields(
     *,
     dose_estimated: bool = True,
 ) -> None:
+    if draws is None or "dose_adj" not in draws.columns:
+        return
     row["dose_estimated"] = bool(dose_estimated)
     row["dose_adj_note"] = (
         ""
         if dose_estimated
         else "not estimated: beta_d_fixed == 0 (dose_adj fixed at d0)"
     )
-    if draws is None or "dose_adj" not in draws.columns:
-        return
     for name, key in (("dose_adj", "dose_adj"), ("alpha_c", "alpha_c")):
         if key == "dose_adj" and not dose_estimated:
             row["post_dose_adj_mean"] = None
