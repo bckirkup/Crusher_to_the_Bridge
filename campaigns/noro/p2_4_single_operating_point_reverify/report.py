@@ -348,12 +348,82 @@ def failure_summary(analysis: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def p2_5b_cohort_table(audit: dict[str, Any]) -> str:
+    rows = []
+    for entry in audit["per_arm_cohort"]:
+        rows.append([
+            f"`{entry['arm_id']}`",
+            entry["cohort_type"],
+            entry["n"],
+            entry["secondary_from_unknown"]["total"],
+            entry["primary_from_common_source_food"]["total"],
+            entry["secondary_from_symptomatic"]["total"],
+            entry["secondary_from_asymptomatic"]["total"],
+            entry["secondary_from_recovered_shedding"]["total"],
+            _fmt(entry["r_asym_over_r_sym"]["median"]),
+        ])
+    return _md_table(
+        [
+            "Arm", "cohort", "n", "unknown", "primary food", "secondary sym",
+            "secondary asym", "secondary recovered", "Rasym/Rsym median",
+        ],
+        rows,
+    )
+
+
+def p2_5b_hull_table(audit: dict[str, Any]) -> str:
+    rows = []
+    for entry in audit["per_arm_hull"]:
+        rows.append([
+            f"`{entry['arm_id']}`",
+            f"`{entry['hull_label']}`",
+            entry["n"],
+            entry["vsp_posted_count"],
+            _fmt(entry["passenger_reported_ar"]["median"], 4),
+            _fmt(entry["crew_reported_ar"]["median"], 4),
+            _fmt(entry["a5_posted_mean"]),
+            entry["a5_posted_rows"],
+        ])
+    return _md_table(
+        [
+            "Arm", "hull", "n", "VSP posted", "pax AR median",
+            "crew AR median", "A5 posted mean", "A5 rows",
+        ],
+        rows,
+    )
+
+
+def p2_5b_section(audit: dict[str, Any] | None) -> str:
+    if audit is None:
+        return "No P2-5B attribution audit receipt was supplied."
+    comparison = audit["paired_v2_v3_comparison"]
+    a5 = comparison["a5_posted"]["v3_minus_v2"]
+    unknown = comparison["sukhrie_sec_unknown"]
+    unknown_diff = unknown["v3_minus_v2"]
+    return f"""Receipt completeness: `{'PASS' if audit['completeness']['pass'] else 'FAIL'}`; comparison interpretation: {comparison['interpretation']}.
+
+### P2-5B per-arm/per-cohort attribution totals
+
+{p2_5b_cohort_table(audit)}
+
+### P2-5B per-arm/per-hull operational summaries
+
+{p2_5b_hull_table(audit)}
+
+### Same-cell v2-to-v3 descriptive contrast
+
+- `A5_posted` both-finite paired rows: `{a5['n']}`; mean v3-v2 `{_fmt(a5['mean'], 5)}`, median `{_fmt(a5['median'], 5)}`, increased/decreased/unchanged `{a5['increased']}/{a5['decreased']}/{a5['unchanged']}`; null transitions `{json.dumps(comparison['a5_posted']['null_transition_counts'], sort_keys=True)}`.
+- `sukhrie_sec_unknown`: v2 total `{unknown['v2_total']}`, v3 total `{unknown['v3_total']}`; mean paired v3-v2 `{_fmt(unknown_diff['mean'], 5)}`, increased/decreased/unchanged `{unknown_diff['increased']}/{unknown_diff['decreased']}/{unknown_diff['unchanged']}`.
+"""
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-summary", type=Path, required=True)
     parser.add_argument("--analysis", type=Path, required=True)
     parser.add_argument("--hmc-receipt", type=Path, required=True)
     parser.add_argument("--metadata", type=Path, required=True)
+    parser.add_argument("--p2-5b-audit", type=Path, default=None)
     parser.add_argument("--output", type=Path, required=True)
     return parser.parse_args(argv)
 
@@ -363,6 +433,20 @@ def main(argv: list[str] | None = None) -> int:
     analysis = json.loads(args.analysis.read_text(encoding="utf-8"))
     hmc = json.loads(args.hmc_receipt.read_text(encoding="utf-8"))
     meta = json.loads(args.metadata.read_text(encoding="utf-8"))
+    p2_5b_audit = (
+        json.loads(args.p2_5b_audit.read_text(encoding="utf-8"))
+        if args.p2_5b_audit is not None else None
+    )
+    required_meta = (
+        "report_date",
+        "branch",
+        "final_failed_batch_children",
+        "full_array_newly_executed_count",
+        "canary_reused_cell_count",
+    )
+    missing_meta = [key for key in required_meta if key not in meta]
+    if missing_meta:
+        raise ValueError(f"report metadata missing required keys: {missing_meta}")
     csv_bytes = args.run_summary.read_bytes()
     csv_sha256 = hashlib.sha256(csv_bytes).hexdigest()
     if analysis.get("csv_sha256") != csv_sha256:
@@ -370,10 +454,16 @@ def main(argv: list[str] | None = None) -> int:
     if hmc["input"].get("input_source_sha256") != csv_sha256:
         raise ValueError("HMC receipt does not match the supplied run summary CSV")
     rows = list(csv.DictReader(csv_bytes.decode("utf-8").splitlines()))
-    promoted = analysis["gates"]["promoted_arm"]
+    passing_arms = [
+        arm for arm in sorted(analysis["gates"]["arms"])
+        if analysis["gates"]["arms"][arm]["all_eight_pass"]
+    ]
     decision = (
-        f"PROMOTE `{promoted}`" if promoted
-        else "DO NOT PROMOTE — `crusher_labs/config.yaml` remains unchanged"
+        "HUMAN PROMOTION DECISION REQUIRED — "
+        + ", ".join(f"`{arm}`" for arm in passing_arms)
+        + " passes all eight gates; this PR makes no production-config change"
+        if passing_arms
+        else "NO ARM PASSES ALL EIGHT GATES — `crusher_labs/config.yaml` remains unchanged"
     )
     execution = analysis.get("execution_summary") or {}
     hmc_input = {
@@ -408,14 +498,19 @@ def main(argv: list[str] | None = None) -> int:
         for row in rows
     )
     recon_false = sum(row.get("recon_ok") != "True" for row in rows)
+    row_count = len(rows)
+    column_count = len(rows[0]) if rows else 0
+    nonfood_count = sum(row.get("cohort_type") == "nonfood_explicit5" for row in rows)
+    food_count = sum(row.get("cohort_type") == "food_only_minted8" for row in rows)
+    null_count = sum(row.get("cohort_type") == "pathogen_free_fwer" for row in rows)
     arms_text = "; ".join(
         f"`{arm['arm_id']}` (sanitary `{arm['sanitary_visit_mode']}`, rotation `{arm['dining_rotation_probability']}`, K≥`{arm['emesis_detectable_min_episodes']}`)"
         for arm in ARMS
     )
     text = f"""# Cycle-4 P2-4 Norovirus Single-Operating-Point Reverify (`ADV-072`, `ADV-054`, `ADV-041`)
 
-- **Date:** 2026-12-23
-- **Branch:** `c4/p2-4-noro-single-operating-point-reverify`
+- **Date:** {meta['report_date']}
+- **Branch:** `{meta['branch']}`
 - **Report commit:** `{sha}`
 - **Measured run/image source commit:** `{meta['measured_commit']}` (the later report/docs commits do not alter the measured runtime tree)
 - **Root runtime `ENGINE_TREE_SHA256`:** `{meta['base_tree_sha256']}`
@@ -425,10 +520,10 @@ def main(argv: list[str] | None = None) -> int:
 - **AWS Batch jobs:** operational canary `{meta['operational_canary_job_id']}`, scientific canary `{meta['scientific_canary_job_id']}`, full array `{meta['full_array_job_id']}`
 - **IMDSv2 instance types:** `{json.dumps(execution.get('imds_instance_type_counts') or {}, sort_keys=True)}`
 - **S3 evidence prefix:** `{meta['s3_prefix']}`
-- **Raw row-level dataset:** `docs/norovirus/run_summary.csv` (`400` rows × `79` columns, SHA-256 `{analysis['csv_sha256']}`)
-- **Reduction completeness:** `0` failed Batch children, `{recon_false}` rows with `recon_ok != True`, `{missing_required}` rows missing any required key field, `{nan_literal_rows}` rows containing a NaN literal.
+- **Raw row-level dataset:** `docs/norovirus/run_summary.csv` (`{row_count}` rows × `{column_count}` columns, SHA-256 `{analysis['csv_sha256']}`)
+- **Reduction completeness:** `{meta['final_failed_batch_children']}` final failed Batch children, `{recon_false}` rows with `recon_ok != True`, `{missing_required}` rows missing any required key field, `{nan_literal_rows}` rows containing a NaN literal.
 - **Worker wall-clock total:** `{execution.get('worker_wall_clock_hours')}` hours
-- **Moratorium compliance:** bounded mechanistic counterfactual only (`200` non-food + `160` food-only + `40` pathogen-free = `400` voyages); all active voyages used shipped `dose_adjustment = 7.57`; no per-hull dose override, no ship-name whitelist, no production Stage-2B calibration grid, no `covid.H5`/blocked `covid.T3` read, and no *Greg Mortimer* execution. The Isakbaeva Day-5 cabinmate OR remains strictly unscored.
+- **Moratorium compliance:** bounded mechanistic counterfactual only (`{nonfood_count}` non-food + `{food_count}` food-only + `{null_count}` pathogen-free = `{row_count}` voyages); all active voyages used shipped `dose_adjustment = 7.57`; no per-hull dose override, no ship-name whitelist, no production Stage-2B calibration grid, no `covid.H5`/blocked `covid.T3` read, and no *Greg Mortimer* execution. The Isakbaeva Day-5 cabinmate OR remains strictly unscored.
 - **Arms:** {arms_text}
 
 ## 1. Promotion gate verdict
@@ -445,11 +540,15 @@ def main(argv: list[str] | None = None) -> int:
 
 {verbatim_tables(rows)}
 
-## 3. Pathogen-free stoplight FWER table
+## 3. P2-5B attribution audit
+
+{p2_5b_section(p2_5b_audit)}
+
+## 4. Pathogen-free stoplight FWER table
 
 {pathogen_free_table(rows)}
 
-## 4. Analytical-HMC ingestion validation
+## 5. Analytical-HMC ingestion validation
 
 `tools/reproducibility/adv020_cmdstan_verification.py` loaded the refreshed row-level CSV through `load_run_summary_input()` and the exact analytical-gradient HMC backend (`backend="hmc"`) completed with:
 
@@ -459,10 +558,10 @@ def main(argv: list[str] | None = None) -> int:
 - ingestion receipt: `{json.dumps(hmc_input, sort_keys=True)}`
 - validation result: `{'PASS' if hmc['pass'] else 'FAIL'}`; receipt `{args.hmc_receipt}`.
 
-## 5. Execution provenance and local verification
+## 6. Execution provenance and local verification
 
 - Exact measured commit `{meta['measured_commit']}` was built into the root Python 3.13 image and campaign overlay with matching overlay/base source SHA; the immutable digest above was used in the Batch job definition.
-- Parent Batch job IDs counted in row-level artifact provenance: `{batch_provenance}`. Because campaign completion markers are idempotent, `380` rows were newly executed by the full array and the exact same-image canary outputs (`19` scientific + `1` operational) were reused for their pre-registered matrix cells; the full array itself still completed `400/400` children successfully.
+- Parent Batch job IDs counted in row-level artifact provenance: `{batch_provenance}`. Because campaign completion markers are idempotent, `{meta['full_array_newly_executed_count']}` rows were newly executed by the full array and `{meta['canary_reused_cell_count']}` exact same-image first-20 canary outputs (matrix indexes `0..19`, with index `0` initially submitted as the operational canary) were reused for their pre-registered matrix cells; the full array itself still completed `{row_count}/{row_count}` children successfully.
 - Full-array attempt audit: `{meta['batch_audit_summary']}`; receipt `{meta['batch_audit_receipt']}`.
 - Image digest counts in row-level artifact provenance: `{json.dumps(execution.get('campaign_image_digest_counts') or {}, sort_keys=True)}`.
 - Engine SHA counts in row-level artifact provenance: `{json.dumps(execution.get('engine_git_sha_counts') or {}, sort_keys=True)}`.
@@ -471,13 +570,13 @@ def main(argv: list[str] | None = None) -> int:
 
 {meta['verification_markdown']}
 
-## 6. Aggregation definitions used for the verbatim gates
+## 7. Aggregation definitions used for the verbatim gates
 
 - C1 counts a mega non-food posting as passenger-driven when `pax_reported_ar >= 0.03`; crew-only means not passenger-driven and `crew_reported_ar >= 0.03`.
 - C2 uses the mean of posted-voyage row-level `a5_posted`, separately for the fleet hulls (`classic_cruise_1900`, `mega_cruise_5000`, `isakbaeva_c1`) and `explorer_seas_06`; both must lie in `[2.5, 4.5]`.
 - C4 uses the median of the ten per-voyage strict-temporal cabinmate SAR values on Isakbaeva Cruise 1.
 - C5 uses the median row-level Sukhrie ratio separately in the non-food and food-only cohorts and requires both medians `<= 0.67` plus total `sukhrie_sec_unknown == 0` across active rows.
-- C6 uses top-level multimodal `ALERT` over the 40 shipped-baseline pathogen-free voyages. Syndromic, environmental, and clinical channel counts are reported separately in §3.
+- C6 uses top-level multimodal `ALERT` over the 40 shipped-baseline pathogen-free voyages. Syndromic, environmental, and clinical channel counts are reported separately in §4.
 """
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(text, encoding="utf-8")

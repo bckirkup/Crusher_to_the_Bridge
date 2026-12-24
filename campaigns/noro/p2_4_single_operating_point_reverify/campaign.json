@@ -4,9 +4,9 @@
  "manifest": "campaigns/noro/p2_4_single_operating_point_reverify/manifest.json",
  "pathogen_id": "norwalk_gi",
  "epochs": 176,
- "s3_prefix": "campaign/p2_4_noro_reverify_453418cc/",
+ "s3_prefix": "campaign/p2_4_noro_reverify_v3_d139865d/",
  "queue": "picard-campaign-queue",
- "image_tag": "p2-4-noro-453418cc",
+ "image_tag": "p2-4-noro-v3-d139865d",
  "resources": {
   "vcpu": "1",
   "memory": "4096",
@@ -428,7 +428,7 @@
    ]
   }
  },
- "image_digest": "sha256:10ac247c4283273372407036487f89c29c0c72621619e15fb32a0b19882e04e7",
- "engine_git_sha": "453418cca484d1792b6718f827282c6ea82a81e3",
- "engine_tree_sha256": "cf17a7a7d3e40242fb95fe0ef9f4414cf18d2117581c94252ad3001765dcf0b3"
+ "image_digest": null,
+ "engine_git_sha": null,
+ "engine_tree_sha256": null
 }
