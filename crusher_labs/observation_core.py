@@ -1031,6 +1031,7 @@ class ClinicalRapidDiagnostic(PerAgentAssay):
 
         draw = self._draw(uniform_draw)
         positive = draw < eff_sens if is_infected else draw > spec
+        healthy_spec = float(self.specificity if is_infected else spec)
 
         result: dict[str, Any] = {
             **self._base_result(
@@ -1040,6 +1041,7 @@ class ClinicalRapidDiagnostic(PerAgentAssay):
             "positive": positive,
             "informative": True,
             "pathogen_id": pathogen_id,
+            "specificity": healthy_spec,
             "effective_sensitivity": round(eff_sens, 4),
             "shedding_rate": round(shedding_rate, 2),
             **self._lateral_flow_lines(positive, shedding_rate),

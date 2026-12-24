@@ -4239,6 +4239,7 @@ def _check_modality_params(cfg: dict[str, Any], report: Report) -> None:
                          f"{section}.{key} = {val} is negative")
 
     _check_crew_screening_interval(cfg, report)
+    _check_clinical_rdt_stoplight_bounds(cfg, report)
 
 
 def _check_wastewater_surveillance(cfg: dict[str, Any], report: Report) -> None:
@@ -4406,6 +4407,102 @@ def _is_positive_finite(val: Any) -> bool:
 def _is_positive_int(val: Any) -> bool:
     return val is not None and not isinstance(val, bool) and isinstance(val, int) and val >= 1
 
+
+
+def _resolve_validated_rdt_count(
+    block: dict[str, Any],
+    key: str,
+    default: int,
+) -> int | None:
+    """Return resolved positive count if omitted or valid, else ``None``."""
+    if key not in block:
+        return int(default)
+    val = block[key]
+    return int(val) if _is_positive_int(val) else None
+
+
+def _check_rdt_count_ordering(
+    block: dict[str, Any],
+    prefix: str,
+    report: Report,
+) -> bool:
+    """Verify resolved RED floor >= AMBER floor after defaults/merge."""
+    from crusher_labs.stoplight import (
+        DEFAULT_RDT_AMBER_POSITIVE_COUNT,
+        DEFAULT_RDT_RED_POSITIVE_COUNT,
+    )
+
+    amber_c = _resolve_validated_rdt_count(
+        block, "amber_positive_count", DEFAULT_RDT_AMBER_POSITIVE_COUNT,
+    )
+    red_c = _resolve_validated_rdt_count(
+        block, "red_positive_count", DEFAULT_RDT_RED_POSITIVE_COUNT,
+    )
+    if amber_c is not None and red_c is not None and red_c < amber_c:
+        report.error(
+            _CONFIG_YAML, "MATH_BOUND",
+            f"{prefix}.red_positive_count ({red_c}) < amber_positive_count ({amber_c})",
+        )
+        return False
+    return True
+
+
+def _validate_rdt_stoplight_block(
+    block: dict[str, Any],
+    prefix: str,
+    report: Report,
+) -> None:
+    """Validate FWER and cluster-count bounds on one RDT stoplight mapping."""
+    for key in ("amber_noise_fwer", "red_noise_fwer"):
+        if key in block and not _is_valid_fwer_alpha(block[key]):
+            report.error(_CONFIG_YAML, "MATH_BOUND", f"{prefix}.{key} = {block[key]} must be in (0, 1)")
+    if "voyage_fwer_hours" in block and not _is_positive_finite(block["voyage_fwer_hours"]):
+        report.error(
+            _CONFIG_YAML, "MATH_BOUND",
+            f"{prefix}.voyage_fwer_hours = {block['voyage_fwer_hours']} must be positive",
+        )
+    for key in ("voyage_fwer_epochs", "amber_positive_count", "red_positive_count"):
+        if key in block and not _is_positive_int(block[key]):
+            report.error(
+                _CONFIG_YAML, "MATH_BOUND",
+                f"{prefix}.{key} = {block[key]} must be a positive integer",
+            )
+
+
+def _check_clinical_rdt_stoplight_bounds(cfg: dict[str, Any], report: Report) -> None:
+    """Validate clinical_rdt.stoplight FWER calibration bounds (ADV-088)."""
+    base_block: dict[str, Any] = {}
+    base_order_ok = True
+    rdt_cfg = cfg.get("clinical_rdt")
+    if isinstance(rdt_cfg, dict) and "stoplight" in rdt_cfg:
+        block = rdt_cfg.get("stoplight")
+        if isinstance(block, dict):
+            base_block = block
+            _validate_rdt_stoplight_block(block, "clinical_rdt.stoplight", report)
+            base_order_ok = _check_rdt_count_ordering(block, "clinical_rdt.stoplight", report)
+        else:
+            report.error(_CONFIG_YAML, "MATH_BOUND", "clinical_rdt.stoplight must be a mapping")
+    esc_modes = (cfg.get("escalation") or {}).get("detection_modes")
+    if isinstance(esc_modes, dict) and "clinical_rdt" in esc_modes:
+        esc_rdt = esc_modes.get("clinical_rdt")
+        if isinstance(esc_rdt, dict):
+            _validate_rdt_stoplight_block(
+                esc_rdt, "escalation.detection_modes.clinical_rdt", report,
+            )
+            esc_touches_counts = (
+                "amber_positive_count" in esc_rdt or "red_positive_count" in esc_rdt
+            )
+            if esc_touches_counts or base_order_ok:
+                merged = dict(base_block)
+                merged.update(esc_rdt)
+                _check_rdt_count_ordering(
+                    merged, "escalation.detection_modes.clinical_rdt", report,
+                )
+        else:
+            report.error(
+                _CONFIG_YAML, "MATH_BOUND",
+                "escalation.detection_modes.clinical_rdt must be a mapping",
+            )
 
 def _check_escalation_fwer_bounds(
     esc: dict[str, Any],
