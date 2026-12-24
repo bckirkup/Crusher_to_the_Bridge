@@ -1,0 +1,92 @@
+{
+  "verification": "pinned_analysis_container_v1",
+  "generated_at_utc": "2026-12-24T04:24:19.756606+00:00",
+  "non_simulation": true,
+  "host": {
+    "ec2_instance_type": "c6i.4xlarge",
+    "cpu_architecture": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+    "openblas_coretype": "NEHALEM",
+    "openblas_num_threads": "1",
+    "pythonhashseed": "1",
+    "engine_tree_sha256": "f470de46447a820ae07a29de213404032b4fc0d5f01535e6f22083f8b1c5f896"
+  },
+  "execution_provenance_witness": {
+    "engine_git_sha": "4a7ba842d022a86eb02efea3192ec1ec951a1594",
+    "engine_tree_sha256": "f470de46447a820ae07a29de213404032b4fc0d5f01535e6f22083f8b1c5f896",
+    "overlay_tree_sha256": null,
+    "overlay_unpinned": false,
+    "campaign_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-boundary-analysis@sha256:1644ffe2999d0ed87e18eda5a98068d500dfe3a183c8929770fa78e8ce896a9f",
+    "campaign_image_digest": "sha256:1644ffe2999d0ed87e18eda5a98068d500dfe3a183c8929770fa78e8ce896a9f",
+    "completed_at_utc": "2026-12-24T04:24:19.754130+00:00",
+    "cpu_architecture": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+    "cpu_flags_normalized_sorted_sha256": "cba2b1a4345e8ba84219c141442d58c1a4cb313ec371b7fad02267f488038230",
+    "instance_type": "c6i.4xlarge",
+    "batch": {
+      "compute_environment": "picard-analysis-compute-ondemand",
+      "job_id": "53084317-c582-41f0-84e1-d60405ef3817",
+      "job_name": null,
+      "job_queue": "picard-analysis-queue",
+      "job_attempt": "1",
+      "array_index": null,
+      "array_size": null
+    },
+    "host": {
+      "ec2_instance_type": "c6i.4xlarge",
+      "cpu_architecture": "x86_64",
+      "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+      "openblas_coretype": "NEHALEM",
+      "openblas_num_threads": "1",
+      "pythonhashseed": "1",
+      "engine_tree_sha256": "f470de46447a820ae07a29de213404032b4fc0d5f01535e6f22083f8b1c5f896"
+    },
+    "entrypoint": {
+      "path": "deploy/aws/campaign_entrypoint.py",
+      "block_args_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
+  },
+  "cmdstan": {
+    "compile_ok": true,
+    "executable": "trivial",
+    "compile_seconds": 5.203,
+    "cmdstan_path": "/opt/cmdstan/cmdstan-2.39.0",
+    "cmdstan_version": "2.39.0"
+  },
+  "campaign_fail_closed": {
+    "missing_digest": {
+      "rejected": true,
+      "message": "error: image_digest is required before rendering this campaign jobdef (or embed '@sha256:<64 hex>' in image_tag)"
+    },
+    "missing_canary_receipt": {
+      "rejected": true,
+      "message": "error: --canary-receipt <validated_json> is required before a non-dry-run non-canary array submission",
+      "aws_invocations_before_rejection": 0
+    }
+  },
+  "checks": {
+    "campaign_entrypoint_host_integrated": true,
+    "host_provenance_complete": true,
+    "openblas_coretype_pinned": true,
+    "openblas_num_threads_pinned": true,
+    "pythonhashseed_pinned": true,
+    "cmdstan_compile_ok": true,
+    "missing_digest_fail_closed": true,
+    "missing_canary_fail_closed": true,
+    "no_aws_before_canary_rejection": true,
+    "ec2_instance_type_present": true
+  },
+  "required_checks": {
+    "campaign_entrypoint_host_integrated": true,
+    "host_provenance_complete": true,
+    "openblas_coretype_pinned": true,
+    "openblas_num_threads_pinned": true,
+    "pythonhashseed_pinned": true,
+    "cmdstan_compile_ok": true,
+    "missing_digest_fail_closed": true,
+    "missing_canary_fail_closed": true,
+    "no_aws_before_canary_rejection": true,
+    "ec2_instance_type_present": true
+  },
+  "valid": true
+}
