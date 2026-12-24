@@ -38,7 +38,6 @@ from picard_framework.analysis.stan.sbc_harness import (
     _discrete_ecdf_mc_envelope,
     _discrete_rank_mean_z_test,
     _is_active_cmdstan_param,
-    build_balanced_sbc_template,
     discrete_rank_uniformity_test,
     outbreak_fit_divergences,
     outbreak_fit_max_rhat,
@@ -646,3 +645,88 @@ def test_supercritical_crn_axis_screen_positive_and_negative_controls(tmp_path: 
     assert manifest["config"]["n_seeds"] == 20
     assert manifest["total_planned_runs"] == 20 * (1 + len(axis_screen.CANONICAL_SUPERCRITICAL_AXES))
     assert manifest["config"]["baseline_dose_adj"] == pytest.approx(6.57)
+
+
+def test_exact_discrete_rank_sum_matches_convolution_near_bonferroni_cutoff() -> None:
+    """Devin Review #6: exact discrete rank-sum PMF avoids normal-tail cutoff flips."""
+    # M=210, L=39, sum=3664 (mean=4095): normal approx p=0.009980 < 0.01, exact discrete p=0.010002 > 0.01
+    ranks_arr = np.array([17] * (210 - 94) + [18] * 94, dtype=int)
+    assert int(ranks_arr.sum()) == 3664
+    _mean, z_stat, p_exact = _discrete_rank_mean_z_test(ranks_arr, n_draws=39)
+    p_normal = math.erfc(abs(z_stat) / math.sqrt(2.0))
+    assert p_normal < 0.01
+    assert p_exact > 0.01
+    assert p_exact == pytest.approx(0.010002, abs=1e-5)
+
+
+def test_latent_synthetic_recovery_marks_fixed_dose_as_not_estimated() -> None:
+    """Devin Review #2: beta_d_fixed == 0 marks dose_adj not estimated instead of fake 0-width CI."""
+    import pandas as pd
+
+    draws = pd.DataFrame(
+        {
+            "dose_adj": [10.6] * 20,
+            "alpha_c": np.linspace(0.65, 0.85, 20),
+        }
+    )
+    truth = {"dose_adj": 10.6, "alpha_c": 0.75}
+    row_fixed: dict[str, Any] = {"parameter_vector": "v_const", "true_dose_adj": 10.6, "true_alpha_c": 0.75}
+    sr._latent_posterior_fields(row_fixed, draws, truth, dose_estimated=False)
+    assert row_fixed["dose_estimated"] is False
+    assert row_fixed["post_dose_adj_q50"] is None
+    assert row_fixed["truth_in_90ci_dose_adj"] is None
+    assert "not estimated" in row_fixed["dose_adj_note"]
+    assert row_fixed["post_alpha_c_q50"] == pytest.approx(0.75, abs=1e-3)
+    assert row_fixed["truth_in_90ci_alpha_c"] == 1
+
+    # Report table formats unestimated dose cleanly without TypeError
+    lines = sr._recovery_table_lines([row_fixed])
+    joined = "\n".join(lines)
+    assert "not estimated" in joined
+    assert "| n/a |" in joined
+
+
+def test_historical_v2_receipt_passes_while_v3_and_sentinel_scopes_stay_strict() -> None:
+    """Devin Review #1 & #3: schema-dispatched verification + honest hierarchical sentinel SVD scope."""
+    # Historical Dec 23 v2 receipt still passes under v2 schema dispatch
+    v2_path = Path(__file__).resolve().parents[1] / "docs" / "norovirus" / "adv020_cmdstan_verification_receipt_v2_2026_12_23.json"
+    v2_receipt = json.loads(v2_path.read_text(encoding="utf-8"))
+    v2_checks = adv020.verification_checks(v2_receipt)
+    assert all(v2_checks.values()), {k: v for k, v in v2_checks.items() if not v}
+    assert "sbc_discrete_ks_uniform" not in v2_checks
+    assert "sbc_rank_mean_uniform" not in v2_checks
+
+    # Same 6-model compilation fails under v3 schema (requires 9/9 + KS + rank-mean)
+    v3_copy = json.loads(v2_path.read_text(encoding="utf-8"))
+    v3_copy["schema"] = "crusher/adv020-cmdstan-verification/v3"
+    v3_checks = adv020.verification_checks(v3_copy)
+    assert v3_checks["all_stan_models_compiled"] is False
+    assert "sbc_discrete_ks_uniform" in v3_checks
+    assert "sbc_rank_mean_uniform" in v3_checks
+
+    # Hierarchical sentinel models explicitly scope their SVD checks to identifiable exposure contrasts
+    svd = adv020.run_svd_rank_checks()
+    for name in ("sentinel_attribution.stan", "sentinel_fleet.stan"):
+        entry = svd["per_model"][name]
+        assert entry["identifiability_scope"] == "exposure_matrix_identifiable_hazards"
+        assert entry["hierarchical_shift_nullity"] == 1
+    assert svd["per_model"]["norovirus_outbreak.stan"]["identifiability_scope"] == "full_model_linear_predictor"
+    assert svd["per_model"]["norovirus_outbreak.stan"]["hierarchical_shift_nullity"] == 0
+
+
+def test_axis_screen_enforces_adv048_24_seed_cap_and_baseline_consistency() -> None:
+    """Devin Review #4 & #5: enforce <= 24 seeds (ADV-048) and reject conflicting baseline overrides."""
+    assert axis_screen.MAX_BOUNDED_SEEDS_PER_ARM == 24
+    # 24 seeds allowed, 25 seeds rejected
+    assert len(axis_screen.validate_seed_list(list(range(1, 25)))) == 24
+    with pytest.raises(ValueError, match="ADV-048"):
+        axis_screen.validate_seed_list(list(range(1, 26)))
+    with pytest.raises(ValueError, match="ADV-048"):
+        axis_screen.build_wave3_execution_manifest(seeds=list(range(1, 26)))
+
+    # Conflicting baseline_dose_adj override against canonical 6.57 dose axes rejected
+    with pytest.raises(ValueError, match="Baseline conflict"):
+        axis_screen.build_wave3_execution_manifest(
+            seeds=list(range(1, 21)),
+            baseline_dose_adj=7.57,
+        )

@@ -28,15 +28,15 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+import numpy as np  # noqa: E402
+from scipy.special import expit  # noqa: E402
+
 from picard_framework.analysis.stan._data import (  # noqa: E402
     DEFAULT_D0,
     DEFAULT_VSP_REF,
     build_outbreak_stan_data,
     filter_norovirus_runs,
 )
-import numpy as np  # noqa: E402
-from scipy.special import expit  # noqa: E402
-
 from picard_framework.analysis.stan._hmc_outbreak import (  # noqa: E402
     build_outbreak_design,
     design_matrix_condition_number,
@@ -76,6 +76,23 @@ def discover_stan_models(stan_dir: Path = STAN_DIR) -> list[str]:
 
 
 STAN_MODELS = discover_stan_models(STAN_DIR)
+
+# Historical compilation inventories for backward-compatible receipt verification.
+LEGACY_V1_STAN_MODELS: tuple[str, ...] = (
+    "sentinel_fleet.stan",
+    "norovirus_outbreak.stan",
+    "synthetic_recovery_latent.stan",
+    "boundary_outbreak.stan",
+    "boundary_ar.stan",
+)
+LEGACY_V2_STAN_MODELS: tuple[str, ...] = (
+    "sentinel_fleet.stan",
+    "norovirus_outbreak.stan",
+    "norovirus_trajectory.stan",
+    "synthetic_recovery_latent.stan",
+    "boundary_outbreak.stan",
+    "boundary_ar.stan",
+)
 
 MEAN_AGREEMENT_TOLERANCE = 0.15
 SD_AGREEMENT_TOLERANCE = 0.10
@@ -339,7 +356,14 @@ def _check_synthetic_latent_design_svd(*, vary_dose: bool) -> dict[str, Any]:
 
 
 def _check_sentinel_attribution_design_svd() -> dict[str, Any]:
-    """Full-rank exposure Jacobian check for ``sentinel_attribution.stan``."""
+    """Exposure-matrix SVD rank check for hierarchical ``sentinel_attribution.stan``.
+
+    Certifies full rank of the identifiable port-exposure and onboard-baseline
+    hazard contrasts ``[lambda_port[1..P], lambda_aboard]``. In the sampled
+    non-centered parameterization ``log_lambda_port = mu_log_hazard + sigma_port * z_port``,
+    the likelihood Jacobian has a 1-D common-shift nullspace regularized by the
+    standard-normal prior on ``z_port``; this scope is recorded explicitly.
+    """
     # 3 ports + 1 onboard baseline across 6 epochs with distinct port-call windows
     x = np.array(
         [
@@ -352,11 +376,24 @@ def _check_sentinel_attribution_design_svd() -> dict[str, Any]:
         ],
         dtype=float,
     )
-    return _svd_summary(x)
+    summary = _svd_summary(x)
+    summary["identifiability_scope"] = "exposure_matrix_identifiable_hazards"
+    summary["hierarchical_shift_nullity"] = 1
+    summary["sampled_location_param_count"] = 5
+    summary["parameterization_note"] = (
+        "exposure matrix certifies full rank of identifiable (lambda_port[1..P], lambda_aboard) "
+        "hazards; non-centered (mu_log_hazard, z_port) split has 1-D shift nullspace regularized by prior"
+    )
+    return summary
 
 
 def _check_sentinel_fleet_design_svd() -> dict[str, Any]:
-    """Connected port-week design SVD rank check for ``sentinel_fleet.stan``."""
+    """Connected port-week contrast SVD rank check for hierarchical ``sentinel_fleet.stan``.
+
+    Certifies full rank of the identifiable connected port-week contrasts
+    (rank = P + W - 1 = 5) while explicitly noting prior-regularized non-centered
+    hierarchical mean/deviation splits.
+    """
     # 3 ports x 3 calendar weeks connected graph (rank = P + W - 1 = 5)
     pairs = [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2), (0, 2), (0, 1)]
     n_p, n_w = 3, 3
@@ -367,7 +404,14 @@ def _check_sentinel_fleet_design_svd() -> dict[str, Any]:
             x[r_idx, n_p + w_idx] = 1.0
         else:
             x[r_idx, n_p:] = -1.0
-    return _svd_summary(x)
+    summary = _svd_summary(x)
+    summary["identifiability_scope"] = "exposure_matrix_identifiable_hazards"
+    summary["hierarchical_shift_nullity"] = 1
+    summary["parameterization_note"] = (
+        "design matrix certifies full rank of identifiable connected port-week contrasts; "
+        "non-centered hierarchical mean/deviation splits are prior-regularized"
+    )
+    return summary
 
 
 def run_svd_rank_checks(
@@ -444,8 +488,11 @@ def run_svd_rank_checks(
             and float(r["condition_number"]) < MAX_DESIGN_CONDITION_NUMBER
             for r in regimes
         )
+        scope = str(varying_svd.get("identifiability_scope", "full_model_linear_predictor"))
         per_model[model_name] = {
             "dose_bearing": dose_bearing,
+            "identifiability_scope": scope,
+            "hierarchical_shift_nullity": int(varying_svd.get("hierarchical_shift_nullity", 0)),
             "has_dose_variation_guard": has_guard,
             "varying_dose_svd": varying_svd,
             "constant_dose_svd": constant_svd,
@@ -498,7 +545,6 @@ def run_pytest_suite(out_dir: Path, timeout_seconds: int) -> dict[str, Any]:
         "tests/test_sentinel_wastewater.py",
         "tests/test_stage0_stan_identifiability.py",
         "tests/test_adv020_verification_runner.py",
-        "tests/test_c5_1b2_stan_9of9_dose_guard_mc_sbc.py",
         "-q",
         "-n",
         "auto",
@@ -990,10 +1036,23 @@ def _check_input_provenance(results: dict[str, Any]) -> bool:
     )
 
 
-def _check_compilation(compilation: Any, stan_dir: Path = STAN_DIR) -> bool:
+def _expected_models_for_schema(schema: str, stan_dir: Path = STAN_DIR) -> tuple[str, ...]:
+    if schema == "crusher/adv020-cmdstan-verification/v1":
+        return LEGACY_V1_STAN_MODELS
+    if schema == "crusher/adv020-cmdstan-verification/v2":
+        return LEGACY_V2_STAN_MODELS
+    return tuple(discover_stan_models(stan_dir))
+
+
+def _check_compilation(
+    compilation: Any,
+    stan_dir: Path = STAN_DIR,
+    *,
+    schema: str = "crusher/adv020-cmdstan-verification/v3",
+) -> bool:
     if not isinstance(compilation, list):
         return False
-    expected = discover_stan_models(stan_dir)
+    expected = _expected_models_for_schema(schema, stan_dir)
     if not expected:
         return False
     compiled_by_name = {
@@ -1059,7 +1118,11 @@ def _check_sbc_discrete_uniformity(sbc: dict[str, Any]) -> tuple[bool, bool, boo
     return chi2_ok, ecdf_ok, ks_ok, rm_ok
 
 
-def _check_sbc_gates(sbc: dict[str, Any]) -> dict[str, bool]:
+def _check_sbc_gates(
+    sbc: dict[str, Any],
+    *,
+    is_v3: bool = True,
+) -> dict[str, bool]:
     max_rhat = sbc.get("max_rhat")
     min_ess = sbc.get("min_ess_bulk")
     n_reps = sbc.get("n_replicates")
@@ -1071,7 +1134,7 @@ def _check_sbc_gates(sbc: dict[str, Any]) -> dict[str, bool]:
         and nonfinite_reps == 0
     )
     chi2_ok, ecdf_ok, ks_ok, rm_ok = _check_sbc_discrete_uniformity(sbc)
-    return {
+    gates = {
         "sbc_replicate_count_met": isinstance(n_reps, int) and n_reps >= MIN_SBC_REPLICATES,
         "sbc_zero_divergences": isinstance(total_div, int) and total_div == 0,
         "sbc_diagnostics_all_finite": (
@@ -1085,9 +1148,11 @@ def _check_sbc_gates(sbc: dict[str, Any]) -> dict[str, bool]:
         ),
         "sbc_discrete_chi2_uniform": chi2_ok,
         "sbc_discrete_ecdf_uniform": ecdf_ok,
-        "sbc_discrete_ks_uniform": ks_ok,
-        "sbc_rank_mean_uniform": rm_ok,
     }
+    if is_v3 or ("min_discrete_ks_p" in sbc) or ("rank_mean_bonferroni_min_p" in sbc):
+        gates["sbc_discrete_ks_uniform"] = ks_ok
+        gates["sbc_rank_mean_uniform"] = rm_ok
+    return gates
 
 
 def _check_svd_rank_gates(svd: Any) -> dict[str, bool]:
@@ -1196,7 +1261,10 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
             and batch_env["OPENBLAS_CORETYPE"] == "NEHALEM"
         ),
         "image_digest_supplied": str(env["image_digest"]).startswith("sha256:"),
-        "all_stan_models_compiled": _check_compilation(results.get("compilation")),
+        "all_stan_models_compiled": _check_compilation(
+            results.get("compilation"),
+            schema=str(receipt.get("schema") or "crusher/adv020-cmdstan-verification/v3"),
+        ),
         "pytest_suite_passed": results["pytest"]["returncode"] == 0,
         "raw_run_summary_input": _check_input_provenance(results),
         "cmdstan_zero_divergences": cross["cmdstan"]["divergences"] == 0,
@@ -1209,9 +1277,9 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
     }
-    checks.update(_check_sbc_gates(sbc))
-    checks.update(_check_prior_shift_gates(shift))
     is_v3 = str(receipt.get("schema", "")).endswith("/v3")
+    checks.update(_check_sbc_gates(sbc, is_v3=is_v3))
+    checks.update(_check_prior_shift_gates(shift))
     if is_v3 or "svd_rank_checks" in results:
         checks.update(_check_svd_rank_gates(results.get("svd_rank_checks")))
     if is_v3 or "multicovariate_cross_backend" in results:

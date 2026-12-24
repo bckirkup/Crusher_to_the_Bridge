@@ -694,11 +694,29 @@ def _stage_a_latent_anchors(pooled: dict[str, Any]) -> tuple[float, float]:
 
 
 def _latent_posterior_fields(
-    row: dict[str, Any], draws: Any, truth: dict[str, float]
+    row: dict[str, Any],
+    draws: Any,
+    truth: dict[str, float],
+    *,
+    dose_estimated: bool = True,
 ) -> None:
+    row["dose_estimated"] = bool(dose_estimated)
+    row["dose_adj_note"] = (
+        ""
+        if dose_estimated
+        else "not estimated: beta_d_fixed == 0 (dose_adj fixed at d0)"
+    )
     if draws is None or "dose_adj" not in draws.columns:
         return
     for name, key in (("dose_adj", "dose_adj"), ("alpha_c", "alpha_c")):
+        if key == "dose_adj" and not dose_estimated:
+            row["post_dose_adj_mean"] = None
+            row["post_dose_adj_q05"] = None
+            row["post_dose_adj_q50"] = None
+            row["post_dose_adj_q95"] = None
+            row["abs_err_dose_adj"] = None
+            row["truth_in_90ci_dose_adj"] = None
+            continue
         s = draws[name]
         row[f"post_{key}_mean"] = float(s.mean())
         row[f"post_{key}_q05"] = float(s.quantile(0.05))
@@ -761,7 +779,8 @@ def _fit_one_latent_vector(
         "engine": result.get("engine"),
         "n_runs": len(group),
     }
-    _latent_posterior_fields(row, result.get("draws"), truth)
+    dose_estimated = abs(float(cfg.beta_d)) > 1e-12
+    _latent_posterior_fields(row, result.get("draws"), truth, dose_estimated=dose_estimated)
     write_json(os.path.join(fit_dir, META_FILENAME), {"platforms": platforms, "vector": vec})
     return row
 
@@ -1163,16 +1182,27 @@ def _stage_b_lines(pooled_ar: dict[str, Any] | None) -> list[str]:
     return lines
 
 
+def _fmt_latent_q50(row: dict[str, Any], key: str) -> str:
+    if key == "dose_adj" and row.get("dose_estimated") is False:
+        return "not estimated"
+    val = row.get(f"post_{key}_q50")
+    if val is None:
+        return "not estimated"
+    return f"{float(val):.3f}"
+
+
 def _recovery_table_lines(recovery: list[dict[str, Any]]) -> list[str]:
     lines = ["", "## Latent recovery vs truth", "", "| vector | true dose | post dose (q50) | in 90% CI? | true α | post α (q50) | in 90% CI? |", "|---|---:|---:|---:|---:|---:|---:|"]
     for r in recovery:
+        dose_cov = "n/a" if r.get("dose_estimated") is False else r.get("truth_in_90ci_dose_adj", "")
+        alpha_cov = "" if r.get("truth_in_90ci_alpha_c") is None else r.get("truth_in_90ci_alpha_c", "")
         lines.append(
             f"| {r['parameter_vector']} | {r.get('true_dose_adj')} | "
-            f"{r.get('post_dose_adj_q50', float('nan')):.3f} | "
-            f"{r.get('truth_in_90ci_dose_adj', '')} | "
+            f"{_fmt_latent_q50(r, 'dose_adj')} | "
+            f"{dose_cov} | "
             f"{r.get('true_alpha_c')} | "
-            f"{r.get('post_alpha_c_q50', float('nan')):.3f} | "
-            f"{r.get('truth_in_90ci_alpha_c', '')} |"
+            f"{_fmt_latent_q50(r, 'alpha_c')} | "
+            f"{alpha_cov} |"
         )
     return lines
 

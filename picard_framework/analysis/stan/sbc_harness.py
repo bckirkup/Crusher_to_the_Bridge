@@ -25,7 +25,6 @@ from picard_framework.analysis.stan._hmc_outbreak import (
     fit_outbreak_hmc,
 )
 
-
 DEFAULT_ECDF_MC_SIMS = 10000
 DEFAULT_ECDF_MC_SEED = 20260401
 
@@ -291,14 +290,39 @@ def _discrete_ecdf_binomial_envelope(
     return stats["ecdf_p"], stats["max_diff"]
 
 
+@lru_cache(maxsize=64)
+def _discrete_rank_sum_pmf(n_replicates: int, n_draws: int) -> np.ndarray:
+    """Exact PMF of ``S = sum_{m=1}^M R_m`` for ``R_m ~ i.i.d. Uniform{0, ..., L}``.
+
+    Computed via binary-exponentiation discrete convolution (``np.convolve``)
+    with per-step normalization to keep tail probabilities exact to float64 precision.
+    """
+    unit = np.full(n_draws + 1, 1.0 / float(n_draws + 1), dtype=np.float64)
+    result = np.array([1.0], dtype=np.float64)
+    base = unit
+    exp = int(n_replicates)
+    while exp > 0:
+        if exp & 1:
+            result = np.convolve(result, base)
+            result /= float(result.sum())
+        exp >>= 1
+        if exp > 0:
+            base = np.convolve(base, base)
+            base /= float(base.sum())
+    return result
+
+
 def _discrete_rank_mean_z_test(
     ranks_arr: np.ndarray,
     n_draws: int,
 ) -> tuple[float, float, float]:
-    """Exact discrete-uniform rank-mean z-test for directional calibration bias.
+    """Exact discrete-uniform rank-sum test with descriptive z-score for directional bias.
 
     For ``R_1, ..., R_M ~ DiscreteUniform{0, ..., L}``, ``E[R] = L / 2`` and
-    ``Var(R) = L * (L + 2) / 12``, so ``z = (mean(R) - L / 2) / sqrt(L * (L + 2) / (12 * M))``.
+    ``Var(R) = L * (L + 2) / 12``, so ``z = (mean(R) - L / 2) / sqrt(L * (L + 2) / (12 * M))``
+    is returned as a descriptive standardized statistic, while ``exact_two_sided_p``
+    is computed directly from the exact discrete rank-sum PMF
+    ``P(|S - M*L/2| >= |S_obs - M*L/2|)`` (no normal-tail approximation).
     Returns ``(mean_rank, z_stat, exact_two_sided_p)``.
     """
     n_reps = int(ranks_arr.shape[0])
@@ -308,7 +332,13 @@ def _discrete_rank_mean_z_test(
     expected_mean = 0.5 * float(n_draws)
     se = math.sqrt(float(n_draws) * float(n_draws + 2) / (12.0 * float(n_reps)))
     z_stat = (mean_rank - expected_mean) / se
-    two_sided_p = float(math.erfc(abs(z_stat) / math.sqrt(2.0)))
+    pmf = _discrete_rank_sum_pmf(n_reps, int(n_draws))
+    obs_sum = int(np.sum(ranks_arr))
+    mean_sum = 0.5 * float(n_reps * n_draws)
+    obs_dev = abs(float(obs_sum) - mean_sum)
+    support = np.arange(pmf.size, dtype=np.float64)
+    tail_mask = np.abs(support - mean_sum) >= (obs_dev - 1e-12)
+    two_sided_p = min(max(float(np.sum(pmf[tail_mask])), 0.0), 1.0)
     return mean_rank, float(z_stat), two_sided_p
 
 

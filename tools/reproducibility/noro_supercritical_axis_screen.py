@@ -23,11 +23,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import statistics
 import sys
 import time
 from dataclasses import asdict, dataclass
-import os
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -40,7 +40,7 @@ if str(_REPO_ROOT) not in sys.path:
 SCHEMA_VERSION = "crusher/adv041-supercritical-axis-screen/v1"
 
 MIN_SEEDS_PER_ARM = 20
-MAX_BOUNDED_SEEDS_PER_ARM = 64
+MAX_BOUNDED_SEEDS_PER_ARM = 24
 DEFAULT_SEED_START = 9101
 DEFAULT_HULL = "classic_cruise_1900"
 DEFAULT_PATHOGEN = "norovirus"
@@ -437,6 +437,21 @@ def screen_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     }
 
 
+def validate_axis_baseline_consistency(
+    axes: Sequence[AxisRungSpec],
+    baseline_dose_adj: float,
+) -> None:
+    """Reject dose_adjustment axis specs whose baseline conflicts with ``baseline_dose_adj``."""
+    for spec in axes:
+        if spec.parameter_path == "dose_adjustment" and not math.isclose(
+            float(spec.baseline_value), float(baseline_dose_adj), rel_tol=0.0, abs_tol=1e-9
+        ):
+            raise ValueError(
+                f"Baseline conflict on axis {spec.axis_id!r}: axis baseline_value="
+                f"{spec.baseline_value} disagrees with config baseline_dose_adj={baseline_dose_adj}"
+            )
+
+
 def build_wave3_execution_manifest(
     *,
     seeds: Sequence[int] | None = None,
@@ -449,6 +464,7 @@ def build_wave3_execution_manifest(
 ) -> dict[str, Any]:
     """Generate a dry-run Wave-3 CRN execution manifest without running simulations."""
     validate_moratorium_compliance(hull=hull, pathogen=pathogen)
+    validate_axis_baseline_consistency(axes, baseline_dose_adj)
     seed_list = validate_seed_list(seeds if seeds is not None else default_crn_seeds())
     return {
         "schema": SCHEMA_VERSION,
@@ -496,6 +512,7 @@ def run_supercritical_axis_screen(
     validate_moratorium_compliance(
         hull=hull, pathogen=pathogen, scored_metrics=scored_metrics
     )
+    validate_axis_baseline_consistency(axes, baseline_dose_adj)
     seed_list = validate_seed_list(seeds if seeds is not None else default_crn_seeds())
     run_cfg = {
         "hull": hull,
