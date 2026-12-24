@@ -860,6 +860,7 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
             declared_pre_execution_count += 1
             assert spec.get("image_digest") is None, str(manifest_path)
             assert spec.get("engine_git_sha") is None, str(manifest_path)
+            assert spec.get("engine_tree_sha256") is None, str(manifest_path)
             assert spec.get("require_image_digest") is True, str(manifest_path)
             lock = spec.get("execution_lock") or {}
             assert lock.get("submission_blocked_until_image_digest_and_engine_git_sha_are_pinned") is True, str(manifest_path)
@@ -881,7 +882,8 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
 
     assert active_count == 22
     assert archived_count == 17
-    assert declared_pre_execution_count == 1
+    assert declared_pre_execution_count == 2
+    assert len(non_covid) == active_count + archived_count + declared_pre_execution_count
 
 
 # ---------------------------------------------------------------------------
