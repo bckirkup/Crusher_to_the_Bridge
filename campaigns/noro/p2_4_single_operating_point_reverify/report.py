@@ -461,7 +461,8 @@ def main(argv: list[str] | None = None) -> int:
     decision = (
         "HUMAN PROMOTION DECISION REQUIRED — "
         + ", ".join(f"`{arm}`" for arm in passing_arms)
-        + " passes all eight gates; this PR makes no production-config change"
+        + (" passes all eight gates" if len(passing_arms) == 1 else " pass all eight gates")
+        + "; this PR makes no production-config change"
         if passing_arms
         else "NO ARM PASSES ALL EIGHT GATES — `crusher_labs/config.yaml` remains unchanged"
     )
