@@ -324,7 +324,7 @@ def test_droplet_exposure_attaches_shedding_weighted_source_weights() -> None:
 
 
 def test_droplet_source_weights_preserves_confined_cabinmate_addback() -> None:
-    """Fix #3 edge case: confined cabinmate addback_dose is attributed to the cabinmate."""
+    """Fix #3 edge case: per-source pool, addback, and near-field doses combine cleanly."""
     confined_mate = _make_agent(1, zone="PC_D6", cabin_mates={3})
     unconfined_stranger = _make_agent(2, zone="PC_D6")
     target = _make_agent(3, zone="PC_D6", cabin_mates={1})
@@ -353,15 +353,15 @@ def test_droplet_source_weights_preserves_confined_cabinmate_addback() -> None:
         shedder_weights={2: 50.0},
     )
     weights = TransmissionCore._droplet_source_weights(
-        st, target, pool_and_near_dose=1.0, addback_dose=9.0,
+        st, target, pool_dose=1.0, addback_sources={1: 9.0}, near_sources={},
     )
     assert weights[1] == pytest.approx(9.0)
     assert weights[2] == pytest.approx(1.0)
-    # Fast path when addback_dose == 0 returns emitted pool weights untouched.
-    fast_weights = TransmissionCore._droplet_source_weights(
-        st, target, pool_and_near_dose=1.0, addback_dose=0.0,
+    # Zero total dose yields empty weights so non-contributing hosts are never credited.
+    zero_weights = TransmissionCore._droplet_source_weights(
+        st, target, pool_dose=0.0, addback_sources={}, near_sources={},
     )
-    assert fast_weights == {2: 50.0}
+    assert zero_weights == {}
 
 
 def test_hvac_downstream_exposure_attaches_shedding_weighted_source_weights() -> None:
@@ -441,3 +441,295 @@ def test_airborne_composition_uses_direct_shedding_attribution() -> None:
     assert zone == "MainDining"
     assert [a.agent_id for a, _ in shedders] == [shedder.agent_id]
     assert direct_flag is True
+
+
+def test_hvac_standing_pool_persists_after_last_upstream_shedder_stops() -> None:
+    """Standing downstream HVAC pool stays inhalable after upstream profile shedding hits zero."""
+    profile = _load_sars_cov2_profile()
+    core = _make_core(
+        profile=profile,
+        zone_volumes={"Upstream": 400.0, "Downstream": 400.0},
+        zone_types={"Upstream": "Public_Venue", "Downstream": "Public_Venue"},
+    )
+
+    shedder = _make_agent(1, zone="Upstream")
+    _seed_covid_infection(
+        shedder, profile, infection_age_days=9.0, incubation_days=6.0,
+        illness_status=IllnessStatus.SYMPTOMATIC,
+    )
+    target = _make_agent(2, zone="Downstream")
+    assert shedder.get_pathogen_shedding(PID, profile) > 0.0
+
+    # Epoch 1: active shedding populates decaying airborne provenance for Upstream.
+    matrix1 = ContactTracingMatrix(epoch=216)
+    core._pathway_hvac_airborne(
+        216,
+        {"Upstream": [shedder], "Downstream": [target]},
+        {"Downstream": 4000.0},
+        {"Upstream": ["Downstream"]},
+        {},
+        matrix1,
+        [],
+        agent_pathway_doses={},
+        pathogen_id=PID,
+    )
+    assert len(matrix1.hvac_downstream_exposures) == 1
+    assert matrix1.hvac_downstream_exposures[0]["dose"] > 0.0
+
+    # Epoch 2: upstream host crosses day +4 (profile shedding == 0), while previously
+    # transported aerosol remains standing in Downstream.
+    _seed_covid_infection(
+        shedder, profile, infection_age_days=10.0, incubation_days=6.0,
+        illness_status=IllnessStatus.SYMPTOMATIC,
+    )
+    assert shedder.get_pathogen_shedding(PID, profile) == pytest.approx(0.0)
+    assert core._hvac_zone_shedders({"Upstream": [shedder]}, PID) == {}
+
+    matrix2 = ContactTracingMatrix(epoch=217)
+    doses2: dict[int, float] = {}
+    core._pathway_hvac_airborne(
+        217,
+        {"Upstream": [shedder], "Downstream": [target]},
+        {"Downstream": 2500.0},
+        {"Upstream": ["Downstream"]},
+        doses2,
+        matrix2,
+        [],
+        agent_pathway_doses={},
+        pathogen_id=PID,
+    )
+    assert len(matrix2.hvac_downstream_exposures) == 1
+    exp2 = matrix2.hvac_downstream_exposures[0]
+    assert exp2["dose"] > 0.0
+    assert doses2[target.agent_id] == pytest.approx(exp2["dose"])
+    assert exp2["source_agent_ids"] == [shedder.agent_id]
+    assert set(exp2["source_weights"]) == {shedder.agent_id}
+
+    # Epoch 3: once standing downstream mass clears to zero, no exposure is emitted.
+    matrix3 = ContactTracingMatrix(epoch=218)
+    core._pathway_hvac_airborne(
+        218,
+        {"Upstream": [shedder], "Downstream": [target]},
+        {"Downstream": 0.0},
+        {"Upstream": ["Downstream"]},
+        {},
+        matrix3,
+        [],
+        agent_pathway_doses={},
+        pathogen_id=PID,
+    )
+    assert matrix3.hvac_downstream_exposures == []
+
+
+def test_droplet_exposure_cap_credits_only_selecting_shedder() -> None:
+    """Exposure-capped far-field droplet source_weights exclude non-selecting hosts."""
+    profile = _load_sars_cov2_profile()
+    core = _make_core(
+        profile=profile,
+        zone_volumes={"MainDining": 600.0},
+        zone_types={"MainDining": "Dining"},
+        cfg={
+            "ship": {"platform_id": "diamond_princess"},
+            "transmission": {
+                "droplet_field_split": {"far_field_share": 1.0},
+                "exposure_cap": {"enabled": True, "default_rate_per_hour": 1.0},
+            },
+        },
+    )
+    core._exposure_cap_active = True
+    core._exposure_cap_rng = np.random.default_rng(7)
+    shedder_a = _make_agent(1, zone="MainDining")
+    shedder_b = _make_agent(2, zone="MainDining")
+    for s in (shedder_a, shedder_b):
+        _seed_covid_infection(s, profile, infection_age_days=5.0, incubation_days=6.0)
+    target = _make_agent(3, zone="MainDining")
+
+    # Exhaust shedder_b's exposure budget before the epoch so only shedder_a selects target.
+    core._exposure_budget_epoch = 120
+    core._exposure_budgets[(120, PID, shedder_a.agent_id)] = 1
+    core._exposure_budgets[(120, PID, shedder_b.agent_id)] = 0
+
+    matrix = ContactTracingMatrix(epoch=120)
+    core._droplet_unit_doses(
+        120,
+        "MainDining",
+        [
+            (shedder_a, shedder_a.get_pathogen_shedding(PID, profile)),
+            (shedder_b, shedder_b.get_pathogen_shedding(PID, profile)),
+        ],
+        [target],
+        {},
+        matrix,
+        {},
+        PID,
+        None,
+        near_field_on=False,
+        emission_fraction=0.85,
+        occupants=[shedder_a, shedder_b, target],
+    )
+    assert len(matrix.droplet_exposures) == 1
+    exp = matrix.droplet_exposures[0]
+    assert exp["dose"] > 0.0
+    assert set(exp["source_weights"]) == {shedder_a.agent_id}
+    assert shedder_b.agent_id not in exp["source_weights"]
+
+
+def test_droplet_near_field_credits_only_proximate_shedder() -> None:
+    """Near-field droplet attribution excludes hosts outside target proximity."""
+    profile = _load_sars_cov2_profile()
+    core = _make_core(
+        profile=profile,
+        zone_volumes={"MainDining": 600.0},
+        zone_types={"MainDining": "Dining"},
+        cfg={
+            "transmission": {
+                "droplet_field_split": {"far_field_share": 0.0},
+                "near_field_air": {"enabled": True},
+            },
+        },
+    )
+    near_shedder = _make_agent(1, zone="MainDining")
+    distant_shedder = _make_agent(2, zone="MainDining")
+    for s in (near_shedder, distant_shedder):
+        _seed_covid_infection(s, profile, infection_age_days=5.0, incubation_days=6.0)
+    target = _make_agent(3, zone="MainDining")
+
+    near_sources: dict[int, float] = {}
+    emitted = [
+        (near_shedder, near_shedder.get_pathogen_shedding(PID, profile)),
+        (distant_shedder, distant_shedder.get_pathogen_shedding(PID, profile)),
+    ]
+    dose = core._near_field_droplet_dose(
+        "MainDining",
+        target,
+        emitted,
+        600.0,
+        1.0,
+        0.85,
+        120,
+        proximity_ids=frozenset({near_shedder.agent_id}),
+        near_share=1.0,
+        source_doses=near_sources,
+    )
+    assert dose > 0.0
+    assert set(near_sources) == {near_shedder.agent_id}
+    assert near_sources[near_shedder.agent_id] == pytest.approx(dose)
+
+
+def test_cabinmate_addback_credits_only_confined_cabinmate() -> None:
+    """Multi-berth cabin addback credits only confined cabinmates who supply restored dose."""
+    profile = _load_sars_cov2_profile()
+    core = _make_core(
+        profile=profile,
+        zone_volumes={"PC_D6": 120.0},
+        zone_types={"PC_D6": "Cabin_Corridor"},
+        cfg={
+            "transmission": {
+                "droplet_field_split": {"far_field_share": 1.0},
+            },
+        },
+    )
+    core.confinement_isolation_factor = 0.1
+    confined_mate = _make_agent(1, zone="PC_D6", cabin_mates={2, 3})
+    unconfined_mate = _make_agent(2, zone="PC_D6", cabin_mates={1, 3})
+    target = _make_agent(3, zone="PC_D6", cabin_mates={1, 2})
+    for s in (confined_mate, unconfined_mate):
+        _seed_covid_infection(s, profile, infection_age_days=5.0, incubation_days=6.0)
+    core._quarantined_ids = {confined_mate.agent_id}
+
+    shedders = [
+        (confined_mate, confined_mate.get_pathogen_shedding(PID, profile)),
+        (unconfined_mate, unconfined_mate.get_pathogen_shedding(PID, profile)),
+    ]
+    addback_sources: dict[int, float] = {}
+    vent_factor = core._aerosol_ventilation_factor("PC_D6")
+    residence = core._room_air_residence_factor("PC_D6")
+    addback = core._cabin_mate_droplet_addback(
+        target, shedders, 120.0, vent_factor, 1.0, 0.85, 120, residence,
+        source_doses=addback_sources,
+    )
+    assert addback > 0.0
+    assert set(addback_sources) == {confined_mate.agent_id}
+    assert unconfined_mate.agent_id not in addback_sources
+
+    # End-to-end droplet unit dose: unconfined_mate gets only its pool share (zero addback),
+    # while confined_mate gets its attenuated pool share plus the exact addback term.
+    matrix = ContactTracingMatrix(epoch=120)
+    core._droplet_unit_doses(
+        120,
+        "PC_D6",
+        shedders,
+        [target],
+        {},
+        matrix,
+        {},
+        PID,
+        None,
+        near_field_on=False,
+        emission_fraction=0.85,
+        occupants=[confined_mate, unconfined_mate, target],
+    )
+    assert len(matrix.droplet_exposures) == 1
+    exp = matrix.droplet_exposures[0]
+    sw = exp["source_weights"]
+    assert set(sw) == {confined_mate.agent_id, unconfined_mate.agent_id}
+    pool_dose = exp["dose"] - addback
+    assert sw[confined_mate.agent_id] == pytest.approx(
+        pool_dose * (0.1 / 1.1) + addback, rel=1e-6,
+    )
+    assert sw[unconfined_mate.agent_id] == pytest.approx(
+        pool_dose * (1.0 / 1.1), rel=1e-6,
+    )
+    assert sw[confined_mate.agent_id] + sw[unconfined_mate.agent_id] == pytest.approx(
+        exp["dose"], rel=1e-6,
+    )
+
+
+def test_hvac_source_weights_attenuate_confined_upstream_hosts() -> None:
+    """Confined upstream hosts receive confinement-attenuated HVAC credit in both branches."""
+    profile = _load_sars_cov2_profile()
+    core = _make_core(
+        profile=profile,
+        zone_volumes={"PC_D6_A": 400.0, "PC_D6_B": 400.0},
+        zone_types={"PC_D6_A": "Cabin_Corridor", "PC_D6_B": "Cabin_Corridor"},
+    )
+    core.confinement_isolation_factor = 0.1
+    confined = _make_agent(1, zone="PC_D6_A")
+    unconfined = _make_agent(2, zone="PC_D6_A")
+    for s in (confined, unconfined):
+        _seed_covid_infection(s, profile, infection_age_days=5.0, incubation_days=6.0)
+    target = _make_agent(3, zone="PC_D6_B")
+    core._quarantined_ids = {confined.agent_id}
+
+    matrix = ContactTracingMatrix(epoch=120)
+    core._pathway_hvac_airborne(
+        120,
+        {"PC_D6_A": [confined, unconfined], "PC_D6_B": [target]},
+        {"PC_D6_B": 5000.0},
+        {"PC_D6_A": ["PC_D6_B"]},
+        {},
+        matrix,
+        [],
+        agent_pathway_doses={},
+        pathogen_id=PID,
+    )
+    assert len(matrix.hvac_downstream_exposures) == 1
+    sw = matrix.hvac_downstream_exposures[0]["source_weights"]
+    assert set(sw) == {confined.agent_id, unconfined.agent_id}
+    assert sw[unconfined.agent_id] / sw[confined.agent_id] == pytest.approx(
+        10.0, rel=1e-6,
+    )
+
+    # Corridor egress branch applies the same confinement attenuation via _hvac_source_weights.
+    corridor_sw = core._hvac_source_weights(
+        PID,
+        "PC_D6_B",
+        ["PC_D6_A"],
+        [
+            (confined, confined.get_pathogen_shedding(PID, profile)),
+            (unconfined, unconfined.get_pathogen_shedding(PID, profile)),
+        ],
+    )
+    assert corridor_sw[unconfined.agent_id] / corridor_sw[confined.agent_id] == pytest.approx(
+        10.0, rel=1e-6,
+    )

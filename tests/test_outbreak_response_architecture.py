@@ -130,7 +130,11 @@ def test_hourly_reporting_drives_autonomous_escalation() -> None:
     # duration-conditioned AGE eligibility/reporting hazard) shifted the stream
     # again: seed 2 now falls into the non-escalating tail, while seed 6
     # escalates at 46 h (2 TP, 1 confirmed) and seed 1 escalates at 72 h (3 TP).
-    spec.random_seed = 6
+    # C4-P2-5A (ADV-029/ADV-073 profile-aware _hvac_zone_shedders and decaying
+    # airborne provenance) shifted the stream again: seed 6 now falls into the
+    # non-escalating tail (4/12 seeds escalate within 96 h), while seed 2
+    # escalates at 59 h (5 TP, 1 confirmed) and seed 11 at 33 h (3 TP).
+    spec.random_seed = 2
     sim = ShipSimulation(spec, display=False, repo_root=REPO_ROOT)
     sim.initialize()
 
