@@ -1,0 +1,7 @@
+{
+ "campaign": "noro_c5_confirmatory_n20",
+ "description": "Frozen 296-cell bounded n=20 norovirus confirmatory matrix; cell.py owns spec construction and does not consume runner tiers. This is a pre-execution design freeze with no pinned image or source revision.",
+ "schema": "crusher/c5-confirmatory-n20-design-matrix-manifest/v1",
+ "matrix_rows": 296,
+ "design_file": "campaigns/noro/c5_confirmatory_n20/design.py"
+}
