@@ -547,6 +547,7 @@ def run_pytest_suite(out_dir: Path, timeout_seconds: int) -> dict[str, Any]:
         "tests/test_sentinel_wastewater.py",
         "tests/test_stage0_stan_identifiability.py",
         "tests/test_adv020_verification_runner.py",
+        "tests/test_c5_1b2_stan_9of9_dose_guard_mc_sbc.py",
         "-q",
         "-n",
         "auto",
