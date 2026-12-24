@@ -733,3 +733,30 @@ def test_hvac_source_weights_attenuate_confined_upstream_hosts() -> None:
     assert corridor_sw[unconfined.agent_id] / corridor_sw[confined.agent_id] == pytest.approx(
         10.0, rel=1e-6,
     )
+
+
+def test_airborne_upstream_mix_with_strain_registry() -> None:
+    """_airborne_upstream_mix builds an EmissionMix from decayed upstream provenance."""
+    from engines.strain_state import StrainRegistry
+
+    profile = _load_sars_cov2_profile()
+    core = _make_core(
+        profile=profile,
+        zone_volumes={"Upstream": 400.0},
+        zone_types={"Upstream": "Public_Venue"},
+    )
+    registry = StrainRegistry()
+    strain = registry.mint(PID)
+    core.strain_registry = registry
+
+    host = _make_agent(41, zone="Upstream")
+    host.infect_with_pathogen(PID, 1e4, 0, time_infected=120)
+    host.assign_strain(PID, strain.strain_id)
+
+    core._airborne_composition(PID, {"Upstream": [(host, 5.0)]})
+    # Next epoch: host stopped shedding, but decayed mass remains in Upstream.
+    core._airborne_composition(PID, {})
+
+    mix = core._airborne_upstream_mix(PID, ["Upstream"])
+    assert mix is not None
+    assert mix.shares == {(strain.strain_id, 41): pytest.approx(1.0)}

@@ -5727,7 +5727,7 @@ class TransmissionCore:
             EmissionContribution(
                 strain_id=strain_id,
                 source_agent_id=source_id,
-                mass=mass,
+                emitted=mass,
                 transmissibility=self._transmissibility(strain_id),
             )
             for (strain_id, source_id), mass in combined.items()
@@ -7860,6 +7860,33 @@ class TransmissionCore:
                 )
         return flushed_m3
 
+    def _near_field_pair_emission(
+        self,
+        shedder: KorkinAgent,
+        emitted: float,
+        target: KorkinAgent,
+        target_factor: float,
+        corridor_egress: bool,
+    ) -> tuple[float, float]:
+        """Restore unattenuated cabinmate emission and factor for a near-field pair."""
+        if corridor_egress or shedder.agent_id not in target.cabin_mate_ids:
+            return emitted, target_factor
+        shedder_factor = self.confinement_emission_factor(shedder)
+        if shedder_factor > 0.0:
+            emitted /= shedder_factor
+        return emitted, 1.0
+
+    @staticmethod
+    def _near_field_gain(
+        flushed_vol: float,
+        volume: float,
+        near_share: float | None,
+    ) -> float:
+        """Concentration gain factor for pre-partition or split near-field plumes."""
+        if near_share is None:
+            return 1.0 / max(flushed_vol, 1.0) - 1.0 / max(volume, 1.0)
+        return near_share / max(flushed_vol, 1.0)
+
     def _near_field_droplet_dose(
         self,
         zone_name: str,
@@ -7885,19 +7912,14 @@ class TransmissionCore:
         the far share, so the near field is a partition of mass, not an
         excess on top of it.
         """
-        near = self.near_field_air
-        if not near.active:
+        if not self.near_field_air.active:
             return 0.0
-        flushed_vol = self._near_field_flushed_volume(zone_name)
-        if near_share is None:
-            gain = (
-                1.0 / max(flushed_vol, 1.0)
-                - 1.0 / max(volume, 1.0)
-            )
-        else:
-            gain = near_share / max(flushed_vol, 1.0)
+        gain = self._near_field_gain(
+            self._near_field_flushed_volume(zone_name), volume, near_share,
+        )
         if gain <= 0.0:
             return 0.0
+        scale = emission_fraction * gain * self.inhaled_air_volume_m3_per_epoch * self.droplet_scalar
         dose = 0.0
         for shedder, emitted in emitted_shedders:
             weight = self._near_field_unit(
@@ -7905,20 +7927,10 @@ class TransmissionCore:
             )
             if weight is None or weight <= 0.0:
                 continue
-            pair_factor = target_factor
-            if not corridor_egress and shedder.agent_id in target.cabin_mate_ids:
-                shedder_factor = self.confinement_emission_factor(shedder)
-                if shedder_factor > 0.0:
-                    emitted /= shedder_factor
-                pair_factor = 1.0
-            pair_dose = (
-                weight
-                * emitted * emission_fraction
-                * gain
-                * self.inhaled_air_volume_m3_per_epoch
-                * self.droplet_scalar
-                * pair_factor
+            pair_emitted, pair_factor = self._near_field_pair_emission(
+                shedder, emitted, target, target_factor, corridor_egress,
             )
+            pair_dose = weight * pair_emitted * scale * pair_factor
             dose += pair_dose
             if source_doses is not None and pair_dose > 0.0:
                 sid = int(shedder.agent_id)
@@ -11022,6 +11034,17 @@ class TransmissionCore:
         )
 
     @staticmethod
+    def _add_positive_source_weights(
+        weights: dict[int, float],
+        source_map: dict[int, float],
+        scale: float = 1.0,
+    ) -> None:
+        """Accumulate positive per-source contributions scaled by ``scale``."""
+        for sid, contrib in source_map.items():
+            if contrib > 0.0:
+                weights[sid] = weights.get(sid, 0.0) + contrib * scale
+
+    @staticmethod
     def _droplet_source_weights(
         st: _DropletUnitState,
         target: KorkinAgent,
@@ -11032,21 +11055,18 @@ class TransmissionCore:
         """Combine far-field pool, cabinmate addback, and near-field per-source doses."""
         weights: dict[int, float] = {}
         if pool_dose > 0.0:
-            if st.pool_source_aerosol_by_target is not None:
-                pool_shares = st.pool_source_aerosol_by_target.get(
-                    target.agent_id, {},
-                )
-            else:
-                pool_shares = st.shedder_weights
+            pool_shares = (
+                st.pool_source_aerosol_by_target.get(target.agent_id, {})
+                if st.pool_source_aerosol_by_target is not None
+                else st.shedder_weights
+            )
             pool_total = sum(pool_shares.values())
             if pool_total > 0.0:
-                for sid, share in pool_shares.items():
-                    if share > 0.0:
-                        weights[sid] = pool_dose * (share / pool_total)
-        for source_map in (addback_sources, near_sources):
-            for sid, contrib in source_map.items():
-                if contrib > 0.0:
-                    weights[sid] = weights.get(sid, 0.0) + contrib
+                TransmissionCore._add_positive_source_weights(
+                    weights, pool_shares, pool_dose / pool_total,
+                )
+        TransmissionCore._add_positive_source_weights(weights, addback_sources)
+        TransmissionCore._add_positive_source_weights(weights, near_sources)
         return weights
 
     def _record_droplet_exposure(
