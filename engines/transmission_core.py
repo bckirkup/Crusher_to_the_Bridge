@@ -3520,6 +3520,21 @@ class _EmesisAirConditions:
     ventilation: float
 
 
+@dataclass(frozen=True)
+class _SanitaryPickupContext:
+    """Immutable venue context for dwell-scaled sanitary hand-to-mouth delivery."""
+
+    venue: str
+    surface_mass: float
+    epoch: int
+    agent_doses: dict[int, float]
+    matrix: ContactTracingMatrix
+    agent_pathway_doses: dict[int, dict[str, float]] | None
+    pathogen_id: str
+    surface_attribution: DoseAttribution | None
+    use_zone_rng: bool = True
+
+
 class TransmissionCore:
     """Executes six transmission pathways per epoch.
 
@@ -15799,9 +15814,6 @@ class TransmissionCore:
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         pathogen_id: str,
         surface_attribution: DoseAttribution | None,
-        *,
-        contact_scale: float = 1.0,
-        allow_eating_rate: bool = True,
     ) -> float:
         """Hand one target its delivered mass and ingest the hand->mouth dose.
 
@@ -15820,20 +15832,10 @@ class TransmissionCore:
             target, pathogen_id, surf_mix,
             overwrite_source=delivered >= hand,
         )
-        fomite_rng = self._fomite_rng(target, zone_name)
-        if contact_scale == 1.0 and allow_eating_rate:
-            dose = self._hand_to_mouth_dose(
-                target, epoch, hand + delivered, fomite_rng,
-            )
-        else:
-            dose = self._hand_to_mouth_dose(
-                target,
-                epoch,
-                hand + delivered,
-                fomite_rng,
-                contact_scale=contact_scale,
-                allow_eating_rate=allow_eating_rate,
-            )
+        dose = self._hand_to_mouth_dose(
+            target, epoch, hand + delivered,
+            self._fomite_rng(target, zone_name),
+        )
         target.hand_load_by_pathogen[pathogen_id] = (
             hand + delivered - dose
         )
@@ -16068,7 +16070,7 @@ class TransmissionCore:
         hand_load: float,
         rng: np.random.Generator | None = None,
         *,
-        contact_scale: float = 1.0,
+        contact_scale: float | None = None,
         allow_eating_rate: bool = True,
     ) -> float:
         if hand_load <= 0.0:
@@ -16078,14 +16080,14 @@ class TransmissionCore:
         transfer_efficiency = float(np.clip(
             source.normal(*HAND_TO_MOUTH_NORMAL), 0.0, 1.0,
         ))
-        if contact_scale == 1.0 and allow_eating_rate:
+        if contact_scale is None and allow_eating_rate:
             mouth_contacts = self._fomite_mouth_contacts(target, epoch, source)
         else:
             mouth_contacts = self._fomite_mouth_contacts(
                 target,
                 epoch,
                 source,
-                contact_scale=contact_scale,
+                contact_scale=1.0 if contact_scale is None else contact_scale,
                 allow_eating_rate=allow_eating_rate,
             )
         dose = mouth_contacts * used_fraction * transfer_efficiency * hand_load
@@ -17102,6 +17104,49 @@ class TransmissionCore:
                 pathogen_id, venue, delivered_total, surface_mass,
             )
 
+    def _deliver_one_sanitary_pickup(
+        self,
+        agent: KorkinAgent,
+        delivered: float,
+        share: float,
+        ctx: _SanitaryPickupContext,
+    ) -> float:
+        """Deliver dwell-scaled sanitary hand pickup and non-eating mouth ingestion (ADV-089)."""
+        hand = agent.hand_load_by_pathogen.get(ctx.pathogen_id, 0.0)
+        agent.hand_load_by_pathogen[ctx.pathogen_id] = hand + delivered
+        self._hand_prov_note(agent, ctx.pathogen_id, "acquired")
+        surf_mix = (
+            ctx.surface_attribution.mix
+            if ctx.surface_attribution is not None
+            else self._reservoir_mix(SURFACE_RESERVOIR, ctx.pathogen_id, ctx.venue)
+        )
+        self._record_hand_strain(
+            agent, ctx.pathogen_id, surf_mix,
+            overwrite_source=delivered >= hand,
+        )
+        rng = self._fomite_rng(agent, ctx.venue) if ctx.use_zone_rng else None
+        dose = self._hand_to_mouth_dose(
+            agent,
+            ctx.epoch,
+            hand + delivered,
+            rng,
+            contact_scale=share,
+            allow_eating_rate=False,
+        )
+        agent.hand_load_by_pathogen[ctx.pathogen_id] = hand + delivered - dose
+        self._hand_partition_add(ctx.pathogen_id, "source_delivered", delivered)
+        self._hand_partition_add(ctx.pathogen_id, "sink_mouth_pickup", dose)
+        self._record_fomite_pickup(
+            agent, ctx.venue, ctx.surface_mass, delivered, dose,
+            set(), [], ctx.agent_doses, ctx.matrix, ctx.agent_pathway_doses,
+            ctx.pathogen_id, ctx.surface_attribution,
+            surface_mix=surf_mix,
+        )
+        if agent in self._get_susceptible([agent], ctx.pathogen_id):
+            self.sanitary_telemetry["dose_delivered"] += dose
+            self.sanitary_telemetry["recipients"] += 1
+        return dose
+
     def _deliver_sanitary_pooled_requests(
         self,
         requests: list[tuple[KorkinAgent, float, float]],
@@ -17116,48 +17161,23 @@ class TransmissionCore:
         surface_attribution: DoseAttribution | None,
     ) -> float:
         """Deliver scaled pickup requests at one venue; returns mass removed."""
-        surf_mix = (
-            surface_attribution.mix
-            if surface_attribution is not None
-            else self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, venue)
+        ctx = _SanitaryPickupContext(
+            venue=venue,
+            surface_mass=surface_mass,
+            epoch=epoch,
+            agent_doses=agent_doses,
+            matrix=matrix,
+            agent_pathway_doses=agent_pathway_doses,
+            pathogen_id=pathogen_id,
+            surface_attribution=surface_attribution,
+            use_zone_rng=False,
         )
         delivered_total = 0.0
         for agent, requested, share in requests:
             delivered = requested * scale
             if delivered <= 0.0:
                 continue
-            hand = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
-            agent.hand_load_by_pathogen[pathogen_id] = hand + delivered
-            self._hand_prov_note(agent, pathogen_id, "acquired")
-            self._record_hand_strain(
-                agent, pathogen_id, surf_mix,
-                overwrite_source=delivered >= hand,
-            )
-            dose = self._hand_to_mouth_dose(
-                agent,
-                epoch,
-                hand + delivered,
-                contact_scale=share,
-                allow_eating_rate=False,
-            )
-            agent.hand_load_by_pathogen[pathogen_id] = (
-                hand + delivered - dose
-            )
-            self._hand_partition_add(
-                pathogen_id, "source_delivered", delivered,
-            )
-            self._hand_partition_add(
-                pathogen_id, "sink_mouth_pickup", dose,
-            )
-            self._record_fomite_pickup(
-                agent, venue, surface_mass, delivered, dose,
-                set(), [], agent_doses, matrix, agent_pathway_doses,
-                pathogen_id, surface_attribution,
-                surface_mix=surf_mix,
-            )
-            if agent in self._get_susceptible([agent], pathogen_id):
-                self.sanitary_telemetry["dose_delivered"] += dose
-                self.sanitary_telemetry["recipients"] += 1
+            self._deliver_one_sanitary_pickup(agent, delivered, share, ctx)
             delivered_total += delivered
         return delivered_total
 
@@ -17196,21 +17216,23 @@ class TransmissionCore:
             ledger,
             self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, venue),
         )
+        ctx = _SanitaryPickupContext(
+            venue=venue,
+            surface_mass=surface_mass,
+            epoch=epoch,
+            agent_doses=agent_doses,
+            matrix=matrix,
+            agent_pathway_doses=agent_pathway_doses,
+            pathogen_id=pathogen_id,
+            surface_attribution=surface_attribution,
+            use_zone_rng=True,
+        )
         delivered_by_class = dict.fromkeys(classes, 0.0)
         for agent, request, share in requests:
             delivered = sum(request.get(c, 0.0) * scales[c] for c in classes)
             if delivered <= 0.0:
                 continue
-            dose = self._deliver_one_pickup(
-                agent, delivered, venue, surface_mass, epoch,
-                set(), [], agent_doses, matrix, agent_pathway_doses,
-                pathogen_id, surface_attribution,
-                contact_scale=share,
-                allow_eating_rate=False,
-            )
-            if agent in self._get_susceptible([agent], pathogen_id):
-                self.sanitary_telemetry["dose_delivered"] += dose
-                self.sanitary_telemetry["recipients"] += 1
+            self._deliver_one_sanitary_pickup(agent, delivered, share, ctx)
             for c in classes:
                 delivered_by_class[c] += request.get(c, 0.0) * scales[c]
         # A class whose demand exceeds its supply is emptied exactly, as
@@ -17304,6 +17326,17 @@ class TransmissionCore:
             ledger,
             self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, venue),
         )
+        ctx = _SanitaryPickupContext(
+            venue=venue,
+            surface_mass=surface_mass,
+            epoch=epoch,
+            agent_doses=agent_doses,
+            matrix=matrix,
+            agent_pathway_doses=agent_pathway_doses,
+            pathogen_id=pathogen_id,
+            surface_attribution=surface_attribution,
+            use_zone_rng=True,
+        )
         delivered_by_instance = dict.fromkeys(keys, 0.0)
         for agent, request, share in requests:
             delivered = sum(
@@ -17311,16 +17344,7 @@ class TransmissionCore:
             )
             if delivered <= 0.0:
                 continue
-            dose = self._deliver_one_pickup(
-                agent, delivered, venue, surface_mass, epoch,
-                set(), [], agent_doses, matrix, agent_pathway_doses,
-                pathogen_id, surface_attribution,
-                contact_scale=share,
-                allow_eating_rate=False,
-            )
-            if agent in self._get_susceptible([agent], pathogen_id):
-                self.sanitary_telemetry["dose_delivered"] += dose
-                self.sanitary_telemetry["recipients"] += 1
+            self._deliver_one_sanitary_pickup(agent, delivered, share, ctx)
             for key in keys:
                 served = request.get(key, 0.0) * scales[key]
                 delivered_by_instance[key] += served
