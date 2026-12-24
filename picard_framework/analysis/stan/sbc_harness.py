@@ -10,7 +10,7 @@ shifts while holding ``dose_adj`` fixed (ADV-020, ADV-062, ADV-070).
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -24,6 +24,10 @@ from picard_framework.analysis.stan._hmc_outbreak import (
     build_outbreak_design,
     fit_outbreak_hmc,
 )
+
+
+DEFAULT_ECDF_MC_SIMS = 10000
+DEFAULT_ECDF_MC_SEED = 20260401
 
 
 @dataclass(frozen=True)
@@ -44,6 +48,14 @@ class SbcResult:
     max_rhat: float
     min_ess_bulk: float
     nonfinite_diagnostic_replicates: int = 0
+    ks_pvalues: dict[str, float] = field(default_factory=dict)
+    min_ks_p: float = 1.0
+    rank_mean_z: dict[str, float] = field(default_factory=dict)
+    rank_mean_pvalues: dict[str, float] = field(default_factory=dict)
+    min_rank_mean_p: float = 1.0
+    rank_mean_bonferroni_min_p: float = 1.0
+    ecdf_method: str = "exact_mc_simultaneous_ecdf_ks"
+    ecdf_mc_simulations: int = DEFAULT_ECDF_MC_SIMS
 
 
 def _sample_zero_sum_delta(
@@ -66,6 +78,7 @@ def build_balanced_sbc_template(
     n_platforms: int = 2,
     n_surveillances: int = 2,
     reps_per_cell: int = 6,
+    vary_dose: bool = True,
     vary_vsp: bool = True,
     d0: float = 10.6,
     vsp_ref: float = 0.05,
@@ -76,7 +89,7 @@ def build_balanced_sbc_template(
     dose_adj: list[float] = []
     vsp_threshold: list[float] = []
     vsp_levels = (0.03, 0.05, 1.0) if vary_vsp else (0.05,)
-    dose_levels = (d0 - 0.8, d0, d0 + 0.8)
+    dose_levels = (d0 - 0.8, d0, d0 + 0.8) if vary_dose else (d0,)
 
     for p in range(1, n_platforms + 1):
         for s in range(1, n_surveillances + 1):
@@ -108,7 +121,7 @@ def _draw_prior_and_simulate(
 ) -> tuple[dict[str, float], dict[str, Any]]:
     design = build_outbreak_design(template)
     alpha = rng.normal(0.0, 2.0, size=design.n_platforms)
-    beta_d = float(rng.normal(0.0, 1.0))
+    beta_d = float(rng.normal(0.0, 1.0)) if design.has_dose_variation else 0.0
     delta_raw, delta = _sample_zero_sum_delta(rng, design.n_surveillances)
     eta = float(abs(rng.normal(0.0, 1.0))) if design.has_vsp_variation else 0.0
 
@@ -125,7 +138,8 @@ def _draw_prior_and_simulate(
     truth: dict[str, float] = {
         f"alpha_platform[{idx + 1}]": float(val) for idx, val in enumerate(alpha)
     }
-    truth["beta_d"] = beta_d
+    if design.has_dose_variation:
+        truth["beta_d"] = beta_d
     for idx, val in enumerate(delta_raw):
         truth[f"delta_surveillance_raw[{idx + 1}]"] = float(val)
     if design.has_vsp_variation:
@@ -172,21 +186,64 @@ def _rank_bin_expected(
     return edges, expected
 
 
-def _discrete_ecdf_binomial_envelope(
+@lru_cache(maxsize=32)
+def _binomial_two_sided_lut(n_reps: int, n_draws: int) -> np.ndarray:
+    """Lookup table of exact two-sided Binomial(n_reps, (k+1)/(L+1)) tail p-values."""
+    c_grid = np.arange(n_reps + 1, dtype=int)[:, None]
+    p0 = ((np.arange(n_draws, dtype=float) + 1.0) / float(n_draws + 1))[None, :]
+    p_lo = binom.cdf(c_grid, n_reps, p0)
+    p_hi = binom.sf(c_grid - 1, n_reps, p0)
+    return np.minimum(1.0, 2.0 * np.minimum(p_lo, p_hi))
+
+
+@lru_cache(maxsize=32)
+def _mc_null_ecdf_ks_distributions(
+    n_reps: int,
+    n_draws: int,
+    n_mc_sim: int = DEFAULT_ECDF_MC_SIMS,
+    mc_seed: int = DEFAULT_ECDF_MC_SEED,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Exact deterministic Monte Carlo null distributions for simultaneous ECDF & discrete KS.
+
+    Simulates ``n_mc_sim`` exact draws from ``Multinomial(n_reps; 1/(L+1), ..., 1/(L+1))``
+    accounting for exact serial correlation of cumulative rank counts ``C(0) <= ... <= C(L-1)``,
+    eliminating the ~2.9x-3.2x over-conservatism of independent-bin Sidak bounds (ADV-091/ADV-070).
+    Returns sorted ``(env_null_min_p, ks_null_max_diff)`` arrays for O(log B) p-value lookup.
+    """
+    rng = np.random.default_rng(mc_seed)
+    probs = np.full(n_draws + 1, 1.0 / float(n_draws + 1), dtype=float)
+    p0 = (np.arange(n_draws, dtype=float) + 1.0) / float(n_draws + 1)
+    lut = _binomial_two_sided_lut(n_reps, n_draws)
+    col_idx = np.arange(n_draws, dtype=int)
+
+    counts = rng.multinomial(n_reps, probs, size=n_mc_sim)
+    cum = np.cumsum(counts[:, :-1], axis=1)
+    env_min_p = np.min(lut[cum, col_idx], axis=1)
+    ks_max_diff = np.max(np.abs((cum / float(n_reps)) - p0[None, :]), axis=1)
+    env_min_p.sort()
+    ks_max_diff.sort()
+    return env_min_p, ks_max_diff
+
+
+def _discrete_ecdf_mc_envelope(
     ranks_arr: np.ndarray,
     n_draws: int,
-) -> tuple[float, float]:
-    """Exact un-jittered discrete-rank binomial ECDF simultaneous test (Talts et al. 2018).
-
-    For calibrated discrete ranks ``R_1, ..., R_N ~ DiscreteUniform{0, ..., L}``,
-    at each integer threshold ``k in 0 .. L - 1`` the cumulative count
-    ``C(k) = sum(R_i <= k)`` follows ``Binomial(N, (k + 1) / (L + 1))`` exactly
-    with zero random jitter. Returns ``(simultaneous_p, max_abs_ecdf_diff)`` using
-    the deterministic Sidak simultaneous envelope across all ``L`` thresholds.
-    """
+    *,
+    n_mc_sim: int = DEFAULT_ECDF_MC_SIMS,
+    mc_seed: int = DEFAULT_ECDF_MC_SEED,
+    alpha: float = 0.05,
+) -> dict[str, float]:
+    """Exact un-jittered simultaneous Monte Carlo ECDF/KS test (Sailynoja et al. 2022 / Talts 2018)."""
     n_reps = int(ranks_arr.shape[0])
     if n_reps <= 0 or n_draws <= 0:
-        return 0.0, 1.0
+        return {
+            "ecdf_p": 0.0,
+            "ks_p": 0.0,
+            "max_diff": 1.0,
+            "min_pointwise_p": 0.0,
+            "crit_pointwise_p": 0.0,
+            "crit_max_diff": 1.0,
+        }
     int_ranks = np.asarray(ranks_arr, dtype=int)
     if np.any((int_ranks < 0) | (int_ranks > n_draws)):
         raise ValueError(f"SBC ranks out of range [0, {n_draws}]")
@@ -194,12 +251,65 @@ def _discrete_ecdf_binomial_envelope(
     cum = np.cumsum(counts)
     p0 = (np.arange(n_draws, dtype=float) + 1.0) / float(n_draws + 1)
     max_diff = float(np.max(np.abs((cum / float(n_reps)) - p0)))
-    p_lo = binom.cdf(cum, n_reps, p0)
-    p_hi = binom.sf(cum - 1, n_reps, p0)
-    p_two = np.minimum(1.0, 2.0 * np.minimum(p_lo, p_hi))
-    min_pointwise = float(np.min(p_two))
-    simultaneous_p = float(1.0 - (1.0 - min_pointwise) ** n_draws)
-    return simultaneous_p, max_diff
+    lut = _binomial_two_sided_lut(n_reps, n_draws)
+    min_pointwise = float(np.min(lut[cum, np.arange(n_draws, dtype=int)]))
+
+    env_null, ks_null = _mc_null_ecdf_ks_distributions(
+        n_reps, n_draws, n_mc_sim, mc_seed
+    )
+    # Exact Monte Carlo p-values with +1/(B+1) Phipson-Smyth finite-sample correction.
+    n_le_env = int(np.searchsorted(env_null, min_pointwise + 1e-12, side="right"))
+    ecdf_p = float((n_le_env + 1) / (n_mc_sim + 1))
+
+    n_lt_ks = int(np.searchsorted(ks_null, max_diff - 1e-12, side="left"))
+    n_ge_ks = n_mc_sim - n_lt_ks
+    ks_p = float((n_ge_ks + 1) / (n_mc_sim + 1))
+
+    crit_pointwise = float(np.quantile(env_null, alpha))
+    crit_max_diff = float(np.quantile(ks_null, 1.0 - alpha))
+    return {
+        "ecdf_p": ecdf_p,
+        "ks_p": ks_p,
+        "max_diff": max_diff,
+        "min_pointwise_p": min_pointwise,
+        "crit_pointwise_p": crit_pointwise,
+        "crit_max_diff": crit_max_diff,
+    }
+
+
+def _discrete_ecdf_binomial_envelope(
+    ranks_arr: np.ndarray,
+    n_draws: int,
+    *,
+    n_mc_sim: int = DEFAULT_ECDF_MC_SIMS,
+    mc_seed: int = DEFAULT_ECDF_MC_SEED,
+) -> tuple[float, float]:
+    """Backward-compatible wrapper returning ``(simultaneous_mc_ecdf_p, max_abs_ecdf_diff)``."""
+    stats = _discrete_ecdf_mc_envelope(
+        ranks_arr, n_draws, n_mc_sim=n_mc_sim, mc_seed=mc_seed
+    )
+    return stats["ecdf_p"], stats["max_diff"]
+
+
+def _discrete_rank_mean_z_test(
+    ranks_arr: np.ndarray,
+    n_draws: int,
+) -> tuple[float, float, float]:
+    """Exact discrete-uniform rank-mean z-test for directional calibration bias.
+
+    For ``R_1, ..., R_M ~ DiscreteUniform{0, ..., L}``, ``E[R] = L / 2`` and
+    ``Var(R) = L * (L + 2) / 12``, so ``z = (mean(R) - L / 2) / sqrt(L * (L + 2) / (12 * M))``.
+    Returns ``(mean_rank, z_stat, exact_two_sided_p)``.
+    """
+    n_reps = int(ranks_arr.shape[0])
+    if n_reps <= 0 or n_draws <= 0:
+        return 0.0, 0.0, 1.0
+    mean_rank = float(np.mean(ranks_arr))
+    expected_mean = 0.5 * float(n_draws)
+    se = math.sqrt(float(n_draws) * float(n_draws + 2) / (12.0 * float(n_reps)))
+    z_stat = (mean_rank - expected_mean) / se
+    two_sided_p = float(math.erfc(abs(z_stat) / math.sqrt(2.0)))
+    return mean_rank, float(z_stat), two_sided_p
 
 
 def discrete_rank_uniformity_test(
@@ -208,14 +318,19 @@ def discrete_rank_uniformity_test(
     n_draws: int,
     n_bins: int = 10,
     alpha: float = 0.05,
+    n_mc_sim: int = DEFAULT_ECDF_MC_SIMS,
+    mc_seed: int = DEFAULT_ECDF_MC_SEED,
 ) -> dict[str, Any]:
-    """Deterministic un-jittered discrete-rank calibration diagnostics (ADV-020/ADV-070).
+    """Deterministic un-jittered discrete-rank calibration diagnostics (ADV-020/ADV-070/ADV-091).
 
-    Replaces jitter-fragile continuous KS testing with:
+    Evaluates three complementary jitter-free tests on integer ranks in ``0 .. n_draws``:
       1. Exact discrete-bin chi-squared goodness-of-fit using exact integer bin
          occupancy over ``0 .. n_draws``.
-      2. Exact un-jittered discrete-rank binomial ECDF simultaneous envelope test
-         across all integer thresholds ``0 .. n_draws - 1`` (Talts et al. 2018).
+      2. Exact simultaneous Monte Carlo ECDF envelope and discrete-KS max-deviation
+         test accounting for exact cumulative-count correlation across all ``n_draws``
+         thresholds (replacing the over-conservative independent-bin Sidak bound).
+      3. Exact rank-mean z-test ``z = (mean_rank - L/2) / sqrt(L*(L+2)/(12*M))``
+         with exact two-sided p-value and Bonferroni-adjusted family-wise minimum.
     """
     if not ranks:
         raise ValueError("ranks dictionary must be non-empty")
@@ -230,7 +345,12 @@ def discrete_rank_uniformity_test(
     supported = expected > 0.0
     chi2_p: dict[str, float] = {}
     ecdf_p: dict[str, float] = {}
+    ks_p: dict[str, float] = {}
     ecdf_diffs: dict[str, float] = {}
+    rank_mean_z: dict[str, float] = {}
+    rank_mean_p: dict[str, float] = {}
+    crit_pointwise_p = 0.0
+    crit_max_diff = 1.0
 
     for name, r_list in ranks.items():
         if len(r_list) != n_replicates:
@@ -240,20 +360,44 @@ def discrete_rank_uniformity_test(
         chi2_p[name] = float(
             chisquare(counts[supported], f_exp=expected[supported]).pvalue
         )
-        sim_p, max_diff = _discrete_ecdf_binomial_envelope(r_arr, n_draws)
-        ecdf_p[name] = sim_p
-        ecdf_diffs[name] = max_diff
+        mc_stats = _discrete_ecdf_mc_envelope(
+            r_arr, n_draws, n_mc_sim=n_mc_sim, mc_seed=mc_seed, alpha=alpha
+        )
+        ecdf_p[name] = mc_stats["ecdf_p"]
+        ks_p[name] = mc_stats["ks_p"]
+        ecdf_diffs[name] = mc_stats["max_diff"]
+        crit_pointwise_p = mc_stats["crit_pointwise_p"]
+        crit_max_diff = mc_stats["crit_max_diff"]
+        _, z_val, p_val = _discrete_rank_mean_z_test(r_arr, n_draws)
+        rank_mean_z[name] = z_val
+        rank_mean_p[name] = p_val
 
     min_chi2 = min(chi2_p.values())
     min_ecdf = min(ecdf_p.values())
+    min_ks = min(ks_p.values())
+    min_rm_p = min(rank_mean_p.values())
+    bonf_rm_p = min(1.0, float(len(ranks)) * float(min_rm_p))
     return {
         "chi2_pvalues": chi2_p,
         "ecdf_pvalues": ecdf_p,
+        "ks_pvalues": ks_p,
         "max_abs_ecdf_diff_by_param": ecdf_diffs,
+        "rank_mean_z": rank_mean_z,
+        "rank_mean_pvalues": rank_mean_p,
         "min_chi2_p": float(min_chi2),
         "min_ecdf_p": float(min_ecdf),
+        "min_ks_p": float(min_ks),
+        "min_rank_mean_p": float(min_rm_p),
+        "max_abs_rank_mean_z": float(max(abs(z) for z in rank_mean_z.values())),
+        "rank_mean_bonferroni_min_p": float(bonf_rm_p),
         "max_abs_ecdf_diff": float(max(ecdf_diffs.values())),
         "ecdf_within_envelope": bool(min_ecdf > alpha),
+        "ks_within_envelope": bool(min_ks > alpha),
+        "rank_mean_within_bonferroni_alpha": bool(bonf_rm_p > alpha),
+        "ecdf_method": "exact_mc_simultaneous_ecdf_ks",
+        "ecdf_mc_simulations": int(n_mc_sim),
+        "ecdf_crit_pointwise_p": float(crit_pointwise_p),
+        "ks_crit_max_diff": float(crit_max_diff),
         "jitter_free": True,
     }
 
@@ -326,9 +470,11 @@ def _is_active_cmdstan_param(idx: str, active_params: set[str] | None) -> bool:
     if active_params is not None:
         if idx in active_params:
             return True
+        if idx == "beta_d_raw[1]" and "beta_d" in active_params:
+            return True
         return idx == "eta_vsp_raw[1]" and "eta_vsp" in active_params
     return (
-        idx == "beta_d"
+        idx in {"beta_d", "beta_d_raw[1]"}
         or idx in {"eta_vsp", "eta_vsp_raw[1]"}
         or idx.startswith("alpha_platform[")
         or idx.startswith("delta_surveillance_raw[")
@@ -432,6 +578,7 @@ def run_outbreak_sbc(
     n_thinned_draws: int = 39,
     n_bins: int = 4,
     seed: int = 1701,
+    vary_dose: bool = True,
     vary_vsp: bool = True,
     adapt_delta: float = DEFAULT_ADAPT_DELTA,
     backend: str = "hmc",
@@ -439,7 +586,7 @@ def run_outbreak_sbc(
     """Run Simulation-Based Calibration on ``norovirus_outbreak.stan``."""
     rng = np.random.default_rng(seed)
     template = build_balanced_sbc_template(
-        reps_per_cell=reps_per_cell, vary_vsp=vary_vsp,
+        reps_per_cell=reps_per_cell, vary_dose=vary_dose, vary_vsp=vary_vsp,
     )
     ranks: dict[str, list[int]] = {}
     total_div = 0
@@ -494,6 +641,14 @@ def run_outbreak_sbc(
         max_rhat=max_rhat,
         min_ess_bulk=final_ess,
         nonfinite_diagnostic_replicates=nonfinite_replicates,
+        ks_pvalues=calibration["ks_pvalues"],
+        min_ks_p=calibration["min_ks_p"],
+        rank_mean_z=calibration["rank_mean_z"],
+        rank_mean_pvalues=calibration["rank_mean_pvalues"],
+        min_rank_mean_p=calibration["min_rank_mean_p"],
+        rank_mean_bonferroni_min_p=calibration["rank_mean_bonferroni_min_p"],
+        ecdf_method=calibration["ecdf_method"],
+        ecdf_mc_simulations=calibration["ecdf_mc_simulations"],
     )
 
 

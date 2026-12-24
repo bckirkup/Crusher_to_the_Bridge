@@ -89,6 +89,10 @@ def filter_outbreak_runs(run_rows: list[dict[str, Any]]) -> list[dict[str, Any]]
     return [r for r in run_rows if coerce_bool(r.get("outbreak_occurred"))]
 
 
+def _has_variation(values: list[float], tol: float = 1e-12) -> bool:
+    return bool(values) and (max(values) - min(values) > tol)
+
+
 def _vsp_threshold_value(row: dict[str, Any]) -> float:
     thr = row.get("vsp_lockdown_threshold")
     if thr in (None, "", "never"):
@@ -150,6 +154,7 @@ def build_outbreak_stan_data(
         "N_runs": n_runs,
         "n_outbreaks": int(sum(data["outbreak"])),
         "outbreak_rate": round(sum(data["outbreak"]) / n_runs, 4),
+        "has_dose_variation": _has_variation(data["dose_adj"]),
     }
     return data, meta
 
@@ -226,6 +231,7 @@ def build_trajectory_stan_data(
         "N_runs": n_runs,
         "T": T,
         "grainsize": int(gs),
+        "has_dose_variation": _has_variation(data["dose_adj"]),
     }
     return data, meta
 

@@ -196,7 +196,31 @@ def _write_dose_adj_calibration(
     ctx.artifacts["dose_adj_calibration"] = "posterior/dose_adj_calibration.csv"
 
 
+def _dose_effect_identified(ctx: SimpleNamespace) -> bool:
+    """False when the dose slope was omitted because dose_adj is constant."""
+    flag = ctx.meta.get("has_dose_variation")
+    if flag is None:
+        return True
+    return bool(flag)
+
+
+def _unestimated_dose_row(d0: float) -> dict[str, Any]:
+    return {
+        "parameter": "beta_d",
+        "mean": "",
+        "q05": "",
+        "q50": "",
+        "q95": "",
+        "d0": d0,
+        DOSE_PROBABILITY_WINDOW_KEY: "",
+        "note": "not estimated: dose_adj does not vary across runs",
+    }
+
+
 def _write_dose_calibration_trajectory(ctx: SimpleNamespace) -> None:
+    if not _dose_effect_identified(ctx):
+        _write_dose_adj_calibration(ctx, [_unestimated_dose_row(ctx.d0)])
+        return
     beta = _col(ctx.draws, "beta_d")
     dose_rows: list[dict[str, Any]] = []
     if beta:
@@ -219,6 +243,9 @@ def _write_dose_calibration_trajectory(ctx: SimpleNamespace) -> None:
 
 
 def _write_dose_calibration_outbreak(ctx: SimpleNamespace) -> None:
+    if not _dose_effect_identified(ctx):
+        _write_dose_adj_calibration(ctx, [_unestimated_dose_row(ctx.d0)])
+        return
     beta = _col(ctx.draws, "beta_d")
     dose_rows: list[dict[str, Any]] = []
     if beta:

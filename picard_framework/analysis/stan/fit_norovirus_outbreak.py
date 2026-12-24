@@ -54,7 +54,9 @@ def fit_model(
 
     run_rows = read_csv(os.path.join(analysis_dir, "run_summary.csv"))
     data, meta = build_outbreak_stan_data(run_rows, d0=d0, vsp_ref=vsp_ref)
-    meta["has_vsp_variation"] = bool(build_outbreak_design(data).has_vsp_variation)
+    design = build_outbreak_design(data)
+    meta["has_dose_variation"] = bool(design.has_dose_variation)
+    meta["has_vsp_variation"] = bool(design.has_vsp_variation)
 
     write_json(os.path.join(out, "stan_data_meta.json"), meta)
     write_json(
