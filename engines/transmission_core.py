@@ -15820,14 +15820,20 @@ class TransmissionCore:
             target, pathogen_id, surf_mix,
             overwrite_source=delivered >= hand,
         )
-        dose = self._hand_to_mouth_dose(
-            target,
-            epoch,
-            hand + delivered,
-            self._fomite_rng(target, zone_name),
-            contact_scale=contact_scale,
-            allow_eating_rate=allow_eating_rate,
-        )
+        fomite_rng = self._fomite_rng(target, zone_name)
+        if contact_scale == 1.0 and allow_eating_rate:
+            dose = self._hand_to_mouth_dose(
+                target, epoch, hand + delivered, fomite_rng,
+            )
+        else:
+            dose = self._hand_to_mouth_dose(
+                target,
+                epoch,
+                hand + delivered,
+                fomite_rng,
+                contact_scale=contact_scale,
+                allow_eating_rate=allow_eating_rate,
+            )
         target.hand_load_by_pathogen[pathogen_id] = (
             hand + delivered - dose
         )
@@ -16072,18 +16078,17 @@ class TransmissionCore:
         transfer_efficiency = float(np.clip(
             source.normal(*HAND_TO_MOUTH_NORMAL), 0.0, 1.0,
         ))
-        dose = (
-            self._fomite_mouth_contacts(
+        if contact_scale == 1.0 and allow_eating_rate:
+            mouth_contacts = self._fomite_mouth_contacts(target, epoch, source)
+        else:
+            mouth_contacts = self._fomite_mouth_contacts(
                 target,
                 epoch,
                 source,
                 contact_scale=contact_scale,
                 allow_eating_rate=allow_eating_rate,
             )
-            * used_fraction
-            * transfer_efficiency
-            * hand_load
-        )
+        dose = mouth_contacts * used_fraction * transfer_efficiency * hand_load
         return min(hand_load, max(0.0, dose))
 
     @staticmethod

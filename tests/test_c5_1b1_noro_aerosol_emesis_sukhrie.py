@@ -460,3 +460,70 @@ def test_83_hull_fleet_generality_and_expedition_cruise_450_readiness() -> None:
     spatial = json.loads((exp_dir / "spatial_layout.json").read_text(encoding="utf-8"))
     sanitary_heads = [z for z in spatial["zones"] if z.get("type") == "Sanitary"]
     assert len(sanitary_heads) == 13
+
+
+def test_reducer_incubating_source_totals_distinguish_legacy_mixed_and_measured_zero() -> None:
+    """ADV-094 / Devin Review: legacy and mixed groups return None (no false zero), preserving genuine zeros."""
+    from campaigns.noro.p2_4_single_operating_point_reverify import reduce as p2_4_reduce
+
+    def _row(
+        run_id: str,
+        arm_id: str,
+        cohort: str,
+        hull: str,
+        inc_sec: int | None,
+    ) -> dict[str, Any]:
+        row: dict[str, Any] = {
+            "run_id": run_id,
+            "arm_id": arm_id,
+            "cohort_type": cohort,
+            "hull_label": hull,
+            "vsp_posted": False,
+            "pax_reported_ar": 0.01,
+            "crew_reported_ar": 0.005,
+            "epidemic_took_off": False,
+            "sukhrie_r_asym_over_r_sym": 0.25,
+            "sukhrie_sec_unknown": 0,
+            "galley_crew_cabin_deliveries": 0,
+            "galley_crew_emesis_cleanups": 0,
+            "vsp_731_violations": 0,
+            "recon_ok": True,
+        }
+        if inc_sec is not None:
+            row["sukhrie_sec_incubating_source"] = inc_sec
+        return row
+
+    cells: dict[int, dict[str, Any]] = {
+        0: {"row": _row("r0", "arm_legacy", "nonfood_explicit5", "mega_cruise_5000", None), "vsp_731_audit": {"violations": 0}},
+        1: {"row": _row("r1", "arm_legacy", "nonfood_explicit5", "mega_cruise_5000", None), "vsp_731_audit": {"violations": 0}},
+        2: {"row": _row("r2", "arm_mixed", "nonfood_explicit5", "mega_cruise_5000", 3), "vsp_731_audit": {"violations": 0}},
+        3: {"row": _row("r3", "arm_mixed", "nonfood_explicit5", "mega_cruise_5000", None), "vsp_731_audit": {"violations": 0}},
+        4: {"row": _row("r4", "arm_zero", "nonfood_explicit5", "mega_cruise_5000", 0), "vsp_731_audit": {"violations": 0}},
+        5: {"row": _row("r5", "arm_zero", "nonfood_explicit5", "mega_cruise_5000", 0), "vsp_731_audit": {"violations": 0}},
+        6: {"row": _row("r6", "arm_pos", "nonfood_explicit5", "mega_cruise_5000", 3), "vsp_731_audit": {"violations": 0}},
+        7: {"row": _row("r7", "arm_pos", "nonfood_explicit5", "mega_cruise_5000", 4), "vsp_731_audit": {"violations": 0}},
+    }
+
+    gates = p2_4_reduce.evaluate_gates(cells)["arms"]
+    assert gates["arm_legacy"]["c5_sukhrie"]["sec_incubating_source_total"] is None
+    assert gates["arm_legacy"]["c5_sukhrie"]["sec_incubating_source_recorded_rows"] == 0
+    assert gates["arm_mixed"]["c5_sukhrie"]["sec_incubating_source_total"] is None
+    assert gates["arm_mixed"]["c5_sukhrie"]["sec_incubating_source_recorded_rows"] == 1
+    assert gates["arm_zero"]["c5_sukhrie"]["sec_incubating_source_total"] == 0
+    assert gates["arm_zero"]["c5_sukhrie"]["sec_incubating_source_recorded_rows"] == 2
+    assert gates["arm_pos"]["c5_sukhrie"]["sec_incubating_source_total"] == 7
+    assert gates["arm_pos"]["c5_sukhrie"]["sec_incubating_source_recorded_rows"] == 2
+
+    table = {
+        entry["arm_id"]: entry
+        for entry in p2_4_reduce.arm_hull_table(cells)
+        if entry["cohort_type"] == "nonfood_explicit5"
+    }
+    assert table["arm_legacy"]["sukhrie_incubating_source_total"] is None
+    assert table["arm_legacy"]["sukhrie_incubating_source_recorded_rows"] == 0
+    assert table["arm_mixed"]["sukhrie_incubating_source_total"] is None
+    assert table["arm_mixed"]["sukhrie_incubating_source_recorded_rows"] == 1
+    assert table["arm_zero"]["sukhrie_incubating_source_total"] == 0
+    assert table["arm_zero"]["sukhrie_incubating_source_recorded_rows"] == 2
+    assert table["arm_pos"]["sukhrie_incubating_source_total"] == 7
+    assert table["arm_pos"]["sukhrie_incubating_source_recorded_rows"] == 2

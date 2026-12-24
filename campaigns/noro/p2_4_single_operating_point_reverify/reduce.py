@@ -447,8 +447,8 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
             cohort_ratios.append(_median_finite(vals))
         finite_ratios = [v for v in cohort_ratios if v is not None]
         unknown = sum(int(row.get("sukhrie_sec_unknown") or 0) for row in nonfood + food)
-        sec_incubating = sum(
-            int(row.get("sukhrie_sec_incubating_source") or 0) for row in nonfood + food
+        sec_incubating, sec_incubating_recorded = _optional_int_sum(
+            nonfood + food, "sukhrie_sec_incubating_source",
         )
         gates = {
             "c1_mega_nonfood_vsp_passenger_driven": {
@@ -481,6 +481,7 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
                 "food_median_ratio": cohort_ratios[1],
                 "sec_unknown_total": unknown,
                 "sec_incubating_source_total": sec_incubating,
+                "sec_incubating_source_recorded_rows": sec_incubating_recorded,
                 "pass": bool(finite_ratios) and max(finite_ratios) <= 0.67 and unknown == 0,
             },
         }
@@ -512,6 +513,30 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _optional_int_sum(
+    rows: list[dict[str, Any]],
+    key: str,
+) -> tuple[int | None, int]:
+    """Sum an optional non-negative integer field without false zeros on legacy rows.
+
+    Returns ``(total, recorded_rows)``. ``total`` is ``None`` when ``rows`` is
+    empty or any row lacks a recorded integer value (legacy or mixed receipts),
+    while preserving genuine measured ``0`` totals when every row records the
+    field.
+    """
+    recorded = 0
+    total = 0
+    for row in rows:
+        val = _parse_nonneg_int(row.get(key))
+        if val is None:
+            continue
+        recorded += 1
+        total += val
+    if not rows or recorded < len(rows):
+        return None, recorded
+    return total, recorded
+
+
 def _resolved_a2_value(row: dict[str, Any]) -> float | None:
     """Right-censoring-adjusted clinical fraction excluding still-incubating hosts (ADV-094)."""
     explicit = _finite_float(row.get("resolved_a2_clinical_fraction"))
@@ -536,6 +561,9 @@ def arm_hull_table(cells: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
                 pax_posted = [row for row in sel if _pax_driven(row)]
                 a5 = [val for row in pax_posted if (val := _row_a5_value(row)) is not None]
                 sar = [row.get("cabinmate_sar_strict_temporal") for row in sel]
+                sec_inc_total, sec_inc_recorded = _optional_int_sum(
+                    sel, "sukhrie_sec_incubating_source",
+                )
                 out.append({
                     "cohort_type": cohort,
                     "arm_id": arm,
@@ -563,9 +591,8 @@ def arm_hull_table(cells: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
                     "median_cabinmate_sar": _median_finite(sar),
                     "median_sukhrie_ratio": _median_finite(ratios),
                     "sukhrie_unknown_total": sum(int(row.get("sukhrie_sec_unknown") or 0) for row in sel),
-                    "sukhrie_incubating_source_total": sum(
-                        int(row.get("sukhrie_sec_incubating_source") or 0) for row in sel
-                    ),
+                    "sukhrie_incubating_source_total": sec_inc_total,
+                    "sukhrie_incubating_source_recorded_rows": sec_inc_recorded,
                     "food_dominant_total": sum(int(row.get("food_dominant_infections") or 0) for row in sel),
                     "fomite_dominant_total": sum(int(row.get("fomite_dominant_infections") or 0) for row in sel),
                     "direct_contact_dominant_total": sum(int(row.get("direct_contact_dominant_infections") or 0) for row in sel),
