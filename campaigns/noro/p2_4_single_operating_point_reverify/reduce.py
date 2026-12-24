@@ -77,8 +77,11 @@ def validate_complete(cells: dict[int, dict[str, Any]], expected: int = len(MATR
             errors.append(f"index {index} missing row columns {absent}")
         if row.get("recon_ok") is not True:
             errors.append(f"index {index} recon_ok is not true")
-        if _parse_nonneg_int(row.get("vsp_731_violations")) is None:
+        vsp_731 = _parse_nonneg_int(row.get("vsp_731_violations"))
+        if vsp_731 is None:
             errors.append(f"index {index} vsp_731_violations missing or invalid")
+        elif not _has_valid_vsp_731_audit_witness(payload, row, vsp_731):
+            errors.append(f"index {index} missing or incomplete vsp_731_audit witness")
     extra = sorted(seen_ids - expected_ids)
     absent_ids = sorted(expected_ids - seen_ids)
     if extra:
@@ -335,16 +338,76 @@ def _evaluate_c6_stoplight_fwer(null_rows: list[dict[str, Any]]) -> dict[str, An
     }
 
 
-def _evaluate_c7_vsp_731(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Fail-closed evaluation of live VSP §7.3.1 sanitary segregation violations (ADV-087)."""
-    parsed = [_parse_nonneg_int(row.get("vsp_731_violations")) for row in rows]
-    missing_or_invalid = sum(val is None for val in parsed)
-    total = sum(val for val in parsed if val is not None)
+def _has_valid_vsp_731_audit_witness(
+    payload: dict[str, Any], row: dict[str, Any], violations: int,
+) -> bool:
+    """Return True iff the cell carries a live sanitary audit witness covering all voyage epochs."""
+    diagnostics = payload.get("diagnostics")
+    if not isinstance(diagnostics, dict):
+        return False
+    audit = diagnostics.get("vsp_731_audit")
+    if not isinstance(audit, dict):
+        return False
+    audit_epochs = _parse_nonneg_int(audit.get("audit_epochs"))
+    audit_violations = _parse_nonneg_int(audit.get("violations"))
+    expected_epochs = _parse_nonneg_int(row.get("num_epochs"))
+    if (
+        audit_epochs is None
+        or audit_violations is None
+        or expected_epochs is None
+        or expected_epochs < 1
+    ):
+        return False
+    return audit_epochs >= expected_epochs and audit_violations == violations
+
+
+def _evaluate_c7_vsp_731(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
+    """Fail-closed evaluation of live VSP §7.3.1 sanitary segregation violations (ADV-087).
+
+    Requires both a valid non-negative integer violation count and a per-cell
+    ``diagnostics.vsp_731_audit`` witness covering at least ``num_epochs`` so
+    historical unaudited zero rows (such as legacy CSV receipts) cannot pass C7.
+    """
+    missing_or_invalid = 0
+    audited_rows = 0
+    unaudited_rows = 0
+    total = 0
+    for index in sorted(cells):
+        payload = cells[index]
+        row = payload.get("row") or {}
+        val = _parse_nonneg_int(row.get("vsp_731_violations"))
+        if val is None:
+            missing_or_invalid += 1
+            continue
+        total += val
+        if _has_valid_vsp_731_audit_witness(payload, row, val):
+            audited_rows += 1
+        else:
+            unaudited_rows += 1
+    n_rows = len(cells)
+    if n_rows == 0:
+        status = "failed_empty"
+    elif missing_or_invalid > 0:
+        status = "failed_invalid"
+    elif total > 0:
+        status = "failed_violations"
+    elif unaudited_rows > 0:
+        status = "unverified_missing_audit_witness"
+    else:
+        status = "verified_pass"
     return {
         "total": total,
         "missing_or_invalid": missing_or_invalid,
-        "rows_checked": len(rows),
-        "pass": bool(rows) and missing_or_invalid == 0 and total == 0,
+        "audited_rows": audited_rows,
+        "unaudited_rows": unaudited_rows,
+        "rows_checked": n_rows,
+        "status": status,
+        "pass": (
+            n_rows > 0
+            and missing_or_invalid == 0
+            and unaudited_rows == 0
+            and total == 0
+        ),
     }
 
 
@@ -410,7 +473,7 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
     null_rows = _select(rows, cohort_type="pathogen_free_fwer")
     safety = {
         "c6_pathogen_free_stoplight_fwer": _evaluate_c6_stoplight_fwer(null_rows),
-        "c7_vsp_731_violations": _evaluate_c7_vsp_731(rows),
+        "c7_vsp_731_violations": _evaluate_c7_vsp_731(cells),
         "c8_galley_crew_segregation": {
             "cabin_deliveries": sum(int(row.get("galley_crew_cabin_deliveries") or 0) for row in rows),
             "emesis_cleanups": sum(int(row.get("galley_crew_emesis_cleanups") or 0) for row in rows),
@@ -425,7 +488,7 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
         result[arm]["safety"] = safety
         result[arm]["all_eight_pass"] = result[arm]["all_scientific_pass"] and safety_pass
     return {
-        "schema": "crusher/p2-4-gate-evaluation/v1",
+        "schema": "crusher/p2-4-gate-evaluation/v2",
         "arms": result,
         "promoted_arm": next(
             (arm for arm, block in result.items() if block["all_eight_pass"]), None,

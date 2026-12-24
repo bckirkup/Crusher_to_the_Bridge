@@ -103,7 +103,49 @@ def _gate_cell(block: dict[str, Any], text: str) -> str:
     return f"{text} {'PASS' if block['pass'] else 'FAIL'}"
 
 
+EXPECTED_GATE_SCHEMA = "crusher/p2-4-gate-evaluation/v2"
+EXPECTED_C6_TIERS = ["ALERT", "AMBER", "RED"]
+
+
+def _validate_gate_receipt(
+    analysis: dict[str, Any], csv_rows: list[dict[str, str]] | None = None,
+) -> None:
+    """Reject stale pre-v2 reduction receipts or receipts inconsistent with run_summary.csv."""
+    gates = analysis.get("gates") or {}
+    schema = gates.get("schema")
+    if schema != EXPECTED_GATE_SCHEMA:
+        raise ValueError(
+            f"stale or unsupported gate receipt schema {schema!r}; "
+            f"expected {EXPECTED_GATE_SCHEMA!r} (re-run reduce.py)",
+        )
+    arms = gates.get("arms") or {}
+    if not arms:
+        raise ValueError("gate receipt contains no arms")
+    csv_c6: dict[str, int] | None = None
+    if csv_rows is not None:
+        nulls = [r for r in csv_rows if r.get("cohort_type") == "pathogen_free_fwer"]
+        csv_c6 = {
+            "n": len(nulls),
+            "alerts": sum(1 for r in nulls if r.get("stoplight_alert_fired") == "True"),
+            "amber": sum(1 for r in nulls if r.get("stoplight_amber_fired") == "True"),
+            "red": sum(1 for r in nulls if r.get("stoplight_red_fired") == "True"),
+        }
+    for arm_name, block in arms.items():
+        c6 = (block.get("safety") or {}).get("c6_pathogen_free_stoplight_fwer") or {}
+        if c6.get("tiers_checked") != EXPECTED_C6_TIERS or "amber" not in c6 or "red" not in c6:
+            raise ValueError(
+                f"stale C6 gate block for {arm_name!r}: missing all-channel ALERT/AMBER/RED tiers",
+            )
+        if csv_c6 is not None:
+            for key, expected_val in csv_c6.items():
+                if int(c6.get(key, -1)) != expected_val:
+                    raise ValueError(
+                        f"C6 receipt mismatch for {arm_name!r} ({key}={c6.get(key)!r} != CSV {expected_val})",
+                    )
+
+
 def gate_matrix(analysis: dict[str, Any]) -> str:
+    _validate_gate_receipt(analysis)
     rows = []
     for arm in sorted(analysis["gates"]["arms"]):
         block = analysis["gates"]["arms"][arm]
@@ -118,20 +160,20 @@ def gate_matrix(analysis: dict[str, Any]) -> str:
         c6 = safety["c6_pathogen_free_stoplight_fwer"]
         c7 = safety["c7_vsp_731_violations"]
         c8 = safety["c8_galley_crew_segregation"]
-        fleet_est = fleet.get("median_a5_posted", fleet.get("mean_a5_posted"))
-        explorer_est = explorer.get("median_a5_posted", explorer.get("mean_a5_posted"))
+        fleet_est = fleet["median_a5_posted"]
+        explorer_est = explorer["median_a5_posted"]
         c4_est = str(c4.get("estimator", "median"))
         c4_text = f"{c4_est} {_fmt(c4.get(c4_est), 4)}"
         if c4.get("pooled") is not None:
             c4_text += f" (pooled {_fmt(c4['pooled'], 4)})"
-        c6_amber = c6.get("amber", c6.get("syndromic_amber", 0))
-        c6_red = c6.get("red", c6.get("syndromic_red", 0))
         c6_text = (
             f"ALERT {c6['alerts']}/{c6['n']}; "
-            f"AMBER {c6_amber}/{c6['n']}; "
-            f"RED {c6_red}/{c6['n']}"
+            f"AMBER {c6['amber']}/{c6['n']}; "
+            f"RED {c6['red']}/{c6['n']}"
         )
         c7_text = str(c7["total"])
+        if c7.get("unaudited_rows", 0):
+            c7_text += f" (unverified: {c7['unaudited_rows']} unaudited)"
         if c7.get("missing_or_invalid", 0):
             c7_text += f" (missing/invalid={c7['missing_or_invalid']})"
         rows.append([
@@ -483,6 +525,7 @@ def main(argv: list[str] | None = None) -> int:
     if hmc["input"].get("input_source_sha256") != csv_sha256:
         raise ValueError("HMC receipt does not match the supplied run summary CSV")
     rows = list(csv.DictReader(csv_bytes.decode("utf-8").splitlines()))
+    _validate_gate_receipt(analysis, rows)
     passing_arms = [
         arm for arm in sorted(analysis["gates"]["arms"])
         if analysis["gates"]["arms"][arm]["all_eight_pass"]

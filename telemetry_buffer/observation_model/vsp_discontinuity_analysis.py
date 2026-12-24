@@ -390,6 +390,17 @@ def _analyse_arms(
     return lines
 
 
+PASSENGER_POSTING_THRESHOLD_PCT = 3.0
+
+
+def passenger_posted_outbreaks(
+    outbreaks: list[Outbreak],
+    threshold_pct: float = PASSENGER_POSTING_THRESHOLD_PCT,
+) -> list[Outbreak]:
+    """Filter observed VSP postings strictly to passenger-carried rows (pax_rate >= 3%, ADV-090)."""
+    return [o for o in outbreaks if o.pax_rate >= threshold_pct]
+
+
 def build_report(outbreaks: list[Outbreak]) -> str:
     pre = [o for o in outbreaks if o.era == "pre"]
     post = [o for o in outbreaks if o.era == "post"]
@@ -421,6 +432,23 @@ def build_report(outbreaks: list[Outbreak]) -> str:
             [o for o in post if o.pax_total >= LARGE_SHIP_MIN_PAX],
             f"Ships carrying {LARGE_SHIP_MIN_PAX}+ passengers "
             "(fleet-composition control)",
+        )
+    )
+    pre_noro_pax = passenger_posted_outbreaks([o for o in pre if o.agent == "norovirus"])
+    post_noro_pax = passenger_posted_outbreaks([o for o in post if o.agent == "norovirus"])
+    lines.extend(
+        _analyse_arms(
+            pre_noro_pax,
+            post_noro_pax,
+            "Norovirus-confirmed passenger-posted outbreaks only (pax_rate >= 3%, ADV-090 aligned)",
+        )
+    )
+    lines.extend(
+        _analyse_arms(
+            [o for o in pre_noro_pax if o.pax_total >= LARGE_SHIP_MIN_PAX],
+            [o for o in post_noro_pax if o.pax_total >= LARGE_SHIP_MIN_PAX],
+            f"Norovirus-confirmed passenger-posted ships carrying {LARGE_SHIP_MIN_PAX}+ passengers "
+            "(ADV-090 fleet-composition control)",
         )
     )
     lines.extend(

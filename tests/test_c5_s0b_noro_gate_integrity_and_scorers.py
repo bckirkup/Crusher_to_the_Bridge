@@ -36,6 +36,7 @@ from telemetry_buffer.observation_model import era_joint_scoring as joint  # noq
 from telemetry_buffer.observation_model import midrs_incidence_targets as midrs  # noqa: E402
 from telemetry_buffer.observation_model import score_anchors  # noqa: E402
 from telemetry_buffer.observation_model import vsp_class_era_scoring as vsp  # noqa: E402
+from telemetry_buffer.observation_model import vsp_discontinuity_analysis as vda  # noqa: E402
 from telemetry_buffer.observation_model.era_configuration_sets import swept_lever_names  # noqa: E402
 from tools.diag.instrument_common import materialized_picard_spec  # noqa: E402
 
@@ -130,6 +131,26 @@ def _synthetic_p2_4_row(**overrides: Any) -> dict[str, Any]:
     return row
 
 
+def _audited_cell(
+    matrix_index: int,
+    row: dict[str, Any],
+    *,
+    audit_epochs: int | None = None,
+    audit_violations: int | None = None,
+) -> dict[str, Any]:
+    return {
+        "matrix_index": matrix_index,
+        "row": row,
+        "diagnostics": {
+            "vsp_731_audit": {
+                "audit_epochs": row["num_epochs"] if audit_epochs is None else audit_epochs,
+                "violations": row["vsp_731_violations"] if audit_violations is None else audit_violations,
+                "sample_events": [],
+            },
+        },
+    }
+
+
 def _era_row(
     *,
     era: str,
@@ -202,14 +223,43 @@ def test_vsp_731_positive_and_negative_controls_and_c7_fail_closed() -> None:
     assert clean_watch.vsp_731_violations == 0
 
     clean_cells = {
-        0: {"matrix_index": 0, "row": _synthetic_p2_4_row(vsp_731_violations=clean_watch.vsp_731_violations)},
-        1: {"matrix_index": 1, "row": _synthetic_p2_4_row(cohort_type="pathogen_free_fwer", vsp_731_violations=0)},
+        0: _audited_cell(0, _synthetic_p2_4_row(vsp_731_violations=clean_watch.vsp_731_violations)),
+        1: _audited_cell(1, _synthetic_p2_4_row(cohort_type="pathogen_free_fwer", vsp_731_violations=0)),
     }
     clean_gates = p2_4_reduce.evaluate_gates(clean_cells)
     clean_c7 = clean_gates["arms"]["arm_1_dw_rot0_k3"]["safety"]["c7_vsp_731_violations"]
     assert clean_c7["total"] == 0
     assert clean_c7["missing_or_invalid"] == 0
+    assert clean_c7["audited_rows"] == 2
+    assert clean_c7["unaudited_rows"] == 0
+    assert clean_c7["status"] == "verified_pass"
     assert clean_c7["pass"] is True
+
+    # Historical/unaudited zero rows (no audit witness, partial epochs, or mismatched count) must fail closed.
+    no_witness_cells = {
+        0: {"matrix_index": 0, "row": _synthetic_p2_4_row(vsp_731_violations=0)},
+        1: _audited_cell(1, _synthetic_p2_4_row(cohort_type="pathogen_free_fwer", vsp_731_violations=0)),
+    }
+    no_witness_c7 = p2_4_reduce.evaluate_gates(no_witness_cells)["arms"]["arm_1_dw_rot0_k3"]["safety"]["c7_vsp_731_violations"]
+    assert no_witness_c7["total"] == 0
+    assert no_witness_c7["audited_rows"] == 1
+    assert no_witness_c7["unaudited_rows"] == 1
+    assert no_witness_c7["status"] == "unverified_missing_audit_witness"
+    assert no_witness_c7["pass"] is False
+
+    partial_epoch_cells = copy.deepcopy(clean_cells)
+    partial_epoch_cells[0]["diagnostics"]["vsp_731_audit"]["audit_epochs"] = 167
+    partial_c7 = p2_4_reduce.evaluate_gates(partial_epoch_cells)["arms"]["arm_1_dw_rot0_k3"]["safety"]["c7_vsp_731_violations"]
+    assert partial_c7["unaudited_rows"] == 1
+    assert partial_c7["status"] == "unverified_missing_audit_witness"
+    assert partial_c7["pass"] is False
+
+    mismatched_cells = copy.deepcopy(clean_cells)
+    mismatched_cells[0]["diagnostics"]["vsp_731_audit"]["violations"] = 1
+    mismatch_c7 = p2_4_reduce.evaluate_gates(mismatched_cells)["arms"]["arm_1_dw_rot0_k3"]["safety"]["c7_vsp_731_violations"]
+    assert mismatch_c7["unaudited_rows"] == 1
+    assert mismatch_c7["status"] == "unverified_missing_audit_witness"
+    assert mismatch_c7["pass"] is False
 
     # Positive control: inject crew in sanitary_passenger + passenger in sanitary_crew + stool + location.
     crossover_agents = [
@@ -234,9 +284,11 @@ def test_vsp_731_positive_and_negative_controls_and_c7_fail_closed() -> None:
 
     bad_cells = copy.deepcopy(clean_cells)
     bad_cells[0]["row"]["vsp_731_violations"] = bad_watch.vsp_731_violations
+    bad_cells[0]["diagnostics"]["vsp_731_audit"]["violations"] = bad_watch.vsp_731_violations
     bad_gates = p2_4_reduce.evaluate_gates(bad_cells)
     bad_c7 = bad_gates["arms"]["arm_1_dw_rot0_k3"]["safety"]["c7_vsp_731_violations"]
     assert bad_c7["total"] == 3
+    assert bad_c7["status"] == "failed_violations"
     assert bad_c7["pass"] is False
 
     # Fail-closed checks: missing, None, blank, bool, or negative vsp_731_violations fail Gate C7.
@@ -355,6 +407,7 @@ def test_validate_cells_rejects_missing_vsp_731_violations() -> None:
         },
         "config_witness": {"surveillance_strategy": "cascade_mpx"},
         "row": _synthetic_p2_4_row(
+            run_id=p2_4_reduce.run_id_for_cell(design),
             cohort_type=design["cohort_type"],
             seed=int(design["seed"]),
             arm_id=design["arm"]["arm_id"],
@@ -364,6 +417,22 @@ def test_validate_cells_rejects_missing_vsp_731_violations() -> None:
     }
     errors, _warnings, _nondeg = p2_4_validate.validate_cells({0: bad_payload}, expected_count=1)
     assert any("vsp_731_violations" in err for err in errors)
+
+    # Zero violations without diagnostics.vsp_731_audit must also be rejected fail-closed.
+    unaudited_payload = copy.deepcopy(bad_payload)
+    unaudited_payload["row"]["vsp_731_violations"] = 0
+    errors_u, _w, _n = p2_4_validate.validate_cells({0: unaudited_payload}, expected_count=1)
+    assert any("vsp_731_audit" in err for err in errors_u)
+    assert any("vsp_731_audit" in err for err in p2_4_reduce.validate_complete({0: unaudited_payload}, expected=1))
+
+    # With a complete per-epoch audit witness, cell validation passes cleanly.
+    audited_payload = copy.deepcopy(unaudited_payload)
+    audited_payload["diagnostics"] = {
+        "vsp_731_audit": {"audit_epochs": 168, "violations": 0, "sample_events": []},
+    }
+    errors_ok, _w2, _n2 = p2_4_validate.validate_cells({0: audited_payload}, expected_count=1)
+    assert errors_ok == []
+    assert p2_4_reduce.validate_complete({0: audited_payload}, expected=1) == []
 
 
 # ---------------------------------------------------------------------------
@@ -422,11 +491,58 @@ def test_readonly_run_summary_rescoring_c6_c2_c4() -> None:
     assert c4["pooled"] == pytest.approx(222 / 1744, abs=1e-5)
     assert c4["pass"] is False
 
-    # Report gate_matrix aligns C2, C4, and 3-tier C6 with reduce.py.
+    # Legacy CSV lacks live diagnostics.vsp_731_audit witness -> C7 fails closed as unverified.
+    assert gates["schema"] == "crusher/p2-4-gate-evaluation/v2"
+    c7 = arm1["safety"]["c7_vsp_731_violations"]
+    assert c7["total"] == 0
+    assert c7["audited_rows"] == 0
+    assert c7["unaudited_rows"] == 400
+    assert c7["status"] == "unverified_missing_audit_witness"
+    assert c7["pass"] is False
+
+    # Report gate_matrix aligns C2, C4, 3-tier C6, and unaudited C7 with reduce.py.
     md = p2_4_report.gate_matrix({"gates": gates})
     assert "ALERT 0/40; AMBER 40/40; RED 40/40 FAIL" in md
+    assert "0 (unverified: 400 unaudited) FAIL" in md
     assert "median 0.0801 (pooled 0.1273) FAIL" in md
     assert "Explorer med 4.095 (k=4, mean 4.649)" in md
+
+
+def test_report_rejects_stale_v1_or_mismatched_c6_receipts() -> None:
+    """report.py rejects stale v1 or ALERT-only receipts and C6/CSV count mismatches."""
+    cells = p2_4_reduce.load_csv_cells(RUN_SUMMARY_CSV)
+    gates = p2_4_reduce.evaluate_gates(cells)
+
+    # Stale v1 receipt schema must fail fast instead of rendering legacy counts.
+    stale_v1 = copy.deepcopy(gates)
+    stale_v1["schema"] = "crusher/p2-4-gate-evaluation/v1"
+    with pytest.raises(ValueError, match="stale or unsupported gate receipt schema"):
+        p2_4_report.gate_matrix({"gates": stale_v1})
+
+    # Stale ALERT-only C6 block (missing all-channel amber/red tiers) must fail fast.
+    stale_c6 = copy.deepcopy(gates)
+    arm1_c6 = stale_c6["arms"]["arm_1_dw_rot0_k3"]["safety"]["c6_pathogen_free_stoplight_fwer"]
+    arm1_c6["tiers_checked"] = ["ALERT"]
+    arm1_c6.pop("amber")
+    with pytest.raises(ValueError, match="stale C6 gate block"):
+        p2_4_report.gate_matrix({"gates": stale_c6})
+
+    # Cross-check against run_summary.csv rejects C6 count drift.
+    csv_rows = [
+        {
+            "cohort_type": cells[i]["row"]["cohort_type"],
+            "stoplight_alert_fired": str(cells[i]["row"]["stoplight_alert_fired"]),
+            "stoplight_amber_fired": str(cells[i]["row"]["stoplight_amber_fired"]),
+            "stoplight_red_fired": str(cells[i]["row"]["stoplight_red_fired"]),
+        }
+        for i in sorted(cells)
+    ]
+    p2_4_report._validate_gate_receipt({"gates": gates}, csv_rows)
+
+    drifted = copy.deepcopy(gates)
+    drifted["arms"]["arm_1_dw_rot0_k3"]["safety"]["c6_pathogen_free_stoplight_fwer"]["amber"] = 0
+    with pytest.raises(ValueError, match="C6 receipt mismatch"):
+        p2_4_report._validate_gate_receipt({"gates": drifted}, csv_rows)
 
 
 def test_c6_expanded_three_tier_positive_and_negative_controls() -> None:
@@ -442,9 +558,9 @@ def test_c6_expanded_three_tier_positive_and_negative_controls() -> None:
     ]
     res_clean = p2_4_reduce._evaluate_c6_stoplight_fwer(clean_nulls)
     assert res_clean["pass"] is True
-    assert res_clean["rate"] == 0.0
-    assert res_clean["amber_rate"] == 0.0
-    assert res_clean["red_rate"] == 0.0
+    assert res_clean["rate"] == pytest.approx(0.0)
+    assert res_clean["amber_rate"] == pytest.approx(0.0)
+    assert res_clean["red_rate"] == pytest.approx(0.0)
 
     # Empty null cohort fails closed.
     assert p2_4_reduce._evaluate_c6_stoplight_fwer([])["pass"] is False
@@ -617,3 +733,40 @@ def test_midrs_gpd_bounds_090_110_and_3_21d_pure_pax_reconciliation() -> None:
     assert ratios["A9_ratio_to_posted"] == pytest.approx(
         test_prob / (a9["fleet"]["posted"] / 1000.0),
     )
+
+
+def test_vsp_discontinuity_passenger_only_noro_alignment() -> None:
+    """ADV-090: observed VSP discontinuity report aligns passenger-only norovirus A7c with era_joint_scoring."""
+    series_csv = REPO_ROOT / "telemetry_buffer" / "observation_model" / "vsp_outbreak_series.csv"
+    outbreaks = vda.load_series(series_csv)
+    pre_noro_all = [o for o in outbreaks if o.era == "pre" and o.agent == "norovirus"]
+    post_noro_all = [o for o in outbreaks if o.era == "post" and o.agent == "norovirus"]
+    pre_noro_pax = vda.passenger_posted_outbreaks(pre_noro_all)
+    post_noro_pax = vda.passenger_posted_outbreaks(post_noro_all)
+
+    assert len(pre_noro_pax) == 191
+    assert len(post_noro_pax) == 50
+    assert len(pre_noro_pax) < len(pre_noro_all)
+    assert all(o.pax_rate >= 3.0 for o in pre_noro_pax + post_noro_pax)
+
+    a7c_stat = vda.STATISTICS["A7c_did_pax_over_crew"]
+    obs_point = a7c_stat(pre_noro_pax, post_noro_pax)
+    assert obs_point == pytest.approx(joint.A7C_PAX_ONLY_NORO_POINT, abs=5e-4)
+
+    pre_large = [o for o in pre_noro_pax if o.pax_total >= vda.LARGE_SHIP_MIN_PAX]
+    post_large = [o for o in post_noro_pax if o.pax_total >= vda.LARGE_SHIP_MIN_PAX]
+    assert len(pre_large) == 178
+    assert len(post_large) == 44
+    assert a7c_stat(pre_large, post_large) == pytest.approx(0.693, abs=5e-4)
+
+    md_report = vda.build_report(outbreaks)
+    assert "Norovirus-confirmed passenger-posted outbreaks only (pax_rate >= 3%, ADV-090 aligned)" in md_report
+    assert "Norovirus-confirmed passenger-posted ships carrying 1000+ passengers" in md_report
+    assert "| A7c_did_pax_over_crew | 0.650 | 0.527-0.893 |" in md_report
+    assert "| A7c_did_pax_over_crew | 0.693 | 0.523-0.945 |" in md_report
+
+    discont_md = "\n".join(joint._discontinuity_lines([]))
+    assert "passenger-posted voyages (pax_rate >= 3%, zero crew-only leaks)" in discont_md
+    assert "0.65" in discont_md
+    assert "0.527-0.893" in discont_md
+    assert "0.523-0.945" in discont_md
