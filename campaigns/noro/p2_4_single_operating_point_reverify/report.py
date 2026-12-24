@@ -443,6 +443,9 @@ def main(argv: list[str] | None = None) -> int:
         "final_failed_batch_children",
         "full_array_newly_executed_count",
         "canary_reused_cell_count",
+        "operational_canary_jobdef_revision",
+        "scientific_canary_jobdef_revision",
+        "full_array_jobdef_revision",
     )
     missing_meta = [key for key in required_meta if key not in meta]
     if missing_meta:
@@ -518,7 +521,7 @@ def main(argv: list[str] | None = None) -> int:
 - **Final campaign-image runtime tree SHA-256:** `{meta['overlay_tree_sha256']}`
 - **Python:** `{meta['python_version']}`
 - **ECR image digest:** `{meta['ecr_image_digest']}`
-- **AWS Batch jobs:** operational canary `{meta['operational_canary_job_id']}`, scientific canary `{meta['scientific_canary_job_id']}`, full array `{meta['full_array_job_id']}`
+- **AWS Batch jobs:** operational canary `{meta['operational_canary_job_id']}` (`{meta['operational_canary_jobdef_revision']}`), scientific canary `{meta['scientific_canary_job_id']}` (`{meta['scientific_canary_jobdef_revision']}`), full array `{meta['full_array_job_id']}` (`{meta['full_array_jobdef_revision']}`)
 - **IMDSv2 instance types:** `{json.dumps(execution.get('imds_instance_type_counts') or {}, sort_keys=True)}`
 - **S3 evidence prefix:** `{meta['s3_prefix']}`
 - **Raw row-level dataset:** `docs/norovirus/run_summary.csv` (`{row_count}` rows × `{column_count}` columns, SHA-256 `{analysis['csv_sha256']}`)
