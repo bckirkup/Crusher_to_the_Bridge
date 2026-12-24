@@ -8661,24 +8661,42 @@ class TransmissionCore:
         pathogen_id: str,
         agents: Iterable[KorkinAgent],
         per_src: dict[int, int],
-    ) -> tuple[int, int, int, int]:
-        """Count ever-symptomatic vs resolved-asymptomatic hosts and secondaries."""
+    ) -> tuple[int, int, int, int, int, int, int]:
+        """Count symptomatic, resolved-asymptomatic, and still-incubating cohorts.
+
+        Every recorded human-to-human secondary edge in ``per_src`` is partitioned
+        exhaustively into ever-symptomatic, resolved-asymptomatic, incubating-source
+        (infected hosts still right-censored at disembarkation), or unmapped
+        orphan-source counts so zero secondary edges are silently dropped (ADV-094).
+        """
         sym_hosts = 0
         asym_hosts = 0
+        inc_hosts = 0
         sec_sym = 0
         sec_asym = 0
+        sec_inc = 0
+        accounted_src_ids: set[int] = set()
         for ag in agents:
             inf = ag.infections.get(pathogen_id)
             if inf is None:
                 continue
-            n_sec = int(per_src.get(ag.agent_id, 0))
+            aid = int(ag.agent_id)
+            accounted_src_ids.add(aid)
+            n_sec = int(per_src.get(aid, 0))
             if self._source_ever_symptomatic(inf):
                 sym_hosts += 1
                 sec_sym += n_sec
             elif self._source_resolved_asymptomatic(inf):
                 asym_hosts += 1
                 sec_asym += n_sec
-        return sym_hosts, asym_hosts, sec_sym, sec_asym
+            else:
+                inc_hosts += 1
+                sec_inc += n_sec
+        sec_unmapped = sum(
+            int(cnt) for src_id, cnt in per_src.items()
+            if int(src_id) not in accounted_src_ids
+        )
+        return sym_hosts, asym_hosts, inc_hosts, sec_sym, sec_asym, sec_inc, sec_unmapped
 
     def sukhrie_transmission_summary(
         self,
@@ -8693,14 +8711,26 @@ class TransmissionCore:
             )
         )
         per_src = self._secondary_counts_by_source.get(pathogen_id, {})
-        sym_hosts, asym_hosts, sec_sym_c, sec_asym_c = self._sukhrie_cohort_totals(
-            pathogen_id, agents, per_src,
-        )
+        (
+            sym_hosts,
+            asym_hosts,
+            inc_hosts,
+            sec_sym_c,
+            sec_asym_c,
+            sec_inc_c,
+            sec_unmapped,
+        ) = self._sukhrie_cohort_totals(pathogen_id, agents, per_src)
+        sec_unknown = int(counts.get("unknown", 0))
         if per_src:
-            sec_sym, sec_asym = sec_sym_c, sec_asym_c
+            sec_sym, sec_asym, sec_inc = sec_sym_c, sec_asym_c, sec_inc_c
+            sec_unknown += sec_unmapped
         else:
             sec_sym = counts["symptomatic"] + counts["recovered_shedding"]
             sec_asym = counts["asymptomatic"]
+            sec_inc = 0
+        total_human_secondaries = sec_sym + sec_asym + sec_inc + sec_unknown
+        resolved_hosts = sym_hosts + asym_hosts
+        resolved_a2 = (sym_hosts / resolved_hosts) if resolved_hosts > 0 else None
         r_sym = sec_sym / sym_hosts if sym_hosts > 0 else None
         r_asym = sec_asym / asym_hosts if asym_hosts > 0 else None
         ratio = (
@@ -8712,11 +8742,15 @@ class TransmissionCore:
             "pathogen_id": pathogen_id,
             "secondary_from_symptomatic": sec_sym,
             "secondary_from_asymptomatic": sec_asym,
+            "secondary_from_incubating_source": sec_inc,
             "secondary_from_recovered_shedding": counts["recovered_shedding"],
             "primary_from_common_source_food": int(counts.get("common_source_food", 0)),
-            "secondary_from_unknown": counts["unknown"],
+            "secondary_from_unknown": sec_unknown,
+            "total_human_secondaries": total_human_secondaries,
             "symptomatic_source_hosts": sym_hosts,
             "asymptomatic_source_hosts": asym_hosts,
+            "incubating_source_hosts": inc_hosts,
+            "resolved_a2_clinical_fraction": resolved_a2,
             "r_sym": r_sym,
             "r_asym": r_asym,
             "r_asym_over_r_sym": ratio,
@@ -12274,17 +12308,21 @@ class TransmissionCore:
         target: KorkinAgent,
         epoch: int,
         rng: np.random.Generator | None = None,
+        *,
+        contact_scale: float = 1.0,
+        allow_eating_rate: bool = True,
     ) -> float:
         source = self.rng if rng is None else rng
         mean, sd = (
             EATING_MOUTH_CONTACTS_PER_HOUR
-            if self._fomite_is_eating(target, epoch)
+            if (allow_eating_rate and self._fomite_is_eating(target, epoch))
             else NON_EATING_MOUTH_CONTACTS_PER_HOUR
         )
         return max(
             0.0,
             float(source.normal(mean, sd))
-            * self.clock.hours_per_epoch,
+            * self.clock.hours_per_epoch
+            * max(0.0, float(contact_scale)),
         )
 
     def _draw_surface_to_hand(
@@ -15761,6 +15799,9 @@ class TransmissionCore:
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         pathogen_id: str,
         surface_attribution: DoseAttribution | None,
+        *,
+        contact_scale: float = 1.0,
+        allow_eating_rate: bool = True,
     ) -> float:
         """Hand one target its delivered mass and ingest the hand->mouth dose.
 
@@ -15784,6 +15825,8 @@ class TransmissionCore:
             epoch,
             hand + delivered,
             self._fomite_rng(target, zone_name),
+            contact_scale=contact_scale,
+            allow_eating_rate=allow_eating_rate,
         )
         target.hand_load_by_pathogen[pathogen_id] = (
             hand + delivered - dose
@@ -16018,6 +16061,9 @@ class TransmissionCore:
         epoch: int,
         hand_load: float,
         rng: np.random.Generator | None = None,
+        *,
+        contact_scale: float = 1.0,
+        allow_eating_rate: bool = True,
     ) -> float:
         if hand_load <= 0.0:
             return 0.0
@@ -16027,7 +16073,13 @@ class TransmissionCore:
             source.normal(*HAND_TO_MOUTH_NORMAL), 0.0, 1.0,
         ))
         dose = (
-            self._fomite_mouth_contacts(target, epoch, source)
+            self._fomite_mouth_contacts(
+                target,
+                epoch,
+                source,
+                contact_scale=contact_scale,
+                allow_eating_rate=allow_eating_rate,
+            )
             * used_fraction
             * transfer_efficiency
             * hand_load
@@ -16962,7 +17014,9 @@ class TransmissionCore:
     ) -> None:
         """Per-surface pickup: class-scaled requests delivered per venue."""
         share_of = self._sanitary_visit_share
-        class_requests: dict[str, list[tuple[KorkinAgent, dict[str, float]]]] = {}
+        class_requests: dict[
+            str, list[tuple[KorkinAgent, dict[str, float], float]]
+        ] = {}
         for (aid, venue), n in records.items():
             agent = agents.get(aid)
             if agent is None or agent not in self._hand_carriage_pickup_targets(
@@ -16981,7 +17035,7 @@ class TransmissionCore:
             scaled = {c: value * share for c, value in request.items()}
             if any(value > 0.0 for value in scaled.values()):
                 class_requests.setdefault(venue, []).append(
-                    (agent, scaled),
+                    (agent, scaled, share),
                 )
         for venue, requests in class_requests.items():
             self._deliver_sanitary_requests_by_class(
@@ -17002,7 +17056,7 @@ class TransmissionCore:
     ) -> None:
         """Pooled pickup: dwell-scaled requests scaled down to each pool."""
         share_of = self._sanitary_visit_share
-        requests_by_venue: dict[str, list[tuple[KorkinAgent, float]]] = {}
+        requests_by_venue: dict[str, list[tuple[KorkinAgent, float, float]]] = {}
         for (aid, venue), n in records.items():
             agent = agents.get(aid)
             if agent is None or agent not in self._hand_carriage_pickup_targets(
@@ -17012,18 +17066,19 @@ class TransmissionCore:
             surface_mass = self._venue_surface_mass(venue, pathogen_id)
             if not pickup_gate_open(surface_mass):
                 continue
+            share = share_of(agent, n)
             request = (
                 self._fomite_pickup_request(agent, venue, surface_mass, epoch)
-                * share_of(agent, n)
+                * share
             )
             if request > 0.0:
                 requests_by_venue.setdefault(venue, []).append(
-                    (agent, request),
+                    (agent, request, share),
                 )
         for venue, requests in requests_by_venue.items():
             surface_mass = self._venue_surface_mass(venue, pathogen_id)
             scale = self._delivery_scale(
-                sum(m for _, m in requests), surface_mass,
+                sum(m for _, m, _ in requests), surface_mass,
             )
             surface_attribution = attribution(
                 ledger,
@@ -17044,7 +17099,7 @@ class TransmissionCore:
 
     def _deliver_sanitary_pooled_requests(
         self,
-        requests: list[tuple[KorkinAgent, float]],
+        requests: list[tuple[KorkinAgent, float, float]],
         venue: str,
         surface_mass: float,
         scale: float,
@@ -17062,7 +17117,7 @@ class TransmissionCore:
             else self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, venue)
         )
         delivered_total = 0.0
-        for agent, requested in requests:
+        for agent, requested, share in requests:
             delivered = requested * scale
             if delivered <= 0.0:
                 continue
@@ -17073,7 +17128,13 @@ class TransmissionCore:
                 agent, pathogen_id, surf_mix,
                 overwrite_source=delivered >= hand,
             )
-            dose = self._hand_to_mouth_dose(agent, epoch, hand + delivered)
+            dose = self._hand_to_mouth_dose(
+                agent,
+                epoch,
+                hand + delivered,
+                contact_scale=share,
+                allow_eating_rate=False,
+            )
             agent.hand_load_by_pathogen[pathogen_id] = (
                 hand + delivered - dose
             )
@@ -17097,7 +17158,7 @@ class TransmissionCore:
 
     def _deliver_sanitary_requests_by_class(
         self,
-        requests: list[tuple[KorkinAgent, dict[str, float]]],
+        requests: list[tuple[KorkinAgent, dict[str, float], float]],
         venue: str,
         epoch: int,
         agent_doses: dict[int, float],
@@ -17109,7 +17170,8 @@ class TransmissionCore:
         """Per-class delivery at one sanitary venue (per-surface arm).
 
         Same shape as the pooled venue loop: per-class ``_delivery_scale``
-        against each class's mass, then hand->mouth dose and telemetry.
+        against each class's mass, then dwell-scaled non-eating hand->mouth
+        dose and telemetry.
         """
         path_pools = self.surface_pools_by_pathogen.get(pathogen_id)
         surface_mass = (
@@ -17117,10 +17179,10 @@ class TransmissionCore:
             if path_pools is not None
             else self.surface_pools.get(venue, 0.0)
         )
-        classes = {c for _, req in requests for c in req}
+        classes = {c for _, req, _ in requests for c in req}
         scales = {
             c: self._delivery_scale(
-                sum(req.get(c, 0.0) for _, req in requests),
+                sum(req.get(c, 0.0) for _, req, _ in requests),
                 self._per_surface.mass.get((venue, pathogen_id, c), 0.0),
             )
             for c in classes
@@ -17130,7 +17192,7 @@ class TransmissionCore:
             self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, venue),
         )
         delivered_by_class = dict.fromkeys(classes, 0.0)
-        for agent, request in requests:
+        for agent, request, share in requests:
             delivered = sum(request.get(c, 0.0) * scales[c] for c in classes)
             if delivered <= 0.0:
                 continue
@@ -17138,6 +17200,8 @@ class TransmissionCore:
                 agent, delivered, venue, surface_mass, epoch,
                 set(), [], agent_doses, matrix, agent_pathway_doses,
                 pathogen_id, surface_attribution,
+                contact_scale=share,
+                allow_eating_rate=False,
             )
             if agent in self._get_susceptible([agent], pathogen_id):
                 self.sanitary_telemetry["dose_delivered"] += dose
@@ -17174,7 +17238,8 @@ class TransmissionCore:
         """
         share_of = self._sanitary_visit_share
         requests_by_venue: dict[
-            str, list[tuple[KorkinAgent, dict[tuple[str, str, str, int], float]]]
+            str,
+            list[tuple[KorkinAgent, dict[tuple[str, str, str, int], float], float]],
         ] = {}
         for (aid, venue), n in records.items():
             agent = agents.get(aid)
@@ -17194,7 +17259,7 @@ class TransmissionCore:
             scaled = {key: value * share for key, value in request.items()}
             if any(value > 0.0 for value in scaled.values()):
                 requests_by_venue.setdefault(venue, []).append(
-                    (agent, scaled),
+                    (agent, scaled, share),
                 )
         for venue, requests in requests_by_venue.items():
             self._deliver_sanitary_requests_by_instance(
@@ -17205,7 +17270,7 @@ class TransmissionCore:
     def _deliver_sanitary_requests_by_instance(
         self,
         requests: list[
-            tuple[KorkinAgent, dict[tuple[str, str, str, int], float]]
+            tuple[KorkinAgent, dict[tuple[str, str, str, int], float], float]
         ],
         venue: str,
         epoch: int,
@@ -17222,10 +17287,10 @@ class TransmissionCore:
             if path_pools is not None
             else self.surface_pools.get(venue, 0.0)
         )
-        keys = {key for _, req in requests for key in req}
+        keys = {key for _, req, _ in requests for key in req}
         scales = {
             key: self._delivery_scale(
-                sum(req.get(key, 0.0) for _, req in requests),
+                sum(req.get(key, 0.0) for _, req, _ in requests),
                 self._per_surface.mass.get(key, 0.0),
             )
             for key in keys
@@ -17235,7 +17300,7 @@ class TransmissionCore:
             self._reservoir_mix(SURFACE_RESERVOIR, pathogen_id, venue),
         )
         delivered_by_instance = dict.fromkeys(keys, 0.0)
-        for agent, request in requests:
+        for agent, request, share in requests:
             delivered = sum(
                 request.get(key, 0.0) * scales[key] for key in keys
             )
@@ -17245,6 +17310,8 @@ class TransmissionCore:
                 agent, delivered, venue, surface_mass, epoch,
                 set(), [], agent_doses, matrix, agent_pathway_doses,
                 pathogen_id, surface_attribution,
+                contact_scale=share,
+                allow_eating_rate=False,
             )
             if agent in self._get_susceptible([agent], pathogen_id):
                 self.sanitary_telemetry["dose_delivered"] += dose

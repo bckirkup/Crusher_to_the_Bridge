@@ -76,6 +76,23 @@ def interzonal_exchange_beta_m3_per_h(
     return 0.5 * max(float(air_speed_m_per_h), 0.0) * fsa
 
 
+def near_field_clearance_time_seconds(
+    local_volume_m3: float,
+    air_speed_m_per_h: float = EMESIS_NF_RANDOM_AIR_SPEED_M_PER_H,
+) -> float:
+    """First-principles near-field exchange time constant tau_NF = V_N / beta (s).
+
+    Derived directly from Nicas (1996) / Keil et al. (2009) hemisphere exchange
+    without empirical tuning: at s_air = 180 m/h (0.05 m/s) and V_N = 2.88 m^3,
+    beta = 699.27 m^3/h and tau_NF = 14.83 s.
+    """
+    v_n = max(float(local_volume_m3), 1e-6)
+    beta = interzonal_exchange_beta_m3_per_h(v_n, air_speed_m_per_h)
+    if beta <= 0.0:
+        return math.inf
+    return 3600.0 * v_n / beta
+
+
 @dataclass(frozen=True)
 class EmesisPlumeMassBalance:
     """Exact mass budget of one emesis aerosol bolus at horizon T_rem."""
@@ -118,6 +135,13 @@ class EmesisPlumeMassBalance:
             return 0.0
         return abs(self.closure_residual) / self.aerosol_load
 
+    @property
+    def tau_nf_seconds(self) -> float:
+        """Near-field exchange time constant tau_NF = V_N / beta in seconds."""
+        if self.beta_m3_per_hour <= 0.0:
+            return math.inf
+        return 3600.0 * self.local_volume_m3 / self.beta_m3_per_hour
+
     def as_dict(self) -> dict[str, object]:
         return {
             "aerosol_load": self.aerosol_load,
@@ -129,6 +153,7 @@ class EmesisPlumeMassBalance:
             "aerosol_carryover": self.aerosol_carryover,
             "closure_rel_error": self.closure_rel_error,
             "beta_m3_per_hour": self.beta_m3_per_hour,
+            "tau_nf_seconds": self.tau_nf_seconds,
             "k_settle_per_hour": self.k_settle_per_hour,
             "ach_per_hour": self.ach_per_hour,
             "local_volume_m3": self.local_volume_m3,
@@ -159,6 +184,13 @@ class TwoZoneEmesisPlume:
     b_coeff: float
     exhaust_rate_ff: float
     single_zone: bool
+
+    @property
+    def tau_nf_seconds(self) -> float:
+        """Near-field exchange time constant tau_NF = V_N / beta in seconds."""
+        if self.beta_m3_per_hour <= 0.0:
+            return math.inf
+        return 3600.0 * self.local_volume_m3 / self.beta_m3_per_hour
 
     def state_at(self, t_hours: float) -> tuple[float, float]:
         """Return (M_NF(t), M_FF(t)) at time t_hours >= 0 after emission."""
