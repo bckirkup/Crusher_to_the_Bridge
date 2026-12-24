@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+import picard_framework.analysis.stan.sbc_harness as sbc_harness
 from picard_framework.analysis import synthetic_recovery_postprocess as sr
 from picard_framework.analysis.stan._boundary_data import (
     build_boundary_ar_stan_data,
@@ -37,12 +38,16 @@ from picard_framework.analysis.stan.posterior_summaries import (
 from picard_framework.analysis.stan.sbc_harness import (
     _discrete_ecdf_mc_envelope,
     _discrete_rank_mean_z_test,
+    _draw_trajectory_prior_and_simulate,
     _is_active_cmdstan_param,
+    _trajectory_design_state,
+    build_balanced_trajectory_sbc_template,
     discrete_rank_uniformity_test,
     outbreak_fit_divergences,
     outbreak_fit_max_rhat,
     outbreak_fit_min_ess,
     run_outbreak_sbc,
+    run_trajectory_sbc,
 )
 from tools.reproducibility import adv020_cmdstan_verification as adv020
 from tools.reproducibility import noro_supercritical_axis_screen as axis_screen
@@ -730,3 +735,196 @@ def test_axis_screen_enforces_adv048_24_seed_cap_and_baseline_consistency() -> N
             seeds=list(range(1, 21)),
             baseline_dose_adj=7.57,
         )
+
+
+
+def test_trajectory_sbc_template_activation_bounds_and_reproducibility() -> None:
+    """ADV-091: trajectory SBC template activates every guarded axis with bounded synthetic counts."""
+    template = build_balanced_trajectory_sbc_template()
+    design = _trajectory_design_state(template)
+    assert (template["N_runs"], template["T"], template["P"], template["S"]) == (16, 3, 2, 2)
+    assert design["active_arms"] == [1, 2]
+    assert design["has_shared_trigger_ident"] is True
+    assert design["has_dose_variation"] is True
+    assert design["has_vsp_variation"] is True
+
+    rng_a = np.random.default_rng(4242)
+    rng_b = np.random.default_rng(4242)
+    truth_a, data_a = _draw_trajectory_prior_and_simulate(template, rng_a)
+    truth_b, data_b = _draw_trajectory_prior_and_simulate(template, rng_b)
+    assert truth_a == truth_b
+    assert data_a["new_infections"] == data_b["new_infections"]
+    assert len(truth_a) == 14
+    assert len({tuple(row) for row in data_a["infected"]}) > 1
+    assert sum(truth_a[f"f[{idx}]"] for idx in range(1, template["T"] + 1)) == pytest.approx(0.0)
+    assert sum(truth_a[f"gamma_platform[{idx}]"] for idx in range(1, template["P"] + 1)) == pytest.approx(0.0)
+    delta_sum = sum(truth_a[f"delta_surveillance[{idx}]"] for idx in range(1, template["S"] + 1))
+    assert delta_sum - template["S"] * truth_a["delta_surveillance_mean"] == pytest.approx(0.0)
+
+    for r_idx, n_agents in enumerate(data_a["N_agents"]):
+        for t_idx in range(template["T"]):
+            assert data_a["new_infections"][r_idx][t_idx] >= 0
+            assert 0 <= data_a["infected"][r_idx][t_idx] <= n_agents
+            assert 0 <= data_a["symptomatic"][r_idx][t_idx] <= data_a["new_infections"][r_idx][t_idx]
+            assert data_a["recovered"][r_idx][t_idx] >= 0
+            assert data_a["quarantined"][r_idx][t_idx] >= 0
+
+
+def test_trajectory_sbc_plumbing_with_stubbed_cmdstan_fit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADV-091: trajectory SBC extracts indexed transformed parameters and preserves diagnostics."""
+    import pandas as pd
+
+    labels = [
+        "alpha_platform[1]", "alpha_platform[2]", "beta_d",
+        "f[1]", "f[2]", "f[3]", "sigma_f",
+        "gamma_platform[1]", "gamma_platform[2]", "delta_surveillance_mean",
+        "delta_surveillance[1]", "delta_surveillance[2]", "eta_vsp", "phi",
+    ]
+
+    class _StubFit:
+        def stan_variables(self) -> dict[str, np.ndarray]:
+            return {
+                "alpha_platform": np.zeros((80, 2)),
+                "beta_d": np.zeros(80),
+                "f": np.zeros((80, 3)),
+                "sigma_f": np.zeros(80),
+                "gamma_platform": np.zeros((80, 2)),
+                "delta_surveillance_mean": np.zeros(80),
+                "delta_surveillance": np.zeros((80, 2)),
+                "eta_vsp": np.zeros(80),
+                "phi": np.zeros(80),
+            }
+
+        def summary(self) -> pd.DataFrame:
+            return pd.DataFrame(
+                {"R_hat": [1.001] * len(labels), "ESS_bulk": [700.0] * len(labels)},
+                index=labels,
+            )
+
+        def method_variables(self) -> dict[str, np.ndarray]:
+            return {"divergent__": np.zeros(80)}
+
+    monkeypatch.setattr(sbc_harness, "fit_trajectory_cmdstan", lambda *args, **kwargs: _StubFit())
+    result = run_trajectory_sbc(
+        n_replicates=3,
+        chains=1,
+        iter_warmup=5,
+        iter_sampling=20,
+        n_thinned_draws=9,
+        n_bins=3,
+        seed=99,
+    )
+    assert result.n_replicates == 3
+    assert result.total_divergences == 0
+    assert result.max_rhat == pytest.approx(1.001)
+    assert result.min_ess_bulk == pytest.approx(700.0)
+    assert len(result.ranks) == 14
+    assert "f[2]" in result.ranks
+    assert "delta_surveillance[2]" in result.ranks
+    assert all(len(values) == 3 for values in result.ranks.values())
+
+
+def test_adv020_v4_requires_trajectory_sbc_gates() -> None:
+    """ADV-091: v4 schema fails closed when the production trajectory-SBC leg is absent or bad."""
+    n_reps, n_draws = 200, 39
+    ranks = {
+        "alpha_platform[1]": [i % (n_draws + 1) for i in range(n_reps)],
+        "beta_d": [(i * 7 + 3) % (n_draws + 1) for i in range(n_reps)],
+    }
+    sbc_block = {
+        "n_replicates": n_reps,
+        "n_draws": n_draws,
+        "n_bins": 10,
+        "ranks": ranks,
+        "discrete_rank_test_jitter_free": True,
+        "min_chi2_uniformity_p": 0.20,
+        "min_discrete_ecdf_p": 0.20,
+        "min_discrete_ks_p": 0.20,
+        "min_chi2_uniformity_p_bonferroni": 0.40,
+        "min_discrete_ecdf_p_bonferroni": 0.40,
+        "min_discrete_ks_p_bonferroni": 0.40,
+        "rank_mean_bonferroni_min_p": 0.30,
+        "total_divergences": 0,
+        "max_rhat": 1.004,
+        "min_ess_bulk": 650.0,
+    }
+    receipt: dict[str, Any] = {
+        "schema": "crusher/adv020-cmdstan-verification/v4",
+        "environment": {
+            "stanc_version_output": "stanc3 v2.39.0 (Unix)",
+            "image_digest": "sha256:" + "a" * 64,
+            "batch_environment": {
+                "PYTHONHASHSEED": "1",
+                "OPENBLAS_NUM_THREADS": "1",
+                "OPENBLAS_CORETYPE": "NEHALEM",
+            },
+        },
+        "results": {
+            "compilation": [{"model": m, "compiled": True} for m in adv020.STAN_MODELS],
+            "svd_rank_checks": adv020.run_svd_rank_checks(),
+            "pytest": {"returncode": 0},
+            "outbreak_input": {
+                "input_source_sha256": "b" * 64,
+                "provenance": {
+                    "input_type": "raw_run_summary_csv",
+                    "not_original_row_level_run_summary": False,
+                    "reconstructed_from_aggregate": False,
+                },
+            },
+            "cross_backend": {
+                "chains": 4,
+                "iter_sampling_per_chain": 3000,
+                "post_warmup_draws_per_backend": 12000,
+                "adapt_delta": 0.95,
+                "cmdstan": {"divergences": 0, "max_rhat": 1.001, "min_ess_bulk": 2500.0},
+                "hmc": {"divergences": 0, "max_rhat": 1.001, "min_ess_bulk": 2400.0},
+                "comparison": {"max_abs_mean_diff": 0.01, "max_abs_sd_diff": 0.01},
+            },
+            "multicovariate_cross_backend": {
+                "has_dose_variation": True,
+                "has_vsp_variation": True,
+                "design_full_rank": True,
+                "design_condition_number": 3.5,
+                "cmdstan": {"divergences": 0, "max_rhat": 1.002, "min_ess_bulk": 2200.0},
+                "hmc": {"divergences": 0, "max_rhat": 1.002, "min_ess_bulk": 2100.0},
+                "comparison": {"max_abs_mean_diff": 0.015, "max_abs_sd_diff": 0.012},
+            },
+            "sbc": copy.deepcopy(sbc_block),
+            "trajectory_sbc": copy.deepcopy(sbc_block),
+            "prior_shift": {
+                "shift_d0": 0.5,
+                "dose_adj_unchanged": True,
+                "max_alpha_diff": 0.52,
+                "alpha_recentered_diff": 0.01,
+                "beta_d_diff": 0.01,
+                "delta_diff": 0.01,
+                "eta_vsp_diff": 0.01,
+            },
+        },
+    }
+    checks = adv020.verification_checks(receipt)
+    assert all(checks.values()), {k: v for k, v in checks.items() if not v}
+    assert "trajectory_sbc_replicate_count_met" in checks
+    assert "trajectory_sbc_rank_mean_uniform" in checks
+
+    missing = copy.deepcopy(receipt)
+    del missing["results"]["trajectory_sbc"]
+    missing_checks = adv020.verification_checks(missing)
+    assert missing_checks["trajectory_sbc_replicate_count_met"] is False
+
+    fallback = copy.deepcopy(receipt)
+    fallback_block = fallback["results"]["trajectory_sbc"]
+    del fallback_block["ranks"]
+    fallback_block["min_chi2_uniformity_p"] = 0.01
+    fallback_block["min_chi2_uniformity_p_bonferroni"] = 0.14
+    assert adv020.verification_checks(fallback)["trajectory_sbc_discrete_chi2_uniform"] is True
+    fallback_block["min_chi2_uniformity_p_bonferroni"] = 0.04
+    assert adv020.verification_checks(fallback)["trajectory_sbc_discrete_chi2_uniform"] is False
+
+    nonuniform = copy.deepcopy(receipt)
+    nonuniform["results"]["trajectory_sbc"]["ranks"]["alpha_platform[1]"] = [0] * n_reps
+    assert adv020.verification_checks(nonuniform)["trajectory_sbc_discrete_chi2_uniform"] is False
+
+    bad = copy.deepcopy(receipt)
+    bad["results"]["trajectory_sbc"]["total_divergences"] = 1
+    assert adv020.verification_checks(bad)["trajectory_sbc_zero_divergences"] is False

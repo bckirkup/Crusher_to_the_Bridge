@@ -10,8 +10,10 @@ shifts while holding ``dose_adj`` fixed (ADV-020, ADV-062, ADV-070).
 from __future__ import annotations
 
 import math
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from functools import lru_cache
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -154,12 +156,13 @@ def _extract_thinned_draws(
     variables = fit.stan_variables()
     out: dict[str, np.ndarray] = {}
     for name in param_names:
-        if name.startswith("alpha_platform["):
-            idx = int(name[name.index("[") + 1 : -1]) - 1
-            arr = np.asarray(variables["alpha_platform"][:, idx], dtype=float)
-        elif name.startswith("delta_surveillance_raw["):
+        if name.startswith("delta_surveillance_raw["):
             idx = int(name[name.index("[") + 1 : -1]) - 1
             arr = np.asarray(variables["delta_surveillance"][:, idx], dtype=float)
+        elif "[" in name and name.split("[", 1)[0] in variables:
+            base = name.split("[", 1)[0]
+            idx = int(name[name.index("[") + 1 : -1]) - 1
+            arr = np.asarray(variables[base][:, idx], dtype=float)
         else:
             arr = np.asarray(variables[name], dtype=float)
         stride = max(1, arr.shape[0] // n_keep)
@@ -432,6 +435,512 @@ def discrete_rank_uniformity_test(
     }
 
 
+def _sbc_result_from_replicates(
+    *,
+    replicate_results: list[dict[str, Any]],
+    n_replicates: int,
+    n_draws: int,
+    n_bins: int,
+) -> SbcResult:
+    """Aggregate per-replicate fit diagnostics and ranks into calibration tests."""
+    ranks: dict[str, list[int]] = {}
+    total_div = 0
+    max_rhat = 1.0
+    min_ess_bulk = math.inf
+    nonfinite_replicates = 0
+
+    for result in sorted(replicate_results, key=lambda item: int(item["rep"])):
+        total_div += int(result["divergences"])
+        rep_rhat = float(result["max_rhat"])
+        rep_ess = float(result["min_ess_bulk"])
+        if not math.isfinite(rep_rhat) or not math.isfinite(rep_ess):
+            nonfinite_replicates += 1
+        max_rhat = _update_max_finite(max_rhat, rep_rhat)
+        min_ess_bulk = _update_min_finite(min_ess_bulk, rep_ess)
+        for name, rank in result["ranks"].items():
+            ranks.setdefault(name, []).append(int(rank))
+
+    calibration = discrete_rank_uniformity_test(
+        ranks,
+        n_draws=n_draws,
+        n_bins=n_bins,
+    )
+    final_ess = math.nan if math.isnan(min_ess_bulk) else (
+        0.0 if math.isinf(min_ess_bulk) else float(min_ess_bulk)
+    )
+    return SbcResult(
+        n_replicates=n_replicates,
+        n_draws=n_draws,
+        n_bins=n_bins,
+        ranks=ranks,
+        chi2_pvalues=calibration["chi2_pvalues"],
+        ecdf_pvalues=calibration["ecdf_pvalues"],
+        min_chi2_p=calibration["min_chi2_p"],
+        min_ecdf_p=calibration["min_ecdf_p"],
+        max_abs_ecdf_diff=calibration["max_abs_ecdf_diff"],
+        ecdf_within_envelope=calibration["ecdf_within_envelope"],
+        total_divergences=total_div,
+        max_rhat=max_rhat,
+        min_ess_bulk=final_ess,
+        nonfinite_diagnostic_replicates=nonfinite_replicates,
+        ks_pvalues=calibration["ks_pvalues"],
+        min_ks_p=calibration["min_ks_p"],
+        rank_mean_z=calibration["rank_mean_z"],
+        rank_mean_pvalues=calibration["rank_mean_pvalues"],
+        min_rank_mean_p=calibration["min_rank_mean_p"],
+        rank_mean_bonferroni_min_p=calibration["rank_mean_bonferroni_min_p"],
+        ecdf_method=calibration["ecdf_method"],
+        ecdf_mc_simulations=calibration["ecdf_mc_simulations"],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Trajectory-stage Simulation-Based Calibration
+# ---------------------------------------------------------------------------
+
+
+def build_balanced_trajectory_sbc_template(
+    *,
+    n_platforms: int = 2,
+    n_surveillances: int = 2,
+    n_epochs: int = 3,
+    vary_dose: bool = True,
+    vary_vsp: bool = True,
+    d0: float = 10.6,
+    vsp_ref: float = 0.05,
+) -> dict[str, Any]:
+    """Small full-factorial trajectory template with staggered trigger timing.
+
+    Two deterministic trigger patterns give within-platform/epoch trigger
+    contrasts while keeping the regression small enough for the 200-replicate
+    monolithic verification leg. The dynamic infection fields are zero-filled
+    here and replaced by exact prior-predictive trajectories in each SBC
+    replicate.
+    """
+    if n_epochs < 3:
+        raise ValueError("trajectory SBC requires at least three epochs")
+    dose_levels = (d0 - 0.8, d0 + 0.8) if vary_dose else (d0,)
+    vsp_levels = (0.03, 1.0) if vary_vsp else (1.0,)
+    early = [0, 1] + [2] * (n_epochs - 2)
+    late = [0] * (n_epochs - 1) + [1]
+    trigger_patterns = (early, late)
+
+    platform: list[int] = []
+    surveillance: list[int] = []
+    dose_adj: list[float] = []
+    vsp_threshold: list[float] = []
+    trigger_state: list[list[int]] = []
+    cells = product(
+        range(1, n_platforms + 1),
+        range(1, n_surveillances + 1),
+        dose_levels,
+        vsp_levels,
+    )
+    for cell_idx, (p_idx, s_idx, d_val, v_val) in enumerate(cells):
+        platform.append(p_idx)
+        surveillance.append(s_idx)
+        dose_adj.append(float(d_val))
+        vsp_threshold.append(float(v_val))
+        trigger_state.append(list(trigger_patterns[cell_idx % len(trigger_patterns)]))
+
+    n_runs = len(platform)
+    zeros = [[0 for _ in range(n_epochs)] for _ in range(n_runs)]
+    prevalence_patterns = (
+        (4, 18, 8),
+        (0, 10, 4),
+        (7, 24, 12),
+        (2, 14, 20),
+        (5, 8, 6),
+    )
+    infected_covariate = [
+        (
+            list(prevalence_patterns[r % len(prevalence_patterns)])
+            * ((n_epochs + 2) // 3)
+        )[:n_epochs]
+        for r in range(n_runs)
+    ]
+    return {
+        "N_runs": n_runs,
+        "T": n_epochs,
+        "P": n_platforms,
+        "S": n_surveillances,
+        "grainsize": max(1, n_runs // 4),
+        "N_agents": [400] * n_runs,
+        "platform": platform,
+        "surveillance": surveillance,
+        "dose_adj": dose_adj,
+        "vsp_threshold": vsp_threshold,
+        "seed": [9001 + idx for idx in range(n_runs)],
+        "infected": infected_covariate,
+        "symptomatic": [list(row) for row in zeros],
+        "recovered": [list(row) for row in zeros],
+        "new_infections": [list(row) for row in zeros],
+        "quarantined": [list(row) for row in zeros],
+        "trigger_state": trigger_state,
+        "d0": float(d0),
+        "vsp_ref": float(vsp_ref),
+    }
+
+
+def _persistent_trigger_masks(trigger_state: list[list[int]]) -> list[list[int]]:
+    masks: list[list[int]] = []
+    for row in trigger_state:
+        trig_on = 0
+        mask: list[int] = []
+        for state in row:
+            if state >= 1:
+                trig_on = 1
+            mask.append(trig_on)
+        masks.append(mask)
+    return masks
+
+
+def _trajectory_vsp_terms(template: dict[str, Any]) -> list[float]:
+    terms: list[float] = []
+    for r in range(int(template["N_runs"])):
+        threshold = float(template["vsp_threshold"][r])
+        strength = _trajectory_vsp_strength(threshold, float(template["vsp_ref"]))
+        for state in template["trigger_state"][r]:
+            vsp_on = 1.0 if threshold < 1.0 and state >= 2 else 0.0
+            terms.append(vsp_on * (1.0 + strength))
+    return terms
+
+
+def _trajectory_design_state(template: dict[str, Any]) -> dict[str, Any]:
+    """Static activation state implied by the template's transformed data block."""
+    masks = _persistent_trigger_masks(template["trigger_state"])
+    n_runs = int(template["N_runs"])
+    n_epochs = int(template["T"])
+    active_arms = sorted(
+        {
+            int(template["surveillance"][r])
+            for r in range(n_runs)
+            if any(masks[r])
+        }
+    )
+    platform_trigger_states: dict[tuple[int, int], set[int]] = {}
+    for r in range(n_runs):
+        p_idx = int(template["platform"][r])
+        for t_idx in range(n_epochs):
+            platform_trigger_states.setdefault((p_idx, t_idx), set()).add(masks[r][t_idx])
+    within_cell_variation = any(len(values) > 1 for values in platform_trigger_states.values())
+    n_trig_obs = sum(sum(row) for row in masks)
+    has_shared = bool(
+        within_cell_variation and 0 < n_trig_obs < n_runs * n_epochs
+    )
+    vsp_terms = _trajectory_vsp_terms(template)
+    return {
+        "trigger_masks": masks,
+        "active_arms": active_arms,
+        "has_shared_trigger_ident": has_shared,
+        "has_dose_variation": max(template["dose_adj"]) - min(template["dose_adj"]) > 1e-12,
+        "has_vsp_variation": max(vsp_terms) - min(vsp_terms) > 1e-12,
+    }
+
+
+def _sample_zero_sum_vector(rng: np.random.Generator, n_levels: int) -> np.ndarray:
+    if n_levels <= 1:
+        return np.zeros(n_levels, dtype=float)
+    _raw, full = _sample_zero_sum_delta(rng, n_levels)
+    return full
+
+
+def _draw_trajectory_truth(
+    template: dict[str, Any],
+    rng: np.random.Generator,
+) -> dict[str, Any]:
+    """Draw exact trajectory-model prior truths in the transformed parameter space."""
+    design = _trajectory_design_state(template)
+    n_p = int(template["P"])
+    n_t = int(template["T"])
+    alpha = rng.normal(0.0, 2.0, size=n_p)
+    beta_d = float(abs(rng.normal(0.0, 1.0))) if design["has_dose_variation"] else 0.0
+    f_unit = _sample_zero_sum_vector(rng, n_t)
+    sigma_f = float(rng.exponential(1.0))
+    f_vec = sigma_f * f_unit
+    gamma = _sample_zero_sum_vector(rng, n_p)
+
+    active_arms = list(design["active_arms"])
+    delta_mean = float(rng.normal(0.0, 1.0)) if design["has_shared_trigger_ident"] else 0.0
+    active_contrasts = _sample_zero_sum_vector(rng, len(active_arms))
+    delta = np.zeros(int(template["S"]), dtype=float)
+    for arm, contrast in zip(active_arms, active_contrasts, strict=True):
+        delta[arm - 1] = delta_mean + float(contrast)
+
+    eta_vsp = float(abs(rng.normal(0.0, 1.0))) if design["has_vsp_variation"] else 0.0
+    phi = float(rng.exponential(1.0))
+    return {
+        "alpha_platform": alpha,
+        "beta_d": beta_d,
+        "f": f_vec,
+        "sigma_f": sigma_f,
+        "gamma_platform": gamma,
+        "delta_surveillance_mean": delta_mean,
+        "delta_surveillance": delta,
+        "eta_vsp": eta_vsp,
+        "phi": phi,
+        "active_arms": active_arms,
+    }
+
+
+def _trajectory_vsp_strength(threshold: float, vsp_ref: float) -> float:
+    if threshold <= 0.0 or vsp_ref <= 0.0:
+        return 0.0
+    return max(0.0, (vsp_ref - threshold) / vsp_ref)
+
+
+def _trajectory_cell_log_lambda(
+    template: dict[str, Any],
+    truth: dict[str, Any],
+    trigger_masks: list[list[int]],
+    r: int,
+    t_idx: int,
+) -> float:
+    """Exact trajectory regression mean for one fixed-design run/epoch cell."""
+    p_idx = int(template["platform"][r]) - 1
+    s_idx = int(template["surveillance"][r]) - 1
+    n_epochs = int(template["T"])
+    state = int(template["trigger_state"][r][t_idx])
+    threshold = float(template["vsp_threshold"][r])
+    prev_infected = 0 if t_idx == 0 else int(template["infected"][r][t_idx - 1])
+    vsp_on = 1.0 if threshold < 1.0 and state >= 2 else 0.0
+    strength = _trajectory_vsp_strength(threshold, float(template["vsp_ref"]))
+    return (
+        float(truth["alpha_platform"][p_idx])
+        + float(truth["beta_d"]) * (float(template["d0"]) - float(template["dose_adj"][r]))
+        + float(truth["f"][t_idx])
+        + float(truth["gamma_platform"][p_idx]) * ((t_idx + 1) / float(n_epochs))
+        - float(truth["delta_surveillance"][s_idx]) * float(trigger_masks[r][t_idx])
+        - float(truth["eta_vsp"]) * vsp_on * (1.0 + strength)
+        + math.log(prev_infected + 1.0)
+    )
+
+
+def _simulate_trajectory_outcomes(
+    template: dict[str, Any],
+    truth: dict[str, Any],
+    rng: np.random.Generator,
+) -> dict[str, list[list[int]]]:
+    """Simulate conditional NegBin2 outcomes under the trajectory regression.
+
+    ``infected`` is an exogenous covariate in the Stan likelihood, so the
+    conditional-SBC design uses the template's bounded prevalence covariate
+    instead of recursively feeding outcomes back into that covariate. The
+    likelihood being verified remains exact conditional on this fixed design.
+    """
+    n_runs = int(template["N_runs"])
+    n_epochs = int(template["T"])
+    infected = [list(row) for row in template["infected"]]
+    symptomatic = [[0] * n_epochs for _ in range(n_runs)]
+    recovered = [[0] * n_epochs for _ in range(n_runs)]
+    new_infections = [[0] * n_epochs for _ in range(n_runs)]
+    quarantined = [[0] * n_epochs for _ in range(n_runs)]
+    trigger_masks = _persistent_trigger_masks(template["trigger_state"])
+
+    for r in range(n_runs):
+        for t_idx in range(n_epochs):
+            prev_infected = 0 if t_idx == 0 else infected[r][t_idx - 1]
+            log_lambda = _trajectory_cell_log_lambda(template, truth, trigger_masks, r, t_idx)
+            mean = math.exp(log_lambda)
+            phi = float(truth["phi"])
+            y_new = int(rng.negative_binomial(phi, phi / (phi + mean)))
+            new_infections[r][t_idx] = y_new
+            symptomatic[r][t_idx] = int(rng.binomial(y_new, 0.55))
+            recovered[r][t_idx] = int(math.floor(0.5 * prev_infected))
+            quarantined[r][t_idx] = int(trigger_masks[r][t_idx] * symptomatic[r][t_idx])
+    return {
+        "infected": infected,
+        "symptomatic": symptomatic,
+        "recovered": recovered,
+        "new_infections": new_infections,
+        "quarantined": quarantined,
+    }
+
+
+def _draw_trajectory_prior_and_simulate(
+    template: dict[str, Any],
+    rng: np.random.Generator,
+) -> tuple[dict[str, float], dict[str, Any]]:
+    truth_vec = _draw_trajectory_truth(template, rng)
+    sim_data = dict(template)
+    sim_data.update(_simulate_trajectory_outcomes(template, truth_vec, rng))
+
+    truth: dict[str, float] = {
+        f"alpha_platform[{idx + 1}]": float(val)
+        for idx, val in enumerate(truth_vec["alpha_platform"])
+    }
+    truth["beta_d"] = float(truth_vec["beta_d"])
+    truth.update(
+        {
+            f"f[{idx + 1}]": float(val)
+            for idx, val in enumerate(truth_vec["f"])
+        }
+    )
+    truth["sigma_f"] = float(truth_vec["sigma_f"])
+    truth.update(
+        {
+            f"gamma_platform[{idx + 1}]": float(val)
+            for idx, val in enumerate(truth_vec["gamma_platform"])
+        }
+    )
+    truth["delta_surveillance_mean"] = float(truth_vec["delta_surveillance_mean"])
+    truth.update(
+        {
+            f"delta_surveillance[{arm}]": float(truth_vec["delta_surveillance"][arm - 1])
+            for arm in truth_vec["active_arms"]
+        }
+    )
+    truth["eta_vsp"] = float(truth_vec["eta_vsp"])
+    truth["phi"] = float(truth_vec["phi"])
+    return truth, sim_data
+
+
+@lru_cache(maxsize=1)
+def _trajectory_cmdstan_model() -> Any:
+    from cmdstanpy import CmdStanModel
+
+    return CmdStanModel(stan_file=str(Path(__file__).with_name("norovirus_trajectory.stan")))
+
+
+def fit_trajectory_cmdstan(
+    data: dict[str, Any],
+    *,
+    chains: int = 4,
+    iter_warmup: int = 1000,
+    iter_sampling: int = 1000,
+    seed: int = 1701,
+    adapt_delta: float = DEFAULT_ADAPT_DELTA,
+    show_progress: bool = False,
+) -> Any:
+    """Sample ``norovirus_trajectory.stan`` through the pinned CmdStan backend."""
+    model = _trajectory_cmdstan_model()
+    return model.sample(
+        data=data,
+        chains=chains,
+        parallel_chains=chains,
+        iter_warmup=iter_warmup,
+        iter_sampling=iter_sampling,
+        seed=seed,
+        adapt_delta=adapt_delta,
+        show_progress=show_progress,
+    )
+
+
+def _cmdstan_scalar_diagnostic(
+    fit: Any,
+    *,
+    column: str,
+    active_params: set[str],
+    reducer: Any,
+) -> float:
+    summary = fit.summary()
+    missing = sorted(active_params - set(str(idx) for idx in summary.index))
+    if missing:
+        return math.nan
+    vals = _finite_diagnostic_values(list(summary.loc[sorted(active_params), column]))
+    if vals is None:
+        return math.nan
+    return float(reducer(vals))
+
+
+def trajectory_fit_max_rhat(fit: Any, *, active_params: set[str]) -> float:
+    """Maximum R-hat over exactly the active trajectory truth parameters."""
+    return _cmdstan_scalar_diagnostic(
+        fit, column="R_hat", active_params=active_params, reducer=max,
+    )
+
+
+def trajectory_fit_min_ess(fit: Any, *, active_params: set[str]) -> float:
+    """Minimum bulk ESS over exactly the active trajectory truth parameters."""
+    return _cmdstan_scalar_diagnostic(
+        fit, column="ESS_bulk", active_params=active_params, reducer=min,
+    )
+
+
+def _fit_trajectory_sbc_replicate(payload: tuple[Any, ...]) -> dict[str, Any]:
+    """Fit one deterministic trajectory-SBC replicate and return compact rank evidence."""
+    (
+        rep,
+        truth,
+        sim_data,
+        chains,
+        iter_warmup,
+        iter_sampling,
+        seed,
+        adapt_delta,
+        n_thinned_draws,
+    ) = payload
+    active_params = set(truth.keys())
+    fit = fit_trajectory_cmdstan(
+        sim_data,
+        chains=chains,
+        iter_warmup=iter_warmup,
+        iter_sampling=iter_sampling,
+        seed=seed,
+        adapt_delta=adapt_delta,
+    )
+    rep_rhat = trajectory_fit_max_rhat(fit, active_params=active_params)
+    rep_ess = trajectory_fit_min_ess(fit, active_params=active_params)
+    thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
+    return {
+        "rep": rep,
+        "divergences": outbreak_fit_divergences(fit),
+        "max_rhat": rep_rhat,
+        "min_ess_bulk": rep_ess,
+        "ranks": {
+            name: int(np.sum(thinned[name] < true_val))
+            for name, true_val in truth.items()
+        },
+    }
+
+
+def run_trajectory_sbc(
+    *,
+    n_replicates: int = 32,
+    chains: int = 2,
+    iter_warmup: int = 200,
+    iter_sampling: int = 200,
+    n_thinned_draws: int = 39,
+    n_bins: int = 4,
+    seed: int = 1701,
+    adapt_delta: float = DEFAULT_ADAPT_DELTA,
+    parallel_workers: int = 1,
+) -> SbcResult:
+    """Run Simulation-Based Calibration on ``norovirus_trajectory.stan``."""
+    rng = np.random.default_rng(seed)
+    template = build_balanced_trajectory_sbc_template()
+
+    replicate_specs = []
+    for rep in range(n_replicates):
+        truth, sim_data = _draw_trajectory_prior_and_simulate(template, rng)
+        replicate_specs.append((
+            rep,
+            truth,
+            sim_data,
+            chains,
+            iter_warmup,
+            iter_sampling,
+            seed + 20011 * (rep + 1),
+            adapt_delta,
+            n_thinned_draws,
+        ))
+
+    workers = max(1, min(int(parallel_workers), n_replicates))
+    if workers > 1:
+        _trajectory_cmdstan_model()
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            replicate_results = list(pool.map(_fit_trajectory_sbc_replicate, replicate_specs, chunksize=1))
+    else:
+        replicate_results = [_fit_trajectory_sbc_replicate(spec) for spec in replicate_specs]
+
+    return _sbc_result_from_replicates(
+        replicate_results=replicate_results,
+        n_replicates=n_replicates,
+        n_draws=n_thinned_draws,
+        n_bins=n_bins,
+    )
+
+
 def fit_outbreak_cmdstan(
     data: dict[str, Any],
     *,
@@ -618,11 +1127,7 @@ def run_outbreak_sbc(
     template = build_balanced_sbc_template(
         reps_per_cell=reps_per_cell, vary_dose=vary_dose, vary_vsp=vary_vsp,
     )
-    ranks: dict[str, list[int]] = {}
-    total_div = 0
-    max_rhat = 1.0
-    min_ess_bulk = math.inf
-    nonfinite_replicates = 0
+    replicate_results = []
 
     for rep in range(n_replicates):
         truth, sim_data = _draw_prior_and_simulate(template, rng)
@@ -636,49 +1141,25 @@ def run_outbreak_sbc(
             seed=seed + 10007 * (rep + 1),
             adapt_delta=adapt_delta,
         )
-        total_div += outbreak_fit_divergences(fit)
         rep_rhat = outbreak_fit_max_rhat(fit, active_params=active_params)
         rep_ess = outbreak_fit_min_ess(fit, active_params=active_params)
-        if not math.isfinite(rep_rhat) or not math.isfinite(rep_ess):
-            nonfinite_replicates += 1
-        max_rhat = _update_max_finite(max_rhat, rep_rhat)
-        min_ess_bulk = _update_min_finite(min_ess_bulk, rep_ess)
         thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
-        for name, true_val in truth.items():
-            ranks.setdefault(name, []).append(int(np.sum(thinned[name] < true_val)))
+        replicate_results.append({
+            "rep": rep,
+            "divergences": outbreak_fit_divergences(fit),
+            "max_rhat": rep_rhat,
+            "min_ess_bulk": rep_ess,
+            "ranks": {
+                name: int(np.sum(thinned[name] < true_val))
+                for name, true_val in truth.items()
+            },
+        })
 
-    calibration = discrete_rank_uniformity_test(
-        ranks,
-        n_draws=n_thinned_draws,
-        n_bins=n_bins,
-    )
-
-    final_ess = math.nan if math.isnan(min_ess_bulk) else (
-        0.0 if math.isinf(min_ess_bulk) else float(min_ess_bulk)
-    )
-    return SbcResult(
+    return _sbc_result_from_replicates(
+        replicate_results=replicate_results,
         n_replicates=n_replicates,
         n_draws=n_thinned_draws,
         n_bins=n_bins,
-        ranks=ranks,
-        chi2_pvalues=calibration["chi2_pvalues"],
-        ecdf_pvalues=calibration["ecdf_pvalues"],
-        min_chi2_p=calibration["min_chi2_p"],
-        min_ecdf_p=calibration["min_ecdf_p"],
-        max_abs_ecdf_diff=calibration["max_abs_ecdf_diff"],
-        ecdf_within_envelope=calibration["ecdf_within_envelope"],
-        total_divergences=total_div,
-        max_rhat=max_rhat,
-        min_ess_bulk=final_ess,
-        nonfinite_diagnostic_replicates=nonfinite_replicates,
-        ks_pvalues=calibration["ks_pvalues"],
-        min_ks_p=calibration["min_ks_p"],
-        rank_mean_z=calibration["rank_mean_z"],
-        rank_mean_pvalues=calibration["rank_mean_pvalues"],
-        min_rank_mean_p=calibration["min_rank_mean_p"],
-        rank_mean_bonferroni_min_p=calibration["rank_mean_bonferroni_min_p"],
-        ecdf_method=calibration["ecdf_method"],
-        ecdf_mc_simulations=calibration["ecdf_mc_simulations"],
     )
 
 

@@ -80,8 +80,8 @@ COPY deploy/aws/campaign_entrypoint.py ./deploy/aws/campaign_entrypoint.py
 COPY deploy/aws/write_engine_tree_sha256.py ./deploy/aws/write_engine_tree_sha256.py
 COPY deploy/aws/campaign_jobdef.json ./deploy/aws/campaign_jobdef.json
 COPY tools/reproducibility/ ./tools/reproducibility/
-COPY tests/__init__.py tests/conftest.py tests/test_adv020_cmdstan_backend.py tests/test_adv020_verification_runner.py tests/test_sentinel_attribution.py tests/test_sentinel_fleet.py tests/test_sentinel_wastewater.py tests/test_stage0_stan_identifiability.py ./tests/
-COPY docs/norovirus/run_summary.csv ./docs/norovirus/run_summary.csv
+COPY tests/__init__.py tests/conftest.py tests/test_adv020_cmdstan_backend.py tests/test_adv020_verification_runner.py tests/test_c5_1b2_stan_9of9_dose_guard_mc_sbc.py tests/test_sentinel_attribution.py tests/test_sentinel_fleet.py tests/test_sentinel_wastewater.py tests/test_stage0_stan_identifiability.py ./tests/
+COPY docs/norovirus/run_summary.csv docs/norovirus/adv020_cmdstan_verification_receipt_v2_2026_12_23.json docs/norovirus/adv020_cmdstan_verification_receipt_v3_2026_12_24.json ./docs/norovirus/
 COPY orchestrator.py ./
 COPY orchestrator_chronic.py orchestrator_display.py orchestrator_epoch.py ./
 COPY orchestrator_init.py orchestrator_record.py orchestrator_types.py ./
