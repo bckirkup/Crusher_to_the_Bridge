@@ -22,9 +22,23 @@ Reference: EMOD-Generic ``Base_Sensitivity`` diagnostic pattern +
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
+
+from crusher_labs.stoplight import (
+    DEFAULT_RDT_AMBER_FWER,
+    DEFAULT_RDT_AMBER_POSITIVE_COUNT,
+    DEFAULT_RDT_RED_FWER,
+    DEFAULT_RDT_RED_POSITIVE_COUNT,
+    DEFAULT_VOYAGE_EPOCHS,
+    effective_rdt_cluster_thresholds,
+    expected_rdt_false_positives_per_epoch,
+    resolve_fwer_alpha,
+    resolve_voyage_fwer_epochs,
+    stoplight_from_rdt_cluster,
+)
 
 # ── EMOD clinical phase resolution ──────────────────────────────────
 from simulation_utils.numeric import default_simulation_rng
@@ -155,9 +169,117 @@ class ClinicalRDT:
                 else None,
             })
 
+        positive_count = sum(1 for item in results if item["positive"])
         return {
             "modality": self.name,
             "epoch": epoch,
             "results": results,
             "tested_count": len(results),
+            "positive_count": positive_count,
+            "specificity": self.specificity,
         }
+
+    def effective_cluster_thresholds(
+        self,
+        *,
+        cfg: Mapping[str, Any] | None = None,
+        population_size: int | None = None,
+        expected_false_positives: float | None = None,
+        amber_threshold: int | None = None,
+        red_threshold: int | None = None,
+        noise_amber_fwer: float | None = None,
+        noise_red_fwer: float | None = None,
+        voyage_epochs: int | None = None,
+        clock: Any | None = None,
+    ) -> tuple[int, int]:
+        """Return exact Poisson/Binomial FWER-calibrated RDT cluster thresholds.
+
+        Calibrates AMBER and RED positive-cluster thresholds to the ship's
+        background sick-call arrival rate and this assay's specificity
+        (``mu_rdt = mu_sick * (1 - specificity)``) without modifying physical
+        assay specificity (ADV-088 / ADV-076).
+        """
+        cfg_map = cfg or {}
+        rdt_stop = (cfg_map.get("clinical_rdt") or {}).get("stoplight") or {}
+        esc = cfg_map.get("escalation") or {}
+        raw_amber = amber_threshold if amber_threshold is not None else rdt_stop.get("amber_positive_count")
+        raw_red = red_threshold if red_threshold is not None else rdt_stop.get("red_positive_count")
+        eff_amber_floor = DEFAULT_RDT_AMBER_POSITIVE_COUNT if raw_amber is None else int(raw_amber)
+        eff_red_floor = DEFAULT_RDT_RED_POSITIVE_COUNT if raw_red is None else int(raw_red)
+        eff_amber_fwer = (
+            float(noise_amber_fwer)
+            if noise_amber_fwer is not None
+            else resolve_fwer_alpha(rdt_stop, "amber_noise_fwer", DEFAULT_RDT_AMBER_FWER)
+        )
+        eff_red_fwer = (
+            float(noise_red_fwer)
+            if noise_red_fwer is not None
+            else resolve_fwer_alpha(rdt_stop, "red_noise_fwer", DEFAULT_RDT_RED_FWER)
+        )
+        eff_epochs = (
+            int(voyage_epochs)
+            if voyage_epochs is not None
+            else resolve_voyage_fwer_epochs(rdt_stop, fallback_mapping=esc, clock=clock, cfg=cfg_map)
+        )
+        exp_fp = expected_false_positives
+        if exp_fp is None and cfg is not None and population_size is not None:
+            exp_fp = expected_rdt_false_positives_per_epoch(
+                cfg, population_size, specificity=self.specificity, clock=clock,
+            )
+        return effective_rdt_cluster_thresholds(
+            amber_threshold=eff_amber_floor,
+            red_threshold=eff_red_floor,
+            population_size=population_size,
+            expected_false_positives=exp_fp,
+            noise_amber_fwer=eff_amber_fwer,
+            noise_red_fwer=eff_red_fwer,
+            voyage_epochs=eff_epochs,
+        )
+
+    def evaluate_cluster_stoplight(
+        self,
+        result_or_count: Mapping[str, Any] | int,
+        *,
+        cfg: Mapping[str, Any] | None = None,
+        population_size: int | None = None,
+        expected_false_positives: float | None = None,
+        amber_threshold: int | None = None,
+        red_threshold: int | None = None,
+        noise_amber_fwer: float | None = None,
+        noise_red_fwer: float | None = None,
+        voyage_epochs: int | None = None,
+        clock: Any | None = None,
+    ) -> str:
+        """Classify an epoch's RDT positives into GREEN/AMBER/RED with FWER control."""
+        if isinstance(result_or_count, bool):
+            raise TypeError("result_or_count must be an int or mapping, not bool")
+        if isinstance(result_or_count, int):
+            positive_count = result_or_count
+        elif "positive_count" in result_or_count:
+            positive_count = int(result_or_count["positive_count"])
+        elif isinstance(result_or_count.get("results"), list):
+            positive_count = sum(1 for item in result_or_count["results"] if item.get("positive"))
+        else:
+            positive_count = sum(
+                1
+                for item in result_or_count.values()
+                if isinstance(item, Mapping) and item.get("positive")
+            )
+        eff_amber, eff_red = self.effective_cluster_thresholds(
+            cfg=cfg,
+            population_size=population_size,
+            expected_false_positives=expected_false_positives,
+            amber_threshold=amber_threshold,
+            red_threshold=red_threshold,
+            noise_amber_fwer=noise_amber_fwer,
+            noise_red_fwer=noise_red_fwer,
+            voyage_epochs=voyage_epochs,
+            clock=clock,
+        )
+        return stoplight_from_rdt_cluster(
+            positive_count,
+            amber_threshold=eff_amber,
+            red_threshold=eff_red,
+            expected_false_positives=None,
+            voyage_epochs=voyage_epochs or DEFAULT_VOYAGE_EPOCHS,
+        )

@@ -674,6 +674,16 @@ clinical_rdt:
   sigmoid_midpoint: 50.0              # shedding rate at which sensitivity = S_max/2
   specificity: 0.97
   cadence: 1                          # applied per sick-call agent (on-demand)
+  # ADV-088 / ADV-076: FWER-calibrated RDT cluster stoplight thresholds.
+  # Keeps joint syndromic + clinical_rdt 168-h voyage FWER < 1% across all hulls
+  # without modifying physical assay specificity (0.97).
+  stoplight:
+    complement_normalized: true
+    amber_positive_count: 2           # small-ship / zero-noise floor for AMBER
+    red_positive_count: 3             # small-ship / zero-noise floor for RED
+    amber_noise_fwer: 0.004           # exact Poisson/Binomial 7-day FWER (joint <= 0.009)
+    red_noise_fwer: 0.001             # exact Poisson/Binomial 7-day FWER (joint <= 0.002)
+    voyage_fwer_hours: 168
 
 # ── Targeted PCR ─────────────────────────────────────────────
 targeted_pcr:

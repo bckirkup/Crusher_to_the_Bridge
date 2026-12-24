@@ -21,7 +21,13 @@ from crusher_labs.cost_ledger import CATEGORY_INTERVENTION, CostLedger
 from crusher_labs.stoplight import (
     DEFAULT_NOISE_AMBER_FWER,
     DEFAULT_NOISE_RED_FWER,
+    DEFAULT_RDT_AMBER_FWER,
+    DEFAULT_RDT_AMBER_POSITIVE_COUNT,
+    DEFAULT_RDT_RED_FWER,
+    DEFAULT_RDT_RED_POSITIVE_COUNT,
+    DEFAULT_RDT_SPECIFICITY,
     aggregate_stoplight_max,
+    expected_rdt_false_positives_per_epoch,
     expected_syndromic_noise_per_epoch,
     meets_threshold,
     resolve_fwer_alpha,
@@ -31,6 +37,7 @@ from crusher_labs.stoplight import (
     stoplight_from_disruption,
     stoplight_from_long_read_verification,
     stoplight_from_rdt,
+    stoplight_from_rdt_cluster,
     stoplight_from_sick_call_count,
     stoplight_from_wearable_agent,
     stoplight_from_wearable_fleet_rates,
@@ -115,6 +122,88 @@ def compute_wearable_stoplights(
     return agent_lights, {"fleet": fleet_level}
 
 
+def _resolve_positive_int(
+    mapping: dict[str, Any],
+    key: str,
+    default: int,
+) -> int:
+    raw = mapping.get(key)
+    if raw is None or isinstance(raw, bool):
+        return int(default)
+    return max(1, int(raw))
+
+
+def _default_rdt_stoplight_thresholds(cfg: dict[str, Any] | None) -> dict[str, Any]:
+    """Resolve clinical RDT cluster stoplight FWER settings from config (ADV-088)."""
+    cfg_map = cfg or {}
+    rdt_cfg = cfg_map.get("clinical_rdt") or {}
+    esc = cfg_map.get("escalation") or {}
+    esc_modes = esc.get("detection_modes") or {}
+    esc_rdt = esc_modes.get("clinical_rdt") or {}
+    rdt_stop = dict(rdt_cfg.get("stoplight") or {})
+    rdt_stop.update(esc_rdt)
+    raw_spec = rdt_cfg.get("specificity", DEFAULT_RDT_SPECIFICITY)
+    specificity = (
+        DEFAULT_RDT_SPECIFICITY
+        if raw_spec is None or isinstance(raw_spec, bool)
+        else float(raw_spec)
+    )
+    return {
+        "complement_normalized": bool(rdt_stop.get("complement_normalized", False)),
+        "amber_positive_count": _resolve_positive_int(
+            rdt_stop, "amber_positive_count", DEFAULT_RDT_AMBER_POSITIVE_COUNT,
+        ),
+        "red_positive_count": _resolve_positive_int(
+            rdt_stop, "red_positive_count", DEFAULT_RDT_RED_POSITIVE_COUNT,
+        ),
+        "amber_noise_fwer": resolve_fwer_alpha(
+            rdt_stop, "amber_noise_fwer", DEFAULT_RDT_AMBER_FWER,
+        ),
+        "red_noise_fwer": resolve_fwer_alpha(
+            rdt_stop, "red_noise_fwer", DEFAULT_RDT_RED_FWER,
+        ),
+        "voyage_fwer_epochs": resolve_voyage_fwer_epochs(
+            rdt_stop, fallback_mapping=esc, cfg=cfg_map,
+        ),
+        "specificity": specificity,
+    }
+
+
+def _resolve_rdt_cluster_stoplight(
+    positive_count: int,
+    cfg: dict[str, Any] | None,
+    population_size: int | None,
+) -> str | None:
+    """Return FWER-calibrated RDT cluster stoplight, or ``None`` in legacy mode."""
+    rdt_params = _default_rdt_stoplight_thresholds(cfg)
+    if not rdt_params["complement_normalized"]:
+        return None
+    expected_fp = expected_rdt_false_positives_per_epoch(
+        cfg, population_size, specificity=rdt_params["specificity"],
+    )
+    return stoplight_from_rdt_cluster(
+        positive_count,
+        amber_threshold=rdt_params["amber_positive_count"],
+        red_threshold=rdt_params["red_positive_count"],
+        population_size=population_size,
+        expected_false_positives=expected_fp,
+        noise_amber_fwer=rdt_params["amber_noise_fwer"],
+        noise_red_fwer=rdt_params["red_noise_fwer"],
+        voyage_epochs=rdt_params["voyage_fwer_epochs"],
+    )
+
+
+def _resolve_population_size(
+    population_size: int | None,
+    syndromic_result: dict[str, Any] | None,
+) -> int | None:
+    if population_size is not None:
+        return int(population_size)
+    syn = syndromic_result or {}
+    raw_pop = syn.get("population_size", syn.get("total_agents"))
+    return int(raw_pop) if raw_pop is not None else None
+
+
 def _expected_syndromic_noise(
     mode_thresholds: dict[str, Any],
     population_size: int | None,
@@ -178,8 +267,14 @@ def compute_detection_escalation_stoplights(
     modes["environmental"] = aggregate_stoplight_max(env_levels)
 
     clinical_levels: list[str] = []
+    rdt_entries = base_lights.get("clinical_rdt", {})
+    rdt_pos_count = sum(1 for lvl in rdt_entries.values() if lvl != "GREEN")
+    rdt_cluster = _resolve_rdt_cluster_stoplight(rdt_pos_count, cfg, pop)
+    if rdt_cluster is not None:
+        clinical_levels.append(rdt_cluster)
+    else:
+        clinical_levels.extend(rdt_entries.values())
     for instrument in (
-        "clinical_rdt",
         "clinical_qpcr",
         "clinical_microbiology",
         "long_read_verification_sequencing",
@@ -240,9 +335,16 @@ def compute_stoplights(
     lights["wastewater_sequencing_grid"] = ww_lights
 
     # Clinical instruments (keyed by agent id string)
+    resolved_pop = _resolve_population_size(population_size, syndromic_result)
+    rdt_pos_count = sum(1 for data in clin_rdt_results.values() if data.get("positive", False))
+    rdt_cluster_level = _resolve_rdt_cluster_stoplight(rdt_pos_count, cfg, resolved_pop)
     rdt_lights: dict[str, str] = {}
     for aid, data in clin_rdt_results.items():
-        rdt_lights[str(aid)] = stoplight_from_rdt(data.get("positive", False))
+        positive = bool(data.get("positive", False))
+        if rdt_cluster_level is not None:
+            rdt_lights[str(aid)] = rdt_cluster_level if positive else "GREEN"
+        else:
+            rdt_lights[str(aid)] = stoplight_from_rdt(positive)
     lights["clinical_rdt"] = rdt_lights
 
     qpcr_lights: dict[str, str] = {}
