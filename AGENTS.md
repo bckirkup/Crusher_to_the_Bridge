@@ -1,6 +1,6 @@
 # Crusher-to-the-Bridge — Agent Instructions
 
-[Docs and skill index](docs/AGENTS.md) · [Human docs map](docs/README.md)
+[Docs and skill index](docs/AGENTS.md) · [Human docs map](docs/README.md) · [Security Policy & `ADV-037` Privacy Rule](SECURITY.md)
 
 ## Setup
 
@@ -29,7 +29,11 @@ Check all three open ledgers before quoting any quantitative output:
   figures are withdrawn; the measured Stage-2A fleet refit predates `ADV-014`
   voluntary withdrawal; Stage-2C is closed as post-review machinery evidence.
 - **SARS-CoV-2** (`docs/covid/covid_open_ledger.md`): `DP-UNION-03` returned
-  `NO-ADMISSIBLE` with no fitted operating point.
+  `NO-ADMISSIBLE` with no fitted operating point; bounded post-P2-5A/P2-5B
+  witness `COVID-DP-ROUTE-DECOMP-02b` (`DECOMP-02b-v3`, `d139865d`) returned
+  `FAIL` (`10/11` invariants PASS; `ADV-029` GT, `T4`, and `1e3` onset share
+  FAIL). `GM-BLIND-VAL-01` is hard-archived and disabled (`ADV-092`);
+  `GM-BLIND-VAL-02` remains strictly SEALED (`theta_lock.theta: null`).
 - **Influenza** (`docs/flu/flu_open_ledger.md`): full multi-anchor regression
   remains unverified post-`ADV-014`; 8-seed `FLU-P5-SMOKE-01` confined SAR smoke
   check passed at `88d42c94` (merged `7e9134c5`, `PR #1531`: `12/102 = 11.76%`,
@@ -49,21 +53,23 @@ Held-out validation anchors MUST NEVER enter calibration targets, campaign
 
 - **SARS-CoV-2 held-out anchors:** `covid.H5` (*Diamond Princess* total
   infections `[712, 960]` in `data/observation/covid_fit_targets.json`),
-  *Greg Mortimer* `covid.H1`–`covid.H2` (`GM-BLIND-VAL-02`, strictly SEALED / unexecuted until `DP-UNION-04` locks `theta`; `GM-BLIND-VAL-01` deprecated per `ADV-056`/`ADV-071`).
+  *Greg Mortimer* `covid.H1`–`covid.H2` (`GM-BLIND-VAL-02`, strictly SEALED / unexecuted with `theta_lock.theta: null` until `DP-UNION-04` locks `theta`; legacy `GM-BLIND-VAL-01` deprecated and hard-archived per `ADV-092`/`ADV-056`/`ADV-071`).
 - **Norovirus held-out anchors:** *Explorer of the Seas* external comparators
   (*Isakbaeva 2005*, *Chimonas 2008*, *Wikswo 2011*) and *Park 2015* cabin-vs-
   public surface gradients.
 - **Influenza held-out / regression anchor:** `flu.F1` external regression
   anchor (`docs/flu/flu_open_ledger.md`).
 
-Operational guardrails (Advisory Board Cycle 3):
+Operational guardrails (Advisory Board Cycle 3–5):
 
 1. **Diagnostic & Calibration Campaign Moratorium (`ADV-048`):** Production
    calibration/validation grids and *Greg Mortimer* (`GM-BLIND-VAL-02`,
-   strictly SEALED; deprecated `GM-BLIND-VAL-01` retired per `ADV-056`/`ADV-071`)
-   unblinding remain blocked until Cycle 4 prerequisites close and `DP-UNION-04` locks `theta`. Only
+   strictly SEALED with `theta_lock.theta: null`; deprecated `GM-BLIND-VAL-01`
+   hard-archived and permanently disabled per `ADV-092`/`ADV-056`/`ADV-071`)
+   unblinding remain blocked until Cycle 5 prerequisites close and `DP-UNION-04` locks `theta`. Only
    pre-registered `<= 24`-seed mechanistic counterfactuals that directly test
-   an open `ADV-*` code repair are permitted in Cycle 3.
+   an open `ADV-*` code repair are permitted; individual-identity privacy
+   boundaries are governed by `SECURITY.md` (`ADV-037`).
 2. **Delete Superseded Legacy Toggles:** When repairing a physical or
    observation defect, remove superseded `"labelled pre-change baseline"`
    toggles outright (rely on git history) rather than carrying combinatorial

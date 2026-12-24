@@ -542,3 +542,23 @@ def test_analysis_dockerfile_copies_adv020_pytest_suite_and_run_summary() -> Non
         f"deploy/aws/Dockerfile.analysis copies {raw_input} to {copied[raw_input]!r}, "
         f"expected {raw_input!r}"
     )
+
+
+def test_analysis_dockerfile_omits_hard_archived_gm_blind_val_01() -> None:
+    """ADV-092: Dockerfile.analysis must not package hard-archived gm_blind_val_01."""
+    content = (REPO_ROOT / "deploy" / "aws" / "Dockerfile.analysis").read_text(
+        encoding="utf-8",
+    )
+    assert "campaigns/covid/gm_blind_val_01" not in content
+
+
+def test_campaign_dockerfile_strips_mutable_receipts_before_tree_hash() -> None:
+    """ADV-096 / ADV-073: Dockerfile.campaign removes mutable campaign receipts prior to hashing."""
+    content = (REPO_ROOT / "deploy" / "aws" / "Dockerfile.campaign").read_text(
+        encoding="utf-8",
+    )
+    rm_idx = content.find("rm -rf /app/campaigns/*/receipts /app/campaigns/*/*/receipts")
+    hash_idx = content.find("write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256")
+    assert rm_idx != -1, "Dockerfile.campaign must strip /app/campaigns/*/receipts"
+    assert hash_idx != -1
+    assert rm_idx < hash_idx, "receipt stripping must happen before write_engine_tree_sha256.py"

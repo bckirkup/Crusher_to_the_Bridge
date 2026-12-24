@@ -141,5 +141,9 @@
       ]
     }
   },
-  "require_image_digest": true
+  "require_image_digest": true,
+  "archived": true,
+  "lifecycle_status": "archived_superseded",
+  "superseded_by": "GM-BLIND-VAL-02",
+  "archive_reason": "ADV-092: hard-archived superseded GM-BLIND-VAL-01; replaced by sealed GM-BLIND-VAL-02 (ADV-056, ADV-071). Zero AWS Batch jobs or S3 objects were ever produced and execution is permanently disabled."
 }

@@ -59,12 +59,33 @@ def _compile_trivial_stan() -> dict[str, Any]:
         }
 
 
+def _synthetic_verification_spec(*, include_digest: bool) -> dict[str, Any]:
+    """Self-contained synthetic campaign spec (decoupled from archived gm_blind_val_01)."""
+    spec: dict[str, Any] = {
+        "name": "repro_container_verify_synthetic",
+        "manifest": None,
+        "pathogen_id": None,
+        "s3_prefix": "campaign/repro_container_verify_synthetic/",
+        "queue": "picard-campaign-queue",
+        "resources": {"vcpu": "1", "memory": "2048"},
+        "image_tag": "repro-verification-bare-tag",
+        "engine_git_sha": "0" * 40,
+        "blocks": {
+            "synthetic_block": {
+                "worker": "tools/reproducibility/aws_container_verification.py",
+                "artifact": "cell_{seed}.json",
+                "seeds": [1, 2],
+            },
+        },
+    }
+    if include_digest:
+        spec["require_image_digest"] = True
+        spec["image_digest"] = "sha256:" + "a" * 64
+    return spec
+
+
 def _missing_digest_gate(campaign: Any) -> dict[str, Any]:
-    spec_path = _REPO_ROOT / "campaigns/covid/gm_blind_val_01/campaign.json"
-    spec = json.loads(spec_path.read_text(encoding="utf-8"))
-    spec.pop("image_digest", None)
-    spec.pop("require_image_digest", None)
-    spec["image_tag"] = "repro-verification-bare-tag"
+    spec = _synthetic_verification_spec(include_digest=False)
     try:
         campaign._render_jobdef(spec, _ACCOUNT, _REGION)
     except SystemExit as exc:
@@ -79,8 +100,8 @@ def _missing_digest_gate(campaign: Any) -> dict[str, Any]:
 def _missing_canary_gate(campaign: Any) -> dict[str, Any]:
     args = SimpleNamespace(
         analysis_spec=None,
-        campaign="covid/gm_blind_val_01",
-        block="gm_primary",
+        campaign="synthetic/repro_verify",
+        block="synthetic_block",
         register_only=False,
         canary=False,
         canary_receipt=None,
@@ -93,22 +114,32 @@ def _missing_canary_gate(campaign: Any) -> dict[str, Any]:
         job_name=None,
     )
     real_run = campaign.subprocess.run
+    real_campaigns = campaign._CAMPAIGNS
     aws_invocations = []
 
     def forbidden_run(*run_args: Any, **run_kwargs: Any) -> Any:
         aws_invocations.append((run_args, run_kwargs))
         raise RuntimeError("AWS CLI invoked before fail-closed validation")
 
-    campaign.subprocess.run = forbidden_run
-    try:
+    with tempfile.TemporaryDirectory(prefix="campaign-verify-") as tmp:
+        synthetic_dir = Path(tmp) / "synthetic" / "repro_verify"
+        synthetic_dir.mkdir(parents=True, exist_ok=True)
+        (synthetic_dir / "campaign.json").write_text(
+            json.dumps(_synthetic_verification_spec(include_digest=True), indent=2) + "\n",
+            encoding="utf-8",
+        )
+        campaign._CAMPAIGNS = Path(tmp).resolve()
+        campaign.subprocess.run = forbidden_run
         try:
-            campaign.cmd_submit(args)
-        except SystemExit as exc:
-            message = str(exc)
-        else:
-            message = "submission completed without a canary receipt"
-    finally:
-        campaign.subprocess.run = real_run
+            try:
+                campaign.cmd_submit(args)
+            except SystemExit as exc:
+                message = str(exc)
+            else:
+                message = "submission completed without a canary receipt"
+        finally:
+            campaign.subprocess.run = real_run
+            campaign._CAMPAIGNS = real_campaigns
     return {
         "rejected": "--canary-receipt" in message,
         "message": message,

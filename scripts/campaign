@@ -71,6 +71,72 @@ def _die(msg: str) -> "SystemExit":
     return SystemExit(f"error: {msg}")
 
 
+def _is_archived_spec(spec: dict) -> bool:
+    """Return True for archived/superseded campaign specs hidden from live execution."""
+    if spec.get("archived") is True or spec.get("archived_historical_pre_cycle3") is True:
+        return True
+    status = str(spec.get("lifecycle_status") or "").strip().lower()
+    return status.startswith("archived")
+
+
+def _enforce_campaign_executable(spec: dict) -> None:
+    """Fail closed on archived, superseded, or sealed/unlocked campaign specs (ADV-092)."""
+    name = spec.get("name")
+    if (
+        spec.get("lifecycle_status") == "archived_historical"
+        or spec.get("archived_historical_pre_cycle3") is True
+    ):
+        raise _die(
+            f"campaign {name!r} is marked archived_historical "
+            "(pre-Cycle-3 legacy manifest) and cannot be rendered or submitted",
+        )
+    if _is_archived_spec(spec):
+        superseded = spec.get("superseded_by")
+        suffix = f" (superseded by {superseded})" if superseded else ""
+        raise _die(
+            f"campaign {name!r} is hard-archived{suffix} (ADV-092) "
+            "and cannot be run, rendered, or submitted",
+        )
+    theta_lock = spec.get("theta_lock")
+    lock_unlocked = isinstance(theta_lock, dict) and theta_lock.get("theta") is None
+    if spec.get("sealed") is True or spec.get("status") == "sealed" or lock_unlocked:
+        raise _die(
+            f"campaign {name!r} is SEALED (theta_lock.theta is null; ADV-092/ADV-048) "
+            "and cannot be executed or submitted until prerequisites lock",
+        )
+
+
+def _resolve_pinned_image(spec: dict) -> tuple[str, str]:
+    """Resolve an immutable '@sha256:<64 hex>' image reference or fail closed (ADV-065/ADV-096)."""
+    if "require_image_digest" in spec and spec.get("require_image_digest") is False:
+        raise _die(
+            "require_image_digest cannot be false; an immutable sha256 image_digest "
+            "is mandatory (ADV-065/ADV-096)",
+        )
+    digest = spec.get("image_digest")
+    image_ref = str(spec.get("image_tag") or "")
+    if spec.get("require_image_digest") is True:
+        if not isinstance(digest, str) or not _DIGEST_RE.match(digest):
+            raise _die(
+                "image_digest is required when require_image_digest=true "
+                "(null, missing, or malformed sha256 digest rejected; ADV-065/ADV-096)",
+            )
+        return "@", digest
+    if digest:
+        if not isinstance(digest, str) or not _DIGEST_RE.match(digest):
+            raise _die("image_digest must be 'sha256:<64 hex>'")
+        return "@", digest
+    if "@" in image_ref:
+        embedded = image_ref.rsplit("@", 1)[1]
+        if not _DIGEST_RE.match(embedded):
+            raise _die("image_tag digest must be 'sha256:<64 hex>'")
+        return ":", image_ref
+    raise _die(
+        "image_digest is required before rendering this campaign jobdef "
+        "(or embed '@sha256:<64 hex>' in image_tag)",
+    )
+
+
 def _cli_input_roots() -> tuple[str, ...]:
     return (os.path.realpath(os.getcwd()), str(_REPO_ROOT))
 
@@ -247,6 +313,8 @@ def cmd_list(_args: argparse.Namespace) -> int:
         name = spec_path.parent.relative_to(_CAMPAIGNS)
         try:
             spec = json.loads(_read_confined_text(spec_path, allowed_roots=(str(_CAMPAIGNS),)))
+            if _is_archived_spec(spec):
+                continue
             cells = sum(len(b.get("seeds", [])) for b in spec["blocks"].values())
             rows.append((str(name), spec["name"], len(spec["blocks"]), cells))
         except (json.JSONDecodeError, KeyError) as exc:
@@ -283,6 +351,7 @@ def cmd_describe(args: argparse.Namespace) -> int:
 
 def cmd_run(args: argparse.Namespace) -> int:
     directory, spec = _load_spec(args.campaign)
+    _enforce_campaign_executable(spec)
     block = _block(spec, args.block)
     out_dir = args.out or f"out/{args.campaign}"
     command = [
@@ -300,31 +369,10 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def _render_jobdef(spec: dict, account: str, region: str) -> dict:
-    if (
-        spec.get("lifecycle_status") == "archived_historical"
-        or spec.get("archived_historical_pre_cycle3") is True
-    ):
-        raise _die(
-            f"campaign {spec.get('name')!r} is marked archived_historical "
-            "(pre-Cycle-3 legacy manifest) and cannot be rendered or submitted",
-        )
+    _enforce_campaign_executable(spec)
     template = _read_confined_text(_JOBDEF_TEMPLATE, allowed_roots=(str(_JOBDEF_TEMPLATE),))
     resources = spec.get("resources") or {}
-    image_sep, image_ref = ":", str(spec.get("image_tag") or "")
-    digest = spec.get("image_digest")
-    if digest:
-        if not _DIGEST_RE.match(digest):
-            raise _die("image_digest must be 'sha256:<64 hex>'")
-        image_sep, image_ref = "@", digest
-    elif "@" in image_ref:
-        embedded = image_ref.rsplit("@", 1)[1]
-        if not _DIGEST_RE.match(embedded):
-            raise _die("image_tag digest must be 'sha256:<64 hex>'")
-    else:
-        raise _die(
-            "image_digest is required before rendering this campaign jobdef "
-            "(or embed '@sha256:<64 hex>' in image_tag)",
-        )
+    image_sep, image_ref = _resolve_pinned_image(spec)
     campaign_image = (
         f"{account}.dkr.ecr.{region}.amazonaws.com/picard-campaign"
         f"{image_sep}{image_ref}"
@@ -581,6 +629,8 @@ def cmd_submit(args: argparse.Namespace) -> int:
             "submit needs a campaign and --block (or --analysis-spec)",
         )
     directory, spec = _load_spec(args.campaign)
+    _enforce_campaign_executable(spec)
+    _resolve_pinned_image(spec)
     block = _block(spec, args.block)
     # Validate the submission shape before registering anything: a
     # rejected combination must not mint a job-definition revision.

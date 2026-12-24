@@ -199,8 +199,9 @@ def _locked_design_file(tmp_path: Path) -> Path:
 
 
 def test_main_refuses_theta_override_that_disagrees_with_lock(tmp_path):
+    """ADV-092: hard-archived GM-BLIND-VAL-01 readout CLI main() refuses execution."""
     design = _locked_design_file(tmp_path)
-    with pytest.raises(SystemExit, match="does not match"):
+    with pytest.raises(RuntimeError, match="ADV-092"):
         READOUT.main([
             "--gm-cells-dir", str(tmp_path),
             "--design", str(design),
@@ -210,6 +211,7 @@ def test_main_refuses_theta_override_that_disagrees_with_lock(tmp_path):
 
 
 def test_main_accepts_matching_lock_and_rejects_extra_cohort_seed(tmp_path):
+    """ADV-092: hard-archived GM-BLIND-VAL-01 readout CLI refuses execution without writing output."""
     design = _locked_design_file(tmp_path)
     cells = tmp_path / "cells"
     cells.mkdir()
@@ -217,24 +219,14 @@ def test_main_accepts_matching_lock_and_rejects_extra_cohort_seed(tmp_path):
         json.dumps(gm_payload(20200205, 128, 20)),
     )
     out = tmp_path / "readout.json"
-    assert READOUT.main([
-        "--gm-cells-dir", str(cells),
-        "--design", str(design),
-        "--allow-partial",
-        "--out", str(out),
-    ]) == 0
-    report = json.loads(out.read_text())
-    assert report["theta_star"] == pytest.approx(1e7)
-
-    (cells / "cell_20200299.json").write_text(
-        json.dumps(gm_payload(20200299, 128, 20)),
-    )
-    with pytest.raises(SystemExit, match="outside frozen cohort"):
+    with pytest.raises(RuntimeError, match="ADV-092"):
         READOUT.main([
             "--gm-cells-dir", str(cells),
             "--design", str(design),
             "--allow-partial",
+            "--out", str(out),
         ])
+    assert not out.exists()
 
 
 def test_h2_primary_counts_post_test_symptoms_through_day28():

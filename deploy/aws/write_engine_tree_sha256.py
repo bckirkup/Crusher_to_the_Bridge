@@ -11,6 +11,17 @@ _EXCLUDED_PARTS = {".venv", "__pycache__", ".pytest_cache"}
 _EXCLUDED_SUFFIXES = {".pyc", ".pyo"}
 
 
+def _is_mutable_campaign_artifact(relative: Path) -> bool:
+    """Return True for post-run campaign receipts/ledgers excluded from tree SHA (ADV-096/ADV-073)."""
+    parts = relative.parts
+    if not parts or parts[0] != "campaigns":
+        return False
+    if "receipts" in parts[1:]:
+        return True
+    name = relative.name
+    return name == "LEDGER.md" or (name.startswith("READOUT") and relative.suffix == ".md")
+
+
 def iter_runtime_files(root: Path):
     """Yield regular files in stable path order."""
     paths = []
@@ -20,6 +31,9 @@ def iter_runtime_files(root: Path):
         if path.suffix in _EXCLUDED_SUFFIXES or not path.is_file():
             continue
         if path.name.startswith("jobdef_") and path.name.endswith(".rendered.json"):
+            continue
+        relative = path.relative_to(root)
+        if _is_mutable_campaign_artifact(relative):
             continue
         paths.append(path)
     yield from sorted(paths, key=lambda item: item.relative_to(root).as_posix())

@@ -50,9 +50,15 @@ AGENT_PROFILES_DIR = REPO_ROOT / "data" / "scenarios" / "agent_profiles"
 CLOSED_EXERCISE_FUNCTIONS = frozenset(
     {"outdoor_recreation", "fitness", "public_entertainment", "public_atrium"}
 )
-WEARABLE_PRESENTATION_FILES = frozenset(
-    {"wearable_monitor.py", "wearable_anomaly_scorer.py"}
-)
+# ADV-047 / ADV-096: exact function-level allowlist for display-only wearable rounding
+# in engines/ (replaces the blanket whole-file exemption). Any new round(x, ndigits)
+# outside these audited presentation functions fails CI.
+AUDITED_WEARABLE_PRESENTATION_ROUND_ALLOWLIST: dict[tuple[str, str], int] = {
+    ("wearable_monitor.py", "_compute_baselines"): 1,
+    ("wearable_monitor.py", "_channel_summary"): 5,
+    ("wearable_monitor.py", "_channel_readings"): 1,
+    ("wearable_anomaly_scorer.py", "score_agent"): 1,
+}
 
 
 def _shipped_cfg() -> dict[str, Any]:
@@ -440,23 +446,74 @@ def test_hotel_steward_delivers_service_and_never_drafts_galley_crew(hull: str) 
 # ── ADV-047 / ADV-082: 0 physical decimal round() calls in engines/ ─────
 
 
-def test_zero_physical_decimal_round_calls_in_engines() -> None:
-    """ADV-047 / ADV-082: AST guard asserting 0 decimal round(x, ndigits) in physics engines/."""
-    offenders: list[str] = []
-    for py_path in sorted((REPO_ROOT / "engines").rglob("*.py")):
-        if py_path.name in WEARABLE_PRESENTATION_FILES:
+def _decimal_round_calls_by_function(source: str, filename: str) -> list[tuple[str, int]]:
+    """Return ``(enclosing_func_name, lineno)`` for every decimal ``round(x, ndigits)`` call."""
+    tree = ast.parse(source, filename=filename)
+    parent_map: dict[ast.AST, ast.AST] = {
+        child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)
+    }
+    found: list[tuple[str, int]] = []
+    for node in ast.walk(tree):
+        is_decimal_round = (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "round"
+            and (len(node.args) > 1 or bool(node.keywords))
+        )
+        if not is_decimal_round:
             continue
-        tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
-        for node in ast.walk(tree):
-            is_round = (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == "round"
-            )
-            if is_round and (len(node.args) > 1 or bool(node.keywords)):
-                rel = py_path.relative_to(REPO_ROOT)
-                offenders.append(f"{rel}:{node.lineno}")
-    assert offenders == [], f"Physical decimal round() calls found in engines/: {offenders}"
+        func_name = "<module>"
+        cur: ast.AST | None = node
+        while cur in parent_map:
+            cur = parent_map[cur]
+            if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                func_name = cur.name
+                break
+        found.append((func_name, node.lineno))
+    return sorted(found, key=lambda item: item[1])
+
+
+def _find_unexempted_engine_round_calls(
+    engines_dir: Path,
+    allowlist: dict[tuple[str, str], int],
+) -> list[str]:
+    """Audit all decimal round() calls under ``engines_dir`` against exact function allowlists."""
+    offenders: list[str] = []
+    counts: dict[tuple[str, str], int] = {}
+    for py_path in sorted(engines_dir.rglob("*.py")):
+        rel = py_path.relative_to(engines_dir.parent)
+        for func_name, lineno in _decimal_round_calls_by_function(
+            py_path.read_text(encoding="utf-8"),
+            str(py_path),
+        ):
+            key = (py_path.name, func_name)
+            limit = allowlist.get(key, 0)
+            counts[key] = counts.get(key, 0) + 1
+            if counts[key] > limit:
+                offenders.append(f"{rel}:{lineno} ({func_name})")
+    return offenders
+
+
+def test_zero_physical_decimal_round_calls_in_engines(tmp_path: Path) -> None:
+    """ADV-047 / ADV-082 / ADV-096: strict AST guard over engines/ with exact function allowlist."""
+    offenders = _find_unexempted_engine_round_calls(
+        REPO_ROOT / "engines",
+        AUDITED_WEARABLE_PRESENTATION_ROUND_ALLOWLIST,
+    )
+    assert offenders == [], f"Unexempted decimal round() calls found in engines/: {offenders}"
+
+    # Negative control: an unexempted round(x, 2) even inside wearable_monitor.py MUST be caught.
+    fake_engines = tmp_path / "engines"
+    fake_engines.mkdir()
+    (fake_engines / "wearable_monitor.py").write_text(
+        "def step_physics(x):\n    return round(x, 2)\n",
+        encoding="utf-8",
+    )
+    caught = _find_unexempted_engine_round_calls(
+        fake_engines,
+        AUDITED_WEARABLE_PRESENTATION_ROUND_ALLOWLIST,
+    )
+    assert caught == ["engines/wearable_monitor.py:2 (step_physics)"]
 
 
 def test_physics_state_preserves_full_float64_precision() -> None:

@@ -27,17 +27,13 @@
     "turn_day": 8
   },
   "thetas": [
-    100000.0,
-    316000.0,
-    1000000.0,
-    3160000.0,
-    10000000.0,
-    31600000.0,
-    100000000.0,
-    316000000.0,
-    1000000000.0,
-    3160000000.0,
-    10000000000.0
+    1000.0,
+    1780.0,
+    3160.0,
+    5620.0,
+    10000.0,
+    31600.0,
+    100000.0
   ],
   "infection_age_days": [
     2.0
@@ -71,6 +67,44 @@
         }
       },
       "dp_stack_parity_note": "ADV-056 intervention/rhythm stack parity with DP-UNION-04: enables crew_duty_exclusion (VSP 2018 OM 4.4.1.1.1 symptomatic working crew removal) and matches DP port_day_onboard_midday_residual = 0.5 while retaining Greg Mortimer's declared hull scenario (223 aboard, 28 days, SOP-017 cabin isolation days 8-27, day-20 universal molecular screen). Explicit hull deltas vs DP: expedition itinerary (no Yokohama/Kagoshima port calls) and single universal day-20 test event rather than rolling daily quarantine ladder."
+    },
+    {
+      "arm_id": "gm_dp_parity_davies_flat",
+      "overrides": {
+        "crew_duty_exclusion": {
+          "enabled": true
+        },
+        "rhythm_overrides": {
+          "port_day_onboard_midday_residual": 0.5
+        },
+        "pathogen_overrides": {
+          "sars_cov2_resp": {
+            "dose_response": {
+              "susceptibility_by_age_band": {
+                "0-4": 0.5,
+                "5-17": 0.5,
+                "child": 0.5,
+                "18-24": 1.0,
+                "18-34": 1.0,
+                "young_adult": 1.0,
+                "25-34": 1.0,
+                "35-44": 1.0,
+                "35-49": 1.0,
+                "adult": 1.0,
+                "45-54": 1.0,
+                "50-64": 1.0,
+                "middle_aged": 1.0,
+                "55+": 1.0,
+                "65-74": 1.0,
+                "senior": 1.0,
+                "75+": 1.0
+              }
+            }
+          }
+        }
+      },
+      "sensitivity_role": "optional_post_lock_sensitivity_only",
+      "note": "ADV-092 / ADV-034 optional Davies-2020 flat-adult susceptibility sensitivity arm (under-20 0.50, all 18+ adult bands 1.0; Nat Med DOI 10.1038/s41591-020-0962-9). Not run by default and never replaces primary gm_dp_parity."
     }
   ],
   "cells": 50,
@@ -180,7 +214,34 @@
     },
     "artifacts": "per-seed cell_{seed}.json objects; pre-registered only, unexecuted"
   },
-  "theta_envelope_cells": 550,
-  "theta_envelope_note": "11 lattice points x 50 seeds is the declarative envelope only; at most one locked theta x 50 seeds is executable after DP-UNION-04 locks",
-  "readout": "campaigns/covid/gm_blind_val_02/readout.py"
+  "theta_envelope_cells": 350,
+  "theta_envelope_note": "7 DP-UNION-04 unsaturated lattice points ([1e3..1e5]) x 50 seeds is the declarative envelope only (ADV-092); at most one locked theta x 50 seeds is executable after DP-UNION-04 locks",
+  "readout": "campaigns/covid/gm_blind_val_02/readout.py",
+  "sensitivity_options": {
+    "davies_flat": {
+      "arm_id": "gm_dp_parity_davies_flat",
+      "enabled_by_default": false,
+      "reference": "Davies et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0962-9)",
+      "susceptibility_by_age_band": {
+        "0-4": 0.5,
+        "5-17": 0.5,
+        "child": 0.5,
+        "18-24": 1.0,
+        "18-34": 1.0,
+        "young_adult": 1.0,
+        "25-34": 1.0,
+        "35-44": 1.0,
+        "35-49": 1.0,
+        "adult": 1.0,
+        "45-54": 1.0,
+        "50-64": 1.0,
+        "middle_aged": 1.0,
+        "55+": 1.0,
+        "65-74": 1.0,
+        "senior": 1.0,
+        "75+": 1.0
+      },
+      "description": "Optional flat-adult age-susceptibility sensitivity block paired with the same DP-UNION-04 locked theta; diagnostic sensitivity only."
+    }
+  }
 }
