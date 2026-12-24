@@ -49,6 +49,7 @@ class RoleClass:
     class_id: str
     role_group: str
     count: int
+    duty_zone: str | None = None
 
 
 @dataclass(frozen=True)
@@ -144,6 +145,11 @@ class HullScenario:
                 "fraction": rc.count / float(self.population_total),
                 "home_zone_preference": (
                     "PC_" if rc.role_group == "passenger" else "CC_"
+                ),
+                **(
+                    {"duty_zone": rc.duty_zone}
+                    if rc.duty_zone
+                    else {}
                 ),
             }
             for rc in self.role_classes
@@ -361,6 +367,11 @@ def _role_classes(raw: Sequence[Mapping[str, Any]]) -> tuple[RoleClass, ...]:
             class_id=str(entry["class_id"]),
             role_group=str(entry["role_group"]),
             count=int(entry["count"]),
+            duty_zone=(
+                str(entry["duty_zone"])
+                if entry.get("duty_zone") is not None
+                else None
+            ),
         )
         for entry in raw
     )

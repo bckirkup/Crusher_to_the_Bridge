@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 import yaml
 
+import orchestrator_epoch as oe
 from decision_engine.social.class_interactions import ClassInteractionMatrix
 from decision_engine.social.contact_graph import ContactGraphBuilder
 from engines.infection_dynamics_bridge import (
@@ -38,7 +39,6 @@ from engines.transmission_core import (
     TransmissionCore,
     TransmissionRuntime,
 )
-import orchestrator_epoch as oe
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = REPO_ROOT / "crusher_labs" / "config.yaml"
@@ -182,7 +182,9 @@ def test_sop_017_dedquarter_distinct_quarter_crew_and_zero_exercise_deck_crew(hu
     ded = by_id["SOP-017-DEDICATED"]
     dedq = by_id["SOP-017-DEDQUARTER"]
     assert dedq["modifiers"] != ded["modifiers"]
-    assert dedq["modifiers"]["exempt_fraction"] == {"crew_general": 0.25}
+    ef = dedq["modifiers"]["exempt_fraction"]
+    assert isinstance(ef, dict)
+    assert {"Hotel_Steward", "crew_galley", "crew_engineering", "crew_bridge", "crew_medical", "crew_general"}.issubset(ef)
 
     engine, spatial = _build_shipped_engine(hull, cfg, seed=42)
     zone_types = {str(z["id"]): str(z.get("type", "")) for z in spatial["zones"]}
@@ -203,13 +205,11 @@ def test_sop_017_dedquarter_distinct_quarter_crew_and_zero_exercise_deck_crew(hu
     assert ex_ded is not None
     assert ex_dedq is not None
 
-    cg_ded = {a.agent_id for a in engine.agents if a.agent_class == "crew_general" and a.agent_id in ex_ded}
-    cg_dedq = {a.agent_id for a in engine.agents if a.agent_class == "crew_general" and a.agent_id in ex_dedq}
-    assert cg_ded
-    assert cg_dedq.issubset(cg_ded)
-    expected_quarter = int(0.25 * len(cg_ded) + 0.5)
-    assert len(cg_dedq) == expected_quarter
-    assert abs(len(cg_dedq) / len(cg_ded) - 0.25) <= 0.08
+    total_crew = sum(1 for a in engine.agents if getattr(a, "role", "") == "crew")
+    assert total_crew > 0
+    assert ex_dedq.issubset(ex_ded)
+    realized_share = len(ex_dedq) / total_crew
+    assert 0.20 <= realized_share <= 0.30
 
     working_on_exercise_decks = [
         a for a in engine.agents

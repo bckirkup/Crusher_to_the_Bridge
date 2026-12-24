@@ -689,6 +689,7 @@ CLASS_SCHEDULES: dict[str, list[str]] = {
     "crew_medical": MEDICAL_CREW_SCHEDULE,
     "crew_engineering": ENGINEERING_CREW_SCHEDULE,
     "crew_galley": GALLEY_CREW_SCHEDULE,
+    "crew_bridge": CREW_SCHEDULE,
 }
 
 # Default gender distribution
@@ -4061,22 +4062,29 @@ class KorkinShipEngine:
         *,
         exempt_classes: frozenset[str],
         exempt_work_zones: frozenset[str],
+        exempt_ids: frozenset[int] | None = None,
     ) -> bool:
-        """CREW-BERTH-01: apply or clear the crew berthing directive.
+        """CREW-BERTH-01 / ADV-084: apply or clear the crew berthing directive.
 
         Called every epoch by ``apply_crew_berthing`` with the merged
-        ``crew_berthing`` block plus the order's *declared* exempt sets
-        (the rising edge precedes realized confinement in the epoch, so
-        the working/confined partition reads the postings the order
-        keeps working, not ``quarantined_ids``). Returns True when the
-        roster's berths changed this call — rising edge, mode swap, or
-        falling-edge restore — so the caller can rebuild the berth
-        registry on the transmission core. Draws no RNG on any stream.
+        ``crew_berthing`` block plus the order's *declared* exempt sets and,
+        when ``exempt_fraction`` or multi-order intersections apply, the
+        resolved ``exempt_ids`` set so berthing cohorts match the exact
+        working/confined partition. Returns True when the roster's berths
+        changed this call — rising edge, mode swap, or falling-edge restore —
+        so the caller can rebuild the berth registry on the transmission core.
+        Draws no RNG on any stream.
         """
+        resolved_ids = (
+            frozenset(int(aid) for aid in exempt_ids)
+            if exempt_ids is not None
+            else None
+        )
         key = (
             repr(sorted(block.items())) if isinstance(block, dict) else None,
             frozenset(exempt_classes),
             frozenset(exempt_work_zones),
+            resolved_ids,
         )
         if key == self._crew_berthing_key:
             return False
@@ -4088,7 +4096,9 @@ class KorkinShipEngine:
         if not isinstance(block, dict):
             return changed
         self._crew_berthing_last_directive = dict(block)
-        self._crew_berth_apply(block, exempt_classes, exempt_work_zones)
+        self._crew_berth_apply(
+            block, exempt_classes, exempt_work_zones, exempt_ids=resolved_ids,
+        )
         self._crew_berth_witness["applied_epoch"] = self.epoch
         self._crew_berth_witness["restored_epoch"] = None
         return True
@@ -4098,17 +4108,21 @@ class KorkinShipEngine:
         block: dict[str, Any],
         exempt_classes: frozenset[str],
         exempt_work_zones: frozenset[str],
+        *,
+        exempt_ids: frozenset[int] | None = None,
     ) -> None:
-        """Re-deal crew cabins status-pure on the declared exempt set.
+        """Re-deal crew cabins status-pure on the resolved exempt set.
 
-        ``working`` = crew the order's exempt sets keep posted (exempt
-        class ∩ exempt work zone); every other crew member is confined
-        for the partition. ``rezone`` first swaps working crew into the
-        declared ``berth_zones`` and their confined occupants into the
-        vacated berths. Cabins then re-deal within each
-        ``(home_zone, berth_group)`` pool, anchor-preserving: an
-        unchanged pool-side cabin keeps its minimum-id member and so
-        its compartment key (and its accumulated pool history).
+        When ``exempt_ids`` is supplied (ADV-084 reconciliation with
+        ``exempt_fraction`` and multi-order confinement), ``working`` is the
+        exact crew subset in ``exempt_ids``; otherwise ``working`` is the
+        crew posted to ``exempt_classes ∩ exempt_work_zones``. Every other
+        crew member is confined for the partition. ``rezone`` first swaps
+        working crew into the declared ``berth_zones`` and their confined
+        occupants into the vacated berths. Cabins then re-deal within each
+        ``(home_zone, berth_group)`` pool, anchor-preserving: an unchanged
+        pool-side cabin keeps its minimum-id member and so its compartment
+        key (and its accumulated pool history).
         """
         resolved_exempt_zones = exempt_work_zones
         if exempt_work_zones and any(
@@ -4123,15 +4137,22 @@ class KorkinShipEngine:
         crew = [
             a for a in self.agents if str(getattr(a, "role", "")) == "crew"
         ]
-        working = {
-            int(a.agent_id)
-            for a in crew
-            if str(getattr(a, "agent_class", "")) in exempt_classes
-            and (
-                not resolved_exempt_zones
-                or str(getattr(a, "work_zone", "")) in resolved_exempt_zones
-            )
-        }
+        if exempt_ids is not None:
+            working = {
+                int(a.agent_id)
+                for a in crew
+                if int(a.agent_id) in exempt_ids
+            }
+        else:
+            working = {
+                int(a.agent_id)
+                for a in crew
+                if str(getattr(a, "agent_class", "")) in exempt_classes
+                and (
+                    not resolved_exempt_zones
+                    or str(getattr(a, "work_zone", "")) in resolved_exempt_zones
+                )
+            }
         self._crew_berth_witness["working_count"] = len(working)
         self._crew_berth_witness["confined_count"] = len(crew) - len(working)
         moved: set[int] = set()

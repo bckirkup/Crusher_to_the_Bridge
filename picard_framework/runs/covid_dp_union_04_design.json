@@ -148,7 +148,8 @@
       },
       "reachable_infection_day_max": 29,
       "denominator_parity": "explicit_seed_founder_class_only",
-      "rationale": "ADV-053: Under Kucirka 2020 (day-8 peak 0.80, day-21 cutoff 0.34, realized DP-UNION-03 single-swab oracle mean 0.760 pooled / 0.742 pax), a strict >=0.80 single-swab floor is algebraically unreachable. Under Beta-Binomial correlated serial swabs (k in {2,3}, ICC rho in [0.75, 0.90]), pooled serial capture spans [0.778, 0.827] and uniform-calendar passenger serial capture spans [0.670, 0.732]; floor = 0.67 is strictly reachable under active profile biology."
+      "rationale": "ADV-053: Under Kucirka 2020 (day-8 peak 0.80, day-21 cutoff 0.34, realized DP-UNION-03 single-swab oracle mean 0.760 pooled / 0.742 pax), a strict >=0.80 single-swab floor is algebraically unreachable. Under Beta-Binomial correlated serial swabs (k in {2,3}, ICC rho in [0.75, 0.90]), pooled serial capture spans [0.778, 0.827] and uniform-calendar passenger serial capture spans [0.670, 0.732]; floor = 0.67 is strictly reachable under active profile biology.",
+      "gating_rule": "founder_class_median_and_pooled_ex_index_both_ge_0.67_unweighted_all_cell_banned"
     },
     "ignition": {
       "mass": 50,
@@ -190,7 +191,9 @@
         }
       ],
       "equivalence_set_tiebreak": {
-        "rule": "lowest theta inside the final indistinguishable equivalence set, explicitly tagged as equivalence_set_parsimony_tiebreak rather than statistically separated winner",
+        "rule": "full_bootstrap_95_ci_equivalence_set_no_lowest_theta_tiebreak",
+        "status_when_multiple": "EQUIVALENCE_SET",
+        "status_when_unique": "LOCKED",
         "firewall": "only training observables (timing_before_share, during_passenger, capture_serial_icc) are read; no crosswalk-blocked 634/691 count and no held-out observable is read"
       }
     },
@@ -244,6 +247,24 @@
           "currently_symptomatic_at_specimen"
         ]
       }
+    },
+    "crew_exemption_window": {
+      "realized_exempt_share_range": [
+        0.2,
+        0.3
+      ],
+      "fail_closed": true,
+      "rationale": "ADV-084: prevents exempt_work_zones x exempt_fraction double-thinning collapse (~29-40 active crew) and enforces realistic ~210-315 active essential crew of 1,045."
+    },
+    "reporting_lag_sensitivity": {
+      "lags_days": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "role": "diagnostic_sensitivity_alongside_lag_0",
+      "rationale": "ADV-086: evaluates 0-3 day onset reporting lag on timing_before_share and during_passenger."
     }
   },
   "arms": [
@@ -598,7 +619,9 @@
       0.4,
       0.6
     ],
-    "rationale": "ADV-066 / ADV-035: replaces flat N=30 (which risked n_founder < 20 on low-theta or unbalanced rungs) with deterministic adaptive founder-quota seeding guaranteeing n_founder >= 20 up to seed_budget_cap = 120."
+    "rationale": "ADV-066 / ADV-035: replaces flat N=30 (which risked n_founder < 20 on low-theta or unbalanced rungs) with deterministic adaptive founder-quota seeding guaranteeing n_founder >= 20 up to seed_budget_cap = 120.",
+    "stopping_rule": "pre_stratified_paired_fixed_block",
+    "outcome_coupled_stopping": false
   },
   "virological_sensitivity_arms": [
     {
@@ -615,7 +638,8 @@
       "override_builder": "exponential_dose_response_overrides",
       "parameters": {
         "model": "exponential",
-        "k": 1.0
+        "physical_units": true,
+        "k_rule": "theta / E_peak"
       },
       "rationale": "One-parameter exponential dose-response comparator on the same unit-consistent Theta axis."
     },
@@ -635,11 +659,20 @@
         "reference_intrinsic_gt_days": 9.54
       },
       "rationale": "Zhou et al. 2023 exhaled mask-RNA comparator (intrinsic GT ~9.54 d, Hakki 2022 day +8/+9 attenuation, Cevik 2020 day >= +10 cutoff) retained after promoting onset-peaked viable infectiousness to the primary profile."
+    },
+    {
+      "arm_id": "sens_davies_flat_adult_susceptibility",
+      "override_builder": "davies_flat_adult_susceptibility_overrides",
+      "parameters": {
+        "under_20_multiplier": 0.5,
+        "adult_18plus_multiplier": 1.0
+      },
+      "rationale": "ADV-093 / ADV-034: Davies et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0962-9) flat adult susceptibility comparator (0.50 under-20, 1.0 across all 18+ bands)."
     }
   ],
   "runner": "campaigns/covid/dp_union_04/runner.py",
   "readout": "campaigns/covid/dp_union_04/readout.py",
   "campaign_spec": "campaigns/covid/dp_union_04/campaign.json",
   "entrypoint": "campaigns/covid/dp_union_04/entry.py",
-  "theta_lattice_rationale": "ADV-066 / ADV-073 / ADV-029: Re-centered from [1e5..1e10] to [1e3, 1.78e3, 3.16e3, 5.62e3, 1e4, 3.16e4, 1e5]. Scale direction: per_copy_susceptibility = theta / E_peak (E_peak = 10^7.0755 = 1.1899e7 copies/day, E_peak * E[s] == theta), so larger theta monotonically increases susceptibility and attack rate (verified on fixed seed 20200205: theta=1780 -> 0.00%, 3160 -> 0.73%, 5620 -> 16.49%, 10000 -> 35.22% pre-Day-16 AR). Transition shift vs DECOMP-02b: DECOMP-02b used ZHOU_MASK_RNA_DAILY (intrinsic GT 9.543 d, Lotka-Euler r = 0.1051/d, total unconditional mass 1.5470, pre-onset mass 0.2893 = 18.70%), where theta=1e5 gave 7.06% pre-Day-16 AR, 3.16e5 was saturated (61.3%), and 1e7-1e10 were burned out. Promoting ONSET_PEAKED_VIABLE_DAILY (intrinsic GT 5.975 d, r = 0.1723/d, max_viable_day = 3) raises total unconditional mass 1.823x (2.8204), peak daily mass 4.138x (0.9500 vs 0.2296), and pre-onset mass 7.40x (2.1400 = 75.88%, largely bypassing post-onset cabin withdrawal and adding ~1 transmission generation before Day 16), shifting the unsaturated Diamond Princess transition to ~3.16e3-1e4 while preserving adaptive founder quota n_founder >= 20 and keeping 1e5 for sens_zhou_mask_rna."
+  "theta_lattice_rationale": "ADV-085 / ADV-029 / ADV-066 / ADV-073: Lattice [1e3, 1.78e3, 3.16e3, 5.62e3, 1e4, 3.16e4, 1e5] under PRIMARY_CULTURE_VIABLE_DAILY (He 2020 / Ferretti 2020 / Hakki 2022 / Killingley 2022, max_viable_day = 8) and Lauer 2020 ancestral incubation (median 5.2 d, GSD 1.43, min_days = 1.7 d), where per_copy_susceptibility = theta / E_peak monotonically scales transmission across the unsaturated regime (intrinsic GT = 5.885 d, Lotka-Euler r = 0.1688 /d at R0 = 2.5, growth-weighted realized GT 4.52-5.10 d across r = 0.15-0.30 /d). Retains 1e5 for sens_zhou_mask_rna."
 }

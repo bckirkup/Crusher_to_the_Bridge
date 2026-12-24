@@ -544,8 +544,14 @@ def test_dp_union_04_theta_lattice_design_and_campaign_sync() -> None:
     assert "monotonically" in design["theta_lattice_rationale"]
 
     blocks = campaign["blocks"]
-    assert len(blocks) == 14
-    block_thetas = sorted({float(b["args"]["theta"]) for b in blocks.values()})
+    # ADV-093: 14 primary blocks (7 thetas x 2 seeds blocks) + 5 sensitivity arms = 19.
+    assert len(blocks) == 19
+    primary_blocks = [
+        b for b in blocks.values()
+        if str(b["args"].get("arm_id", "union_niid")) == "union_niid"
+    ]
+    assert len(primary_blocks) == 14
+    block_thetas = sorted({float(b["args"]["theta"]) for b in primary_blocks})
     assert block_thetas == EXPECTED_THETAS
 
 
@@ -587,7 +593,7 @@ def test_shipped_primary_viable_profile_intrinsic_gt_and_zhou_comparator() -> No
     edison = _pathogen_by_id("data/pathogens/edison_10pathogen_profiles.json", PATHOGEN)
     assert active["emission_shape"]["daily"] == edison["emission_shape"]["daily"]
     assert active["emission_shape"]["daily"] == [dict(r) for r in ONSET_PEAKED_VIABLE_DAILY]
-    assert active["emission_shape"]["episodic_burst"]["max_viable_day"] == 3
+    assert active["emission_shape"]["episodic_burst"]["max_viable_day"] == 8
 
     primary_gt = compute_intrinsic_gt_and_growth_rate(active, r0=2.5)
     assert 4.5 <= primary_gt["intrinsic_gt_mean_days"] <= 6.0
@@ -597,7 +603,10 @@ def test_shipped_primary_viable_profile_intrinsic_gt_and_zhou_comparator() -> No
     assert zhou_ov["emission_shape"]["episodic_burst"]["max_viable_day"] == 9
     zhou_profile = {**active, "emission_shape": zhou_ov["emission_shape"]}
     zhou_gt = compute_intrinsic_gt_and_growth_rate(zhou_profile, r0=2.5)
-    assert zhou_gt["intrinsic_gt_mean_days"] > 9.0
+    # Under Lauer 2020 ancestral incubation (5.2 d, GSD 1.43), Zhou mask-RNA
+    # shifts to ~8.65 d (still > 8.0 d and > 2.5 d above primary viable GT).
+    assert zhou_gt["intrinsic_gt_mean_days"] > 8.0
+    assert zhou_gt["intrinsic_gt_mean_days"] - primary_gt["intrinsic_gt_mean_days"] > 2.5
 
     primary_total = sum(
         r["detection_probability"] * r["conditional_positive_relative_shape"]
@@ -618,11 +627,11 @@ def test_shipped_primary_viable_profile_intrinsic_gt_and_zhou_comparator() -> No
         if int(r["day"]) < 0
     )
     assert primary_total / zhou_total > 1.8
-    assert primary_pre / zhou_pre > 7.0
+    assert primary_pre / zhou_pre > 5.0
 
     day7_ov = day7_viable_cutoff_overrides(active, 1e5)
     day7_shape = day7_ov["emission_shape"]
-    assert day7_shape["source_family"] == "zhou2023_mask_rna_day7_viable_cutoff_adv005"
+    assert day7_shape["source_family"] == "primary_culture_day7_viable_cutoff_adv005"
     assert day7_shape["episodic_burst"]["max_viable_day"] == 7
     tail_rows = [row for row in day7_shape["daily"] if int(row["day"]) >= 8]
     assert tail_rows

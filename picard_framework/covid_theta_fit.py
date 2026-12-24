@@ -43,6 +43,7 @@ import io
 import json
 import math
 import os
+import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, cast
@@ -287,16 +288,15 @@ def exponential_dose_response_overrides(
     profile: dict[str, Any],
     theta: float,
     *,
-    physical_units: bool = False,
+    physical_units: bool = True,
 ) -> dict[str, Any]:
-    """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005).
+    """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005 / ADV-093).
 
-    When ``physical_units=True`` (used by DP-UNION-04 sensitivity arm b), sets
-    ``k = theta / E_peak`` with physical ``peak_positive_log10_copies_per_day``
-    preserved so ``engines/transmission_core.py`` evaluates ``1 - exp(-k * dose)``
-    with exact physical hazard ``E_peak * k == theta`` (ADV-030).
-    Default ``physical_units=False`` retains legacy ``k = 1.0, susceptibility_scale = theta``
-    compatibility with pre-C4-P1 tests owned by parallel PR C4-P1.
+    Default ``physical_units=True`` sets ``k = theta / E_peak`` with physical
+    ``peak_positive_log10_copies_per_day`` preserved so ``engines/transmission_core.py``
+    evaluates ``1 - exp(-k * dose)`` with exact physical hazard ``E_peak * k == theta``
+    within ``1e-9`` (ADV-030 / ADV-093). Pass ``physical_units=False`` only for
+    explicit legacy dimensionless diagnostic comparison.
     """
     exp_profile = copy.deepcopy(profile)
     if physical_units:
@@ -351,30 +351,34 @@ def puhach_correlated_emission_overrides(
     return overrides
 
 
-# Onset-peaked viable emission archetype (He et al. 2020 / Ferretti et al. 2020)
-# reconciling the shipped 9.56 d Zhou-RNA intrinsic generation time with [4.5, 6.0] d
-# and Lotka-Euler r in [0.15, 0.25]/d at R0 = 2.5 (ADV-005).
-ONSET_PEAKED_VIABLE_DAILY: tuple[dict[str, float | int], ...] = (
+# Primary-culture viable emission curve (He 2020 / Ferretti 2020 / Hakki 2022 /
+# Killingley 2022 / Wölfel 2020 / Cevik 2020; ADV-085 / ADV-029):
+# presymptomatic share = 48.73% in [0.35, 0.55], days >= +1 = 25.10% >= 10%,
+# max_viable_day = 8 in {7, 8, 9}, days >= +8 = 0.022% <= 3%, intrinsic GT = 5.885 d
+# (Lotka-Euler r = 0.1688/d at R0 = 2.5) with Lauer 2020 incubation (median 5.2 d, GSD 1.43).
+PRIMARY_CULTURE_VIABLE_DAILY: tuple[dict[str, float | int], ...] = (
     {"day": -5, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
-    {"day": -4, "detection_probability": 0.15, "conditional_positive_relative_shape": 0.15},
-    {"day": -3, "detection_probability": 0.65, "conditional_positive_relative_shape": 0.55},
-    {"day": -2, "detection_probability": 0.90, "conditional_positive_relative_shape": 0.90},
-    {"day": -1, "detection_probability": 0.95, "conditional_positive_relative_shape": 1.00},
-    {"day": 0, "detection_probability": 0.85, "conditional_positive_relative_shape": 0.65},
-    {"day": 1, "detection_probability": 0.45, "conditional_positive_relative_shape": 0.25},
-    {"day": 2, "detection_probability": 0.18, "conditional_positive_relative_shape": 0.08},
-    {"day": 3, "detection_probability": 0.05, "conditional_positive_relative_shape": 0.02},
-    {"day": 4, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
-    {"day": 5, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
-    {"day": 6, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
-    {"day": 7, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
-    {"day": 8, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
+    {"day": -4, "detection_probability": 0.15, "conditional_positive_relative_shape": 0.12},
+    {"day": -3, "detection_probability": 0.40, "conditional_positive_relative_shape": 0.35},
+    {"day": -2, "detection_probability": 0.72, "conditional_positive_relative_shape": 0.70},
+    {"day": -1, "detection_probability": 0.88, "conditional_positive_relative_shape": 1.00},
+    {"day": 0, "detection_probability": 0.90, "conditional_positive_relative_shape": 0.92},
+    {"day": 1, "detection_probability": 0.80, "conditional_positive_relative_shape": 0.55},
+    {"day": 2, "detection_probability": 0.68, "conditional_positive_relative_shape": 0.30},
+    {"day": 3, "detection_probability": 0.55, "conditional_positive_relative_shape": 0.16},
+    {"day": 4, "detection_probability": 0.42, "conditional_positive_relative_shape": 0.09},
+    {"day": 5, "detection_probability": 0.30, "conditional_positive_relative_shape": 0.05},
+    {"day": 6, "detection_probability": 0.20, "conditional_positive_relative_shape": 0.03},
+    {"day": 7, "detection_probability": 0.13, "conditional_positive_relative_shape": 0.02},
+    {"day": 8, "detection_probability": 0.07, "conditional_positive_relative_shape": 0.01},
     {"day": 9, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
     {"day": 10, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
     {"day": 11, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
     {"day": 12, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
     {"day": 13, "detection_probability": 0.0, "conditional_positive_relative_shape": 0.0},
 )
+# Backward-compatible symbol alias for existing callers/tests.
+ONSET_PEAKED_VIABLE_DAILY: tuple[dict[str, float | int], ...] = PRIMARY_CULTURE_VIABLE_DAILY
 
 
 # Zhou et al. 2023 exhaled mask-RNA daily envelope with Hakki 2022 day +8/+9
@@ -424,17 +428,17 @@ def day7_viable_cutoff_overrides(
     profile: dict[str, Any],
     theta: float,
 ) -> dict[str, Any]:
-    """Day-+7 strict viable infectiousness cutoff sensitivity arm (ADV-005 / ADV-030).
+    """Day-+7 strict viable infectiousness cutoff sensitivity arm (ADV-005 / ADV-030 / ADV-085).
 
-    Anchors on the Zhou-2023 exhaled mask-RNA envelope and truncates viable
-    emission and episodic super-bursts strictly to days <= +7 from symptom onset
-    (zero viable emission on days >= +8), testing sensitivity to the Hakki 2022
-    day +8/+9 attenuated tail while keeping PCR detectability unchanged at 21 d.
+    Truncates viable emission and episodic super-bursts strictly to days <= +7
+    from symptom onset (zero viable emission on days >= +8) on the active
+    primary-culture viable curve while keeping PCR detectability unchanged at 21 d.
     """
-    overrides = zhou_mask_rna_overrides(profile, theta)
+    overrides = theta_profile_overrides(profile, theta)
     shape = overrides.get("emission_shape")
     if isinstance(shape, dict):
-        shape["source_family"] = "zhou2023_mask_rna_day7_viable_cutoff_adv005"
+        base_daily = shape.get("daily") or PRIMARY_CULTURE_VIABLE_DAILY
+        shape["source_family"] = "primary_culture_day7_viable_cutoff_adv005"
         shape["daily"] = [
             (
                 {
@@ -445,7 +449,7 @@ def day7_viable_cutoff_overrides(
                 if int(row["day"]) >= 8
                 else dict(row)
             )
-            for row in ZHOU_MASK_RNA_DAILY
+            for row in base_daily
         ]
         burst = shape.get("episodic_burst")
         if isinstance(burst, dict):
@@ -457,23 +461,25 @@ def onset_peaked_viable_gt_overrides(
     profile: dict[str, Any],
     theta: float,
 ) -> dict[str, Any]:
-    """Onset-peaked viable GT sensitivity arm reconciling intrinsic GT with [4.5, 6.0] d (ADV-005).
+    """Primary-culture viable GT override (He 2020 / Ferretti 2020 / Hakki 2022 / Killingley 2022).
 
-    Replaces the flat Zhou-2023 mask-RNA temporal envelope (intrinsic GT ~9.54 d)
-    with an onset-peaked viable infectiousness profile peaking around symptom onset
-    (days -2..0, truncated past day +3) while preserving physical emission amplitude,
+    Applies ``PRIMARY_CULTURE_VIABLE_DAILY`` (presymptomatic 48.73%, days >= +1 25.10%,
+    max_viable_day = 8, days >= +8 0.022%) while preserving physical emission amplitude,
     incubation distribution, and min_latent_days = 1.7 d. Achieves intrinsic GT in
     [4.5, 6.0] d and Lotka-Euler exponential growth rate r in [0.15, 0.25]/d at R0 = 2.5.
     """
     overrides = theta_profile_overrides(profile, theta)
     shape = overrides.get("emission_shape")
     if isinstance(shape, dict):
-        shape["source_family"] = "onset_peaked_viable_gt_sensitivity_adv005"
-        shape["daily"] = [dict(row) for row in ONSET_PEAKED_VIABLE_DAILY]
+        shape["source_family"] = "primary_culture_viable_he2020_ferretti2020_hakki2022_killingley2022"
+        shape["daily"] = [dict(row) for row in PRIMARY_CULTURE_VIABLE_DAILY]
         burst = shape.get("episodic_burst")
         if isinstance(burst, dict):
-            burst["max_viable_day"] = 3
+            burst["max_viable_day"] = 8
     return overrides
+
+
+primary_culture_viable_overrides = onset_peaked_viable_gt_overrides
 
 
 def compute_intrinsic_gt_and_growth_rate(
@@ -1005,13 +1011,30 @@ def fit_theta(
     grid: Sequence[float],
     *,
     seed: int = 20200205,
+    allow_legacy_single_seed: bool = False,
 ) -> ThetaFitResult:
-    """Evaluate the declared grid on the training hull and take the best.
+    """Retired single-seed Theta fit (guarded fail-closed per ADV-093).
 
-    Deterministic: one seed, one candidate list, ties broken by the smaller
-    Theta. A winner at either end of the grid is reported as boundary-pinned
-    rather than as a fit.
+    Single-seed calibration on stochastic cruise outbreaks has unacceptable
+    extinction and excursion variance and is retired from production workflows.
+    Use replicated multi-seed calibration (``campaigns/covid/dp_union_04`` or
+    ``picard_framework.covid_first_look.merge_fit``). Pass
+    ``allow_legacy_single_seed=True`` solely for explicit legacy diagnostic or
+    unit-test reproduction.
     """
+    if not allow_legacy_single_seed:
+        raise RuntimeError(
+            "Single-seed fit_theta(..., seed=...) is retired (ADV-093): use "
+            "replicated multi-seed calibration (campaigns/covid/dp_union_04 or "
+            "covid_first_look.merge_fit), or pass allow_legacy_single_seed=True "
+            "explicitly for legacy diagnostic/test reproduction.",
+        )
+    warnings.warn(
+        "fit_theta(..., allow_legacy_single_seed=True) is deprecated and "
+        "non-authoritative (ADV-093); use replicated multi-seed calibration.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     candidates = tuple(float(theta) for theta in grid)
     if not candidates:
         raise ValueError("fit_theta needs at least one candidate")

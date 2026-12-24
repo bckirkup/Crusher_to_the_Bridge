@@ -892,6 +892,8 @@ def _zone_matches_function(
     types, name_tokens = spec
     ztype = zone_type.strip().lower()
     zname = zone_name.strip().lower()
+    if key == "crew_service" and ("selflaundry" in zname or "self_laundry" in zname):
+        return False
     return ztype in types or any(tok in zname for tok in name_tokens)
 
 
@@ -1009,6 +1011,8 @@ def apply_crew_berthing(
     engine: Any,
     transmission_core: Any,
     merged_modifiers: dict[str, Any],
+    *,
+    exempt_ids: frozenset[int] | None = None,
 ) -> None:
     """Apply the CREW-BERTH-01 crew berthing directive to the engine.
 
@@ -1029,11 +1033,23 @@ def apply_crew_berthing(
         return
     mods = merged_modifiers or {}
     block = mods.get("crew_berthing")
-    changed = setter(
-        block if isinstance(block, dict) else None,
-        exempt_classes=frozenset(mods.get("exempt_classes") or ()),
-        exempt_work_zones=_resolve_modifier_exempt_zones(engine, mods),
-    )
+    call_kwargs: dict[str, Any] = {
+        "exempt_classes": frozenset(mods.get("exempt_classes") or ()),
+        "exempt_work_zones": _resolve_modifier_exempt_zones(engine, mods),
+    }
+    if exempt_ids is not None:
+        call_kwargs["exempt_ids"] = frozenset(int(aid) for aid in exempt_ids)
+    try:
+        changed = setter(
+            block if isinstance(block, dict) else None,
+            **call_kwargs,
+        )
+    except TypeError:
+        call_kwargs.pop("exempt_ids", None)
+        changed = setter(
+            block if isinstance(block, dict) else None,
+            **call_kwargs,
+        )
     if not changed or transmission_core is None:
         return
     register = getattr(transmission_core, "register_cabin_berths", None)

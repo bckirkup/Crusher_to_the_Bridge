@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Executable DP-UNION-04 runner with adaptive founder-quota seeding and 4 sensitivity arms.
+"""Executable DP-UNION-04 runner with pre-stratified paired seeding and 5 sensitivity arms.
 
-Closes ADV-066, ADV-035, ADV-036, ADV-037, and ADV-005:
+Closes ADV-084, ADV-086, ADV-093, ADV-066, ADV-035, ADV-036, ADV-037, and ADV-005:
   - Enforces infection_age_days = 2.8, Days 15-35 quarantine_berthed, runtime
     disembarkation_schedule, and Beta-Binomial correlated serial swabs.
-  - Emits observed Kagoshima Day-3 excursion label (``kagoshima_index_ashore``)
-    from live ``LOCATION_ASHORE`` telemetry during the port call and shares the
-    fail-closed balance check with ``readout.py``.
-  - Replaces flat N=30 / pilot_min_seeds=10 with deterministic adaptive founder-quota
-    seeding guaranteeing n_founder >= 20 (capped at seed_budget_cap) with Kagoshima
-    excursion ashore/aboard stratification balance.
-  - Wires all 4 pre-registered virological sensitivity arms:
+  - Enables specimen and reach provenance on 100% of cells and emits
+    ``has_observation_provenance == True``, ``has_reach_provenance == True``,
+    ``exposure_cap_status``, and 0-3 d reporting-lag sensitivity.
+  - Replaces outcome-coupled Kagoshima stopping with pre-stratified paired seeding
+    (fixed pre-declared (ashore, aboard) pairs; zero outcome-dependent stopping).
+  - Wires all 5 pre-registered sensitivity arms:
       (a) sens_puhach_correlated_bursts
       (b) sens_exponential_dose_response
       (c) sens_day7_viable_cutoff
       (d) sens_zhou_mask_rna
+      (e) sens_davies_flat_adult_susceptibility
   - Uses theta-qualified cell artifact filenames (``cell_{arm}_t{theta_tag}_{seed}.json``)
     so reused deterministic seeds across theta rungs never overwrite each other.
   - Strictly enforces the holdout firewall: zero reads of covid.H5 or blocked covid.T3.
@@ -36,6 +36,8 @@ if str(_REPO_ROOT) not in sys.path:
 
 from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     PRIMARY_ARM_ID,
+    REPORTING_LAG_DAYS,
+    compute_reporting_lag_sensitivity,
     evaluate_kagoshima_balance,
 )
 from engines.voyage_itinerary import LOCATION_ASHORE  # noqa: E402
@@ -49,11 +51,13 @@ from picard_framework.covid_boarding_screen import (  # noqa: E402
 )
 from picard_framework.covid_theta_fit import (  # noqa: E402
     PATHOGEN_ID,
+    davies_flat_adult_susceptibility_overrides,
     day7_viable_cutoff_overrides,
     exponential_dose_response_overrides,
     load_covid_profile,
     puhach_correlated_emission_overrides,
     run_fit_spec,
+    theta_profile_overrides,
     zhou_mask_rna_overrides,
 )
 
@@ -63,6 +67,7 @@ SENSITIVITY_ARMS: tuple[str, ...] = (
     "sens_exponential_dose_response",
     "sens_day7_viable_cutoff",
     "sens_zhou_mask_rna",
+    "sens_davies_flat_adult_susceptibility",
 )
 ALL_ARM_IDS: tuple[str, ...] = (PRIMARY_ARM_ID, *SENSITIVITY_ARMS)
 FORBIDDEN_TARGETS: frozenset[str] = frozenset({"covid.H5", "covid.T3"})
@@ -116,6 +121,15 @@ def _sensitivity_pathogen_override(
         return day7_viable_cutoff_overrides(profile, theta)
     if arm_id == "sens_zhou_mask_rna":
         return zhou_mask_rna_overrides(profile, theta)
+    if arm_id == "sens_davies_flat_adult_susceptibility":
+        overrides = theta_profile_overrides(profile, theta)
+        davies_dr = (
+            davies_flat_adult_susceptibility_overrides(PATHOGEN_ID)
+            .get(PATHOGEN_ID, {})
+            .get("dose_response", {})
+        )
+        overrides.setdefault("dose_response", {}).update(davies_dr)
+        return overrides
     raise ValueError(f"Unknown DP-UNION-04 arm_id {arm_id!r}; allowed: {ALL_ARM_IDS}")
 
 
@@ -128,7 +142,7 @@ def build_dp_union_04_run_spec(
     repo_root: Path = _REPO_ROOT,
     num_epochs: int | None = None,
 ) -> dict[str, Any]:
-    """Build a verified run spec for ``union_niid`` or any of the 4 sensitivity arms."""
+    """Build a verified run spec for ``union_niid`` or any of the 5 sensitivity arms."""
     if arm_id not in ALL_ARM_IDS:
         raise ValueError(f"Unknown DP-UNION-04 arm_id {arm_id!r}; allowed: {ALL_ARM_IDS}")
     resolved_path = (
@@ -216,11 +230,39 @@ class _KagoshimaExcursionObserver:
         return self.index_visited_ashore if self.observed_kagoshima_day else None
 
 
-def run_adaptive_founder_quota(
+def build_prestratified_paired_plan(
+    *,
+    n_pairs: int,
+    seed_base: int = 20200205,
+) -> list[dict[str, Any]]:
+    """Build a deterministic pre-stratified (ashore, aboard) paired seed schedule (ADV-086).
+
+    Strata are allocated strictly BEFORE any simulation runs or outcomes are inspected,
+    eliminating outcome-coupled stopping bias.
+    """
+    if n_pairs < 1:
+        raise ValueError(f"n_pairs must be >= 1, got {n_pairs}")
+    plan: list[dict[str, Any]] = []
+    for pair_id in range(int(n_pairs)):
+        plan.append({
+            "pair_id": pair_id,
+            "seed": int(seed_base) + 2 * pair_id,
+            "prestratified_kagoshima_stratum": "ashore",
+        })
+        plan.append({
+            "pair_id": pair_id,
+            "seed": int(seed_base) + 2 * pair_id + 1,
+            "prestratified_kagoshima_stratum": "aboard",
+        })
+    return plan
+
+
+def run_prestratified_paired_seeding(
     *,
     theta: float,
     cell_runner: Callable[[float, int, str], dict[str, Any]],
     arm_id: str = PRIMARY_ARM_ID,
+    n_pairs: int = 20,
     founder_quota_min: int = 20,
     seed_budget_cap: int = 120,
     seed_base: int = 20200205,
@@ -228,42 +270,34 @@ def run_adaptive_founder_quota(
     require_kagoshima_balance: bool = True,
     ashore_share_range: tuple[float, float] = (0.4, 0.6),
 ) -> dict[str, Any]:
-    """Run deterministic seeds until ``n_founder >= founder_quota_min`` and balance holds.
+    """Execute a fixed pre-stratified paired seed block with zero outcome-coupled stopping (ADV-086)."""
+    if n_pairs < 1:
+        raise ValueError(f"n_pairs must be >= 1, got {n_pairs}")
+    max_pairs = int(seed_budget_cap) // 2
+    if max_pairs < 1:
+        raise ValueError(f"seed_budget_cap ({seed_budget_cap}) must allow at least 1 pair (>= 2)")
+    effective_pairs = min(int(n_pairs), max_pairs)
+    plan = build_prestratified_paired_plan(n_pairs=effective_pairs, seed_base=seed_base)
 
-    Uses the shared fail-closed ``evaluate_kagoshima_balance`` helper from ``readout.py``,
-    never exceeds ``seed_budget_cap``, and never reads held-out or blocked targets.
-    """
-    if founder_quota_min < 1:
-        raise ValueError(f"founder_quota_min must be >= 1, got {founder_quota_min}")
-    if seed_budget_cap < founder_quota_min:
-        raise ValueError(
-            f"seed_budget_cap ({seed_budget_cap}) must be >= founder_quota_min ({founder_quota_min})",
-        )
     cells: list[dict[str, Any]] = []
     founder_cells: list[dict[str, Any]] = []
     seeds_run: list[int] = []
-
-    for offset in range(seed_budget_cap):
-        seed = int(seed_base) + offset
+    for slot in plan:
+        seed = int(slot["seed"])
         payload = copy.deepcopy(cell_runner(float(theta), seed, arm_id))
         payload.setdefault("cell", {})
         payload["cell"]["theta"] = float(theta)
         payload["cell"]["seed"] = seed
         payload["cell"]["arm_id"] = arm_id
+        payload["cell"]["pair_id"] = int(slot["pair_id"])
+        payload["cell"]["prestratified_kagoshima_stratum"] = slot["prestratified_kagoshima_stratum"]
         payload["dp_union_04_arm_id"] = arm_id
+        payload["prestratified_pair_id"] = int(slot["pair_id"])
+        payload["prestratified_kagoshima_stratum"] = slot["prestratified_kagoshima_stratum"]
         cells.append(payload)
         seeds_run.append(seed)
         if _is_founder_cell(payload, min_acquisitions=min_founder_acquisitions):
             founder_cells.append(payload)
-        if len(founder_cells) < founder_quota_min:
-            continue
-        bal = evaluate_kagoshima_balance(
-            founder_cells,
-            ashore_range=ashore_share_range,
-            require_balance=require_kagoshima_balance,
-        )
-        if bal["balanced"]:
-            break
 
     founder_bal = evaluate_kagoshima_balance(
         founder_cells,
@@ -279,24 +313,71 @@ def run_adaptive_founder_quota(
     return {
         "theta": float(theta),
         "arm_id": arm_id,
+        "stopping_rule": "pre_stratified_paired_fixed_block",
+        "outcome_coupled_stopping": False,
+        "n_pairs_planned": effective_pairs,
         "seeds_run": seeds_run,
         "n_seeds_run": len(seeds_run),
         "n_founder": len(founder_cells),
         "founder_quota_min": founder_quota_min,
         "seed_budget_cap": seed_budget_cap,
         "founder_quota_met": quota_met,
-        "budget_exhausted": len(seeds_run) >= seed_budget_cap and not (
-            quota_met and founder_bal["balanced"]
-        ),
+        "budget_exhausted": len(seeds_run) >= seed_budget_cap and not (quota_met and bool(founder_bal["balanced"])),
         "kagoshima_founder_ashore_share": founder_bal["ashore_share"],
         "kagoshima_all_ashore_share": all_bal["ashore_share"],
         "kagoshima_balance_met": bool(founder_bal["balanced"]),
         "kagoshima_all_balance_met": bool(all_bal["balanced"]),
         "kagoshima_balance": founder_bal,
+        "reporting_lag_sensitivity": compute_reporting_lag_sensitivity(cells),
         "held_out_targets_read": False,
         "blocked_targets_scored": [],
         "cells": cells,
     }
+
+
+def run_adaptive_founder_quota(
+    *,
+    theta: float,
+    cell_runner: Callable[[float, int, str], dict[str, Any]],
+    arm_id: str = PRIMARY_ARM_ID,
+    founder_quota_min: int = 20,
+    seed_budget_cap: int = 120,
+    seed_base: int = 20200205,
+    min_founder_acquisitions: int = 10,
+    require_kagoshima_balance: bool = True,
+    ashore_share_range: tuple[float, float] = (0.4, 0.6),
+    n_pairs: int | None = None,
+) -> dict[str, Any]:
+    """Run deterministic pre-stratified paired seeding (ADV-086: replaces outcome-coupled stopping).
+
+    Allocates a fixed pre-stratified ``(ashore, aboard)`` paired block of
+    ``2 * n_pairs`` seeds BEFORE evaluating any outcomes (defaulting to
+    ``n_pairs = min(seed_budget_cap // 2, max(founder_quota_min, 20))``) so
+    termination never depends on realized founder balance.
+    """
+    if founder_quota_min < 1:
+        raise ValueError(f"founder_quota_min must be >= 1, got {founder_quota_min}")
+    if seed_budget_cap < founder_quota_min:
+        raise ValueError(
+            f"seed_budget_cap ({seed_budget_cap}) must be >= founder_quota_min ({founder_quota_min})",
+        )
+    resolved_pairs = (
+        int(n_pairs)
+        if n_pairs is not None
+        else min(int(seed_budget_cap) // 2, max(int(founder_quota_min), 20))
+    )
+    return run_prestratified_paired_seeding(
+        theta=theta,
+        cell_runner=cell_runner,
+        arm_id=arm_id,
+        n_pairs=resolved_pairs,
+        founder_quota_min=founder_quota_min,
+        seed_budget_cap=seed_budget_cap,
+        seed_base=seed_base,
+        min_founder_acquisitions=min_founder_acquisitions,
+        require_kagoshima_balance=require_kagoshima_balance,
+        ashore_share_range=ashore_share_range,
+    )
 
 
 def schedule_sensitivity_arms(
@@ -308,7 +389,7 @@ def schedule_sensitivity_arms(
     repo_root: Path = _REPO_ROOT,
     num_epochs: int | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Build run specs for all 4 pre-registered virological sensitivity arms."""
+    """Build run specs for all 5 pre-registered sensitivity arms (4 virological + Davies)."""
     scheduled: dict[str, list[dict[str, Any]]] = {}
     for arm_id in arm_ids:
         if arm_id not in SENSITIVITY_ARMS:
@@ -327,6 +408,17 @@ def schedule_sensitivity_arms(
             for seed in seeds
         ]
     return scheduled
+
+
+def _enable_provenance(sim: Any) -> None:
+    """Enable specimen and reach provenance logging on 100% of DP-UNION-04 cells (ADV-093)."""
+    syndromic = (getattr(sim, "modalities", None) or {}).get("syndromic")
+    if syndromic is None:
+        return
+    if hasattr(syndromic, "enable_specimen_provenance"):
+        syndromic.enable_specimen_provenance()
+    if hasattr(syndromic, "enable_reach_provenance"):
+        syndromic.enable_reach_provenance()
 
 
 def run_single_cell(
@@ -372,12 +464,25 @@ def run_single_cell(
         ledger = QuarantineAttributionLedger()
         observer = _KagoshimaExcursionObserver(ledger, kagoshima_voyage_day=kagoshima_day)
         sim = run_fit_spec(
-            raw, repo_root=str(repo_root), epoch_observer=observer.observe,
+            raw,
+            repo_root=str(repo_root),
+            epoch_observer=observer.observe,
+            before_run=_enable_provenance,
         )
         out = cell_payload(des, scell, sim, ledger, raw)
         out["kagoshima_index_ashore"] = observer.kagoshima_index_ashore
         if isinstance(out.get("seed_ring"), dict):
             out["seed_ring"]["kagoshima_index_ashore"] = observer.kagoshima_index_ashore
+        out["has_observation_provenance"] = bool(out.get("has_observation_provenance"))
+        out["has_reach_provenance"] = bool(out.get("has_reach_provenance"))
+        if not out.get("exposure_cap_status"):
+            out["exposure_cap_status"] = dict(
+                getattr(getattr(sim, "state", None), "exposure_cap_status", None)
+                or (sim.tx_core.exposure_cap_echo() if hasattr(sim.tx_core, "exposure_cap_echo") else {}),
+            )
+        out["reporting_lag_sensitivity"] = compute_reporting_lag_sensitivity(
+            [out], lags=REPORTING_LAG_DAYS,
+        )
         return out
 
     payload = run_cell(design, cell, runner=_runner)
@@ -449,22 +554,21 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    if args.mode == "adaptive":
-        return _run_adaptive_cli(args, design_path, out_dir)
-    if args.seed is None:
-        parser.error("--seed is required when --mode=single")
-
-    payload = run_single_cell(
-        args.theta,
-        args.seed,
-        arm_id=args.arm,
-        design_path=design_path,
-        num_epochs=args.num_epochs,
-    )
-    target = out_dir / cell_artifact_name(args.arm, args.theta, args.seed)
-    target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"WROTE {target}")
-    return 0
+    if args.mode == "single":
+        if args.seed is None:
+            parser.error("--seed is required when --mode single")
+        payload = run_single_cell(
+            args.theta,
+            args.seed,
+            arm_id=args.arm,
+            design_path=design_path,
+            num_epochs=args.num_epochs,
+        )
+        target = out_dir / cell_artifact_name(args.arm, args.theta, args.seed)
+        target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        print(f"WROTE {target}")
+        return 0
+    return _run_adaptive_cli(args, design_path, out_dir)
 
 
 if __name__ == "__main__":

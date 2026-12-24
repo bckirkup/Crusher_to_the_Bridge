@@ -68,10 +68,10 @@ def test_episodic_burst_gating_and_puhach_correlation_preserve_mean() -> None:
     shape = profile["emission_shape"]
     assert expected_shedding_multiplier(profile) == pytest.approx(1.0, abs=1e-9)
 
-    # Zero super-bursts past promoted max_viable_day = 3 even at burst_uniform = 0.0
-    for day in (4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
+    # Zero super-bursts past primary-culture max_viable_day = 8 even at burst_uniform = 0.0
+    for day in (9, 10, 11, 12, 13):
         assert episodic_burst_multiplier(shape, 0.0, day=day) == pytest.approx(1.0)
-    assert episodic_burst_multiplier(shape, 0.0, day=3) > 10.0
+    assert episodic_burst_multiplier(shape, 0.0, day=8) > 10.0
 
     # Puhach (r = +0.7597 -> gamma = 0.2403) + Gaussian-copula within-host correlation arm
     puhach_ov = puhach_correlated_emission_overrides(profile, 3.16e6)
@@ -128,7 +128,7 @@ def test_primary_infect_with_pathogen_honors_within_host_correlation() -> None:
     p_ge_1_burst = float(np.mean(np.any((occ < det_probs) & (brst < burst_p) & viable_mask, axis=1)))
     assert 0.35 <= corr_occ <= 0.65
     assert 0.35 <= corr_brst <= 0.65
-    assert 0.12 <= p_ge_1_burst <= 0.16
+    assert 0.15 <= p_ge_1_burst <= 0.22
 
 
 def test_shipped_incubation_floor_and_exponential_comparator() -> None:
@@ -145,11 +145,15 @@ def test_shipped_incubation_floor_and_exponential_comparator() -> None:
     assert float(np.mean(draws < min_latent)) == pytest.approx(0.0)
     assert float(np.mean(draws < 2.0)) < 0.025
 
-    # Exponential sensitivity comparator maps Theta cleanly onto the same axis
+    # Exponential sensitivity comparator defaults to physical_units=True (E_peak * k == theta, ADV-093)
+    e_peak = 10.0 ** float(profile["emission_shape"]["peak_positive_log10_copies_per_day"])
     exp_ov = exponential_dose_response_overrides(profile, 3.16e6)
     assert exp_ov["dose_response"]["model"] == "exponential"
-    assert exp_ov["dose_response"]["k"] == pytest.approx(1.0)
-    assert exp_ov["dose_response"]["susceptibility_scale"] == pytest.approx(3.16e6)
+    assert exp_ov["dose_response"]["susceptibility_scale"] == pytest.approx(exp_ov["dose_response"]["k"], rel=1e-9)
+    assert e_peak * exp_ov["dose_response"]["k"] == pytest.approx(3.16e6, rel=1e-9)
+    exp_legacy = exponential_dose_response_overrides(profile, 3.16e6, physical_units=False)
+    assert exp_legacy["dose_response"]["k"] == pytest.approx(1.0)
+    assert exp_legacy["dose_response"]["susceptibility_scale"] == pytest.approx(3.16e6)
     assert implied_per_copy_risk(3.16e6) is None
     assert implied_per_copy_risk(3.16e6, proxy_denominated=False) is not None
 

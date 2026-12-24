@@ -136,6 +136,7 @@ def load_spatial_layout(cfg: dict[str, Any]) -> list[dict[str, Any]] | None:
             "dining_service_type": z.get("dining_service_type", ""),
             "zone_function": z.get("zone_function", ""),
             "exposure": z.get("exposure", ""),
+            "tags": list(z.get("tags") or []),
             "food_contamination_multiplier": z.get("food_contamination_multiplier"),
             "meal_seatings": z.get("meal_seatings"),
             "dining_table_size": z.get("dining_table_size"),
@@ -925,6 +926,14 @@ def build_engine(
             # DP-REPLAY-ENVIRON-01: the interior/exterior cabin proxy the
             # rhythm layer's exercise rollout cohorts read.
             "cabin_ventilation_type": z.get("cabin_ventilation_type"),
+            # ADV-084: preserve hull metadata on KorkinShipEngine.zones so
+            # semantic zone selectors (e.g. function:crew_service) read the
+            # layout's explicit zone_function instead of falling back to
+            # substring heuristics that misclassify passenger SelfLaundry.
+            "deck": z.get("deck", "main"),
+            "zone_function": z.get("zone_function", ""),
+            "exposure": z.get("exposure", ""),
+            "tags": list(z.get("tags") or []),
         }
         for z in zones
     ]

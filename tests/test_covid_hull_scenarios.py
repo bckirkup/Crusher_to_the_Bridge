@@ -129,8 +129,14 @@ class TestPopulationGeometry:
         assert diamond.population_total == 3711
         assert {rc.class_id: rc.count for rc in diamond.role_classes} == {
             "passenger_general": 2666,
-            "crew_general": 1045,
+            "Hotel_Steward": 260,
+            "crew_galley": 180,
+            "crew_engineering": 110,
+            "crew_medical": 25,
+            "crew_bridge": 30,
+            "crew_general": 440,
         }
+        assert sum(rc.count for rc in diamond.role_classes if rc.role_group == "crew") == 1045
         assert mortimer.population_total == 223
         assert sum(rc.count for rc in mortimer.role_classes) == 223
 
@@ -177,7 +183,7 @@ class TestPopulationGeometry:
         classes = scenarios[DIAMOND].config_overrides()["ship_graph"][
             "agent_classes"
         ]
-        assert [cls["count"] for cls in classes] == [2666, 1045]
+        assert [cls["count"] for cls in classes] == [2666, 260, 180, 110, 25, 30, 440]
         assert sum(cls["count"] for cls in classes) == 3711
 
 

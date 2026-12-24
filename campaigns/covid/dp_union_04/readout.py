@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
-"""Executable DP-UNION-04 training-only readout (ADV-066 / ADV-053 / ADV-033 / ADV-035).
+"""Executable DP-UNION-04 training-only readout (ADV-084 / ADV-086 / ADV-093 / ADV-066).
 
-Enforces all 4 pre-registered scored legs:
+Enforces all 4 pre-registered scored legs plus Cycle 5 fail-closed invariants:
   1. timing_ignition (full-cohort median day to >= 50 infections <= 9; n_founder >= 20;
      non-igniting founders retained as right-censored non-events at +inf)
   2. timing_before_share (median before-split share in [0.073, 0.273])
   3. during_passenger (passenger-only days 16-30 median in [150, 350]; crew diagnostic-only)
-  4. capture_serial_icc (Beta-Binomial correlated serial capture median >= 0.67)
+  4. capture_serial_icc (BANS unweighted all-cell PASS per ADV-086: requires BOTH
+     founder-class median capture_serial_icc >= 0.67 AND pooled ex-index founder
+     capture_serial_icc >= 0.67; unweighted all-cell mean is diagnostic-only)
 
 Plus:
-  - Fail-closed Kagoshima excursion stratification balance check (ashore share in [0.4, 0.6],
-    requiring observed labels on every founder cell when ``require_balance=True``)
+  - Fail-closed crew exemption range check: realized_exempt_share in [0.20, 0.30]
+    (ADV-084; ~210-315 active crew of 1,045, rejecting double-thinned 29-40 regimes)
+  - Fail-closed Kagoshima excursion stratification balance check (ashore share in [0.4, 0.6])
   - Primary-arm isolation (sensitivity arms routed to ``sensitivity_arms``, never primary
     selection) and duplicate primary seed rejection per theta rung
   - Campaign completeness gate (every declared theta rung in ``design.thetas`` must reach
-    founder quota + balance or exhaust ``seed_budget_cap`` before emitting ``LOCKED``)
-  - ``bootstrap_95_ci_overlap_equivalence_set`` over ``abs(before_share - 0.173)`` and
-    ``abs(during_passenger - 250.0)`` with ``equivalence_set_parsimony_tiebreak`` (lowest theta)
+    founder quota + balance or exhaust ``seed_budget_cap`` before selection)
+  - Full ``bootstrap_95_ci_overlap_equivalence_set`` over ``abs(before_share - 0.173)``
+    and ``abs(during_passenger - 250.0)`` (ADV-086: lowest-theta tiebreak REMOVED; emits
+    ``status="EQUIVALENCE_SET"`` with ``theta_star=None`` when ``len(final_eq) > 1``,
+    and ``status="LOCKED"`` only when a single rung is statistically separated)
+  - 0-3 day onset reporting-lag sensitivity (``compute_reporting_lag_sensitivity``)
+  - T4 specimen-time asymptomatic/subclinical diagnostic summary and provenance audit
   - Strict holdout & blocked-target firewall: ZERO reads or scores of covid.H5 or covid.T3.
 """
 
@@ -50,7 +57,10 @@ BEFORE_SHARE_BAND = (0.073, 0.273)
 DURING_PASSENGER_TARGET = 250.0
 DURING_PASSENGER_BAND = (150.0, 350.0)
 DURING_WINDOW_DAYS = (16, 30)
+DEFAULT_SPLIT_DAY = 17
+REPORTING_LAG_DAYS: tuple[int, ...] = (0, 1, 2, 3)
 CAPTURE_SERIAL_FLOOR = 0.67
+CREW_EXEMPT_SHARE_RANGE = (0.20, 0.30)
 IGNITION_DAY_MAX = 9.0
 FOUNDER_MIN_CELLS = 20
 SEED_BUDGET_CAP = 120
@@ -77,6 +87,12 @@ def _median(values: Sequence[float]) -> float | None:
     if not values:
         return None
     return float(np.median(np.asarray(values, dtype=float)))
+
+
+def _mean(values: Sequence[float]) -> float | None:
+    if not values:
+        return None
+    return float(np.mean(np.asarray(values, dtype=float)))
 
 
 def _is_founder(cell: Mapping[str, Any], min_acq: int = FOUNDER_MIN_ACQUISITIONS) -> bool:
@@ -117,12 +133,88 @@ def _extract_seed(cell: Mapping[str, Any]) -> int | None:
     return None
 
 
+def extract_realized_exempt_share(cell: Mapping[str, Any]) -> float | None:
+    """Extract realized active-crew share during quarantine activation (ADV-084)."""
+    if "realized_exempt_share" in cell and cell["realized_exempt_share"] is not None:
+        return float(cell["realized_exempt_share"])
+    cw = cell.get("crew_window")
+    if isinstance(cw, Mapping):
+        act = cw.get("at_activation")
+        if isinstance(act, Mapping) and act.get("realized_exempt_share") is not None:
+            return float(act["realized_exempt_share"])
+    return None
+
+
+def evaluate_crew_exemption_window(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    share_range: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
+    require_present: bool = False,
+) -> dict[str, Any]:
+    """Fail-closed check that realized_exempt_share lies in [0.20, 0.30] (ADV-084).
+
+    Any cell reporting a realized_exempt_share outside ``share_range`` fails closed
+    (``ok = False``). When ``require_present=True``, missing telemetry on any cell
+    also fails closed.
+    """
+    lo, hi = float(share_range[0]), float(share_range[1])
+    shares: list[float] = []
+    out_of_range_seeds: list[int | None] = []
+    missing_count = 0
+    for cell in cells:
+        share = extract_realized_exempt_share(cell)
+        if share is None:
+            missing_count += 1
+            continue
+        shares.append(share)
+        if not (lo <= share <= hi):
+            out_of_range_seeds.append(_extract_seed(cell))
+    has_missing_violation = bool(require_present and (missing_count > 0 or not cells))
+    ok = (len(out_of_range_seeds) == 0) and not has_missing_violation
+    return {
+        "target_range": [lo, hi],
+        "n_cells": len(cells),
+        "n_reported": len(shares),
+        "n_missing": missing_count,
+        "min_share": min(shares) if shares else None,
+        "median_share": _median(shares),
+        "max_share": max(shares) if shares else None,
+        "out_of_range_count": len(out_of_range_seeds),
+        "out_of_range_seeds": out_of_range_seeds,
+        "ok": ok,
+    }
+
+
+def assert_crew_exemption_share_in_range(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    share_range: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
+    require_present: bool = True,
+) -> dict[str, Any]:
+    """Raise ValueError fail-closed if realized_exempt_share violates [0.20, 0.30] (ADV-084)."""
+    summary = evaluate_crew_exemption_window(
+        cells,
+        share_range=share_range,
+        require_present=require_present,
+    )
+    if not summary["ok"]:
+        raise ValueError(
+            "Crew exemption window failed ADV-084 range check "
+            f"{summary['target_range']}: n_reported={summary['n_reported']}, "
+            f"n_missing={summary['n_missing']}, out_of_range={summary['out_of_range_count']} "
+            f"(min={summary['min_share']}, max={summary['max_share']})",
+        )
+    return summary
+
+
 def _extract_during_counts(
     cell: Mapping[str, Any],
     window_days: tuple[int, int] = DURING_WINDOW_DAYS,
+    *,
+    lag_days: int = 0,
 ) -> tuple[float, float]:
     """Return (passenger_during, crew_during) over inclusive ``window_days``."""
-    if "during_passenger" in cell:
+    if lag_days == 0 and "during_passenger" in cell:
         pax = float(cell["during_passenger"])
         crew = float(cell.get("during_crew", 0.0))
         return pax, crew
@@ -132,23 +224,95 @@ def _extract_during_counts(
         pax = 0.0
         crew = 0.0
         for day_key, roles in curve.items():
-            day = int(day_key)
+            day = int(day_key) + int(lag_days)
             if lo <= day <= hi and isinstance(roles, Mapping):
                 pax += float(roles.get("passenger", 0.0))
                 crew += float(roles.get("crew", 0.0))
         return pax, crew
-    obs = cell.get("observables") or {}
-    return float(obs.get("passenger_onsets_after", 0.0)), float(obs.get("crew_onsets_after", 0.0))
+    if lag_days == 0:
+        obs = cell.get("observables") or {}
+        return float(obs.get("passenger_onsets_after", 0.0)), float(obs.get("crew_onsets_after", 0.0))
+    return 0.0, 0.0
 
 
-def _extract_before_share(cell: Mapping[str, Any]) -> float | None:
-    if "before_share" in cell and cell["before_share"] is not None:
+def _extract_before_share(
+    cell: Mapping[str, Any],
+    *,
+    split_day: int = DEFAULT_SPLIT_DAY,
+    lag_days: int = 0,
+) -> float | None:
+    if lag_days == 0 and "before_share" in cell and cell["before_share"] is not None:
         return float(cell["before_share"])
-    obs = cell.get("observables") or {}
-    total = float(obs.get("recorded_onsets", 0.0))
-    if total <= 0.0:
-        return None
-    return float(obs.get("onsets_before_split_day", 0.0)) / total
+    curve = cell.get("onset_curve")
+    if isinstance(curve, Mapping) and curve:
+        total = 0.0
+        before = 0.0
+        for day_key, roles in curve.items():
+            if not isinstance(roles, Mapping):
+                continue
+            day = int(day_key) + int(lag_days)
+            day_mass = float(roles.get("passenger", 0.0)) + float(roles.get("crew", 0.0))
+            total += day_mass
+            if day < int(split_day):
+                before += day_mass
+        if total <= 0.0:
+            return None
+        return before / total
+    if lag_days == 0:
+        obs = cell.get("observables") or {}
+        total = float(obs.get("recorded_onsets", 0.0))
+        if total <= 0.0:
+            return None
+        return float(obs.get("onsets_before_split_day", 0.0)) / total
+    return None
+
+
+def compute_reporting_lag_sensitivity(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    split_day: int = DEFAULT_SPLIT_DAY,
+    window_days: tuple[int, int] = DURING_WINDOW_DAYS,
+    lags: Sequence[int] = REPORTING_LAG_DAYS,
+) -> dict[str, dict[str, Any]]:
+    """Evaluate 0-3 day onset reporting-lag sensitivity across founder cells (ADV-086).
+
+    Shifts each cell's ``onset_curve`` by ``+lag`` days (0, 1, 2, 3 d) and reports
+    median ``before_share``, ``during_passenger``, ``during_crew_diagnostic``, and
+    the resulting leg-band membership flags without altering primary lag-0 scoring.
+    """
+    founders = [c for c in cells if _is_founder(c)]
+    curve_founders = [c for c in founders if isinstance(c.get("onset_curve"), Mapping) and c["onset_curve"]]
+    out: dict[str, dict[str, Any]] = {}
+    for raw_lag in lags:
+        lag = int(raw_lag)
+        before_vals: list[float] = []
+        pax_vals: list[float] = []
+        crew_vals: list[float] = []
+        source_cells = curve_founders if lag > 0 else founders
+        for cell in source_cells:
+            b = _extract_before_share(cell, split_day=split_day, lag_days=lag)
+            if b is not None:
+                before_vals.append(b)
+            pax, crew = _extract_during_counts(cell, window_days=window_days, lag_days=lag)
+            pax_vals.append(pax)
+            crew_vals.append(crew)
+        b_med = _median(before_vals)
+        p_med = _median(pax_vals)
+        c_med = _median(crew_vals)
+        out[f"lag_{lag}d"] = {
+            "lag_days": lag,
+            "n_cells_evaluated": len(source_cells),
+            "before_share_median": b_med,
+            "before_share_in_band": bool(
+                b_med is not None and BEFORE_SHARE_BAND[0] <= b_med <= BEFORE_SHARE_BAND[1]
+            ),
+            "during_passenger_median": p_med,
+            "during_passenger_in_band": bool(
+                p_med is not None and DURING_PASSENGER_BAND[0] <= p_med <= DURING_PASSENGER_BAND[1]
+            ),
+            "during_crew_median": c_med,
+        }
+    return out
 
 
 def _extract_ignition_day(cell: Mapping[str, Any], mass: int = 50) -> float | None:
@@ -167,24 +331,54 @@ def _extract_ignition_day(cell: Mapping[str, Any], mass: int = 50) -> float | No
     return None
 
 
+def _seeded_agent_ids(cell: Mapping[str, Any]) -> set[str]:
+    seeded: set[str] = set()
+    seed_ring = cell.get("seed_ring")
+    if isinstance(seed_ring, Mapping):
+        for host in seed_ring.get("seeded_hosts") or ():
+            if isinstance(host, Mapping) and host.get("agent_id") is not None:
+                seeded.add(str(host["agent_id"]))
+    return seeded
+
+
+def _extract_ex_index_capture_counts(
+    cell: Mapping[str, Any],
+    reachable_day_max: int = 29,
+) -> tuple[int, int] | None:
+    """Return (confirmed_ex_index, eligible_ex_index) counts for pooled ex-index capture."""
+    if (
+        "capture_ex_index_confirmed" in cell
+        and "capture_ex_index_eligible" in cell
+        and cell["capture_ex_index_confirmed"] is not None
+        and cell["capture_ex_index_eligible"] is not None
+    ):
+        return int(cell["capture_ex_index_confirmed"]), int(cell["capture_ex_index_eligible"])
+    hosts = cell.get("funnel_hosts")
+    if isinstance(hosts, Mapping) and hosts:
+        seeded_ids = _seeded_agent_ids(cell)
+        eligible = [
+            row
+            for aid, row in hosts.items()
+            if isinstance(row, Mapping)
+            and str(aid) not in seeded_ids
+            and not bool(row.get("is_seed", False))
+            and row.get("infection_day") is not None
+            and 0 <= int(row["infection_day"]) <= reachable_day_max
+        ]
+        confirmed = sum(1 for row in eligible if row.get("confirmed_day") is not None)
+        return confirmed, len(eligible)
+    return None
+
+
 def _extract_capture_serial(
     cell: Mapping[str, Any],
     reachable_day_max: int = 29,
 ) -> float | None:
     if "capture_serial_icc" in cell and cell["capture_serial_icc"] is not None:
         return float(cell["capture_serial_icc"])
-    hosts = cell.get("funnel_hosts")
-    if isinstance(hosts, Mapping) and hosts:
-        eligible = [
-            row for row in hosts.values()
-            if isinstance(row, Mapping)
-            and row.get("infection_day") is not None
-            and int(row["infection_day"]) <= reachable_day_max
-        ]
-        if not eligible:
-            return None
-        confirmed = sum(1 for row in eligible if row.get("confirmed_day") is not None)
-        return confirmed / len(eligible)
+    counts = _extract_ex_index_capture_counts(cell, reachable_day_max=reachable_day_max)
+    if counts is not None and counts[1] > 0:
+        return counts[0] / counts[1]
     return None
 
 
@@ -206,13 +400,7 @@ def evaluate_kagoshima_balance(
     ashore_range: tuple[float, float] = KAGOSHIMA_ASHORE_RANGE,
     require_balance: bool = True,
 ) -> dict[str, Any]:
-    """Evaluate Kagoshima excursion ashore/aboard balance (fail-closed on missing labels).
-
-    Shared between ``runner.py`` and ``readout.py`` so cohort termination and readout
-    gating enforce identical semantics: when ``require_balance=True``, any missing
-    excursion label (``n_labeled < n_cells`` or ``n_cells == 0``) fails closed
-    (``balanced = False``).
-    """
+    """Evaluate Kagoshima excursion ashore/aboard balance (fail-closed on missing labels)."""
     n_total = len(cells)
     flags = [f for c in cells if (f := extract_kagoshima_ashore(c)) is not None]
     n_labeled = len(flags)
@@ -258,12 +446,42 @@ def _intervals_overlap(a: Mapping[str, float], b: Mapping[str, float]) -> bool:
     return a["ci_low"] <= b["ci_high"] and b["ci_low"] <= a["ci_high"]
 
 
-def _collect_founder_metrics(founders: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Collect leg samples over all founders, retaining non-igniting founders at +inf."""
+def _collect_founder_metrics(
+    founders: Sequence[Mapping[str, Any]],
+    all_cells: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Collect leg samples over founders, plus pooled ex-index capture and diagnostics."""
     during_pairs = [_extract_during_counts(c) for c in founders]
     raw_ign = [_extract_ignition_day(c) for c in founders]
     ign_censored = [float(d) if d is not None else float("inf") for d in raw_ign]
     n_ignited = sum(1 for d in raw_ign if d is not None)
+    founder_captures = [cap for c in founders if (cap := _extract_capture_serial(c)) is not None]
+    all_cell_captures = [cap for c in all_cells if (cap := _extract_capture_serial(c)) is not None]
+
+    # Pooled ex-index capture across founder cells (ADV-086):
+    # denominator = sum of eligible ex-index infected hosts across founders;
+    # prevents extinction-cell inflation from masking founder-class capture failure.
+    pooled_confirmed = 0
+    pooled_eligible = 0
+    explicit_pooled_vals: list[float] = []
+    for c in founders:
+        counts = _extract_ex_index_capture_counts(c)
+        if counts is not None:
+            pooled_confirmed += counts[0]
+            pooled_eligible += counts[1]
+        elif c.get("pooled_capture_serial_icc") is not None:
+            explicit_pooled_vals.append(float(c["pooled_capture_serial_icc"]))
+
+    if pooled_eligible > 0:
+        pooled_capture: float | None = pooled_confirmed / pooled_eligible
+        pooled_source = "founder_ex_index_counts"
+    elif explicit_pooled_vals:
+        pooled_capture = _median(explicit_pooled_vals)
+        pooled_source = "explicit_pooled_field"
+    else:
+        pooled_capture = _median(founder_captures)
+        pooled_source = "founder_median_fallback_no_host_counts"
+
     return {
         "ign_days": ign_censored,
         "n_ignited_founders": n_ignited,
@@ -271,7 +489,12 @@ def _collect_founder_metrics(founders: Sequence[Mapping[str, Any]]) -> dict[str,
         "before_shares": [b for c in founders if (b := _extract_before_share(c)) is not None],
         "during_pax": [p for p, _ in during_pairs],
         "during_crew": [cr for _, cr in during_pairs],
-        "captures": [cap for c in founders if (cap := _extract_capture_serial(c)) is not None],
+        "captures": founder_captures,
+        "pooled_capture_ex_index": pooled_capture,
+        "pooled_capture_ex_index_confirmed": pooled_confirmed,
+        "pooled_capture_ex_index_eligible": pooled_eligible,
+        "pooled_capture_source": pooled_source,
+        "unweighted_all_cell_capture_mean": _mean(all_cell_captures),
     }
 
 
@@ -280,10 +503,19 @@ def _score_four_legs(
     *,
     quota_met: bool,
 ) -> dict[str, bool]:
+    """Score the 4 legs; capture_serial_icc requires BOTH founder median AND pooled ex-index >= 0.67."""
     ign_med = medians["ignition_day"]
     before_med = medians["before_share"]
     during_pax_med = medians["during_passenger"]
-    capture_med = medians["capture_serial_icc"]
+    capture_founder_med = medians["capture_serial_icc"]
+    capture_pooled = medians.get("capture_serial_icc_pooled_ex_index")
+    capture_pass = bool(
+        quota_met
+        and capture_founder_med is not None
+        and float(capture_founder_med) >= CAPTURE_SERIAL_FLOOR
+        and capture_pooled is not None
+        and float(capture_pooled) >= CAPTURE_SERIAL_FLOOR
+    )
     return {
         "timing_ignition": bool(
             quota_met
@@ -299,7 +531,7 @@ def _score_four_legs(
             during_pax_med is not None
             and DURING_PASSENGER_BAND[0] <= during_pax_med <= DURING_PASSENGER_BAND[1]
         ),
-        "capture_serial_icc": bool(capture_med is not None and capture_med >= CAPTURE_SERIAL_FLOOR),
+        "capture_serial_icc": capture_pass,
     }
 
 
@@ -347,6 +579,58 @@ def _aggregate_grandplaza_hvac_audit(
     }
 
 
+def _aggregate_t4_diagnostics(founders: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Summarize NIID specimen-time asymptomatic & subclinical shares across founders (ADV-086)."""
+    ever_asymp_shares: list[float] = []
+    curr_asymp_shares: list[float] = []
+    subclinical_shares: list[float] = []
+    for cell in founders:
+        log = cell.get("campaign_specimen_log")
+        if not isinstance(log, Sequence) or isinstance(log, (str, bytes)):
+            continue
+        positives = [row for row in log if isinstance(row, Mapping) and row.get("positive")]
+        if not positives:
+            continue
+        n_pos = len(positives)
+        ever_asymp = sum(
+            1 for r in positives if not bool(r.get("ever_symptomatic_by_specimen", r.get("symptomatic_at_specimen", False)))
+        )
+        curr_asymp = sum(
+            1 for r in positives if not bool(r.get("currently_symptomatic_at_specimen", False))
+        )
+        subclin = sum(1 for r in positives if bool(r.get("subclinical_at_specimen", False)))
+        ever_asymp_shares.append(ever_asymp / n_pos)
+        curr_asymp_shares.append(curr_asymp / n_pos)
+        subclinical_shares.append(subclin / n_pos)
+    return {
+        "n_founders_with_specimen_log": len(ever_asymp_shares),
+        "asymptomatic_ever_by_specimen_median": _median(ever_asymp_shares),
+        "asymptomatic_currently_at_specimen_median": _median(curr_asymp_shares),
+        "subclinical_at_specimen_median": _median(subclinical_shares),
+    }
+
+
+def _aggregate_provenance_audit(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Audit observation/reach provenance and exposure_cap_status completeness (ADV-093)."""
+    n_obs = sum(
+        1 for c in cells
+        if bool(c.get("has_observation_provenance")) or isinstance(c.get("observation_provenance"), Mapping)
+    )
+    n_reach = sum(
+        1 for c in cells
+        if bool(c.get("has_reach_provenance")) or isinstance(c.get("reach_provenance"), Mapping)
+    )
+    n_cap = sum(1 for c in cells if isinstance(c.get("exposure_cap_status"), Mapping) and bool(c["exposure_cap_status"]))
+    n_total = len(cells)
+    return {
+        "n_cells": n_total,
+        "n_with_observation_provenance": n_obs,
+        "n_with_reach_provenance": n_reach,
+        "n_with_exposure_cap_status": n_cap,
+        "all_provenance_present": bool(n_total > 0 and n_obs == n_total and n_reach == n_total and n_cap == n_total),
+    }
+
+
 def evaluate_rung(
     theta: float,
     cells: Sequence[Mapping[str, Any]],
@@ -354,14 +638,16 @@ def evaluate_rung(
     founder_min_cells: int = FOUNDER_MIN_CELLS,
     require_kagoshima_balance: bool = True,
     ashore_range: tuple[float, float] = KAGOSHIMA_ASHORE_RANGE,
+    require_crew_exemption_window: bool = False,
+    crew_exempt_share_range: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
     arm_id: str = PRIMARY_ARM_ID,
 ) -> dict[str, Any]:
-    """Evaluate all 4 DP-UNION-04 scored legs and diagnostics on one theta rung."""
+    """Evaluate all 4 DP-UNION-04 scored legs and Cycle 5 fail-closed audits on one theta rung."""
     _assert_unique_seeds(theta, arm_id, cells)
     founders = [c for c in cells if _is_founder(c)]
     n_founder = len(founders)
     quota_met = n_founder >= founder_min_cells
-    metrics = _collect_founder_metrics(founders)
+    metrics = _collect_founder_metrics(founders, cells)
     raw_ign_med = _median(metrics["ign_days"])
     ign_censored = raw_ign_med is not None and not math.isfinite(raw_ign_med)
     ign_med_json = None if (raw_ign_med is None or ign_censored) else raw_ign_med
@@ -374,14 +660,27 @@ def evaluate_rung(
         "during_passenger": _median(metrics["during_pax"]),
         "during_crew_diagnostic": _median(metrics["during_crew"]),
         "capture_serial_icc": _median(metrics["captures"]),
+        "capture_serial_icc_pooled_ex_index": metrics["pooled_capture_ex_index"],
+        "capture_serial_icc_pooled_source": metrics["pooled_capture_source"],
+        "capture_unweighted_all_cell_diagnostic": metrics["unweighted_all_cell_capture_mean"],
     }
     kagoshima = evaluate_kagoshima_balance(
         founders,
         ashore_range=ashore_range,
         require_balance=require_kagoshima_balance,
     )
+    crew_exemption = evaluate_crew_exemption_window(
+        cells,
+        share_range=crew_exempt_share_range,
+        require_present=require_crew_exemption_window,
+    )
     legs = _score_four_legs(medians, quota_met=quota_met)
-    admissible = quota_met and all(legs.values()) and bool(kagoshima["balanced"])
+    admissible = (
+        quota_met
+        and all(legs.values())
+        and bool(kagoshima["balanced"])
+        and bool(crew_exemption["ok"])
+    )
     return {
         "theta": float(theta),
         "arm_id": arm_id,
@@ -389,9 +688,14 @@ def evaluate_rung(
         "n_founder": n_founder,
         "founder_quota_met": quota_met,
         "legs": legs,
+        "capture_gating_rule": "founder_median_and_pooled_ex_index_both_ge_0.67_unweighted_banned",
         "admissible": admissible,
         "medians": medians,
         "kagoshima_balance": kagoshima,
+        "crew_exemption_window": crew_exemption,
+        "reporting_lag_sensitivity": compute_reporting_lag_sensitivity(cells),
+        "t4_diagnostics": _aggregate_t4_diagnostics(founders),
+        "provenance_audit": _aggregate_provenance_audit(cells),
         "grandplaza_hvac_enforcement_audit": _aggregate_grandplaza_hvac_audit(cells),
         "_samples": {
             "before_share": metrics["before_shares"],
@@ -407,7 +711,13 @@ def select_theta_equivalence_set(
     ci_level: float = BOOTSTRAP_CI_LEVEL,
     seed: int = BOOTSTRAP_SEED,
 ) -> dict[str, Any]:
-    """Apply bootstrap_95_ci_overlap_equivalence_set and lowest-theta parsimony tiebreak."""
+    """Emit the full bootstrap 95% CI equivalence set (ADV-086: lowest-theta tiebreak removed).
+
+    Returns ``status="LOCKED"`` with scalar ``theta_star`` ONLY when a single rung
+    is statistically separated. When ``len(final_equivalence_thetas) > 1``, returns
+    ``status="EQUIVALENCE_SET"`` with ``theta_star=None`` and the complete
+    statistically indistinguishable set ``final_equivalence_thetas``.
+    """
     admissible = sorted(
         [r for r in rung_summaries if r.get("admissible")],
         key=lambda r: float(r["theta"]),
@@ -463,18 +773,21 @@ def select_theta_equivalence_set(
         ],
         key=lambda r: float(r["theta"]),
     )
-    winner = final_eq[0]
-    rule = (
-        "equivalence_set_parsimony_tiebreak"
-        if len(final_eq) > 1
-        else "statistically_separated_winner"
-    )
+    eq_thetas = [float(r["theta"]) for r in final_eq]
+    if len(eq_thetas) == 1:
+        status = "LOCKED"
+        theta_star: float | None = eq_thetas[0]
+        rule = "statistically_separated_winner"
+    else:
+        status = "EQUIVALENCE_SET"
+        theta_star = None
+        rule = "bootstrap_95_ci_equivalence_set"
     return {
-        "status": "LOCKED",
-        "theta_star": float(winner["theta"]),
+        "status": status,
+        "theta_star": theta_star,
         "selection_rule": rule,
         "stage1_equivalence_thetas": [float(r["theta"]) for r in stage1],
-        "final_equivalence_thetas": [float(r["theta"]) for r in final_eq],
+        "final_equivalence_thetas": eq_thetas,
         "bootstrap_cis": {str(t): ci for t, ci in cis.items()},
         "uses_only_training_observables": True,
         "held_out_targets_read": False,
@@ -533,6 +846,7 @@ def evaluate_dp_union_04(
     founder_min_cells: int = FOUNDER_MIN_CELLS,
     seed_budget_cap: int | None = None,
     require_kagoshima_balance: bool = True,
+    require_crew_exemption_window: bool = False,
     n_resamples: int = BOOTSTRAP_RESAMPLES,
     ci_level: float = BOOTSTRAP_CI_LEVEL,
     bootstrap_seed: int = BOOTSTRAP_SEED,
@@ -554,6 +868,7 @@ def evaluate_dp_union_04(
             primary_by_theta[theta],
             founder_min_cells=founder_min_cells,
             require_kagoshima_balance=require_kagoshima_balance,
+            require_crew_exemption_window=require_crew_exemption_window,
             arm_id=primary_arm_id,
         )
         for theta in sorted(primary_by_theta)
@@ -599,6 +914,7 @@ def evaluate_dp_union_04(
                     arm_rungs[theta],
                     founder_min_cells=founder_min_cells,
                     require_kagoshima_balance=require_kagoshima_balance,
+                    require_crew_exemption_window=require_crew_exemption_window,
                     arm_id=arm_id,
                 ).items()
                 if k != "_samples"

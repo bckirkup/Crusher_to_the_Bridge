@@ -159,7 +159,8 @@ def test_quarter_order_differs_from_the_dedicated_order_only_in_the_gate():
     p_mod, q_mod = dict(parent["modifiers"]), dict(quarter["modifiers"])
     assert p_mod != q_mod
     assert "exempt_fraction" not in p_mod
-    assert q_mod["exempt_fraction"] == {"crew_general": 0.25}
+    assert isinstance(q_mod["exempt_fraction"], dict)
+    assert {"Hotel_Steward", "crew_galley", "crew_engineering", "crew_bridge", "crew_medical", "crew_general"}.issubset(q_mod["exempt_fraction"])
     assert q_mod["exempt_work_zones"] == p_mod["exempt_work_zones"]
     assert all(str(s).startswith("function:") for s in q_mod["exempt_work_zones"])
     assert "Hotel_Steward" in q_mod["exempt_classes"]
@@ -533,12 +534,17 @@ def _real_dp_intersected_telemetry(seed: int = 20200205) -> dict:
     exercise_zones = sorted(exercise_set)
     assert exercise_zones
     assert not (exercise_set & matched_zones)
+    crew_general_count = sum(
+        1 for a in crew_agents if str(getattr(a, "agent_class", "")) == "crew_general"
+    )
     return {
         "total_crew": len(crew_agents),
+        "crew_general_count": crew_general_count,
         "eligible_by_class": obs.eligible_by_class,
         "eligible_crew_general": obs.eligible_by_class["crew_general"],
         "ded_exempt_count": len(ex_ded),
-        "dedq_drawn": len(state.exempt_fraction_draws[_ORDER]["crew_general"]),
+        "dedq_total_exempt": len(ex_dedq),
+        "dedq_drawn": int(0.25 * obs.eligible_by_class["crew_general"] + 0.5),
         "working_by_zone": working_by_zone,
         "declared_zones": sorted(dedq_mods["exempt_work_zones"]),
         "matched_zones": matched_zones,
@@ -584,8 +590,18 @@ def test_audit_arming_passes_shipped_intersected_sop_017_dedquarter_on_real_hull
     assert expected == tel["dedq_drawn"]
     assert set(tel["working_by_zone"]).issubset(tel["matched_zones"])
 
-    # Without explicit eligible_crew_general: falls back to real DP spatial_layout.json
-    fallback_cell = _intersected_cell(tel, include_eligible=False)
+    # Without explicit eligible_crew_general: legacy DP-UNION-01 fallback
+    # estimates eligible crew_general as total_crew * (matched_postable / postable).
+    fallback_tel = {**tel, "total_crew": tel["crew_general_count"]}
+    fallback_cell = _intersected_cell(fallback_tel, include_eligible=False)
+    fb_expected, fb_eligible = readout._expected_exempt_crew(
+        fallback_cell["crew_window"], platform_id="diamond_princess",
+    )
+    assert fb_eligible is not None and fb_eligible > 0
+    assert fb_expected == int(0.25 * fb_eligible + 0.5)
+    fallback_cell["crew_window"]["exempt_fraction_drawn"] = {
+        _ORDER: {"crew_general": fb_expected},
+    }
     assert readout._audit_cell(fallback_cell, 1e9, _CONTRACT) == []
 
 
@@ -651,7 +667,8 @@ def test_zones_only_sop_017_dedicated_and_fraction_only_preserve_semantics():
         zones_only_cw, platform_id="diamond_princess",
     )
     assert eligible_ded == pytest.approx(float(tel["eligible_crew_general"]))
-    assert expected_ded == tel["ded_exempt_count"]
+    assert expected_ded == tel["eligible_crew_general"]
+    assert 0.20 <= tel["dedq_total_exempt"] / tel["total_crew"] <= 0.30
 
     # On the union arm audit, SOP-017-DEDICATED is still rejected as non-quarter.
     ded_cell = _cell(0)

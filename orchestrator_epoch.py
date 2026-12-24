@@ -1470,14 +1470,15 @@ def _exempt_fraction_draw(
     *,
     essential_zones: frozenset[str] | None = None,
 ) -> dict[str, list[int]]:
-    """The sticky exempt-subset draw of an ``exempt_fraction`` order (CW-02 / ADV-069).
+    """The sticky exempt-subset draw of an ``exempt_fraction`` order (CW-02 / ADV-069 / ADV-084).
 
-    Exact-count without replacement: ``k = int(f * n_eligible + 0.5)`` of each
-    listed class's eligible agents. When ``essential_zones`` is supplied on
-    the same order, restricts eligibility to agents posted to essential zones
-    so zero crew remain active on closed/exercise decks while drawing the
-    declared fraction of essential-eligible crew. Drawn on a dedicated stream
-    seeded ``[run_seed, digest(order_key)]``.
+    Exact-count without replacement: ``target_k = int(f * class_total + 0.5)``
+    of each listed class's total roster, capped by ``len(eligible)`` when
+    ``essential_zones`` restricts eligibility to essential-zone postings.
+    Sizing ``target_k`` against ``class_total`` rather than ``len(eligible)``
+    eliminates ``exempt_work_zones × exempt_fraction`` double-thinning while
+    still guaranteeing zero crew remain active on closed/non-essential zones.
+    Drawn on a dedicated stream seeded ``[run_seed, digest(order_key)]``.
     """
     digest = sum(
         (i + 1) * ord(ch) for i, ch in enumerate(f"exempt_fraction:{order_key}")
@@ -1485,13 +1486,14 @@ def _exempt_fraction_draw(
     rng = np.random.default_rng([int(run_seed or 0), digest])
     drawn: dict[str, list[int]] = {}
     for cls in sorted(fractions):
+        class_members = [a for a in agents if a.get(AGENT_CLASS, "") == cls]
         eligible = sorted(
             agent_id(a)
-            for a in agents
-            if a.get(AGENT_CLASS, "") == cls
-            and (essential_zones is None or a.get(AGENT_WORK_ZONE) in essential_zones)
+            for a in class_members
+            if essential_zones is None or a.get(AGENT_WORK_ZONE) in essential_zones
         )
-        k = min(len(eligible), int(float(fractions[cls]) * len(eligible) + 0.5))
+        target_k = int(float(fractions[cls]) * len(class_members) + 0.5)
+        k = min(len(eligible), target_k)
         picked = rng.choice(eligible, size=k, replace=False) if k else []
         drawn[cls] = sorted(int(a) for a in picked)
     return drawn
@@ -1576,6 +1578,48 @@ def _order_exempt_ids(
             if classes.get(aid, "") not in fractions or aid in drawn_ids
         }
     return ids
+
+
+def resolve_confinement_exempt_ids(
+    agents: list[dict[str, Any]],
+    merged_mods: dict[str, Any],
+    state: SimulationState,
+    active_mods: list[dict[str, Any]] | None = None,
+    run_seed: int | None = None,
+    zone_types: dict[str, str] | None = None,
+    zones: list[dict[str, Any]] | None = None,
+) -> frozenset[int] | None:
+    """Resolve the exact agent IDs exempt from active whole-body confinement (ADV-084).
+
+    Mirrors ``step_quarantine_confinement``'s per-order intersection semantics so
+    downstream subsystems such as ``apply_crew_berthing`` partition working vs.
+    confined crew on the exact same realized exempt set (including sticky
+    ``exempt_fraction`` draws). Returns ``None`` when no whole-body confinement
+    order is active.
+    """
+    orders = _confinement_orders(merged_mods, active_mods)
+    whole_body = [
+        (pid, mods) for pid, mods in orders
+        if mods.get("confine_all_to_quarters", False)
+    ]
+    if not whole_body:
+        return None
+    per_order: list[set[int]] = []
+    for pid, mods in whole_body:
+        resolved = _order_exempt_ids(
+            agents, mods, state, pid or "<order>", run_seed,
+            zone_types=zone_types,
+            zones=zones,
+        )
+        if resolved is None:
+            exempt_classes = set(mods.get("exempt_classes", []))
+            resolved = {
+                agent_id(a)
+                for a in agents
+                if a.get(AGENT_CLASS, "") in exempt_classes
+            }
+        per_order.append(resolved)
+    return frozenset(set.intersection(*per_order))
 
 
 def step_quarantine_confinement(

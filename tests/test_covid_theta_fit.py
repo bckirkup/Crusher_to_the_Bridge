@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 
-from engines.incubation import MAX_DOSE_FACTOR, IncubationModel
+from engines.incubation import IncubationModel
 from picard_framework.covid_fit_targets import (
     HELD_OUT,
     TRAINING,
@@ -389,7 +389,7 @@ def test_a_better_candidate_scores_a_lower_loss(objective):
 
 def test_the_fit_recovers_the_stub_scale_it_was_given(objective):
     grid = candidate_grid(TRUE_THETA / 1e3, TRUE_THETA * 1e3, 7)
-    result = fit_theta(objective, grid, seed=11)
+    result = fit_theta(objective, grid, seed=11, allow_legacy_single_seed=True)
     assert result.theta == pytest.approx(TRUE_THETA, rel=0.5)
     assert not result.boundary_pinned
     assert len(result.evaluations) == len(grid)
@@ -397,8 +397,8 @@ def test_the_fit_recovers_the_stub_scale_it_was_given(objective):
 
 def test_the_fit_is_reproducible_and_one_dimensional(objective):
     grid = candidate_grid(1e6, 1e12, 5)
-    first = fit_theta(objective, grid, seed=11)
-    second = fit_theta(objective, grid, seed=11)
+    first = fit_theta(objective, grid, seed=11, allow_legacy_single_seed=True)
+    second = fit_theta(objective, grid, seed=11, allow_legacy_single_seed=True)
     assert first.theta == second.theta
     assert first.loss == pytest.approx(second.loss)
     payload = first.as_dict()
@@ -409,12 +409,12 @@ def test_the_fit_is_reproducible_and_one_dimensional(objective):
 
 def test_a_winner_at_the_grid_edge_is_reported_as_pinned(objective):
     grid = candidate_grid(TRUE_THETA * 1e3, TRUE_THETA * 1e6, 4)
-    result = fit_theta(objective, grid, seed=11)
+    result = fit_theta(objective, grid, seed=11, allow_legacy_single_seed=True)
     assert result.boundary_pinned is True
 
 
 def test_the_fit_result_serialises_with_its_grid_and_assumptions(objective):
-    result = fit_theta(objective, candidate_grid(1e8, 1e10, 3), seed=11)
+    result = fit_theta(objective, candidate_grid(1e8, 1e10, 3), seed=11, allow_legacy_single_seed=True)
     payload = json.loads(json.dumps(result.as_dict()))
     assert len(payload["grid"]) == 3
     assert len(payload["evaluations"]) == 3
