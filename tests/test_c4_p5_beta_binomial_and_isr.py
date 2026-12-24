@@ -26,6 +26,7 @@ from picard_framework.covid_theta_fit import (
     load_covid_profile,
     onset_peaked_viable_gt_overrides,
     theta_profile_overrides,
+    with_ancestral_incubation,
     zhou_mask_rna_overrides,
 )
 
@@ -152,24 +153,25 @@ def test_theta_profile_overrides_eliminates_scale_folding_and_preserves_physical
 
 
 def test_intrinsic_gt_reconciliation_and_day7_sensitivity_arms() -> None:
-    """ADV-029 / ADV-005: promoted onset-peaked viable profile lands GT in [4.5, 6.0] d; Zhou-RNA retained as comparator."""
+    """ADV-029 / ADV-005: promoted primary-culture viable profile with Lauer 2020 ancestral incubation lands GT in [4.5, 6.0] d."""
     sc2 = load_covid_profile(repo_root=str(REPO))
-    shipped_gt = compute_intrinsic_gt_and_growth_rate(sc2, r0=2.5)
+    ancestral = with_ancestral_incubation(sc2)
+    shipped_gt = compute_intrinsic_gt_and_growth_rate(ancestral, r0=2.5)
     assert 4.5 <= shipped_gt["intrinsic_gt_mean_days"] <= 6.0
     assert 0.15 <= shipped_gt["lotka_euler_r_per_day"] <= 0.25
 
     zhou_ov = zhou_mask_rna_overrides(sc2, theta=1e5)
-    zhou_profile = {**sc2, "emission_shape": zhou_ov["emission_shape"]}
+    zhou_profile = {**ancestral, "emission_shape": zhou_ov["emission_shape"]}
     zhou_gt = compute_intrinsic_gt_and_growth_rate(zhou_profile, r0=2.5)
     assert zhou_gt["intrinsic_gt_mean_days"] > 8.5
 
     day7_ov = day7_viable_cutoff_overrides(sc2, theta=1e5)
-    day7_profile = {**sc2, "emission_shape": day7_ov["emission_shape"]}
+    day7_profile = {**ancestral, "emission_shape": day7_ov["emission_shape"]}
     day7_gt = compute_intrinsic_gt_and_growth_rate(day7_profile, r0=2.5)
     assert day7_gt["intrinsic_gt_mean_days"] < zhou_gt["intrinsic_gt_mean_days"]
 
     onset_ov = onset_peaked_viable_gt_overrides(sc2, theta=1e5)
-    onset_profile = {**sc2, "emission_shape": onset_ov["emission_shape"]}
+    onset_profile = {**ancestral, "emission_shape": onset_ov["emission_shape"]}
     onset_gt = compute_intrinsic_gt_and_growth_rate(onset_profile, r0=2.5)
     assert 4.5 <= onset_gt["intrinsic_gt_mean_days"] <= 6.0
     assert 0.15 <= onset_gt["lotka_euler_r_per_day"] <= 0.25

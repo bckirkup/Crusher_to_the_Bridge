@@ -383,11 +383,14 @@ class TestShippedCovidShape:
             mass for row, mass in zip(rows, expected_mass, strict=True)
             if row["day"] >= 10
         )
-        # Promoted onset-peaked viable shedding profile (Hakki/Cevik/He/Ferretti):
-        # viable emission peaks around onset and terminates after day +3 (ADV-073 / ADV-005).
-        assert burst["max_viable_day"] == 3
-        assert presymptomatic / total_mass == pytest.approx(
-            0.75875762, rel=1e-3,
+        # Primary-culture viable shedding profile (He 2020/Ferretti 2020/Hakki 2022/Killingley 2022):
+        # presymptomatic in [0.35, 0.55], >= 10% on days >= +1, max_viable_day in {7, 8, 9} (ADV-085).
+        assert burst["max_viable_day"] == 8
+        assert 0.35 <= presymptomatic / total_mass <= 0.55
+        post_day0 = sum(
+            mass for row, mass in zip(rows, expected_mass, strict=True)
+            if row["day"] >= 1
         )
+        assert post_day0 / total_mass >= 0.10
         assert ge8_mass / total_mass <= 0.03
         assert ge10_mass / total_mass <= 0.01

@@ -203,6 +203,7 @@ def test_all_production_dockerfiles_pin_determinism_and_source_hashes(
         "OMP_NUM_THREADS=1",
         "MKL_NUM_THREADS=1",
         "OPENBLAS_CORETYPE=NEHALEM",
+        "NPY_DISABLE_CPU_FEATURES=",
         "ENGINE_GIT_SHA=",
     ):
         assert env_pin in content, f"{dockerfile.name} missing {env_pin}"

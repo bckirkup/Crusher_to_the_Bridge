@@ -102,6 +102,7 @@ from orchestrator_epoch import (
     compute_infection_counters,
     compute_zone_microflora_shifts,
     inactive_syndromic_result,
+    resolve_confinement_exempt_ids,
     run_observation_sampling,
     step_cascade_cost_accounting,
     step_cost_accounting,
@@ -1935,10 +1936,36 @@ class ShipSimulation:
             # CREW-MESS-01: same falling-edge contract — the meal-service
             # directive must clear when the order leaves merged_mods.
             apply_crew_meal_service(self.engine, work.merged_mods)
-            # CREW-BERTH-01: berthing/cohort directives carry the same
-            # contract; berthing rebuilds the core's berth registry when
-            # the roster changes.
-            apply_crew_berthing(self.engine, self.tx_core, work.merged_mods)
+            # CREW-BERTH-01 / ADV-084: berthing/cohort directives carry the
+            # same contract and reconcile against the exact resolved exempt IDs
+            # (including sticky exempt_fraction draws) so working/confined
+            # cabin cohorts match realized confinement 1:1.
+            berth_exempt_ids = (
+                resolve_confinement_exempt_ids(
+                    [
+                        {
+                            "agent_id": int(a.agent_id),
+                            "agent_class": str(getattr(a, "agent_class", "")),
+                            "work_zone": getattr(a, "work_zone", None),
+                        }
+                        for a in self.engine.agents
+                    ],
+                    work.merged_mods,
+                    work.state,
+                    active_mods=work.active_mods,
+                    run_seed=self.seed,
+                    zone_types=self.zone_types,
+                    zones=getattr(self.engine, "zones", None),
+                )
+                if (work.merged_mods or {}).get("crew_berthing")
+                else None
+            )
+            apply_crew_berthing(
+                self.engine,
+                self.tx_core,
+                work.merged_mods,
+                exempt_ids=berth_exempt_ids,
+            )
             apply_crew_work_cohorts(self.engine, work.merged_mods)
         if not work.merged_mods:
             return

@@ -2042,22 +2042,32 @@ class SyndromicSurveillance:
             onset_epoch, severity = self._pathogen_onset_for_episode(
                 pathogen_id, int(aid), infection, int(epoch),
             )
+            sev_key = str(severity or "").strip().lower()
             eligible_sev = (
-                not severity or self._onset_eligible(pathogen_id, severity)
+                not sev_key or self._onset_eligible(pathogen_id, sev_key)
             )
             ever_symp = (
                 onset_epoch is not None
                 and int(onset_epoch) <= int(epoch)
                 and eligible_sev
             )
-            currently_symp = (
+            currently_any_symp = (
                 str(infection.get("illness") or "").upper() == "SYMPTOMATIC"
-                and eligible_sev
+            )
+            currently_symp = currently_any_symp and eligible_sev
+            subclinical_at_specimen = (
+                sev_key == "subclinical"
+                and onset_epoch is not None
+                and int(onset_epoch) <= int(epoch)
             )
             peak_sev = str(
                 infection.get("symptom_severity_peak")
                 or infection.get("symptom_severity")
-                or ("asymptomatic" if not ever_symp else "mild")
+                or (
+                    "subclinical"
+                    if subclinical_at_specimen
+                    else ("asymptomatic" if not ever_symp else "mild")
+                )
             )
             self._campaign_specimen_log.append({
                 "agent_id": int(aid),
@@ -2068,6 +2078,9 @@ class SyndromicSurveillance:
                 "symptomatic_at_specimen": ever_symp,
                 "ever_symptomatic_by_specimen": ever_symp,
                 "currently_symptomatic_at_specimen": currently_symp,
+                "currently_any_symptom_at_specimen": currently_any_symp,
+                "subclinical_at_specimen": subclinical_at_specimen,
+                "onset_severity_eligible": bool(eligible_sev),
                 "symptom_severity_peak": peak_sev,
                 "role": "crew" if _agent_is_crew(agent) else "passenger",
                 "retest": int(aid) in retests,

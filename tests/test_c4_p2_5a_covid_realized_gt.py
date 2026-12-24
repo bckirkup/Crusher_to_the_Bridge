@@ -246,7 +246,7 @@ def test_hvac_zone_shedders_enforces_profile_viable_envelope() -> None:
     )
     post_viable = _make_agent(3, zone="MainDining")
     _seed_covid_infection(
-        post_viable, profile, infection_age_days=12.0, incubation_days=6.0,
+        post_viable, profile, infection_age_days=15.0, incubation_days=6.0,
         illness_status=IllnessStatus.SYMPTOMATIC,
     )
 
@@ -268,7 +268,7 @@ def test_legacy_fomite_deposits_enforces_profile_viable_envelope() -> None:
     _seed_covid_infection(pre_eclipse, profile, infection_age_days=1.0, incubation_days=6.0)
     post_viable = _make_agent(2, zone="MainDining")
     _seed_covid_infection(
-        post_viable, profile, infection_age_days=12.0, incubation_days=6.0,
+        post_viable, profile, infection_age_days=15.0, incubation_days=6.0,
         illness_status=IllnessStatus.SYMPTOMATIC,
     )
     core._legacy_fomite_deposits(120, {"MainDining": [pre_eclipse, post_viable]}, PID)
@@ -285,12 +285,12 @@ def test_droplet_exposure_attaches_shedding_weighted_source_weights() -> None:
     profile = _load_sars_cov2_profile()
     core = _make_core(profile=profile)
 
-    # Peak day -1 (rel=1.0) vs tail day +3 (rel=0.02) -> 50x emission ratio.
+    # Peak day -1 (rel=1.0) vs tail day +6 (rel=0.03) -> > 30x emission ratio.
     peak_shedder = _make_agent(1, zone="MainDining")
     _seed_covid_infection(peak_shedder, profile, infection_age_days=5.0, incubation_days=6.0)
     tail_shedder = _make_agent(2, zone="MainDining")
     _seed_covid_infection(
-        tail_shedder, profile, infection_age_days=9.0, incubation_days=6.0,
+        tail_shedder, profile, infection_age_days=12.0, incubation_days=6.0,
         illness_status=IllnessStatus.SYMPTOMATIC,
     )
     target = _make_agent(3, zone="MainDining")
@@ -377,7 +377,7 @@ def test_hvac_downstream_exposure_attaches_shedding_weighted_source_weights() ->
     _seed_covid_infection(peak_shedder, profile, infection_age_days=5.0, incubation_days=6.0)
     tail_shedder = _make_agent(2, zone="Upstream")
     _seed_covid_infection(
-        tail_shedder, profile, infection_age_days=9.0, incubation_days=6.0,
+        tail_shedder, profile, infection_age_days=12.0, incubation_days=6.0,
         illness_status=IllnessStatus.SYMPTOMATIC,
     )
     target = _make_agent(3, zone="Downstream")
@@ -476,10 +476,10 @@ def test_hvac_standing_pool_persists_after_last_upstream_shedder_stops() -> None
     assert len(matrix1.hvac_downstream_exposures) == 1
     assert matrix1.hvac_downstream_exposures[0]["dose"] > 0.0
 
-    # Epoch 2: upstream host crosses day +4 (profile shedding == 0), while previously
-    # transported aerosol remains standing in Downstream.
+    # Epoch 2: upstream host crosses day +9 (profile shedding == 0 past max_viable_day=8),
+    # while previously transported aerosol remains standing in Downstream.
     _seed_covid_infection(
-        shedder, profile, infection_age_days=10.0, incubation_days=6.0,
+        shedder, profile, infection_age_days=15.0, incubation_days=6.0,
         illness_status=IllnessStatus.SYMPTOMATIC,
     )
     assert shedder.get_pathogen_shedding(PID, profile) == pytest.approx(0.0)

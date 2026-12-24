@@ -315,6 +315,7 @@ class RhythmLayer:
         self._pp_by_meal: dict[tuple[int, int], set[int]] = {}
         self._attended_meals: set[tuple[int, int]] = set()
         self._sleep_mid: dict[int, int] = {}
+        self.port_call_agent_overrides: dict[int, dict[int, bool]] = {}
 
     def _init_passenger_disposition(self, cfg: dict[str, Any]) -> None:
         # DP-REPLAY-ENVIRON-01 passenger disposition: declared time-use
@@ -1024,6 +1025,11 @@ class RhythmLayer:
         classes = set(elig.get("classes") or [])
         eclass = str(event.get("event_class", ""))
         duty_event = eclass in _CREW_DUTY_EVENT_CLASSES
+        day_port_overrides = (
+            self.port_call_agent_overrides.get(self.dealt_day)
+            if eclass == "port_call"
+            else None
+        )
         out = []
         for a in agents:
             if role_groups and getattr(a, "role", "") not in role_groups:
@@ -1032,7 +1038,12 @@ class RhythmLayer:
                 continue
             if not role_groups and not classes:
                 continue
-            if self._is_symptom_withdrawn(a, is_duty=duty_event):
+            forced_ashore = (
+                bool(day_port_overrides.get(a.agent_id))
+                if day_port_overrides and a.agent_id in day_port_overrides
+                else False
+            )
+            if not forced_ashore and self._is_symptom_withdrawn(a, is_duty=duty_event):
                 continue
             out.append(a)
         return out
@@ -1202,6 +1213,17 @@ class RhythmLayer:
             participants = [participants[int(i)] for i in idx]
         if eclass == "port_call":
             participants = self._thin_port_participants(participants, eligible)
+            day_overrides = self.port_call_agent_overrides.get(self.dealt_day)
+            if day_overrides:
+                eligible_by_id = {a.agent_id: a for a in eligible}
+                participant_ids = {a.agent_id for a in participants}
+                for aid, force_ashore in day_overrides.items():
+                    if force_ashore and aid in eligible_by_id and aid not in participant_ids:
+                        participants.append(eligible_by_id[aid])
+                        participant_ids.add(aid)
+                    elif (not force_ashore) and aid in participant_ids:
+                        participants = [a for a in participants if a.agent_id != aid]
+                        participant_ids.discard(aid)
         zone_weights = np.array([self._zone_capacity[z] for z in zones])
         zone_weights = zone_weights / zone_weights.sum()
         for agent in participants:
@@ -1423,13 +1445,20 @@ class RhythmLayer:
 
     def _apply_passenger_ashore(self, agents: list[Any], hour: int) -> None:
         """Resolve rhythm-owned passenger ashore marks for one port epoch."""
+        day_overrides = self.port_call_agent_overrides.get(self.dealt_day) or {}
         for agent in agents:
             if getattr(agent, "role", "") == "passenger":
-                agent.ashore = (
-                    False
-                    if self._is_symptom_withdrawn(agent, is_duty=False)
-                    else self.ashore_now(agent.agent_id, hour)
-                )
+                forced = day_overrides.get(agent.agent_id)
+                if forced is True:
+                    agent.ashore = self.ashore_now(agent.agent_id, hour)
+                elif forced is False:
+                    agent.ashore = False
+                else:
+                    agent.ashore = (
+                        False
+                        if self._is_symptom_withdrawn(agent, is_duty=False)
+                        else self.ashore_now(agent.agent_id, hour)
+                    )
 
     @staticmethod
     def _clear_crew_ashore(crew: list[Any]) -> None:

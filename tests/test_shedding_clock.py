@@ -339,7 +339,8 @@ class TestShippedRespiratoryArmReachesItsCurve:
         covid = _shipped("sars_cov2_resp")
         duration = covid["shedding_duration_days"]
 
-        assert covid["recovery_day"] == 7
+        # ADV-086: mild-COVID symptom duration reconciled to 12 d (still < 15 d shedding duration).
+        assert covid["recovery_day"] == 12
         assert duration > covid["recovery_day"]
         assert 10.8 <= duration <= 18.4
         assert duration == len(covid["shedding_curve_log10"])

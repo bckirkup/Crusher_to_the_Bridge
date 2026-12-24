@@ -563,7 +563,7 @@
       "emission_shape": {
         "model": "zero_inflated_daily",
         "axis": "days_since_first_symptom",
-        "source_family": "onset_peaked_viable_hakki2022_cevik2020_he2020_ferretti2020",
+        "source_family": "primary_culture_viable_he2020_ferretti2020_hakki2022_killingley2022",
         "peak_positive_log10_copies_per_day": 7.0755,
         "daily": [
           {
@@ -574,67 +574,67 @@
           {
             "day": -4,
             "detection_probability": 0.15,
-            "conditional_positive_relative_shape": 0.15
+            "conditional_positive_relative_shape": 0.12
           },
           {
             "day": -3,
-            "detection_probability": 0.65,
-            "conditional_positive_relative_shape": 0.55
+            "detection_probability": 0.4,
+            "conditional_positive_relative_shape": 0.35
           },
           {
             "day": -2,
-            "detection_probability": 0.9,
-            "conditional_positive_relative_shape": 0.9
+            "detection_probability": 0.72,
+            "conditional_positive_relative_shape": 0.7
           },
           {
             "day": -1,
-            "detection_probability": 0.95,
+            "detection_probability": 0.88,
             "conditional_positive_relative_shape": 1.0
           },
           {
             "day": 0,
-            "detection_probability": 0.85,
-            "conditional_positive_relative_shape": 0.65
+            "detection_probability": 0.9,
+            "conditional_positive_relative_shape": 0.92
           },
           {
             "day": 1,
-            "detection_probability": 0.45,
-            "conditional_positive_relative_shape": 0.25
+            "detection_probability": 0.8,
+            "conditional_positive_relative_shape": 0.55
           },
           {
             "day": 2,
-            "detection_probability": 0.18,
-            "conditional_positive_relative_shape": 0.08
+            "detection_probability": 0.68,
+            "conditional_positive_relative_shape": 0.3
           },
           {
             "day": 3,
-            "detection_probability": 0.05,
-            "conditional_positive_relative_shape": 0.02
+            "detection_probability": 0.55,
+            "conditional_positive_relative_shape": 0.16
           },
           {
             "day": 4,
-            "detection_probability": 0.0,
-            "conditional_positive_relative_shape": 0.0
+            "detection_probability": 0.42,
+            "conditional_positive_relative_shape": 0.09
           },
           {
             "day": 5,
-            "detection_probability": 0.0,
-            "conditional_positive_relative_shape": 0.0
+            "detection_probability": 0.3,
+            "conditional_positive_relative_shape": 0.05
           },
           {
             "day": 6,
-            "detection_probability": 0.0,
-            "conditional_positive_relative_shape": 0.0
+            "detection_probability": 0.2,
+            "conditional_positive_relative_shape": 0.03
           },
           {
             "day": 7,
-            "detection_probability": 0.0,
-            "conditional_positive_relative_shape": 0.0
+            "detection_probability": 0.13,
+            "conditional_positive_relative_shape": 0.02
           },
           {
             "day": 8,
-            "detection_probability": 0.0,
-            "conditional_positive_relative_shape": 0.0
+            "detection_probability": 0.07,
+            "conditional_positive_relative_shape": 0.01
           },
           {
             "day": 9,
@@ -665,10 +665,10 @@
         "episodic_burst": {
           "burst_probability": 0.047619,
           "burst_to_baseline_ratio": 122.857143,
-          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-029 / ADV-059: max_viable_day = 3 strictly gates episodic super-bursts to the promoted onset-peaked viable window (days <= +3, 0.0% super-bursts past day +3). Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
-          "max_viable_day": 3
+          "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-085 / ADV-029 / ADV-059: max_viable_day = 8 strictly gates episodic super-bursts to the primary-culture viable window (days <= +8, 0.0% super-bursts past day +8). Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
+          "max_viable_day": 8
         },
-        "notes": "Onset-peaked viable-virus-decoupled zero-inflated daily respiratory emission shape (ADV-029 / ADV-005 / ADV-030 / ADV-059). Promotes the onset-peaked viable infectiousness profile grounded in He et al. 2020 (Nat Med), Ferretti et al. 2020, Hakki et al. 2022 (ATACCC unvaccinated PFU culture positivity), and Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5) so intrinsic generation time lands in [4.5, 6.0] d (5.975 d; Lotka-Euler r ~ 0.172/d at R0 = 2.5) and unsaturated D0-15 GT lands in [4.5, 6.0] d. Viable shedding peaks around symptom onset (days -2..0) and truncates past day +3 (0.00% mass on days >= +8 and >= +10; max_viable_day = 3). Zhou et al. 2023 exhaled mask-RNA (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5; 9.54 d intrinsic GT) is retained as sensitivity comparator sens_zhou_mask_rna. Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Airborne aerosol half-life = 1.96 h (Schuit 2020 / van Doremalen 2020 geometric midpoint). Zero fitting to Diamond Princess or Greg Mortimer targets."
+        "notes": "Primary-culture viable-virus-decoupled zero-inflated daily respiratory emission shape (ADV-085 / ADV-029 / ADV-005 / ADV-030 / ADV-059). Transparently digitized from primary infectiousness and viral-culture literature: He et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0869-5 & Author Correction DOI 10.1038/s41591-020-1016-z; presymptomatic share 0.44 [0.30-0.57]), Ferretti et al. 2020 (presymptomatic 0.41 [0.31-0.50], onset/day+1 0.35 [0.26-0.45]), Hakki et al. 2022 (Lancet Respir Med, DOI 10.1016/S2213-2600(22)00226-0; ATACCC unvaccinated PFU culture growth +2.17 log10/d and decline -1.13 log10/d), Killingley et al. 2022 (Nat Med 28:1031-1041, DOI 10.1038/s41591-022-01780-9; throat qPCR eclipse floor 1.7 d, FFA peak near onset), W\u00f6lfel et al. 2020 (no viable isolates past day +8), and Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 0 viable isolates past day +9 across 43 studies, n=3,229). Expected-mass shares: presymptomatic (days < 0) = 48.73% (in [0.35, 0.55]), day 0 = 26.17%, days >= +1 = 25.10% (>= 10%), days >= +8 = 0.022% (<= 3%), max_viable_day = 8 (in {7, 8, 9}). Paired with Lauer et al. 2020 ancestral incubation (median 5.2 d, GSD 1.43, min_days = 1.7 d), intrinsic generation time = 5.885 d (Lotka-Euler r = 0.1688 /d at R0 = 2.5) and growth-weighted realized unsaturated GT = 4.52-5.10 d across r = 0.15-0.30 /d (all inside [4.5, 6.0] d). Zhou et al. 2023 exhaled mask-RNA (9.54 d intrinsic GT) is retained as sensitivity comparator sens_zhou_mask_rna. Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Zero fitting to Diamond Princess or Greg Mortimer targets."
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_notes": "Fine (<=5 um) share of this arm's measured exhaled emission (COVID-EMIT-FINE-01): 0.85, Coleman 2021 (Clin Infect Dis, DOI 10.1093/cid/ciab691) - 85.4% of detected exhaled SARS-CoV-2 RNA in the <=5 um fraction, paired size-resolved exhaled-aerosol sampling of COVID-19 patients over 30-60-min activities, n=59 as tabulated in tranche 54. Setting: clinical patients, analogous to a vessel rather than measured on one, hence Grade B. Origin: R (Results chunk, docs/literature/consensus_tranche_54_covid_emission_level.md; the abstract-only read in tranche 27 gave 85%). Interval: [0.76, 0.92], Grade B, frozen 2026-09-05 in docs/literature/consensus_tranche_27_airborne_fraction_and_drying_axis.md sections 2 and 6 - floor Yan 2018 influenza 0.76, ceiling Chow 2023 influenza ~0.92 implied by fine load ~12x coarse; 0.85 is this virus's own published point estimate inside it, declared and selected against no anchor (not VSP, Park, the DP record or any attack rate), and the span is the declared sweep axis. Dimensionless because the arm's level is a measured exhaled rate (emission_shape.peak_positive_log10_copies_per_day 7.0755, COVID-EMIT-LEVEL-01), which is the condition tranche 27 section 6 set for adoption: numerator and denominator are both exhaled RNA copies. Replaces 5e-5, a unit-bearing titre-to-emission conversion (norovirus's 1e-4 halved, no stated reason) that deposited ~25 copies/epoch at the shipped peak, ~170x under the measured bracket floor [4.2e3, 5.8e7] copies/epoch; at 0.85 the peak deposit is 4.9e5 x 0.85 = 4.2e5 copies/epoch, in-bracket. Scope of the move: this field is read at one site only, the zone airborne reservoir deposit (orchestrator_epoch._accumulate_pathogen_zone_mass), which rises x1.7e4 (0.85 / 5e-5); the droplet/near-field route still uses the uniform engine DROPLET_AEROSOL_FRACTION and does not read this share (a separate open item), and direct and fomite do not read it either - so the route mix shifts toward the room-pool airborne route and every Theta measured before this change is in the old units and is not convertible by a single factor. The coarse remainder (0.15) is not separately deposited by this field.",
@@ -1026,17 +1026,17 @@
         ],
         "detectable_duration_days": 21,
         "detectable_duration_notes": "ADV-050 PCR tail cutoff: upper-respiratory RT-PCR detectability truncates to 0.0 past day 21 post-infection (day > 21 -> 0.0), matching the day-0..21 support ceiling of Kucirka et al. 2020 (Ann Intern Med 173(4):262, DOI 10.7326/M20-1495; day 21 sensitivity 0.34), corroborated by Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 43 studies, n=3,229, mean URT RNA shedding 17.0 d [95% CI 15.5-18.6] post-onset, ~22.8 d post-infection), Fontana et al. 2020 (Infect Control Hosp Epidemiol, DOI 10.1017/ice.2020.1273; 28 studies, median 18.4 d [15.5-21.3] post-onset), and Mallett et al. 2020 (BMC Medicine, DOI 10.1186/s12916-020-01810-8; 32 studies, n=1,023, NP positivity waning from 89% at days 0-4 to 54% at days 10-14). Replaces indefinite holding of the day-21 0.34 tail. Zero fitting to Diamond Princess or Greg Mortimer targets.",
-        "episode_reporting_window_days": 7.0,
+        "episode_reporting_window_days": 12.0,
         "evidence_grade": "B for the PCR sensitivity anchors (Kucirka 2020); C for the declared reporting and sampling vectors and for the interpolation between anchors",
         "onset_recording": {
           "symptomatic_at_confirmation_required": true,
           "report_probability": 0.56
         },
-        "notes": "Two observables, kept apart: symptom onset (a dated presentation) and a PCR positive (a specimen plus an assay). Track D scores COVID on confirmed cases and onset dates, so neither may be read off truth state, and the sick-call hazard the syndromic modality applies to norovirus is NOT this arm's ascertainment channel. The three severity vectors are declared, class C, and are the arm's declared axis: eligibility 0 on the two rungs that never present, 1 on mild and above because a dated onset needs only symptoms; passive reporting rises with severity and rises again once an outbreak is recognised. They are not set to reproduce any Diamond Princess or Greg Mortimer count - the campaigns those hulls ran are active screening, added as scenarios in #33, and active_screening is off here so the profile's own baseline is passive infirmary ascertainment. assay_sensitivity_by_time_since_infection is sourced: Kucirka 2020 (Ann Intern Med 173(4):262, DOI 10.7326/M20-1495) reports RT-PCR false-negative rates by day since exposure - 100% on day 1, 67% on day 4, 38% on day 5, a minimum of 20% on day 8, rising to 66% on day 21 - inverted to sensitivity here and linearly interpolated between those five reported days, which is the declared part. Grade B for the anchors, C for the interpolation. The curve is indexed by days since INFECTION and is bounded by detectable_duration_days = 21 (days 0..21 follow the curve; days > 21 return 0.0 rather than holding the day-21 0.34 sensitivity indefinitely, ADV-050). Detectability and infectiousness stay on separate clocks: shedding_duration_days 15 is upper-respiratory RNA positivity, culture positivity ends far earlier, and this curve moves only whether a specimen tests positive. episode_reporting_window_days 7.0 is recovery_day, declared. Fatality is not modelled on this arm, so no IFR ladder is declared here; Levin 2020's age-specific IFR is recorded in the register and enters nothing. Onset-date recording (ADV-003, ONSET-REC-01): clinical onset dates are recorded only for cases symptomatic at PCR confirmation (symptomatic_at_confirmation_required=true) with report_probability=0.56 matching the ONSET-REC-01 period-gate specification and Diamond Princess NIID Field Briefing onset-date reporting completeness (zero fitting to covid.T1/T4)."
+        "notes": "Two observables, kept apart: symptom onset (a dated presentation) and a PCR positive (a specimen plus an assay). Track D scores COVID on confirmed cases and onset dates, so neither may be read off truth state, and the sick-call hazard the syndromic modality applies to norovirus is NOT this arm's ascertainment channel. The three severity vectors are declared, class C, and are the arm's declared axis: eligibility 0 on the two rungs that never present, 1 on mild and above because a dated onset needs only symptoms; passive reporting rises with severity and rises again once an outbreak is recognised. They are not set to reproduce any Diamond Princess or Greg Mortimer count - the campaigns those hulls ran are active screening, added as scenarios in #33, and active_screening is off here so the profile's own baseline is passive infirmary ascertainment. assay_sensitivity_by_time_since_infection is sourced: Kucirka 2020 (Ann Intern Med 173(4):262, DOI 10.7326/M20-1495) reports RT-PCR false-negative rates by day since exposure - 100% on day 1, 67% on day 4, 38% on day 5, a minimum of 20% on day 8, rising to 66% on day 21 - inverted to sensitivity here and linearly interpolated between those five reported days, which is the declared part. Grade B for the anchors, C for the interpolation. The curve is indexed by days since INFECTION and is bounded by detectable_duration_days = 21 (days 0..21 follow the curve; days > 21 return 0.0 rather than holding the day-21 0.34 sensitivity indefinitely, ADV-050). Detectability and infectiousness stay on separate clocks: shedding_duration_days 15 is upper-respiratory RNA positivity, culture positivity ends far earlier, and this curve moves only whether a specimen tests positive. episode_reporting_window_days 12.0 matches recovery_day 12 (clinical mild-COVID outpatient symptom duration 10-14 d; Schneider 2021, Fisher 2021, Blair 2021, Bo\u0161njak 2020; ADV-086). Fatality is not modelled on this arm, so no IFR ladder is declared here; Levin 2020's age-specific IFR is recorded in the register and enters nothing. Onset-date recording (ADV-003, ONSET-REC-01): clinical onset dates are recorded only for cases symptomatic at PCR confirmation (symptomatic_at_confirmation_required=true) with report_probability=0.56 matching the ONSET-REC-01 period-gate specification and Diamond Princess NIID Field Briefing onset-date reporting completeness (zero fitting to covid.T1/T4)."
       },
-      "recovery_day": 7,
+      "recovery_day": 12,
       "shedding_duration_days": 15,
-      "shedding_duration_notes": "Separated from recovery_day 7 so clinical resolution does not end shedding. Upper-respiratory RT-PCR detectability and viable infectiousness are decoupled onto separate clocks (ADV-030 / ADV-050 / ADV-059): PCR detectability spans days 0..21 post-infection via observation_model.detectable_duration_days = 21 (Kucirka et al. 2020, DOI 10.7326/M20-1495; Cevik et al. 2020 pooled mean URT RNA 17.0 d post-onset [95% CI 15.5-18.6], Fontana et al. 2020 median 18.4 d). Viable infectious emission is governed by emission_shape.daily modulated by Hakki et al. 2022 PFU culture positivity on days +8/+9 and truncated at day +9 per Cevik et al. 2020 (zero viable virus cultured past day +9 across 43 studies, n = 3,229), yielding 1.52% expected emission mass at days >= +8 and 0.00% at days >= +10 (correcting the prior erroneous 0.02% note that understated the 11.51% unmodulated RNA tail), with episodic_burst strictly gated to max_viable_day = 9. Legacy shedding_duration_days = 15 remains for non-emission_shape consumers.",
+      "shedding_duration_notes": "Separated from recovery_day = 12 (mild-COVID outpatient symptom duration 10-14 d: Schneider et al. 2021 DOI 10.1371/journal.pone.0246312, Fisher et al. 2021 DOI 10.1111/irv.12832, Blair et al. 2021 DOI 10.1093/ofid/ofab007, Bo\u0161njak et al. 2020 DOI 10.1101/2020.07.12.20151407; ADV-086) so clinical resolution does not truncate RT-PCR detectability. Upper-respiratory RT-PCR detectability and viable infectiousness are decoupled onto separate clocks (ADV-085 / ADV-030 / ADV-050 / ADV-059): PCR detectability spans days 0..21 post-infection via observation_model.detectable_duration_days = 21 (Kucirka et al. 2020, DOI 10.7326/M20-1495; Cevik et al. 2020 pooled mean URT RNA 17.0 d post-onset [95% CI 15.5-18.6], Fontana et al. 2020 median 18.4 d). Viable infectious emission is governed by emission_shape.daily (PRIMARY_CULTURE_VIABLE_DAILY, max_viable_day = 8, presymptomatic 48.73%, days >= +1 25.10%, days >= +8 0.022%, days >= +9 0.00%) with episodic_burst strictly gated to max_viable_day = 8. Legacy shedding_duration_days = 15 remains for non-emission_shape consumers.",
       "incubation": {
         "distribution": "lognormal",
         "median_days": 5.8,
@@ -1046,7 +1046,7 @@
         "dose_reference_log10": 3.43,
         "dose_log10_shortening": 0.0,
         "dose_floor": 0.3,
-        "notes": "SARS-CoV-2 ancestral: mu 1.758, sigma 0.450 (median 5.8 d, GSD 1.57, 95% 2.3-14.6 d) from Wei et al. 2021 via docs/ctb_incubation_spec.md. Later lineages incubate faster (Omicron median 3.5 d, mu 1.253 / sigma 0.400): set median_days per scenario rather than treating 5.8 as current. ADV-005 / ADV-059 fix: dose_log10_shortening set to 0.0 (removing uncalibrated respiratory dose-incubation shortening under composite Theta) and min_days raised from 0.5 d to 1.7 d to match Killingley 2022 human-challenge min_latent_days = 1.7 d (0.0% secondary hosts with onset_days < min_latent_days; P(onset < 2.0 d) = 0.91%)."
+        "notes": "SARS-CoV-2 ancestral baseline catalog projection: mu 1.758, sigma 0.450 (median 5.8 d, GSD 1.57, 95% 2.3-14.6 d) from Wei et al. 2021 via docs/ctb_incubation_spec.md (kept synchronized with picard_framework/analysis/sentinel/data/incubation_distributions.json). Scenario-specific ancestral Wuhan DP-UNION-04 / covid_theta_fit runs apply Lauer et al. 2020 (Ann Intern Med 172(9):577-582; median 5.2 d, GSD 1.43, min_days 1.7 d, max_days 14.0 d) via theta_profile_overrides so intrinsic GT lands in [4.5, 6.0] d (5.885 d, Lotka-Euler r = 0.1688/d at R0 = 2.5) with PRIMARY_CULTURE_VIABLE_DAILY (ADV-085 / ADV-029). ADV-005 / ADV-059 fix: dose_log10_shortening = 0.0 and min_days = 1.7 d (Killingley 2022 eclipse floor)."
       },
       "airborne_emission_fraction": 0.85,
       "base_susceptibility": 1.0,

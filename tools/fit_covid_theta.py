@@ -83,7 +83,12 @@ def _fit(args: argparse.Namespace) -> int:
     grid = candidate_grid(args.grid_low, args.grid_high, args.grid_count)
     objective = ThetaObjective(targets=load_fit_targets(), runner=_runner)
     print(f"grid: {[f'{t:.4g}' for t in grid]}", flush=True)
-    result = fit_theta(objective, grid, seed=args.seed)
+    result = fit_theta(
+        objective,
+        grid,
+        seed=args.seed,
+        allow_legacy_single_seed=bool(getattr(args, 'allow_legacy_single_seed', False)),
+    )
     _write(result.as_dict(), args.out)
     print(
         f"Theta = {result.theta:.6g} (loss {result.loss:.4f}"

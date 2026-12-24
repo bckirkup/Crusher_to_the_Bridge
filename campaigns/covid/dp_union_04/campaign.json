@@ -1030,6 +1030,176 @@
         20200323,
         20200324
       ]
+    },
+    "sens_puhach_correlated_bursts_t3160": {
+      "worker": "campaigns/covid/dp_union_04/runner.py",
+      "artifact": "cell_sens_puhach_correlated_bursts_t3160_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_puhach_correlated_bursts",
+        "design": "picard_framework/runs/covid_dp_union_04_design.json"
+      },
+      "seeds": [
+        20200205,
+        20200206,
+        20200207,
+        20200208,
+        20200209,
+        20200210,
+        20200211,
+        20200212,
+        20200213,
+        20200214,
+        20200215,
+        20200216,
+        20200217,
+        20200218,
+        20200219,
+        20200220,
+        20200221,
+        20200222,
+        20200223,
+        20200224
+      ],
+      "prereceipt_canary_sizes": [
+        20
+      ]
+    },
+    "sens_exponential_dose_response_t3160": {
+      "worker": "campaigns/covid/dp_union_04/runner.py",
+      "artifact": "cell_sens_exponential_dose_response_t3160_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_exponential_dose_response",
+        "design": "picard_framework/runs/covid_dp_union_04_design.json"
+      },
+      "seeds": [
+        20200205,
+        20200206,
+        20200207,
+        20200208,
+        20200209,
+        20200210,
+        20200211,
+        20200212,
+        20200213,
+        20200214,
+        20200215,
+        20200216,
+        20200217,
+        20200218,
+        20200219,
+        20200220,
+        20200221,
+        20200222,
+        20200223,
+        20200224
+      ],
+      "prereceipt_canary_sizes": [
+        20
+      ]
+    },
+    "sens_day7_viable_cutoff_t3160": {
+      "worker": "campaigns/covid/dp_union_04/runner.py",
+      "artifact": "cell_sens_day7_viable_cutoff_t3160_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_day7_viable_cutoff",
+        "design": "picard_framework/runs/covid_dp_union_04_design.json"
+      },
+      "seeds": [
+        20200205,
+        20200206,
+        20200207,
+        20200208,
+        20200209,
+        20200210,
+        20200211,
+        20200212,
+        20200213,
+        20200214,
+        20200215,
+        20200216,
+        20200217,
+        20200218,
+        20200219,
+        20200220,
+        20200221,
+        20200222,
+        20200223,
+        20200224
+      ],
+      "prereceipt_canary_sizes": [
+        20
+      ]
+    },
+    "sens_zhou_mask_rna_t100000": {
+      "worker": "campaigns/covid/dp_union_04/runner.py",
+      "artifact": "cell_sens_zhou_mask_rna_t100000_{seed}.json",
+      "args": {
+        "theta": 100000.0,
+        "arm_id": "sens_zhou_mask_rna",
+        "design": "picard_framework/runs/covid_dp_union_04_design.json"
+      },
+      "seeds": [
+        20200205,
+        20200206,
+        20200207,
+        20200208,
+        20200209,
+        20200210,
+        20200211,
+        20200212,
+        20200213,
+        20200214,
+        20200215,
+        20200216,
+        20200217,
+        20200218,
+        20200219,
+        20200220,
+        20200221,
+        20200222,
+        20200223,
+        20200224
+      ],
+      "prereceipt_canary_sizes": [
+        20
+      ]
+    },
+    "sens_davies_flat_adult_susceptibility_t3160": {
+      "worker": "campaigns/covid/dp_union_04/runner.py",
+      "artifact": "cell_sens_davies_flat_adult_susceptibility_t3160_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_davies_flat_adult_susceptibility",
+        "design": "picard_framework/runs/covid_dp_union_04_design.json"
+      },
+      "seeds": [
+        20200205,
+        20200206,
+        20200207,
+        20200208,
+        20200209,
+        20200210,
+        20200211,
+        20200212,
+        20200213,
+        20200214,
+        20200215,
+        20200216,
+        20200217,
+        20200218,
+        20200219,
+        20200220,
+        20200221,
+        20200222,
+        20200223,
+        20200224
+      ],
+      "prereceipt_canary_sizes": [
+        20
+      ]
     }
   }
 }

@@ -2507,6 +2507,20 @@ def cell_payload(
     reach = _reach_provenance_block(sim, ledger, syndromic)
     if reach is not None:
         payload["reach_provenance"] = reach
+    payload["has_observation_provenance"] = provenance is not None
+    payload["has_reach_provenance"] = reach is not None
+    state_cap_status = getattr(getattr(sim, "state", None), "exposure_cap_status", None)
+    if not state_cap_status and hasattr(sim.tx_core, "exposure_cap_echo"):
+        state_cap_status = sim.tx_core.exposure_cap_echo()
+    payload["exposure_cap_status"] = dict(state_cap_status or {})
+    cw_act = ledger.crew_window_activation or {}
+    if cw_act:
+        payload["realized_exempt_crew_count"] = cw_act.get("working_crew_count")
+        payload["crew_total"] = cw_act.get("total_crew")
+        payload["realized_exempt_share"] = cw_act.get("realized_exempt_share")
+    berth_witness_fn = getattr(sim.engine, "crew_berthing_witness", None)
+    if callable(berth_witness_fn):
+        payload["crew_berthing_witness"] = berth_witness_fn()
     if design.arms:
         payload.update({
             "arm_id": cell.arm_id,

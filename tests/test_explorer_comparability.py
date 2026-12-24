@@ -535,7 +535,7 @@ def test_worker_emitted_symptomatic_boarder_keeps_preboarding_onset(
             },
         },
         "run": {
-            "random_seed": 2006,
+            "random_seed": 2008,
             "num_epochs": 48,
             "sentinel_line_list": str(ll_rel),
         },

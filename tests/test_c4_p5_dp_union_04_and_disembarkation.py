@@ -58,6 +58,9 @@ def _synthetic_cell(
         "during_passenger": during_passenger,
         "during_crew": during_crew,
         "capture_serial_icc": capture_serial_icc,
+        "realized_exempt_share": 0.256,
+        "realized_exempt_crew_count": 268,
+        "crew_total": 1045,
     }
 
 
@@ -216,17 +219,18 @@ def test_dp_union_04_readout_all_four_legs_and_bootstrap_equivalence_parsimony()
     assert by_theta[1e7]["admissible"] is True
 
     sel = readout["theta_selection"]
-    assert sel["status"] == "LOCKED"
-    assert sel["selection_rule"] == "equivalence_set_parsimony_tiebreak"
-    assert sel["theta_star"] == pytest.approx(3.16e6)
+    assert sel["status"] == "EQUIVALENCE_SET"
+    assert sel["selection_rule"] == "bootstrap_95_ci_equivalence_set"
+    assert sel["theta_star"] is None
+    assert sel["final_equivalence_thetas"] == [pytest.approx(3.16e6), pytest.approx(1e7)]
     assert sel["held_out_targets_read"] is False
     assert sel["blocked_targets_scored"] == []
 
 
 def test_dp_union_04_schedules_all_four_virological_sensitivity_arms() -> None:
-    """ADV-005 / ADV-066: all 4 pre-registered sensitivity arms emit distinct pathogen overrides."""
-    assert len(SENSITIVITY_ARMS) == 4
-    assert len(ALL_ARM_IDS) == 5
+    """ADV-005 / ADV-066 / ADV-093: all 5 pre-registered sensitivity arms emit distinct overrides."""
+    assert len(SENSITIVITY_ARMS) == 5
+    assert len(ALL_ARM_IDS) == 6
     scheduled = schedule_sensitivity_arms(1e7, seeds=[20200205], repo_root=REPO)
     assert tuple(scheduled.keys()) == SENSITIVITY_ARMS
 
@@ -244,6 +248,9 @@ def test_dp_union_04_schedules_all_four_virological_sensitivity_arms() -> None:
 
     gt_arm = scheduled["sens_zhou_mask_rna"][0]["pathogen_overrides"][PATHOGEN_ID]
     assert gt_arm["emission_shape"]["source_family"] == "zhou2023_mask_rna_hakki2022_cevik2020_viable_envelope"
+
+    davies = scheduled["sens_davies_flat_adult_susceptibility"][0]["pathogen_overrides"][PATHOGEN_ID]
+    assert davies["dose_response"]["susceptibility_by_age_band"]["65-74"] == pytest.approx(1.0)
 
 
 def test_ship_simulation_disembarkation_schedule_enforces_day25_and_day28_census() -> None:
