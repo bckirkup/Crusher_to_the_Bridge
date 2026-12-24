@@ -189,18 +189,32 @@ def _ratio(post: float | None, pre: float | None) -> float | None:
     return post / pre
 
 
+def _passenger_only_for_a7c(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Filter strictly on passenger-posted voyages so crew-only postings cannot leak into A7c (ADV-090)."""
+    kept: list[dict[str, Any]] = []
+    for row in rows:
+        if "passenger_complement" in row and "voyage_days" in row:
+            if not _meets_vsp_voyage_eligibility(row):
+                continue
+        if score_anchors.passes_vsp_passenger_posting_rule(row):
+            kept.append(row)
+    return kept
+
+
 def a7c(
     pre_posted: Sequence[dict[str, Any]],
     post_posted: Sequence[dict[str, Any]],
 ) -> float | None:
-    """A7c over posted simulated voyages: the passenger-specific component."""
+    """A7c over passenger-posted simulated voyages: zero crew-only leakage (ADV-090 / ADV-080)."""
+    pre_pax = _passenger_only_for_a7c(pre_posted)
+    post_pax = _passenger_only_for_a7c(post_posted)
     passenger = _ratio(
-        _median(post_posted, "reported_case_attack_rate_passenger"),
-        _median(pre_posted, "reported_case_attack_rate_passenger"),
+        _median(post_pax, "reported_case_attack_rate_passenger"),
+        _median(pre_pax, "reported_case_attack_rate_passenger"),
     )
     crew = _ratio(
-        _median(post_posted, "reported_case_attack_rate_crew"),
-        _median(pre_posted, "reported_case_attack_rate_crew"),
+        _median(post_pax, "reported_case_attack_rate_crew"),
+        _median(pre_pax, "reported_case_attack_rate_crew"),
     )
     if passenger is None or crew is None:
         return None
@@ -322,11 +336,9 @@ def _point(
     pre_rows_for_dose: Sequence[dict[str, Any]],
     post_rows: Sequence[dict[str, Any]],
 ) -> DiscontinuityPoint:
-    pre_vsp_posted = posted(pre_rows_for_dose)
-    post_vsp_posted = posted(post_rows)
     pre_pax_posted = passenger_posted(pre_rows_for_dose)
     post_pax_posted = passenger_posted(post_rows)
-    value = a7c(pre_vsp_posted, post_vsp_posted)
+    value = a7c(pre_pax_posted, post_pax_posted)
     return DiscontinuityPoint(
         dose=dose,
         coordinates=coordinates,
@@ -334,8 +346,8 @@ def _point(
         n_post_posted=len(post_pax_posted),
         value=value,
         composition_controlled=a7c(
-            large_ships_only(pre_vsp_posted),
-            large_ships_only(post_vsp_posted),
+            large_ships_only(pre_pax_posted),
+            large_ships_only(post_pax_posted),
         ),
         verdict=_a7c_verdict(
             value, len(post_pax_posted), n_pre=len(pre_pax_posted),

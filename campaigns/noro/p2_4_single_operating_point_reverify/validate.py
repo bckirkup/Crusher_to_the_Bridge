@@ -15,7 +15,7 @@ if _CAMPAIGN_DIR not in sys.path:
     sys.path.insert(0, _CAMPAIGN_DIR)
 
 from design import SCHEMA_COLUMNS, cell_for_index  # noqa: E402
-from reduce import load_artifacts  # noqa: E402
+from reduce import _parse_nonneg_int, load_artifacts  # noqa: E402
 
 
 def _canonical_scientific_payload(payload: dict[str, Any]) -> str:
@@ -64,6 +64,8 @@ def validate_cells(
             errors.append(f"index {index}: missing row columns {absent}")
         if row.get("recon_ok") is not True:
             errors.append(f"index {index}: line-list reconciliation failed")
+        if _parse_nonneg_int(row.get("vsp_731_violations")) is None:
+            errors.append(f"index {index}: vsp_731_violations missing or invalid")
         if int(row.get("sukhrie_sec_unknown") or 0) != 0:
             warnings.append(f"index {index}: nonzero sukhrie_sec_unknown")
         hashes.add(hashlib.sha256(

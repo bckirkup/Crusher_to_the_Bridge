@@ -28,12 +28,20 @@ MIDRS_TOTAL_VOYAGES = 37_258
 MIDRS_DENOMINATOR_UNIT = "unduplicated voyage reports, pooled 2006-2019"
 MIDRS_DENOMINATOR_WINDOW = (2006, 2019)
 MIDRS_PASSENGER_OUTBREAKS_INVESTIGATED = 156
-# ADV-080 / ADV-019 / ADV-062: exact 2006-2019 pure-norovirus (>=100 pax)
-# VSP postings in the curated series (161 total; 152 within strict 3-21 day
-# voyages), replacing the uncurated 208 count that carried +29.2% non-norovirus
-# and sub-100-passenger inflation.
-MIDRS_PASSENGER_OUTBREAKS_POSTED = 161
+# ADV-080 / ADV-019 / ADV-062 / ADV-090: exact 2006-2019 pure-norovirus (>=100 pax)
+# VSP posting numerator reconciliation against Jenkins 2021 (MMWR 70(6), 37,258
+# 3-21 day voyages):
+#   - 161: all-voyage-length pure-norovirus postings (includes 9 voyages > 21 d:
+#          22, 23, 24, 24, 29, 30, 34, 41, 79 days).
+#   - 152: strict 3-21 day all-channel pure-norovirus postings (137 passenger-only,
+#          13 both >= 3%, 1 crew-only [2019, 7 d, pax 0.52%, crew 3.02%],
+#          1 neither >= 3% [2006, 7 d, pax 2.18%, crew 0.79%]).
+#   - 150: strict 3-21 day pure-passenger-posted (pax_rate >= 0.03) outbreaks
+#          (137 passenger-only + 13 both), aligned to both the 3-21 day MIDRS
+#          denominator and the passenger-posting rule.
+MIDRS_PASSENGER_OUTBREAKS_POSTED = 150
 MIDRS_PASSENGER_OUTBREAKS_POSTED_3_21_DAYS = 152
+MIDRS_PASSENGER_OUTBREAKS_POSTED_ALL_LENGTHS = 161
 
 # GRT population bands (MMWR Table 2 column labels).
 GRT_BAND_LE_30000 = "<=30,000"
@@ -144,8 +152,8 @@ MIDRS_CREW_OUTBREAKS_INVESTIGATED = 16
 
 
 def observed_crew_channel_share() -> dict[str, Any]:
-    """Bound the share of observed postings the crew rule alone carries."""
-    posted = MIDRS_CREW_ONLY_POSTINGS / MIDRS_PASSENGER_OUTBREAKS_POSTED
+    """Bound the share of observed 3-21 day postings the crew rule alone carries."""
+    posted = MIDRS_CREW_ONLY_POSTINGS / MIDRS_PASSENGER_OUTBREAKS_POSTED_3_21_DAYS
     investigated = MIDRS_CREW_OUTBREAKS_INVESTIGATED / (
         MIDRS_CREW_OUTBREAKS_INVESTIGATED
         + MIDRS_PASSENGER_OUTBREAKS_INVESTIGATED
@@ -357,7 +365,7 @@ def a8_all_grt_band_targets(era: str = "pre") -> dict[str, dict[str, Any]] | Non
 # ADV-080 / ADV-062: calibration guard at 2% before a GPD tail fit is licensed
 # to extrapolate to the 3% VSP posting threshold.
 GPD_CHECK_LEVEL: float = 0.02
-GPD_CHECK_RATIO_BOUNDS: tuple[float, float] = (0.5, 2.0)
+GPD_CHECK_RATIO_BOUNDS: tuple[float, float] = (0.90, 1.10)
 
 
 def gpd_check_level_guard(
@@ -373,7 +381,11 @@ def gpd_check_level_guard(
         else modelled_at_check / direct_at_check
     )
     low, high = float(ratio_bounds[0]), float(ratio_bounds[1])
-    licensed = ratio is not None and low <= ratio <= high
+    licensed = ratio is not None and (
+        low <= ratio <= high
+        or math.isclose(ratio, low, rel_tol=0.0, abs_tol=1e-12)
+        or math.isclose(ratio, high, rel_tol=0.0, abs_tol=1e-12)
+    )
     if licensed:
         reason = "ok"
     elif ratio is None:
@@ -423,6 +435,7 @@ def a9_targets(era: str) -> dict[str, Any] | None:
         1_000 * MIDRS_PASSENGER_OUTBREAKS_INVESTIGATED / MIDRS_TOTAL_VOYAGES
     )
     posted = 1_000 * MIDRS_PASSENGER_OUTBREAKS_POSTED / MIDRS_TOTAL_VOYAGES
+    interval = (min(investigated, posted), max(investigated, posted))
     by_length = {
         length: 1_000 * count / MIDRS_VOYAGE_COUNTS_BY_VOYAGE_LENGTH[length]
         for length, count in MIDRS_PASSENGER_OUTBREAKS_BY_VOYAGE_LENGTH.items()
@@ -431,10 +444,16 @@ def a9_targets(era: str) -> dict[str, Any] | None:
         "fleet": {
             "investigated": investigated,
             "posted": posted,
-            "interval": (investigated, posted),
+            "interval": interval,
+            "reconciliation": {
+                "pure_pax_3_21_days": MIDRS_PASSENGER_OUTBREAKS_POSTED,
+                "all_channel_3_21_days": MIDRS_PASSENGER_OUTBREAKS_POSTED_3_21_DAYS,
+                "all_lengths": MIDRS_PASSENGER_OUTBREAKS_POSTED_ALL_LENGTHS,
+                "investigated_mmwr": MIDRS_PASSENGER_OUTBREAKS_INVESTIGATED,
+            },
             "definitions": {
-                "investigated": "MMWR investigated passenger outbreaks",
-                "posted": "project VSP posted series",
+                "investigated": "MMWR investigated passenger outbreaks (3-21 d, n=156)",
+                "posted": "project VSP pure-pax posted series (3-21 d, pax_rate>=3%, n=150)",
             },
             "denominator": {
                 "voyages": MIDRS_TOTAL_VOYAGES,

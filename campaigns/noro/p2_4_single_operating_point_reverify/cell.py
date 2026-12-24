@@ -37,6 +37,9 @@ from picard_framework.simulation.ship_simulation import ShipSimulation  # noqa: 
 from simulation_utils.epidemic_labels import epidemic_took_off, first_vsp_index  # noqa: E402
 from simulation_utils.paths import prepare_output_directory, resolve_child_path  # noqa: E402
 from simulation_utils.platform_complement import allocate_nominal_agent_classes  # noqa: E402
+from telemetry_buffer.observation_model.score_anchors import (  # noqa: E402
+    passes_vsp_passenger_posting_rule,
+)
 from tools.diag.instrument_common import materialized_picard_spec  # noqa: E402
 from tools.diag.readout_common import write_run_zip  # noqa: E402
 from tools.noro_diag.explorer_archive_linkage import (  # noqa: E402
@@ -62,8 +65,43 @@ ROUTE_GROUPS = {
 }
 
 
+_MAX_RECORDED_VSP_731_EVENTS = 50
+
+
+def _is_vsp_731_crossover(
+    role: str, venue: str, zone_metadata: dict[str, Any],
+) -> bool:
+    """Return True when a crew/passenger enters the opposite role's sanitary head (VSP §7.3.1)."""
+    zfunc = str((zone_metadata.get(venue) or {}).get("zone_function") or "").lower()
+    role_norm = role.lower()
+    return (
+        (role_norm == "crew" and zfunc == "sanitary_passenger")
+        or (role_norm == "passenger" and zfunc == "sanitary_crew")
+    )
+
+
+def _resolve_surveillance_strategy(cfg: dict[str, Any]) -> str:
+    """Resolve the live active surveillance strategy from the runtime engine config."""
+    cascade = cfg.get("diagnostic_cascade") or {}
+    if bool(cascade.get("enabled", False)):
+        config_path = str(cascade.get("config_path") or "").lower()
+        return "cascade_mpx" if ("multiplex" in config_path or "mpx" in config_path) else "cascade"
+    syndromic = cfg.get("syndromic") or {}
+    sick_call = float(syndromic.get("sick_call_probability", 0.0) or 0.0)
+    if sick_call > 0.0:
+        return "syndromic"
+    obs_enabled = bool((cfg.get("observation") or {}).get("enabled", True))
+    if obs_enabled:
+        return "none"
+    wearable_enabled = bool((cfg.get("wearable_monitoring") or {}).get("enabled", True))
+    counter_conf = bool((cfg.get("ship_graph") or {}).get("counter_confinement_enabled", True))
+    if not wearable_enabled and not counter_conf:
+        return "none_true"
+    return "none_env"
+
+
 class StoplightWatch:
-    """Accumulate non-GREEN detection-escalation channels over the voyage."""
+    """Accumulate stoplight channels and live VSP §7.3.1 sanitary segregation audits."""
 
     def __init__(self) -> None:
         self.alert = False
@@ -73,8 +111,78 @@ class StoplightWatch:
         self.clinical = False
         self.any_amber = False
         self.any_red = False
+        self.vsp_731_violations = 0
+        self.sanitary_audit_epochs = 0
+        self.vsp_731_violation_events: list[dict[str, Any]] = []
 
-    def observe(self, _sim: Any, work: Any) -> None:
+    def _record_vsp_731_violation(
+        self, epoch: int, agent_id: int, role: str, venue: str, zone_function: str, channel: str,
+    ) -> None:
+        self.vsp_731_violations += 1
+        if len(self.vsp_731_violation_events) < _MAX_RECORDED_VSP_731_EVENTS:
+            self.vsp_731_violation_events.append({
+                "epoch": epoch,
+                "agent_id": agent_id,
+                "role": role,
+                "venue": venue,
+                "zone_function": zone_function,
+                "channel": channel,
+            })
+
+    def _observe_sanitary_access(self, sim: Any, work: Any) -> None:
+        self.sanitary_audit_epochs += 1
+        tx_core = getattr(sim, "tx_core", None)
+        engine = getattr(sim, "engine", None)
+        if tx_core is None or engine is None:
+            return
+        zone_metadata = getattr(tx_core, "zone_metadata", None) or {}
+        if not zone_metadata:
+            return
+        agents = getattr(engine, "agents", None) or ()
+        role_by_id = {
+            int(agent.agent_id): str(getattr(agent, "role", "")).lower()
+            for agent in agents
+        }
+        epoch = int(getattr(work, "epoch", -1))
+        seen_pairs: set[tuple[int, str]] = set()
+
+        for aid, venues in (getattr(tx_core, "_sanitary_visits", None) or {}).items():
+            agent_id = int(aid)
+            role = role_by_id.get(agent_id, "")
+            for venue in venues or ():
+                venue_name = str(venue)
+                if _is_vsp_731_crossover(role, venue_name, zone_metadata):
+                    zfunc = str((zone_metadata.get(venue_name) or {}).get("zone_function") or "")
+                    self._record_vsp_731_violation(epoch, agent_id, role, venue_name, zfunc, "sanitary_visit")
+                    seen_pairs.add((agent_id, venue_name))
+
+        for stool_map in (getattr(tx_core, "_sanitary_stool_venues", None) or {}).values():
+            for aid, venue in (stool_map or {}).items():
+                agent_id = int(aid)
+                venue_name = str(venue)
+                if (agent_id, venue_name) in seen_pairs:
+                    continue
+                role = role_by_id.get(agent_id, "")
+                if _is_vsp_731_crossover(role, venue_name, zone_metadata):
+                    zfunc = str((zone_metadata.get(venue_name) or {}).get("zone_function") or "")
+                    self._record_vsp_731_violation(epoch, agent_id, role, venue_name, zfunc, "sanitary_stool")
+                    seen_pairs.add((agent_id, venue_name))
+
+        for agent in agents:
+            loc = getattr(agent, "current_location", None) or getattr(agent, "current_zone", None)
+            if not loc:
+                continue
+            agent_id = int(agent.agent_id)
+            venue_name = str(loc)
+            if (agent_id, venue_name) in seen_pairs:
+                continue
+            role = role_by_id.get(agent_id, "")
+            if _is_vsp_731_crossover(role, venue_name, zone_metadata):
+                zfunc = str((zone_metadata.get(venue_name) or {}).get("zone_function") or "")
+                self._record_vsp_731_violation(epoch, agent_id, role, venue_name, zfunc, "current_location")
+                seen_pairs.add((agent_id, venue_name))
+
+    def observe(self, sim: Any, work: Any) -> None:
         status = str(getattr(getattr(work, "state", None), "trigger_status", "BASELINE"))
         self.alert |= STATUS_RANK.get(status, 0) >= STATUS_RANK["ALERT"]
         modes = (getattr(work, "stoplights", None) or {}).get(
@@ -88,6 +196,7 @@ class StoplightWatch:
         self.clinical |= levels.get("clinical", "GREEN") in {"AMBER", "RED"}
         self.any_amber |= any(v in {"AMBER", "RED"} for v in levels.values())
         self.any_red |= any(v == "RED" for v in levels.values())
+        self._observe_sanitary_access(sim, work)
 
 
 def pin_hash_seed() -> None:
@@ -194,7 +303,7 @@ def _resolved_config_witness(sim: Any, cell: dict[str, Any]) -> dict[str, Any]:
         "prevalence_scale": ps.get("prevalence_scale"),
         "dose_adjustment": profile.get("dose_adjustment"),
         "vsp_lockdown_threshold": escalation.get("lockdown_attack_rate"),
-        "surveillance_strategy": "syndromic_shipped",
+        "surveillance_strategy": _resolve_surveillance_strategy(sim.cfg),
         "expected": {
             "sanitary_visit_mode": cell["arm"]["sanitary_visit_mode"],
             "emesis_detectable_min_episodes": cell["arm"]["emesis_detectable_min_episodes"],
@@ -351,7 +460,10 @@ def build_flat_row(
     n_crew = int(summary.get("crew_complement") or cell["hull"]["crew"])
     pax_rate = _rate(reported_pax, n_pax)
     crew_rate = _rate(reported_crew, n_crew)
-    posted = bool((pax_rate or 0.0) >= 0.03 or (crew_rate or 0.0) >= 0.03)
+    pax_posted = passes_vsp_passenger_posting_rule(
+        {"reported_case_attack_rate_passenger": pax_rate if pax_rate is not None else 0.0},
+    )
+    posted = bool(pax_posted or (crew_rate or 0.0) >= 0.03)
     a5_raw = pax_rate / crew_rate if pax_rate is not None and crew_rate not in (None, 0.0) else None
     context = _metrics_context(sim, result, line_list, prevalent_ids)
     gi_pax, gi_crew = _gi_onset_counts(context["onset_provenance"]["cases"])
@@ -407,7 +519,7 @@ def build_flat_row(
         "pax_reported_ar": pax_rate,
         "crew_reported_ar": crew_rate,
         "a2_onboard_presentation": ill / infected if infected > 0 else None,
-        "a5_posted": a5_raw if posted else None,
+        "a5_posted": a5_raw if pax_posted else None,
         "a5_raw": a5_raw,
         "gi_onsets_day7_pax": gi_pax,
         "gi_onsets_day7_crew": gi_crew,
@@ -429,7 +541,7 @@ def build_flat_row(
         "stoplight_clinical_amber_or_red_fired": bool(watch.clinical),
         "stoplight_amber_fired": bool(watch.any_amber),
         "stoplight_red_fired": bool(watch.any_red),
-        "vsp_731_violations": 0,
+        "vsp_731_violations": int(watch.vsp_731_violations),
         "wall_clock_s": round(float(wall_clock_s), 1),
     }
     return row, context
@@ -492,6 +604,11 @@ def run_cell(
             "sukhrie_summary": sim.tx_core.sukhrie_transmission_summary(
                 PATHOGEN_ID, sim.engine.agents,
             ),
+            "vsp_731_audit": {
+                "audit_epochs": int(watch.sanitary_audit_epochs),
+                "violations": int(watch.vsp_731_violations),
+                "sample_events": list(watch.vsp_731_violation_events),
+            },
         },
     }
     json_path.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")

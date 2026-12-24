@@ -75,6 +75,10 @@ def _posted(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     return [row for row in rows if row["vsp_posted"] == "True"]
 
 
+def _passenger_posted(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    return [row for row in rows if (_num(row, "pax_reported_ar") or 0.0) >= 0.03]
+
+
 def _numeric_values(rows: list[dict[str, str]], column: str) -> list[float]:
     return [value for row in rows if (value := _num(row, column)) is not None]
 
@@ -114,15 +118,31 @@ def gate_matrix(analysis: dict[str, Any]) -> str:
         c6 = safety["c6_pathogen_free_stoplight_fwer"]
         c7 = safety["c7_vsp_731_violations"]
         c8 = safety["c8_galley_crew_segregation"]
+        fleet_est = fleet.get("median_a5_posted", fleet.get("mean_a5_posted"))
+        explorer_est = explorer.get("median_a5_posted", explorer.get("mean_a5_posted"))
+        c4_est = str(c4.get("estimator", "median"))
+        c4_text = f"{c4_est} {_fmt(c4.get(c4_est), 4)}"
+        if c4.get("pooled") is not None:
+            c4_text += f" (pooled {_fmt(c4['pooled'], 4)})"
+        c6_amber = c6.get("amber", c6.get("syndromic_amber", 0))
+        c6_red = c6.get("red", c6.get("syndromic_red", 0))
+        c6_text = (
+            f"ALERT {c6['alerts']}/{c6['n']}; "
+            f"AMBER {c6_amber}/{c6['n']}; "
+            f"RED {c6_red}/{c6['n']}"
+        )
+        c7_text = str(c7["total"])
+        if c7.get("missing_or_invalid", 0):
+            c7_text += f" (missing/invalid={c7['missing_or_invalid']})"
         rows.append([
             f"`{arm}`",
             _gate_cell(c1, f"{c1['posted']}/10; pax {c1['passenger_driven']}, crew-only {c1['crew_only']}"),
-            ("PASS" if c2pass else "FAIL") + f" fleet {_fmt(fleet['mean_a5_posted'])} (k={fleet['posted_rows']}); Explorer {_fmt(explorer['mean_a5_posted'])} (k={explorer['posted_rows']})",
+            ("PASS" if c2pass else "FAIL") + f" fleet med {_fmt(fleet_est)} (k={fleet['posted_rows']}, mean {_fmt(fleet['mean_a5_posted'])}); Explorer med {_fmt(explorer_est)} (k={explorer['posted_rows']}, mean {_fmt(explorer['mean_a5_posted'])})",
             _gate_cell(c3, f"{c3['took_off']}/{c3['n']} ({100*c3['rate']:.0f}%)"),
-            _gate_cell(c4, f"median {_fmt(c4['median'], 4)}"),
+            _gate_cell(c4, c4_text),
             _gate_cell(c5, f"NF {_fmt(c5['nonfood_median_ratio'])}; food {_fmt(c5['food_median_ratio'])}; unknown {c5['sec_unknown_total']}"),
-            _gate_cell(c6, f"{c6['alerts']}/{c6['n']} ({100*c6['rate']:.1f}%)"),
-            _gate_cell(c7, str(c7["total"])),
+            _gate_cell(c6, c6_text),
+            _gate_cell(c7, c7_text),
             _gate_cell(c8, f"{c8['cabin_deliveries']}/{c8['emesis_cleanups']}"),
             "**PASS**" if block["all_eight_pass"] else "**FAIL**",
         ])
@@ -142,9 +162,10 @@ def nonfood_verbatim_table(rows: list[dict[str, str]]) -> str:
         for hull in [item["hull_label"] for item in HULLS]:
             sel = _rows_for(rows, cohort, arm, hull)
             posted = _posted(sel)
-            pax_driven = sum(1 for row in posted if (_num(row, "pax_reported_ar") or 0.0) >= 0.03)
+            pax_posted = _passenger_posted(sel)
+            pax_driven = len(pax_posted)
             crew_driven = sum(1 for row in posted if (_num(row, "crew_reported_ar") or 0.0) >= 0.03)
-            a5 = _numeric_values(posted, "a5_posted")
+            a5 = _numeric_values(pax_posted, "a5_posted")
             out.append([
                 f"`{arm}`", f"`{hull}`",
                 f"{len(posted)}/{len(sel)} (p={pax_driven}, c={crew_driven})",
@@ -172,8 +193,9 @@ def food_verbatim_table(rows: list[dict[str, str]]) -> str:
         for hull in [item["hull_label"] for item in HULLS]:
             sel = _rows_for(rows, cohort, arm, hull)
             posted = _posted(sel)
+            pax_posted = _passenger_posted(sel)
             a2 = _numeric_values(sel, "a2_onboard_presentation")
-            a5 = _numeric_values(posted, "a5_posted")
+            a5 = _numeric_values(pax_posted, "a5_posted")
             out.append([
                 f"`{arm}`", f"`{hull}`",
                 f"{len(posted)}/{len(sel)}",
@@ -309,6 +331,8 @@ def pathogen_free_table(rows: list[dict[str, str]]) -> str:
         count = lambda key: sum(1 for row in sel if row[key] == "True")  # noqa: E731
         out.append([
             f"`{hull}`", len(sel), f"{count('stoplight_alert_fired')}/{len(sel)}",
+            f"{count('stoplight_amber_fired')}/{len(sel)}",
+            f"{count('stoplight_red_fired')}/{len(sel)}",
             f"{count('stoplight_syndromic_amber_fired')}/{len(sel)}",
             f"{count('stoplight_syndromic_red_fired')}/{len(sel)}",
             f"{count('stoplight_env_amber_or_red_fired')}/{len(sel)}",
@@ -316,7 +340,7 @@ def pathogen_free_table(rows: list[dict[str, str]]) -> str:
             f"{count('vsp_posted')}/{len(sel)}",
         ])
     return _md_table(
-        ["Hull", "n", "ALERT", "syndromic AMBER", "syndromic RED", "environmental", "clinical", "VSP"],
+        ["Hull", "n", "ALERT", "AMBER (any)", "RED (any)", "syndromic AMBER", "syndromic RED", "environmental", "clinical", "VSP"],
         out,
     )
 
@@ -579,10 +603,10 @@ def main(argv: list[str] | None = None) -> int:
 ## 7. Aggregation definitions used for the verbatim gates
 
 - C1 counts a mega non-food posting as passenger-driven when `pax_reported_ar >= 0.03`; crew-only means not passenger-driven and `crew_reported_ar >= 0.03`.
-- C2 uses the mean of posted-voyage row-level `a5_posted`, separately for the fleet hulls (`classic_cruise_1900`, `mega_cruise_5000`, `isakbaeva_c1`) and `explorer_seas_06`; both must lie in `[2.5, 4.5]`.
-- C4 uses the median of the ten per-voyage strict-temporal cabinmate SAR values on Isakbaeva Cruise 1.
+- C2 filters strictly on passenger-posted voyages (`pax_reported_ar >= 0.03`, zero crew-only leaks) and gates on the robust median `a5_posted` separately for the fleet hulls (`classic_cruise_1900`, `mega_cruise_5000`, `isakbaeva_c1`) and `explorer_seas_06`; both medians must lie in `[2.5, 4.5]` (pooled AR ratio and arithmetic mean are reported as diagnostics).
+- C4 uses the pre-registered median of per-voyage strict-temporal cabinmate SAR values on Isakbaeva Cruise 1 (target `[0.10, 0.35]`), with pooled SAR reported as a diagnostic and Isakbaeva Day-5 cabinmate OR strictly unscored.
 - C5 uses the median row-level Sukhrie ratio separately in the non-food and food-only cohorts and requires both medians `<= 0.67` plus total `sukhrie_sec_unknown == 0` across active rows.
-- C6 uses top-level multimodal `ALERT` over the 40 shipped-baseline pathogen-free voyages. Syndromic, environmental, and clinical channel counts are reported separately in §4.
+- C6 requires `< 1%` (`< 0.01`) FWER across all three stoplight tiers (`ALERT`, `AMBER`, `RED`) over the 40 shipped-baseline pathogen-free voyages (fail-closed if `n == 0`). Per-channel counts are reported in §4.
 """
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(text, encoding="utf-8")

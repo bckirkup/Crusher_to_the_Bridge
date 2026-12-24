@@ -854,6 +854,8 @@ def _a9_verdict(
         return "n/a (no eligible runs)", {}
     target_low = low / 1000.0
     target_high = high / 1000.0
+    investigated_rate = target_a9["fleet"]["investigated"] / 1000.0
+    posted_rate = target_a9["fleet"]["posted"] / 1000.0
     eligible_runs = cell.get("A9_eligible_runs")
     posted_eligible = cell.get("A9_posted_eligible")
     if (
@@ -865,8 +867,8 @@ def _a9_verdict(
     else:
         ci_low, ci_high = float(value), float(value)
     ratios = {
-        "A9_ratio_to_investigated": value / target_low,
-        "A9_ratio_to_posted": value / target_high,
+        "A9_ratio_to_investigated": value / investigated_rate,
+        "A9_ratio_to_posted": value / posted_rate,
         "A9_ci95_low": ci_low,
         "A9_ci95_high": ci_high,
     }
