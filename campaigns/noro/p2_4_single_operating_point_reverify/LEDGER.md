@@ -1,5 +1,33 @@
 # P2-4 Norovirus Single-Operating-Point Reverify Ledger
 
+## `NORO-P2-4-SINGLE-OP-REVERIFY-02` / v3 checkpoint state
+
+Status: scientific-canary checkpoint reached on 2026-12-24 UTC; execution is paused before the full 400-cell array pending explicit user approval. No production-config promotion decision has been made and `crusher_labs/config.yaml` is unchanged.
+
+### v3 frozen execution provenance
+
+- Intended post-`P2-5A`/`P2-5B` base commit: `d139865d7e8d018dbc0de5285d1b44bdcbcb8854`.
+- Branch: `c4/p2-4-noro-reverify-v3-d139865d`.
+- Measured source/image commit (`RUN_COMMIT_SHA`): `2fb34730bcf022af6591fde6405c58f131e91ac4`; its diff from the base touches only `campaign.json`, `p2_5b_audit.py`, and `report.py` under this campaign directory.
+- Post-build pin commit: `bb4c718f40f9c3e8d975cb211b78de6c66be65aa`.
+- Root runtime base `ENGINE_TREE_SHA256`: `e53f65ba42d1832dd852fa3dead673f3d7c05c8c50c1c67b91811d80f8b3a68a`; final campaign-image runtime tree SHA-256: `cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48`.
+- Immutable ECR image digest: `sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5` (`picard-campaign:p2-4-noro-v3-d139865d`); ECR tag immutability is enabled.
+- S3 evidence prefix: `s3://crusherbucket-994254241749-us-east-1-an/campaign/p2_4_noro_reverify_v3_d139865d/`.
+- Preflight before any AWS cell: 44 targeted launcher/audit tests passed; dry-run array size was exactly `400`; local full-duration index-0 smoke had `recon_ok=True`, correct config witness, `diagnostics.sukhrie_summary`, and `sukhrie_sec_unknown=0`. Local smoke is not campaign evidence.
+
+### v3 AWS canary evidence
+
+- Operational canary: AWS Batch job `6491df76-c795-4e88-8996-c2dc3f75e413`, job definition revision `picard-noro-p2-4-single-operating-point-reverify:4`, matrix index `0`, one attempt, success on `c7a.4xlarge`.
+- Scientific canary: AWS Batch array job `bde335f5-904d-4b3e-8026-ff9c411a4a72`, job definition revision `picard-noro-p2-4-single-operating-point-reverify:5`, `20/20` children succeeded, one attempt each, no retries or non-OK attempts (`receipts/scientific_canary_batch_audit.json`).
+- Scientific validation receipt (`receipts/scientific_canary_validation.json`): `valid=true`, `errors=[]`, `warnings=[]`, `canary_cells_validated=20`, `canary_nondegenerate=true`.
+- Direct artifact provenance receipt (`receipts/scientific_canary_provenance.json`): all 20 artifacts have the immutable digest, measured source SHA, final overlay tree SHA, expected queue, and expected Batch job identity. Index `0` correctly retains the operational-canary job ID because the exact same-image completion marker was reused; indexes `1..19` have scientific child IDs `bde335f5-904d-4b3e-8026-ff9c411a4a72:<index>`.
+- First-20 scientific readout (`receipts/scientific_canary_readout.json` and `.md`): total `secondary_from_unknown=0`; `primary_from_common_source_food=0` in this non-food-cohort-only seed-8105 slice; totals were `secondary_from_symptomatic=7771`, `secondary_from_asymptomatic=237`, and `secondary_from_recovered_shedding=301`. These are one-seed stratified canary measurements, not full-matrix gate evidence.
+- Measured first-20 simulation wall clock: min `36.8 s`, median `138.75 s`, mean `152.0 s`, max `334.5 s`; measured Batch-container minus row wall-clock overhead for newly executed children had median `4.637 s`.
+- Full-array projection at the checkpoint: `380` new executions expected because `20` exact same-image canary completion markers are reused; projected row-wall worker time `16.04` hours. The ideal packed compute floor at the queue's `256`-vCPU cap is `3.9` minutes, while the same-queue v2 array's effective concurrency was about `68`; applying measured v3 wall clock plus measured container overhead gives an estimated span of `14.6` minutes, practically about `10-20` minutes if Spot capacity remains comparable and longer under a Spot drought. The v2 concurrency figure is operational context only, not scientific evidence.
+- Checkpoint consolidation receipt: `receipts/canary_checkpoint.json`.
+
+## `NORO-P2-4-SINGLE-OP-REVERIFY-01` / v2 measurement of record
+
 Status: measured. AWS canary and full-array execution completed `400/400` successfully; deterministic reduction, gate evaluation, analytical-HMC validation, and final report are complete. Promotion failed for every arm, so shipped `crusher_labs/config.yaml` is unchanged.
 
 ## Frozen inputs

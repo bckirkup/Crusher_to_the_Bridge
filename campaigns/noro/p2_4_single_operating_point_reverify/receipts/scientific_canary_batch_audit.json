@@ -1,0 +1,235 @@
+{
+  "schema": "crusher/p2-4-batch-array-audit/v1",
+  "array_job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72",
+  "children_listed": 20,
+  "final_status_counts": {
+    "SUCCEEDED": 20
+  },
+  "attempt_class_counts": {
+    "ok": 20
+  },
+  "retried_children": 0,
+  "failed_final_indexes": [],
+  "children": [
+    {
+      "index": 0,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:0",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080355790,
+      "stopped_at": 1798080356855
+    },
+    {
+      "index": 1,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:1",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080351460,
+      "stopped_at": 1798080486297
+    },
+    {
+      "index": 2,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:2",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080266003,
+      "stopped_at": 1798080361415
+    },
+    {
+      "index": 3,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:3",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080266090,
+      "stopped_at": 1798080346803
+    },
+    {
+      "index": 4,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:4",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080265981,
+      "stopped_at": 1798080349801
+    },
+    {
+      "index": 5,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:5",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080265998,
+      "stopped_at": 1798080563208
+    },
+    {
+      "index": 6,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:6",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080266001,
+      "stopped_at": 1798080390540
+    },
+    {
+      "index": 7,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:7",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080266003,
+      "stopped_at": 1798080412379
+    },
+    {
+      "index": 8,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:8",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080266006,
+      "stopped_at": 1798080348044
+    },
+    {
+      "index": 9,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:9",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080394400,
+      "stopped_at": 1798080724604
+    },
+    {
+      "index": 10,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:10",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080362430,
+      "stopped_at": 1798080505936
+    },
+    {
+      "index": 11,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:11",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080394403,
+      "stopped_at": 1798080537945
+    },
+    {
+      "index": 12,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:12",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080395460,
+      "stopped_at": 1798080480995
+    },
+    {
+      "index": 13,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:13",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080351474,
+      "stopped_at": 1798080649033
+    },
+    {
+      "index": 14,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:14",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080394399,
+      "stopped_at": 1798080560436
+    },
+    {
+      "index": 15,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:15",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080394395,
+      "stopped_at": 1798080542675
+    },
+    {
+      "index": 16,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:16",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080394470,
+      "stopped_at": 1798080476431
+    },
+    {
+      "index": 17,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:17",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080362420,
+      "stopped_at": 1798080701700
+    },
+    {
+      "index": 18,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:18",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080394468,
+      "stopped_at": 1798080561839
+    },
+    {
+      "index": 19,
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72:19",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "attempt_classes": [
+        "ok"
+      ],
+      "started_at": 1798080394410,
+      "stopped_at": 1798080537691
+    }
+  ]
+}

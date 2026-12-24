@@ -1,0 +1,88 @@
+{
+  "schema": "session/p2-4-v3-canary-checkpoint/v1",
+  "created_utc": "2026-12-24T02:55:02.530183+00:00",
+  "branch": "c4/p2-4-noro-reverify-v3-d139865d",
+  "base_commit": "d139865d7e8d018dbc0de5285d1b44bdcbcb8854",
+  "measured_source_commit": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+  "post_build_pin_commit": "bb4c718f40f9c3e8d975cb211b78de6c66be65aa",
+  "base_tree_sha256": "e53f65ba42d1832dd852fa3dead673f3d7c05c8c50c1c67b91811d80f8b3a68a",
+  "overlay_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48",
+  "image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+  "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/p2_4_noro_reverify_v3_d139865d/",
+  "jobs": {
+    "operational_canary": {
+      "job_id": "6491df76-c795-4e88-8996-c2dc3f75e413",
+      "job_definition_revision": "picard-noro-p2-4-single-operating-point-reverify:4"
+    },
+    "scientific_canary": {
+      "job_id": "bde335f5-904d-4b3e-8026-ff9c411a4a72",
+      "job_definition_revision": "picard-noro-p2-4-single-operating-point-reverify:5"
+    }
+  },
+  "scientific_validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "cells_present": 20,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "campaign_queue": "picard-campaign-queue",
+    "campaign_s3_prefix": "campaign/p2_4_noro_reverify_v3_d139865d/",
+    "campaign_image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+    "campaign_engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4"
+  },
+  "scientific_batch_audit_summary": {
+    "children_listed": 20,
+    "final_status_counts": {
+      "SUCCEEDED": 20
+    },
+    "attempt_class_counts": {
+      "ok": 20
+    },
+    "retried_children": 0,
+    "failed_final_indexes": []
+  },
+  "artifact_provenance_pass": true,
+  "sukhrie_totals": {
+    "secondary_from_unknown": 0,
+    "primary_from_common_source_food": 0,
+    "secondary_from_symptomatic": 7771,
+    "secondary_from_asymptomatic": 237,
+    "secondary_from_recovered_shedding": 301
+  },
+  "warnings": [],
+  "wall_clock_s": {
+    "min": 36.8,
+    "mean": 152.0,
+    "median": 138.75,
+    "max": 334.5
+  },
+  "batch_child_duration_s": {
+    "min": 80.713,
+    "median": 143.506,
+    "mean": 162.711,
+    "max": 339.28,
+    "sum": 3091.501
+  },
+  "batch_minus_row_overhead_s": {
+    "min": 4.52,
+    "median": 4.637,
+    "mean": 4.647,
+    "max": 4.804,
+    "sum": 88.301
+  },
+  "scientific_array_child_execution_span_s": 458.623,
+  "full_array_projection": {
+    "new_executions_expected": 380,
+    "reused_same_image_canary_cells_expected": 20,
+    "queue_max_vcpus": 256,
+    "measured_mean_row_wall_clock_s": 152.0,
+    "measured_median_batch_minus_row_overhead_s": 4.637,
+    "projected_worker_hours_row_wall_only": 16.04,
+    "ideal_packed_compute_floor_minutes_at_256_concurrency": 3.9,
+    "historical_same_queue_v2_effective_concurrency": 68.0,
+    "span_estimate_minutes_at_historical_effective_concurrency": 14.6,
+    "practical_estimate_minutes": "10-20 if Spot capacity remains comparable; longer under a Spot drought",
+    "basis_note": "v2 effective concurrency is operational context only, not scientific evidence; v3 wall-clock and container-overhead measurements come from the current first-20 canary"
+  }
+}
