@@ -385,6 +385,15 @@ symptom_withdrawal:
     mild: 0.45
     moderate: 0.70
     severe_critical: 0.95
+  # ADV-011 / ADV-094: explicit enteric withdrawal schedule and proactive
+  # acute-emesis cabin withdrawal probability (matches engines/symptom_withdrawal.py).
+  enteric_probability_by_severity:
+    asymptomatic: 0.0
+    subclinical: 0.45
+    mild: 0.60
+    moderate: 0.80
+    severe_critical: 0.95
+  acute_emesis_probability: 0.85
   crew_duty_presenteeism_factor: 0.50
 
 # ── Transmission contact model ─────────────────────────────────

@@ -21,16 +21,21 @@ _CAMPAIGN_DIR = str(Path(__file__).resolve().parent)
 if _CAMPAIGN_DIR not in sys.path:
     sys.path.insert(0, _CAMPAIGN_DIR)
 
-from design import MATRIX, SCHEMA_COLUMNS, run_id_for_cell  # noqa: E402
+from design import (  # noqa: E402
+    EXTENDED_TELEMETRY_COLUMNS,
+    MATRIX,
+    SCHEMA_COLUMNS,
+    run_id_for_cell,
+)
 from telemetry_buffer.observation_model.score_anchors import (  # noqa: E402
     passes_vsp_passenger_posting_rule,
 )
 
 FLOAT6_COLUMNS = {
     "pax_reported_ar", "crew_reported_ar", "a2_onboard_presentation",
-    "a5_posted", "a5_raw", "cabinmate_sar_strict_temporal",
-    "cabinmate_sar_any_additional", "sukhrie_r_sym", "sukhrie_r_asym",
-    "sukhrie_r_asym_over_r_sym",
+    "resolved_a2_clinical_fraction", "a5_posted", "a5_raw",
+    "cabinmate_sar_strict_temporal", "cabinmate_sar_any_additional",
+    "sukhrie_r_sym", "sukhrie_r_asym", "sukhrie_r_asym_over_r_sym",
 }
 PLAIN_FLOAT_COLUMNS = {"dose_adjustment", "dining_rotation_probability", "prevalence_scale"}
 
@@ -92,13 +97,18 @@ def validate_complete(cells: dict[int, dict[str, Any]], expected: int = len(MATR
 
 
 def write_csv(cells: dict[int, dict[str, Any]], output: Path) -> str:
+    extra_cols = [
+        col for col in EXTENDED_TELEMETRY_COLUMNS
+        if any(col in cells[index]["row"] for index in range(len(MATRIX)))
+    ]
+    fieldnames = list(SCHEMA_COLUMNS) + extra_cols
     rows = []
     for index in range(len(MATRIX)):
         row = cells[index]["row"]
-        rows.append({col: _format_value(col, row.get(col)) for col in SCHEMA_COLUMNS})
+        rows.append({col: _format_value(col, row.get(col)) for col in fieldnames})
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=SCHEMA_COLUMNS)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
     return hashlib.sha256(output.read_bytes()).hexdigest()
@@ -268,10 +278,12 @@ def load_csv_cells(csv_path: Path) -> dict[int, dict[str, Any]]:
         "affected_multi_berth_cabins",
         "sukhrie_sec_sym",
         "sukhrie_sec_asym_only",
+        "sukhrie_sec_incubating_source",
         "sukhrie_sec_recovered_shedding",
         "sukhrie_sec_unknown",
         "sukhrie_sym_hosts",
         "sukhrie_asym_hosts",
+        "sukhrie_incubating_hosts",
         "galley_crew_cabin_deliveries",
         "galley_crew_emesis_cleanups",
         "service_deliveries",
@@ -435,6 +447,9 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
             cohort_ratios.append(_median_finite(vals))
         finite_ratios = [v for v in cohort_ratios if v is not None]
         unknown = sum(int(row.get("sukhrie_sec_unknown") or 0) for row in nonfood + food)
+        sec_incubating, sec_incubating_recorded = _optional_int_sum(
+            nonfood + food, "sukhrie_sec_incubating_source",
+        )
         gates = {
             "c1_mega_nonfood_vsp_passenger_driven": {
                 "posted": len(mega_posted),
@@ -465,6 +480,8 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
                 "nonfood_median_ratio": cohort_ratios[0],
                 "food_median_ratio": cohort_ratios[1],
                 "sec_unknown_total": unknown,
+                "sec_incubating_source_total": sec_incubating,
+                "sec_incubating_source_recorded_rows": sec_incubating_recorded,
                 "pass": bool(finite_ratios) and max(finite_ratios) <= 0.67 and unknown == 0,
             },
         }
@@ -496,6 +513,42 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _optional_int_sum(
+    rows: list[dict[str, Any]],
+    key: str,
+) -> tuple[int | None, int]:
+    """Sum an optional non-negative integer field without false zeros on legacy rows.
+
+    Returns ``(total, recorded_rows)``. ``total`` is ``None`` when ``rows`` is
+    empty or any row lacks a recorded integer value (legacy or mixed receipts),
+    while preserving genuine measured ``0`` totals when every row records the
+    field.
+    """
+    recorded = 0
+    total = 0
+    for row in rows:
+        val = _parse_nonneg_int(row.get(key))
+        if val is None:
+            continue
+        recorded += 1
+        total += val
+    if not rows or recorded < len(rows):
+        return None, recorded
+    return total, recorded
+
+
+def _resolved_a2_value(row: dict[str, Any]) -> float | None:
+    """Right-censoring-adjusted clinical fraction excluding still-incubating hosts (ADV-094)."""
+    explicit = _finite_float(row.get("resolved_a2_clinical_fraction"))
+    if explicit is not None:
+        return explicit
+    sym_h = _parse_nonneg_int(row.get("sukhrie_sym_hosts"))
+    asym_h = _parse_nonneg_int(row.get("sukhrie_asym_hosts"))
+    if sym_h is not None and asym_h is not None and (sym_h + asym_h) > 0:
+        return sym_h / (sym_h + asym_h)
+    return None
+
+
 def arm_hull_table(cells: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
     rows = _rows(cells)
     out = []
@@ -508,6 +561,9 @@ def arm_hull_table(cells: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
                 pax_posted = [row for row in sel if _pax_driven(row)]
                 a5 = [val for row in pax_posted if (val := _row_a5_value(row)) is not None]
                 sar = [row.get("cabinmate_sar_strict_temporal") for row in sel]
+                sec_inc_total, sec_inc_recorded = _optional_int_sum(
+                    sel, "sukhrie_sec_incubating_source",
+                )
                 out.append({
                     "cohort_type": cohort,
                     "arm_id": arm,
@@ -526,9 +582,17 @@ def arm_hull_table(cells: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
                     "pooled_a5_posted": _pooled_a5_ratio(pax_posted),
                     "mean_a5_posted": _mean_finite(a5),
                     "posted_a5_rows": len(a5),
+                    "median_a2_onboard_presentation": _median_finite(
+                        [row.get("a2_onboard_presentation") for row in sel],
+                    ),
+                    "median_resolved_a2_clinical_fraction": _median_finite(
+                        [_resolved_a2_value(row) for row in sel],
+                    ),
                     "median_cabinmate_sar": _median_finite(sar),
                     "median_sukhrie_ratio": _median_finite(ratios),
                     "sukhrie_unknown_total": sum(int(row.get("sukhrie_sec_unknown") or 0) for row in sel),
+                    "sukhrie_incubating_source_total": sec_inc_total,
+                    "sukhrie_incubating_source_recorded_rows": sec_inc_recorded,
                     "food_dominant_total": sum(int(row.get("food_dominant_infections") or 0) for row in sel),
                     "fomite_dominant_total": sum(int(row.get("fomite_dominant_infections") or 0) for row in sel),
                     "direct_contact_dominant_total": sum(int(row.get("direct_contact_dominant_infections") or 0) for row in sel),

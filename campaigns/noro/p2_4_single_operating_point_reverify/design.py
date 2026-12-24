@@ -124,6 +124,25 @@ SCHEMA_COLUMNS = [
     "stoplight_red_fired", "vsp_731_violations", "wall_clock_s",
 ]
 
+# ADV-094: Additive telemetry columns emitted by new cell runs while keeping
+# SCHEMA_COLUMNS backward-compatible with legacy 79-column receipts.
+EXTENDED_TELEMETRY_COLUMNS = [
+    "resolved_a2_clinical_fraction",
+    "sukhrie_sec_incubating_source",
+    "sukhrie_incubating_hosts",
+]
+
+# Wave 3 confirmatory draw readiness: small expedition cruise hull metadata
+# (verified against data/platforms/expedition_cruise_450/deck_manifest.json).
+EXPEDITION_CONFIRMATORY_HULL: dict[str, Any] = {
+    "hull_label": "expedition_cruise_450",
+    "platform_id": "expedition_cruise_450",
+    "provenance_badge": "Fleet Expedition Reference",
+    "passengers": 300,
+    "crew": 150,
+    "epochs": 168,
+}
+
 
 def _nonfood_cells() -> list[dict[str, Any]]:
     cells = []

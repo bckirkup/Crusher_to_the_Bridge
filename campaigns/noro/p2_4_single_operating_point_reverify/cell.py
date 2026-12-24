@@ -55,7 +55,9 @@ DISEMBARKATION_CENSOR_EPOCH = 175
 FOOD_ROUTES = {"common_source_food", "food", "food_contamination"}
 DIRECT_ROUTES = {"direct_contact", "direct", "droplet_contact"}
 CAREGIVER_ROUTES = {"caregiver", "service_to_host"}
-AEROSOL_ROUTES = {"aerosol", "droplet", "hvac_airborne", "emesis_aerosol"}
+AEROSOL_ROUTES = {
+    "aerosol", "droplet", "hvac_airborne", "emesis_aerosol", "flush_aerosol",
+}
 ROUTE_GROUPS = {
     "food_dominant_infections": FOOD_ROUTES,
     "fomite_dominant_infections": {"fomite"},
@@ -421,16 +423,19 @@ def _metrics_context(
 def _sukhrie_row(sim: Any) -> dict[str, Any]:
     block = sim.tx_core.sukhrie_transmission_summary(PATHOGEN_ID, sim.engine.agents)
     return {
+        "resolved_a2_clinical_fraction": block.get("resolved_a2_clinical_fraction"),
         "sukhrie_r_sym": block.get("r_sym"),
         "sukhrie_r_asym": block.get("r_asym"),
         "sukhrie_r_asym_over_r_sym": block.get("r_asym_over_r_sym"),
         "sukhrie_within_upper_bound": block.get("within_sukhrie_upper_bound"),
         "sukhrie_sec_sym": int(block.get("secondary_from_symptomatic") or 0),
         "sukhrie_sec_asym_only": int(block.get("secondary_from_asymptomatic") or 0),
+        "sukhrie_sec_incubating_source": int(block.get("secondary_from_incubating_source") or 0),
         "sukhrie_sec_recovered_shedding": int(block.get("secondary_from_recovered_shedding") or 0),
         "sukhrie_sec_unknown": int(block.get("secondary_from_unknown") or 0),
         "sukhrie_sym_hosts": int(block.get("symptomatic_source_hosts") or 0),
         "sukhrie_asym_hosts": int(block.get("asymptomatic_source_hosts") or 0),
+        "sukhrie_incubating_hosts": int(block.get("incubating_source_hosts") or 0),
     }
 
 
