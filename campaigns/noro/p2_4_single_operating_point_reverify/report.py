@@ -408,6 +408,8 @@ def p2_5b_section(audit: dict[str, Any] | None) -> str:
 
 ### P2-5B per-arm/per-hull operational summaries
 
+Each hull row combines the two active cohorts for that arm/hull (`10` non-food + `8` food-only = `18` rows); pathogen-free FWER rows are excluded.
+
 {p2_5b_hull_table(audit)}
 
 ### Same-cell v2-to-v3 descriptive contrast
@@ -515,7 +517,7 @@ def main(argv: list[str] | None = None) -> int:
 
 - **Date:** {meta['report_date']}
 - **Branch:** `{meta['branch']}`
-- **Report commit:** `{sha}`
+- **Report-generation HEAD:** `{sha}` (the generated report/docs artifacts are committed after this point)
 - **Measured run/image source commit:** `{meta['measured_commit']}` (the later report/docs commits do not alter the measured runtime tree)
 - **Root runtime `ENGINE_TREE_SHA256`:** `{meta['base_tree_sha256']}`
 - **Final campaign-image runtime tree SHA-256:** `{meta['overlay_tree_sha256']}`

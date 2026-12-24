@@ -5,11 +5,11 @@
   "iter_warmup": 2000,
   "iter_sampling_per_chain": 3000,
   "seed": 20261223,
-  "wall_clock_s": 6.779,
+  "wall_clock_s": 9.037,
   "input": {
     "schema": "crusher/adv020-raw-run-summary-input/v2",
     "input_source": "docs/norovirus/run_summary.csv",
-    "input_source_sha256": "ee5855a4c45796fbbdac584b4776d22b1d65e7955b2b94e086a4b69bdb3b22bc",
+    "input_source_sha256": "765975af4326dcfd446e5bacc4be7fb4038f0b4b36cbdff1db6c089667b1a219",
     "provenance": {
       "basis": "raw row-level run_summary.csv",
       "input_type": "raw_run_summary_csv",
@@ -395,37 +395,37 @@
       "d0": 10.6,
       "vsp_ref": 0.05,
       "N_runs": 360,
-      "n_outbreaks": 129,
-      "outbreak_rate": 0.3583
+      "n_outbreaks": 110,
+      "outbreak_rate": 0.3056
     },
-    "artifact_sha256": "6d6ae7eae774174a22bb2f6625ce0b57870669305084e6ebdeaafa12c86ab95f",
+    "artifact_sha256": "48790936e8ace0674be0955a44d3ed81a6c79d1bce6d8ea1a0a6a41e40b4519e",
     "artifact_path": "adv020_raw_run_summary_stan_input.json"
   },
   "diagnostics": {
     "divergences": 0,
-    "max_rhat": 1.000612,
+    "max_rhat": 1.000178,
     "min_ess_bulk": 12000.0
   },
   "posterior_mean_sd": {
     "alpha_platform[1]": {
-      "mean": -0.121611,
-      "sd": 0.966657
+      "mean": -0.096087,
+      "sd": 0.991129
     },
     "alpha_platform[2]": {
-      "mean": 0.024375,
-      "sd": 0.964177
+      "mean": 0.011976,
+      "sd": 0.992518
     },
     "alpha_platform[3]": {
-      "mean": 0.160331,
-      "sd": 0.963594
+      "mean": 0.01209,
+      "sd": 0.999122
     },
     "alpha_platform[4]": {
-      "mean": -0.324248,
-      "sd": 0.964348
+      "mean": -0.199581,
+      "sd": 0.992558
     },
     "beta_d": {
-      "mean": -0.174424,
-      "sd": 0.313517
+      "mean": -0.252338,
+      "sd": 0.322689
     }
   },
   "parameter_labels": [
