@@ -28,6 +28,9 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+import numpy as np  # noqa: E402
+from scipy.special import expit  # noqa: E402
+
 from picard_framework.analysis.stan._data import (  # noqa: E402
     DEFAULT_D0,
     DEFAULT_VSP_REF,
@@ -36,8 +39,10 @@ from picard_framework.analysis.stan._data import (  # noqa: E402
 )
 from picard_framework.analysis.stan._hmc_outbreak import (  # noqa: E402
     build_outbreak_design,
+    design_matrix_condition_number,
 )
 from picard_framework.analysis.stan.sbc_harness import (  # noqa: E402
+    build_balanced_sbc_template,
     discrete_rank_uniformity_test,
     fit_outbreak_backend,
     outbreak_fit_divergences,
@@ -47,17 +52,53 @@ from picard_framework.analysis.stan.sbc_harness import (  # noqa: E402
     run_prior_shift_invariance,
 )
 
-STAN_MODELS = [
+STAN_DIR = _REPO_ROOT / "picard_framework" / "analysis" / "stan"
+
+DOSE_BEARING_STAN_MODELS: tuple[str, ...] = (
+    "boundary_ar.stan",
+    "boundary_outbreak.stan",
+    "norovirus_outbreak.stan",
+    "norovirus_trajectory.stan",
+    "synthetic_recovery_ar.stan",
+    "synthetic_recovery_latent.stan",
+    "synthetic_recovery_outbreak.stan",
+)
+
+NON_DOSE_STAN_MODELS: tuple[str, ...] = (
+    "sentinel_attribution.stan",
+    "sentinel_fleet.stan",
+)
+
+
+def discover_stan_models(stan_dir: Path = STAN_DIR) -> list[str]:
+    """Auto-discover every committed ``.stan`` model under ``stan_dir`` (ADV-091)."""
+    return sorted(path.name for path in stan_dir.glob("*.stan") if path.is_file())
+
+
+STAN_MODELS = discover_stan_models(STAN_DIR)
+
+# Historical compilation inventories for backward-compatible receipt verification.
+LEGACY_V1_STAN_MODELS: tuple[str, ...] = (
+    "sentinel_fleet.stan",
+    "norovirus_outbreak.stan",
+    "synthetic_recovery_latent.stan",
+    "boundary_outbreak.stan",
+    "boundary_ar.stan",
+)
+LEGACY_V2_STAN_MODELS: tuple[str, ...] = (
     "sentinel_fleet.stan",
     "norovirus_outbreak.stan",
     "norovirus_trajectory.stan",
     "synthetic_recovery_latent.stan",
     "boundary_outbreak.stan",
     "boundary_ar.stan",
-]
+)
 
 MEAN_AGREEMENT_TOLERANCE = 0.15
 SD_AGREEMENT_TOLERANCE = 0.10
+MULTICOVARIATE_MEAN_AGREEMENT_TOLERANCE = 0.05
+MULTICOVARIATE_SD_AGREEMENT_TOLERANCE = 0.02
+MAX_DESIGN_CONDITION_NUMBER = 30.0
 PRIOR_SHIFT_MIN_ALPHA_MOVE_RATIO = 0.25
 PRIOR_SHIFT_SENSITIVITY_TOLERANCE = 0.15
 CROSS_ADAPT_DELTA = 0.95
@@ -148,20 +189,351 @@ def environment_receipt(image_digest: str) -> dict[str, Any]:
 def compile_stan_models(stan_dir: Path) -> list[dict[str, Any]]:
     from cmdstanpy import CmdStanModel
 
+    discovered = discover_stan_models(stan_dir)
+    if not discovered:
+        raise FileNotFoundError(f"No .stan files discovered under {stan_dir}")
     rows = []
-    for model_name in STAN_MODELS:
+    for model_name in discovered:
         started = time.monotonic()
         model = CmdStanModel(stan_file=str(stan_dir / model_name))
         executable = Path(str(model.exe_file))
         rows.append(
             {
                 "model": model_name,
+                "dose_bearing": model_name in DOSE_BEARING_STAN_MODELS,
                 "compiled": executable.exists(),
                 "compile_seconds": round(time.monotonic() - started, 3),
                 "executable_sha256": sha256_file(executable) if executable.exists() else None,
             }
         )
+    uncompiled = [r["model"] for r in rows if not r["compiled"]]
+    if uncompiled:
+        raise RuntimeError(f"Uncompiled Stan models remain on disk: {uncompiled}")
     return rows
+
+
+def _svd_summary(design_matrix: np.ndarray) -> dict[str, Any]:
+    svals = np.linalg.svd(design_matrix, compute_uv=False)
+    n_cols = int(design_matrix.shape[1])
+    if svals.size == 0 or svals[0] <= 0.0:
+        return {"rank": 0, "n_cols": n_cols, "full_rank": False, "condition_number": float("inf")}
+    rank = int(np.sum(svals > 1e-10 * svals[0]))
+    cond = float(svals[0] / svals[-1]) if svals[-1] > 0.0 else float("inf")
+    return {
+        "rank": rank,
+        "n_cols": n_cols,
+        "full_rank": bool(rank == n_cols),
+        "condition_number": round(cond, 6) if math.isfinite(cond) else float("inf"),
+    }
+
+
+def _zero_sum_contrast_cols(indices: np.ndarray, n_levels: int) -> np.ndarray:
+    k = max(0, n_levels - 1)
+    if k == 0:
+        return np.zeros((indices.shape[0], 0), dtype=float)
+    cols = np.zeros((indices.shape[0], k), dtype=float)
+    for r_idx, lvl in enumerate(indices):
+        if lvl < k:
+            cols[r_idx, lvl] = 1.0
+        else:
+            cols[r_idx, :] = -1.0
+    return cols
+
+
+def _zero_sum_row(index: int, size: int, scale: float = 1.0) -> list[float]:
+    if index < size - 1:
+        return [scale if j == index else 0.0 for j in range(size - 1)]
+    return [-scale for _ in range(size - 1)]
+
+
+def _trajectory_design_row(
+    p_idx: int,
+    s_idx: int,
+    d_val: float,
+    v_val: float,
+    t_idx: int,
+    trig_start: int,
+    *,
+    n_p: int,
+    n_t: int,
+    d0: float,
+    vary_dose: bool,
+) -> list[float]:
+    trig_on = 1.0 if t_idx >= trig_start else 0.0
+    vsp_on = 1.0 if (v_val < 1.0 and t_idx >= trig_start + 1) else 0.0
+    row = [1.0 if j == p_idx else 0.0 for j in range(n_p)]
+    if vary_dose:
+        row.append(d0 - d_val)
+    row.extend(_zero_sum_row(t_idx, n_t))
+    row.extend(_zero_sum_row(p_idx, n_p, scale=float(t_idx + 1) / float(n_t)))
+    row.append(-trig_on)
+    row.append(-trig_on if s_idx == 0 else trig_on)
+    row.append(-vsp_on)
+    return row
+
+
+def _check_trajectory_design_svd(*, vary_dose: bool) -> dict[str, Any]:
+    """SVD rank check for ``norovirus_trajectory.stan`` (platform, dose, f, gamma, delta, vsp)."""
+    import itertools
+
+    n_p, n_s, n_t = 3, 2, 6
+    d0 = DEFAULT_D0
+    dose_levels = (d0 - 0.8, d0, d0 + 0.8) if vary_dose else (d0,)
+    vsp_levels = (0.03, 1.0)
+    grid = itertools.product(range(n_p), range(n_s), dose_levels, vsp_levels)
+    rows = [
+        _trajectory_design_row(
+            p_idx, s_idx, d_val, v_val, t_idx, 2 + (run_counter % 3),
+            n_p=n_p, n_t=n_t, d0=d0, vary_dose=vary_dose,
+        )
+        for run_counter, (p_idx, s_idx, d_val, v_val) in enumerate(grid)
+        for t_idx in range(n_t)
+    ]
+    return _svd_summary(np.asarray(rows, dtype=float))
+
+
+def _check_boundary_design_svd(*, vary_dose: bool) -> dict[str, Any]:
+    """SVD rank check for ``boundary_outbreak.stan`` and ``boundary_ar.stan``."""
+    n_p, n_s = 2, 2
+    d0 = DEFAULT_D0
+    dose_levels = (d0 - 0.8, d0 + 0.8) if vary_dose else (d0,)
+    log_k_levels = (0.0, math.log(3.0))
+    plat, surv, log_k, dose_term = [], [], [], []
+    for p_idx in range(n_p):
+        for s_idx in range(n_s):
+            for lk in log_k_levels:
+                for dv in dose_levels:
+                    plat.append(p_idx)
+                    surv.append(s_idx)
+                    log_k.append(lk)
+                    dose_term.append(d0 - dv)
+    n = len(plat)
+    p_cols = np.zeros((n, n_p), dtype=float)
+    p_cols[np.arange(n), np.asarray(plat, dtype=int)] = 1.0
+    parts = [
+        p_cols,
+        np.asarray(log_k, dtype=float)[:, None],
+        -_zero_sum_contrast_cols(np.asarray(surv, dtype=int), n_s),
+    ]
+    if vary_dose:
+        parts.append(np.asarray(dose_term, dtype=float)[:, None])
+    return _svd_summary(np.hstack(parts))
+
+
+def _check_synthetic_pooled_design_svd(*, vary_dose: bool) -> dict[str, Any]:
+    """SVD rank check for ``synthetic_recovery_outbreak.stan`` and ``synthetic_recovery_ar.stan``."""
+    n_p = 2
+    d0, a0 = DEFAULT_D0, 0.75
+    dose_levels = (9.5, 10.6, 11.5) if vary_dose else (10.6,)
+    alpha_levels = (0.55, 0.75, 1.0)
+    plat, dose_term, alpha_term = [], [], []
+    for p_idx in range(n_p):
+        for dv in dose_levels:
+            for av in alpha_levels:
+                plat.append(p_idx)
+                dose_term.append(d0 - dv)
+                alpha_term.append(av - a0)
+    n = len(plat)
+    p_cols = np.zeros((n, n_p), dtype=float)
+    p_cols[np.arange(n), np.asarray(plat, dtype=int)] = 1.0
+    parts = [p_cols, np.asarray(alpha_term, dtype=float)[:, None]]
+    if vary_dose:
+        parts.append(np.asarray(dose_term, dtype=float)[:, None])
+    return _svd_summary(np.hstack(parts))
+
+
+def _check_synthetic_latent_design_svd(*, vary_dose: bool) -> dict[str, Any]:
+    """SVD Jacobian rank check for ``synthetic_recovery_latent.stan``."""
+    log_n_c = np.array([-0.8, -0.4, 0.0, 0.4, 0.8], dtype=float)
+    beta_am, beta_as = 0.9, 0.8
+    alpha_col = (beta_am + beta_as * log_n_c)[:, None]
+    if vary_dose:
+        beta_d_fixed = 1.2
+        jac = np.hstack([np.full((log_n_c.size, 1), -beta_d_fixed, dtype=float), alpha_col])
+    else:
+        jac = alpha_col
+    return _svd_summary(jac)
+
+
+def _check_sentinel_attribution_design_svd() -> dict[str, Any]:
+    """Exposure-matrix SVD rank check for hierarchical ``sentinel_attribution.stan``.
+
+    Certifies full rank of the identifiable port-exposure and onboard-baseline
+    hazard contrasts ``[lambda_port[1..P], lambda_aboard]``. In the sampled
+    non-centered parameterization ``log_lambda_port = mu_log_hazard + sigma_port * z_port``,
+    the likelihood Jacobian has a 1-D common-shift nullspace regularized by the
+    standard-normal prior on ``z_port``; this scope is recorded explicitly.
+    """
+    # 3 ports + 1 onboard baseline across 6 epochs with distinct port-call windows
+    x = np.array(
+        [
+            [1.0, 0.0, 0.0, 1.0],
+            [0.0, 1.0, 0.0, 1.0],
+            [0.0, 0.0, 1.0, 1.0],
+            [0.0, 0.0, 0.0, 1.0],
+            [0.5, 0.5, 0.0, 1.0],
+            [0.0, 0.5, 0.5, 1.0],
+        ],
+        dtype=float,
+    )
+    summary = _svd_summary(x)
+    summary["identifiability_scope"] = "exposure_matrix_identifiable_hazards"
+    summary["hierarchical_shift_nullity"] = 1
+    summary["sampled_location_param_count"] = 5
+    summary["parameterization_note"] = (
+        "exposure matrix certifies full rank of identifiable (lambda_port[1..P], lambda_aboard) "
+        "hazards; non-centered (mu_log_hazard, z_port) split has 1-D shift nullspace regularized by prior"
+    )
+    return summary
+
+
+def _check_sentinel_fleet_design_svd() -> dict[str, Any]:
+    """Connected port-week contrast SVD rank check for hierarchical ``sentinel_fleet.stan``.
+
+    Certifies full rank of the identifiable connected port-week contrasts
+    (rank = P + W - 1 = 5) while explicitly noting prior-regularized non-centered
+    hierarchical mean/deviation splits.
+    """
+    # 3 ports x 3 calendar weeks connected graph (rank = P + W - 1 = 5)
+    pairs = [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2), (0, 2), (0, 1)]
+    n_p, n_w = 3, 3
+    x = np.zeros((len(pairs), n_p + n_w - 1), dtype=float)
+    for r_idx, (p_idx, w_idx) in enumerate(pairs):
+        x[r_idx, p_idx] = 1.0
+        if w_idx < n_w - 1:
+            x[r_idx, n_p + w_idx] = 1.0
+        else:
+            x[r_idx, n_p:] = -1.0
+    summary = _svd_summary(x)
+    summary["identifiability_scope"] = "exposure_matrix_identifiable_hazards"
+    summary["hierarchical_shift_nullity"] = 1
+    summary["parameterization_note"] = (
+        "design matrix certifies full rank of identifiable connected port-week contrasts; "
+        "non-centered hierarchical mean/deviation splits are prior-regularized"
+    )
+    return summary
+
+
+def run_svd_rank_checks(
+    stan_dir: Path = STAN_DIR,
+    run_summary_stan_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Verify SVD full column rank and ``has_dose_variation`` guards across all 9/9 Stan models."""
+    discovered = discover_stan_models(stan_dir)
+    expected_union = set(DOSE_BEARING_STAN_MODELS) | set(NON_DOSE_STAN_MODELS)
+    undocumented = sorted(set(discovered) - expected_union)
+
+    outbreak_var_design = build_outbreak_design(
+        build_balanced_sbc_template(reps_per_cell=2, vary_dose=True, vary_vsp=True)
+    )
+    outbreak_const_design = build_outbreak_design(
+        build_balanced_sbc_template(reps_per_cell=2, vary_dose=False, vary_vsp=True)
+    )
+    var_rank, var_cond = design_matrix_condition_number(outbreak_var_design)
+    const_rank, const_cond = design_matrix_condition_number(outbreak_const_design)
+
+    model_svd_builders: dict[str, tuple[dict[str, Any], dict[str, Any] | None]] = {
+        "norovirus_outbreak.stan": (
+            {
+                "rank": var_rank,
+                "n_cols": outbreak_var_design.dim,
+                "full_rank": bool(var_rank == outbreak_var_design.dim),
+                "condition_number": round(var_cond, 6),
+            },
+            {
+                "rank": const_rank,
+                "n_cols": outbreak_const_design.dim,
+                "full_rank": bool(const_rank == outbreak_const_design.dim),
+                "condition_number": round(const_cond, 6),
+            },
+        ),
+        "norovirus_trajectory.stan": (
+            _check_trajectory_design_svd(vary_dose=True),
+            _check_trajectory_design_svd(vary_dose=False),
+        ),
+        "boundary_outbreak.stan": (
+            _check_boundary_design_svd(vary_dose=True),
+            _check_boundary_design_svd(vary_dose=False),
+        ),
+        "boundary_ar.stan": (
+            _check_boundary_design_svd(vary_dose=True),
+            _check_boundary_design_svd(vary_dose=False),
+        ),
+        "synthetic_recovery_outbreak.stan": (
+            _check_synthetic_pooled_design_svd(vary_dose=True),
+            _check_synthetic_pooled_design_svd(vary_dose=False),
+        ),
+        "synthetic_recovery_ar.stan": (
+            _check_synthetic_pooled_design_svd(vary_dose=True),
+            _check_synthetic_pooled_design_svd(vary_dose=False),
+        ),
+        "synthetic_recovery_latent.stan": (
+            _check_synthetic_latent_design_svd(vary_dose=True),
+            _check_synthetic_latent_design_svd(vary_dose=False),
+        ),
+        "sentinel_attribution.stan": (_check_sentinel_attribution_design_svd(), None),
+        "sentinel_fleet.stan": (_check_sentinel_fleet_design_svd(), None),
+    }
+
+    per_model: dict[str, dict[str, Any]] = {}
+    for model_name in discovered:
+        text = (stan_dir / model_name).read_text(encoding="utf-8")
+        dose_bearing = model_name in DOSE_BEARING_STAN_MODELS
+        has_guard = "has_dose_variation" in text if dose_bearing else None
+        varying_svd, constant_svd = model_svd_builders[model_name]
+        regimes = [varying_svd] + ([] if constant_svd is None else [constant_svd])
+        full_rank_ok = all(bool(r["full_rank"]) for r in regimes)
+        cond_ok = all(
+            math.isfinite(float(r["condition_number"]))
+            and float(r["condition_number"]) < MAX_DESIGN_CONDITION_NUMBER
+            for r in regimes
+        )
+        scope = str(varying_svd.get("identifiability_scope", "full_model_linear_predictor"))
+        per_model[model_name] = {
+            "dose_bearing": dose_bearing,
+            "identifiability_scope": scope,
+            "hierarchical_shift_nullity": int(varying_svd.get("hierarchical_shift_nullity", 0)),
+            "has_dose_variation_guard": has_guard,
+            "varying_dose_svd": varying_svd,
+            "constant_dose_svd": constant_svd,
+            "full_rank": full_rank_ok,
+            "condition_number_ok": cond_ok,
+        }
+
+    run_summary_svd: dict[str, Any] | None = None
+    if run_summary_stan_data is not None:
+        rs_design = build_outbreak_design(run_summary_stan_data)
+        rs_rank, rs_cond = design_matrix_condition_number(rs_design)
+        run_summary_svd = {
+            "has_dose_variation": bool(rs_design.has_dose_variation),
+            "has_vsp_variation": bool(rs_design.has_vsp_variation),
+            "rank": rs_rank,
+            "n_cols": rs_design.dim,
+            "full_rank": bool(rs_rank == rs_design.dim),
+            "condition_number": round(rs_cond, 6) if math.isfinite(rs_cond) else float("inf"),
+        }
+
+    all_full_rank = (
+        len(undocumented) == 0
+        and len(per_model) == len(discovered)
+        and all(
+            entry["full_rank"]
+            and entry["condition_number_ok"]
+            and (not entry["dose_bearing"] or entry["has_dose_variation_guard"] is True)
+            for entry in per_model.values()
+        )
+        and (run_summary_svd is None or bool(run_summary_svd["full_rank"]))
+    )
+    return {
+        "discovered_stan_models": discovered,
+        "dose_bearing_models": list(DOSE_BEARING_STAN_MODELS),
+        "non_dose_models": list(NON_DOSE_STAN_MODELS),
+        "undocumented_stan_models": undocumented,
+        "models_checked_count": len(per_model),
+        "per_model": per_model,
+        "run_summary_svd": run_summary_svd,
+        "all_models_full_rank": all_full_rank,
+    }
 
 
 def run_pytest_suite(out_dir: Path, timeout_seconds: int) -> dict[str, Any]:
@@ -198,7 +570,8 @@ def parameter_labels_for_stan_data(stan_data: dict[str, Any]) -> list[str]:
     """Exact active parameter labels for one ``norovirus_outbreak.stan`` dataset."""
     design = build_outbreak_design(stan_data)
     labels = [f"alpha_platform[{idx + 1}]" for idx in range(design.n_platforms)]
-    labels.append("beta_d")
+    if design.has_dose_variation:
+        labels.append("beta_d")
     for idx in range(max(0, design.n_surveillances - 1)):
         labels.append(f"delta_surveillance_raw[{idx + 1}]")
     if design.has_vsp_variation:
@@ -404,6 +777,94 @@ def run_cross_backend(
     }
 
 
+def build_multicovariate_parity_data(
+    *,
+    seed: int = 20261224,
+    reps_per_cell: int = 12,
+    d0: float = DEFAULT_D0,
+    vsp_ref: float = DEFAULT_VSP_REF,
+) -> dict[str, Any]:
+    """Non-degenerate multi-covariate dataset with varying dose_adj, platform, surveillance, and VSP."""
+    rng = np.random.default_rng(seed)
+    template = build_balanced_sbc_template(
+        n_platforms=2,
+        n_surveillances=2,
+        reps_per_cell=reps_per_cell,
+        vary_dose=True,
+        vary_vsp=True,
+        d0=d0,
+        vsp_ref=vsp_ref,
+    )
+    design = build_outbreak_design(template)
+    alpha_true = np.array([-0.35, 0.45], dtype=float)
+    beta_true = 1.15
+    delta_true = np.array([0.4, -0.4], dtype=float)
+    eta_true = 0.6
+    logit_p = (
+        alpha_true[design.platform]
+        + beta_true * design.dose_term
+        - delta_true[design.surveillance]
+        - eta_true * design.vsp_term
+    )
+    outbreak = (rng.random(design.outbreak.shape[0]) < expit(logit_p)).astype(int).tolist()
+    data = dict(template)
+    data["outbreak"] = outbreak
+    return data
+
+
+def run_multicovariate_cross_backend(
+    seed: int,
+    out_dir: Path,
+    warmup: int,
+    sampling: int,
+    *,
+    reps_per_cell: int = 12,
+    backends: tuple[str, str] = ("cmdstan", "hmc"),
+) -> dict[str, Any]:
+    """Cross-backend parity on non-degenerate multi-covariate varying-dose data (< 0.02 SD)."""
+    stan_data = build_multicovariate_parity_data(seed=seed, reps_per_cell=reps_per_cell)
+    design = build_outbreak_design(stan_data)
+    rank, cond = design_matrix_condition_number(design)
+    parameter_labels = parameter_labels_for_stan_data(stan_data)
+    common = {
+        "chains": 4,
+        "iter_warmup": warmup,
+        "iter_sampling": sampling,
+        "seed": seed,
+        "adapt_delta": CROSS_ADAPT_DELTA,
+    }
+    first_fit = fit_outbreak_backend(stan_data, backend=backends[0], **common)
+    second_fit = fit_outbreak_backend(stan_data, backend=backends[1], **common)
+    first_summary = fit_summary(first_fit, backends[0], parameter_labels)
+    second_summary = fit_summary(second_fit, backends[1], parameter_labels)
+    comparison = posterior_differences(first_summary, second_summary, parameter_labels)
+    first_draws = out_dir / f"multicovariate_{backends[0]}_draws.csv.gz"
+    second_draws = out_dir / f"multicovariate_{backends[1]}_draws.csv.gz"
+    return {
+        "seed": seed,
+        "backends": list(backends),
+        "chains": 4,
+        "iter_warmup": warmup,
+        "iter_sampling_per_chain": sampling,
+        "post_warmup_draws_per_backend": 4 * sampling,
+        "adapt_delta": CROSS_ADAPT_DELTA,
+        "has_dose_variation": bool(design.has_dose_variation),
+        "has_vsp_variation": bool(design.has_vsp_variation),
+        "design_rank": rank,
+        "design_dim": design.dim,
+        "design_full_rank": bool(rank == design.dim),
+        "design_condition_number": round(cond, 6),
+        "parameter_labels": parameter_labels,
+        "cmdstan": first_summary,
+        "hmc": second_summary,
+        "comparison": comparison,
+        "draw_artifacts": {
+            backends[0]: {"path": first_draws.name, "sha256": write_draws(first_fit, first_draws)},
+            backends[1]: {"path": second_draws.name, "sha256": write_draws(second_fit, second_draws)},
+        },
+    }
+
+
 def run_sbc(
     seed: int,
     replicates: int,
@@ -439,12 +900,20 @@ def run_sbc(
         "max_rhat": result.max_rhat if math.isfinite(result.max_rhat) else None,
         "min_ess_bulk": result.min_ess_bulk if math.isfinite(result.min_ess_bulk) else None,
         "discrete_rank_test_jitter_free": True,
+        "ecdf_method": result.ecdf_method,
+        "ecdf_mc_simulations": result.ecdf_mc_simulations,
         "min_chi2_uniformity_p": result.min_chi2_p,
         "min_discrete_ecdf_p": result.min_ecdf_p,
+        "min_discrete_ks_p": result.min_ks_p,
         "max_abs_ecdf_diff": result.max_abs_ecdf_diff,
         "ecdf_within_envelope": result.ecdf_within_envelope,
         "chi2_uniformity_p": result.chi2_pvalues,
         "discrete_ecdf_p": result.ecdf_pvalues,
+        "discrete_ks_p": result.ks_pvalues,
+        "rank_mean_z": result.rank_mean_z,
+        "rank_mean_pvalues": result.rank_mean_pvalues,
+        "min_rank_mean_p": result.min_rank_mean_p,
+        "rank_mean_bonferroni_min_p": result.rank_mean_bonferroni_min_p,
         "ranks": result.ranks,
     }
 
@@ -567,29 +1036,48 @@ def _check_input_provenance(results: dict[str, Any]) -> bool:
     )
 
 
-def _check_compilation(compilation: Any) -> bool:
+def _expected_models_for_schema(schema: str, stan_dir: Path = STAN_DIR) -> tuple[str, ...]:
+    if schema == "crusher/adv020-cmdstan-verification/v1":
+        return LEGACY_V1_STAN_MODELS
+    if schema == "crusher/adv020-cmdstan-verification/v2":
+        return LEGACY_V2_STAN_MODELS
+    return tuple(discover_stan_models(stan_dir))
+
+
+def _check_compilation(
+    compilation: Any,
+    stan_dir: Path = STAN_DIR,
+    *,
+    schema: str = "crusher/adv020-cmdstan-verification/v3",
+) -> bool:
     if not isinstance(compilation, list):
+        return False
+    expected = _expected_models_for_schema(schema, stan_dir)
+    if not expected:
         return False
     compiled_by_name = {
         str(row.get("model")): bool(row.get("compiled"))
         for row in compilation
         if isinstance(row, dict)
     }
-    return all(compiled_by_name.get(model_name) is True for model_name in STAN_MODELS)
+    return all(compiled_by_name.get(model_name) is True for model_name in expected)
 
 
-def _check_sbc_discrete_uniformity(sbc: dict[str, Any]) -> tuple[bool, bool]:
+def _check_sbc_discrete_uniformity(sbc: dict[str, Any]) -> tuple[bool, bool, bool, bool]:
     ranks = sbc.get("ranks")
     n_draws = sbc.get("n_draws")
     n_bins = sbc.get("n_bins", 10)
-    if (
+    valid_ranks = (
         isinstance(ranks, dict)
-        and ranks
+        and bool(ranks)
         and isinstance(n_draws, int)
+        and not isinstance(n_draws, bool)
         and n_draws > 0
         and isinstance(n_bins, int)
+        and not isinstance(n_bins, bool)
         and n_bins > 0
-    ):
+    )
+    if valid_ranks:
         recomputed = discrete_rank_uniformity_test(
             ranks,
             n_draws=n_draws,
@@ -602,10 +1090,18 @@ def _check_sbc_discrete_uniformity(sbc: dict[str, Any]) -> tuple[bool, bool]:
             and recomputed["min_ecdf_p"] > SBC_UNIFORMITY_ALPHA
             and recomputed["ecdf_within_envelope"] is True
         )
-        return chi2_ok, ecdf_ok
+        ks_ok = (
+            sbc.get("discrete_rank_test_jitter_free") is True
+            and recomputed["min_ks_p"] > SBC_UNIFORMITY_ALPHA
+            and recomputed["ks_within_envelope"] is True
+        )
+        rm_ok = recomputed["rank_mean_bonferroni_min_p"] > SBC_UNIFORMITY_ALPHA
+        return chi2_ok, ecdf_ok, ks_ok, rm_ok
 
     min_chi2 = sbc.get("min_chi2_uniformity_p")
     min_ecdf = sbc.get("min_discrete_ecdf_p")
+    min_ks = sbc.get("min_discrete_ks_p")
+    bonf_rm = sbc.get("rank_mean_bonferroni_min_p")
     chi2_ok = _is_finite_number(min_chi2) and float(min_chi2) > SBC_UNIFORMITY_ALPHA
     ecdf_ok = (
         sbc.get("discrete_rank_test_jitter_free") is True
@@ -613,10 +1109,20 @@ def _check_sbc_discrete_uniformity(sbc: dict[str, Any]) -> tuple[bool, bool]:
         and float(min_ecdf) > SBC_UNIFORMITY_ALPHA
         and sbc.get("ecdf_within_envelope") is True
     )
-    return chi2_ok, ecdf_ok
+    ks_ok = (
+        sbc.get("discrete_rank_test_jitter_free") is True
+        and _is_finite_number(min_ks)
+        and float(min_ks) > SBC_UNIFORMITY_ALPHA
+    )
+    rm_ok = _is_finite_number(bonf_rm) and float(bonf_rm) > SBC_UNIFORMITY_ALPHA
+    return chi2_ok, ecdf_ok, ks_ok, rm_ok
 
 
-def _check_sbc_gates(sbc: dict[str, Any]) -> dict[str, bool]:
+def _check_sbc_gates(
+    sbc: dict[str, Any],
+    *,
+    is_v3: bool = True,
+) -> dict[str, bool]:
     max_rhat = sbc.get("max_rhat")
     min_ess = sbc.get("min_ess_bulk")
     n_reps = sbc.get("n_replicates")
@@ -627,8 +1133,8 @@ def _check_sbc_gates(sbc: dict[str, Any]) -> dict[str, bool]:
         and not isinstance(nonfinite_reps, bool)
         and nonfinite_reps == 0
     )
-    chi2_ok, ecdf_ok = _check_sbc_discrete_uniformity(sbc)
-    return {
+    chi2_ok, ecdf_ok, ks_ok, rm_ok = _check_sbc_discrete_uniformity(sbc)
+    gates = {
         "sbc_replicate_count_met": isinstance(n_reps, int) and n_reps >= MIN_SBC_REPLICATES,
         "sbc_zero_divergences": isinstance(total_div, int) and total_div == 0,
         "sbc_diagnostics_all_finite": (
@@ -642,6 +1148,70 @@ def _check_sbc_gates(sbc: dict[str, Any]) -> dict[str, bool]:
         ),
         "sbc_discrete_chi2_uniform": chi2_ok,
         "sbc_discrete_ecdf_uniform": ecdf_ok,
+    }
+    if is_v3 or ("min_discrete_ks_p" in sbc) or ("rank_mean_bonferroni_min_p" in sbc):
+        gates["sbc_discrete_ks_uniform"] = ks_ok
+        gates["sbc_rank_mean_uniform"] = rm_ok
+    return gates
+
+
+def _check_svd_rank_gates(svd: Any) -> dict[str, bool]:
+    if not isinstance(svd, dict):
+        return {"all_stan_models_svd_full_rank": False}
+    expected = discover_stan_models(STAN_DIR)
+    per_model = svd.get("per_model")
+    if not isinstance(per_model, dict):
+        return {"all_stan_models_svd_full_rank": False}
+    covered = all(
+        isinstance(per_model.get(name), dict)
+        and per_model[name].get("full_rank") is True
+        and per_model[name].get("condition_number_ok") is True
+        for name in expected
+    )
+    return {
+        "all_stan_models_svd_full_rank": bool(
+            covered and svd.get("all_models_full_rank") is True
+        )
+    }
+
+
+def _check_multicovariate_gates(multi: Any) -> dict[str, bool]:
+    if not isinstance(multi, dict):
+        return {
+            "multicovariate_design_full_rank": False,
+            "multicovariate_zero_divergences": False,
+            "multicovariate_max_rhat_at_most_1_01": False,
+            "multicovariate_min_ess_at_least_1000": False,
+            "multicovariate_mean_agreement": False,
+            "multicovariate_sd_agreement_under_0_02": False,
+        }
+    cmd = multi.get("cmdstan") if isinstance(multi.get("cmdstan"), dict) else {}
+    hmc = multi.get("hmc") if isinstance(multi.get("hmc"), dict) else {}
+    comp = multi.get("comparison") if isinstance(multi.get("comparison"), dict) else {}
+    return {
+        "multicovariate_design_full_rank": (
+            multi.get("has_dose_variation") is True
+            and multi.get("has_vsp_variation") is True
+            and multi.get("design_full_rank") is True
+            and _lte_finite(multi.get("design_condition_number"), MAX_DESIGN_CONDITION_NUMBER)
+        ),
+        "multicovariate_zero_divergences": (
+            cmd.get("divergences") == 0 and hmc.get("divergences") == 0
+        ),
+        "multicovariate_max_rhat_at_most_1_01": (
+            _lte_finite(cmd.get("max_rhat"), MAX_CROSS_RHAT)
+            and _lte_finite(hmc.get("max_rhat"), MAX_CROSS_RHAT)
+        ),
+        "multicovariate_min_ess_at_least_1000": (
+            _gte_finite(cmd.get("min_ess_bulk"), MIN_CROSS_ESS_BULK)
+            and _gte_finite(hmc.get("min_ess_bulk"), MIN_CROSS_ESS_BULK)
+        ),
+        "multicovariate_mean_agreement": _lte_finite(
+            comp.get("max_abs_mean_diff"), MULTICOVARIATE_MEAN_AGREEMENT_TOLERANCE
+        ),
+        "multicovariate_sd_agreement_under_0_02": _lte_finite(
+            comp.get("max_abs_sd_diff"), MULTICOVARIATE_SD_AGREEMENT_TOLERANCE
+        ),
     }
 
 
@@ -691,7 +1261,10 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
             and batch_env["OPENBLAS_CORETYPE"] == "NEHALEM"
         ),
         "image_digest_supplied": str(env["image_digest"]).startswith("sha256:"),
-        "all_stan_models_compiled": _check_compilation(results.get("compilation")),
+        "all_stan_models_compiled": _check_compilation(
+            results.get("compilation"),
+            schema=str(receipt.get("schema") or "crusher/adv020-cmdstan-verification/v3"),
+        ),
         "pytest_suite_passed": results["pytest"]["returncode"] == 0,
         "raw_run_summary_input": _check_input_provenance(results),
         "cmdstan_zero_divergences": cross["cmdstan"]["divergences"] == 0,
@@ -704,8 +1277,13 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
     }
-    checks.update(_check_sbc_gates(sbc))
+    is_v3 = str(receipt.get("schema", "")).endswith("/v3")
+    checks.update(_check_sbc_gates(sbc, is_v3=is_v3))
     checks.update(_check_prior_shift_gates(shift))
+    if is_v3 or "svd_rank_checks" in results:
+        checks.update(_check_svd_rank_gates(results.get("svd_rank_checks")))
+    if is_v3 or "multicovariate_cross_backend" in results:
+        checks.update(_check_multicovariate_gates(results.get("multicovariate_cross_backend")))
     return checks
 
 
@@ -718,18 +1296,22 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             "reconstructed aggregate N=108 inputs are prohibited (ADV-070)."
         )
     receipt: dict[str, Any] = {
-        "schema": "crusher/adv020-cmdstan-verification/v2",
+        "schema": "crusher/adv020-cmdstan-verification/v3",
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "claim_scope": "statistical-model verification only; not an outbreak refit",
         "zero_outbreak_simulation_jobs": True,
         "seeds": {
             "cross_backend": args.cross_seed,
+            "multicovariate_cross_backend": args.cross_seed + 1,
             "sbc": args.sbc_seed,
             "prior_shift": args.prior_seed,
         },
         "tolerances": {
             "posterior_abs_mean_diff": MEAN_AGREEMENT_TOLERANCE,
             "posterior_abs_sd_diff": SD_AGREEMENT_TOLERANCE,
+            "multicovariate_abs_mean_diff": MULTICOVARIATE_MEAN_AGREEMENT_TOLERANCE,
+            "multicovariate_abs_sd_diff": MULTICOVARIATE_SD_AGREEMENT_TOLERANCE,
+            "max_design_condition_number": MAX_DESIGN_CONDITION_NUMBER,
             "prior_shift_min_alpha_move_ratio": PRIOR_SHIFT_MIN_ALPHA_MOVE_RATIO,
             "prior_shift_sensitivity": PRIOR_SHIFT_SENSITIVITY_TOLERANCE,
             "sbc_max_rhat": MAX_SBC_RHAT,
@@ -739,7 +1321,7 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         },
         "environment": environment_receipt(args.image_digest),
     }
-    stan_dir = _REPO_ROOT / "picard_framework" / "analysis" / "stan"
+    stan_dir = STAN_DIR
     compilation = compile_stan_models(stan_dir)
     pytest_result = (
         {"returncode": 2, "skipped": True, "log_path": None}
@@ -750,8 +1332,14 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         out_dir,
         cli_workspace_path(args.run_summary_csv),
     )
+    svd_rank_checks = run_svd_rank_checks(
+        stan_dir, run_summary_stan_data=outbreak_input["stan_data"]
+    )
     cross = run_cross_backend(
         outbreak_input, args.cross_seed, out_dir, args.cross_warmup, args.cross_sampling
+    )
+    multicovariate_cross = run_multicovariate_cross_backend(
+        args.cross_seed + 1, out_dir, args.cross_warmup, args.cross_sampling
     )
     sbc = run_sbc(
         args.sbc_seed,
@@ -763,11 +1351,13 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
     shift = run_prior_shift(args.prior_seed)
     receipt["results"] = {
         "compilation": compilation,
+        "svd_rank_checks": svd_rank_checks,
         "pytest": pytest_result,
         "outbreak_input": {
             key: value for key, value in outbreak_input.items() if key != "stan_data"
         },
         "cross_backend": cross,
+        "multicovariate_cross_backend": multicovariate_cross,
         "sbc": sbc,
         "prior_shift": shift,
     }
@@ -809,7 +1399,7 @@ def main(argv: list[str] | None = None) -> int:
         receipt = run_verification(args)
     except Exception as exc:  # fail closed while preserving Batch evidence
         receipt = {
-            "schema": "crusher/adv020-cmdstan-verification/v2",
+            "schema": "crusher/adv020-cmdstan-verification/v3",
             "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "valid": False,
             "error": repr(exc),

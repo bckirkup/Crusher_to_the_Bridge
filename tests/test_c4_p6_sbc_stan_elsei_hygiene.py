@@ -542,12 +542,15 @@ def test_norovirus_trajectory_stan_zero_sum_identifiability_and_svd_full_rank() 
 def test_all_six_stan_models_pass_structural_identifiability_and_svd_rank_checks() -> None:
     """ADV-020 / ADV-062: verify all 6 Stan models in STAN_MODELS have full-rank parameterizations."""
     expected_models = (
-        "sentinel_fleet.stan",
+        "boundary_ar.stan",
+        "boundary_outbreak.stan",
         "norovirus_outbreak.stan",
         "norovirus_trajectory.stan",
+        "sentinel_attribution.stan",
+        "sentinel_fleet.stan",
+        "synthetic_recovery_ar.stan",
         "synthetic_recovery_latent.stan",
-        "boundary_outbreak.stan",
-        "boundary_ar.stan",
+        "synthetic_recovery_outbreak.stan",
     )
     assert tuple(adv020.STAN_MODELS) == expected_models
     for filename in expected_models:

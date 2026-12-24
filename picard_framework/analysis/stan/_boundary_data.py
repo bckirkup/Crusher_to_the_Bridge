@@ -8,6 +8,7 @@ from picard_framework.analysis.metrics import coerce_bool
 from picard_framework.analysis.parse_run_id import is_norovirus, resolve_initial_infected
 from picard_framework.analysis.stan._data import (
     DEFAULT_D0,
+    _has_variation,
     as_float,
     as_int,
     cmdstan_available,
@@ -126,6 +127,7 @@ def build_boundary_outbreak_stan_data(
         "N_runs": n_runs,
         "n_outbreaks": int(sum(data["outbreak"])),
         "outbreak_rate": round(sum(data["outbreak"]) / n_runs, 4),
+        "has_dose_variation": _has_variation(data["dose_adj"]),
     }
     return data, meta
 
@@ -170,5 +172,6 @@ def build_boundary_ar_stan_data(
         "d0": float(d0),
         "N_runs": n_runs,
         "mean_ar": round(sum(ar) / n_runs, 6),
+        "has_dose_variation": _has_variation(data["dose_adj"]),
     }
     return data, meta

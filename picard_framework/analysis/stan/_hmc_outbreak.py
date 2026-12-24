@@ -30,6 +30,7 @@ class _OutbreakDesign:
     vsp_term: np.ndarray
     n_platforms: int
     n_surveillances: int
+    has_dose_variation: bool = True
     has_vsp_variation: bool = True
     dose_term_mean: float = field(init=False)
     vsp_term_mean: float = field(init=False)
@@ -37,15 +38,24 @@ class _OutbreakDesign:
     vsp_term_centered: np.ndarray = field(init=False)
 
     def __post_init__(self) -> None:
-        d_mean = float(np.mean(self.dose_term)) if self.dose_term.size > 0 else 0.0
+        d_mean = (
+            float(np.mean(self.dose_term))
+            if self.has_dose_variation and self.dose_term.size > 0
+            else 0.0
+        )
         v_mean = (
             float(np.mean(self.vsp_term))
             if self.has_vsp_variation and self.vsp_term.size > 0
             else 0.0
         )
+        d_centered = (
+            self.dose_term - d_mean
+            if self.has_dose_variation
+            else np.zeros_like(self.dose_term)
+        )
         object.__setattr__(self, "dose_term_mean", d_mean)
         object.__setattr__(self, "vsp_term_mean", v_mean)
-        object.__setattr__(self, "dose_term_centered", self.dose_term - d_mean)
+        object.__setattr__(self, "dose_term_centered", d_centered)
         object.__setattr__(self, "vsp_term_centered", self.vsp_term - v_mean)
 
     @property
@@ -56,7 +66,7 @@ class _OutbreakDesign:
     def dim(self) -> int:
         return (
             self.n_platforms
-            + 1
+            + (1 if self.has_dose_variation else 0)
             + self.n_free_surv
             + (1 if self.has_vsp_variation else 0)
         )
@@ -80,16 +90,19 @@ def build_outbreak_design(data: dict[str, Any]) -> _OutbreakDesign:
             0.0,
             np.maximum(0.0, (vsp_ref - vsp_thr) / vsp_ref),
         )
+    dose_term = d0 - dose_adj
+    has_dose_variation = bool(dose_term.size > 0 and float(np.ptp(dose_term)) > 1e-12)
     vsp_term = vsp_on * (1.0 + vsp_strength)
     has_vsp_variation = bool(vsp_term.size > 0 and float(np.ptp(vsp_term)) > 1e-12)
     return _OutbreakDesign(
         outbreak=outbreak,
         platform=platform,
         surveillance=surveillance,
-        dose_term=d0 - dose_adj,
+        dose_term=dose_term,
         vsp_term=vsp_term,
         n_platforms=int(data["P"]),
         n_surveillances=int(data["S"]),
+        has_dose_variation=has_dose_variation,
         has_vsp_variation=has_vsp_variation,
     )
 
@@ -99,7 +112,9 @@ def design_matrix_condition_number(design: _OutbreakDesign) -> tuple[int, float]
     n = design.outbreak.shape[0]
     p_cols = np.zeros((n, design.n_platforms), dtype=float)
     p_cols[np.arange(n), design.platform] = 1.0
-    parts = [p_cols, design.dose_term[:, None]]
+    parts = [p_cols]
+    if design.has_dose_variation:
+        parts.append(design.dose_term[:, None])
     if design.n_free_surv > 0:
         s_cols = np.zeros((n, design.n_free_surv), dtype=float)
         for row_idx, s_idx in enumerate(design.surveillance):
@@ -124,14 +139,20 @@ def _unpack_theta(
     p = design.n_platforms
     k = design.n_free_surv
     alpha = theta[:p]
-    beta_d = float(theta[p])
+    idx = p
+    if design.has_dose_variation:
+        beta_d = float(theta[idx])
+        idx += 1
+    else:
+        beta_d = 0.0
     if k == 0:
         delta = np.zeros(1, dtype=float)
     else:
-        raw = theta[p + 1 : p + 1 + k]
+        raw = theta[idx : idx + k]
         delta = np.concatenate([raw, [-float(np.sum(raw))]])
+        idx += k
     if design.has_vsp_variation:
-        log_eta = float(np.clip(theta[-1], -20.0, 10.0))
+        log_eta = float(np.clip(theta[idx], -20.0, 10.0))
         eta = math.exp(log_eta)
     else:
         eta = 0.0
@@ -165,7 +186,7 @@ def _eval_log_posterior_and_grad(
     # Exact Stan priors + Jacobian (+log_eta for eta = exp(log_eta) > 0).
     # Centered shear alpha = alpha_param - beta_d * d_mean + eta * v_mean has det(J) == 1.
     lp_alpha = -0.125 * float(np.sum(alpha * alpha))
-    lp_beta = -0.5 * beta_d * beta_d
+    lp_beta = (-0.5 * beta_d * beta_d) if design.has_dose_variation else 0.0
     lp_delta = -0.5 * float(np.sum(delta * delta)) if design.n_surveillances > 1 else 0.0
     lp_eta = (-0.5 * eta * eta + float(theta[-1])) if design.has_vsp_variation else 0.0
     logp = ll + lp_alpha + lp_beta + lp_delta + lp_eta
@@ -175,16 +196,20 @@ def _eval_log_posterior_and_grad(
     np.add.at(grad[:p], design.platform, resid)
     grad[:p] -= 0.25 * alpha
     alpha_sum = float(np.sum(alpha))
-    grad[p] = float(np.dot(resid, dose_cov)) - beta_d + 0.25 * d_mean * alpha_sum
+    idx = p
+    if design.has_dose_variation:
+        grad[idx] = float(np.dot(resid, dose_cov)) - beta_d + 0.25 * d_mean * alpha_sum
+        idx += 1
     if k > 0:
         d_delta = np.zeros(design.n_surveillances, dtype=float)
         np.add.at(d_delta, design.surveillance, -resid)
         d_delta -= delta
         # Chain rule through delta[S-1] = -sum(delta_raw)
-        grad[p + 1 : p + 1 + k] = d_delta[:k] - d_delta[k]
+        grad[idx : idx + k] = d_delta[:k] - d_delta[k]
+        idx += k
     if design.has_vsp_variation:
         d_eta = -float(np.dot(resid, vsp_cov)) - eta - 0.25 * v_mean * alpha_sum
-        grad[-1] = d_eta * eta + 1.0
+        grad[idx] = d_eta * eta + 1.0
     return logp, grad
 
 
@@ -648,15 +673,22 @@ def fit_outbreak_hmc(
     p = design.n_platforms
     k = design.n_free_surv
     alpha_centered_3d = theta_3d[:, :, :p]
-    beta_3d = theta_3d[:, :, p]
+    idx = p
+    if design.has_dose_variation:
+        beta_3d = theta_3d[:, :, idx]
+        idx += 1
+    else:
+        beta_3d = np.zeros((chains, iter_sampling), dtype=float)
     if k == 0:
+        raw_d = np.zeros((chains, iter_sampling, 0), dtype=float)
         delta_3d = np.zeros((chains, iter_sampling, 1), dtype=float)
     else:
-        raw_d = theta_3d[:, :, p + 1 : p + 1 + k]
+        raw_d = theta_3d[:, :, idx : idx + k]
         last_d = -np.sum(raw_d, axis=2, keepdims=True)
         delta_3d = np.concatenate([raw_d, last_d], axis=2)
+        idx += k
     if design.has_vsp_variation:
-        eta_3d = np.exp(theta_3d[:, :, -1])
+        eta_3d = np.exp(theta_3d[:, :, idx])
     else:
         eta_3d = np.zeros((chains, iter_sampling), dtype=float)
     alpha_3d = (
@@ -667,12 +699,13 @@ def fit_outbreak_hmc(
 
     diag_inputs: dict[str, np.ndarray] = {
         "alpha_platform": alpha_3d,
-        "beta_d": beta_3d,
     }
+    if design.has_dose_variation:
+        diag_inputs["beta_d"] = beta_3d
     if design.has_vsp_variation:
         diag_inputs["eta_vsp"] = eta_3d
     if k > 0:
-        diag_inputs["delta_surveillance_raw"] = theta_3d[:, :, p + 1 : p + 1 + k]
+        diag_inputs["delta_surveillance_raw"] = raw_d
     diagnostics = compute_mcmc_diagnostics(diag_inputs)
 
     # Flatten chains into (C*N, ...) for CmdStanMCMC-compatible stan_variables()

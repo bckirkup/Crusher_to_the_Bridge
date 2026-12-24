@@ -13,6 +13,9 @@
 //     effects under staggered trigger timing including S = 1) plus (K_trig - 1)
 //     zero-sum arm contrasts (delta_surveillance_raw). Arms that never trigger
 //     are fixed to 0.0 so the design matrix remains full column rank.
+//   - beta_d is active only when dose_adj varies across runs (has_dose_variation == 1);
+//     when dose_adj is constant across rows, beta_d_raw is zero-length so the
+//     design matrix stays full column rank (ADV-091, ADV-062).
 //   - eta_vsp is active only when vsp_term varies across (run, epoch) cells;
 //     when VSP is constant or inactive, eta_vsp_raw is zero-length.
 
@@ -93,6 +96,8 @@ transformed data {
   array[N_runs] int run_idx;
   real vsp_min = positive_infinity();
   real vsp_max = negative_infinity();
+  real dose_span = max(dose_adj) - min(dose_adj);
+  int<lower=0, upper=1> has_dose_variation = (dose_span > 1e-12) ? 1 : 0;
   int<lower=0, upper=1> has_vsp_variation;
 
   array[S] int arm_trig_count = rep_array(0, S);
@@ -212,7 +217,7 @@ transformed data {
 
 parameters {
   vector[P] alpha_platform;
-  real<lower=0> beta_d;
+  array[has_dose_variation] real<lower=0> beta_d_raw; // active only when dose_adj varies across runs
   vector[T - 1] f_raw;                              // T-1 free offsets; zero-sum across T epochs
   real<lower=0> sigma_f;
   vector[P - 1] gamma_platform_raw;                 // P-1 free slope deviations; zero-sum across P hulls
@@ -231,6 +236,7 @@ transformed parameters {
     : 0.0;
   vector[S] delta_surveillance_contrast = rep_vector(0.0, S);
   vector[S] delta_surveillance = rep_vector(0.0, S);
+  real<lower=0> beta_d = 0.0;
   real<lower=0> eta_vsp = 0.0;
 
   if (T == 1) {
@@ -261,6 +267,9 @@ transformed parameters {
     }
   }
 
+  if (has_dose_variation == 1) {
+    beta_d = beta_d_raw[1];
+  }
   if (has_vsp_variation == 1) {
     eta_vsp = eta_vsp_raw[1];
   }
@@ -268,7 +277,9 @@ transformed parameters {
 
 model {
   alpha_platform ~ normal(0, 2);
-  beta_d ~ normal(0, 1);
+  if (has_dose_variation == 1) {
+    beta_d_raw[1] ~ normal(0, 1);
+  }
   if (T > 1) {
     f_unit ~ normal(0, 1);
   }

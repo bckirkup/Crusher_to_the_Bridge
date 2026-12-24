@@ -39,7 +39,7 @@ def test_synthetic_recovery_latent_stan_fixes_intercept_and_is_full_rank() -> No
     assert "real intercept_fixed;" in data_blk
     assert "real beta_alpha_main_fixed;" in data_blk
     assert "real intercept;" not in params_blk
-    assert "real dose_adj;" in params_blk
+    assert "array[has_dose_variation] real dose_adj_raw;" in params_blk
     assert "alpha_c" in params_blk
     assert "beta_alpha_main_fixed * (alpha_c - a0)" in model_blk
 
@@ -526,9 +526,10 @@ def test_norovirus_outbreak_centered_shear_preserves_exact_posterior_and_ridge_e
         design = build_outbreak_design(dataset)
         theta_u = rng.normal(0.0, 0.5, size=design.dim)
         p = design.n_platforms
+        beta_d = float(theta_u[p]) if design.has_dose_variation else 0.0
         eta = float(np.exp(theta_u[-1])) if design.has_vsp_variation else 0.0
         theta_c = theta_u.copy()
-        theta_c[:p] = theta_u[:p] + theta_u[p] * design.dose_term_mean - eta * design.vsp_term_mean
+        theta_c[:p] = theta_u[:p] + beta_d * design.dose_term_mean - eta * design.vsp_term_mean
 
         lp_u, _ = log_posterior_and_grad(theta_u, design)
         lp_c, g_c = log_posterior_and_grad_centered(theta_c, design)

@@ -290,23 +290,32 @@ def _fit_pooled_numpy(
     p = int(data["P"])
     d0 = float(data["d0"])
     a0 = float(data["a0"])
+    has_dose_variation = bool(dose.size > 0 and float(np.ptp(dose)) > 1e-12)
 
     def log_post(theta: Any) -> float:
         alpha_plat = theta[:p]
-        beta_d = float(theta[p])
-        beta_a = float(theta[p + 1])
+        if has_dose_variation:
+            beta_d = float(theta[p])
+            beta_a = float(theta[p + 1])
+        else:
+            beta_d = 0.0
+            beta_a = float(theta[p])
         logit_p = alpha_plat[plat] + beta_d * (d0 - dose) + beta_a * (alpha - a0)
+        lp_dose = _normal_lpdf(beta_d, 0.0, 1.0) if has_dose_variation else 0.0
         return (
             _bernoulli_logit_lpmf(y, logit_p)
             + _normal_lpdf(alpha_plat, 0.0, 2.0)
-            + _normal_lpdf(beta_d, 0.0, 1.0)
+            + lp_dose
             + _normal_lpdf(beta_a, 0.0, 1.0)
         )
 
-    cols = [f"alpha_platform[{i+1}]" for i in range(p)] + ["beta_d", "beta_alpha"]
+    sampled_cols = [f"alpha_platform[{i+1}]" for i in range(p)] + (
+        ["beta_d", "beta_alpha"] if has_dose_variation else ["beta_alpha"]
+    )
     all_draws = []
+    dim = p + (2 if has_dose_variation else 1)
     for c in range(chains):
-        init = np.zeros(p + 2)
+        init = np.zeros(dim)
         init[:p] = -0.2
         arr, acc = _rw_mh(
             log_post,
@@ -318,7 +327,9 @@ def _fit_pooled_numpy(
         )
         print(f"  numpy MH pooled chain {c+1}/{chains} accept={acc:.2f}", flush=True)
         all_draws.append(arr)
-    draws_df = pd.DataFrame(np.vstack(all_draws), columns=cols)
+    draws_df = pd.DataFrame(np.vstack(all_draws), columns=sampled_cols)
+    if not has_dose_variation:
+        draws_df.insert(p, "beta_d", 0.0)
     return _save_draws(out_dir, draws_df, "numpy_rw_mh")
 
 
@@ -342,27 +353,35 @@ def _fit_latent_numpy(
     beta_am = float(data.get("beta_alpha_main_fixed", 0.0))
     beta_as = float(data["beta_alpha_size_fixed"])
     intercept_fixed = float(data.get("intercept_fixed", 0.0))
+    has_dose_variation = abs(beta_d) > 1e-12
 
     def log_post(theta: Any) -> float:
-        dose_adj, alpha_c = float(theta[0]), float(theta[1])
+        if has_dose_variation:
+            dose_adj, alpha_c = float(theta[0]), float(theta[1])
+        else:
+            dose_adj, alpha_c = d0, float(theta[0])
         if not (0.2 <= alpha_c <= 1.5):
             return -1e300
+        dose_effect = beta_d * (d0 - dose_adj) if has_dose_variation else 0.0
         logit_p = (
             intercept_fixed
-            + beta_d * (d0 - dose_adj)
+            + dose_effect
             + beta_am * (alpha_c - a0)
             + beta_as * (alpha_c - a0) * log_n_c
         )
+        lp_dose = _normal_lpdf(dose_adj, d0, 1.5) if has_dose_variation else 0.0
         return (
             _bernoulli_logit_lpmf(y, logit_p)
-            + _normal_lpdf(dose_adj, d0, 1.5)
+            + lp_dose
             + _normal_lpdf(alpha_c, a0, 0.35)
         )
 
-    cols = ["dose_adj", "alpha_c"]
+    sampled_cols = ["dose_adj", "alpha_c"] if has_dose_variation else ["alpha_c"]
     all_draws = []
     for c in range(chains):
-        init = np.array([d0, a0], dtype=float)
+        init = np.array([d0, a0], dtype=float) if has_dose_variation else np.array([a0], dtype=float)
+        lower = np.array([-np.inf, 0.2]) if has_dose_variation else np.array([0.2])
+        upper = np.array([np.inf, 1.5]) if has_dose_variation else np.array([1.5])
         arr, acc = _rw_mh(
             log_post,
             init,
@@ -370,8 +389,8 @@ def _fit_latent_numpy(
             n_sample=iter_sampling,
             step=0.06,
             seed=seed + c,
-            lower=np.array([-np.inf, 0.2]),
-            upper=np.array([np.inf, 1.5]),
+            lower=lower,
+            upper=upper,
         )
         print(
             f"  numpy MH latent {os.path.basename(out_dir)} "
@@ -379,7 +398,9 @@ def _fit_latent_numpy(
             flush=True,
         )
         all_draws.append(arr)
-    draws_df = pd.DataFrame(np.vstack(all_draws), columns=cols)
+    draws_df = pd.DataFrame(np.vstack(all_draws), columns=sampled_cols)
+    if not has_dose_variation:
+        draws_df.insert(0, "dose_adj", d0)
     return _save_draws(out_dir, draws_df, "numpy_rw_mh")
 
 
@@ -455,12 +476,18 @@ def _fit_pooled_ar_numpy(
     p = int(data["P"])
     d0 = float(data["d0"])
     a0 = float(data["a0"])
+    has_dose_variation = bool(dose.size > 0 and float(np.ptp(dose)) > 1e-12)
+    phi_idx = p + (2 if has_dose_variation else 1)
 
     def log_post(theta: Any) -> float:
         alpha_plat = theta[:p]
-        beta_d = float(theta[p])
-        beta_a = float(theta[p + 1])
-        log_phi = float(theta[p + 2])
+        if has_dose_variation:
+            beta_d = float(theta[p])
+            beta_a = float(theta[p + 1])
+        else:
+            beta_d = 0.0
+            beta_a = float(theta[p])
+        log_phi = float(theta[phi_idx])
         phi = math.exp(log_phi)
         if not (0.05 < phi < 500):
             return -1e300
@@ -480,24 +507,23 @@ def _fit_pooled_ar_numpy(
                 for a_i, b_i in zip(a.tolist(), b.tolist())
             )
         )
+        lp_dose = _normal_lpdf(beta_d, 0.0, 1.0) if has_dose_variation else 0.0
         return (
             ll
             + _normal_lpdf(alpha_plat, 0.0, 2.0)
-            + _normal_lpdf(beta_d, 0.0, 1.0)
+            + lp_dose
             + _normal_lpdf(beta_a, 0.0, 1.0)
             + _normal_lpdf(log_phi, 0.0, 1.0)  # ~ soft on phi
         )
 
-    cols = [f"alpha_platform[{i+1}]" for i in range(p)] + [
-        "beta_d",
-        "beta_alpha",
-        "phi",
-    ]
+    sampled_cols = [f"alpha_platform[{i+1}]" for i in range(p)] + (
+        ["beta_d", "beta_alpha", "phi"] if has_dose_variation else ["beta_alpha", "phi"]
+    )
     all_draws = []
     for c in range(chains):
-        init = np.zeros(p + 3)
+        init = np.zeros(phi_idx + 1)
         init[:p] = -1.5
-        init[p + 2] = math.log(20.0)
+        init[phi_idx] = math.log(20.0)
         arr, acc = _rw_mh(
             log_post,
             init,
@@ -508,10 +534,12 @@ def _fit_pooled_ar_numpy(
         )
         # store phi not log_phi
         arr = arr.copy()
-        arr[:, p + 2] = np.exp(arr[:, p + 2])
+        arr[:, phi_idx] = np.exp(arr[:, phi_idx])
         print(f"  numpy MH pooled-AR chain {c+1}/{chains} accept={acc:.2f}", flush=True)
         all_draws.append(arr)
-    draws_df = pd.DataFrame(np.vstack(all_draws), columns=cols)
+    draws_df = pd.DataFrame(np.vstack(all_draws), columns=sampled_cols)
+    if not has_dose_variation:
+        draws_df.insert(p, "beta_d", 0.0)
     return _save_draws(out_dir, draws_df, "numpy_rw_mh")
 
 
@@ -666,11 +694,29 @@ def _stage_a_latent_anchors(pooled: dict[str, Any]) -> tuple[float, float]:
 
 
 def _latent_posterior_fields(
-    row: dict[str, Any], draws: Any, truth: dict[str, float]
+    row: dict[str, Any],
+    draws: Any,
+    truth: dict[str, float],
+    *,
+    dose_estimated: bool = True,
 ) -> None:
     if draws is None or "dose_adj" not in draws.columns:
         return
+    row["dose_estimated"] = bool(dose_estimated)
+    row["dose_adj_note"] = (
+        ""
+        if dose_estimated
+        else "not estimated: beta_d_fixed == 0 (dose_adj fixed at d0)"
+    )
     for name, key in (("dose_adj", "dose_adj"), ("alpha_c", "alpha_c")):
+        if key == "dose_adj" and not dose_estimated:
+            row["post_dose_adj_mean"] = None
+            row["post_dose_adj_q05"] = None
+            row["post_dose_adj_q50"] = None
+            row["post_dose_adj_q95"] = None
+            row["abs_err_dose_adj"] = None
+            row["truth_in_90ci_dose_adj"] = None
+            continue
         s = draws[name]
         row[f"post_{key}_mean"] = float(s.mean())
         row[f"post_{key}_q05"] = float(s.quantile(0.05))
@@ -733,7 +779,8 @@ def _fit_one_latent_vector(
         "engine": result.get("engine"),
         "n_runs": len(group),
     }
-    _latent_posterior_fields(row, result.get("draws"), truth)
+    dose_estimated = abs(float(cfg.beta_d)) > 1e-12
+    _latent_posterior_fields(row, result.get("draws"), truth, dose_estimated=dose_estimated)
     write_json(os.path.join(fit_dir, META_FILENAME), {"platforms": platforms, "vector": vec})
     return row
 
@@ -1135,16 +1182,27 @@ def _stage_b_lines(pooled_ar: dict[str, Any] | None) -> list[str]:
     return lines
 
 
+def _fmt_latent_q50(row: dict[str, Any], key: str) -> str:
+    if key == "dose_adj" and row.get("dose_estimated") is False:
+        return "not estimated"
+    val = row.get(f"post_{key}_q50")
+    if val is None:
+        return "not estimated"
+    return f"{float(val):.3f}"
+
+
 def _recovery_table_lines(recovery: list[dict[str, Any]]) -> list[str]:
     lines = ["", "## Latent recovery vs truth", "", "| vector | true dose | post dose (q50) | in 90% CI? | true α | post α (q50) | in 90% CI? |", "|---|---:|---:|---:|---:|---:|---:|"]
     for r in recovery:
+        dose_cov = "n/a" if r.get("dose_estimated") is False else r.get("truth_in_90ci_dose_adj", "")
+        alpha_cov = "" if r.get("truth_in_90ci_alpha_c") is None else r.get("truth_in_90ci_alpha_c", "")
         lines.append(
             f"| {r['parameter_vector']} | {r.get('true_dose_adj')} | "
-            f"{r.get('post_dose_adj_q50', float('nan')):.3f} | "
-            f"{r.get('truth_in_90ci_dose_adj', '')} | "
+            f"{_fmt_latent_q50(r, 'dose_adj')} | "
+            f"{dose_cov} | "
             f"{r.get('true_alpha_c')} | "
-            f"{r.get('post_alpha_c_q50', float('nan')):.3f} | "
-            f"{r.get('truth_in_90ci_alpha_c', '')} |"
+            f"{_fmt_latent_q50(r, 'alpha_c')} | "
+            f"{alpha_cov} |"
         )
     return lines
 
