@@ -428,7 +428,7 @@
    ]
   }
  },
- "image_digest": null,
- "engine_git_sha": null,
- "engine_tree_sha256": null
+ "image_digest": "sha256:48443faa1e4a7dacff171a191f857057918802e7ad0a5395142489c24301bdc5",
+ "engine_git_sha": "2fb34730bcf022af6591fde6405c58f131e91ac4",
+ "engine_tree_sha256": "cb698c5f529935e749c7857c2b487f898ecbfe3dad0c646a4a152a737b61de48"
 }
