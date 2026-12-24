@@ -74,6 +74,17 @@ and automated pipelines MUST NOT ingest, commit, store, or reconstruct:
   slices derived from media reports, manifests, or public health bulletins.
 - Unredacted diagnostic or medical-evacuation records from historical outbreaks.
 
+**Role-Level Index Conditioning Boundary (`ADV-037`):** Published, aggregate
+role-level outbreak index timing and group counts from peer-reviewed or
+official public-health reports (for example, an anonymous index passenger vs.
+crew role classification, published voyage boarding/disembarkation dates, and
+published aggregate cough-onset calendar dates from NIID/CDC/Thorax reports)
+are permitted strictly as anonymized synthetic scenario conditioning carrying
+zero personal identity. No individual names, cabin numbers linked to real
+people, demographic cross-tabs that uniquely identify a person, non-public
+line-lists, or re-identifiable small-cell (`< 5`) slices may ever be ingested,
+reconstructed, or committed.
+
 All synthetic agent IDs, cabin assignments, and line-lists produced by the
 simulator are strictly artificial (`KorkinAgent` integers) and carry no mapping
 to real individuals. Any empirical anchor added to `docs/` or `data/` must cite

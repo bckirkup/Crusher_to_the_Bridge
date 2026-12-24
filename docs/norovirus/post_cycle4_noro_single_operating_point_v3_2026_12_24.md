@@ -17,11 +17,19 @@
 - **Moratorium compliance:** bounded mechanistic counterfactual only (`200` non-food + `160` food-only + `40` pathogen-free = `400` voyages); all active voyages used shipped `dose_adjustment = 7.57`; no per-hull dose override, no ship-name whitelist, no production Stage-2B calibration grid, no `covid.H5`/blocked `covid.T3` read, and no *Greg Mortimer* execution. The Isakbaeva Day-5 cabinmate OR remains strictly unscored.
 - **Arms:** `arm_0_shipped_baseline` (sanitary `none`, rotation `0.0`, K≥`3`); `arm_1_dw_rot0_k3` (sanitary `dwell_weighted`, rotation `0.0`, K≥`3`); `arm_2_dw_rot03_k3` (sanitary `dwell_weighted`, rotation `0.3`, K≥`3`); `arm_3_dw_rot0_k1` (sanitary `dwell_weighted`, rotation `0.0`, K≥`1`); `arm_4_dw_rot03_k1` (sanitary `dwell_weighted`, rotation `0.3`, K≥`1`)
 
+## Provenance Tier Legend (`ADV-043`)
+
+Per `docs/norovirus/noro_external_evaluation_spec_2026_12_12.md`, every comparator and hull in this readout carries one of three explicit provenance badges:
+
+- **`[Untouched Holdout]`**: *Isakbaeva et al.* (2005) Cruise 1 (`isakbaeva_c1`; sole scorable external AR `84 / 2,318 = 3.62%`; Day-5 cabinmate OR strictly unscored).
+- **`[In-Sample Diagnostic]`**: *Explorer of the Seas* (2006) (`explorer_seas_06`; comparator-separated GI log vs. VSP posting) and Wikswo et al. (2011) A5 diagnostic context.
+- **`[Context-Only]`**: Generic fleet archetypes (`classic_cruise_1900`, `mega_cruise_5000`), VSP posting/FWER benchmarks, Sukhrie asymptomatic ratio bounds, and non-holdout literature context (Chimonas 2008, CDC MMWR 2002 Ship C, Crisp 2023).
+
 ## 1. Promotion gate verdict
 
 **NO ARM PASSES ALL EIGHT GATES — `crusher_labs/config.yaml` remains unchanged.**
 
-| Arm | C1 mega VSP pax-driven | C2 A5 fleet+Explorer | C3 Explorer takeoff | C4 Isakbaeva SAR | C5 Sukhrie | C6 FWER | C7 VSP §7.3.1 | C8 galley separation | Overall |
+| Arm | C1 mega VSP pax-driven `[Context-Only]` | C2 A5 fleet `[Context-Only]` + Explorer `[In-Sample Diagnostic]` | C3 Explorer takeoff `[In-Sample Diagnostic]` | C4 Isakbaeva SAR `[Untouched Holdout]` | C5 Sukhrie `[Context-Only]` | C6 FWER `[Context-Only]` | C7 VSP §7.3.1 `[Context-Only]` | C8 galley separation `[Context-Only]` | Overall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `arm_0_shipped_baseline` | 0/10; pax 0, crew-only 0 FAIL | FAIL fleet N/A (k=0); Explorer N/A (k=0) | 0/10 (0%) FAIL | median 0.2000 PASS | NF 0.000; food 0.020; unknown 0 PASS | 0/40 (0.0%) PASS | 0 PASS | 0/0 PASS | **FAIL** |
 | `arm_1_dw_rot0_k3` | 7/10; pax 7, crew-only 0 PASS | PASS fleet 3.556 (k=20); Explorer 3.735 (k=5) | 3/10 (30%) PASS | median 0.0801 FAIL | NF 0.073; food 0.076; unknown 0 PASS | 0/40 (0.0%) PASS | 0 PASS | 0/0 PASS | **FAIL** |
@@ -39,7 +47,7 @@
 
 ## 2. Verbatim per-arm/per-hull readout
 
-### Non-food explicit-5 verbatim arm/hull table
+### Non-food explicit-5 verbatim arm/hull table (`classic_cruise_1900`/`mega_cruise_5000` `[Context-Only]`, `explorer_seas_06` `[In-Sample Diagnostic]`, `isakbaeva_c1` `[Untouched Holdout]`)
 
 | Arm | Hull | VSP posted (pax>=3%, crew>=3%) | takeoff | pax VSP AR % med [min,max] | crew VSP AR % med [min,max] | A5_posted med [min,max] (k) | strict SAR med [min,max] | Sukhrie med [min,max] |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -64,7 +72,7 @@
 | `arm_4_dw_rot03_k1` | `explorer_seas_06` | 5/10 (p=5, c=2) | 3/10 | 3.71 [0.15, 7.43]% | 1.48 [0.17, 9.21]% | 2.297 [0.806, 5.081] (k=5) | 0.1080 [0.0000, 0.1714] | 0.060 [0.000, 8.250] |
 | `arm_4_dw_rot03_k1` | `isakbaeva_c1` | 7/10 (p=5, c=5) | 4/10 | 4.25 [0.22, 12.64]% | 2.78 [0.00, 5.87]% | 2.383 [0.069, 4.492] (k=7) | 0.1312 [0.0000, 0.2000] | 0.053 [0.000, 0.236] |
 
-### Individual posted non-food voyages on mega_cruise_5000 and explorer_seas_06
+### Individual posted non-food voyages on `mega_cruise_5000` (`[Context-Only]`) and `explorer_seas_06` (`[In-Sample Diagnostic]`)
 
 | run_id | reported pax (VSP AR) | reported crew (VSP AR) | A5 | takeoff | Day-7 GI pax/crew | SAR | Sukhrie |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -123,7 +131,7 @@
 | `arm_3_dw_rot0_k1` | 21739 | 19756 (90.9%) | 1418 (6.5%) | 549 (2.5%) | 1 (0.0%) | 15 (0.1%) |
 | `arm_4_dw_rot03_k1` | 21405 | 19454 (90.9%) | 1408 (6.6%) | 528 (2.5%) | 0 (0.0%) | 15 (0.1%) |
 
-### Explorer of the Seas GI onsets versus VSP postings, strictly separated
+### *Explorer of the Seas* GI onsets versus VSP postings, strictly separated — `[In-Sample Diagnostic]`
 
 | Cohort | Arm | Day-7 GI pax med [min,max] | pax GI % | Day-7 GI crew med [min,max] | crew GI % | infirmary pax med [min,max] | infirmary crew med [min,max] | VSP pax med [min,max] | VSP pax % | VSP crew med [min,max] | VSP crew % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -138,7 +146,7 @@
 | Food-Only Minted-8 | `arm_3_dw_rot0_k1` | 578.0 [235.0, 687.0] | 17.81% | 129.5 [6.0, 260.0] | 10.95% | 101.5 [31.0, 144.0] | 20.0 [1.0, 58.0] | 296.0 [68.0, 396.0] | 9.12% | 59.5 [1.0, 132.0] | 5.03% |
 | Food-Only Minted-8 | `arm_4_dw_rot03_k1` | 550.5 [83.0, 762.0] | 16.96% | 106.5 [5.0, 277.0] | 9.00% | 111.0 [11.0, 162.0] | 19.0 [0.0, 56.0] | 293.0 [37.0, 444.0] | 9.03% | 48.0 [1.0, 151.0] | 4.06% |
 
-### Food-only minted-8 verbatim arm/hull table
+### Food-only minted-8 verbatim arm/hull table (`classic_cruise_1900`/`mega_cruise_5000` `[Context-Only]`, `explorer_seas_06` `[In-Sample Diagnostic]`, `isakbaeva_c1` `[Untouched Holdout]`)
 
 | Arm | Hull | VSP | takeoff | A2 med [min,max] (mean) | A5_posted med [min,max] (k) | food dominant med [min,max] | fomite dominant med [min,max] | Sukhrie med [min,max] |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

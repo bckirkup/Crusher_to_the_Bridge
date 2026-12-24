@@ -8,14 +8,13 @@ locked theta passed on the command line or recorded in the GM design's
 """
 from __future__ import annotations
 
-import argparse
 import json
 import math
 import sys
-import warnings
 from pathlib import Path
 from typing import Any
 
+ARCHIVED = True
 DEPRECATED = True
 DEPRECATED_SUPERSEDED_BY = "GM-BLIND-VAL-02"
 DEPRECATION_REASON = (
@@ -469,114 +468,8 @@ def audit_gm_payloads(
 
 
 def main(argv: list[str] | None = None) -> int:
-    warnings.warn(DEPRECATION_REASON, DeprecationWarning, stacklevel=2)
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dp-cells-dir", type=Path, default=None)
-    parser.add_argument("--gm-cells-dir", type=Path, required=True)
-    parser.add_argument("--gm-imports3-cells-dir", type=Path, default=None)
-    parser.add_argument("--design", default=str(_DESIGN))
-    parser.add_argument("--imports3-design", default=str(_IMPORTS3_DESIGN))
-    parser.add_argument("--theta", type=float, default=None)
-    parser.add_argument("--allow-partial", action="store_true")
-    parser.add_argument("--out", default=None)
-    args = parser.parse_args(argv)
-
-    design_path = Path(args.design)
-    if not design_path.is_absolute():
-        design_path = _REPO_ROOT / design_path
-    design = json.loads(design_path.read_text(encoding="utf-8"))
-    design_locked = (design.get("theta_lock") or {}).get("theta")
-    if (
-        args.theta is not None and design_locked is not None
-        and float(args.theta) != float(design_locked)
-    ):
-        raise SystemExit("--theta does not match the design theta_lock")
-    locked = args.theta if design_locked is None else design_locked
-    if locked is None:
-        raise SystemExit("theta is locked neither in the design nor --theta")
-    locked = float(locked)
-
-    gm, gm_errors = _load_filtered_cells(
-        args.gm_cells_dir, design_id=design["design_id"], theta=locked, imports=1,
-    )
-    if not args.allow_partial:
-        missing = sorted(set(EXPECTED_GM_SEEDS) - set(gm))
-        if missing:
-            gm_errors.append(f"missing primary GM seeds {missing}")
-    extra_gm = sorted(set(gm) - set(EXPECTED_GM_SEEDS))
-    if extra_gm:
-        gm_errors.append(f"primary GM seeds outside frozen cohort {extra_gm}")
-    if gm_errors:
-        raise SystemExit("GM cell loading failed:\n" + "\n".join(gm_errors))
-
-    report: dict[str, Any] = {
-        "status": "BLIND_OUT_OF_SAMPLE_READOUT",
-        "theta_star": locked,
-        "no_retuning": True,
-        "gm_primary": evaluate_gm(list(gm.values())),
-        "gm_primary_audit_failures": audit_gm_payloads(
-            gm, expected_imports=1, design_id=design["design_id"],
-        ),
-    }
-    if args.dp_cells_dir is not None:
-        dp_design_id = "covid-dp-union-03"
-        dp, dp_errors = _load_filtered_cells(
-            args.dp_cells_dir, design_id=dp_design_id, theta=locked,
-            imports=None, arm_id="union_niid",
-        )
-        if dp_errors:
-            raise SystemExit("DP cell loading failed:\n" + "\n".join(dp_errors))
-        dp_design = json.loads(_DP_DESIGN.read_text(encoding="utf-8"))
-        expected_dp = {int(seed) for seed in dp_design["seed_values"]}
-        extra_dp = sorted(set(dp) - expected_dp)
-        missing_dp = sorted(expected_dp - set(dp))
-        cohort_errors = []
-        if extra_dp:
-            cohort_errors.append(f"DP seeds outside frozen cohort {extra_dp}")
-        if missing_dp and not args.allow_partial:
-            cohort_errors.append(f"missing locked-theta DP seeds {missing_dp}")
-        if cohort_errors:
-            raise SystemExit("DP cell cohort incomplete:\n" + "\n".join(cohort_errors))
-        report["covid_h5"] = evaluate_h5(list(dp.values()))
-        report["dp_cells_at_locked_theta"] = len(dp)
-    if args.gm_imports3_cells_dir is not None:
-        imports3_path = Path(args.imports3_design)
-        if not imports3_path.is_absolute():
-            imports3_path = _REPO_ROOT / imports3_path
-        imports3_design = json.loads(imports3_path.read_text(encoding="utf-8"))
-        diag, diag_errors = _load_filtered_cells(
-            args.gm_imports3_cells_dir, design_id=imports3_design["design_id"],
-            theta=locked, imports=3,
-        )
-        if diag_errors:
-            raise SystemExit(
-                "GM imports3 cell loading failed:\n" + "\n".join(diag_errors),
-            )
-        extra_diag = sorted(set(diag) - set(EXPECTED_GM_SEEDS))
-        missing_diag = sorted(set(EXPECTED_GM_SEEDS) - set(diag))
-        diag_cohort_errors = []
-        if extra_diag:
-            diag_cohort_errors.append(
-                f"imports3 seeds outside frozen cohort {extra_diag}",
-            )
-        if missing_diag and not args.allow_partial:
-            diag_cohort_errors.append(f"missing imports3 GM seeds {missing_diag}")
-        if diag_cohort_errors:
-            raise SystemExit(
-                "GM imports3 cohort incomplete:\n" + "\n".join(diag_cohort_errors),
-            )
-        report["gm_imports3_diagnostic"] = _imports3_diagnostic(gm, diag)
-        report["gm_imports3_audit_failures"] = audit_gm_payloads(
-            diag, expected_imports=3, design_id=imports3_design["design_id"],
-        )
-
-    text = json.dumps(report, indent=2) + "\n"
-    if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
-        print(f"WROTE {args.out}")
-    else:
-        sys.stdout.write(text)
-    return 0
+    del argv
+    raise RuntimeError(f"ADV-092 hard-archived CLI disabled: {DEPRECATION_REASON}")
 
 
 if __name__ == "__main__":

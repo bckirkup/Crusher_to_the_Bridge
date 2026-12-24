@@ -146,8 +146,8 @@ def test_gm_blind_val_01_deprecated_across_all_runners_and_governance_docs() -> 
         assert getattr(mod, "DEPRECATED_SUPERSEDED_BY", None) == "GM-BLIND-VAL-02"
         assert "DEPRECATED" in (mod.__doc__ or "")
 
-    entry_mod = _load_module(REPO / "campaigns/covid/gm_blind_val_01/entry.py", "gm01_entry_warn")
-    with pytest.warns(DeprecationWarning, match="GM-BLIND-VAL-02"):
+    entry_mod = _load_module(REPO / "campaigns/covid/gm_blind_val_01/entry.py", "gm01_entry_refuse")
+    with pytest.raises(RuntimeError, match="GM-BLIND-VAL-02"):
         entry_mod.build_argv(
             SimpleNamespace(platform="greg_mortimer"),
             {

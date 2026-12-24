@@ -130,7 +130,7 @@ Per-platform log-odds intercepts (`alpha_platform`, mean [90% CrI]):
 
 ## 5. Task 4 (Wave 3): External Evaluation (`N = 48` Runs; Pre-`ADV-014` Historical Diagnostic)
 
-Both the shipped default (`dose_adjustment = 7.57`) and the Wave-2 refit-favored rung (`dose_adjustment = 6.57`) were evaluated strictly out-of-sample with zero tuning to external targets, `wearable_monitoring.enabled = False`, `diagnostic_cascade.enabled = False`, and exact historical complements (`3,245` pax / `1,183` crew on `explorer_seas_06`; `2,318` pax / `988` crew on `isakbaeva_c1`). All `48/48` runs completed cleanly with `0` missing AGE-eligibility keys.
+Both the shipped default (`dose_adjustment = 7.57`) and the Wave-2 refit-favored rung (`dose_adjustment = 6.57`) were evaluated with `wearable_monitoring.enabled = False`, `diagnostic_cascade.enabled = False`, and exact historical complements (`3,245` pax / `1,183` crew on `explorer_seas_06`; `2,318` pax / `988` crew on `isakbaeva_c1`). Provenance tiers are strictly separated (`ADV-043` / `ADV-082`): *Explorer of the Seas* (§5.1) is an **`[In-Sample Diagnostic]`** used during diagnostic development and comparator scoping (not an untouched out-of-sample holdout), whereas *Isakbaeva et al.* (2005) Cruise 1 (§5.2) is an **`[Untouched Holdout]`** evaluated strictly out-of-sample on its sole scorable endpoint (`84 / 2,318 = 3.62%`) with zero tuning. All `48/48` runs completed cleanly with `0` missing AGE-eligibility keys.
 
 ### 5.1 *Explorer of the Seas* (Feb 26–Mar 5, 2006; `explorer_seas_06`) — `[In-Sample Diagnostic]`
 

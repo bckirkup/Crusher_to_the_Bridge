@@ -168,21 +168,21 @@ class WearableDataStream:
                 obs_ch["anomaly"] = False
             else:
                 obs_ch["sync_dropout"] = False
-                # Add observation noise to summary stats
+                # Add observation noise to summary stats (ADV-047: preserve float64 precision)
                 if obs_ch.get("mean") is not None:
-                    obs_ch["mean"] = round(
-                        obs_ch["mean"] + float(self.rng.normal(0, self.observation_noise_sigma * 0.3)),
-                        2,
+                    obs_ch["mean"] = (
+                        obs_ch["mean"]
+                        + float(self.rng.normal(0, self.observation_noise_sigma * 0.3))
                     )
                 if obs_ch.get("min") is not None:
-                    obs_ch["min"] = round(
-                        obs_ch["min"] + float(self.rng.normal(0, self.observation_noise_sigma * 0.2)),
-                        2,
+                    obs_ch["min"] = (
+                        obs_ch["min"]
+                        + float(self.rng.normal(0, self.observation_noise_sigma * 0.2))
                     )
                 if obs_ch.get("max") is not None:
-                    obs_ch["max"] = round(
-                        obs_ch["max"] + float(self.rng.normal(0, self.observation_noise_sigma * 0.2)),
-                        2,
+                    obs_ch["max"] = (
+                        obs_ch["max"]
+                        + float(self.rng.normal(0, self.observation_noise_sigma * 0.2))
                     )
 
             observed_summary[ch] = obs_ch

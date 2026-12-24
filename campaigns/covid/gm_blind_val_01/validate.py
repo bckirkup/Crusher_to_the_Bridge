@@ -9,18 +9,17 @@ to the same standard when its directory is supplied.
 """
 from __future__ import annotations
 
-import argparse
 import hashlib
 import importlib.util
 import json
 import math
 import re
 import sys
-import warnings
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+ARCHIVED = True
 DEPRECATED = True
 DEPRECATED_SUPERSEDED_BY = "GM-BLIND-VAL-02"
 DEPRECATION_REASON = (
@@ -342,36 +341,8 @@ def validate(
 
 
 def main(argv: list[str] | None = None) -> int:
-    warnings.warn(DEPRECATION_REASON, DeprecationWarning, stacklevel=2)
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cells-dir", type=Path, required=True)
-    parser.add_argument("--imports3-cells-dir", type=Path, default=None)
-    parser.add_argument("--design", default=str(_DESIGN))
-    parser.add_argument("--imports3-design", default=str(_IMPORTS3_DESIGN))
-    parser.add_argument("--campaign", default=str(_CAMPAIGN))
-    parser.add_argument("--out", default=None)
-    args = parser.parse_args(argv)
-
-    design_path = Path(args.design)
-    if not design_path.is_absolute():
-        design_path = _REPO_ROOT / design_path
-    imports3_path = Path(args.imports3_design)
-    if not imports3_path.is_absolute():
-        imports3_path = _REPO_ROOT / imports3_path
-    campaign_path = Path(args.campaign)
-    if not campaign_path.is_absolute():
-        campaign_path = _REPO_ROOT / campaign_path
-    report = validate(
-        args.cells_dir, design_path, campaign_path,
-        imports3_cells_dir=args.imports3_cells_dir,
-        imports3_design_path=imports3_path,
-    )
-    text = json.dumps(report, indent=2) + "\n"
-    if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
-    else:
-        sys.stdout.write(text)
-    return 0 if report["valid"] else 1
+    del argv
+    raise RuntimeError(f"ADV-092 hard-archived CLI disabled: {DEPRECATION_REASON}")
 
 
 if __name__ == "__main__":

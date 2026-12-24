@@ -146,7 +146,7 @@ class InstrumentQC:
         self._last_sample_mass = effective_mass
         self._sample_count += 1
 
-        return effective_mass, round(carryover_added, 6)
+        return effective_mass, carryover_added
 
     def should_run_control(self) -> bool:
         return self._sample_count > 0 and self._sample_count % self.control_frequency == 0
@@ -260,7 +260,7 @@ class ContinuousAirSniffer:
         if mass <= 0:
             return None
         ct = self.ct_slope * math.log10(mass) + self.ct_intercept
-        return round(ct, 2)
+        return ct
 
     def _simulate_amplification_curve(self, mass: float) -> list[float]:
         """Simulate a 40-cycle qPCR amplification curve."""
@@ -491,7 +491,7 @@ class TargetedSurfaceSwab:
         if mass <= 0:
             return None
         ct = self.ct_slope * math.log10(mass) + self.ct_intercept
-        return round(ct, 2)
+        return ct
 
     def _simulate_amplification_curve(self, mass: float) -> list[float]:
         if mass <= 0:
@@ -663,7 +663,7 @@ class WastewaterHoldingTankAssay:
     def _compute_ct(self, mass: float) -> float | None:
         if mass <= 0:
             return None
-        return round(self.ct_slope * math.log10(mass) + self.ct_intercept, 2)
+        return self.ct_slope * math.log10(mass) + self.ct_intercept
 
 
 # ── Instrument 3: Wastewater Sequencing Grid ─────────────────────────────
@@ -1521,7 +1521,7 @@ class ClinicalQPCR(PerAgentAssay):
         if mass <= 0:
             return None
         ct = self.ct_slope * math.log10(mass) + self.ct_intercept
-        return round(ct, 2)
+        return ct
 
     def _simulate_amplification_curve(self, mass: float) -> list[float]:
         if mass <= 0:

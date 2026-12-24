@@ -36,7 +36,7 @@ def ct_from_mass(
     recovered = pathogen_mass * extraction_efficiency
     if recovered <= 0.0:
         return None
-    return round(ct_slope * math.log10(recovered) + ct_intercept, 2)
+    return ct_slope * math.log10(recovered) + ct_intercept
 
 
 class TargetedPCR:
@@ -100,7 +100,7 @@ class TargetedPCR:
                 continue
 
             mass = zone.get("pathogen_mass", 0.0)
-            recovered = round(mass * self.extraction_efficiency, 4)
+            recovered = mass * self.extraction_efficiency
             ct = self._compute_ct(mass)
 
             if ct is not None:

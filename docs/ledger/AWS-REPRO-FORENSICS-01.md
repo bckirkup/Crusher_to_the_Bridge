@@ -40,3 +40,22 @@ overwrite after either readout would have changed object bytes and therefore
 its SHA-256; none was observed. Bucket-version enumeration and KMS signing are
 denied to the read-only deploy role and are explicit audit limitations, not
 assumed states.
+
+## Operator-Confirmed S3 Bucket Hardening Receipt (`ADV-096` / `ADV-082`)
+
+The read-only deploy role remains denied `s3:GetBucketVersioning` and
+`s3:GetEncryptionConfiguration` on `crusherbucket-994254241749-us-east-1-an`.
+Operator-supplied CloudShell verification output archived verbatim in
+`docs/norovirus/adv020_cmdstan_sbc_verified_v2_2026_12_22.md` confirms the
+bucket hardening state (operator-supplied evidence, not direct deploy-role
+measurement):
+
+- **Bucket:** `crusherbucket-994254241749-us-east-1-an`
+- **Bucket Versioning (`Status`):** `Enabled`
+- **Default Server-Side Encryption:** `SSEAlgorithm: "AES256"` (not `aws:kms`),
+  `BucketKeyEnabled: true`
+- **Blocked Encryption Types:** `BlockedEncryptionTypes.EncryptionType: ["SSE-C"]`
+- **ECR Repository Mutability:** both `picard-campaign` and
+  `picard-boundary-analysis` confirmed `IMMUTABLE` in the v2/v3 verification
+  receipts (`docs/norovirus/adv020_cmdstan_sbc_verified_v2_2026_12_22.md`,
+  `docs/covid/covid_dp_route_decomp_02b_readout_v3.md`).

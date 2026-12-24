@@ -15,14 +15,17 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from engines.natural_history import conditional_symptomatic_probabilities
-from tools.covid_screen_readout_common import quantile
-
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from engines.natural_history import conditional_symptomatic_probabilities  # noqa: E402
+from tools.covid_screen_readout_common import quantile  # noqa: E402
 DEFAULT_DESIGN_REL = "picard_framework/runs/covid_gm_blind_val_02_design.json"
 H1_TARGET = 128.0
 H1_TESTED = 217
@@ -357,3 +360,41 @@ def evaluate_gm_blind_val_02(
         },
         "gm_verdict": verdict_info["verdict"],
     }
+
+
+_DEFAULT_CAMPAIGN_REL = "campaigns/covid/gm_blind_val_02/campaign.json"
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    campaign_path: Path | None = None,
+    design_path: Path | None = None,
+) -> int:
+    """Fail-closed CLI entry point for GM-BLIND-VAL-02 readout (ADV-092 / ADV-048)."""
+    del argv
+    resolved_campaign = campaign_path or (_REPO_ROOT / _DEFAULT_CAMPAIGN_REL)
+    resolved_design = design_path or (_REPO_ROOT / DEFAULT_DESIGN_REL)
+    campaign_raw = json.loads(resolved_campaign.read_text(encoding="utf-8"))
+    design_raw = json.loads(resolved_design.read_text(encoding="utf-8"))
+    campaign_theta = (campaign_raw.get("theta_lock") or {}).get("theta")
+    design_theta = (design_raw.get("theta_lock") or {}).get("theta")
+    if (
+        campaign_raw.get("sealed") is True
+        or campaign_raw.get("status") == "sealed"
+        or campaign_theta is None
+        or design_theta is None
+    ):
+        raise SystemExit(
+            "error: GM-BLIND-VAL-02 is SEALED (theta_lock.theta is null; "
+            "ADV-092 / ADV-048) — refusing CLI readout.",
+        )
+    raise SystemExit(
+        "error: GM-BLIND-VAL-02 CLI readout is not yet authorized under ADV-048 "
+        "moratorium; invoke evaluate_gm_blind_val_02() only after explicit "
+        "post-lock authorization.",
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

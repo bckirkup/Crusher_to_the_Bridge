@@ -6,9 +6,10 @@
 #
 # The campaign-reducer worker rides in via the picard_framework/ and
 # scripts/ COPYs below (contracts/ is embedded in the package tree); the
-# reducer needs no tools/ modules. The single tools/reproducibility harness and
-# GM spec copied below are the non-simulation container verification gate, not
-# reducer runtime dependencies. A `reducer-smoke` stage at the bottom proves
+# reducer needs no tools/ modules. The single tools/reproducibility harness
+# copied below is the non-simulation container verification gate (self-contained
+# synthetic specs; archived gm_blind_val_01 removed per ADV-092), not a reducer
+# runtime dependency. A `reducer-smoke` stage at the bottom proves
 # the worker module + argv resolve inside the built image.
 #
 # Locked uv.lock resolution + wheels-only (Sonar docker:S8541 / S8544), matching root Dockerfile.
@@ -80,7 +81,6 @@ COPY deploy/aws/campaign_jobdef.json ./deploy/aws/campaign_jobdef.json
 COPY tools/reproducibility/ ./tools/reproducibility/
 COPY tests/__init__.py tests/conftest.py tests/test_adv020_cmdstan_backend.py tests/test_adv020_verification_runner.py tests/test_sentinel_attribution.py tests/test_sentinel_fleet.py tests/test_sentinel_wastewater.py tests/test_stage0_stan_identifiability.py ./tests/
 COPY docs/norovirus/run_summary.csv ./docs/norovirus/run_summary.csv
-COPY campaigns/covid/gm_blind_val_01/ ./campaigns/covid/gm_blind_val_01/
 COPY orchestrator.py ./
 COPY orchestrator_chronic.py orchestrator_display.py orchestrator_epoch.py ./
 COPY orchestrator_init.py orchestrator_record.py orchestrator_types.py ./
