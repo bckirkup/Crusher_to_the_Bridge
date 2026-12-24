@@ -15,14 +15,17 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from engines.natural_history import conditional_symptomatic_probabilities
-from tools.covid_screen_readout_common import quantile
-
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from engines.natural_history import conditional_symptomatic_probabilities  # noqa: E402
+from tools.covid_screen_readout_common import quantile  # noqa: E402
 DEFAULT_DESIGN_REL = "picard_framework/runs/covid_gm_blind_val_02_design.json"
 H1_TARGET = 128.0
 H1_TESTED = 217
