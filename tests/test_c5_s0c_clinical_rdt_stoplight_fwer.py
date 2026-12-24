@@ -48,8 +48,11 @@ from crusher_labs.stoplight import (
     stoplight_from_rdt_cluster,
 )
 from engines.sim_clock import SimClock
+from crusher_labs import build_modalities
+from crusher_labs.observation_core import ClinicalRapidDiagnostic
 from orchestrator_init import (
     _effective_alert_sick_call_threshold,
+    init_observation_engine,
     propose_escalation_level,
 )
 from simulation_utils.platform_complement import declared_total
@@ -619,3 +622,240 @@ class TestConfirmatoryPathAndGovernanceContracts:
         )
         assert modes["clinical"] == "GREEN"
         assert stoplight_from_rdt_cluster(0) == "GREEN"
+
+
+class TestObservationPanelSpecificityAndCrewScreening:
+    """Integration tests for panel specificity alignment, crew screening, and merged bounds."""
+
+    def test_observation_panel_specificity_wired_from_config(self) -> None:
+        cfg_perfect = _load_shipped_cfg()
+        cfg_perfect["clinical_rdt"]["specificity"] = 1.0
+        obs_perfect = init_observation_engine(cfg_perfect, seed=101)
+        assert obs_perfect.clin_rdt.specificity == pytest.approx(1.0)
+        res = obs_perfect.clin_rdt.test_agent(
+            1, 0.0, False, "HEALTHY", "ASYMPTOMATIC", "COMPLIANT", "Deck1",
+        )
+        assert res["specificity"] == pytest.approx(1.0)
+        assert res["positive"] is False
+
+        cfg_low = _load_shipped_cfg()
+        cfg_low["clinical_rdt"]["specificity"] = 0.92
+        obs_low = init_observation_engine(cfg_low, seed=102)
+        assert obs_low.clin_rdt.specificity == pytest.approx(0.92)
+        res_low = obs_low.clin_rdt.test_agent(
+            2, 0.0, False, "HEALTHY", "ASYMPTOMATIC", "COMPLIANT", "Deck1",
+        )
+        assert res_low["specificity"] == pytest.approx(0.92)
+
+    def test_mismatched_panel_specificity_honored_conservatively(self) -> None:
+        """Even if config claims specificity=1.0, panel results carrying 0.97 calibrate at 0.97."""
+        cfg = _load_shipped_cfg()
+        cfg["clinical_rdt"]["specificity"] = 1.0
+        pop = declared_total("mega_cruise_5000")
+        panel = ClinicalRapidDiagnostic(specificity=0.97, rng=np.random.default_rng(7))
+        # Produce 3 false-positive results from a 0.97-specificity panel:
+        # At spec=1.0 floor (amber=2, red=3) 3 positives would fire RED,
+        # but at observed panel spec=0.97 on mega_cruise_5000 (amber=4, red=4) 3 stays GREEN.
+        rdt_results: dict[int, dict[str, Any]] = {}
+        for aid in range(1, 4):
+            rdt_results[aid] = panel.test_agent(
+                aid, 0.0, False, "HEALTHY", "ASYMPTOMATIC", "COMPLIANT", "Deck1",
+                uniform_draw=0.99,
+            )
+            assert rdt_results[aid]["positive"] is True
+            assert rdt_results[aid]["specificity"] == pytest.approx(0.97)
+        lights = compute_stoplights(
+            {},
+            {},
+            {},
+            clin_rdt_results=rdt_results,
+            clin_qpcr_results={},
+            clin_microbio_results={},
+            syndromic_result={"sick_call_count": 3, "population_size": pop},
+            cfg=cfg,
+            population_size=pop,
+        )
+        assert all(lvl == "GREEN" for lvl in lights["clinical_rdt"].values())
+        assert lights[DETECTION_ESCALATION_INSTRUMENT]["clinical"] == "GREEN"
+
+    def test_scheduled_crew_screening_null_voyages_keep_fwer_under_1_percent(self) -> None:
+        """Daily crew screening on a pathogen-free cruise preserves < 1% FWER across tiers."""
+        cfg = _load_shipped_cfg()
+        cfg["syndromic"]["crew_screening_interval_hours"] = 24
+        pop = declared_total("classic_cruise_1900")
+        n_crew = 600
+        agents = [
+            {
+                "agent_id": i,
+                "role": "crew" if i < n_crew else "passenger",
+                "location": "Deck1",
+                "infection_status": "SUSCEPTIBLE",
+                "symptom_presentation": "ASYMPTOMATIC",
+                "compliance_status": "COMPLIANT",
+                "shedding_rate": 0.0,
+            }
+            for i in range(pop)
+        ]
+
+        # Single full scheduled screening epoch via real SyndromicSurveillance + ClinicalRapidDiagnostic
+        syn = build_modalities(cfg, rng=np.random.default_rng(2026))["syndromic"]
+        obs = init_observation_engine(cfg, seed=2026)
+        syn_ep0 = syn.query_ground_truth({"epoch": 0, "agents": agents})
+        assert len(syn_ep0["crew_screening_ids"]) >= n_crew - 5
+        screened_set = set(syn_ep0["crew_screening_ids"])
+        rdt_ep0 = {
+            aid: {
+                **obs.clin_rdt.test_agent(
+                    aid, 0.0, False, "HEALTHY", "ASYMPTOMATIC", "COMPLIANT", "Deck1",
+                ),
+                "crew_screening": aid in screened_set,
+            }
+            for aid in syn_ep0["sick_call_agents"]
+        }
+        lights_ep0 = compute_stoplights(
+            {},
+            {},
+            {},
+            clin_rdt_results=rdt_ep0,
+            clin_qpcr_results={},
+            clin_microbio_results={},
+            syndromic_result=syn_ep0,
+            cfg=cfg,
+            population_size=pop,
+        )
+        assert lights_ep0[DETECTION_ESCALATION_INSTRUMENT]["syndromic"] == "GREEN"
+        assert lights_ep0[DETECTION_ESCALATION_INSTRUMENT]["clinical"] == "GREEN"
+        assert propose_escalation_level(
+            "BASELINE", syn_ep0, cfg, attack_rate=0.0, population_size=pop,
+        ) == "BASELINE"
+
+        # Delayed-turnaround screening batch (crew_screening tag preserved after release)
+        delayed_lights = compute_stoplights(
+            {},
+            {},
+            {},
+            clin_rdt_results=rdt_ep0,
+            clin_qpcr_results={},
+            clin_microbio_results={},
+            syndromic_result={"sick_call_count": 0, "crew_screening_ids": [], "population_size": pop},
+            cfg=cfg,
+            population_size=pop,
+        )
+        assert delayed_lights[DETECTION_ESCALATION_INSTRUMENT]["clinical"] == "GREEN"
+
+        # 40-voyage pathogen-free Monte Carlo with daily crew screening (7 screening epochs / 168 h)
+        clock = SimClock.from_config(cfg)
+        p_sick = expected_syndromic_noise_per_epoch(cfg, pop, clock=clock) / float(pop)
+        fpr = 1.0 - float(cfg["clinical_rdt"]["specificity"])
+        rng = np.random.default_rng(4242)
+        n_voyages = 40
+        alert_hits = 0
+        amber_hits = 0
+        red_hits = 0
+        for _ in range(n_voyages):
+            hit_alert = False
+            hit_amber = False
+            hit_red = False
+            for ep in range(DEFAULT_VOYAGE_EPOCHS):
+                is_screen = (ep % 24) == 0
+                scr = n_crew if is_screen else 0
+                spont = int(rng.binomial(pop - scr, p_sick))
+                n_pos = int(rng.binomial(spont + scr, fpr))
+                syn_res = {
+                    "sick_call_count": spont + scr,
+                    "crew_screening_ids": list(range(scr)),
+                    "population_size": pop,
+                }
+                if propose_escalation_level(
+                    "BASELINE", syn_res, cfg, attack_rate=0.0, population_size=pop, clock=clock,
+                ) != "BASELINE":
+                    hit_alert = True
+                rdt_res = {i: {"positive": i < n_pos, "specificity": 0.97} for i in range(spont + scr)}
+                stoplights = compute_stoplights(
+                    {}, {}, {}, rdt_res, {}, {},
+                    syndromic_result=syn_res, cfg=cfg, population_size=pop,
+                )
+                modes = stoplights[DETECTION_ESCALATION_INSTRUMENT]
+                joint = aggregate_stoplight_max([modes["syndromic"], modes["clinical"]])
+                hit_amber |= joint in ("AMBER", "RED")
+                hit_red |= joint == "RED"
+            alert_hits += int(hit_alert)
+            amber_hits += int(hit_amber)
+            red_hits += int(hit_red)
+        assert alert_hits <= 1, f"Daily crew screening ALERT false alarms: {alert_hits}/{n_voyages}"
+        assert amber_hits <= 1, f"Daily crew screening AMBER false alarms: {amber_hits}/{n_voyages}"
+        assert red_hits <= 1, f"Daily crew screening RED false alarms: {red_hits}/{n_voyages}"
+
+        # Outbreak among screened crew (10% infected at 75% RDT sensitivity) trips RED immediately
+        n_inf_crew = 60
+        pos_outbreak = int(math.floor(n_inf_crew * 0.75 + (n_crew - n_inf_crew) * fpr))
+        rdt_outbreak = {i: {"positive": i < pos_outbreak, "specificity": 0.97} for i in range(n_crew)}
+        lights_outbreak = compute_stoplights(
+            {}, {}, {}, rdt_outbreak, {}, {},
+            syndromic_result={
+                "sick_call_count": n_crew,
+                "crew_screening_ids": list(range(n_crew)),
+                "population_size": pop,
+            },
+            cfg=cfg,
+            population_size=pop,
+        )
+        assert lights_outbreak[DETECTION_ESCALATION_INSTRUMENT]["clinical"] == "RED"
+
+    def test_sanity_checker_rejects_partial_rdt_count_floor_overrides(self) -> None:
+        # Base partial override: amber=4 with default red=3 -> invalid
+        rep_base_amber = Report()
+        _check_clinical_rdt_stoplight_bounds(
+            {"clinical_rdt": {"stoplight": {"amber_positive_count": 4}}},
+            rep_base_amber,
+        )
+        assert len(rep_base_amber.errors) == 1
+        assert rep_base_amber.errors[0].rule == "MATH_BOUND"
+
+        # Base partial override: red=1 with default amber=2 -> invalid
+        rep_base_red = Report()
+        _check_clinical_rdt_stoplight_bounds(
+            {"clinical_rdt": {"stoplight": {"red_positive_count": 1}}},
+            rep_base_red,
+        )
+        assert len(rep_base_red.errors) == 1
+        assert rep_base_red.errors[0].rule == "MATH_BOUND"
+
+        # Escalation partial override: shipped base (2, 3), escalation raises only amber to 4 -> invalid
+        rep_esc_amber = Report()
+        _check_clinical_rdt_stoplight_bounds(
+            {
+                "clinical_rdt": {"stoplight": {"amber_positive_count": 2, "red_positive_count": 3}},
+                "escalation": {"detection_modes": {"clinical_rdt": {"amber_positive_count": 4}}},
+            },
+            rep_esc_amber,
+        )
+        assert len(rep_esc_amber.errors) == 1
+        assert rep_esc_amber.errors[0].rule == "MATH_BOUND"
+
+        # Escalation partial override: shipped base (2, 3), escalation lowers only red to 1 -> invalid
+        rep_esc_red = Report()
+        _check_clinical_rdt_stoplight_bounds(
+            {
+                "clinical_rdt": {"stoplight": {"amber_positive_count": 2, "red_positive_count": 3}},
+                "escalation": {"detection_modes": {"clinical_rdt": {"red_positive_count": 1}}},
+            },
+            rep_esc_red,
+        )
+        assert len(rep_esc_red.errors) == 1
+        assert rep_esc_red.errors[0].rule == "MATH_BOUND"
+
+        # Valid escalation override raising both amber=4 and red=5 -> accepted
+        rep_valid = Report()
+        _check_clinical_rdt_stoplight_bounds(
+            {
+                "clinical_rdt": {"stoplight": {"amber_positive_count": 2, "red_positive_count": 3}},
+                "escalation": {
+                    "detection_modes": {
+                        "clinical_rdt": {"amber_positive_count": 4, "red_positive_count": 5},
+                    },
+                },
+            },
+            rep_valid,
+        )
+        assert len(rep_valid.errors) == 0

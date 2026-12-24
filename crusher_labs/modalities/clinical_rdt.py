@@ -190,6 +190,7 @@ class ClinicalRDT:
         noise_amber_fwer: float | None = None,
         noise_red_fwer: float | None = None,
         voyage_epochs: int | None = None,
+        screened_count: int = 0,
         clock: Any | None = None,
     ) -> tuple[int, int]:
         """Return exact Poisson/Binomial FWER-calibrated RDT cluster thresholds.
@@ -222,9 +223,15 @@ class ClinicalRDT:
             else resolve_voyage_fwer_epochs(rdt_stop, fallback_mapping=esc, clock=clock, cfg=cfg_map)
         )
         exp_fp = expected_false_positives
-        if exp_fp is None and cfg is not None and population_size is not None:
+        if exp_fp is None and (
+            (cfg is not None and population_size is not None) or screened_count > 0
+        ):
             exp_fp = expected_rdt_false_positives_per_epoch(
-                cfg, population_size, specificity=self.specificity, clock=clock,
+                cfg,
+                population_size,
+                specificity=self.specificity,
+                screened_count=screened_count,
+                clock=clock,
             )
         return effective_rdt_cluster_thresholds(
             amber_threshold=eff_amber_floor,
@@ -248,6 +255,7 @@ class ClinicalRDT:
         noise_amber_fwer: float | None = None,
         noise_red_fwer: float | None = None,
         voyage_epochs: int | None = None,
+        screened_count: int = 0,
         clock: Any | None = None,
     ) -> str:
         """Classify an epoch's RDT positives into GREEN/AMBER/RED with FWER control."""
@@ -274,6 +282,7 @@ class ClinicalRDT:
             noise_amber_fwer=noise_amber_fwer,
             noise_red_fwer=noise_red_fwer,
             voyage_epochs=voyage_epochs,
+            screened_count=screened_count,
             clock=clock,
         )
         return stoplight_from_rdt_cluster(

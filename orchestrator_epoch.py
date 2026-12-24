@@ -1389,6 +1389,11 @@ def run_observation_sampling(
     clin_rdt_results, clin_qpcr_results, clin_microbio_results = (
         _run_clinical_panel(obs, sick_call_agents)
     )
+    screened_ids = set(syn_result.get("crew_screening_ids") or ())
+    if screened_ids:
+        for aid, rdt_res in clin_rdt_results.items():
+            if isinstance(rdt_res, dict):
+                rdt_res["crew_screening"] = aid in screened_ids
 
     if queue is not None:
         _submit_observation_queue(

@@ -4409,6 +4409,44 @@ def _is_positive_int(val: Any) -> bool:
 
 
 
+def _resolve_validated_rdt_count(
+    block: dict[str, Any],
+    key: str,
+    default: int,
+) -> int | None:
+    """Return resolved positive count if omitted or valid, else ``None``."""
+    if key not in block:
+        return int(default)
+    val = block[key]
+    return int(val) if _is_positive_int(val) else None
+
+
+def _check_rdt_count_ordering(
+    block: dict[str, Any],
+    prefix: str,
+    report: Report,
+) -> bool:
+    """Verify resolved RED floor >= AMBER floor after defaults/merge."""
+    from crusher_labs.stoplight import (
+        DEFAULT_RDT_AMBER_POSITIVE_COUNT,
+        DEFAULT_RDT_RED_POSITIVE_COUNT,
+    )
+
+    amber_c = _resolve_validated_rdt_count(
+        block, "amber_positive_count", DEFAULT_RDT_AMBER_POSITIVE_COUNT,
+    )
+    red_c = _resolve_validated_rdt_count(
+        block, "red_positive_count", DEFAULT_RDT_RED_POSITIVE_COUNT,
+    )
+    if amber_c is not None and red_c is not None and red_c < amber_c:
+        report.error(
+            _CONFIG_YAML, "MATH_BOUND",
+            f"{prefix}.red_positive_count ({red_c}) < amber_positive_count ({amber_c})",
+        )
+        return False
+    return True
+
+
 def _validate_rdt_stoplight_block(
     block: dict[str, Any],
     prefix: str,
@@ -4429,22 +4467,19 @@ def _validate_rdt_stoplight_block(
                 _CONFIG_YAML, "MATH_BOUND",
                 f"{prefix}.{key} = {block[key]} must be a positive integer",
             )
-    amber_c = block.get("amber_positive_count")
-    red_c = block.get("red_positive_count")
-    if _is_positive_int(amber_c) and _is_positive_int(red_c) and red_c < amber_c:
-        report.error(
-            _CONFIG_YAML, "MATH_BOUND",
-            f"{prefix}.red_positive_count ({red_c}) < amber_positive_count ({amber_c})",
-        )
 
 
 def _check_clinical_rdt_stoplight_bounds(cfg: dict[str, Any], report: Report) -> None:
     """Validate clinical_rdt.stoplight FWER calibration bounds (ADV-088)."""
+    base_block: dict[str, Any] = {}
+    base_order_ok = True
     rdt_cfg = cfg.get("clinical_rdt")
     if isinstance(rdt_cfg, dict) and "stoplight" in rdt_cfg:
         block = rdt_cfg.get("stoplight")
         if isinstance(block, dict):
+            base_block = block
             _validate_rdt_stoplight_block(block, "clinical_rdt.stoplight", report)
+            base_order_ok = _check_rdt_count_ordering(block, "clinical_rdt.stoplight", report)
         else:
             report.error(_CONFIG_YAML, "MATH_BOUND", "clinical_rdt.stoplight must be a mapping")
     esc_modes = (cfg.get("escalation") or {}).get("detection_modes")
@@ -4454,6 +4489,15 @@ def _check_clinical_rdt_stoplight_bounds(cfg: dict[str, Any], report: Report) ->
             _validate_rdt_stoplight_block(
                 esc_rdt, "escalation.detection_modes.clinical_rdt", report,
             )
+            esc_touches_counts = (
+                "amber_positive_count" in esc_rdt or "red_positive_count" in esc_rdt
+            )
+            if esc_touches_counts or base_order_ok:
+                merged = dict(base_block)
+                merged.update(esc_rdt)
+                _check_rdt_count_ordering(
+                    merged, "escalation.detection_modes.clinical_rdt", report,
+                )
         else:
             report.error(
                 _CONFIG_YAML, "MATH_BOUND",

@@ -1465,7 +1465,8 @@ def propose_escalation_level(
     )
     lockdown_ar = _lockdown_threshold(esc_cfg)
 
-    sick_calls = int(syndromic_result.get("sick_call_count", 0))
+    screened = len(syndromic_result.get("crew_screening_ids") or ())
+    sick_calls = max(0, int(syndromic_result.get("sick_call_count", 0)) - screened)
     current_rank = STATUS_RANK.get(trigger_status, 0)
 
     # Advance at most one level per evaluation (organizational stair-step).
@@ -2782,7 +2783,10 @@ def init_observation_engine(
             control_intensity=ctrl_intensity,
             rng=np.random.default_rng(seed),
         )
+    from crusher_labs.stoplight import resolve_rdt_specificity
+
     clin_rdt = ClinicalRapidDiagnostic(
+        specificity=resolve_rdt_specificity(cfg),
         cross_contamination_rate=xcontam_rate,
         control_intensity=ctrl_intensity,
         rng=np.random.default_rng(seed),

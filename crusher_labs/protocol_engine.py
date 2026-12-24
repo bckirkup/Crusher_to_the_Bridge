@@ -14,6 +14,7 @@ of the configured fidelity tier.
 
 from __future__ import annotations
 
+import math
 import os
 from typing import Any
 
@@ -25,12 +26,12 @@ from crusher_labs.stoplight import (
     DEFAULT_RDT_AMBER_POSITIVE_COUNT,
     DEFAULT_RDT_RED_FWER,
     DEFAULT_RDT_RED_POSITIVE_COUNT,
-    DEFAULT_RDT_SPECIFICITY,
     aggregate_stoplight_max,
     expected_rdt_false_positives_per_epoch,
     expected_syndromic_noise_per_epoch,
     meets_threshold,
     resolve_fwer_alpha,
+    resolve_rdt_specificity,
     resolve_voyage_fwer_epochs,
     stoplight_from_anomaly,
     stoplight_from_ct,
@@ -133,6 +134,54 @@ def _resolve_positive_int(
     return max(1, int(raw))
 
 
+def _observed_rdt_specificity(
+    clin_rdt_results: dict[Any, dict[str, Any]] | None,
+) -> float | None:
+    """Return conservative minimum assay specificity carried by panel results."""
+    if not clin_rdt_results:
+        return None
+    specs: list[float] = []
+    for data in clin_rdt_results.values():
+        if not isinstance(data, dict):
+            continue
+        raw = data.get("specificity")
+        if raw is None or isinstance(raw, bool):
+            continue
+        val = float(raw)
+        if not math.isnan(val) and 0.0 <= val <= 1.0:
+            specs.append(val)
+    return min(specs) if specs else None
+
+
+def _resolve_screened_count(
+    syndromic_result: dict[str, Any] | None,
+    clin_rdt_results: dict[Any, dict[str, Any]] | None = None,
+) -> int:
+    """Resolve proactively screened healthy crew count for this epoch's RDTs."""
+    syn_screened = len((syndromic_result or {}).get("crew_screening_ids") or ())
+    if clin_rdt_results is None:
+        return syn_screened
+    has_tag = any(
+        isinstance(data, dict) and "crew_screening" in data
+        for data in clin_rdt_results.values()
+    )
+    if has_tag:
+        return sum(
+            1
+            for data in clin_rdt_results.values()
+            if isinstance(data, dict) and data.get("crew_screening")
+        )
+    return min(len(clin_rdt_results), syn_screened)
+
+
+def _spontaneous_sick_call_count(syndromic_result: dict[str, Any] | None) -> int:
+    """Return spontaneous sick calls excluding proactively screened healthy crew."""
+    syn = syndromic_result or {}
+    total = int(syn.get("sick_call_count", 0))
+    screened = len(syn.get("crew_screening_ids") or ())
+    return max(0, total - screened)
+
+
 def _default_rdt_stoplight_thresholds(cfg: dict[str, Any] | None) -> dict[str, Any]:
     """Resolve clinical RDT cluster stoplight FWER settings from config (ADV-088)."""
     cfg_map = cfg or {}
@@ -142,12 +191,6 @@ def _default_rdt_stoplight_thresholds(cfg: dict[str, Any] | None) -> dict[str, A
     esc_rdt = esc_modes.get("clinical_rdt") or {}
     rdt_stop = dict(rdt_cfg.get("stoplight") or {})
     rdt_stop.update(esc_rdt)
-    raw_spec = rdt_cfg.get("specificity", DEFAULT_RDT_SPECIFICITY)
-    specificity = (
-        DEFAULT_RDT_SPECIFICITY
-        if raw_spec is None or isinstance(raw_spec, bool)
-        else float(raw_spec)
-    )
     return {
         "complement_normalized": bool(rdt_stop.get("complement_normalized", False)),
         "amber_positive_count": _resolve_positive_int(
@@ -165,7 +208,7 @@ def _default_rdt_stoplight_thresholds(cfg: dict[str, Any] | None) -> dict[str, A
         "voyage_fwer_epochs": resolve_voyage_fwer_epochs(
             rdt_stop, fallback_mapping=esc, cfg=cfg_map,
         ),
-        "specificity": specificity,
+        "specificity": resolve_rdt_specificity(cfg_map),
     }
 
 
@@ -173,13 +216,24 @@ def _resolve_rdt_cluster_stoplight(
     positive_count: int,
     cfg: dict[str, Any] | None,
     population_size: int | None,
+    *,
+    specificity_override: float | None = None,
+    screened_count: int = 0,
 ) -> str | None:
     """Return FWER-calibrated RDT cluster stoplight, or ``None`` in legacy mode."""
     rdt_params = _default_rdt_stoplight_thresholds(cfg)
     if not rdt_params["complement_normalized"]:
         return None
+    effective_spec = (
+        float(specificity_override)
+        if specificity_override is not None
+        else rdt_params["specificity"]
+    )
     expected_fp = expected_rdt_false_positives_per_epoch(
-        cfg, population_size, specificity=rdt_params["specificity"],
+        cfg,
+        population_size,
+        specificity=effective_spec,
+        screened_count=screened_count,
     )
     return stoplight_from_rdt_cluster(
         positive_count,
@@ -222,6 +276,8 @@ def compute_detection_escalation_stoplights(
     cfg: dict[str, Any] | None = None,
     *,
     population_size: int | None = None,
+    rdt_specificity: float | None = None,
+    rdt_screened_count: int | None = None,
 ) -> dict[str, str]:
     """Integrate syndromic, wearable, environmental, and clinical detection modes.
 
@@ -232,7 +288,7 @@ def compute_detection_escalation_stoplights(
     modes: dict[str, str] = {}
 
     syn = syndromic_result or {}
-    sick_calls = int(syn.get("sick_call_count", 0))
+    sick_calls = _spontaneous_sick_call_count(syndromic_result)
     pop = population_size
     if pop is None:
         raw_pop = syn.get("population_size", syn.get("total_agents"))
@@ -269,7 +325,18 @@ def compute_detection_escalation_stoplights(
     clinical_levels: list[str] = []
     rdt_entries = base_lights.get("clinical_rdt", {})
     rdt_pos_count = sum(1 for lvl in rdt_entries.values() if lvl != "GREEN")
-    rdt_cluster = _resolve_rdt_cluster_stoplight(rdt_pos_count, cfg, pop)
+    eff_screened = (
+        _resolve_screened_count(syndromic_result)
+        if rdt_screened_count is None
+        else int(rdt_screened_count)
+    )
+    rdt_cluster = _resolve_rdt_cluster_stoplight(
+        rdt_pos_count,
+        cfg,
+        pop,
+        specificity_override=rdt_specificity,
+        screened_count=eff_screened,
+    )
     if rdt_cluster is not None:
         clinical_levels.append(rdt_cluster)
     else:
@@ -337,7 +404,15 @@ def compute_stoplights(
     # Clinical instruments (keyed by agent id string)
     resolved_pop = _resolve_population_size(population_size, syndromic_result)
     rdt_pos_count = sum(1 for data in clin_rdt_results.values() if data.get("positive", False))
-    rdt_cluster_level = _resolve_rdt_cluster_stoplight(rdt_pos_count, cfg, resolved_pop)
+    observed_rdt_spec = _observed_rdt_specificity(clin_rdt_results)
+    screened_count = _resolve_screened_count(syndromic_result, clin_rdt_results)
+    rdt_cluster_level = _resolve_rdt_cluster_stoplight(
+        rdt_pos_count,
+        cfg,
+        resolved_pop,
+        specificity_override=observed_rdt_spec,
+        screened_count=screened_count,
+    )
     rdt_lights: dict[str, str] = {}
     for aid, data in clin_rdt_results.items():
         positive = bool(data.get("positive", False))
@@ -371,8 +446,13 @@ def compute_stoplights(
         lights[WEARABLE_FLEET_INSTRUMENT] = fleet_wearable
 
     lights[DETECTION_ESCALATION_INSTRUMENT] = compute_detection_escalation_stoplights(
-        lights, syndromic_result, wearable_result, cfg,
+        lights,
+        syndromic_result,
+        wearable_result,
+        cfg,
         population_size=population_size,
+        rdt_specificity=observed_rdt_spec,
+        rdt_screened_count=screened_count,
     )
 
     return lights

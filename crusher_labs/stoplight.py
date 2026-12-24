@@ -449,7 +449,7 @@ def binomial_fwer_threshold(
     return k
 
 
-def _resolve_rdt_specificity(
+def resolve_rdt_specificity(
     cfg: Mapping[str, Any] | None,
     specificity: float | None = None,
 ) -> float:
@@ -466,26 +466,44 @@ def _resolve_rdt_specificity(
     return spec
 
 
+_resolve_rdt_specificity = resolve_rdt_specificity
+
+
 def expected_rdt_false_positives_per_epoch(
     cfg: Mapping[str, Any] | None,
     population_size: int | None,
     *,
     specificity: float | None = None,
+    screened_count: int = 0,
     clock: Any | None = None,
 ) -> float | None:
     """Expected healthy false-positive RDT count per epoch (ADV-088).
 
-    Under pathogen-free baseline noise, healthy sick calls arrive at rate
-    ``mu_sick = expected_syndromic_noise_per_epoch(cfg, population_size)`` and
-    each tested healthy specimen yields a false positive independently with
-    probability ``1 - specificity``. By Poisson/Binomial thinning the expected
-    false-positive count per epoch is ``mu_sick * (1 - specificity)``.
+    Under pathogen-free baseline noise, spontaneous healthy sick calls arrive
+    at rate ``mu_sick = expected_syndromic_noise_per_epoch(cfg, unscreened)``,
+    and any proactively screened healthy crew (``screened_count``) are tested
+    regardless of symptoms. Each tested healthy specimen yields a false
+    positive independently with probability ``1 - specificity``, so the
+    expected false-positive count is ``(mu_sick + screened_count) * fpr``.
     """
+    if isinstance(screened_count, bool) or int(screened_count) < 0:
+        raise ValueError(f"screened_count must be >= 0, got {screened_count!r}")
+    screened = int(screened_count)
+    spec = resolve_rdt_specificity(cfg, specificity=specificity)
+    fpr = max(0.0, 1.0 - spec)
+    if screened > 0:
+        unscreened_pop = (
+            None if population_size is None else max(0, int(population_size) - screened)
+        )
+        mu_spont = (
+            expected_syndromic_noise_per_epoch(cfg, unscreened_pop, clock=clock)
+            if unscreened_pop is not None and unscreened_pop > 0
+            else None
+        )
+        return (float(mu_spont or 0.0) + float(screened)) * fpr
     mu_sick = expected_syndromic_noise_per_epoch(cfg, population_size, clock=clock)
     if mu_sick is None:
         return None
-    spec = _resolve_rdt_specificity(cfg, specificity=specificity)
-    fpr = max(0.0, 1.0 - spec)
     return float(mu_sick) * fpr
 
 
