@@ -50,6 +50,7 @@ from picard_framework.analysis.stan.sbc_harness import (  # noqa: E402
     outbreak_fit_min_ess,
     run_outbreak_sbc,
     run_prior_shift_invariance,
+    run_trajectory_sbc,
 )
 
 STAN_DIR = _REPO_ROOT / "picard_framework" / "analysis" / "stan"
@@ -102,6 +103,7 @@ MAX_DESIGN_CONDITION_NUMBER = 30.0
 PRIOR_SHIFT_MIN_ALPHA_MOVE_RATIO = 0.25
 PRIOR_SHIFT_SENSITIVITY_TOLERANCE = 0.15
 CROSS_ADAPT_DELTA = 0.95
+TRAJECTORY_SBC_ADAPT_DELTA = 0.995
 MIN_CROSS_CHAINS = 4
 MIN_CROSS_SAMPLING_PER_CHAIN = 1000
 MIN_CROSS_POST_WARMUP_DRAWS = MIN_CROSS_CHAINS * MIN_CROSS_SAMPLING_PER_CHAIN
@@ -918,6 +920,76 @@ def run_sbc(
     }
 
 
+def _trajectory_parallel_workers(chains: int) -> int:
+    """Use replicate-level parallelism up to the 16-vCPU monolithic job allocation."""
+    if hasattr(os, "sched_getaffinity"):
+        cpus = len(os.sched_getaffinity(0))
+    else:
+        cpus = os.cpu_count() or 1
+    return min(4, max(1, cpus // max(1, chains)))
+
+
+def run_trajectory_sbc_leg(
+    seed: int,
+    replicates: int,
+    *,
+    chains: int = DEFAULT_SBC_CHAINS,
+    iter_warmup: int = DEFAULT_SBC_WARMUP,
+    iter_sampling: int = DEFAULT_SBC_SAMPLING,
+) -> dict[str, Any]:
+    """Run the production ``norovirus_trajectory.stan`` SBC leg with the same budgets."""
+    result = run_trajectory_sbc(
+        n_replicates=replicates,
+        chains=chains,
+        iter_warmup=iter_warmup,
+        iter_sampling=iter_sampling,
+        n_thinned_draws=39,
+        n_bins=10,
+        seed=seed,
+        adapt_delta=TRAJECTORY_SBC_ADAPT_DELTA,
+        parallel_workers=_trajectory_parallel_workers(chains),
+    )
+    return {
+        "backend": "cmdstan",
+        "model": "norovirus_trajectory.stan",
+        "seed": seed,
+        "chains": chains,
+        "iter_warmup": iter_warmup,
+        "iter_sampling": iter_sampling,
+        "adapt_delta": TRAJECTORY_SBC_ADAPT_DELTA,
+        "parallel_workers": _trajectory_parallel_workers(chains),
+        "n_active_truth_parameters": len(result.ranks),
+        "n_replicates": result.n_replicates,
+        "n_draws": result.n_draws,
+        "n_bins": result.n_bins,
+        "total_divergences": result.total_divergences,
+        "nonfinite_diagnostic_replicates": result.nonfinite_diagnostic_replicates,
+        "max_rhat": result.max_rhat if math.isfinite(result.max_rhat) else None,
+        "min_ess_bulk": result.min_ess_bulk if math.isfinite(result.min_ess_bulk) else None,
+        "discrete_rank_test_jitter_free": True,
+        "ecdf_method": result.ecdf_method,
+        "ecdf_mc_simulations": result.ecdf_mc_simulations,
+        "min_chi2_uniformity_p": result.min_chi2_p,
+        "min_discrete_ecdf_p": result.min_ecdf_p,
+        "min_discrete_ks_p": result.min_ks_p,
+        "uniformity_multiplicity_method": "bonferroni_across_active_truth_parameters",
+        "uniformity_bonferroni_parameter_count": len(result.ranks),
+        "min_chi2_uniformity_p_bonferroni": min(1.0, result.min_chi2_p * len(result.ranks)),
+        "min_discrete_ecdf_p_bonferroni": min(1.0, result.min_ecdf_p * len(result.ranks)),
+        "min_discrete_ks_p_bonferroni": min(1.0, result.min_ks_p * len(result.ranks)),
+        "max_abs_ecdf_diff": result.max_abs_ecdf_diff,
+        "ecdf_within_envelope": result.ecdf_within_envelope,
+        "chi2_uniformity_p": result.chi2_pvalues,
+        "discrete_ecdf_p": result.ecdf_pvalues,
+        "discrete_ks_p": result.ks_pvalues,
+        "rank_mean_z": result.rank_mean_z,
+        "rank_mean_pvalues": result.rank_mean_pvalues,
+        "min_rank_mean_p": result.min_rank_mean_p,
+        "rank_mean_bonferroni_min_p": result.rank_mean_bonferroni_min_p,
+        "ranks": result.ranks,
+    }
+
+
 def run_prior_shift(seed: int) -> dict[str, Any]:
     result = run_prior_shift_invariance(
         shift_d0=0.5,
@@ -1048,7 +1120,7 @@ def _check_compilation(
     compilation: Any,
     stan_dir: Path = STAN_DIR,
     *,
-    schema: str = "crusher/adv020-cmdstan-verification/v3",
+    schema: str = "crusher/adv020-cmdstan-verification/v4",
 ) -> bool:
     if not isinstance(compilation, list):
         return False
@@ -1245,6 +1317,89 @@ def _check_prior_shift_gates(shift: dict[str, Any]) -> dict[str, bool]:
     }
 
 
+def _trajectory_adjusted_uniformity(sbc: dict[str, Any]) -> dict[str, Any]:
+    """Recompute trajectory family-adjusted minima from ranks when available."""
+    ranks = sbc.get("ranks")
+    n_draws = sbc.get("n_draws")
+    n_bins = sbc.get("n_bins", 10)
+    if (
+        isinstance(ranks, dict)
+        and bool(ranks)
+        and isinstance(n_draws, int)
+        and not isinstance(n_draws, bool)
+        and n_draws > 0
+        and isinstance(n_bins, int)
+        and not isinstance(n_bins, bool)
+        and n_bins > 0
+    ):
+        recomputed = discrete_rank_uniformity_test(
+            ranks,
+            n_draws=n_draws,
+            n_bins=n_bins,
+            alpha=SBC_UNIFORMITY_ALPHA,
+        )
+        n_params = len(ranks)
+        return {
+            "chi2": min(1.0, recomputed["min_chi2_p"] * n_params),
+            "ecdf": min(1.0, recomputed["min_ecdf_p"] * n_params),
+            "ks": min(1.0, recomputed["min_ks_p"] * n_params),
+            "rank_mean": recomputed["rank_mean_bonferroni_min_p"],
+        }
+
+    out: dict[str, Any] = {}
+    fallback_n = len(ranks) if isinstance(ranks, dict) and ranks else 1
+    for key, raw_key, adjusted_key in (
+        ("chi2", "min_chi2_uniformity_p", "min_chi2_uniformity_p_bonferroni"),
+        ("ecdf", "min_discrete_ecdf_p", "min_discrete_ecdf_p_bonferroni"),
+        ("ks", "min_discrete_ks_p", "min_discrete_ks_p_bonferroni"),
+    ):
+        value = sbc.get(adjusted_key)
+        if not _is_finite_number(value) and _is_finite_number(sbc.get(raw_key)):
+            value = min(1.0, float(sbc[raw_key]) * fallback_n)
+        out[key] = value
+    out["rank_mean"] = sbc.get("rank_mean_bonferroni_min_p")
+    return out
+
+
+def _adjusted_uniform_ok(sbc: dict[str, Any], adjusted: Any) -> bool:
+    return (
+        sbc.get("discrete_rank_test_jitter_free") is True
+        and _is_finite_number(adjusted)
+        and float(adjusted) > SBC_UNIFORMITY_ALPHA
+    )
+
+
+def _check_trajectory_sbc_gates(sbc: Any) -> dict[str, bool]:
+    """Trajectory gates with exact per-parameter tests family-adjusted across parameters.
+
+    The outbreak leg is intentionally untouched. For the 14-active-parameter
+    trajectory family, raw minimum p-values have a large finite-sample false-alarm
+    rate even under perfect calibration; Bonferroni adjustment across active truth
+    parameters is familywise-valid under arbitrary inter-parameter dependence.
+    """
+    if not isinstance(sbc, dict):
+        sbc = {}
+    base = _check_sbc_gates(sbc, is_v3=True)
+    gates = {
+        f"trajectory_{key}": value
+        for key, value in base.items()
+        if key
+        in {
+            "sbc_replicate_count_met",
+            "sbc_zero_divergences",
+            "sbc_diagnostics_all_finite",
+            "sbc_max_rhat_at_most_1_01",
+            "sbc_min_ess_bulk_at_least_400",
+        }
+    }
+    adjusted = _trajectory_adjusted_uniformity(sbc)
+    gates["trajectory_sbc_discrete_chi2_uniform"] = _adjusted_uniform_ok(sbc, adjusted["chi2"])
+    gates["trajectory_sbc_discrete_ecdf_uniform"] = _adjusted_uniform_ok(sbc, adjusted["ecdf"])
+    gates["trajectory_sbc_discrete_ks_uniform"] = _adjusted_uniform_ok(sbc, adjusted["ks"])
+    gates["trajectory_sbc_rank_mean_uniform"] = _adjusted_uniform_ok(sbc, adjusted["rank_mean"])
+    return gates
+
+
 def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     results = receipt["results"]
     cross = results["cross_backend"]
@@ -1263,7 +1418,7 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         "image_digest_supplied": str(env["image_digest"]).startswith("sha256:"),
         "all_stan_models_compiled": _check_compilation(
             results.get("compilation"),
-            schema=str(receipt.get("schema") or "crusher/adv020-cmdstan-verification/v3"),
+            schema=str(receipt.get("schema") or "crusher/adv020-cmdstan-verification/v4"),
         ),
         "pytest_suite_passed": results["pytest"]["returncode"] == 0,
         "raw_run_summary_input": _check_input_provenance(results),
@@ -1277,13 +1432,16 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
     }
-    is_v3 = str(receipt.get("schema", "")).endswith("/v3")
-    checks.update(_check_sbc_gates(sbc, is_v3=is_v3))
+    schema_text = str(receipt.get("schema", ""))
+    is_extended = schema_text.endswith("/v3") or schema_text.endswith("/v4")
+    checks.update(_check_sbc_gates(sbc, is_v3=is_extended))
     checks.update(_check_prior_shift_gates(shift))
-    if is_v3 or "svd_rank_checks" in results:
+    if is_extended or "svd_rank_checks" in results:
         checks.update(_check_svd_rank_gates(results.get("svd_rank_checks")))
-    if is_v3 or "multicovariate_cross_backend" in results:
+    if is_extended or "multicovariate_cross_backend" in results:
         checks.update(_check_multicovariate_gates(results.get("multicovariate_cross_backend")))
+    if schema_text.endswith("/v4") or "trajectory_sbc" in results:
+        checks.update(_check_trajectory_sbc_gates(results.get("trajectory_sbc")))
     return checks
 
 
@@ -1296,7 +1454,7 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             "reconstructed aggregate N=108 inputs are prohibited (ADV-070)."
         )
     receipt: dict[str, Any] = {
-        "schema": "crusher/adv020-cmdstan-verification/v3",
+        "schema": "crusher/adv020-cmdstan-verification/v4",
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "claim_scope": "statistical-model verification only; not an outbreak refit",
         "zero_outbreak_simulation_jobs": True,
@@ -1348,6 +1506,13 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         iter_warmup=args.sbc_warmup,
         iter_sampling=args.sbc_sampling,
     )
+    trajectory_sbc = run_trajectory_sbc_leg(
+        args.sbc_seed,
+        args.sbc_replicates,
+        chains=args.sbc_chains,
+        iter_warmup=args.sbc_warmup,
+        iter_sampling=args.sbc_sampling,
+    )
     shift = run_prior_shift(args.prior_seed)
     receipt["results"] = {
         "compilation": compilation,
@@ -1359,6 +1524,7 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         "cross_backend": cross,
         "multicovariate_cross_backend": multicovariate_cross,
         "sbc": sbc,
+        "trajectory_sbc": trajectory_sbc,
         "prior_shift": shift,
     }
     receipt["checks"] = verification_checks(receipt)
@@ -1399,7 +1565,7 @@ def main(argv: list[str] | None = None) -> int:
         receipt = run_verification(args)
     except Exception as exc:  # fail closed while preserving Batch evidence
         receipt = {
-            "schema": "crusher/adv020-cmdstan-verification/v3",
+            "schema": "crusher/adv020-cmdstan-verification/v4",
             "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "valid": False,
             "error": repr(exc),
