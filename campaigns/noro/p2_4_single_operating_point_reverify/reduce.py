@@ -7,17 +7,24 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import statistics
 import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
+_REPO_ROOT = str(Path(__file__).resolve().parents[3])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 _CAMPAIGN_DIR = str(Path(__file__).resolve().parent)
 if _CAMPAIGN_DIR not in sys.path:
     sys.path.insert(0, _CAMPAIGN_DIR)
 
 from design import MATRIX, SCHEMA_COLUMNS, run_id_for_cell  # noqa: E402
+from telemetry_buffer.observation_model.score_anchors import (  # noqa: E402
+    passes_vsp_passenger_posting_rule,
+)
 
 FLOAT6_COLUMNS = {
     "pax_reported_ar", "crew_reported_ar", "a2_onboard_presentation",
@@ -70,6 +77,11 @@ def validate_complete(cells: dict[int, dict[str, Any]], expected: int = len(MATR
             errors.append(f"index {index} missing row columns {absent}")
         if row.get("recon_ok") is not True:
             errors.append(f"index {index} recon_ok is not true")
+        vsp_731 = _parse_nonneg_int(row.get("vsp_731_violations"))
+        if vsp_731 is None:
+            errors.append(f"index {index} vsp_731_violations missing or invalid")
+        elif not _has_valid_vsp_731_audit_witness(payload, row, vsp_731):
+            errors.append(f"index {index} missing or incomplete vsp_731_audit witness")
     extra = sorted(seen_ids - expected_ids)
     absent_ids = sorted(expected_ids - seen_ids)
     if extra:
@@ -117,24 +129,285 @@ def _bool_count(rows: list[dict[str, Any]], key: str) -> int:
     return sum(1 for row in rows if row.get(key) is True)
 
 
+def _parse_nonneg_int(value: Any) -> int | None:
+    """Parse a strictly non-negative integer; reject None, bool, blank, NaN, float fractions, and negatives."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    if isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer():
+            return None
+        parsed = int(value)
+        return parsed if parsed >= 0 else None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            parsed = int(text)
+        except ValueError:
+            return None
+        return parsed if parsed >= 0 else None
+    return None
+
+
+def _finite_float(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if math.isfinite(parsed) else None
+
+
 def _pax_driven(row: dict[str, Any]) -> bool:
-    return float(row.get("pax_reported_ar") or 0.0) >= 0.03
+    pax_ar = _finite_float(row.get("pax_reported_ar"))
+    if pax_ar is None:
+        return False
+    return passes_vsp_passenger_posting_rule(
+        {"reported_case_attack_rate_passenger": pax_ar},
+    )
 
 
 def _crew_driven(row: dict[str, Any]) -> bool:
-    return float(row.get("crew_reported_ar") or 0.0) >= 0.03
+    crew_ar = _finite_float(row.get("crew_reported_ar"))
+    return crew_ar is not None and crew_ar >= 0.03
+
+
+def _row_a5_value(row: dict[str, Any]) -> float | None:
+    for key in ("a5_posted", "a5_raw"):
+        val = _finite_float(row.get(key))
+        if val is not None:
+            return val
+    pax_ar = _finite_float(row.get("pax_reported_ar"))
+    crew_ar = _finite_float(row.get("crew_reported_ar"))
+    if pax_ar is not None and crew_ar is not None and crew_ar > 0.0:
+        return pax_ar / crew_ar
+    return None
+
+
+def _pooled_a5_ratio(rows: list[dict[str, Any]]) -> float | None:
+    sum_pax = 0.0
+    sum_crew = 0.0
+    for row in rows:
+        pax_ar = _finite_float(row.get("pax_reported_ar"))
+        crew_ar = _finite_float(row.get("crew_reported_ar"))
+        if pax_ar is not None and crew_ar is not None:
+            sum_pax += pax_ar
+            sum_crew += crew_ar
+    return (sum_pax / sum_crew) if sum_crew > 0.0 else None
 
 
 def _a5_gate(rows: list[dict[str, Any]], hulls: set[str]) -> dict[str, Any]:
-    posted = [
-        row for row in rows
-        if row["hull_label"] in hulls and row.get("a5_posted") is not None
+    """Evaluate C2 A5_posted strictly on passenger-posted rows using robust median gating (ADV-090)."""
+    hull_rows = [row for row in rows if row["hull_label"] in hulls]
+    crew_only_excluded = sum(
+        1 for row in hull_rows
+        if row.get("vsp_posted") is True and not _pax_driven(row)
+    )
+    pax_posted_rows = [row for row in hull_rows if _pax_driven(row)]
+    a5_values = [
+        val for row in pax_posted_rows
+        if (val := _row_a5_value(row)) is not None
     ]
-    mean = _mean_finite([row.get("a5_posted") for row in posted])
+    median_a5 = _median_finite(a5_values)
+    pooled_a5 = _pooled_a5_ratio(pax_posted_rows)
+    mean_a5 = _mean_finite(a5_values)
     return {
-        "posted_rows": len(posted),
-        "mean_a5_posted": mean,
-        "pass": mean is not None and 2.5 <= mean <= 4.5,
+        "estimator": "median",
+        "posted_rows": len(a5_values),
+        "crew_only_excluded": crew_only_excluded,
+        "median_a5_posted": median_a5,
+        "pooled_a5_posted": pooled_a5,
+        "mean_a5_posted": mean_a5,
+        "pass": median_a5 is not None and 2.5 <= median_a5 <= 4.5,
+    }
+
+
+def load_csv_cells(csv_path: Path) -> dict[int, dict[str, Any]]:
+    """Load a schema-v2 run_summary.csv into cell-artifact form for read-only gate re-scoring."""
+    bool_cols = {
+        "outbreak_occurred",
+        "vsp_posted",
+        "epidemic_took_off",
+        "recon_ok",
+        "sukhrie_within_upper_bound",
+        "stoplight_alert_fired",
+        "stoplight_syndromic_amber_fired",
+        "stoplight_syndromic_red_fired",
+        "stoplight_env_amber_or_red_fired",
+        "stoplight_clinical_amber_or_red_fired",
+        "stoplight_amber_fired",
+        "stoplight_red_fired",
+    }
+    int_cols = {
+        "seed",
+        "num_epochs",
+        "emesis_detectable_min_episodes",
+        "first_vsp_epoch",
+        "n_pax",
+        "n_crew",
+        "n_hotel_stewards",
+        "ever_infected",
+        "ever_infected_pax",
+        "ever_infected_crew",
+        "ever_ill",
+        "ever_ill_pax",
+        "ever_ill_crew",
+        "reported_total",
+        "reported_pax",
+        "reported_crew",
+        "gi_onsets_day7_pax",
+        "gi_onsets_day7_crew",
+        "infirmary_ex_decl_pax",
+        "infirmary_crew",
+        "strict_secondary_cases",
+        "strict_at_risk_cabinmates",
+        "affected_multi_berth_cabins",
+        "sukhrie_sec_sym",
+        "sukhrie_sec_asym_only",
+        "sukhrie_sec_recovered_shedding",
+        "sukhrie_sec_unknown",
+        "sukhrie_sym_hosts",
+        "sukhrie_asym_hosts",
+        "galley_crew_cabin_deliveries",
+        "galley_crew_emesis_cleanups",
+        "service_deliveries",
+        "cleanup_steward_responses",
+        "cs_objects_count",
+        "food_dominant_infections",
+        "fomite_dominant_infections",
+        "direct_contact_dominant_infections",
+        "caregiver_dominant_infections",
+        "aerosol_dominant_infections",
+        "vsp_731_violations",
+    }
+    float_cols = FLOAT6_COLUMNS | PLAIN_FLOAT_COLUMNS | {"wall_clock_s"}
+    cells: dict[int, dict[str, Any]] = {}
+    with csv_path.open("r", encoding="utf-8", newline="") as handle:
+        for index, raw in enumerate(csv.DictReader(handle)):
+            row: dict[str, Any] = {}
+            for key, value in raw.items():
+                if value == "":
+                    row[key] = None
+                elif key in bool_cols:
+                    row[key] = value == "True"
+                elif key in int_cols:
+                    row[key] = int(value)
+                elif key in float_cols:
+                    row[key] = float(value)
+                else:
+                    row[key] = value
+            cells[index] = {"matrix_index": index, "row": row}
+    return cells
+
+
+def _evaluate_c6_stoplight_fwer(null_rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Evaluate expanded C6 pathogen-free FWER (< 1%) across ALERT, AMBER, and RED tiers (ADV-088)."""
+    n_null = len(null_rows)
+    alert_count = _bool_count(null_rows, "stoplight_alert_fired")
+    amber_count = _bool_count(null_rows, "stoplight_amber_fired")
+    red_count = _bool_count(null_rows, "stoplight_red_fired")
+    alert_rate = (alert_count / n_null) if n_null > 0 else None
+    amber_rate = (amber_count / n_null) if n_null > 0 else None
+    red_rate = (red_count / n_null) if n_null > 0 else None
+    threshold = 0.01
+    passed = (
+        n_null > 0
+        and alert_rate is not None and alert_rate < threshold
+        and amber_rate is not None and amber_rate < threshold
+        and red_rate is not None and red_rate < threshold
+    )
+    return {
+        "n": n_null,
+        "threshold": threshold,
+        "tiers_checked": ["ALERT", "AMBER", "RED"],
+        "alerts": alert_count,
+        "rate": alert_rate,
+        "amber": amber_count,
+        "amber_rate": amber_rate,
+        "red": red_count,
+        "red_rate": red_rate,
+        "syndromic_amber": _bool_count(null_rows, "stoplight_syndromic_amber_fired"),
+        "syndromic_red": _bool_count(null_rows, "stoplight_syndromic_red_fired"),
+        "environmental": _bool_count(null_rows, "stoplight_env_amber_or_red_fired"),
+        "clinical": _bool_count(null_rows, "stoplight_clinical_amber_or_red_fired"),
+        "pass": passed,
+    }
+
+
+def _has_valid_vsp_731_audit_witness(
+    payload: dict[str, Any], row: dict[str, Any], violations: int,
+) -> bool:
+    """Return True iff the cell carries a live sanitary audit witness covering all voyage epochs."""
+    diagnostics = payload.get("diagnostics")
+    if not isinstance(diagnostics, dict):
+        return False
+    audit = diagnostics.get("vsp_731_audit")
+    if not isinstance(audit, dict):
+        return False
+    audit_epochs = _parse_nonneg_int(audit.get("audit_epochs"))
+    audit_violations = _parse_nonneg_int(audit.get("violations"))
+    expected_epochs = _parse_nonneg_int(row.get("num_epochs"))
+    if (
+        audit_epochs is None
+        or audit_violations is None
+        or expected_epochs is None
+        or expected_epochs < 1
+    ):
+        return False
+    return audit_epochs >= expected_epochs and audit_violations == violations
+
+
+def _evaluate_c7_vsp_731(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
+    """Fail-closed evaluation of live VSP §7.3.1 sanitary segregation violations (ADV-087).
+
+    Requires both a valid non-negative integer violation count and a per-cell
+    ``diagnostics.vsp_731_audit`` witness covering at least ``num_epochs`` so
+    historical unaudited zero rows (such as legacy CSV receipts) cannot pass C7.
+    """
+    missing_or_invalid = 0
+    audited_rows = 0
+    unaudited_rows = 0
+    total = 0
+    for index in sorted(cells):
+        payload = cells[index]
+        row = payload.get("row") or {}
+        val = _parse_nonneg_int(row.get("vsp_731_violations"))
+        if val is None:
+            missing_or_invalid += 1
+            continue
+        total += val
+        if _has_valid_vsp_731_audit_witness(payload, row, val):
+            audited_rows += 1
+        else:
+            unaudited_rows += 1
+    n_rows = len(cells)
+    if n_rows == 0:
+        status = "failed_empty"
+    elif missing_or_invalid > 0:
+        status = "failed_invalid"
+    elif total > 0:
+        status = "failed_violations"
+    elif unaudited_rows > 0:
+        status = "unverified_missing_audit_witness"
+    else:
+        status = "verified_pass"
+    return {
+        "total": total,
+        "missing_or_invalid": missing_or_invalid,
+        "audited_rows": audited_rows,
+        "unaudited_rows": unaudited_rows,
+        "rows_checked": n_rows,
+        "status": status,
+        "pass": (
+            n_rows > 0
+            and missing_or_invalid == 0
+            and unaudited_rows == 0
+            and total == 0
+        ),
     }
 
 
@@ -151,7 +424,10 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
         crew_only = sum(1 for row in mega_posted if not _pax_driven(row) and _crew_driven(row))
         explorer_nonfood = _select(nonfood, hull_label="explorer_seas_06")
         isak = _select(nonfood, hull_label="isakbaeva_c1")
-        sar = _median_finite([row.get("cabinmate_sar_strict_temporal") for row in isak])
+        sar_median = _median_finite([row.get("cabinmate_sar_strict_temporal") for row in isak])
+        strict_sec = sum(int(row.get("strict_secondary_cases") or 0) for row in isak)
+        strict_risk = sum(int(row.get("strict_at_risk_cabinmates") or 0) for row in isak)
+        sar_pooled = (strict_sec / strict_risk) if strict_risk > 0 else None
         food = _select(active, arm_id=arm, cohort_type="food_only_minted8")
         cohort_ratios = []
         for cohort_rows in (nonfood, food):
@@ -177,8 +453,13 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
                 "pass": _bool_count(explorer_nonfood, "epidemic_took_off") / max(1, len(explorer_nonfood)) >= 0.25,
             },
             "c4_isakbaeva_cabinmate_sar": {
-                "median": sar,
-                "pass": sar is not None and 0.10 <= sar <= 0.35,
+                "estimator": "median",
+                "median": sar_median,
+                "pooled": sar_pooled,
+                "strict_secondary_cases": strict_sec,
+                "strict_at_risk_cabinmates": strict_risk,
+                "day5_cabinmate_or_scored": False,
+                "pass": sar_median is not None and 0.10 <= sar_median <= 0.35,
             },
             "c5_sukhrie": {
                 "nonfood_median_ratio": cohort_ratios[0],
@@ -191,20 +472,8 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
         result[arm] = gates
     null_rows = _select(rows, cohort_type="pathogen_free_fwer")
     safety = {
-        "c6_pathogen_free_stoplight_fwer": {
-            "alerts": _bool_count(null_rows, "stoplight_alert_fired"),
-            "n": len(null_rows),
-            "rate": _bool_count(null_rows, "stoplight_alert_fired") / max(1, len(null_rows)),
-            "syndromic_amber": _bool_count(null_rows, "stoplight_syndromic_amber_fired"),
-            "syndromic_red": _bool_count(null_rows, "stoplight_syndromic_red_fired"),
-            "environmental": _bool_count(null_rows, "stoplight_env_amber_or_red_fired"),
-            "clinical": _bool_count(null_rows, "stoplight_clinical_amber_or_red_fired"),
-            "pass": _bool_count(null_rows, "stoplight_alert_fired") / max(1, len(null_rows)) < 0.01,
-        },
-        "c7_vsp_731_violations": {
-            "total": sum(int(row.get("vsp_731_violations") or 0) for row in rows),
-            "pass": sum(int(row.get("vsp_731_violations") or 0) for row in rows) == 0,
-        },
+        "c6_pathogen_free_stoplight_fwer": _evaluate_c6_stoplight_fwer(null_rows),
+        "c7_vsp_731_violations": _evaluate_c7_vsp_731(cells),
         "c8_galley_crew_segregation": {
             "cabin_deliveries": sum(int(row.get("galley_crew_cabin_deliveries") or 0) for row in rows),
             "emesis_cleanups": sum(int(row.get("galley_crew_emesis_cleanups") or 0) for row in rows),
@@ -219,7 +488,7 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
         result[arm]["safety"] = safety
         result[arm]["all_eight_pass"] = result[arm]["all_scientific_pass"] and safety_pass
     return {
-        "schema": "crusher/p2-4-gate-evaluation/v1",
+        "schema": "crusher/p2-4-gate-evaluation/v2",
         "arms": result,
         "promoted_arm": next(
             (arm for arm, block in result.items() if block["all_eight_pass"]), None,
@@ -236,7 +505,8 @@ def arm_hull_table(cells: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
             for hull in sorted({row["hull_label"] for row in active}):
                 sel = _select(active, cohort_type=cohort, arm_id=arm, hull_label=hull)
                 ratios = [row.get("sukhrie_r_asym_over_r_sym") for row in sel]
-                a5 = [row.get("a5_posted") for row in sel if row.get("a5_posted") is not None]
+                pax_posted = [row for row in sel if _pax_driven(row)]
+                a5 = [val for row in pax_posted if (val := _row_a5_value(row)) is not None]
                 sar = [row.get("cabinmate_sar_strict_temporal") for row in sel]
                 out.append({
                     "cohort_type": cohort,
@@ -252,6 +522,8 @@ def arm_hull_table(cells: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
                     "epidemic_took_off": _bool_count(sel, "epidemic_took_off"),
                     "median_pax_reported_ar": _median_finite([row.get("pax_reported_ar") for row in sel]),
                     "median_crew_reported_ar": _median_finite([row.get("crew_reported_ar") for row in sel]),
+                    "median_a5_posted": _median_finite(a5),
+                    "pooled_a5_posted": _pooled_a5_ratio(pax_posted),
                     "mean_a5_posted": _mean_finite(a5),
                     "posted_a5_rows": len(a5),
                     "median_cabinmate_sar": _median_finite(sar),

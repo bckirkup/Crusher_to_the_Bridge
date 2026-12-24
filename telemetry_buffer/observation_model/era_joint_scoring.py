@@ -27,11 +27,14 @@ a different anchor.  ``anchor_measurement_spec.md`` measures A7c at 0.668
 0.581-1.053 --- an interval that contains 1, so the composition-controlled
 figure is reported beside the verdict and never substituted for it.
 
-Simulated voyages enter the statistic only if they pass VSP's own posting
-rule, applied identically to both arms: at least 100 passengers, a 3-21 day
-voyage, and at least 3% of passengers or of crew reported ill.  Comparing a
-simulated fleet mean against a posted-outbreak median would compare two
-different populations.
+Simulated voyages enter A7c and its verdict gate only if they pass the
+passenger-carried VSP posting rule (ADV-090 / ADV-080), applied identically
+to both arms: at least 100 passengers, a 3-21 day voyage, and at least 3% of
+passengers reported ill (zero crew-only leakage).  On the observed VSP
+norovirus series (``vsp_discontinuity_analysis.passenger_posted_outbreaks``),
+restricting to passenger-posted outbreaks gives A7c = 0.650 (95% bootstrap
+CI 0.527-0.893; large ships >=1,000 pax: 0.693, 0.523-0.945), which is
+aligned with the scored target interval 0.53-0.91.
 
 An empty admissible region is a result of this scorer, not a failure of it.
 Nothing here widens a target, drops an anchor or reweights a cell when
@@ -78,6 +81,11 @@ from telemetry_buffer.observation_model.vsp_discontinuity_analysis import (
 A7C_TARGET: tuple[float, float] = (0.53, 0.91)
 A7C_POINT_ESTIMATE = 0.668
 A7C_COMPOSITION_INTERVAL: tuple[float, float] = (0.581, 1.053)
+# ADV-090 cohort-aligned observed benchmarks on strictly passenger-posted
+# (pax_rate >= 3%) norovirus-confirmed VSP postings from vsp_discontinuity_analysis.py:
+A7C_PAX_ONLY_NORO_POINT = 0.650
+A7C_PAX_ONLY_NORO_INTERVAL: tuple[float, float] = (0.527, 0.893)
+A7C_PAX_ONLY_NORO_COMPOSITION_INTERVAL: tuple[float, float] = (0.523, 0.945)
 
 # VSP's posting rule, as published on the outbreak pages, applied to simulated
 # voyages before any era statistic is taken.
@@ -189,18 +197,32 @@ def _ratio(post: float | None, pre: float | None) -> float | None:
     return post / pre
 
 
+def _passenger_only_for_a7c(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Filter strictly on passenger-posted voyages so crew-only postings cannot leak into A7c (ADV-090)."""
+    kept: list[dict[str, Any]] = []
+    for row in rows:
+        if "passenger_complement" in row and "voyage_days" in row:
+            if not _meets_vsp_voyage_eligibility(row):
+                continue
+        if score_anchors.passes_vsp_passenger_posting_rule(row):
+            kept.append(row)
+    return kept
+
+
 def a7c(
     pre_posted: Sequence[dict[str, Any]],
     post_posted: Sequence[dict[str, Any]],
 ) -> float | None:
-    """A7c over posted simulated voyages: the passenger-specific component."""
+    """A7c over passenger-posted simulated voyages: zero crew-only leakage (ADV-090 / ADV-080)."""
+    pre_pax = _passenger_only_for_a7c(pre_posted)
+    post_pax = _passenger_only_for_a7c(post_posted)
     passenger = _ratio(
-        _median(post_posted, "reported_case_attack_rate_passenger"),
-        _median(pre_posted, "reported_case_attack_rate_passenger"),
+        _median(post_pax, "reported_case_attack_rate_passenger"),
+        _median(pre_pax, "reported_case_attack_rate_passenger"),
     )
     crew = _ratio(
-        _median(post_posted, "reported_case_attack_rate_crew"),
-        _median(pre_posted, "reported_case_attack_rate_crew"),
+        _median(post_pax, "reported_case_attack_rate_crew"),
+        _median(pre_pax, "reported_case_attack_rate_crew"),
     )
     if passenger is None or crew is None:
         return None
@@ -322,11 +344,9 @@ def _point(
     pre_rows_for_dose: Sequence[dict[str, Any]],
     post_rows: Sequence[dict[str, Any]],
 ) -> DiscontinuityPoint:
-    pre_vsp_posted = posted(pre_rows_for_dose)
-    post_vsp_posted = posted(post_rows)
     pre_pax_posted = passenger_posted(pre_rows_for_dose)
     post_pax_posted = passenger_posted(post_rows)
-    value = a7c(pre_vsp_posted, post_vsp_posted)
+    value = a7c(pre_pax_posted, post_pax_posted)
     return DiscontinuityPoint(
         dose=dose,
         coordinates=coordinates,
@@ -334,8 +354,8 @@ def _point(
         n_post_posted=len(post_pax_posted),
         value=value,
         composition_controlled=a7c(
-            large_ships_only(pre_vsp_posted),
-            large_ships_only(post_vsp_posted),
+            large_ships_only(pre_pax_posted),
+            large_ships_only(post_pax_posted),
         ),
         verdict=_a7c_verdict(
             value, len(post_pax_posted), n_pre=len(pre_pax_posted),
@@ -459,9 +479,14 @@ def _discontinuity_lines(points: Sequence[DiscontinuityPoint]) -> list[str]:
         "",
         "## A7c out of sample: the post arm at the same dose",
         "",
-        f"Scored against {low:g}-{high:g} (measured {A7C_POINT_ESTIMATE:g}). "
+        f"Scored on passenger-posted voyages (pax_rate >= 3%, zero crew-only leaks) "
+        f"against {low:g}-{high:g} (all-posted spec {A7C_POINT_ESTIMATE:g}; "
+        f"passenger-only norovirus observed {A7C_PAX_ONLY_NORO_POINT:g}, "
+        f"95% CI {A7C_PAX_ONLY_NORO_INTERVAL[0]:g}-{A7C_PAX_ONLY_NORO_INTERVAL[1]:g}). "
         f"The composition-controlled column is context, not a second verdict: "
-        f"its measured interval {clow:g}-{chigh:g} contains 1.",
+        f"all-posted interval {clow:g}-{chigh:g}, passenger-only norovirus "
+        f"{A7C_PAX_ONLY_NORO_COMPOSITION_INTERVAL[0]:g}-"
+        f"{A7C_PAX_ONLY_NORO_COMPOSITION_INTERVAL[1]:g}.",
         "",
         "| dose | post configuration | posted pre | posted post | A7c | "
         "A7c (large ships) | verdict |",

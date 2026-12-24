@@ -146,8 +146,8 @@ def test_era_joint_scoring_blocks_crew_only_and_n_post_below_10_leaks() -> None:
     assert pts_ok[0].n_post_posted == 12
     assert pts_ok[0].verdict == joint.PASS
 
-    # 5. Once both arms satisfy n >= 10 passenger-carried postings, valid crew-only
-    #    VSP postings still participate in A7c medians (matching VSP either-role A7C_TARGET).
+    # 5. ADV-090 / ADV-080: crew-only VSP postings (pax < 3%, crew >= 3%) must
+    #    NEVER leak into A7c medians or composition-controlled A7c even when n >= 10.
     post_with_crew = [
         *post_valid,
         *[
@@ -157,7 +157,8 @@ def test_era_joint_scoring_blocks_crew_only_and_n_post_below_10_leaks() -> None:
     ]
     pts_mixed = joint.score_discontinuity(fit, pre_valid, post_with_crew)
     assert pts_mixed[0].n_post_posted == 12
-    assert pts_mixed[0].value != pytest.approx(pts_ok[0].value)
+    assert pts_mixed[0].value == pytest.approx(pts_ok[0].value)
+    assert pts_mixed[0].composition_controlled == pytest.approx(pts_ok[0].composition_controlled)
 
 
 def test_midrs_161_alignment_120k_140k_bracket_and_gpd_2pct_guard() -> None:
@@ -173,14 +174,17 @@ def test_midrs_161_alignment_120k_140k_bracket_and_gpd_2pct_guard() -> None:
     ]
     assert len(curated_all_lengths) == 161
     assert len(curated_3_21) == 152
-    assert midrs.MIDRS_PASSENGER_OUTBREAKS_POSTED == 161
+    channels_3_21 = vsp.observed_posting_channels(curated_3_21)
+    assert channels_3_21["passenger_only"] + channels_3_21["both"] == 150
+    assert midrs.MIDRS_PASSENGER_OUTBREAKS_POSTED == 150
     assert midrs.MIDRS_PASSENGER_OUTBREAKS_POSTED_3_21_DAYS == 152
+    assert midrs.MIDRS_PASSENGER_OUTBREAKS_POSTED_ALL_LENGTHS == 161
 
     a9 = midrs.a9_targets("pre")
     assert a9 is not None
-    expected_posted_rate = 1_000.0 * 161.0 / 37_258.0
+    expected_posted_rate = 1_000.0 * 150.0 / 37_258.0
     assert a9["fleet"]["posted"] == pytest.approx(expected_posted_rate, rel=1e-9)
-    assert a9["fleet"]["posted"] == pytest.approx(4.3212, abs=1e-4)
+    assert a9["fleet"]["posted"] == pytest.approx(4.0260, abs=1e-4)
 
     # Explicit 120k-140k GT bracket exposed via dedicated helpers and a9_targets
     bracket = midrs.a8_targets_by_grt_band(midrs.GRT_BAND_120001_140000, "pre")
@@ -197,17 +201,18 @@ def test_midrs_161_alignment_120k_140k_bracket_and_gpd_2pct_guard() -> None:
     assert midrs.GRT_BAND_120001_140000 in all_bands
     assert len(all_bands) == 5
 
-    # GPD @2% check-level calibration auto-guard
-    ok_guard = midrs.gpd_check_level_guard(0.012, 0.010)
+    # GPD @2% check-level calibration auto-guard (strict [0.90, 1.10] bounds)
+    assert midrs.GPD_CHECK_RATIO_BOUNDS == pytest.approx((0.90, 1.10))
+    ok_guard = midrs.gpd_check_level_guard(0.0105, 0.010)
     assert ok_guard["check_level"] == pytest.approx(0.02)
     assert ok_guard["extrapolation_licensed"] is True
     assert ok_guard["reason"] == "ok"
 
-    bad_high = midrs.gpd_check_level_guard(0.030, 0.010)
+    bad_high = midrs.gpd_check_level_guard(0.012, 0.010)
     assert bad_high["extrapolation_licensed"] is False
     assert bad_high["reason"] == "check_level_miscalibrated"
 
-    bad_low = midrs.gpd_check_level_guard(0.002, 0.010)
+    bad_low = midrs.gpd_check_level_guard(0.0085, 0.010)
     assert bad_low["extrapolation_licensed"] is False
     assert bad_low["reason"] == "check_level_miscalibrated"
 
