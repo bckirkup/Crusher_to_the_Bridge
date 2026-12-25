@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import boto3
+import numpy as np
 import pytest
 from botocore.exceptions import ClientError
 
@@ -270,3 +271,265 @@ def test_run_prior_shift_uses_upgraded_default_sampling_budgets(
     assert out["backend"] == "cmdstan"
     assert out["seed"] == 1701
     assert out["dose_adj_unchanged"] is True
+
+
+def test_trajectory_sbc_leg_uses_v5_dense_metric_and_conservative_acceptance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADV-020 v5: production trajectory SBC records its sampler-only geometry controls."""
+    from types import SimpleNamespace
+
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    captured: dict[str, object] = {}
+
+    def _fake_trajectory_sbc(**kwargs: object) -> object:
+        captured.update(kwargs)
+        return SimpleNamespace(
+            ranks={"alpha_platform[1]": [0]},
+            n_replicates=200,
+            n_draws=39,
+            n_bins=10,
+            total_divergences=0,
+            nonfinite_diagnostic_replicates=0,
+            max_rhat=1.001,
+            min_ess_bulk=1500.0,
+            ecdf_method="exact_mc_simultaneous_ecdf_ks",
+            ecdf_mc_simulations=10000,
+            min_chi2_p=0.4,
+            min_ecdf_p=0.4,
+            min_ks_p=0.4,
+            max_abs_ecdf_diff=0.02,
+            ecdf_within_envelope=True,
+            chi2_pvalues={"alpha_platform[1]": 0.4},
+            ecdf_pvalues={"alpha_platform[1]": 0.4},
+            ks_pvalues={"alpha_platform[1]": 0.4},
+            rank_mean_z={"alpha_platform[1]": 0.0},
+            rank_mean_pvalues={"alpha_platform[1]": 1.0},
+            min_rank_mean_p=1.0,
+            rank_mean_bonferroni_min_p=1.0,
+        )
+
+    monkeypatch.setattr(adv020, "run_trajectory_sbc", _fake_trajectory_sbc)
+    out = adv020.run_trajectory_sbc_leg(seed=1701, replicates=200)
+    assert captured["adapt_delta"] == pytest.approx(0.995)
+    assert captured["iter_warmup"] == 1000
+    assert out["iter_warmup"] == 1000
+    assert out["adapt_delta"] == pytest.approx(0.995)
+    assert out["metric"] == "dense_e"
+    assert out["max_treedepth"] == 12
+
+
+def _modern_outbreak_control_receipt(ranks: dict[str, list[int]]) -> dict[str, Any]:
+    import copy
+
+    receipt = copy.deepcopy(_legacy_100rep_receipt())
+    receipt["schema"] = "crusher/adv020-cmdstan-verification/v4"
+    receipt["results"]["sbc"] = {
+        "backend": "cmdstan",
+        "seed": 1701,
+        "n_replicates": 200,
+        "n_draws": 39,
+        "n_bins": 10,
+        "total_divergences": 0,
+        "nonfinite_diagnostic_replicates": 0,
+        "max_rhat": 1.001,
+        "min_ess_bulk": 1200.0,
+        "discrete_rank_test_jitter_free": True,
+        "uniformity_multiplicity_method": "bonferroni_across_active_truth_parameters",
+        "uniformity_bonferroni_parameter_count": len(ranks),
+        "ranks": ranks,
+    }
+    return receipt
+
+
+def test_outbreak_uniformity_bonferroni_positive_control() -> None:
+    """Calibrated uniform ranks may fail raw family minima but pass exact multiplicity control."""
+    rng = np.random.default_rng(994)
+    ranks = {
+        f"param_{idx}": rng.integers(0, 40, size=200).tolist()
+        for idx in range(5)
+    }
+
+    adjusted_checks = verification_checks(_modern_outbreak_control_receipt(ranks))
+    assert adjusted_checks["sbc_discrete_chi2_uniform"] is True
+    assert adjusted_checks["sbc_discrete_ecdf_uniform"] is True
+    assert adjusted_checks["sbc_discrete_ks_uniform"] is True
+    assert adjusted_checks["sbc_rank_mean_uniform"] is True
+
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    raw_uniform = adv020._check_sbc_discrete_uniformity(
+        _modern_outbreak_control_receipt(ranks)["results"]["sbc"],
+        family_adjusted=False,
+    )
+    assert raw_uniform[:3] == (False, False, False)
+
+
+def test_outbreak_uniformity_bonferroni_negative_control() -> None:
+    """Strongly non-uniform ranks remain rejected after Bonferroni adjustment."""
+    ranks = {f"param_{idx}": [0] * 200 for idx in range(5)}
+    checks = verification_checks(_modern_outbreak_control_receipt(ranks))
+    assert checks["sbc_discrete_chi2_uniform"] is False
+    assert checks["sbc_discrete_ecdf_uniform"] is False
+    assert checks["sbc_discrete_ks_uniform"] is False
+    assert checks["sbc_rank_mean_uniform"] is False
+
+
+def test_outbreak_sbc_serializes_raw_and_bonferroni_uniformity_statistics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The receipt preserves every raw family statistic verbatim beside adjusted minima."""
+    from types import SimpleNamespace
+
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    ranks = {f"param_{idx}": [0] for idx in range(5)}
+
+    def _fake_outbreak_sbc(**kwargs: object) -> object:
+        return SimpleNamespace(
+            ranks=ranks,
+            n_replicates=200,
+            n_draws=39,
+            n_bins=10,
+            total_divergences=0,
+            nonfinite_diagnostic_replicates=0,
+            max_rhat=1.001,
+            min_ess_bulk=1500.0,
+            ecdf_method="exact_mc_simultaneous_ecdf_ks",
+            ecdf_mc_simulations=10000,
+            min_chi2_p=0.02,
+            min_ecdf_p=0.03,
+            min_ks_p=0.04,
+            max_abs_ecdf_diff=0.02,
+            ecdf_within_envelope=True,
+            chi2_pvalues={"param_0": 0.02},
+            ecdf_pvalues={"param_0": 0.03},
+            ks_pvalues={"param_0": 0.04},
+            rank_mean_z={"param_0": 0.0},
+            rank_mean_pvalues={"param_0": 1.0},
+            min_rank_mean_p=1.0,
+            rank_mean_bonferroni_min_p=1.0,
+        )
+
+    monkeypatch.setattr(adv020, "run_outbreak_sbc", _fake_outbreak_sbc)
+    out = adv020.run_sbc(seed=1701, replicates=200)
+    assert out["min_chi2_uniformity_p"] == pytest.approx(0.02)
+    assert out["min_discrete_ecdf_p"] == pytest.approx(0.03)
+    assert out["min_discrete_ks_p"] == pytest.approx(0.04)
+    assert out["uniformity_multiplicity_method"] == "bonferroni_across_active_truth_parameters"
+    assert out["uniformity_bonferroni_parameter_count"] == 5
+    assert out["min_chi2_uniformity_p_bonferroni"] == pytest.approx(0.10)
+    assert out["min_discrete_ecdf_p_bonferroni"] == pytest.approx(0.15)
+    assert out["min_discrete_ks_p_bonferroni"] == pytest.approx(0.20)
+    assert out["chi2_uniformity_p"] == {"param_0": 0.02}
+    assert out["discrete_ecdf_p"] == {"param_0": 0.03}
+    assert out["discrete_ks_p"] == {"param_0": 0.04}
+
+
+def _uniform_ranks(seed: int, n_replicates: int) -> dict[str, list[int]]:
+    rng = np.random.default_rng(seed)
+    return {
+        f"param_{idx}": rng.integers(0, 40, size=n_replicates).tolist()
+        for idx in range(5)
+    }
+
+
+def _attach_confirmation_leg(
+    receipt: dict[str, Any],
+    confirmation_ranks: dict[str, list[int]],
+) -> dict[str, Any]:
+    import copy
+
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    base = receipt["results"]["sbc"]
+    confirmation = copy.deepcopy(base)
+    confirmation["seed"] = base["seed"] + adv020.SBC_CONFIRMATION_SEED_OFFSET
+    confirmation["n_replicates"] = adv020.SBC_CONFIRMATION_REPLICATES
+    confirmation["ranks"] = confirmation_ranks
+    confirmation["one_shot_confirmation"] = True
+    confirmation["confirmation_of_sbc_seed"] = base["seed"]
+    receipt["results"]["sbc_confirmation"] = confirmation
+    receipt["results"]["sbc_confirmation_trigger"] = (
+        adv020.evaluate_sbc_confirmation_trigger(base)
+    )
+    return receipt
+
+
+def test_outbreak_confirmation_leg_repairs_marginal_calibrated_tail() -> None:
+    """A marginal exact-discrete tail is confirmed once by independent uniform ranks."""
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    base_ranks = _uniform_ranks(58, 200)
+    base_receipt = _modern_outbreak_control_receipt(base_ranks)
+    trigger = adv020.evaluate_sbc_confirmation_trigger(base_receipt["results"]["sbc"])
+    assert trigger["triggered"] is True
+    assert trigger["marginal_uniformity_tail"] is True
+    assert verification_checks(base_receipt)["sbc_rank_mean_uniform"] is False
+
+    receipt = _attach_confirmation_leg(base_receipt, _uniform_ranks(1000, 1000))
+    checks = verification_checks(receipt)
+    assert checks["sbc_confirmation_valid"] is True
+    assert checks["sbc_discrete_chi2_uniform"] is True
+    assert checks["sbc_discrete_ecdf_uniform"] is True
+    assert checks["sbc_discrete_ks_uniform"] is True
+    assert checks["sbc_rank_mean_uniform"] is True
+
+
+def test_outbreak_confirmation_leg_never_repairs_strong_miscalibration() -> None:
+    """A clean confirmation leg cannot rescue a catastrophically miscalibrated N=200 leg."""
+    base_ranks = {f"param_{idx}": [0] * 200 for idx in range(5)}
+    receipt = _attach_confirmation_leg(
+        _modern_outbreak_control_receipt(base_ranks),
+        _uniform_ranks(1000, 1000),
+    )
+
+    checks = verification_checks(receipt)
+    assert checks["sbc_confirmation_valid"] is False
+    assert checks["sbc_discrete_chi2_uniform"] is False
+    assert checks["sbc_discrete_ecdf_uniform"] is False
+    assert checks["sbc_discrete_ks_uniform"] is False
+    assert checks["sbc_rank_mean_uniform"] is False
+
+
+def test_outbreak_confirmation_leg_rejects_wrong_seed_and_miscalibration() -> None:
+    """The deterministic seed and confirmation-leg uniformity requirements fail closed."""
+    base_receipt = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))
+    receipt = _attach_confirmation_leg(base_receipt, _uniform_ranks(1000, 1000))
+
+    wrong_seed = receipt["results"]["sbc_confirmation"]
+    wrong_seed["seed"] += 1
+    checks = verification_checks(receipt)
+    assert checks["sbc_confirmation_valid"] is False
+    assert checks["sbc_rank_mean_uniform"] is False
+
+    bad_receipt = _attach_confirmation_leg(
+        _modern_outbreak_control_receipt(_uniform_ranks(58, 200)),
+        {f"param_{idx}": [0] * 1000 for idx in range(5)},
+    )
+    bad_checks = verification_checks(bad_receipt)
+    assert bad_checks["sbc_confirmation_valid"] is False
+    assert bad_checks["sbc_rank_mean_uniform"] is False
+
+
+def test_outbreak_confirmation_requires_clean_base_sampling() -> None:
+    """Divergences or degraded R-hat/ESS disable the one-shot confirmation trigger."""
+    import copy
+
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    base_receipt = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))
+    assert adv020.evaluate_sbc_confirmation_trigger(base_receipt["results"]["sbc"])["triggered"] is True
+
+    divergent = copy.deepcopy(base_receipt)
+    divergent["results"]["sbc"]["total_divergences"] = 1
+    assert adv020.evaluate_sbc_confirmation_trigger(divergent["results"]["sbc"])["triggered"] is False
+
+    bad_rhat = copy.deepcopy(base_receipt)
+    bad_rhat["results"]["sbc"]["max_rhat"] = 1.02
+    assert adv020.evaluate_sbc_confirmation_trigger(bad_rhat["results"]["sbc"])["triggered"] is False
+
+    low_ess = copy.deepcopy(base_receipt)
+    low_ess["results"]["sbc"]["min_ess_bulk"] = 399.0
+    assert adv020.evaluate_sbc_confirmation_trigger(low_ess["results"]["sbc"])["triggered"] is False

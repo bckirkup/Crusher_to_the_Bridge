@@ -29,6 +29,7 @@ from picard_framework.analysis.stan._hmc_outbreak import (
 
 DEFAULT_ECDF_MC_SIMS = 10000
 DEFAULT_ECDF_MC_SEED = 20260401
+DEFAULT_TRAJECTORY_MAX_TREEDEPTH = 12
 
 
 @dataclass(frozen=True)
@@ -810,9 +811,16 @@ def fit_trajectory_cmdstan(
     iter_sampling: int = 1000,
     seed: int = 1701,
     adapt_delta: float = DEFAULT_ADAPT_DELTA,
+    metric: str = "dense_e",
+    max_treedepth: int | None = DEFAULT_TRAJECTORY_MAX_TREEDEPTH,
     show_progress: bool = False,
 ) -> Any:
-    """Sample ``norovirus_trajectory.stan`` through the pinned CmdStan backend."""
+    """Sample ``norovirus_trajectory.stan`` through the pinned CmdStan backend.
+
+    The dense Euclidean metric is a sampler adaptation choice only: it leaves
+    the target posterior byte-for-byte unchanged while adapting to the strong
+    trigger/platform/time correlations in the small Stage-B design.
+    """
     model = _trajectory_cmdstan_model()
     return model.sample(
         data=data,
@@ -822,8 +830,26 @@ def fit_trajectory_cmdstan(
         iter_sampling=iter_sampling,
         seed=seed,
         adapt_delta=adapt_delta,
+        metric=metric,
+        max_treedepth=max_treedepth,
         show_progress=show_progress,
     )
+
+
+def _cmdstan_summary_scalar_diagnostic(
+    summary: Any,
+    *,
+    column: str,
+    active_params: set[str],
+    reducer: Any,
+) -> float:
+    missing = sorted(active_params - set(str(idx) for idx in summary.index))
+    if missing:
+        return math.nan
+    vals = _finite_diagnostic_values(list(summary.loc[sorted(active_params), column]))
+    if vals is None:
+        return math.nan
+    return float(reducer(vals))
 
 
 def _cmdstan_scalar_diagnostic(
@@ -833,14 +859,21 @@ def _cmdstan_scalar_diagnostic(
     active_params: set[str],
     reducer: Any,
 ) -> float:
+    return _cmdstan_summary_scalar_diagnostic(
+        fit.summary(), column=column, active_params=active_params, reducer=reducer,
+    )
+
+
+def _cmdstan_active_rhat_ess(fit: Any, *, active_params: set[str]) -> tuple[float, float]:
+    """Read R-hat and ESS from one stansummary invocation; diagnostics are unchanged."""
     summary = fit.summary()
-    missing = sorted(active_params - set(str(idx) for idx in summary.index))
-    if missing:
-        return math.nan
-    vals = _finite_diagnostic_values(list(summary.loc[sorted(active_params), column]))
-    if vals is None:
-        return math.nan
-    return float(reducer(vals))
+    max_rhat = _cmdstan_summary_scalar_diagnostic(
+        summary, column="R_hat", active_params=active_params, reducer=max,
+    )
+    min_ess = _cmdstan_summary_scalar_diagnostic(
+        summary, column="ESS_bulk", active_params=active_params, reducer=min,
+    )
+    return max_rhat, min_ess
 
 
 def trajectory_fit_max_rhat(fit: Any, *, active_params: set[str]) -> float:
@@ -879,8 +912,7 @@ def _fit_trajectory_sbc_replicate(payload: tuple[Any, ...]) -> dict[str, Any]:
         seed=seed,
         adapt_delta=adapt_delta,
     )
-    rep_rhat = trajectory_fit_max_rhat(fit, active_params=active_params)
-    rep_ess = trajectory_fit_min_ess(fit, active_params=active_params)
+    rep_rhat, rep_ess = _cmdstan_active_rhat_ess(fit, active_params=active_params)
     thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
     return {
         "rep": rep,
@@ -1141,8 +1173,11 @@ def run_outbreak_sbc(
             seed=seed + 10007 * (rep + 1),
             adapt_delta=adapt_delta,
         )
-        rep_rhat = outbreak_fit_max_rhat(fit, active_params=active_params)
-        rep_ess = outbreak_fit_min_ess(fit, active_params=active_params)
+        if backend == "cmdstan":
+            rep_rhat, rep_ess = _cmdstan_active_rhat_ess(fit, active_params=active_params)
+        else:
+            rep_rhat = outbreak_fit_max_rhat(fit, active_params=active_params)
+            rep_ess = outbreak_fit_min_ess(fit, active_params=active_params)
         thinned = _extract_thinned_draws(fit, list(truth.keys()), n_thinned_draws)
         replicate_results.append({
             "rep": rep,

@@ -770,6 +770,22 @@ def test_trajectory_sbc_template_activation_bounds_and_reproducibility() -> None
             assert data_a["quarantined"][r_idx][t_idx] >= 0
 
 
+def test_trajectory_cmdstan_defaults_to_dense_metric_without_touching_target(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADV-020 v5: dense_e is sampler adaptation only and is the production trajectory default."""
+    captured: dict[str, Any] = {}
+
+    class _Model:
+        def sample(self, **kwargs: Any) -> object:
+            captured.update(kwargs)
+            return object()
+
+    monkeypatch.setattr(sbc_harness, "_trajectory_cmdstan_model", lambda: _Model())
+    sbc_harness.fit_trajectory_cmdstan({"N_runs": 1}, chains=1, iter_warmup=1, iter_sampling=1)
+    assert captured["metric"] == "dense_e"
+    assert captured["adapt_delta"] == pytest.approx(0.95)
+    assert captured["max_treedepth"] == 12
+
+
 def test_trajectory_sbc_plumbing_with_stubbed_cmdstan_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     """ADV-091: trajectory SBC extracts indexed transformed parameters and preserves diagnostics."""
     import pandas as pd
