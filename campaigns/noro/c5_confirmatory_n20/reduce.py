@@ -27,6 +27,7 @@ from design import (  # noqa: E402
     EXPEDITION_HULL_LABEL,
     EXPLORER_HULL_LABEL,
     FLEET_A5_HULL_LABELS,
+    HULL_BY_LABEL,
     ISAKBAEVA_HULL_LABEL,
     MATRIX,
     MEGA_HULL_LABEL,
@@ -139,10 +140,14 @@ def _has_valid_vsp_731_audit_witness(
     audit_epochs = _parse_nonneg_int(audit.get("audit_epochs"))
     audit_violations = _parse_nonneg_int(audit.get("violations"))
     num_epochs = _parse_nonneg_int(row.get("num_epochs"))
+    hull = HULL_BY_LABEL.get(str(row.get("hull_label") or "")) or {}
+    frozen_epochs = _parse_nonneg_int(hull.get("epochs"))
     return (
         audit_epochs is not None
         and audit_violations is not None
         and num_epochs is not None
+        and frozen_epochs is not None
+        and num_epochs == frozen_epochs
         and audit_epochs == num_epochs
         and audit_violations == violations
     )
