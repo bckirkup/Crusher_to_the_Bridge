@@ -39,6 +39,11 @@ CELL = _load_campaign_module("adv041_test_cell", "cell.py")
 ENTRY = _load_campaign_module("adv041_test_entry", "entry.py")
 VALIDATE = _load_campaign_module("adv041_test_validate", "validate.py")
 
+WAVE3_IMAGE_TAG = "noro-wave3-9646d591-20261225205831"
+WAVE3_IMAGE_DIGEST = "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d"
+WAVE3_ENGINE_GIT_SHA = "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9"
+WAVE3_RUNTIME_TREE_SHA256 = "ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7"
+
 EXPECTED_AXIS_IDS = (
     "dose_adjustment_down",
     "dose_adjustment_up",
@@ -155,25 +160,22 @@ def test_run_seed_writes_requested_operational_artifact_name(
     assert len(payload["rungs"]) == 9
 
 
-def test_campaign_json_registration_and_prelock_sentinels() -> None:
+def test_campaign_json_registration_and_runtime_image_pins() -> None:
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     assert spec["name"] == "noro_adv041_supercritical_axis_screen"
     assert spec["pathogen"] == "norovirus"
     assert spec["pathogen_id"] == "norwalk_gi"
-    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert "lifecycle_status" not in spec
     assert spec["epochs"] == 168
     assert spec["queue"] == "picard-campaign-queue"
     assert spec["s3_prefix"] == "campaign/noro_adv041_supercritical_axis_screen/"
     assert spec["resources"] == {"vcpu": "1", "memory": "4096", "shm": 512}
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["image_tag"] == WAVE3_IMAGE_TAG
+    assert spec["image_digest"] == WAVE3_IMAGE_DIGEST
+    assert spec["engine_git_sha"] == WAVE3_ENGINE_GIT_SHA
+    assert spec["engine_tree_sha256"] == WAVE3_RUNTIME_TREE_SHA256
     assert spec["require_image_digest"] is True
-    assert spec["execution_lock"] == {
-        "status": "design_frozen_no_cells_executed",
-        "adv048_execution_blocked": True,
-        "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": True,
-    }
+    assert "execution_lock" not in spec
     block = spec["blocks"]["crn_seeds"]
     assert block["seeds"] == list(range(9101, 9121))
     assert block["prereceipt_canary_sizes"] == [20]

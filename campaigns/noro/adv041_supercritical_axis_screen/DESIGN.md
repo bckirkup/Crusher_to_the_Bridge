@@ -1,6 +1,6 @@
 # ADV-041 supercritical Norovirus CRN axis screen — frozen design
 
-**Status:** design frozen before any cell execution; no cells have executed.
+**Status:** design frozen; zero cells executed; shared Wave-3 runtime image pinned.
 **Design base:** `e1aea01a0902931acea547ced7a6f7a6f2a77e68`
 **Campaign:** `noro_adv041_supercritical_axis_screen`
 **Scope:** machinery/design freeze only. This document declares criteria; it is not a result or readout.
@@ -119,14 +119,53 @@ Structural validation fails closed on:
 
 Scoring gates remain the harness gates: exact 1:1 CRN pairing, at least 20 seeds, at least one baseline VSP posting, baseline median `Lambda_total >= 50.0`, live-axis absolute paired delta at least `2.0`, and monotone directional resolution at least `0.80`. These are admissibility thresholds, not measurements reported here. Reduction writes a receipt for a structurally valid artifact set; the reducer process returns nonzero when that receipt's harness checks do not all pass, while structural validation raises before any receipt is written.
 
-## 7. Execution pre-lock state
+## 7. Runtime-image pin addendum (2026-12-25)
 
-`campaign.json` carries `lifecycle_status: declared_pre_execution`, and `image_digest`, `engine_git_sha`, and `engine_tree_sha256` are deliberate null pre-lock sentinels. This campaign must not be rendered for submission or submitted until a later ADV-048-cleared execution session builds the execution image, records the immutable image digest and engine pins, completes campaign preflight, and receives execution approval.
+The original machinery freeze carried `lifecycle_status:
+declared_pre_execution` and deliberate null `image_digest`, `engine_git_sha`,
+and `engine_tree_sha256` sentinels. On 2026-12-25 Benjamin Kirkup issued the
+bounded ADV-048 clearance:
 
-No AWS Batch submission, array, canary, Docker/ECR build or push, scientific measurement, or full-duration local evidence voyage is part of this machinery freeze.
+> "PR 1573 is merged. Christmas gift, specifically clear ADV-048 for the purpose of getting Norovirus Wave 3 executed on AWS, so we can move on to Cycle 6."
+
+That clearance is strictly bounded to `noro/c5_confirmatory_n20` and
+`noro/adv041_supercritical_axis_screen`. `crusher_labs/config.yaml` promotion,
+Norovirus Stage-2B, COVID `DP-UNION-04`, and all holdouts remain under the
+ADV-048 hold.
+
+The shared runtime image was built from clean `origin/main` before any pinning
+edits and pushed to ECR as immutable tag
+`noro-wave3-9646d591-20261225205831` with digest
+`sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d`.
+Its source/runtime provenance is:
+
+- merged runtime git SHA `9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9`;
+- base runtime tree SHA-256
+  `a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c`;
+- final campaign-runtime tree SHA-256
+  `ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7`.
+
+The overlay was built with `OVERLAY_TREE_SHA256` equal to the base tree hash,
+without `ALLOW_UNPINNED_OVERLAY=1`; a non-campaign container smoke check
+verified the pinned source SHA, distinct runtime tree hash, expected layout,
+and absence of mutable campaign receipts without invoking a worker.
+`campaign.json` now carries the tag, digest, git SHA, final runtime tree hash,
+and `require_image_digest: true`; the obsolete pre-lock lifecycle and
+execution-lock sentinels are removed.
+
+This is an execution-provenance pin only. **Zero cells have executed**: no AWS
+Batch submission, array, canary, job-definition registration, scientific
+measurement, or full-duration local evidence voyage has occurred. This campaign
+must not be submitted until campaign preflight, the frozen operational-canary
+path, and human execution approval are complete.
 
 Because the bounded screen itself is exactly 20 children, a later 20-child scientific canary is the entire design space rather than a smaller pilot; there is no larger production sweep behind it. This does not relax any preflight, receipt, immutability, or approval gate. A one-child operational canary remains preflight wiring evidence only: it writes `adv041_operational_seed_<seed>.json`, carries no Batch array identity, and is not eligible for scientific reduction. Its validator is `validate.py`; the strict 20-artifact reducer is not an operational validator.
 
-## 8. Machinery validation allowed before merge
+## 8. Machinery validation allowed before submission
 
-Only non-evidence validation is allowed before execution clearance: unit tests, mocked-artifact reducer tests, dry-run/count checks, campaign registration/description checks, and zero-/one-epoch wiring checks if needed. Such checks validate wiring only and are never campaign evidence; any epoch-override artifact fails scientific reduction through the frozen voyage witness.
+Only non-evidence validation is allowed before execution: unit tests,
+mocked-artifact reducer tests, dry-run/count checks, campaign
+registration/description checks, and zero-/one-epoch wiring checks if needed.
+Such checks validate wiring only and are never campaign evidence; any
+epoch-override artifact fails scientific reduction through the frozen voyage
+witness.
