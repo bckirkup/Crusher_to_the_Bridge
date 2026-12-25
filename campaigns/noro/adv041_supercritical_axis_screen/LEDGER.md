@@ -1,6 +1,6 @@
 # ADV-041 supercritical axis screen campaign ledger
 
-**Status:** 20-child scientific array executed; scientific reduction and go/no-go interpretation pending.
+**Status:** scientific reduction measured; frozen harness gate-failed (`valid: false`); owner decision pending.
 **Design base:** `e1aea01a0902931acea547ced7a6f7a6f2a77e68`
 
 ## Current state
@@ -17,7 +17,10 @@
 - Exact post-completion S3 root enumeration is the 20 canonical `adv041_seed_9101.json` through `adv041_seed_9120.json` objects plus the excluded operational object; no unexpected root or non-failure nested objects and no failure-prefix objects were present.
 - No local voyage is scientific evidence. A one-epoch local wiring check validated initialization, override witnesses, worker artifact production, and cleanup; the 2026-12-25 full-duration preflight smoke ran seed 9101 locally solely to validate wiring and the output contract. Local outputs were deleted and remain non-evidence.
 - `campaign.json` now carries the immutable shared Wave-3 image tag/digest, merged runtime git SHA, final runtime tree hash, and `require_image_digest: true`; the obsolete pre-lock lifecycle and execution-lock sentinels have been removed.
-- Scientific reduction and go/no-go interpretation remain pending; this execution stage makes no scientific claims.
+- Scientific reduction is measured. The strict 20-artifact reducer structurally validated all 20 canonical seed artifacts, exact same-host pairing, consistent cross-bundle execution identity, and zero cross-host stitching, then wrote `receipts/scientific_array_reduction_receipt.json` and exited `3` under the frozen harness-gate-failure path. That exit is a measured gate failure, not a tooling failure or structural-validation exception.
+- The measured baseline is supercritical under the frozen check: median `Lambda_total` `145.190416`, mean `187.881760`, VSP-posted count `9/20`, exact CRN seed match, and complete channel reconciliation.
+- The receipt is `valid: false` because `live_axes_delta_lambda_at_least_2` and `live_axes_monotone_resolution_at_least_0_80` fail. Three axes are `LIVE_SUPERCRITICAL_RESOLVED`, four are `LIVE_NON_MONOTONE`, and one is `SUB_THRESHOLD`; the complete axis table and measured/inferred/hypothesis boundary are in `docs/norovirus/adv041_supercritical_axis_screen_readout.md`.
+- This campaign is complete as a measured gate-failed screen. It does not promote constants, change `crusher_labs/config.yaml`, validate an operating point, or authorize any further campaign stage; owner decision is pending.
 
 ## Runtime-image pin addendum (2026-12-25)
 
@@ -58,4 +61,4 @@ submission, or job-definition registration.
 
 ## Next legal transition
 
-The 20-child scientific array has executed. The next bounded stage is the reducer and go/no-go scientific interpretation; until that stage runs, this file and the execution checkpoint remain execution evidence only, make zero scientific claims, and must not be treated as result ledgers.
+The reducer/readout stage is complete as a measured frozen-harness gate failure (`valid: false`). The next transition is not another campaign or reducer stage inside this ledger: the owner must decide whether to close ADV-041 as measured gate-failed or authorize a new bounded Cycle-6 modeling/design stage. Until that decision, no further execution, calibration, constant promotion, or operating-point validation is authorized by this campaign.

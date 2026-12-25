@@ -1,8 +1,9 @@
 # NORO-ADV041-AXIS-SCREEN-01
 **Date:** 2026-12-24
 **Commit:** e1aea01a0902931acea547ced7a6f7a6f2a77e68
+**Measured at:** 9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9
 **Pathogens:** norwalk_gi
-**Status:** declared
+**Status:** measured
 
 Declared machinery/design freeze for the bounded ADV-041 supercritical Norovirus common-random-number axis screen. This entry carries no measurements and no numeric results; the count values below are frozen design dimensions, not observations.
 
@@ -62,3 +63,26 @@ simulation measurement, AWS Batch submission, or job-definition registration.
 Submission still requires campaign preflight, the frozen operational-canary
 path, and human execution approval. The entry remains `Status: declared`
 because no campaign cell has run.
+
+## Measured reduction and readout (2026-12-25)
+
+The declaration text above remains frozen as the pre-execution design record. After the later bounded execution approval, the 20-child AWS Batch array `879735e0-216e-4467-adf5-115a9d7370fb` succeeded `20/20` children with zero retry attempts on job-definition revision `picard-noro-adv041-supercritical-axis-screen:2`. The strict reducer structurally validated exactly the 20 canonical same-host seed artifacts (`9101..9120`, 180 voyage evaluations), excluded the wiring-only operational artifact, found no cross-host stitching or mixed execution identity, wrote `campaigns/noro/adv041_supercritical_axis_screen/receipts/scientific_array_reduction_receipt.json`, and exited `3` under the frozen harness-gate-failure path. That is a measured scientific gate failure, not a tooling failure or structural-validation exception.
+
+The measured baseline was supercritical under the frozen check: median `Lambda_total` `145.190416`, mean `187.881760`, range `9.501830..460.741865`, VSP-posted count `9/20`, exact CRN seed match, and complete channel reconciliation. `Lambda_total` remains the frozen summed final challenge probability before infection draws, not a literal expected realized-infection count.
+
+All eight canonical axes were measured without selective omission:
+
+| Axis | Mean paired ΔΛ | Median paired ΔΛ | Directional resolution | Verdict |
+|---|---:|---:|---:|---|
+| `dose_adjustment_down` | 119.051303 | 114.683227 | 0.800000 | `LIVE_SUPERCRITICAL_RESOLVED` |
+| `dose_adjustment_up` | -100.091418 | -77.325091 | 0.700000 | `LIVE_NON_MONOTONE` |
+| `sanitary_visit_mode_dwell` | 462.924571 | 507.159537 | 1.000000 | `LIVE_SUPERCRITICAL_RESOLVED` |
+| `symptom_withdrawal_disabled` | 383.019329 | 389.420573 | 1.000000 | `LIVE_SUPERCRITICAL_RESOLVED` |
+| `high_touch_area_scale_2x` | -25.641822 | -7.614415 | 0.450000 | `LIVE_NON_MONOTONE` |
+| `fomite_touch_share_areal` | -0.009448 | 12.051366 | 0.550000 | `SUB_THRESHOLD` |
+| `service_responder_uniform` | 42.162144 | 41.471673 | 0.750000 | `LIVE_NON_MONOTONE` |
+| `crew_duty_exclusion_disabled` | 5.342481 | 0.000000 | 0.450000 | `LIVE_NON_MONOTONE` |
+
+The receipt is invalid under the frozen harness because `live_axes_delta_lambda_at_least_2` and `live_axes_monotone_resolution_at_least_0_80` fail, while seed count, exact CRN pairing, baseline supercriticality, moratorium compliance, and retired-axis exclusion pass. Receipt `valid` is therefore `false`. The full paired confidence intervals, absolute deltas, gate statuses, provenance, and measured/inferred/hypothesis boundary are in `docs/norovirus/adv041_supercritical_axis_screen_readout.md`.
+
+This measurement does not promote constants, change `crusher_labs/config.yaml`, validate an operating point, or use any forbidden held-out scored metric. The single next decision is owner-held: close ADV-041 as a measured gate-failed axis screen, or authorize a separate bounded Cycle-6 modeling/design stage in response to the readout.
