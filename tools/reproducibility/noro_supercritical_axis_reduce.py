@@ -175,6 +175,37 @@ def _validate_host_block(host: Any, source: str) -> dict[str, Any]:
     return host_map
 
 
+def _validate_single_job_batch(
+    batch_map: dict[str, Any],
+    job_id: str,
+    source: str,
+) -> None:
+    """Require single-job operational identity to carry no array-shaped metadata."""
+    if batch_map.get("array_index") is not None or batch_map.get("array_size") is not None:
+        _fail(source, "single-job operational canary must not carry Batch array identity")
+    if ":" in job_id:
+        _fail(source, "single-job operational canary job_id must not be an indexed array child")
+
+
+def _validate_array_child_batch(
+    batch_map: dict[str, Any],
+    job_id: str,
+    source: str,
+) -> None:
+    """Require valid indexed child identity in the frozen 20-child array."""
+    array_index = _canonical_int(batch_map.get("array_index"))
+    raw_array_size = batch_map.get("array_size")
+    array_size = _canonical_int(raw_array_size)
+    if array_index is None or not 0 <= array_index < ADV041_BATCH_CHILD_COUNT:
+        _fail(source, "batch.array_index must be an integer in 0..19")
+    if not job_id.endswith(f":{array_index}"):
+        _fail(source, "batch.job_id must be the indexed AWS Batch child id ending in :<array_index>")
+    if not job_id.rsplit(":", 1)[0]:
+        _fail(source, "batch.job_id must include a non-empty AWS Batch parent job id")
+    if raw_array_size is not None and array_size != ADV041_BATCH_CHILD_COUNT:
+        _fail(source, "batch.array_size must equal the frozen 20-child array size when non-null")
+
+
 def _validate_batch_block(
     batch: Any,
     source: str,
@@ -189,26 +220,13 @@ def _validate_batch_block(
         value = batch_map.get(key)
         if value is not None and not isinstance(value, str):
             _fail(source, f"batch.{key} must be a string or null")
-    array_index = _canonical_int(batch_map.get("array_index"))
     job_attempt = _canonical_int(batch_map.get("job_attempt"))
     if job_attempt is None or job_attempt < 1:
         _fail(source, "batch.job_attempt must be a positive integer-like value")
-    raw_array_size = batch_map.get("array_size")
-    array_size = _canonical_int(raw_array_size)
-    if not require_array_child:
-        if batch_map.get("array_index") is not None or raw_array_size is not None:
-            _fail(source, "single-job operational canary must not carry Batch array identity")
-        if ":" in job_id:
-            _fail(source, "single-job operational canary job_id must not be an indexed array child")
-        return batch_map
-    if array_index is None or not 0 <= array_index < ADV041_BATCH_CHILD_COUNT:
-        _fail(source, "batch.array_index must be an integer in 0..19")
-    if not job_id.endswith(f":{array_index}"):
-        _fail(source, "batch.job_id must be the indexed AWS Batch child id ending in :<array_index>")
-    if not job_id.rsplit(":", 1)[0]:
-        _fail(source, "batch.job_id must include a non-empty AWS Batch parent job id")
-    if raw_array_size is not None and array_size != ADV041_BATCH_CHILD_COUNT:
-        _fail(source, "batch.array_size must equal the frozen 20-child array size when non-null")
+    if require_array_child:
+        _validate_array_child_batch(batch_map, job_id, source)
+    else:
+        _validate_single_job_batch(batch_map, job_id, source)
     return batch_map
 
 
