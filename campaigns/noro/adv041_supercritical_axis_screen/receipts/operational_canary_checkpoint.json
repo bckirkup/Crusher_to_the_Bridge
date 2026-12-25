@@ -1,0 +1,167 @@
+{
+  "artifact": {
+    "all_rungs_same_host": true,
+    "artifact_kind": "noro_adv041_seed_axis_bundle",
+    "cross_host_stitching_detected": false,
+    "execution_provenance_pins_match": {
+      "campaign_image_digest": true,
+      "engine_git_sha": true,
+      "engine_tree_sha256": true,
+      "overlay_tree_sha256": true
+    },
+    "filename": "adv041_operational_seed_9101.json",
+    "pairing_key_sha256": "f4609fffd405383291e5a7c7da5d9bde640b8cf460d69ec6d4c03efcf8591b10",
+    "rung_count": 9,
+    "s3_key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_operational_seed_9101.json",
+    "schema": "crusher/adv041-seed-axis-bundle/v1",
+    "seed": 9101,
+    "seed_index": 0,
+    "sha256": "3e3e8c692ebc477b44f3bf58de7036641972677ce7134aa80235261bf5167d77",
+    "size_bytes": 46067,
+    "voyage_evaluation_count": 9
+  },
+  "aws_coordinates": {
+    "account": "994254241749",
+    "block_s3_prefix": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "campaign_s3_prefix": "campaign/noro_adv041_supercritical_axis_screen/",
+    "profile": "picard",
+    "queue": "picard-campaign-queue",
+    "region": "us-east-1"
+  },
+  "campaign_name": "noro_adv041_supercritical_axis_screen",
+  "checkpoint_scope": "operational_wiring_only_not_scientific_evidence",
+  "created_utc": "2026-12-25T21:42:18.826507Z",
+  "execution": {
+    "attempt_count": 1,
+    "batch_execution_wall_clock_s": 444.084,
+    "compute_environment": "picard-abm-campaign-spot",
+    "cpu_architecture": "x86_64",
+    "cpu_model": "AMD EPYC 9R14",
+    "created_at_utc": "2026-12-25T21:30:53.867000Z",
+    "ec2_instance_type": "c7a.4xlarge",
+    "exit_code": 0,
+    "log_stream_name": "noro-adv041-supercritical-axis-screen/default/2d8c105b42194cbc853016ba65366be5",
+    "scheduling_wall_clock_s": 105.756,
+    "started_at_utc": "2026-12-25T21:32:39.623000Z",
+    "status": "SUCCEEDED",
+    "stopped_at_utc": "2026-12-25T21:40:03.707000Z",
+    "submit_to_complete_wall_clock_s": 549.84,
+    "worker_rung_wall_clock_total_s": 438.463
+  },
+  "handoff": {
+    "benjamin_go_no_go": "pending",
+    "next_legal_transition": "Benjamin decides whether to submit the 20-child scientific array in a new bounded execution step.",
+    "operational_wiring_canary_validated": true,
+    "scientific_array_submitted": false
+  },
+  "preflight": {
+    "describe_seed_count": 20,
+    "local_smoke_command": "scripts/campaign run noro/adv041_supercritical_axis_screen --block crn_seeds --index 0",
+    "local_smoke_contract": {
+      "all_axis_resolution_ok": true,
+      "all_initial_state_witnesses_exact": true,
+      "epochs_per_rung": 168,
+      "rungs": 9,
+      "seed": 9101,
+      "worker_rung_wall_clock_total_s": 351.672
+    },
+    "local_smoke_result": "passed",
+    "pre_submit_conflicting_batch_jobs_active": false,
+    "pre_submit_s3_prefix_empty": true
+  },
+  "s3_root_object_enumeration": {
+    "canonical_adv041_seed_9101_present": false,
+    "enumeration_scope": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_adv041_supercritical_axis_screen/crn_seeds/",
+    "failed_prefix_object_count": 0,
+    "nested_objects": [],
+    "root_object_count": 1,
+    "root_object_names_exact": [
+      "adv041_operational_seed_9101.json"
+    ],
+    "root_objects": [
+      {
+        "etag": "4bbfeb730cfeb6eaa811e1f94f764f55",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_operational_seed_9101.json",
+        "last_modified_utc": "2026-12-25T21:40:04Z",
+        "size_bytes": 46067,
+        "storage_class": "STANDARD"
+      }
+    ]
+  },
+  "schema": "session/adv041-operational-canary-checkpoint/v1",
+  "scientific_array_projection": {
+    "capacity_assumption": "all twenty 1-vCPU children fit within the queue maxvCpus ceiling, subject to Spot capacity and other queue tenants",
+    "children": 20,
+    "compute_environment_max_vcpu": 256,
+    "estimate_is_planning_only_not_a_measurement": true,
+    "estimated_concurrent_array_wall_clock_minutes": 9.2,
+    "estimated_concurrent_array_wall_clock_s": 549.8,
+    "measured_single_child_submit_to_complete_wall_clock_s": 549.84,
+    "planning_eta_minutes_range": [
+      9.2,
+      15.0
+    ],
+    "submitted": false,
+    "vcpu_per_child": 1,
+    "voyage_evaluations": 180
+  },
+  "settled_inputs": {
+    "base_tree_sha256": "a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c",
+    "bounded_adv048_clearance": {
+      "date": "2026-12-25",
+      "issuer": "Benjamin Kirkup",
+      "quote": "PR 1573 is merged. Christmas gift, specifically clear ADV-048 for the purpose of getting Norovirus Wave 3 executed on AWS, so we can move on to Cycle 6."
+    },
+    "engine_git_sha": "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9",
+    "final_runtime_tree_sha256": "ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7",
+    "host_launcher_spec_commit": "56c04df5f8f08024f8228c266794294a634eff5b",
+    "host_launcher_spec_commit_is_ancestor_of_origin_main": true,
+    "runtime_image_digest": "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+    "runtime_image_tag": "noro-wave3-9646d591-20261225205831",
+    "scoped_drift_free_paths": [
+      "campaigns/noro/adv041_supercritical_axis_screen/",
+      "scripts/campaign",
+      "deploy/aws/"
+    ]
+  },
+  "submission": {
+    "array_submission": false,
+    "command": "scripts/campaign submit noro/adv041_supercritical_axis_screen --block crn_seeds --canary --index 0 --bucket crusherbucket-994254241749-us-east-1-an",
+    "container_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+    "index": 0,
+    "job_arn": "arn:aws:batch:us-east-1:994254241749:job/454a6017-9548-4b49-9a2d-5d6c3c5feae9",
+    "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-adv041-supercritical-axis-screen:1",
+    "job_definition_name": "picard-noro-adv041-supercritical-axis-screen",
+    "job_definition_revision": 1,
+    "job_id": "454a6017-9548-4b49-9a2d-5d6c3c5feae9",
+    "job_name": "picard-noro-adv041-supercritical-axis-screen-crn_seeds-20261225-213053-canary",
+    "job_queue_arn": "arn:aws:batch:us-east-1:994254241749:job-queue/picard-campaign-queue",
+    "resource_requirements": [
+      {
+        "type": "VCPU",
+        "value": "1"
+      },
+      {
+        "type": "MEMORY",
+        "value": "4096"
+      }
+    ],
+    "seed": 9101,
+    "submission_shape": "single_job_operational_canary",
+    "submitted_at_utc": "2026-12-25T21:30:53.867000Z"
+  },
+  "validation_receipt": {
+    "canary_cells_validated": 1,
+    "canary_nondegenerate": true,
+    "cells_present": 1,
+    "errors": [],
+    "operational_wiring_sha256": "f01aa30fc40688815adf366e0158c0635561920351d50e213934f59959437aa8",
+    "path": "campaigns/noro/adv041_supercritical_axis_screen/receipts/operational_canary_validation.json",
+    "schema": "crusher/adv041-operational-canary-validation/v1",
+    "sha256": "58bdbff9a9906e0159eeef80c704108477174e87856a50512bad7469165f2b03",
+    "valid": true,
+    "warnings": []
+  },
+  "zero_scientific_claims": true
+}

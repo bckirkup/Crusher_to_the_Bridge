@@ -1,6 +1,6 @@
 # ADV-041 supercritical axis screen campaign ledger
 
-**Status:** design frozen; zero cells executed; shared Wave-3 runtime image pinned; operational-canary machinery repaired pre-execution.
+**Status:** operational wiring canary validated; 20-child scientific array not submitted; Benjamin go/no-go pending.
 **Design base:** `e1aea01a0902931acea547ced7a6f7a6f2a77e68`
 
 ## Current state
@@ -9,10 +9,13 @@
 - The one-child operational canary is context-separated from the scientific array: array children write canonical `adv041_seed_<seed>.json`; single-job/local `--index` wiring children write `adv041_operational_seed_<seed>.json`, so Batch done-detection cannot reuse an operational artifact as a scientific array cell.
 - `validate.py` is the one-child operational validator and receipt writer. `reduce.py` remains strictly the 20-artifact scientific reducer and is not an operational validator.
 - The scientific reducer accepts the real AWS Batch `array_size: null` shape only when indexed child identity is valid across the frozen 20-child array; any non-null array size other than 20 still fails closed. It also enforces exact root-object enumeration: recognized operational wiring artifacts and `failed/` retry objects are excluded, unexpected root or non-failure nested objects fail closed, and failure-prefix objects never count as scientific success.
-- The shared execution image was built from clean `origin/main` and pushed to ECR on 2026-12-25. No AWS Batch submission, array, canary, job-definition registration, or scientific measurement has occurred.
-- No full-duration local voyage has been used as evidence. A one-epoch local wiring check was run solely to validate initialization, override witnesses, worker artifact production, and cleanup; final strict Batch artifact schema is validated by mocked Batch-provenance unit tests. Its outputs were deleted and are non-evidence, not an executed campaign cell.
+- The shared execution image was built from clean `origin/main` and pushed to ECR on 2026-12-25.
+- Exactly one single-job operational wiring canary (`seed 9101`, `--index 0`) was submitted through `scripts/campaign` on 2026-12-25 and succeeded as AWS Batch job `454a6017-9548-4b49-9a2d-5d6c3c5feae9` using minted job-definition revision `picard-noro-adv041-supercritical-axis-screen:1`. It uploaded only `adv041_operational_seed_9101.json`; canonical `adv041_seed_9101.json` remains absent, preserving clean scientific-array dedup.
+- `receipts/operational_canary_validation.json` is valid with no errors; `receipts/operational_canary_checkpoint.json` records the compact wiring-only checkpoint. These are operational wiring evidence only and carry zero scientific claims.
+- The 20-child scientific array has not been submitted. Benjamin's go/no-go is pending.
+- No local voyage is scientific evidence. A one-epoch local wiring check validated initialization, override witnesses, worker artifact production, and cleanup; the 2026-12-25 full-duration preflight smoke ran seed 9101 locally solely to validate wiring and the output contract. Local outputs were deleted and remain non-evidence.
 - `campaign.json` now carries the immutable shared Wave-3 image tag/digest, merged runtime git SHA, final runtime tree hash, and `require_image_digest: true`; the obsolete pre-lock lifecycle and execution-lock sentinels have been removed.
-- Submission remains blocked until campaign preflight, the frozen operational-canary path, and human execution approval are complete.
+- Scientific-array submission remains blocked until Benjamin explicitly approves the go/no-go handoff.
 
 ## Runtime-image pin addendum (2026-12-25)
 
@@ -40,8 +43,9 @@ is distinct because the overlay adds `deploy/aws/`, `tools/`, and `campaigns/`.
 A non-campaign container smoke check verified source/tree provenance, required
 layout, importability, and receipt exclusion without invoking a worker.
 
-**Zero cells have executed.** This addendum is not a result, canary receipt,
-simulation measurement, AWS Batch submission, or job-definition registration.
+At the time this runtime-pin addendum was written, zero cells had executed. The
+pin itself was not a result, canary receipt, simulation measurement, AWS Batch
+submission, or job-definition registration.
 
 ## Execution count contract
 
@@ -52,4 +56,4 @@ simulation measurement, AWS Batch submission, or job-definition registration.
 
 ## Next legal transition
 
-After human execution approval, an execution session may run the registered campaign preflight and canary path, execute the screen, and only then replace this status with measured execution provenance. This file must not be treated as a result ledger.
+Benjamin's go/no-go decision is pending. If he approves, a new bounded execution step may submit the 20-child scientific array through `scripts/campaign`; until then that array must not be submitted. The operational canary checkpoint is wiring-only, makes zero scientific claims, and this file must not be treated as a result ledger.
