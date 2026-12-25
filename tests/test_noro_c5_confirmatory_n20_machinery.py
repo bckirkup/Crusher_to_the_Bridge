@@ -12,6 +12,7 @@ import importlib.util
 import json
 import sys
 import types
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -340,6 +341,24 @@ def test_cell_build_spec_static_wiring_for_each_canary_cohort() -> None:
     assert CELL.build_spec(wiring_cell, REPO / "x.line_list.json", 0)["run"]["num_epochs"] == 0
 
 
+def test_evidence_zip_members_include_preflight_output_contract(tmp_path: Path) -> None:
+    members = CELL._evidence_zip_members(
+        {"run": {"num_epochs": 1}},
+        {"timeseries": [{"epoch": 0}]},
+        {"clinical_cases": []},
+        {"cabin_roster": [], "onset_provenance": {"cases": []}},
+    )
+    zip_path = CELL.write_run_zip(tmp_path, "c5", "synthetic", {"summary": True}, members)
+    with zipfile.ZipFile(zip_path) as archive:
+        names = set(archive.namelist())
+    assert {"run_spec.json", "summary.json", "timeseries.json"} <= names
+    assert json.loads(members["run_spec.json"])["run"]["num_epochs"] == 1
+    assert json.loads(members["timeseries.json"])[0]["epoch"] == 0
+    assert "sentinel_line_list.json" in members
+    assert "cabin_roster.json" in members
+    assert "onset_provenance.json" in members
+
+
 def test_entry_hook_maps_array_token_to_matrix_index_not_biological_seed() -> None:
     out_dir = REPO / "out" / "c5-test"
     command, artifact, extra = ENTRY.build_argv(
@@ -523,6 +542,57 @@ def test_canary_validator_accepts_mixed_cohort_shape_on_synthetic_rows() -> None
     assert errors == []
     assert warnings == []
     assert nondegenerate is True
+
+
+def test_canary_validator_rejects_short_wiring_artifact_as_full_voyage() -> None:
+    canary = {
+        index: copy.deepcopy(payload)
+        for index, payload in _synthetic_cells().items()
+        if index < 20
+    }
+    canary[0]["row"]["num_epochs"] = 1
+    canary[0]["diagnostics"]["vsp_731_audit"]["audit_epochs"] = 1
+    errors, _, _ = VALIDATE.validate_cells(canary, 20)
+    assert any("index 0: missing or incomplete vsp_731_audit witness" in error for error in errors)
+
+    cells = _synthetic_cells()
+    cells[0]["row"]["num_epochs"] = 1
+    cells[0]["diagnostics"]["vsp_731_audit"]["audit_epochs"] = 1
+    errors = REDUCE.validate_complete(cells)
+    assert any("index 0 missing or incomplete vsp_731_audit witness" in error for error in errors)
+
+
+def test_canary_validator_checks_artifact_execution_provenance_against_pins() -> None:
+    canary = {
+        index: copy.deepcopy(payload)
+        for index, payload in _synthetic_cells().items()
+        if index < 20
+    }
+    digest = "sha256:" + "a" * 64
+    engine_sha = "b" * 40
+    for payload in canary.values():
+        payload["execution_provenance"] = {
+            "campaign_image_digest": digest,
+            "engine_git_sha": engine_sha,
+        }
+    errors, _, _ = VALIDATE.validate_cells(
+        canary, 20, expected_image_digest=digest, expected_engine_git_sha=engine_sha,
+    )
+    assert errors == []
+
+    stale_image = copy.deepcopy(canary)
+    stale_image[0]["execution_provenance"]["campaign_image_digest"] = "sha256:" + "c" * 64
+    errors, _, _ = VALIDATE.validate_cells(
+        stale_image, 20, expected_image_digest=digest, expected_engine_git_sha=engine_sha,
+    )
+    assert any("index 0: artifact image digest" in error for error in errors)
+
+    stale_source = copy.deepcopy(canary)
+    stale_source[0]["execution_provenance"]["engine_git_sha"] = "d" * 40
+    errors, _, _ = VALIDATE.validate_cells(
+        stale_source, 20, expected_image_digest=digest, expected_engine_git_sha=engine_sha,
+    )
+    assert any("index 0: artifact engine git sha" in error for error in errors)
 
 
 def _write_cells(directory: Path, cells: dict[int, dict[str, Any]]) -> None:
