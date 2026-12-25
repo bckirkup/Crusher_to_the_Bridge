@@ -1443,7 +1443,7 @@ def evaluate_sbc_confirmation_trigger(sbc: dict[str, Any]) -> dict[str, Any]:
     values = _finite_uniformity_values(adjusted)
     failed = sorted(key for key, passed in uniformity_pass.items() if not passed)
     marginal_tail = bool(
-        failed
+        len(failed) == 1
         and values is not None
         and min(values) > SBC_CONFIRMATION_MARGINAL_MIN_P
     )

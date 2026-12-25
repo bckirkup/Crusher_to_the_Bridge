@@ -533,3 +533,29 @@ def test_outbreak_confirmation_requires_clean_base_sampling() -> None:
     low_ess = copy.deepcopy(base_receipt)
     low_ess["results"]["sbc"]["min_ess_bulk"] = 399.0
     assert adv020.evaluate_sbc_confirmation_trigger(low_ess["results"]["sbc"])["triggered"] is False
+
+
+def test_outbreak_confirmation_trigger_is_single_marginal_tail_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two marginal family failures do not qualify for the one-failure confirmation exception."""
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    base = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))["results"]["sbc"]
+    monkeypatch.setattr(
+        adv020,
+        "_family_adjusted_uniformity",
+        lambda sbc: {"chi2": 0.02, "ecdf": 0.02, "ks": 1.0, "rank_mean": 1.0},
+    )
+    trigger = adv020.evaluate_sbc_confirmation_trigger(base)
+    assert trigger["marginal_uniformity_tail"] is False
+    assert trigger["triggered"] is False
+
+    monkeypatch.setattr(
+        adv020,
+        "_family_adjusted_uniformity",
+        lambda sbc: {"chi2": 0.02, "ecdf": 1.0, "ks": 1.0, "rank_mean": 1.0},
+    )
+    trigger = adv020.evaluate_sbc_confirmation_trigger(base)
+    assert trigger["marginal_uniformity_tail"] is True
+    assert trigger["triggered"] is True
