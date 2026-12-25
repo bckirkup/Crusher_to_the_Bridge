@@ -337,6 +337,7 @@ def test_valid_mocked_artifact_set_reduces_through_existing_harness(tmp_path: Pa
         "batch_children": 20,
         "voyage_evaluations": 180,
         "same_host_pairing_validated": True,
+        "cross_bundle_execution_identity_validated": True,
         "cross_host_stitching_detected": False,
     }
     assert all(axis["crn_paired"] is True for axis in receipt["axes"])
@@ -507,6 +508,39 @@ def test_wrong_batch_array_size_rejected(tmp_path: Path) -> None:
         artifacts[9101]["rungs"][0]["batch"]["array_size"] = "21"
 
     assert_mutation_fails(tmp_path, mutate, "batch.array_size must equal the frozen 20-child array size")
+
+
+def _retarget_artifact_parent(artifact: dict[str, Any], parent: str) -> None:
+    for rung in artifact["rungs"]:
+        batch = copy.deepcopy(rung["batch"])
+        batch["job_id"] = f"{parent}:{batch['array_index']}"
+        rung["batch"] = batch
+        rung["pairing_key_sha256"] = axis_screen.host_pairing_key_sha256(
+            rung["host"], batch,
+        )
+    artifact["host_pairing"]["pairing_key_sha256"] = artifact["rungs"][0]["pairing_key_sha256"]
+    artifact["execution_provenance"]["batch"]["job_id"] = artifact["rungs"][0]["batch"]["job_id"]
+
+
+def test_mixed_batch_parent_jobs_across_seeds_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        _retarget_artifact_parent(artifacts[9101], "adv041-resubmitted-parent")
+
+    assert_mutation_fails(tmp_path, mutate, "mixed Batch parent job identities")
+
+
+def test_mixed_immutable_execution_provenance_across_seeds_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["execution_provenance"]["campaign_image_digest"] = "sha256:" + "e" * 64
+
+    assert_mutation_fails(tmp_path, mutate, "mixed immutable execution provenance")
+
+
+def test_partially_missing_execution_provenance_across_seeds_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["execution_provenance"] = {}
+
+    assert_mutation_fails(tmp_path, mutate, "mixed immutable execution provenance")
 
 
 def test_invalid_initial_state_witness_rejected(tmp_path: Path) -> None:

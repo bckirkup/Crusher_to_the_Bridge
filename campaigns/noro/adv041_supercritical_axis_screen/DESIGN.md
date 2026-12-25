@@ -96,6 +96,8 @@ VSP posting is the P2-4 rule: the passenger posting rule or crew reported attack
 
 The Batch entrypoint may augment top-level `execution_provenance` after worker completion. When present, immutable engine git SHA, engine tree digest, image digest, host identity, and Batch identity must agree with the rung provenance. An artifact whose baseline and perturbed rungs could be stitched across hosts fails validation.
 
+Across the 20 primary artifacts, the Batch array parent identity (the child job id with its final `:<array_index>` removed), queue/job/compute-environment metadata, and immutable build pins must be identical. If wrapper provenance is present, it must be consistently present across the set; mixed populated and empty provenance is not reducible. A manual resubmission therefore starts a new execution set rather than combining partial outputs across parent submissions. Ordinary AWS Batch retries remain eligible because they keep the same parent/child identity and the artifact is written atomically only after all nine rungs complete.
+
 ## 6. Reducer and admissibility gates
 
 The production reducer reads exactly 20 validated per-seed artifacts, constructs baseline and perturbed `SeedRunOutcome`s, and calls the existing `run_supercritical_axis_screen()` / `screen_checks()` logic. It does not duplicate statistics.
@@ -111,7 +113,8 @@ Structural validation fails closed on:
 - absent AWS Batch job, array-index, array-size, or attempt identity; an unindexed child job id; or an array size other than 20;
 - host mixing inside one seed bundle;
 - inconsistent pairing keys or Batch array-index/seed ordering;
-- malformed or contradictory immutable execution provenance;
+- malformed, contradictory, mixed, or partially missing immutable execution provenance;
+- mixed Batch parent job, queue, job-name, compute-environment, or array-size identity across the 20 seed artifacts;
 - forbidden hulls, pathogens, or scored metrics.
 
 Scoring gates remain the harness gates: exact 1:1 CRN pairing, at least 20 seeds, at least one baseline VSP posting, baseline median `Lambda_total >= 50.0`, live-axis absolute paired delta at least `2.0`, and monotone directional resolution at least `0.80`. These are admissibility thresholds, not measurements reported here. Reduction writes a receipt for a structurally valid artifact set; the reducer process returns nonzero when that receipt's harness checks do not all pass, while structural validation raises before any receipt is written.

@@ -83,6 +83,13 @@ _SCORED_METRICS = (
     "channel_reconciliation_ok",
 )
 _EMPTY_CPU_FLAGS_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+_CROSS_BUNDLE_BATCH_FIELDS = ("compute_environment", "job_name", "job_queue", "array_size")
+_IMMUTABLE_EXECUTION_FIELDS = (
+    "campaign_image_digest",
+    "engine_git_sha",
+    "engine_tree_sha256",
+    "overlay_tree_sha256",
+)
 
 
 def _fail(source: str, message: str) -> None:
@@ -182,6 +189,8 @@ def _validate_batch_block(batch: Any, source: str) -> dict[str, Any]:
         _fail(source, "batch.array_index must be a non-negative integer-like value")
     elif not job_id.endswith(f":{array_index}"):
         _fail(source, "batch.job_id must be the indexed AWS Batch child id ending in :<array_index>")
+    elif not job_id.rsplit(":", 1)[0]:
+        _fail(source, "batch.job_id must include a non-empty AWS Batch parent job id")
     job_attempt = _canonical_int(batch_map.get("job_attempt"))
     if job_attempt is None or job_attempt < 1:
         _fail(source, "batch.job_attempt must be a positive integer-like value")
@@ -488,6 +497,38 @@ def validate_seed_artifact(
     return artifact
 
 
+def _array_parent_job_id(batch: dict[str, Any]) -> str:
+    """Parent array job id after removing the validated child ``:<index>`` suffix."""
+    return str(batch["job_id"]).rsplit(":", 1)[0]
+
+
+def validate_cross_bundle_execution_identity(
+    artifacts: dict[int, dict[str, Any]],
+) -> None:
+    """Reject mixtures of separate array submissions or immutable build pins.
+
+    CPU details may differ across seeds because CRN pairing is within a seed,
+    but every primary artifact in one declared execution must come from the
+    same array parent and the same immutable image/engine provenance when
+    provenance is present.
+    """
+    first_seed = min(artifacts)
+    first_batch = artifacts[first_seed]["rungs"][0]["batch"]
+    first_parent = _array_parent_job_id(first_batch)
+    first_provenance = artifacts[first_seed].get("execution_provenance") or {}
+    for seed in sorted(artifacts):
+        batch = artifacts[seed]["rungs"][0]["batch"]
+        if _array_parent_job_id(batch) != first_parent:
+            _fail("artifact-set", "mixed Batch parent job identities across seed artifacts")
+        for key in _CROSS_BUNDLE_BATCH_FIELDS:
+            if batch.get(key) != first_batch.get(key):
+                _fail("artifact-set", f"mixed Batch {key} values across seed artifacts")
+        provenance = artifacts[seed].get("execution_provenance") or {}
+        for key in _IMMUTABLE_EXECUTION_FIELDS:
+            if provenance.get(key) != first_provenance.get(key):
+                _fail("artifact-set", "mixed immutable execution provenance across seed artifacts")
+
+
 def load_seed_artifacts(
     artifact_dir: str | Path,
     *,
@@ -530,6 +571,7 @@ def load_seed_artifacts(
     missing = [seed for seed in seed_list if seed not in artifacts]
     if missing:
         _fail("artifact-set", f"missing CRN seeds {missing}")
+    validate_cross_bundle_execution_identity(artifacts)
     return artifacts
 
 
@@ -592,6 +634,7 @@ def reduce_axis_screen_artifacts(
         "batch_children": ADV041_BATCH_CHILD_COUNT,
         "voyage_evaluations": ADV041_VOYAGE_EVALUATION_COUNT,
         "same_host_pairing_validated": True,
+        "cross_bundle_execution_identity_validated": True,
         "cross_host_stitching_detected": False,
     }
     return receipt
