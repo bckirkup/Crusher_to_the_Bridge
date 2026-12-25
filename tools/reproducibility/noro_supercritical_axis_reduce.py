@@ -442,21 +442,13 @@ def _validate_host_pairing_block(payload: dict[str, Any], source: str) -> dict[s
     return pairing
 
 
-def validate_seed_artifact(
-    payload: Any,
-    *,
-    source: str = "artifact",
-    expected_seed: int | None = None,
-    expected_seed_index: int | None = None,
-) -> dict[str, Any]:
-    """Validate one same-host seed bundle and return the payload."""
-    artifact = _require_mapping(payload, "artifact", source)
-    if artifact.get("schema") != ARTIFACT_SCHEMA_VERSION:
-        _fail(source, "artifact schema mismatch")
-    if artifact.get("artifact_kind") != "noro_adv041_seed_axis_bundle":
-        _fail(source, "artifact_kind mismatch")
-    if artifact.get("campaign_name") != CAMPAIGN_NAME:
-        _fail(source, "campaign_name mismatch")
+def _validate_artifact_seed_identity(
+    artifact: dict[str, Any],
+    source: str,
+    expected_seed: int | None,
+    expected_seed_index: int | None,
+) -> int:
+    """Validate canonical seed identity and return the artifact seed."""
     seed = artifact.get("seed")
     if isinstance(seed, bool) or not isinstance(seed, int):
         _fail(source, "seed must be an integer")
@@ -467,10 +459,54 @@ def validate_seed_artifact(
         _fail(source, "seed_index must be a non-negative integer")
     if expected_seed_index is not None and seed_index != expected_seed_index:
         _fail(source, "seed_index does not match canonical seed ordering")
+    return seed
+
+
+def _validate_artifact_header(artifact: dict[str, Any], source: str) -> None:
+    """Validate schema, campaign identity, estimand, operating point, and moratorium text."""
+    if artifact.get("schema") != ARTIFACT_SCHEMA_VERSION:
+        _fail(source, "artifact schema mismatch")
+    if artifact.get("artifact_kind") != "noro_adv041_seed_axis_bundle":
+        _fail(source, "artifact_kind mismatch")
+    if artifact.get("campaign_name") != CAMPAIGN_NAME:
+        _fail(source, "campaign_name mismatch")
     if artifact.get("lambda_definition") != lambda_definition():
         _fail(source, "lambda_definition differs from the canonical estimand")
     _validate_operating_point(artifact, source)
     validate_no_forbidden_artifact_tokens(artifact, source)
+
+
+def _validate_rung_consistency(
+    rungs: list[Any],
+    keys: list[str],
+    pairing: dict[str, Any],
+    source: str,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Validate one seed bundle's redundant same-host identity witnesses."""
+    if len(set(keys)) != 1:
+        _fail(source, "host mixing within one seed-paired bundle")
+    first_host = _require_mapping(rungs[0].get("host"), "rung.host", source)
+    first_batch = _require_mapping(rungs[0].get("batch"), "rung.batch", source)
+    if any(rung.get("host") != first_host or rung.get("batch") != first_batch for rung in rungs):
+        _fail(source, "host/Batch provenance is not identical across one seed-paired bundle")
+    if pairing.get("pairing_key_sha256") != keys[0]:
+        _fail(source, "host_pairing pairing key does not match the rung pairing key")
+    return first_host, first_batch
+
+
+def validate_seed_artifact(
+    payload: Any,
+    *,
+    source: str = "artifact",
+    expected_seed: int | None = None,
+    expected_seed_index: int | None = None,
+) -> dict[str, Any]:
+    """Validate one same-host seed bundle and return the payload."""
+    artifact = _require_mapping(payload, "artifact", source)
+    seed = _validate_artifact_seed_identity(
+        artifact, source, expected_seed, expected_seed_index,
+    )
+    _validate_artifact_header(artifact, source)
     pairing = _validate_host_pairing_block(artifact, source)
     rungs = artifact.get("rungs")
     if not isinstance(rungs, list) or len(rungs) != RUNG_COUNT:
@@ -483,14 +519,7 @@ def validate_seed_artifact(
         )
         for order, (rung, spec) in enumerate(zip(rungs, specs, strict=True))
     ]
-    if len(set(keys)) != 1:
-        _fail(source, "host mixing within one seed-paired bundle")
-    first_host = _require_mapping(rungs[0].get("host"), "rung.host", source)
-    first_batch = _require_mapping(rungs[0].get("batch"), "rung.batch", source)
-    if any(rung.get("host") != first_host or rung.get("batch") != first_batch for rung in rungs):
-        _fail(source, "host/Batch provenance is not identical across one seed-paired bundle")
-    if pairing.get("pairing_key_sha256") != keys[0]:
-        _fail(source, "host_pairing pairing key does not match the rung pairing key")
+    first_host, first_batch = _validate_rung_consistency(rungs, keys, pairing, source)
     validate_execution_provenance(
         artifact.get("execution_provenance"), first_host, first_batch, source,
     )
@@ -529,6 +558,33 @@ def validate_cross_bundle_execution_identity(
                 _fail("artifact-set", "mixed immutable execution provenance across seed artifacts")
 
 
+def _read_seed_artifact_json(path: Path) -> Any:
+    """Read one candidate artifact, rejecting malformed JSON explicitly."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path}: artifact is not valid JSON") from exc
+
+
+def _load_candidate_seed_artifact(
+    path: Path,
+    directory: Path,
+    seed_list: list[int],
+) -> tuple[Any, int, int]:
+    """Read one candidate and validate its failure-prefix, seed, and filename."""
+    relative = path.relative_to(directory)
+    if "failed" in relative.parts:
+        _fail(str(path), "failure-prefix artifact is not eligible for scientific reduction")
+    raw = _read_seed_artifact_json(path)
+    seed = raw.get("seed") if isinstance(raw, dict) else None
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed not in seed_list:
+        _fail(str(path), f"unexpected or invalid seed {seed!r}")
+    seed_index = seed_list.index(seed)
+    if path.name != f"adv041_seed_{seed}.json":
+        _fail(str(path), "artifact filename does not match its canonical seed")
+    return raw, seed, seed_index
+
+
 def load_seed_artifacts(
     artifact_dir: str | Path,
     *,
@@ -546,19 +602,7 @@ def load_seed_artifacts(
         _fail("artifact-set", "no adv041_seed_*.json artifacts found")
     artifacts: dict[int, dict[str, Any]] = {}
     for path in paths:
-        relative = path.relative_to(directory)
-        if "failed" in relative.parts:
-            _fail(str(path), "failure-prefix artifact is not eligible for scientific reduction")
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            raise ValueError(f"{path}: artifact is not valid JSON") from exc
-        seed = raw.get("seed") if isinstance(raw, dict) else None
-        if isinstance(seed, bool) or not isinstance(seed, int) or seed not in seed_list:
-            _fail(str(path), f"unexpected or invalid seed {seed!r}")
-        seed_index = seed_list.index(seed)
-        if path.name != f"adv041_seed_{seed}.json":
-            _fail(str(path), "artifact filename does not match its canonical seed")
+        raw, seed, seed_index = _load_candidate_seed_artifact(path, directory, seed_list)
         artifact = validate_seed_artifact(
             raw,
             source=str(path),

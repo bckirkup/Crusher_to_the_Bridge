@@ -51,6 +51,7 @@ DEFAULT_SEED_START = 9101
 DEFAULT_HULL = "classic_cruise_1900"
 DEFAULT_PATHOGEN = "norovirus"
 DEFAULT_PATHOGEN_ID = "norwalk_gi"
+DOSE_ADJUSTMENT_PARAMETER_PATH = f"{DEFAULT_PATHOGEN_ID}.dose_adjustment"
 DEFAULT_PATHOGEN_BUNDLE = "norwalk_only"
 DEFAULT_BASELINE_DOSE_ADJ = 6.57
 DEFAULT_DOSE_ADJ_REFERENCE = 7.57
@@ -107,7 +108,7 @@ AxisEvaluator = Callable[[AxisRungSpec | None, Sequence[int], dict[str, Any]], l
 CANONICAL_SUPERCRITICAL_AXES: tuple[AxisRungSpec, ...] = (
     AxisRungSpec(
         axis_id="dose_adjustment_down",
-        parameter_path="norwalk_gi.dose_adjustment",
+        parameter_path=DOSE_ADJUSTMENT_PARAMETER_PATH,
         baseline_value=6.57,
         perturbed_value=6.07,
         expected_sign=1,
@@ -115,7 +116,7 @@ CANONICAL_SUPERCRITICAL_AXES: tuple[AxisRungSpec, ...] = (
     ),
     AxisRungSpec(
         axis_id="dose_adjustment_up",
-        parameter_path="norwalk_gi.dose_adjustment",
+        parameter_path=DOSE_ADJUSTMENT_PARAMETER_PATH,
         baseline_value=6.57,
         perturbed_value=7.07,
         expected_sign=-1,
@@ -196,7 +197,7 @@ LAMBDA_DEFINITION = {
 }
 
 CANONICAL_RESOLVED_CONFIG_BASELINE = {
-    "norwalk_gi.dose_adjustment": DEFAULT_BASELINE_DOSE_ADJ,
+    DOSE_ADJUSTMENT_PARAMETER_PATH: DEFAULT_BASELINE_DOSE_ADJ,
     "norwalk_gi.dose_adjustment_reference": DEFAULT_DOSE_ADJ_REFERENCE,
     "transmission.sanitary_visit_mode": "none",
     "symptom_withdrawal.enabled": True,
