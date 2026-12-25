@@ -1,0 +1,20 @@
+{
+  "campaign_engine_git_sha": "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9",
+  "campaign_engine_tree_sha256": "ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7",
+  "campaign_image_digest": "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+  "campaign_name": "noro_adv041_supercritical_axis_screen",
+  "campaign_overlay_tree_sha256": "a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c",
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_adv041_supercritical_axis_screen/",
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "cells_present": 1,
+  "errors": [],
+  "operational_seed": 9101,
+  "operational_seed_index": 0,
+  "operational_wiring_sha256": "f01aa30fc40688815adf366e0158c0635561920351d50e213934f59959437aa8",
+  "schema": "crusher/adv041-operational-canary-validation/v1",
+  "valid": true,
+  "validation_scope": "one_child_operational_wiring_only_not_scientific_evidence",
+  "warnings": []
+}
