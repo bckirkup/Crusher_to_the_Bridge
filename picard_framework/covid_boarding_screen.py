@@ -2515,12 +2515,30 @@ def cell_payload(
     payload["exposure_cap_status"] = dict(state_cap_status or {})
     cw_act = ledger.crew_window_activation or {}
     if cw_act:
+        # Realized exemption is the surviving healthy working cohort observed
+        # at Day-16 quarantine activation, after any essential crew already
+        # isolated before activation have been subtracted.
         payload["realized_exempt_crew_count"] = cw_act.get("working_crew_count")
         payload["crew_total"] = cw_act.get("total_crew")
         payload["realized_exempt_share"] = cw_act.get("realized_exempt_share")
     berth_witness_fn = getattr(sim.engine, "crew_berthing_witness", None)
     if callable(berth_witness_fn):
-        payload["crew_berthing_witness"] = berth_witness_fn()
+        berth_witness = berth_witness_fn()
+        payload["crew_berthing_witness"] = berth_witness
+        # Assigned exemption is the deterministic departmental working-cohort
+        # assignment. It is additive with realized exemption: the latter can
+        # legitimately deplete in saturated regimes when working crew become
+        # infected or isolated before the quarantine epoch.
+        assigned_count = berth_witness.get("working_count")
+        assignment_active = (
+            berth_witness.get("mode") is not None
+            or berth_witness.get("applied_epoch") is not None
+        )
+        if assigned_count is not None and assignment_active:
+            payload["assigned_exempt_crew_count"] = int(assigned_count)
+            crew_total = payload.get("crew_total")
+            if crew_total:
+                payload["assigned_exempt_share"] = int(assigned_count) / int(crew_total)
     if design.arms:
         payload.update({
             "arm_id": cell.arm_id,

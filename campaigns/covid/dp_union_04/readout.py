@@ -61,6 +61,9 @@ DEFAULT_SPLIT_DAY = 17
 REPORTING_LAG_DAYS: tuple[int, ...] = (0, 1, 2, 3)
 CAPTURE_SERIAL_FLOOR = 0.67
 CREW_EXEMPT_SHARE_RANGE = (0.20, 0.30)
+T4_CURRENT_ASYMPTOMATIC_SHARE_RANGE = (0.44, 0.50)
+T4_THROUGH_DAY = 31
+SATURATED_PRE_DAY16_ATTACK_RATE = 0.25
 IGNITION_DAY_MAX = 9.0
 FOUNDER_MIN_CELLS = 20
 SEED_BUDGET_CAP = 120
@@ -134,7 +137,7 @@ def _extract_seed(cell: Mapping[str, Any]) -> int | None:
 
 
 def extract_realized_exempt_share(cell: Mapping[str, Any]) -> float | None:
-    """Extract realized active-crew share during quarantine activation (ADV-084)."""
+    """Extract surviving healthy working-crew share at quarantine activation (ADV-084)."""
     if "realized_exempt_share" in cell and cell["realized_exempt_share"] is not None:
         return float(cell["realized_exempt_share"])
     cw = cell.get("crew_window")
@@ -145,43 +148,319 @@ def extract_realized_exempt_share(cell: Mapping[str, Any]) -> float | None:
     return None
 
 
+def _crew_berthing_witness(cell: Mapping[str, Any]) -> Mapping[str, Any]:
+    witness = cell.get("crew_berthing_witness")
+    if isinstance(witness, Mapping):
+        return witness
+    crew_window = cell.get("crew_window")
+    if isinstance(crew_window, Mapping):
+        witness = crew_window.get("crew_berthing")
+        if isinstance(witness, Mapping):
+            return witness
+    return {}
+
+
+def _berthing_assignment_active(witness: Mapping[str, Any]) -> bool:
+    return bool(
+        witness.get("mode") is not None or witness.get("applied_epoch") is not None
+    )
+
+
+def _berthing_count(
+    cell: Mapping[str, Any],
+    flat_key: str,
+    witness_key: str,
+) -> int | None:
+    if cell.get(flat_key) is not None:
+        return int(cell[flat_key])
+    witness = _crew_berthing_witness(cell)
+    if not _berthing_assignment_active(witness):
+        return None
+    if witness.get(witness_key) is not None:
+        return int(witness[witness_key])
+    return None
+
+
+def extract_crew_total(cell: Mapping[str, Any]) -> int | None:
+    """Extract total crew complement without assuming any particular hull."""
+    if cell.get("crew_total") is not None:
+        return int(cell["crew_total"])
+    crew_window = cell.get("crew_window")
+    if isinstance(crew_window, Mapping):
+        activation = crew_window.get("at_activation")
+        if isinstance(activation, Mapping) and activation.get("total_crew") is not None:
+            return int(activation["total_crew"])
+    working = _berthing_count(cell, "crew_berthing_working_count", "working_count")
+    confined = _berthing_count(cell, "crew_berthing_confined_count", "confined_count")
+    if working is not None and confined is not None and working + confined > 0:
+        return working + confined
+    return None
+
+
+def extract_assigned_exempt_crew_count(cell: Mapping[str, Any]) -> int | None:
+    """Extract the deterministic assigned departmental working-cohort count."""
+    if cell.get("assigned_exempt_crew_count") is not None:
+        return int(cell["assigned_exempt_crew_count"])
+    return _berthing_count(cell, "crew_berthing_working_count", "working_count")
+
+
+def extract_assigned_exempt_share(cell: Mapping[str, Any]) -> float | None:
+    """Extract assigned working-cohort share, deriving it fleet-generically when needed."""
+    if cell.get("assigned_exempt_share") is not None:
+        return float(cell["assigned_exempt_share"])
+    assigned = extract_assigned_exempt_crew_count(cell)
+    crew_total = extract_crew_total(cell)
+    if assigned is None or crew_total in (None, 0):
+        return None
+    return assigned / crew_total
+
+
+def extract_crew_berthing_conserved(cell: Mapping[str, Any]) -> bool | None:
+    """Extract or derive working+confined conservation for the berthing assignment."""
+    if cell.get("crew_berthing_conserved") is not None:
+        return bool(cell["crew_berthing_conserved"])
+    working = _berthing_count(cell, "crew_berthing_working_count", "working_count")
+    confined = _berthing_count(cell, "crew_berthing_confined_count", "confined_count")
+    crew_total = extract_crew_total(cell)
+    if working is None or confined is None or crew_total in (None, 0):
+        return None
+    return working + confined == crew_total
+
+
+def extract_mixed_status_cabins(cell: Mapping[str, Any]) -> int | None:
+    """Extract mixed working/confined cabin count from flattened or nested telemetry."""
+    if cell.get("mixed_status_cabins") is not None:
+        return int(cell["mixed_status_cabins"])
+    witness = _crew_berthing_witness(cell)
+    if not _berthing_assignment_active(witness):
+        return None
+    if witness.get("mixed_status_cabins") is not None:
+        return int(witness["mixed_status_cabins"])
+    return None
+
+
+def extract_pre_day16_attack_rate(cell: Mapping[str, Any]) -> float | None:
+    """Extract pre-Day-16 attack rate used only to identify saturated regimes."""
+    if cell.get("pre_day16_attack_rate") is not None:
+        return float(cell["pre_day16_attack_rate"])
+    infections = cell.get("infections_before_quarantine")
+    aboard_total = cell.get("aboard_total")
+    if infections is not None and aboard_total not in (None, 0):
+        return float(infections) / float(aboard_total)
+    return None
+
+
+def _audit_policy_assignment_cell(
+    cell: Mapping[str, Any],
+    share_range: tuple[float, float],
+) -> dict[str, Any]:
+    lo, hi = float(share_range[0]), float(share_range[1])
+    missing = False
+    share = extract_assigned_exempt_share(cell)
+    if share is None:
+        missing = True
+    conserved = extract_crew_berthing_conserved(cell)
+    if conserved is None:
+        missing = True
+    mixed = extract_mixed_status_cabins(cell)
+    if mixed is None:
+        missing = True
+    return {
+        "seed": _extract_seed(cell),
+        "share": share,
+        "missing": missing,
+        "out_of_range": share is not None and not (lo <= share <= hi),
+        "unconserved": conserved is False,
+        "mixed": mixed,
+        "has_mixed": mixed not in (None, 0),
+    }
+
+
+def evaluate_crew_policy_assignment(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    share_range: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
+    require_present: bool = True,
+) -> dict[str, Any]:
+    """Fail-closed SOP-017-DEDDEPT assignment audit across every regime and arm.
+
+    The policy gate is independent of infection-driven depletion: assigned share
+    must remain in range, working+confined must conserve the crew complement,
+    and no cabin may mix working and confined crew.
+    """
+    audits = [_audit_policy_assignment_cell(cell, share_range) for cell in cells]
+    shares = [audit["share"] for audit in audits if audit["share"] is not None]
+    missing_seeds = [audit["seed"] for audit in audits if audit["missing"]]
+    out_of_range_seeds = [audit["seed"] for audit in audits if audit["out_of_range"]]
+    unconserved_seeds = [audit["seed"] for audit in audits if audit["unconserved"]]
+    mixed_status_seeds = [audit["seed"] for audit in audits if audit["has_mixed"]]
+    mixed_status_total = sum(audit["mixed"] or 0 for audit in audits)
+    violation_count = (
+        len(out_of_range_seeds) + len(unconserved_seeds) + len(mixed_status_seeds)
+    )
+    missing_violation = bool(require_present and (missing_seeds or not cells))
+    lo, hi = float(share_range[0]), float(share_range[1])
+    return {
+        "target_range": [lo, hi],
+        "n_cells": len(cells),
+        "n_reported": len(shares),
+        "n_missing": len(missing_seeds),
+        "n_in_range": len(shares) - len(out_of_range_seeds),
+        "missing_seeds": missing_seeds,
+        "min_share": min(shares) if shares else None,
+        "median_share": _median(shares),
+        "max_share": max(shares) if shares else None,
+        "out_of_range_count": len(out_of_range_seeds),
+        "out_of_range_seeds": out_of_range_seeds,
+        "crew_berthing_unconserved_count": len(unconserved_seeds),
+        "crew_berthing_unconserved_seeds": unconserved_seeds,
+        "mixed_status_cabins_total": mixed_status_total,
+        "mixed_status_cabin_cell_count": len(mixed_status_seeds),
+        "mixed_status_cabin_seeds": mixed_status_seeds,
+        "violation_count": violation_count,
+        "ok": violation_count == 0 and not missing_violation,
+    }
+
+
+def _collect_realized_exempt_shares(
+    cells: Sequence[Mapping[str, Any]],
+    share_range: tuple[float, float],
+) -> dict[str, Any]:
+    lo, hi = float(share_range[0]), float(share_range[1])
+    shares: list[float] = []
+    missing_seeds: list[int | None] = []
+    out_of_range_seeds: list[int | None] = []
+    below_range_seeds: list[int | None] = []
+    for cell in cells:
+        seed = _extract_seed(cell)
+        share = extract_realized_exempt_share(cell)
+        if share is None:
+            missing_seeds.append(seed)
+            continue
+        shares.append(share)
+        if not (lo <= share <= hi):
+            out_of_range_seeds.append(seed)
+        if share < lo:
+            below_range_seeds.append(seed)
+    return {
+        "shares": shares,
+        "missing_seeds": missing_seeds,
+        "out_of_range_seeds": out_of_range_seeds,
+        "below_range_seeds": below_range_seeds,
+    }
+
+
+def evaluate_crew_activation_health(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    share_range: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
+    require_present: bool = True,
+    evaluated: bool = True,
+    regime: str = "unsaturated",
+) -> dict[str, Any]:
+    """Evaluate surviving healthy working crew only when the rung is unsaturated."""
+    collected = _collect_realized_exempt_shares(cells, share_range)
+    shares = collected["shares"]
+    missing_violation = bool(
+        evaluated and require_present and (collected["missing_seeds"] or not cells)
+    )
+    out_of_range_count = len(collected["out_of_range_seeds"])
+    ok = (not evaluated) or (out_of_range_count == 0 and not missing_violation)
+    return {
+        "target_range": [float(share_range[0]), float(share_range[1])],
+        "regime": regime,
+        "evaluated": bool(evaluated),
+        "n_cells": len(cells),
+        "n_reported": len(shares),
+        "n_missing": len(collected["missing_seeds"]),
+        "n_in_range": len(shares) - out_of_range_count,
+        "missing_seeds": collected["missing_seeds"],
+        "min_share": min(shares) if shares else None,
+        "median_share": _median(shares),
+        "max_share": max(shares) if shares else None,
+        "out_of_range_count": out_of_range_count,
+        "out_of_range_seeds": collected["out_of_range_seeds"],
+        "below_range_count": len(collected["below_range_seeds"]),
+        "below_range_seeds": collected["below_range_seeds"],
+        "ok": bool(ok),
+    }
+
+
 def evaluate_crew_exemption_window(
     cells: Sequence[Mapping[str, Any]],
     *,
     share_range: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
     require_present: bool = False,
 ) -> dict[str, Any]:
-    """Fail-closed check that realized_exempt_share lies in [0.20, 0.30] (ADV-084).
+    """Separate ADV-084 assignment accounting from activation-time depletion.
 
-    Any cell reporting a realized_exempt_share outside ``share_range`` fails closed
-    (``ok = False``). When ``require_present=True``, missing telemetry on any cell
-    also fails closed.
+    ``assigned_exempt_share`` is the policy assignment gate in every regime.
+    ``realized_exempt_share`` is the surviving healthy working cohort at
+    quarantine activation and is gated only on unsaturated rungs. On saturated
+    rungs, depletion is reported as ``saturated_depletion_diagnostic`` rather
+    than conflated with a broken departmental assignment. When presence is
+    required, missing regime evidence fails closed because neither regime can
+    be established.
     """
-    lo, hi = float(share_range[0]), float(share_range[1])
-    shares: list[float] = []
-    out_of_range_seeds: list[int | None] = []
-    missing_count = 0
-    for cell in cells:
-        share = extract_realized_exempt_share(cell)
-        if share is None:
-            missing_count += 1
-            continue
-        shares.append(share)
-        if not (lo <= share <= hi):
-            out_of_range_seeds.append(_extract_seed(cell))
-    has_missing_violation = bool(require_present and (missing_count > 0 or not cells))
-    ok = (len(out_of_range_seeds) == 0) and not has_missing_violation
+    attack_rates = [
+        rate for cell in cells
+        if (rate := extract_pre_day16_attack_rate(cell)) is not None
+    ]
+    attack_median = _median(attack_rates)
+    n_missing_attack_rate = len(cells) - len(attack_rates)
+    regime_evidence_missing = bool(n_missing_attack_rate or not cells)
+    saturated = bool(
+        attack_median is not None and attack_median >= SATURATED_PRE_DAY16_ATTACK_RATE
+    )
+    regime = "saturated" if saturated else "unsaturated"
+    assignment = evaluate_crew_policy_assignment(
+        cells,
+        share_range=share_range,
+        require_present=require_present,
+    )
+    activation = evaluate_crew_activation_health(
+        cells,
+        share_range=share_range,
+        require_present=require_present,
+        evaluated=not saturated,
+        regime=regime,
+    )
+    diagnostic = {
+        "active": saturated,
+        "meaning": (
+            "surviving healthy working crew at quarantine activation; "
+            "depletion is not a departmental-assignment failure"
+        ),
+        "pre_day16_attack_rate_median": attack_median,
+        "n_reported": activation["n_reported"],
+        "min_share": activation["min_share"],
+        "median_share": activation["median_share"],
+        "max_share": activation["max_share"],
+        "below_range_count": activation["below_range_count"],
+        "below_range_seeds": activation["below_range_seeds"],
+    }
     return {
-        "target_range": [lo, hi],
+        "target_range": [float(share_range[0]), float(share_range[1])],
         "n_cells": len(cells),
-        "n_reported": len(shares),
-        "n_missing": missing_count,
-        "min_share": min(shares) if shares else None,
-        "median_share": _median(shares),
-        "max_share": max(shares) if shares else None,
-        "out_of_range_count": len(out_of_range_seeds),
-        "out_of_range_seeds": out_of_range_seeds,
-        "ok": ok,
+        "n_reported": activation["n_reported"],
+        "n_missing": activation["n_missing"],
+        "min_share": activation["min_share"],
+        "median_share": activation["median_share"],
+        "max_share": activation["max_share"],
+        "out_of_range_count": activation["out_of_range_count"],
+        "out_of_range_seeds": activation["out_of_range_seeds"],
+        "regime": regime,
+        "pre_day16_attack_rate_median": attack_median,
+        "n_missing_pre_day16_attack_rate": n_missing_attack_rate,
+        "regime_evidence_missing": regime_evidence_missing,
+        "assignment_gate": assignment,
+        "activation_gate": activation,
+        "saturated_depletion_diagnostic": diagnostic,
+        "ok": bool(
+            assignment["ok"]
+            and activation["ok"]
+            and not (require_present and regime_evidence_missing)
+        ),
     }
 
 
@@ -191,7 +470,7 @@ def assert_crew_exemption_share_in_range(
     share_range: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
     require_present: bool = True,
 ) -> dict[str, Any]:
-    """Raise ValueError fail-closed if realized_exempt_share violates [0.20, 0.30] (ADV-084)."""
+    """Raise ValueError fail-closed when either ADV-084 crew gate fails."""
     summary = evaluate_crew_exemption_window(
         cells,
         share_range=share_range,
@@ -200,9 +479,11 @@ def assert_crew_exemption_share_in_range(
     if not summary["ok"]:
         raise ValueError(
             "Crew exemption window failed ADV-084 range check "
-            f"{summary['target_range']}: n_reported={summary['n_reported']}, "
-            f"n_missing={summary['n_missing']}, out_of_range={summary['out_of_range_count']} "
-            f"(min={summary['min_share']}, max={summary['max_share']})",
+            f"{summary['target_range']}: assignment_ok={summary['assignment_gate']['ok']}, "
+            f"activation_ok={summary['activation_gate']['ok']}, "
+            f"regime={summary['regime']}, realized_out_of_range="
+            f"{summary['out_of_range_count']} (min={summary['min_share']}, "
+            f"max={summary['max_share']})",
         )
     return summary
 
@@ -579,6 +860,129 @@ def _aggregate_grandplaza_hvac_audit(
     }
 
 
+def _extract_t4_counts_from_specimen_log(
+    cell: Mapping[str, Any],
+    through_day: int,
+) -> tuple[int, int] | None:
+    log = cell.get("campaign_specimen_log")
+    if not isinstance(log, Sequence) or isinstance(log, (str, bytes)):
+        return None
+    positive = 0
+    symptomatic = 0
+    for row in log:
+        if not isinstance(row, Mapping) or not row.get("positive"):
+            continue
+        day = row.get("day")
+        if day is not None and int(day) > int(through_day):
+            continue
+        positive += 1
+        if bool(row.get("currently_symptomatic_at_specimen", False)):
+            symptomatic += 1
+    return positive - symptomatic, positive
+
+
+def _symptomatic_count(value: Any) -> int | None:
+    if isinstance(value, Mapping):
+        value = value.get("symptomatic", value.get("count"))
+    return None if value is None else int(value)
+
+
+def _extract_t4_counts(
+    cell: Mapping[str, Any],
+    through_day: int = T4_THROUGH_DAY,
+) -> tuple[int, int] | None:
+    """Return ``(currently_asymptomatic_positive, positive)`` specimen counts."""
+    log_counts = _extract_t4_counts_from_specimen_log(cell, through_day)
+    if log_counts is not None:
+        return log_counts
+    covid_t4 = cell.get("covid_t4")
+    if isinstance(covid_t4, Mapping):
+        positive = covid_t4.get("positive_specimens")
+        symptomatic = _symptomatic_count(covid_t4.get("currently_symptomatic"))
+        if positive is not None and symptomatic is not None:
+            positive_int = int(positive)
+            return max(positive_int - symptomatic, 0), positive_int
+    audit = cell.get("specimen_time_audit")
+    if isinstance(audit, Mapping):
+        positive = audit.get("positive_specimens_through_day31")
+        symptomatic = _symptomatic_count(audit.get("currently_symptomatic_at_specimen"))
+        if positive is not None and symptomatic is not None:
+            positive_int = int(positive)
+            return max(positive_int - symptomatic, 0), positive_int
+    return None
+
+
+def evaluate_t4_founder_class(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    share_range: tuple[float, float] = T4_CURRENT_ASYMPTOMATIC_SHARE_RANGE,
+    through_day: int = T4_THROUGH_DAY,
+    primary: bool = True,
+) -> dict[str, Any]:
+    """Evaluate T4 on founder-class cells with specimen-weighted pooling.
+
+    Both primary statistics must lie inside the unchanged target band. The
+    unweighted all-cell moments are diagnostics only, so one- or three-positive
+    fizzle cells cannot flip a rung verdict.
+    """
+    lo, hi = float(share_range[0]), float(share_range[1])
+    founder_counts: list[tuple[int, int]] = []
+    all_counts: list[tuple[int, int]] = []
+    n_founder = 0
+    for cell in cells:
+        founder = _is_founder(cell)
+        n_founder += int(founder)
+        counts = _extract_t4_counts(cell, through_day=through_day)
+        if counts is None:
+            continue
+        all_counts.append(counts)
+        if founder:
+            founder_counts.append(counts)
+    founder_shares = [
+        asymptomatic / positive
+        for asymptomatic, positive in founder_counts
+        if positive > 0
+    ]
+    all_shares = [
+        asymptomatic / positive
+        for asymptomatic, positive in all_counts
+        if positive > 0
+    ]
+    founder_positive = sum(positive for _, positive in founder_counts)
+    founder_asymptomatic = sum(asymptomatic for asymptomatic, _ in founder_counts)
+    pooled = (
+        founder_asymptomatic / founder_positive if founder_positive > 0 else None
+    )
+    median = _median(founder_shares)
+    in_band = bool(
+        median is not None
+        and pooled is not None
+        and lo <= median <= hi
+        and lo <= pooled <= hi
+    )
+    evaluable = bool(primary and n_founder > 0 and founder_positive > 0)
+    return {
+        "target_range": [lo, hi],
+        "through_day": int(through_day),
+        "primary": bool(primary),
+        "evaluable": evaluable,
+        "founder_class_median": median,
+        "founder_class_pooled_specimen_weighted": pooled,
+        "n_founder": n_founder,
+        "n_founder_with_positive_specimens": len(founder_shares),
+        "positive_specimens": founder_positive,
+        "positive_specimens_through_day31": founder_positive,
+        "all_cell_mean_diagnostic": _mean(all_shares),
+        "all_cell_median_diagnostic": _median(all_shares),
+        "n_all_cells_with_positive_specimens": len(all_shares),
+        "gating_rule": (
+            "founder_class_median_and_pooled_specimen_weighted_both_in_"
+            f"[{lo},{hi}]"
+        ),
+        "pass": bool(evaluable and in_band),
+    }
+
+
 def _aggregate_t4_diagnostics(founders: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Summarize NIID specimen-time asymptomatic & subclinical shares across founders (ADV-086)."""
     ever_asymp_shares: list[float] = []
@@ -674,6 +1078,13 @@ def evaluate_rung(
         share_range=crew_exempt_share_range,
         require_present=require_crew_exemption_window,
     )
+    t4_evaluation = evaluate_t4_founder_class(
+        cells,
+        primary=crew_exemption["regime"] == "unsaturated",
+    )
+    t4_evaluation["pre_day16_attack_rate_median"] = crew_exemption[
+        "pre_day16_attack_rate_median"
+    ]
     legs = _score_four_legs(medians, quota_met=quota_met)
     admissible = (
         quota_met
@@ -694,6 +1105,7 @@ def evaluate_rung(
         "kagoshima_balance": kagoshima,
         "crew_exemption_window": crew_exemption,
         "reporting_lag_sensitivity": compute_reporting_lag_sensitivity(cells),
+        "t4_evaluation": t4_evaluation,
         "t4_diagnostics": _aggregate_t4_diagnostics(founders),
         "provenance_audit": _aggregate_provenance_audit(cells),
         "grandplaza_hvac_enforcement_audit": _aggregate_grandplaza_hvac_audit(cells),

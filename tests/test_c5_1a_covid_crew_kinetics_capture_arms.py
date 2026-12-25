@@ -34,7 +34,9 @@ from campaigns.covid.dp_union_04.readout import (
     assert_crew_exemption_share_in_range,
     compute_reporting_lag_sensitivity,
     evaluate_crew_exemption_window,
+    evaluate_crew_policy_assignment,
     evaluate_rung,
+    evaluate_t4_founder_class,
     select_theta_equivalence_set,
 )
 from campaigns.covid.dp_union_04.runner import (
@@ -97,7 +99,11 @@ def _synthetic_dp04_cell(
     infections_ex_index: int = 250,
     realized_exempt_share: float = 0.2565,
     realized_exempt_crew_count: int = 268,
+    assigned_exempt_crew_count: int = 268,
     crew_total: int = 1045,
+    crew_berthing_conserved: bool = True,
+    mixed_status_cabins: int = 0,
+    pre_day16_attack_rate: float | None = 0.01,
 ) -> dict[str, Any]:
     return {
         "cell": {"theta": theta, "seed": seed, "arm_id": "union_niid"},
@@ -113,11 +119,44 @@ def _synthetic_dp04_cell(
         "capture_ex_index_eligible": infections_ex_index,
         "realized_exempt_share": realized_exempt_share,
         "realized_exempt_crew_count": realized_exempt_crew_count,
+        "assigned_exempt_share": assigned_exempt_crew_count / crew_total,
+        "assigned_exempt_crew_count": assigned_exempt_crew_count,
         "crew_total": crew_total,
+        "crew_berthing_conserved": crew_berthing_conserved,
+        "mixed_status_cabins": mixed_status_cabins,
+        "pre_day16_attack_rate": pre_day16_attack_rate,
         "has_observation_provenance": True,
         "has_reach_provenance": True,
         "exposure_cap_status": {"enabled": True, "any_capped": False},
     }
+
+
+def _t4_specimen_cell(
+    *,
+    theta: float,
+    seed: int,
+    is_founder: bool,
+    positive: int,
+    currently_symptomatic: int,
+) -> dict[str, Any]:
+    cell = _synthetic_dp04_cell(theta=theta, seed=seed, is_founder=is_founder)
+    rows = [
+        {
+            "agent_id": 10_000 + i,
+            "positive": True,
+            "day": 20,
+            "currently_symptomatic_at_specimen": i < currently_symptomatic,
+        }
+        for i in range(positive)
+    ]
+    rows.append({
+        "agent_id": 99_999,
+        "positive": True,
+        "day": 32,
+        "currently_symptomatic_at_specimen": True,
+    })
+    cell["campaign_specimen_log"] = rows
+    return cell
 
 
 # ── Pillar 1: ADV-084 ────────────────────────────────────────────────────
@@ -218,6 +257,101 @@ def test_adv084_diamond_princess_crew_departments_and_fail_closed_exemption_gate
     rung_res = evaluate_rung(1e4, collapsed_rung)
     assert rung_res["crew_exemption_window"]["ok"] is False
     assert rung_res["admissible"] is False
+
+
+def test_adv084_assignment_gate_separates_saturated_depletion_and_fails_closed() -> None:
+    """Saturated healthy-working depletion is diagnostic; assignment defects still fail closed."""
+    saturated_cells = [
+        _synthetic_dp04_cell(
+            theta=1e4,
+            seed=20200205 + i,
+            realized_exempt_share=136 / 1045,
+            realized_exempt_crew_count=136,
+            pre_day16_attack_rate=0.50,
+        )
+        for i in range(8)
+    ]
+    saturated = evaluate_crew_exemption_window(saturated_cells, require_present=True)
+    assert saturated["ok"] is True
+    assert saturated["assignment_gate"]["ok"] is True
+    assert saturated["assignment_gate"]["n_in_range"] == 8
+    assert saturated["activation_gate"]["evaluated"] is False
+    assert saturated["saturated_depletion_diagnostic"]["active"] is True
+    assert saturated["saturated_depletion_diagnostic"]["below_range_count"] == 8
+    assert_crew_exemption_share_in_range(saturated_cells)
+
+    for bad_assigned_count in (180, 350):
+        bad_assignment = evaluate_crew_exemption_window(
+            [
+                _synthetic_dp04_cell(
+                    theta=1e4,
+                    seed=20200205 + i,
+                    assigned_exempt_crew_count=bad_assigned_count,
+                    realized_exempt_share=0.13,
+                    realized_exempt_crew_count=136,
+                    pre_day16_attack_rate=0.50,
+                )
+                for i in range(8)
+            ],
+            require_present=True,
+        )
+        assert bad_assignment["assignment_gate"]["ok"] is False
+        assert bad_assignment["ok"] is False
+
+    unsaturated_depleted = evaluate_crew_exemption_window(
+        [
+            _synthetic_dp04_cell(
+                theta=3160.0,
+                seed=20200205 + i,
+                realized_exempt_share=0.13,
+                realized_exempt_crew_count=136,
+                pre_day16_attack_rate=0.01,
+            )
+            for i in range(8)
+        ],
+        require_present=True,
+    )
+    assert unsaturated_depleted["assignment_gate"]["ok"] is True
+    assert unsaturated_depleted["activation_gate"]["evaluated"] is True
+    assert unsaturated_depleted["activation_gate"]["ok"] is False
+    assert unsaturated_depleted["ok"] is False
+
+    mixed_cabins = [
+        _synthetic_dp04_cell(
+            theta=3160.0,
+            seed=20200205,
+            mixed_status_cabins=1,
+            pre_day16_attack_rate=0.01,
+        ),
+    ]
+    mixed = evaluate_crew_exemption_window(mixed_cabins, require_present=True)
+    assert mixed["assignment_gate"]["mixed_status_cabin_cell_count"] == 1
+    assert mixed["assignment_gate"]["ok"] is False
+    assert mixed["ok"] is False
+
+    unconserved = evaluate_crew_exemption_window(
+        [
+            _synthetic_dp04_cell(
+                theta=3160.0,
+                seed=20200205,
+                crew_berthing_conserved=False,
+                pre_day16_attack_rate=0.01,
+            ),
+        ],
+        require_present=True,
+    )
+    assert unconserved["assignment_gate"]["crew_berthing_unconserved_count"] == 1
+    assert unconserved["assignment_gate"]["ok"] is False
+    assert unconserved["ok"] is False
+
+    missing_regime = evaluate_crew_exemption_window(
+        [_synthetic_dp04_cell(theta=3160.0, seed=20200205, pre_day16_attack_rate=None)],
+        require_present=True,
+    )
+    assert missing_regime["regime_evidence_missing"] is True
+    assert missing_regime["assignment_gate"]["ok"] is True
+    assert missing_regime["activation_gate"]["ok"] is True
+    assert missing_regime["ok"] is False
 
 
 # ── Pillar 2: ADV-085 / ADV-029 ──────────────────────────────────────────
@@ -444,6 +578,236 @@ def test_adv086_capture_bans_unweighted_all_cell_pass_positive_and_negative() ->
     assert res_ok["medians"]["capture_serial_icc_pooled_ex_index"] >= 0.67
     assert res_ok["legs"]["capture_serial_icc"] is True
     assert res_ok["admissible"] is True
+
+
+def test_adv086_t4_founder_class_specimen_weighting_and_fizzle_controls() -> None:
+    """n=1 fizzles remain diagnostic-only; founder median and pooled specimen weighting gate T4."""
+    passing_founders = [
+        _t4_specimen_cell(
+            theta=3160.0, seed=20200205, is_founder=True,
+            positive=100, currently_symptomatic=55,
+        ),
+        _t4_specimen_cell(
+            theta=3160.0, seed=20200206, is_founder=True,
+            positive=200, currently_symptomatic=104,
+        ),
+        _t4_specimen_cell(
+            theta=3160.0, seed=20200207, is_founder=True,
+            positive=300, currently_symptomatic=141,
+        ),
+    ]
+    base = evaluate_t4_founder_class(passing_founders)
+    assert base["pass"] is True
+    assert base["founder_class_median"] == pytest.approx(0.48)
+    assert base["founder_class_pooled_specimen_weighted"] == pytest.approx(0.50)
+    assert base["positive_specimens"] == 600
+
+    fizzle_high = _t4_specimen_cell(
+        theta=3160.0, seed=20200208, is_founder=False,
+        positive=1, currently_symptomatic=0,
+    )
+    with_fizzle = evaluate_t4_founder_class([*passing_founders, fizzle_high])
+    assert with_fizzle["pass"] is True
+    assert with_fizzle["founder_class_median"] == pytest.approx(
+        base["founder_class_median"],
+    )
+    assert with_fizzle["founder_class_pooled_specimen_weighted"] == pytest.approx(
+        base["founder_class_pooled_specimen_weighted"],
+    )
+    assert with_fizzle["all_cell_mean_diagnostic"] - base["all_cell_mean_diagnostic"] > 0.10
+
+    fizzle_low = _t4_specimen_cell(
+        theta=3160.0, seed=20200209, is_founder=False,
+        positive=1, currently_symptomatic=1,
+    )
+    with_low_fizzle = evaluate_t4_founder_class([*passing_founders, fizzle_low])
+    assert with_low_fizzle["pass"] is True
+    assert with_low_fizzle["founder_class_median"] == pytest.approx(
+        base["founder_class_median"],
+    )
+    assert with_low_fizzle["founder_class_pooled_specimen_weighted"] == pytest.approx(
+        base["founder_class_pooled_specimen_weighted"],
+    )
+    assert base["all_cell_mean_diagnostic"] - with_low_fizzle[
+        "all_cell_mean_diagnostic"
+    ] > 0.10
+
+    failing_founders = [
+        _t4_specimen_cell(
+            theta=3160.0, seed=20200305 + i, is_founder=True,
+            positive=100, currently_symptomatic=70 - i,
+        )
+        for i in range(3)
+    ]
+    fail_base = evaluate_t4_founder_class(failing_founders)
+    assert fail_base["pass"] is False
+    assert fail_base["founder_class_median"] == pytest.approx(0.31)
+    fail_with_fizzle = evaluate_t4_founder_class([*failing_founders, fizzle_high])
+    assert fail_with_fizzle["pass"] is False
+    assert fail_with_fizzle["founder_class_median"] == pytest.approx(
+        fail_base["founder_class_median"],
+    )
+    assert 0.44 <= fail_with_fizzle["all_cell_mean_diagnostic"] <= 0.50
+
+    heavy_low = [
+        _t4_specimen_cell(
+            theta=3160.0, seed=20200405, is_founder=True,
+            positive=2, currently_symptomatic=1,
+        ),
+        _t4_specimen_cell(
+            theta=3160.0, seed=20200406, is_founder=True,
+            positive=2, currently_symptomatic=1,
+        ),
+        _t4_specimen_cell(
+            theta=3160.0, seed=20200407, is_founder=True,
+            positive=100, currently_symptomatic=60,
+        ),
+    ]
+    weighted = evaluate_t4_founder_class(heavy_low)
+    assert weighted["founder_class_median"] == pytest.approx(0.50)
+    assert weighted["founder_class_pooled_specimen_weighted"] == pytest.approx(
+        42 / 104,
+    )
+    assert weighted["pass"] is False
+
+
+def test_adv086_t4_specimen_audit_fallback_counts_current_symptomatic() -> None:
+    """The compact receipt audit shape is a valid T4 source when the row log is absent."""
+    cell = _synthetic_dp04_cell(theta=3160.0, seed=20200205, is_founder=True)
+    cell["specimen_time_audit"] = {
+        "positive_specimens_through_day31": 10,
+        "currently_symptomatic_at_specimen": {"count": 5, "share": 0.5},
+    }
+    result = evaluate_t4_founder_class([cell])
+    assert result["positive_specimens"] == 10
+    assert result["founder_class_median"] == pytest.approx(0.50)
+    assert result["founder_class_pooled_specimen_weighted"] == pytest.approx(0.50)
+    assert result["pass"] is True
+
+
+def test_adv086_t4_zero_positive_founders_fail_closed() -> None:
+    """T4 cannot pass when no founder-class positive specimens exist through Day 31."""
+    zero_positive = _t4_specimen_cell(
+        theta=3160.0, seed=20200205, is_founder=True,
+        positive=0, currently_symptomatic=0,
+    )
+    result = evaluate_t4_founder_class([zero_positive])
+    assert result["evaluable"] is False
+    assert result["pass"] is False
+    assert result["positive_specimens"] == 0
+
+
+def test_adv086_t4_evaluation_is_serialized_on_rung_readout() -> None:
+    """evaluate_rung exposes founder-class primary T4 plus all-cell fizzle diagnostics."""
+    cells = [
+        _t4_specimen_cell(
+            theta=3160.0, seed=20200205 + i, is_founder=True,
+            positive=10, currently_symptomatic=5,
+        )
+        for i in range(3)
+    ]
+    cells.append(_t4_specimen_cell(
+        theta=3160.0, seed=20200208, is_founder=False,
+        positive=1, currently_symptomatic=0,
+    ))
+    rung = evaluate_rung(3160.0, cells, require_kagoshima_balance=False)
+    t4 = rung["t4_evaluation"]
+    assert t4["n_founder"] == 3
+    assert t4["positive_specimens"] == 30
+    assert t4["founder_class_median"] == pytest.approx(0.50)
+    assert t4["founder_class_pooled_specimen_weighted"] == pytest.approx(0.50)
+    assert t4["all_cell_mean_diagnostic"] == pytest.approx((1.5 + 1.0) / 4)
+    assert t4["pass"] is True
+
+
+def test_decomp02b_v4_receipt_readonly_replay_assignment_realized_and_t4() -> None:
+    """Frozen 45-cell v4 receipt replay: strict hygiene fixed accounting without weakening targets."""
+    receipt = _load_json("docs/covid/covid_dp_route_decomp_02b_receipt_v4.json")
+    primary_cells = receipt["aggregate"]["cells"]
+    sensitivity_cells = receipt["aggregate"]["sensitivity"]["cells"]
+    all_cells = [*primary_cells, *sensitivity_cells]
+    assert len(all_cells) == 45
+
+    assignment = evaluate_crew_policy_assignment(all_cells, require_present=True)
+    assert assignment["ok"] is True
+    assert assignment["n_cells"] == 45
+    assert assignment["n_in_range"] == 45
+    assert assignment["violation_count"] == 0
+    assert assignment["mixed_status_cabins_total"] == 0
+    assert assignment["min_share"] == pytest.approx(268 / 1045)
+    assert assignment["max_share"] == pytest.approx(268 / 1045)
+
+    unsaturated_reported = 0
+    unsaturated_in_range = 0
+    crew_by_theta = {}
+    for theta in (1000.0, 1780.0, 3160.0, 5620.0):
+        cells = [c for c in primary_cells if c["theta"] == theta]
+        summary = evaluate_crew_exemption_window(cells, require_present=True)
+        crew_by_theta[theta] = summary
+        assert summary["regime"] == "unsaturated"
+        assert summary["assignment_gate"]["n_in_range"] == 8
+        assert summary["activation_gate"]["evaluated"] is True
+        assert summary["activation_gate"]["ok"] is True
+        unsaturated_reported += summary["activation_gate"]["n_reported"]
+        unsaturated_in_range += summary["activation_gate"]["n_in_range"]
+    assert unsaturated_reported == 32
+    assert unsaturated_in_range == 32
+
+    saturated_cells = [c for c in primary_cells if c["theta"] == 10000.0]
+    saturated = evaluate_crew_exemption_window(saturated_cells, require_present=True)
+    crew_by_theta[10000.0] = saturated
+    assert saturated["regime"] == "saturated"
+    assert saturated["assignment_gate"]["ok"] is True
+    assert saturated["activation_gate"]["evaluated"] is False
+    assert saturated["ok"] is True
+    assert saturated["saturated_depletion_diagnostic"]["active"] is True
+    assert saturated["saturated_depletion_diagnostic"]["below_range_count"] == 3
+    assert saturated["saturated_depletion_diagnostic"]["min_share"] == pytest.approx(
+        0.13014354066985645,
+    )
+
+    exponential = next(
+        c for c in sensitivity_cells if c["arm_id"] == "sens_exponential_dose_response"
+    )
+    sens_summary = evaluate_crew_exemption_window([exponential], require_present=True)
+    assert sens_summary["regime"] == "saturated"
+    assert sens_summary["assignment_gate"]["ok"] is True
+    assert sens_summary["activation_gate"]["evaluated"] is False
+    assert sens_summary["saturated_depletion_diagnostic"]["below_range_count"] == 1
+
+    t4_by_theta = {
+        theta: evaluate_t4_founder_class(
+            [c for c in primary_cells if c["theta"] == theta],
+            primary=crew_by_theta[theta]["regime"] == "unsaturated",
+        )
+        for theta in (1000.0, 1780.0, 3160.0, 5620.0, 10000.0)
+    }
+    t4_3160 = t4_by_theta[3160.0]
+    assert t4_3160["n_founder"] == 1
+    assert t4_3160["positive_specimens"] == 717
+    assert t4_3160["founder_class_median"] == pytest.approx(0.41283124128312415)
+    assert t4_3160["founder_class_pooled_specimen_weighted"] == pytest.approx(
+        0.41283124128312415,
+    )
+    assert t4_3160["all_cell_mean_diagnostic"] == pytest.approx(0.5485370036559541)
+    assert t4_3160["all_cell_median_diagnostic"] == pytest.approx(0.48244729143548876)
+    assert t4_3160["pass"] is False
+
+    t4_5620 = t4_by_theta[5620.0]
+    assert t4_5620["n_founder"] == 3
+    assert t4_5620["positive_specimens"] == 2819
+    assert t4_5620["founder_class_median"] == pytest.approx(0.42433862433862435)
+    assert t4_5620["founder_class_pooled_specimen_weighted"] == pytest.approx(
+        0.43135863781482797,
+    )
+    assert t4_5620["all_cell_mean_diagnostic"] == pytest.approx(0.3856487429045666)
+    assert t4_5620["pass"] is False
+
+    for theta in (1000.0, 1780.0, 3160.0, 5620.0):
+        assert t4_by_theta[theta]["evaluable"] is True
+        assert t4_by_theta[theta]["pass"] is False
+    assert t4_by_theta[10000.0]["evaluable"] is False
+    assert t4_by_theta[10000.0]["pass"] is False
 
 
 def test_adv086_prestratified_paired_seeding_zero_outcome_coupled_stopping() -> None:
@@ -673,6 +1037,8 @@ def test_c5_1a_bounded_live_dp_cell_smoke_provenance_crew_berthing_and_lags(monk
     assert cell["crew_total"] == 1045
     assert 210 <= cell["realized_exempt_crew_count"] <= 315
     assert 0.20 <= cell["realized_exempt_share"] <= 0.30
+    assert 210 <= cell["assigned_exempt_crew_count"] <= 315
+    assert 0.20 <= cell["assigned_exempt_share"] <= 0.30
     assert isinstance(cell.get("reporting_lag_sensitivity"), dict)
     assert set(cell["reporting_lag_sensitivity"]) == {"lag_0d", "lag_1d", "lag_2d", "lag_3d"}
     bw = cell.get("crew_berthing_witness")
@@ -680,6 +1046,10 @@ def test_c5_1a_bounded_live_dp_cell_smoke_provenance_crew_berthing_and_lags(monk
     assert bw.get("mode") == "cohort"
     assert 210 <= bw.get("working_count", 0) <= 315
     assert bw.get("working_count", 0) + bw.get("confined_count", 0) == 1045
+    assert cell["assigned_exempt_crew_count"] == bw.get("working_count")
+    assert cell["assigned_exempt_share"] == pytest.approx(
+        bw.get("working_count", 0) / 1045,
+    )
     assert cell["realized_exempt_crew_count"] <= bw.get("working_count", 0)
     assert bw.get("mixed_status_cabins") == 0
 
@@ -786,7 +1156,11 @@ def test_c5_1a_cli_readout_fails_closed_on_missing_crew_telemetry_and_completes_
         )
         c.pop("realized_exempt_share", None)
         c.pop("realized_exempt_crew_count", None)
+        c.pop("assigned_exempt_share", None)
+        c.pop("assigned_exempt_crew_count", None)
         c.pop("crew_total", None)
+        c.pop("crew_berthing_conserved", None)
+        c.pop("mixed_status_cabins", None)
         cells_missing_crew.append(c)
 
     res_missing = evaluate_dp_union_04(
