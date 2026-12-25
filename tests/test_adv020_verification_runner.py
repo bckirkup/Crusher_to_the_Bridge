@@ -581,3 +581,27 @@ def test_outbreak_confirmation_trigger_is_single_marginal_tail_only(
     trigger = adv020.evaluate_sbc_confirmation_trigger(base)
     assert trigger["marginal_uniformity_tail"] is True
     assert trigger["triggered"] is True
+
+
+def test_outbreak_confirmation_records_divergences_without_invalidating_uniformity() -> None:
+    """Literal protocol: confirmation divergences are verbatim evidence, not uniformity-gate inputs."""
+    base_receipt = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))
+    receipt = _attach_confirmation_leg(base_receipt, _uniform_ranks(1000, 1000))
+    confirmation = receipt["results"]["sbc_confirmation"]
+    confirmation["total_divergences"] = 2
+
+    checks = verification_checks(receipt)
+    assert checks["sbc_confirmation_valid"] is True
+    assert checks["sbc_rank_mean_uniform"] is True
+    assert receipt["results"]["sbc_confirmation"]["total_divergences"] == 2
+
+
+def test_outbreak_confirmation_requires_exact_declared_replicate_count() -> None:
+    """A complete-looking rank payload cannot rescue a wrongly declared confirmation count."""
+    base_receipt = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))
+    receipt = _attach_confirmation_leg(base_receipt, _uniform_ranks(1000, 1000))
+    receipt["results"]["sbc_confirmation"]["n_replicates"] = 999
+
+    checks = verification_checks(receipt)
+    assert checks["sbc_confirmation_valid"] is False
+    assert checks["sbc_rank_mean_uniform"] is False
