@@ -585,6 +585,13 @@ def test_missing_batch_identity_rejected(tmp_path: Path) -> None:
     assert_mutation_fails(tmp_path, mutate, "batch.job_id must be a non-empty AWS Batch job id")
 
 
+def test_nonstring_batch_job_name_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["batch"]["job_name"] = 7
+
+    assert_mutation_fails(tmp_path, mutate, "batch.job_name must be a string or null")
+
+
 def test_wrong_batch_array_size_rejected(tmp_path: Path) -> None:
     def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
         artifacts[9101]["rungs"][0]["batch"]["array_size"] = "19"
@@ -796,6 +803,17 @@ def test_operational_validator_accepts_real_single_job_array_null_artifact(tmp_p
     assert receipt["operational_seed"] == 9101
     assert receipt["operational_seed_index"] == 0
     assert receipt["validation_scope"] == "one_child_operational_wiring_only_not_scientific_evidence"
+
+
+def test_operational_validator_accepts_null_aws_batch_job_name(tmp_path: Path) -> None:
+    artifact = operational_artifact()
+    for rung in artifact["rungs"]:
+        rung["batch"]["job_name"] = None
+    directory = tmp_path / "operational"
+    write_operational_artifact(directory, artifact)
+    receipt = operational_validation_receipt(directory)
+    assert receipt["valid"] is True
+    assert receipt["errors"] == []
 
 
 def test_operational_validator_excludes_canonical_scientific_filename(tmp_path: Path) -> None:

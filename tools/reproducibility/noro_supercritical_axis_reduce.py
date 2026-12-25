@@ -185,7 +185,7 @@ def _validate_batch_block(
     job_id = batch_map.get("job_id")
     if not isinstance(job_id, str) or not job_id:
         _fail(source, "batch.job_id must be a non-empty AWS Batch job id")
-    for key in ("job_queue", "compute_environment"):
+    for key in ("job_name", "job_queue", "compute_environment"):
         value = batch_map.get(key)
         if value is not None and not isinstance(value, str):
             _fail(source, f"batch.{key} must be a string or null")

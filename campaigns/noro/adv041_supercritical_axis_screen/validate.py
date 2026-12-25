@@ -99,9 +99,12 @@ def _check_execution_pins(
     batch = first_rung.get("batch") or {}
     if batch.get("job_queue") != pins.campaign_queue:
         errors.append("artifact Batch job_queue does not match the campaign queue")
-    for key in ("job_name", "compute_environment"):
-        if not isinstance(batch.get(key), str) or not batch.get(key):
-            errors.append(f"artifact Batch {key} must be observed non-empty operational provenance")
+    # AWS Batch injects the compute environment and queue, but not the job name.
+    compute_environment = batch.get("compute_environment")
+    if not isinstance(compute_environment, str) or not compute_environment:
+        errors.append(
+            "artifact Batch compute_environment must be observed non-empty operational provenance",
+        )
     provenance = artifact.get("execution_provenance")
     if not isinstance(provenance, dict) or not provenance:
         errors.append("artifact execution_provenance must be populated by the Batch wrapper")
