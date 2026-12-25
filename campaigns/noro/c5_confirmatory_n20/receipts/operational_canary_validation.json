@@ -1,0 +1,12 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_c5_confirmatory_n20/",
+  "campaign_image_digest": "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+  "campaign_engine_git_sha": "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9"
+}

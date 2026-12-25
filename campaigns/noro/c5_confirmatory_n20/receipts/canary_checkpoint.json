@@ -1,0 +1,504 @@
+{
+  "schema": "session/c5-confirmatory-n20-canary-checkpoint/v1",
+  "created_utc": "2026-12-25T21:42:30.063967+00:00",
+  "campaign": "noro/c5_confirmatory_n20",
+  "host_launcher": {
+    "commit": "56c04df5f8f08024f8228c266794294a634eff5b",
+    "verified_ancestor_of_origin_main": true,
+    "no_drift_paths": [
+      "campaigns/noro/c5_confirmatory_n20",
+      "scripts/campaign",
+      "deploy/aws"
+    ],
+    "checkout_clean_before_execution": true
+  },
+  "runtime_provenance": {
+    "image_tag": "noro-wave3-9646d591-20261225205831",
+    "image_digest": "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+    "engine_git_sha": "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9",
+    "base_tree_sha256": "a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c",
+    "final_runtime_tree_sha256": "ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7"
+  },
+  "aws": {
+    "account": "994254241749",
+    "region": "us-east-1",
+    "queue": "picard-campaign-queue",
+    "compute_environment": "picard-abm-campaign-spot",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "s3_prefix": "campaign/noro_c5_confirmatory_n20/"
+  },
+  "preflight": {
+    "s3_prefix_empty_before_submission": true,
+    "conflicting_active_c5_jobs_before_submission": 0,
+    "describe_block_matrix_array_size": 296,
+    "local_smoke": {
+      "matrix_index": 0,
+      "valid": true,
+      "errors": [],
+      "config_witness_matched": true,
+      "recon_ok": true,
+      "num_epochs": 168,
+      "wall_clock_s": 60.6,
+      "evidence_zip_required_members_present": true,
+      "machinery_evidence_only": true
+    }
+  },
+  "jobs": {
+    "operational_canary": {
+      "job_id": "40a2c410-6d3d-4e65-97be-eae4c1adec63",
+      "job_name": "picard-noro-c5-confirmatory-n20-matrix-20261225-212630-canary",
+      "job_definition_revision": "picard-noro-c5-confirmatory-n20:1",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "exit_code": 0,
+      "created_utc": "2026-12-25T21:26:31.505000+00:00",
+      "started_utc": "2026-12-25T21:28:24.898000+00:00",
+      "stopped_utc": "2026-12-25T21:29:32.559000+00:00",
+      "submit_to_completion_s": 181.054,
+      "batch_execution_s": 67.661,
+      "row_wall_clock_s": 63.1,
+      "validation_receipt": "campaigns/noro/c5_confirmatory_n20/receipts/operational_canary_validation.json"
+    },
+    "scientific_canary": {
+      "job_id": "9f191832-934b-40e8-9f97-93393837d5c8",
+      "job_name": "picard-noro-c5-confirmatory-n20-matrix-20261225-213051-first20-canary",
+      "job_definition_revision": "picard-noro-c5-confirmatory-n20:2",
+      "array_size": 20,
+      "status": "SUCCEEDED",
+      "array_status_summary": {
+        "STARTING": 0,
+        "FAILED": 0,
+        "RUNNING": 0,
+        "SUCCEEDED": 20,
+        "RUNNABLE": 0,
+        "SUBMITTED": 0,
+        "PENDING": 0
+      },
+      "created_utc": "2026-12-25T21:30:52.647000+00:00",
+      "submit_to_final_update_s": 461.146,
+      "child_execution_span_s": 456.77,
+      "validation_receipt": "campaigns/noro/c5_confirmatory_n20/receipts/scientific_canary_validation.json",
+      "batch_audit_receipt": "campaigns/noro/c5_confirmatory_n20/receipts/scientific_canary_batch_audit.json",
+      "child_job_ids": {
+        "0": "9f191832-934b-40e8-9f97-93393837d5c8:0",
+        "1": "9f191832-934b-40e8-9f97-93393837d5c8:1",
+        "2": "9f191832-934b-40e8-9f97-93393837d5c8:2",
+        "3": "9f191832-934b-40e8-9f97-93393837d5c8:3",
+        "4": "9f191832-934b-40e8-9f97-93393837d5c8:4",
+        "5": "9f191832-934b-40e8-9f97-93393837d5c8:5",
+        "6": "9f191832-934b-40e8-9f97-93393837d5c8:6",
+        "7": "9f191832-934b-40e8-9f97-93393837d5c8:7",
+        "8": "9f191832-934b-40e8-9f97-93393837d5c8:8",
+        "9": "9f191832-934b-40e8-9f97-93393837d5c8:9",
+        "10": "9f191832-934b-40e8-9f97-93393837d5c8:10",
+        "11": "9f191832-934b-40e8-9f97-93393837d5c8:11",
+        "12": "9f191832-934b-40e8-9f97-93393837d5c8:12",
+        "13": "9f191832-934b-40e8-9f97-93393837d5c8:13",
+        "14": "9f191832-934b-40e8-9f97-93393837d5c8:14",
+        "15": "9f191832-934b-40e8-9f97-93393837d5c8:15",
+        "16": "9f191832-934b-40e8-9f97-93393837d5c8:16",
+        "17": "9f191832-934b-40e8-9f97-93393837d5c8:17",
+        "18": "9f191832-934b-40e8-9f97-93393837d5c8:18",
+        "19": "9f191832-934b-40e8-9f97-93393837d5c8:19"
+      }
+    }
+  },
+  "operational_validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "cells_present": 1,
+    "canary_cells_validated": 1,
+    "canary_nondegenerate": true,
+    "campaign_queue": "picard-campaign-queue",
+    "campaign_s3_prefix": "campaign/noro_c5_confirmatory_n20/",
+    "campaign_image_digest": "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+    "campaign_engine_git_sha": "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9"
+  },
+  "scientific_validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "cells_present": 20,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "campaign_queue": "picard-campaign-queue",
+    "campaign_s3_prefix": "campaign/noro_c5_confirmatory_n20/",
+    "campaign_image_digest": "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+    "campaign_engine_git_sha": "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9"
+  },
+  "scientific_batch_audit_summary": {
+    "children_listed": 20,
+    "final_status_counts": {
+      "SUCCEEDED": 20
+    },
+    "attempt_class_counts": {
+      "ok": 20
+    },
+    "retried_children": 0,
+    "failed_final_indexes": []
+  },
+  "artifact_provenance": {
+    "pass": true,
+    "unique_values": {
+      "engine_git_sha": [
+        "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9"
+      ],
+      "engine_tree_sha256": [
+        "ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7"
+      ],
+      "overlay_tree_sha256": [
+        "a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c"
+      ],
+      "campaign_image_digest": [
+        "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d"
+      ],
+      "job_queue": [
+        "picard-campaign-queue"
+      ],
+      "compute_environment": [
+        "picard-abm-campaign-spot"
+      ]
+    },
+    "instance_type_counts": {
+      "c7a.4xlarge": 3,
+      "c7i.4xlarge": 17
+    }
+  },
+  "cell0_dedup": {
+    "scientific_child_skipped_through_completion_marker": true,
+    "artifact_source_batch_job_id": "40a2c410-6d3d-4e65-97be-eae4c1adec63",
+    "artifact_sha256_after_operational_download": "8d2e85f3eb5ab0c3c70c8c994180e0accec766cc5f2ab6854f43b85cc56e71a9",
+    "artifact_sha256_after_scientific_download": "8d2e85f3eb5ab0c3c70c8c994180e0accec766cc5f2ab6854f43b85cc56e71a9",
+    "unchanged": true,
+    "pins_validated_by_operational_receipt": true
+  },
+  "wall_clock_s": {
+    "min": 15.9,
+    "median": 70.15,
+    "mean": 118.805,
+    "max": 376.1,
+    "sum": 2376.1
+  },
+  "batch_child_duration_s_newly_executed": {
+    "min": 20.338,
+    "median": 79.54,
+    "mean": 126.236,
+    "max": 380.669,
+    "sum": 2398.493
+  },
+  "batch_minus_row_overhead_s_newly_executed": {
+    "min": 4.34,
+    "median": 4.496,
+    "mean": 4.5,
+    "max": 4.723,
+    "sum": 85.493
+  },
+  "scientific_array_child_execution_span_s": 456.77,
+  "full_array_projection": {
+    "remaining_new_executions_expected": 276,
+    "reused_same_image_canary_cells_expected": 20,
+    "queue_max_vcpus": 256,
+    "measured_mean_row_wall_clock_s": 118.805,
+    "measured_median_batch_minus_row_overhead_s": 4.496,
+    "projected_worker_hours_row_wall_only": 9.088,
+    "projected_worker_hours_including_container_overhead": 9.433,
+    "packed_256_vcpu_list_schedule_estimate_minutes": 6.34,
+    "historical_same_queue_effective_concurrency": 68.0,
+    "list_schedule_estimate_minutes_at_historical_effective_concurrency": 11.31,
+    "practical_estimate_minutes": "10-20 if Spot capacity remains comparable; longer under a Spot drought",
+    "method_note": "Deterministic list-schedule projection over matrix order using the current canary row wall clock for each cohort/hull/arm plus measured median container overhead; the 20 canary children are treated as completion-marker skips. The 68-vCPU figure is historical same-queue operational context, not scientific evidence."
+  },
+  "s3_root_objects": {
+    "prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_c5_confirmatory_n20/matrix/",
+    "count": 40,
+    "cell_json_count": 20,
+    "evidence_zip_count": 20,
+    "failed_prefix_object_count": 0,
+    "objects": [
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_000.json",
+        "size_bytes": 11242,
+        "etag": "f04ec1682f5102e2cc6fa67d02e850b5",
+        "last_modified": "2026-12-25T21:29:33+00:00",
+        "sha256": "8d2e85f3eb5ab0c3c70c8c994180e0accec766cc5f2ab6854f43b85cc56e71a9"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_001.json",
+        "size_bytes": 11205,
+        "etag": "e00177d5126602441794d2b8848b1e91",
+        "last_modified": "2026-12-25T21:35:36+00:00",
+        "sha256": "0521470cd882a463a94674fb31f5ee7670259770306d65426851224df3f42ada"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_002.json",
+        "size_bytes": 11335,
+        "etag": "17bb39a306829dd1dd5a5ccc4ee5e4ab",
+        "last_modified": "2026-12-25T21:33:52+00:00",
+        "sha256": "8c32a3e756d02efff73acbbf701538b22fc0ef821c242d242014ea05eab93108"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_003.json",
+        "size_bytes": 11254,
+        "etag": "f32eb7f6f61a5090b2e89363f00ce925",
+        "last_modified": "2026-12-25T21:33:11+00:00",
+        "sha256": "64e7ca8d7630b8df725bf39864633483b550448c224141aa9ff172ab9ed829cd"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_004.json",
+        "size_bytes": 11145,
+        "etag": "c4a2af5e142d55a77e544dc88b7b7209",
+        "last_modified": "2026-12-25T21:31:17+00:00",
+        "sha256": "70d39e450554d71631d23a7648de2c1e23f4a9a750f31f066ce1624a71f44ce1"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_005.json",
+        "size_bytes": 11248,
+        "etag": "14c5203525e64676138b7a463e5d3277",
+        "last_modified": "2026-12-25T21:32:06+00:00",
+        "sha256": "da8c32b5e64479c051ec2171a77046aae84fd3513a25e57532f94ad6d24dcf73"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_006.json",
+        "size_bytes": 11226,
+        "etag": "d16f35bed60690a4634adc7e3f8ca7bc",
+        "last_modified": "2026-12-25T21:35:58+00:00",
+        "sha256": "06b1ca2a83315ea56eb9c3cca238d25de4fbe770901830e0cf5d8b915e89ff14"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_007.json",
+        "size_bytes": 11316,
+        "etag": "ad04b9869be76e3fb0be6de46f3ac4ea",
+        "last_modified": "2026-12-25T21:33:37+00:00",
+        "sha256": "3b6f7bc0df8f8ad6e3db3d30c70d34bc7c488a7bb45cef01d0eb9f28a36dcf14"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_008.json",
+        "size_bytes": 11275,
+        "etag": "c5533e3f973635c961cd96b63d56a5d5",
+        "last_modified": "2026-12-25T21:34:39+00:00",
+        "sha256": "c53a33b9e4a18a8ab08f610d9ae2022e501c402c614d19da89dfcbd23990ac84"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_009.json",
+        "size_bytes": 11222,
+        "etag": "bcbcba936566fa0dd71bce70ff87a04d",
+        "last_modified": "2026-12-25T21:31:17+00:00",
+        "sha256": "fe478643becabbffca0c81d266aad78a1cacd34cd2ef41006b5ffe083e052526"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_010.json",
+        "size_bytes": 11400,
+        "etag": "b3a25a7026d24946592f63f1be17f706",
+        "last_modified": "2026-12-25T21:37:44+00:00",
+        "sha256": "22eadc21b7965891a5e3066fd01cb52a04238ca9f583f42dd82f20d7291cdb96"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_011.json",
+        "size_bytes": 11472,
+        "etag": "09798e5afe59bec6de2a063aa9ec53a0",
+        "last_modified": "2026-12-25T21:38:33+00:00",
+        "sha256": "a7463504a7f56c29a16eb6e73ca441719e26b2399ae4379bbde47d52d89f7894"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_012.json",
+        "size_bytes": 10607,
+        "etag": "6dd1010a7c9a7bfb12554087099e3709",
+        "last_modified": "2026-12-25T21:32:55+00:00",
+        "sha256": "f1bf28270a209122cf5a70b28be5cedd895ba2790edcc52e85b431b94d94d13b"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_013.json",
+        "size_bytes": 10603,
+        "etag": "3c324feb062806d2eead97abd2b787fd",
+        "last_modified": "2026-12-25T21:33:52+00:00",
+        "sha256": "44f3d9c5a96845234c36cdfa724ee6c5bbde7590d682897b1a0cc9bea454b6af"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_014.json",
+        "size_bytes": 10621,
+        "etag": "053642677f721ce2c0ab0068456d9c96",
+        "last_modified": "2026-12-25T21:33:35+00:00",
+        "sha256": "b5d9517bd01910d68df92834e2907d4d479fbcbedb78540f98f860a8405706c2"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_015.json",
+        "size_bytes": 10555,
+        "etag": "c38c6566b4f1c8d4435c44b678372a61",
+        "last_modified": "2026-12-25T21:33:21+00:00",
+        "sha256": "584ff8f29f565b7718133174d84ec740e86e6352375576af723ef2b5471a6e4e"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_016.json",
+        "size_bytes": 10607,
+        "etag": "7df0da25605c859781b7062847d9ae27",
+        "last_modified": "2026-12-25T21:32:55+00:00",
+        "sha256": "1878e8c479847908c16f3ca0af150521cacabd456c3be093d1d2dadfeff4f53d"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_017.json",
+        "size_bytes": 10567,
+        "etag": "08eefa97b4057b49f980f73c67e71881",
+        "last_modified": "2026-12-25T21:34:10+00:00",
+        "sha256": "cc66dabc2e53001061ba766b159eb3b3f08430a18df9102220d58878cc6bbf01"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_018.json",
+        "size_bytes": 10657,
+        "etag": "155d47c4c3ddd917f4b40e415e1a7768",
+        "last_modified": "2026-12-25T21:33:23+00:00",
+        "sha256": "d5445a38348751a040aaf754a200a6cdf9bd592eb44f6186aa98479243c56dc0"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/c5_cell_019.json",
+        "size_bytes": 10591,
+        "etag": "e8a00e8bc43cc2b6220895e89e96d705",
+        "last_modified": "2026-12-25T21:33:09+00:00",
+        "sha256": "c7717951e8c45fcce2a2cb58419c1c13a996b111de63357f761cb7efd75cf207"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/food_only_parity__arm_1_dw_rot0_k3__mega_cruise_5000__s1021.zip",
+        "size_bytes": 157449,
+        "etag": "1c124b89fa58afaf837911086d87a181",
+        "last_modified": "2026-12-25T21:37:44+00:00",
+        "sha256": "9749797b2f1a69893875079475953d1f99d3e8dddd4c2e784b91912e5a8efc31"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/food_only_parity__arm_3_dw_rot0_k1__mega_cruise_5000__s1021.zip",
+        "size_bytes": 164047,
+        "etag": "05d450ebec37b84f8f5323a076dfc7cc",
+        "last_modified": "2026-12-25T21:38:33+00:00",
+        "sha256": "9a99d75fd67df350682342d94b67a3d0e9d68a391d3490ad25685fbbb004f872"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_1_dw_rot0_k3__classic_cruise_1900__s8105.zip",
+        "size_bytes": 65896,
+        "etag": "82f91d259e868aee79fcca83b3d7b87e",
+        "last_modified": "2026-12-25T21:29:33+00:00",
+        "sha256": "1e19a8e2f64b0dfb6efa38e9095e6fc61fe8fd8e4f5f51d1433bf36f7da726e6"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_1_dw_rot0_k3__expedition_cruise_450__s8105.zip",
+        "size_bytes": 42516,
+        "etag": "c5e8fb01d866fffb27ca3a94e1c53df9",
+        "last_modified": "2026-12-25T21:31:17+00:00",
+        "sha256": "fdd52875b6941225ec4e773a0b398d21454b983461204accd9d5a2e474a6ea86"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_1_dw_rot0_k3__explorer_seas_06__s8105.zip",
+        "size_bytes": 100643,
+        "etag": "65a12df78b6fcc77d7c513e344db8c41",
+        "last_modified": "2026-12-25T21:33:52+00:00",
+        "sha256": "602a1eecc62cfe0ffc66bc5bfd9fc279e0ee3a971ef9d6b805f61e1971649a47"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_1_dw_rot0_k3__isakbaeva_c1__s8105.zip",
+        "size_bytes": 93349,
+        "etag": "da8221358b3d73614a190af7ba71eae3",
+        "last_modified": "2026-12-25T21:33:11+00:00",
+        "sha256": "99e029e27b8c1d607ca8e2c9f420651af3f7ab1b316cc5fd84b19c6b684043f2"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_1_dw_rot0_k3__mega_cruise_5000__s8105.zip",
+        "size_bytes": 118318,
+        "etag": "efd11c28bcaa1e92f010d8b2b05afcf3",
+        "last_modified": "2026-12-25T21:35:36+00:00",
+        "sha256": "a24d59f36217eb264b186c0cb5186d4e1c83ae97372443dd458edb0ad6a425a0"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_3_dw_rot0_k1__classic_cruise_1900__s8105.zip",
+        "size_bytes": 64207,
+        "etag": "932952a2d3e7fd617b04697835e74bc6",
+        "last_modified": "2026-12-25T21:32:06+00:00",
+        "sha256": "d878f819affe77689f193f32c3820e8752d7ba3e5cbbc30cb82c8364f1bed829"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_3_dw_rot0_k1__expedition_cruise_450__s8105.zip",
+        "size_bytes": 43286,
+        "etag": "b8c487973551a150b84d5e9602789f39",
+        "last_modified": "2026-12-25T21:31:17+00:00",
+        "sha256": "302d002974162664e288aef8a4b0262ca448a525c14b60cdd1357a39a81826bd"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_3_dw_rot0_k1__explorer_seas_06__s8105.zip",
+        "size_bytes": 95660,
+        "etag": "f1cbdca83c3a55a0f6051a1d4b1f0ea7",
+        "last_modified": "2026-12-25T21:33:37+00:00",
+        "sha256": "54ad50b1a667b8fd74e21767273c001daba70166785df090df1681d94f33d64c"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_3_dw_rot0_k1__isakbaeva_c1__s8105.zip",
+        "size_bytes": 94651,
+        "etag": "54fdd8a81ee3a0153cf64fe9f7cc85b6",
+        "last_modified": "2026-12-25T21:34:39+00:00",
+        "sha256": "ae41482f501061fdc0ecf9a8fd3e442c14029835cd955f3b5df1125297d482b0"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/nonfood_primary__arm_3_dw_rot0_k1__mega_cruise_5000__s8105.zip",
+        "size_bytes": 117267,
+        "etag": "9de8e09994966d61dc3f23db9c98ce09",
+        "last_modified": "2026-12-25T21:35:58+00:00",
+        "sha256": "56741bd7ab793d9b1dc0c1f42b27fe8f55172914d98016fe13cafe1fe10d7896"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/pathogen_free_null__arm_1_dw_rot0_k3__classic_cruise_1900__s9101.zip",
+        "size_bytes": 36026,
+        "etag": "ca112ae62348e1fd9205a0a841e6d9b6",
+        "last_modified": "2026-12-25T21:32:55+00:00",
+        "sha256": "2cd133e8daf02952e411c9d9e1b508c590dbb83819bb6930c72d43d96e2bd414"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/pathogen_free_null__arm_1_dw_rot0_k3__explorer_seas_06__s9101.zip",
+        "size_bytes": 62434,
+        "etag": "d772070f865667cb4a36ebe9e68863bd",
+        "last_modified": "2026-12-25T21:33:35+00:00",
+        "sha256": "4518eeee6943e4c16994942b93e7dbe3f79198e0566e0e7afd01fa4b025d016c"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/pathogen_free_null__arm_1_dw_rot0_k3__isakbaeva_c1__s9101.zip",
+        "size_bytes": 51193,
+        "etag": "6b8109749844751281cad66823496f8a",
+        "last_modified": "2026-12-25T21:33:21+00:00",
+        "sha256": "e19cf0c6d2f0b5a6bd6dc249e1d257dc71b5353ee07d33dfabbe497b5f145a61"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/pathogen_free_null__arm_1_dw_rot0_k3__mega_cruise_5000__s9101.zip",
+        "size_bytes": 89197,
+        "etag": "93661282063294a27e30b7b31fa46f11",
+        "last_modified": "2026-12-25T21:33:52+00:00",
+        "sha256": "338ab267f3f188b67c91b12dcf9252653f5d7ebafdf1b95c8387618c16e9c451"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/pathogen_free_null__arm_3_dw_rot0_k1__classic_cruise_1900__s9101.zip",
+        "size_bytes": 36026,
+        "etag": "005e08a85f52447872897a73b0af300d",
+        "last_modified": "2026-12-25T21:32:55+00:00",
+        "sha256": "14d59e6e7c3e3d5c24ef87e51a578f4e20a74cc4ee634b957bb959ca7242b86d"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/pathogen_free_null__arm_3_dw_rot0_k1__explorer_seas_06__s9101.zip",
+        "size_bytes": 62434,
+        "etag": "78b8321f68d0bebd0e5279e04e03e7e6",
+        "last_modified": "2026-12-25T21:33:23+00:00",
+        "sha256": "1b6ab6ac804ec562cc7283f79487f36789c71d5c16c0de4cb2ed3e99bcff6f6a"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/pathogen_free_null__arm_3_dw_rot0_k1__isakbaeva_c1__s9101.zip",
+        "size_bytes": 51192,
+        "etag": "fb086ab64c57ad0d50005cb0953bff38",
+        "last_modified": "2026-12-25T21:33:09+00:00",
+        "sha256": "5ebd89af2dc6daf6352a52d6030689fb02951e24b043ee09d71aa672456e123e"
+      },
+      {
+        "key": "campaign/noro_c5_confirmatory_n20/matrix/pathogen_free_null__arm_3_dw_rot0_k1__mega_cruise_5000__s9101.zip",
+        "size_bytes": 89197,
+        "etag": "aa9b5361c3fed6934ec2e4f0c85dfbcc",
+        "last_modified": "2026-12-25T21:34:09+00:00",
+        "sha256": "fcb715b56e30f85af25ed180eef08f82b5df6f502a08f245dbc9f8c15d515e41"
+      }
+    ]
+  },
+  "full_array_submitted": false,
+  "go_no_go": "pending_benjamin_kirkup",
+  "scientific_gate_verdicts_evaluated": false
+}
