@@ -36,7 +36,11 @@ def _canonical_scientific_payload(payload: dict[str, Any]) -> str:
 
 
 def validate_cells(
-    cells: dict[int, dict[str, Any]], expected_count: int,
+    cells: dict[int, dict[str, Any]],
+    expected_count: int,
+    *,
+    expected_image_digest: str | None = None,
+    expected_engine_git_sha: str | None = None,
 ) -> tuple[list[str], list[str], bool]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -63,6 +67,11 @@ def validate_cells(
         }
         if payload.get("cell") != coordinate:
             errors.append(f"index {index}: coordinate mismatch {payload.get('cell')!r} != {coordinate!r}")
+        execution = payload.get("execution_provenance") or {}
+        if expected_image_digest is not None and execution.get("campaign_image_digest") != expected_image_digest:
+            errors.append(f"index {index}: artifact image digest does not match receipt pin")
+        if expected_engine_git_sha is not None and execution.get("engine_git_sha") != expected_engine_git_sha:
+            errors.append(f"index {index}: artifact engine git sha does not match receipt pin")
         absent = [col for col in SCHEMA_COLUMNS if col not in row]
         if absent:
             errors.append(f"index {index}: missing row columns {absent}")
@@ -104,7 +113,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     cells = load_artifacts(args.input_dir)
-    errors, warnings, nondegenerate = validate_cells(cells, args.expected_count)
+    errors, warnings, nondegenerate = validate_cells(
+        cells,
+        args.expected_count,
+        expected_image_digest=args.campaign_image_digest,
+        expected_engine_git_sha=args.campaign_engine_git_sha,
+    )
     present = len(set(range(args.expected_count)) & set(cells))
     payload: dict[str, Any] = {
         "valid": not errors and present == args.expected_count and nondegenerate,
