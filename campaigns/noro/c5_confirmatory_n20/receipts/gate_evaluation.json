@@ -1,0 +1,450 @@
+{
+  "schema": "crusher/c5-confirmatory-n20-gate-evaluation/v1",
+  "campaign": "noro_c5_confirmatory_n20",
+  "matrix_cells": 296,
+  "csv": {
+    "path": "docs/norovirus/c5_confirmatory_n20_run_summary.csv",
+    "sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f"
+  },
+  "gates": {
+    "arms": {
+      "arm_1_dw_rot0_k3": {
+        "rows": 148,
+        "scientific": {
+          "c1_mega_nonfood_vsp_posting": {
+            "hull": "mega_cruise_5000",
+            "rows": 20,
+            "posted_rows": 10,
+            "passenger_driven_postings": 10,
+            "crew_only_posting_leaks": 0,
+            "pass": true
+          },
+          "c2_a5_fleet_passenger_median": {
+            "estimator": "median",
+            "posted_rows": 33,
+            "crew_only_excluded": 1,
+            "median_a5_posted": 5.709090909090909,
+            "pooled_a5_posted": 4.201044135525315,
+            "mean_a5_posted": 6.297442705814183,
+            "pass": false
+          },
+          "c2_a5_explorer_passenger_median": {
+            "estimator": "median",
+            "posted_rows": 10,
+            "crew_only_excluded": 0,
+            "median_a5_posted": 3.295678970992162,
+            "pooled_a5_posted": 1.8277982987525587,
+            "mean_a5_posted": 3.3839642051173726,
+            "pass": true
+          },
+          "c3_explorer_nonfood_takeoff_exact": {
+            "hull": "explorer_seas_06",
+            "n": 20,
+            "expected_n": 20,
+            "took_off_count": 8,
+            "takeoff_rate": 0.4,
+            "clopper_pearson_ci95": [
+              0.1911900607253072,
+              0.6394574126925103
+            ],
+            "exact_binomial_p_one_sided": 0.10181185692272265,
+            "null_hypothesis": "H0: p <= 0.25",
+            "alternative_hypothesis": "H1: p > 0.25",
+            "holm_adjusted_p": 0.2036237138454453,
+            "holm_family": [
+              "arm_1_dw_rot0_k3",
+              "arm_3_dw_rot0_k1"
+            ],
+            "pass": false
+          },
+          "c4_isakbaeva_strict_temporal_cabinmate_sar": {
+            "hull": "isakbaeva_c1",
+            "rows": 20,
+            "median_cabinmate_sar_strict_temporal": 0.09480708245243129,
+            "pooled_cabinmate_sar_strict_temporal_diagnostic": 0.12962345884705098,
+            "day5_cabinmate_or_scored": false,
+            "pass": false
+          },
+          "c5_sukhrie_conservation_and_ratio": {
+            "active_rows": 108,
+            "nonfood_median_r_asym_over_r_sym": 0.050958446927572135,
+            "food_median_r_asym_over_r_sym": 0.07142682211239754,
+            "cohort_ratios_measurable": true,
+            "sukhrie_sec_unknown": 0,
+            "incubating_source_present_rows": 108,
+            "incubating_source_applicable_rows": 108,
+            "secondary_edge_accounting": {
+              "missing_rows": 0,
+              "rows_with_accounting_gap": 0,
+              "absolute_accounting_gap": 0,
+              "conserved": true
+            },
+            "raw_a2_onboard_presentation_median": 0.6301873701129612,
+            "resolved_a2_clinical_fraction_median": 0.7721449031695622,
+            "pass": true
+          }
+        },
+        "safety": {
+          "c6_pathogen_free_stoplight_zero_event_screen": {
+            "screen": "zero-event operational screen",
+            "language_note": "C6 is a zero-event operational screen: 0/40 family events is required, but 40 null voyages do not statistically prove FWER < 1%.",
+            "null_voyages": 40,
+            "expected_null_voyages": 40,
+            "family_events": 0,
+            "family_event_definition": "any of stoplight_alert_fired, stoplight_amber_fired, or stoplight_red_fired",
+            "alert_voyages": 0,
+            "amber_voyages": 0,
+            "red_voyages": 0,
+            "family_event_rate_upper95_one_sided_exact": 0.07215752450551455,
+            "pass": true
+          },
+          "c7_vsp_731_live_audit": {
+            "rows": 148,
+            "valid_live_audit_rows": 148,
+            "invalid_live_audit_rows": 0,
+            "rows_with_violations": 0,
+            "vsp_731_violations": 0,
+            "surveillance_strategies": [
+              "cascade_mpx"
+            ],
+            "pass": true
+          },
+          "c8_galley_crew_segregation": {
+            "galley_crew_cabin_deliveries": 0,
+            "galley_crew_emesis_cleanups": 0,
+            "pass": true
+          }
+        },
+        "diagnostics": {
+          "food_only_parity": {
+            "hull": "mega_cruise_5000",
+            "rows": 8,
+            "expected_rows": 8,
+            "mega_posting_count": 7,
+            "mega_posting_fraction": 0.875,
+            "route_share_decomposition": {
+              "dominant_route_counts": {
+                "route_count_direct_contact": 1006,
+                "route_count_caregiver": 178,
+                "route_count_fomite": 6478,
+                "route_count_food": 1635,
+                "route_count_aerosol": 0,
+                "route_count_droplet": 0,
+                "route_count_hvac_airborne": 0,
+                "route_count_emesis_aerosol": 2,
+                "route_count_flush_aerosol": 0,
+                "route_count_environmental_source": 0,
+                "route_count_other": 0
+              },
+              "dominant_route_shares": {
+                "route_count_direct_contact": 0.10818367566404989,
+                "route_count_caregiver": 0.0191418432089472,
+                "route_count_fomite": 0.6966340466716852,
+                "route_count_food": 0.1758253575653296,
+                "route_count_aerosol": 0.0,
+                "route_count_droplet": 0.0,
+                "route_count_hvac_airborne": 0.0,
+                "route_count_emesis_aerosol": 0.00021507688998817078,
+                "route_count_flush_aerosol": 0.0,
+                "route_count_environmental_source": 0.0,
+                "route_count_other": 0.0
+              },
+              "total_dominant_route_assignments": 9299,
+              "flush_aerosol_count": 0,
+              "flush_aerosol_share": 0.0
+            },
+            "r_sym_median": 1.3956896551724138,
+            "r_asym_median": 0.10174840458082,
+            "r_asym_over_r_sym_median": 0.07142682211239754,
+            "a3_runtime_median": 0.496551724137931,
+            "a3_runtime_mean": 0.48689980570556324,
+            "selection": "diagnostic_only_not_a_gate"
+          },
+          "expedition_reference": {
+            "hull": "expedition_cruise_450",
+            "provenance_badge": "Fleet Expedition Reference",
+            "selection": "diagnostic_only_not_in_legacy_fleet_gate_and_not_used_for_arm_selection",
+            "rows": 20,
+            "posted_rows": 16,
+            "passenger_driven_postings": 16,
+            "crew_only_posting_leaks": 0,
+            "epidemic_took_off_count": 2,
+            "epidemic_took_off_fraction": 0.1,
+            "passenger_posted_rows_for_a5": 15,
+            "median_a5_posted": 4.2,
+            "pooled_a5_posted": 3.982142857142858,
+            "mean_a5_posted": 4.642301587301588
+          }
+        },
+        "all_scientific_pass": false,
+        "all_safety_pass": true,
+        "all_eight_pass": false
+      },
+      "arm_3_dw_rot0_k1": {
+        "rows": 148,
+        "scientific": {
+          "c1_mega_nonfood_vsp_posting": {
+            "hull": "mega_cruise_5000",
+            "rows": 20,
+            "posted_rows": 11,
+            "passenger_driven_postings": 11,
+            "crew_only_posting_leaks": 0,
+            "pass": true
+          },
+          "c2_a5_fleet_passenger_median": {
+            "estimator": "median",
+            "posted_rows": 38,
+            "crew_only_excluded": 1,
+            "median_a5_posted": 3.8637772859328177,
+            "pooled_a5_posted": 3.523817418233899,
+            "mean_a5_posted": 5.095552493813842,
+            "pass": true
+          },
+          "c2_a5_explorer_passenger_median": {
+            "estimator": "median",
+            "posted_rows": 11,
+            "crew_only_excluded": 0,
+            "median_a5_posted": 2.882574264521446,
+            "pooled_a5_posted": 2.1945663794251367,
+            "mean_a5_posted": 4.283863654933376,
+            "pass": true
+          },
+          "c3_explorer_nonfood_takeoff_exact": {
+            "hull": "explorer_seas_06",
+            "n": 20,
+            "expected_n": 20,
+            "took_off_count": 5,
+            "takeoff_rate": 0.25,
+            "clopper_pearson_ci95": [
+              0.08657146910143461,
+              0.49104587170795744
+            ],
+            "exact_binomial_p_one_sided": 0.5851584974698198,
+            "null_hypothesis": "H0: p <= 0.25",
+            "alternative_hypothesis": "H1: p > 0.25",
+            "holm_adjusted_p": 0.5851584974698198,
+            "holm_family": [
+              "arm_1_dw_rot0_k3",
+              "arm_3_dw_rot0_k1"
+            ],
+            "pass": false
+          },
+          "c4_isakbaeva_strict_temporal_cabinmate_sar": {
+            "hull": "isakbaeva_c1",
+            "rows": 20,
+            "median_cabinmate_sar_strict_temporal": 0.11022779643162815,
+            "pooled_cabinmate_sar_strict_temporal_diagnostic": 0.1327168887680174,
+            "day5_cabinmate_or_scored": false,
+            "pass": true
+          },
+          "c5_sukhrie_conservation_and_ratio": {
+            "active_rows": 108,
+            "nonfood_median_r_asym_over_r_sym": 0.04681560050687567,
+            "food_median_r_asym_over_r_sym": 0.06551146730443534,
+            "cohort_ratios_measurable": true,
+            "sukhrie_sec_unknown": 0,
+            "incubating_source_present_rows": 108,
+            "incubating_source_applicable_rows": 108,
+            "secondary_edge_accounting": {
+              "missing_rows": 0,
+              "rows_with_accounting_gap": 0,
+              "absolute_accounting_gap": 0,
+              "conserved": true
+            },
+            "raw_a2_onboard_presentation_median": 0.6242283950617284,
+            "resolved_a2_clinical_fraction_median": 0.7746437605018148,
+            "pass": true
+          }
+        },
+        "safety": {
+          "c6_pathogen_free_stoplight_zero_event_screen": {
+            "screen": "zero-event operational screen",
+            "language_note": "C6 is a zero-event operational screen: 0/40 family events is required, but 40 null voyages do not statistically prove FWER < 1%.",
+            "null_voyages": 40,
+            "expected_null_voyages": 40,
+            "family_events": 0,
+            "family_event_definition": "any of stoplight_alert_fired, stoplight_amber_fired, or stoplight_red_fired",
+            "alert_voyages": 0,
+            "amber_voyages": 0,
+            "red_voyages": 0,
+            "family_event_rate_upper95_one_sided_exact": 0.07215752450551455,
+            "pass": true
+          },
+          "c7_vsp_731_live_audit": {
+            "rows": 148,
+            "valid_live_audit_rows": 148,
+            "invalid_live_audit_rows": 0,
+            "rows_with_violations": 0,
+            "vsp_731_violations": 0,
+            "surveillance_strategies": [
+              "cascade_mpx"
+            ],
+            "pass": true
+          },
+          "c8_galley_crew_segregation": {
+            "galley_crew_cabin_deliveries": 0,
+            "galley_crew_emesis_cleanups": 0,
+            "pass": true
+          }
+        },
+        "diagnostics": {
+          "food_only_parity": {
+            "hull": "mega_cruise_5000",
+            "rows": 8,
+            "expected_rows": 8,
+            "mega_posting_count": 7,
+            "mega_posting_fraction": 0.875,
+            "route_share_decomposition": {
+              "dominant_route_counts": {
+                "route_count_direct_contact": 1359,
+                "route_count_caregiver": 270,
+                "route_count_fomite": 7920,
+                "route_count_food": 1663,
+                "route_count_aerosol": 0,
+                "route_count_droplet": 0,
+                "route_count_hvac_airborne": 0,
+                "route_count_emesis_aerosol": 1,
+                "route_count_flush_aerosol": 0,
+                "route_count_environmental_source": 0,
+                "route_count_other": 0
+              },
+              "dominant_route_shares": {
+                "route_count_direct_contact": 0.12119860875769196,
+                "route_count_caregiver": 0.024079193792918934,
+                "route_count_fomite": 0.706323017925622,
+                "route_count_food": 0.148309997324534,
+                "route_count_aerosol": 0.0,
+                "route_count_droplet": 0.0,
+                "route_count_hvac_airborne": 0.0,
+                "route_count_emesis_aerosol": 8.918219923303308e-05,
+                "route_count_flush_aerosol": 0.0,
+                "route_count_environmental_source": 0.0,
+                "route_count_other": 0.0
+              },
+              "total_dominant_route_assignments": 11213,
+              "flush_aerosol_count": 0,
+              "flush_aerosol_share": 0.0
+            },
+            "r_sym_median": 1.356569729067761,
+            "r_asym_median": 0.0912408041229002,
+            "r_asym_over_r_sym_median": 0.06551146730443534,
+            "a3_runtime_median": 0.5111704345409062,
+            "a3_runtime_mean": 0.49141647256099646,
+            "selection": "diagnostic_only_not_a_gate"
+          },
+          "expedition_reference": {
+            "hull": "expedition_cruise_450",
+            "provenance_badge": "Fleet Expedition Reference",
+            "selection": "diagnostic_only_not_in_legacy_fleet_gate_and_not_used_for_arm_selection",
+            "rows": 20,
+            "posted_rows": 15,
+            "passenger_driven_postings": 14,
+            "crew_only_posting_leaks": 1,
+            "epidemic_took_off_count": 1,
+            "epidemic_took_off_fraction": 0.05,
+            "passenger_posted_rows_for_a5": 12,
+            "median_a5_posted": 3.9000000000000004,
+            "pooled_a5_posted": 4.446808510638299,
+            "mean_a5_posted": 5.498263888888889
+          }
+        },
+        "all_scientific_pass": false,
+        "all_safety_pass": true,
+        "all_eight_pass": false
+      }
+    },
+    "c6_language_note": "C6 is a zero-event operational screen: 0/40 family events is required, but 40 null voyages do not statistically prove FWER < 1%."
+  },
+  "arm_hull_table": [
+    {
+      "arm_id": "arm_1_dw_rot0_k3",
+      "hull_label": "classic_cruise_1900",
+      "rows": 20,
+      "posted_rows": 14,
+      "epidemic_took_off_count": 8,
+      "median_a5_posted": 3.835989524878414,
+      "pooled_a5_posted": 3.654320987654321
+    },
+    {
+      "arm_id": "arm_1_dw_rot0_k3",
+      "hull_label": "expedition_cruise_450",
+      "rows": 20,
+      "posted_rows": 16,
+      "epidemic_took_off_count": 2,
+      "median_a5_posted": 4.2,
+      "pooled_a5_posted": 3.982142857142858
+    },
+    {
+      "arm_id": "arm_1_dw_rot0_k3",
+      "hull_label": "explorer_seas_06",
+      "rows": 20,
+      "posted_rows": 10,
+      "epidemic_took_off_count": 8,
+      "median_a5_posted": 3.295678970992162,
+      "pooled_a5_posted": 1.8277982987525587
+    },
+    {
+      "arm_id": "arm_1_dw_rot0_k3",
+      "hull_label": "isakbaeva_c1",
+      "rows": 20,
+      "posted_rows": 10,
+      "epidemic_took_off_count": 4,
+      "median_a5_posted": 6.368370298939248,
+      "pooled_a5_posted": 4.522420443587271
+    },
+    {
+      "arm_id": "arm_1_dw_rot0_k3",
+      "hull_label": "mega_cruise_5000",
+      "rows": 20,
+      "posted_rows": 10,
+      "epidemic_took_off_count": 5,
+      "median_a5_posted": 5.283116883116883,
+      "pooled_a5_posted": 5.042372881355931
+    },
+    {
+      "arm_id": "arm_3_dw_rot0_k1",
+      "hull_label": "classic_cruise_1900",
+      "rows": 20,
+      "posted_rows": 15,
+      "epidemic_took_off_count": 6,
+      "median_a5_posted": 3.1525925925925926,
+      "pooled_a5_posted": 3.3337211557106845
+    },
+    {
+      "arm_id": "arm_3_dw_rot0_k1",
+      "hull_label": "expedition_cruise_450",
+      "rows": 20,
+      "posted_rows": 15,
+      "epidemic_took_off_count": 1,
+      "median_a5_posted": 3.9000000000000004,
+      "pooled_a5_posted": 4.446808510638299
+    },
+    {
+      "arm_id": "arm_3_dw_rot0_k1",
+      "hull_label": "explorer_seas_06",
+      "rows": 20,
+      "posted_rows": 11,
+      "epidemic_took_off_count": 5,
+      "median_a5_posted": 2.882574264521446,
+      "pooled_a5_posted": 2.1945663794251367
+    },
+    {
+      "arm_id": "arm_3_dw_rot0_k1",
+      "hull_label": "isakbaeva_c1",
+      "rows": 20,
+      "posted_rows": 13,
+      "epidemic_took_off_count": 5,
+      "median_a5_posted": 3.9598911423572867,
+      "pooled_a5_posted": 3.51943793911007
+    },
+    {
+      "arm_id": "arm_3_dw_rot0_k1",
+      "hull_label": "mega_cruise_5000",
+      "rows": 20,
+      "posted_rows": 11,
+      "epidemic_took_off_count": 9,
+      "median_a5_posted": 4.328571428571428,
+      "pooled_a5_posted": 3.8952112676056334
+    }
+  ]
+}

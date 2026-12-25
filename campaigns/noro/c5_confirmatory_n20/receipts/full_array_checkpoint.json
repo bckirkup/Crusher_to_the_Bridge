@@ -1,0 +1,172 @@
+{
+  "schema": "session/c5-confirmatory-n20-full-array-checkpoint/v1",
+  "generated_at_utc": "2026-12-25T22:29:49.670316+00:00",
+  "campaign": "noro/c5_confirmatory_n20",
+  "block": "matrix",
+  "host_launcher": {
+    "submission_main_commit": "447c82c9b812e62ea94872dcbbec832c2001525a",
+    "pinned_host_commit_verified_for_canaries": "56c04df5f8f08024f8228c266794294a634eff5b",
+    "submission_script": "scripts/campaign",
+    "no_code_or_spec_edits_for_execution": true
+  },
+  "runtime_provenance": {
+    "image_tag": "noro-wave3-9646d591-20261225205831",
+    "image_digest": "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+    "engine_git_sha": "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9",
+    "base_tree_sha256": "a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c",
+    "final_runtime_tree_sha256": "ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7",
+    "queue": "picard-campaign-queue",
+    "compute_environment": "picard-abm-campaign-spot",
+    "s3_bucket": "crusherbucket-994254241749-us-east-1-an",
+    "s3_prefix": "campaign/noro_c5_confirmatory_n20/"
+  },
+  "submission": {
+    "job_name": "picard-noro-c5-confirmatory-n20-matrix-20261225-221037",
+    "job_id": "49e898f1-99e0-4a94-9e28-dbfa9368015e",
+    "job_definition_revision": "picard-noro-c5-confirmatory-n20:3",
+    "array_size": 296,
+    "canary_receipt": "campaigns/noro/c5_confirmatory_n20/receipts/scientific_canary_validation.json",
+    "submitted_through_scripts_campaign": true
+  },
+  "execution": {
+    "parent_status": "SUCCEEDED",
+    "children_succeeded": 296,
+    "children_failed": 0,
+    "attempts_total": 296,
+    "attempt_class_counts": {
+      "ok": 296
+    },
+    "retried_children": 0,
+    "non_ok_attempts": 0,
+    "failed_prefix_object_count": 0,
+    "child_execution_span_s": 621.482,
+    "first_20_children_reused_completion_markers": true,
+    "first_20_child_duration_s": {
+      "min": 1.147,
+      "median": 1.307,
+      "mean": 1.3402,
+      "max": 1.53,
+      "sum": 26.804000000000002
+    },
+    "newly_executed_children": 276,
+    "reused_same_image_canary_cells": 20
+  },
+  "artifact_integrity": {
+    "cell_json_count": 296,
+    "evidence_zip_count": 296,
+    "object_count": 592,
+    "total_bytes": 26847655,
+    "artifact_md5_matches_s3_etag_count": 296,
+    "provenance_pass": true,
+    "validation_pass": true
+  },
+  "wall_clock": {
+    "row_wall_clock_all_cells_s": {
+      "min": 9.5,
+      "median": 84.30000000000001,
+      "mean": 126.50675675675676,
+      "max": 494.3,
+      "sum": 37446.0
+    },
+    "row_wall_clock_newly_executed_cells_s": {
+      "min": 9.5,
+      "median": 84.5,
+      "mean": 127.06485507246377,
+      "max": 494.3,
+      "sum": 35069.9
+    },
+    "batch_minus_row_overhead_newly_executed_s": {
+      "min": 4.301,
+      "median": 4.610499999999988,
+      "mean": 4.817036231884057,
+      "max": 5.783999999999992,
+      "sum": 1329.5019999999997
+    }
+  },
+  "instance_type_counts": {
+    "c7i.4xlarge": 219,
+    "c7a.4xlarge": 45,
+    "c7a.8xlarge": 32
+  },
+  "cpu_model_counts": {
+    "Intel(R) Xeon(R) Platinum 8488C": 219,
+    "AMD EPYC 9R14": 77
+  },
+  "receipts": {
+    "batch_audit": "campaigns/noro/c5_confirmatory_n20/receipts/full_array_batch_audit.json",
+    "provenance": "campaigns/noro/c5_confirmatory_n20/receipts/full_array_provenance.json",
+    "validation": "campaigns/noro/c5_confirmatory_n20/receipts/full_array_validation.json",
+    "s3_object_enumeration": "campaigns/noro/c5_confirmatory_n20/receipts/full_array_s3_objects.json",
+    "gate_evaluation": "campaigns/noro/c5_confirmatory_n20/receipts/gate_evaluation.json",
+    "run_summary_csv": "docs/norovirus/c5_confirmatory_n20_run_summary.csv"
+  },
+  "reduction": {
+    "schema": "crusher/c5-confirmatory-n20-gate-evaluation/v1",
+    "matrix_cells": 296,
+    "run_summary_csv_sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "gate_evaluation_sha256": "c26bc916e3f11444da6ad663f879f0e51a2862a68a2a9351805cd34fe4610412",
+    "arm_summary": {
+      "arm_1_dw_rot0_k3": {
+        "scientific_passed": [
+          "c1_mega_nonfood_vsp_posting",
+          "c2_a5_explorer_passenger_median",
+          "c5_sukhrie_conservation_and_ratio"
+        ],
+        "scientific_failed": [
+          "c2_a5_fleet_passenger_median",
+          "c3_explorer_nonfood_takeoff_exact",
+          "c4_isakbaeva_strict_temporal_cabinmate_sar"
+        ],
+        "safety_passed": [
+          "c6_pathogen_free_stoplight_zero_event_screen",
+          "c7_vsp_731_live_audit",
+          "c8_galley_crew_segregation"
+        ],
+        "safety_failed": [],
+        "all_scientific_pass": false,
+        "all_safety_pass": true,
+        "all_eight_pass": false,
+        "c2_legacy_fleet_median_a5_posted": 5.709090909090909,
+        "c3_explorer_took_off_count": 8,
+        "c3_explorer_holm_adjusted_p": 0.2036237138454453,
+        "c4_isakbaeva_median_strict_temporal_cabinmate_sar": 0.09480708245243129,
+        "c6_family_events": 0
+      },
+      "arm_3_dw_rot0_k1": {
+        "scientific_passed": [
+          "c1_mega_nonfood_vsp_posting",
+          "c2_a5_explorer_passenger_median",
+          "c2_a5_fleet_passenger_median",
+          "c4_isakbaeva_strict_temporal_cabinmate_sar",
+          "c5_sukhrie_conservation_and_ratio"
+        ],
+        "scientific_failed": [
+          "c3_explorer_nonfood_takeoff_exact"
+        ],
+        "safety_passed": [
+          "c6_pathogen_free_stoplight_zero_event_screen",
+          "c7_vsp_731_live_audit",
+          "c8_galley_crew_segregation"
+        ],
+        "safety_failed": [],
+        "all_scientific_pass": false,
+        "all_safety_pass": true,
+        "all_eight_pass": false,
+        "c2_legacy_fleet_median_a5_posted": 3.8637772859328177,
+        "c3_explorer_took_off_count": 5,
+        "c3_explorer_holm_adjusted_p": 0.5851584974698198,
+        "c4_isakbaeva_median_strict_temporal_cabinmate_sar": 0.11022779643162815,
+        "c6_family_events": 0
+      }
+    },
+    "c6_language_note": "C6 is a zero-event operational screen: 0/40 family events is required, but 40 null voyages do not statistically prove FWER < 1%."
+  },
+  "holdout_firewall": {
+    "covid_h5_touched": false,
+    "covid_t3_touched": false,
+    "greg_mortimer_touched": false,
+    "isakbaeva_day5_cabinmate_or_scored": false
+  },
+  "production_config_modified": false,
+  "promotion_decision": "none_zero_arms_pass_all_eight_gates"
+}

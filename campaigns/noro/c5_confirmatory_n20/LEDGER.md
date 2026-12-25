@@ -1,9 +1,10 @@
 # NORO-C5-CONFIRMATORY-N20 campaign ledger
 
-**Status:** scientific canary validated on AWS Batch; full 296-cell array not submitted; Benjamin Kirkup go/no-go pending.
+**Status:** full 296-cell array measured on AWS Batch; zero candidate arms pass all eight frozen gates; no production-config promotion.
 
-This is a machinery/canary-checkpoint ledger entry for `noro_c5_confirmatory_n20`.
-It records no scientific result, no `C1`–`C8` gate verdict, and no full-matrix measurement.
+This ledger records the machinery canary checkpoint and the full-matrix
+`C1`–`C8` gate measurement for `noro_c5_confirmatory_n20`. It is not itself a
+Cycle-6 design decision or a production-config promotion.
 
 ## Frozen state
 
@@ -20,12 +21,11 @@ It records no scientific result, no `C1`–`C8` gate verdict, and no full-matrix
   `require_image_digest: true`. The obsolete pre-lock lifecycle and
   execution-lock sentinels have been removed.
 - AWS/Docker state: the shared execution image was built from clean
-  `origin/main` and pushed to ECR on 2026-12-25. The operational and
-  scientific canaries have executed through AWS Batch; the full 296-cell
-  array has not been submitted.
-- Evidence state: canary artifacts are machinery/receipt evidence only at
-  this checkpoint. No full-matrix reduction, scientific readout, or `C1`–`C8`
-  gate verdict has been produced. Synthetic unit tests in `tests/` are
+  `origin/main` and pushed to ECR on 2026-12-25. The operational canary,
+  scientific canary, and full 296-cell array have all executed through AWS
+  Batch.
+- Evidence state: the full-matrix exact-count reduction and frozen `C1`–`C8`
+  gate evaluation are complete. Synthetic unit tests in `tests/` remain
   machinery tests only and are not simulation evidence.
 
 ## Runtime-image pin addendum (2026-12-25)
@@ -102,9 +102,49 @@ or job-definition registration.
   if Spot capacity remains comparable, longer under a Spot drought. This is
   operational ETA evidence only.
 - Consolidated checkpoint receipt: `receipts/canary_checkpoint.json`.
-- The full 296-cell array has **not** been submitted. Benjamin Kirkup's
-  go/no-go decision is pending; no scientific conclusions or `C1`–`C8` gate
-  verdicts are recorded here.
+- At that checkpoint the full 296-cell array had not been submitted and
+  Benjamin Kirkup's go/no-go decision was pending. Benjamin then instructed
+  `Proceed` in the execution session, authorizing the full array.
+
+## AWS full-array measurement (2026-12-25)
+
+- Full array: AWS Batch array job `49e898f1-99e0-4a94-9e28-dbfa9368015e`,
+  job definition revision `picard-noro-c5-confirmatory-n20:3`, array size
+  `296`, final status `SUCCEEDED` with `296/296` children succeeded.
+  `receipts/full_array_batch_audit.json` records `296` attempts, all `ok`,
+  zero retries, zero Spot reclaims, zero OOMs, zero timeouts, zero other
+  failures, and zero failure-prefix objects.
+- Indexes `0..19` validly reused the exact same-image canary completion
+  markers; indexes `20..295` newly executed. Direct artifact provenance in
+  `receipts/full_array_provenance.json` passes for all `296` artifacts: one
+  immutable image digest, one runtime git SHA, one final runtime tree SHA,
+  correct queue/compute environment, expected job identity, and all primary
+  artifact MD5 digests matching S3 ETags.
+- The success root contains exactly `296` primary `c5_cell_*.json` artifacts
+  and `296` evidence zips (`592` objects total) with zero objects under
+  `failed/`; the complete enumeration is
+  `receipts/full_array_s3_objects.json`.
+- Exact-count validation passed in
+  `receipts/full_array_validation.json`: `296/296` matrix indexes, `296`
+  unique run IDs, exact coordinates, `296` successful line-list
+  reconciliations, and `296` complete live VSP §7.3.1 witnesses.
+- Full-array child execution span was `621.482 s`. Row wall clock over all
+  cells: min `9.5 s`, median `84.3 s`, mean `126.507 s`, max `494.3 s`, sum
+  `37,446.0 s`; newly executed cells sum to `35,069.9 s` row-wall time.
+- Reduced dataset: `docs/norovirus/c5_confirmatory_n20_run_summary.csv`,
+  exactly `296` rows × `96` columns, SHA-256
+  `35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f`.
+  Frozen gate evaluation: `receipts/gate_evaluation.json`; consolidated
+  checkpoint: `receipts/full_array_checkpoint.json`; canonical readout:
+  `docs/norovirus/c5_confirmatory_n20_readout.md`.
+- Measured gate verdict: zero of two candidate arms passes all eight frozen
+  gates. `arm_1_dw_rot0_k3` fails legacy-fleet C2 (median A5 `5.7091`), C3
+  (`8/20` Explorer takeoffs, Holm `p=0.2036`), and C4 (median strict temporal
+  cabinmate SAR `0.0948`). `arm_3_dw_rot0_k1` passes C1/C2/C4/C5 but fails C3
+  (`5/20`, Holm `p=0.5852`). Both arms pass C5 and safety gates C6–C8, with
+  `0/40` pathogen-free stoplight family events and zero VSP §7.3.1 violations
+  per arm. This is a gate measurement, not a causal attribution or a
+  production-config promotion; `crusher_labs/config.yaml` is unchanged.
 
 ## Machinery registered in this freeze
 
