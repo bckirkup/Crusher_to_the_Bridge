@@ -1,0 +1,657 @@
+{
+  "aws_coordinates": {
+    "account": "994254241749",
+    "block_s3_prefix": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "campaign_s3_prefix": "campaign/noro_adv041_supercritical_axis_screen/",
+    "profile": "picard",
+    "queue": "picard-campaign-queue",
+    "region": "us-east-1"
+  },
+  "campaign_name": "noro_adv041_supercritical_axis_screen",
+  "checkpoint_scope": "execution_stage_only_reducer_pending",
+  "created_utc": "2026-12-25T22:30:26.650678Z",
+  "eta_accuracy": {
+    "actual_submit_to_terminal_seconds": 861.301,
+    "delta_vs_lower_bound_seconds": 309.301,
+    "delta_vs_upper_bound_seconds": -38.699,
+    "note": "Wall clock includes Batch scheduling and any queue contention; it is an execution measurement, not scientific evidence.",
+    "planned_range_seconds": [
+      552.0,
+      900.0
+    ],
+    "within_announced_range": true
+  },
+  "execution": {
+    "array_status_summary_last_updated_at_utc": "2026-12-25T22:27:36.115000Z",
+    "batch_attempt_total": 20,
+    "child_count": 20,
+    "child_status_counts": {
+      "SUCCEEDED": 20
+    },
+    "children": [
+      {
+        "array_index": 0,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.632000Z",
+        "execution_wall_clock_s": 416.278,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:0",
+        "last_attempt_exit_code": 0,
+        "seed": 9101,
+        "started_at_utc": "2026-12-25T22:16:53.670000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:23:49.948000Z",
+        "submit_to_stop_wall_clock_s": 633.316
+      },
+      {
+        "array_index": 1,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.632000Z",
+        "execution_wall_clock_s": 383.396,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:1",
+        "last_attempt_exit_code": 0,
+        "seed": 9102,
+        "started_at_utc": "2026-12-25T22:16:46.796000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:23:10.192000Z",
+        "submit_to_stop_wall_clock_s": 593.56
+      },
+      {
+        "array_index": 2,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.633000Z",
+        "execution_wall_clock_s": 553.288,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:2",
+        "last_attempt_exit_code": 0,
+        "seed": 9103,
+        "started_at_utc": "2026-12-25T22:16:59.007000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:26:12.295000Z",
+        "submit_to_stop_wall_clock_s": 775.662
+      },
+      {
+        "array_index": 3,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.633000Z",
+        "execution_wall_clock_s": 516.806,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:3",
+        "last_attempt_exit_code": 0,
+        "seed": 9104,
+        "started_at_utc": "2026-12-25T22:16:58.869000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:25:35.675000Z",
+        "submit_to_stop_wall_clock_s": 739.042
+      },
+      {
+        "array_index": 4,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.633000Z",
+        "execution_wall_clock_s": 506.577,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:4",
+        "last_attempt_exit_code": 0,
+        "seed": 9105,
+        "started_at_utc": "2026-12-25T22:16:54.131000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:25:20.708000Z",
+        "submit_to_stop_wall_clock_s": 724.075
+      },
+      {
+        "array_index": 5,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.634000Z",
+        "execution_wall_clock_s": 358.803,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:5",
+        "last_attempt_exit_code": 0,
+        "seed": 9106,
+        "started_at_utc": "2026-12-25T22:16:59.096000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:22:57.899000Z",
+        "submit_to_stop_wall_clock_s": 581.265
+      },
+      {
+        "array_index": 6,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.634000Z",
+        "execution_wall_clock_s": 487.468,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:6",
+        "last_attempt_exit_code": 0,
+        "seed": 9107,
+        "started_at_utc": "2026-12-25T22:16:54.144000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:25:01.612000Z",
+        "submit_to_stop_wall_clock_s": 704.978
+      },
+      {
+        "array_index": 7,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.635000Z",
+        "execution_wall_clock_s": 420.526,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:7",
+        "last_attempt_exit_code": 0,
+        "seed": 9108,
+        "started_at_utc": "2026-12-25T22:17:05.635000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:24:06.161000Z",
+        "submit_to_stop_wall_clock_s": 649.526
+      },
+      {
+        "array_index": 8,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.635000Z",
+        "execution_wall_clock_s": 423.101,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:8",
+        "last_attempt_exit_code": 0,
+        "seed": 9109,
+        "started_at_utc": "2026-12-25T22:16:58.150000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:24:01.251000Z",
+        "submit_to_stop_wall_clock_s": 644.616
+      },
+      {
+        "array_index": 9,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.636000Z",
+        "execution_wall_clock_s": 528.73,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:9",
+        "last_attempt_exit_code": 0,
+        "seed": 9110,
+        "started_at_utc": "2026-12-25T22:17:07.086000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:25:55.816000Z",
+        "submit_to_stop_wall_clock_s": 759.18
+      },
+      {
+        "array_index": 10,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.638000Z",
+        "execution_wall_clock_s": 460.625,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:10",
+        "last_attempt_exit_code": 0,
+        "seed": 9111,
+        "started_at_utc": "2026-12-25T22:16:58.598000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:24:39.223000Z",
+        "submit_to_stop_wall_clock_s": 682.585
+      },
+      {
+        "array_index": 11,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.639000Z",
+        "execution_wall_clock_s": 492.548,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:11",
+        "last_attempt_exit_code": 0,
+        "seed": 9112,
+        "started_at_utc": "2026-12-25T22:17:05.248000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:25:17.796000Z",
+        "submit_to_stop_wall_clock_s": 721.157
+      },
+      {
+        "array_index": 12,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.640000Z",
+        "execution_wall_clock_s": 540.695,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:12",
+        "last_attempt_exit_code": 0,
+        "seed": 9113,
+        "started_at_utc": "2026-12-25T22:17:06.212000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:26:06.907000Z",
+        "submit_to_stop_wall_clock_s": 770.267
+      },
+      {
+        "array_index": 13,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.642000Z",
+        "execution_wall_clock_s": 537.153,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:13",
+        "last_attempt_exit_code": 0,
+        "seed": 9114,
+        "started_at_utc": "2026-12-25T22:17:06.104000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:26:03.257000Z",
+        "submit_to_stop_wall_clock_s": 766.615
+      },
+      {
+        "array_index": 14,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.645000Z",
+        "execution_wall_clock_s": 453.701,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:14",
+        "last_attempt_exit_code": 0,
+        "seed": 9115,
+        "started_at_utc": "2026-12-25T22:17:06.130000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:24:39.831000Z",
+        "submit_to_stop_wall_clock_s": 683.186
+      },
+      {
+        "array_index": 15,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.646000Z",
+        "execution_wall_clock_s": 413.9,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:15",
+        "last_attempt_exit_code": 0,
+        "seed": 9116,
+        "started_at_utc": "2026-12-25T22:17:12.002000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:24:05.902000Z",
+        "submit_to_stop_wall_clock_s": 649.256
+      },
+      {
+        "array_index": 16,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.646000Z",
+        "execution_wall_clock_s": 499.624,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:16",
+        "last_attempt_exit_code": 0,
+        "seed": 9117,
+        "started_at_utc": "2026-12-25T22:17:06.222000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:25:25.846000Z",
+        "submit_to_stop_wall_clock_s": 729.2
+      },
+      {
+        "array_index": 17,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.648000Z",
+        "execution_wall_clock_s": 411.357,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:17",
+        "last_attempt_exit_code": 0,
+        "seed": 9118,
+        "started_at_utc": "2026-12-25T22:17:12.025000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:24:03.382000Z",
+        "submit_to_stop_wall_clock_s": 646.734
+      },
+      {
+        "array_index": 18,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.650000Z",
+        "execution_wall_clock_s": 404.817,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:18",
+        "last_attempt_exit_code": 0,
+        "seed": 9119,
+        "started_at_utc": "2026-12-25T22:17:05.230000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:23:50.047000Z",
+        "submit_to_stop_wall_clock_s": 633.397
+      },
+      {
+        "array_index": 19,
+        "attempt_count": 1,
+        "created_at_utc": "2026-12-25T22:13:16.651000Z",
+        "execution_wall_clock_s": 629.5,
+        "job_id": "879735e0-216e-4467-adf5-115a9d7370fb:19",
+        "last_attempt_exit_code": 0,
+        "seed": 9120,
+        "started_at_utc": "2026-12-25T22:17:06.111000Z",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "stopped_at_utc": "2026-12-25T22:27:35.611000Z",
+        "submit_to_stop_wall_clock_s": 858.96
+      }
+    ],
+    "final_failed_child_count": 0,
+    "first_child_start_to_last_child_stop_s": 648.815,
+    "first_child_started_at_utc": "2026-12-25T22:16:46.796000Z",
+    "last_child_stopped_at_utc": "2026-12-25T22:27:35.611000Z",
+    "parent_array_job_timing_note": "AWS Batch array parents omit startedAt/stoppedAt; terminal time uses arrayProperties.statusSummaryLastUpdatedAt.",
+    "parent_array_status_summary": {
+      "FAILED": 0,
+      "PENDING": 0,
+      "RUNNABLE": 0,
+      "RUNNING": 0,
+      "STARTING": 0,
+      "SUBMITTED": 0,
+      "SUCCEEDED": 20
+    },
+    "parent_created_at_utc": "2026-12-25T22:13:14.814000Z",
+    "parent_started_at_utc": null,
+    "parent_status": "SUCCEEDED",
+    "parent_stopped_at_utc": null,
+    "parent_terminal_at_utc": "2026-12-25T22:27:36.115000Z",
+    "retried_child_count": 0,
+    "retry_attempts_total": 0,
+    "submit_to_terminal_wall_clock_s": 861.301
+  },
+  "handoff": {
+    "hold_reasons": [],
+    "next_bounded_stage": "reducer and go/no-go scientific interpretation in a later bounded session",
+    "reducer_ready": true,
+    "reducer_status": "pending_not_run",
+    "scientific_interpretation_status": "pending_not_run"
+  },
+  "preflight": {
+    "active_adv041_batch_jobs_before_submit": 0,
+    "aws_caller_arn": "arn:aws:sts::994254241749:assumed-role/picard-deploy-role/botocore-session-1798236724",
+    "canonical_adv041_seed_objects_before_submit": [],
+    "describe_array_count": 20,
+    "gates_passed": true,
+    "operational_objects_before_submit": [
+      "adv041_operational_seed_9101.json"
+    ]
+  },
+  "s3_root_object_enumeration": {
+    "canonical_count": 20,
+    "canonical_expected_names_exact": [
+      "adv041_seed_9101.json",
+      "adv041_seed_9102.json",
+      "adv041_seed_9103.json",
+      "adv041_seed_9104.json",
+      "adv041_seed_9105.json",
+      "adv041_seed_9106.json",
+      "adv041_seed_9107.json",
+      "adv041_seed_9108.json",
+      "adv041_seed_9109.json",
+      "adv041_seed_9110.json",
+      "adv041_seed_9111.json",
+      "adv041_seed_9112.json",
+      "adv041_seed_9113.json",
+      "adv041_seed_9114.json",
+      "adv041_seed_9115.json",
+      "adv041_seed_9116.json",
+      "adv041_seed_9117.json",
+      "adv041_seed_9118.json",
+      "adv041_seed_9119.json",
+      "adv041_seed_9120.json"
+    ],
+    "canonical_missing_names": [],
+    "canonical_present_names_exact": [
+      "adv041_seed_9101.json",
+      "adv041_seed_9102.json",
+      "adv041_seed_9103.json",
+      "adv041_seed_9104.json",
+      "adv041_seed_9105.json",
+      "adv041_seed_9106.json",
+      "adv041_seed_9107.json",
+      "adv041_seed_9108.json",
+      "adv041_seed_9109.json",
+      "adv041_seed_9110.json",
+      "adv041_seed_9111.json",
+      "adv041_seed_9112.json",
+      "adv041_seed_9113.json",
+      "adv041_seed_9114.json",
+      "adv041_seed_9115.json",
+      "adv041_seed_9116.json",
+      "adv041_seed_9117.json",
+      "adv041_seed_9118.json",
+      "adv041_seed_9119.json",
+      "adv041_seed_9120.json"
+    ],
+    "enumerated_at_utc": "2026-12-25T22:30:27.881390Z",
+    "enumeration_scope": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_adv041_supercritical_axis_screen/crn_seeds/",
+    "enumeration_valid_for_20_canonical_plus_recognized_operational": true,
+    "failed_prefix_object_count": 0,
+    "failed_prefix_objects_exact": [],
+    "operational_excluded_from_scientific_success": true,
+    "operational_names_present": [
+      "adv041_operational_seed_9101.json"
+    ],
+    "root_object_count": 21,
+    "root_object_names_exact": [
+      "adv041_operational_seed_9101.json",
+      "adv041_seed_9101.json",
+      "adv041_seed_9102.json",
+      "adv041_seed_9103.json",
+      "adv041_seed_9104.json",
+      "adv041_seed_9105.json",
+      "adv041_seed_9106.json",
+      "adv041_seed_9107.json",
+      "adv041_seed_9108.json",
+      "adv041_seed_9109.json",
+      "adv041_seed_9110.json",
+      "adv041_seed_9111.json",
+      "adv041_seed_9112.json",
+      "adv041_seed_9113.json",
+      "adv041_seed_9114.json",
+      "adv041_seed_9115.json",
+      "adv041_seed_9116.json",
+      "adv041_seed_9117.json",
+      "adv041_seed_9118.json",
+      "adv041_seed_9119.json",
+      "adv041_seed_9120.json"
+    ],
+    "root_objects": [
+      {
+        "etag": "4bbfeb730cfeb6eaa811e1f94f764f55",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_operational_seed_9101.json",
+        "last_modified_utc": "2026-12-25T21:40:04+00:00",
+        "size_bytes": 46067,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "61dba6eb1ffe3ca79eafa60b59ba4322",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9101.json",
+        "last_modified_utc": "2026-12-25T22:23:50+00:00",
+        "size_bytes": 46276,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "9eedc70beb631c0f36b405de1683a465",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9102.json",
+        "last_modified_utc": "2026-12-25T22:23:10+00:00",
+        "size_bytes": 46259,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "5ee755cfae60e0b725a17ee6dda73e00",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9103.json",
+        "last_modified_utc": "2026-12-25T22:26:12+00:00",
+        "size_bytes": 46276,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "1fd35be9007b04d360a3838e7f3734f2",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9104.json",
+        "last_modified_utc": "2026-12-25T22:25:36+00:00",
+        "size_bytes": 46276,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "6c04c6230a9a861846e16c9330fba9de",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9105.json",
+        "last_modified_utc": "2026-12-25T22:25:21+00:00",
+        "size_bytes": 46100,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "8ff5a538a3021d8ed51fae141bfa5a42",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9106.json",
+        "last_modified_utc": "2026-12-25T22:22:58+00:00",
+        "size_bytes": 46261,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "ec2e21256d4d8c69c7a9043280837458",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9107.json",
+        "last_modified_utc": "2026-12-25T22:25:02+00:00",
+        "size_bytes": 46065,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "a0f72966b437d144bdbdec329d4c08d6",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9108.json",
+        "last_modified_utc": "2026-12-25T22:24:06+00:00",
+        "size_bytes": 46254,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "6f8bc3a0722793bb1e58d64798cf13e2",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9109.json",
+        "last_modified_utc": "2026-12-25T22:24:01+00:00",
+        "size_bytes": 46277,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "daf8e0df6847128caf149827ec974e96",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9110.json",
+        "last_modified_utc": "2026-12-25T22:25:56+00:00",
+        "size_bytes": 46101,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "c16b7eb6adb2848b80b91fe728671567",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9111.json",
+        "last_modified_utc": "2026-12-25T22:24:39+00:00",
+        "size_bytes": 46313,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "e5b7be95c80c868874b046a92226463f",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9112.json",
+        "last_modified_utc": "2026-12-25T22:25:18+00:00",
+        "size_bytes": 46302,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "7a659815811134c395a36c628ec8f1a1",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9113.json",
+        "last_modified_utc": "2026-12-25T22:26:07+00:00",
+        "size_bytes": 46349,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "38910749a4754cd6e42818c0b062c5dc",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9114.json",
+        "last_modified_utc": "2026-12-25T22:26:03+00:00",
+        "size_bytes": 46049,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "f51a37df8a059c8fef72fdb4c0980aff",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9115.json",
+        "last_modified_utc": "2026-12-25T22:24:40+00:00",
+        "size_bytes": 46126,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "58c464f7325ea01b09bf6d331c234db9",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9116.json",
+        "last_modified_utc": "2026-12-25T22:24:06+00:00",
+        "size_bytes": 46300,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "2d864213ab5b718017a2d4c0ad8bd342",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9117.json",
+        "last_modified_utc": "2026-12-25T22:25:26+00:00",
+        "size_bytes": 46322,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "24d04763e80401af50e6f8b884000ab9",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9118.json",
+        "last_modified_utc": "2026-12-25T22:24:04+00:00",
+        "size_bytes": 46256,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "f544af67af7277521f9dda3ab183bde1",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9119.json",
+        "last_modified_utc": "2026-12-25T22:23:50+00:00",
+        "size_bytes": 46295,
+        "storage_class": "STANDARD"
+      },
+      {
+        "etag": "5827b036b62e52a1a74e0698a3079e10",
+        "key": "campaign/noro_adv041_supercritical_axis_screen/crn_seeds/adv041_seed_9120.json",
+        "last_modified_utc": "2026-12-25T22:27:36+00:00",
+        "size_bytes": 46122,
+        "storage_class": "STANDARD"
+      }
+    ],
+    "unexpected_nested_objects": [],
+    "unexpected_root_objects": []
+  },
+  "schema": "session/adv041-scientific-array-execution-checkpoint/v1",
+  "settled_inputs": {
+    "approval": {
+      "date": "2026-12-25",
+      "exact_message": "Proceed.",
+      "issuer": "Benjamin Kirkup"
+    },
+    "base_tree_sha256": "a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c",
+    "campaign_json_sha256": "2e33fc493d0b0c107ae741492ce65461710579f816baf0d08d34ab72133850c2",
+    "engine_git_sha": "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9",
+    "final_runtime_tree_sha256": "ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7",
+    "host_launcher_scripts_campaign_sha256": "8b5e9e82cc226fa7d209f705b0b9f495dadcb2b5ee2d2cb6eeccb82fc04ee8c1",
+    "host_origin_main_sha": "447c82c9b812e62ea94872dcbbec832c2001525a",
+    "operational_artifact_wiring_only": "crn_seeds/adv041_operational_seed_9101.json",
+    "operational_canary_checkpoint": "campaigns/noro/adv041_supercritical_axis_screen/receipts/operational_canary_checkpoint.json",
+    "operational_canary_validation_receipt": "campaigns/noro/adv041_supercritical_axis_screen/receipts/operational_canary_validation.json",
+    "operational_canary_validation_receipt_sha256": "58bdbff9a9906e0159eeef80c704108477174e87856a50512bad7469165f2b03",
+    "runtime_image_digest": "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+    "runtime_image_tag": "noro-wave3-9646d591-20261225205831"
+  },
+  "submission": {
+    "array_size": 20,
+    "command": "scripts/campaign submit noro/adv041_supercritical_axis_screen --block crn_seeds --canary --size 20 --canary-receipt campaigns/noro/adv041_supercritical_axis_screen/receipts/operational_canary_validation.json --bucket crusherbucket-994254241749-us-east-1-an",
+    "container_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d",
+    "eta_at_submission": {
+      "announced_range_minutes": [
+        9.2,
+        15.0
+      ],
+      "announced_range_seconds": [
+        552.0,
+        900.0
+      ],
+      "basis": "operational canary measured submit-to-complete wall clock, assuming all twenty 1-vCPU children run concurrently",
+      "measured_single_child_submit_to_complete_wall_clock_s": 549.84,
+      "planning_only_not_a_measurement": true
+    },
+    "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-adv041-supercritical-axis-screen:2",
+    "job_definition_name": "picard-noro-adv041-supercritical-axis-screen",
+    "job_definition_revision": 2,
+    "job_name": "picard-noro-adv041-supercritical-axis-screen-crn_seeds-20261225-221313-canary",
+    "job_name_timestamp_utc": "2026-12-25T22:13:13Z",
+    "parent_array_job_arn": "arn:aws:batch:us-east-1:994254241749:job/879735e0-216e-4467-adf5-115a9d7370fb",
+    "parent_array_job_id": "879735e0-216e-4467-adf5-115a9d7370fb",
+    "retry_strategy_attempts": 10,
+    "seed_order": [
+      9101,
+      9102,
+      9103,
+      9104,
+      9105,
+      9106,
+      9107,
+      9108,
+      9109,
+      9110,
+      9111,
+      9112,
+      9113,
+      9114,
+      9115,
+      9116,
+      9117,
+      9118,
+      9119,
+      9120
+    ],
+    "submission_shape": "one_exactly_20_child_aws_batch_array",
+    "submitted_at_utc": "2026-12-25T22:13:14.814000Z"
+  },
+  "zero_scientific_claims": true
+}
