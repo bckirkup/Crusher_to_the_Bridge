@@ -37,6 +37,7 @@ def _load_campaign_module(module_name: str, filename: str) -> Any:
 DESIGN = _load_campaign_module("adv041_test_design", "design.py")
 CELL = _load_campaign_module("adv041_test_cell", "cell.py")
 ENTRY = _load_campaign_module("adv041_test_entry", "entry.py")
+VALIDATE = _load_campaign_module("adv041_test_validate", "validate.py")
 
 EXPECTED_AXIS_IDS = (
     "dose_adjustment_down",
@@ -132,6 +133,28 @@ def test_rung_spec_freezes_baseline_dose_seed_epochs_and_config(tmp_path: Path) 
     )
 
 
+def test_run_seed_writes_requested_operational_artifact_name(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_rung(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        del args, kwargs
+        return {"pairing_key_sha256": "machinery-test-pairing"}
+
+    monkeypatch.setattr(CELL, "run_single_rung", fake_rung)
+    artifact_path = CELL.run_seed(
+        9101,
+        tmp_path,
+        epochs_override=1,
+        artifact_name="adv041_operational_seed_9101.json",
+    )
+    assert artifact_path.name == "adv041_operational_seed_9101.json"
+    assert artifact_path.is_file()
+    assert not (tmp_path / "adv041_seed_9101.json").exists()
+    payload = json.loads(artifact_path.read_text(encoding="utf-8"))
+    assert len(payload["rungs"]) == 9
+
+
 def test_campaign_json_registration_and_prelock_sentinels() -> None:
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     assert spec["name"] == "noro_adv041_supercritical_axis_screen"
@@ -157,14 +180,52 @@ def test_campaign_json_registration_and_prelock_sentinels() -> None:
     assert len(block["seeds"]) == 20
 
 
-def test_entry_hook_builds_one_seed_child_and_one_primary_artifact(tmp_path: Path) -> None:
+def test_entry_hook_array_context_preserves_scientific_artifact_name(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     block = spec["blocks"]["crn_seeds"]
-    command, artifact, extra = ENTRY.build_argv(SimpleNamespace(), block, 9101, tmp_path)
-    assert command[-4:] == ["--seed", "9101", "--out", str(tmp_path)]
+    monkeypatch.setenv("AWS_BATCH_JOB_ARRAY_INDEX", "0")
+    monkeypatch.setenv("AWS_BATCH_JOB_ID", "adv041-test-parent:0")
+    monkeypatch.delenv("AWS_BATCH_JOB_ARRAY_SIZE", raising=False)
+    command, artifact, extra = ENTRY.build_argv(
+        SimpleNamespace(index=None), block, 9101, tmp_path,
+    )
+    assert command[-6:] == [
+        "--seed", "9101", "--out", str(tmp_path),
+        "--artifact-name", "adv041_seed_9101.json",
+    ]
     assert command[1] == "campaigns/noro/adv041_supercritical_axis_screen/cell.py"
     assert artifact == tmp_path / "adv041_seed_9101.json"
     assert extra == []
+
+
+def test_entry_hook_single_job_and_local_contexts_use_operational_artifact_name(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
+    block = spec["blocks"]["crn_seeds"]
+    monkeypatch.delenv("AWS_BATCH_JOB_ARRAY_INDEX", raising=False)
+    monkeypatch.delenv("AWS_BATCH_JOB_ID", raising=False)
+    for args in (SimpleNamespace(index=0), SimpleNamespace(index=None)):
+        command, artifact, extra = ENTRY.build_argv(args, block, 9101, tmp_path)
+        assert command[-2:] == ["--artifact-name", "adv041_operational_seed_9101.json"]
+        assert artifact == tmp_path / "adv041_operational_seed_9101.json"
+        assert extra == []
+
+
+def test_entry_hook_contradictory_array_identity_fails_closed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
+    block = spec["blocks"]["crn_seeds"]
+    monkeypatch.setenv("AWS_BATCH_JOB_ARRAY_INDEX", "0")
+    monkeypatch.setenv("AWS_BATCH_JOB_ID", "adv041-test-parent:1")
+    with pytest.raises(SystemExit, match="contradictory"):
+        ENTRY.build_argv(SimpleNamespace(index=None), block, 9101, tmp_path)
 
 
 def _host(cpu_model: str = "Machinery Test CPU") -> dict[str, Any]:
@@ -352,7 +413,7 @@ def test_missing_seed_rejected(tmp_path: Path) -> None:
     )
 
 
-def test_duplicate_seed_rejected(tmp_path: Path) -> None:
+def test_nested_success_object_rejected_by_exact_root_enumeration(tmp_path: Path) -> None:
     artifacts = valid_artifacts()
     directory = tmp_path / "artifacts"
     write_artifacts(directory, artifacts)
@@ -362,21 +423,42 @@ def test_duplicate_seed_rejected(tmp_path: Path) -> None:
     (duplicate_dir / "adv041_seed_9101.json").write_text(
         json.dumps(duplicate), encoding="utf-8",
     )
-    with pytest.raises(ValueError, match="duplicate seed 9101"):
+    with pytest.raises(ValueError, match="exact root-object enumeration failed"):
         axis_reduce.reduce_axis_screen_artifacts(directory)
 
 
-def test_failure_prefix_artifact_rejected(tmp_path: Path) -> None:
+def test_failure_prefix_artifacts_are_excluded_not_counted_as_success(tmp_path: Path) -> None:
     artifacts = valid_artifacts()
     directory = tmp_path / "artifacts"
     write_artifacts(directory, artifacts)
-    (directory / "adv041_seed_9101.json").unlink()
     failure_dir = directory / "failed" / "attempt-1"
     failure_dir.mkdir(parents=True)
     (failure_dir / "adv041_seed_9101.json").write_text(
         json.dumps(artifacts[9101]), encoding="utf-8",
     )
-    with pytest.raises(ValueError, match="failure-prefix artifact"):
+    receipt = axis_reduce.reduce_axis_screen_artifacts(directory)
+    assert receipt["valid"] is True
+
+    (directory / "adv041_seed_9101.json").unlink()
+    with pytest.raises(ValueError, match="missing CRN seeds"):
+        axis_reduce.reduce_axis_screen_artifacts(directory)
+
+
+def test_operational_wiring_artifacts_are_excluded_from_scientific_enumeration(tmp_path: Path) -> None:
+    directory = tmp_path / "artifacts"
+    write_artifacts(directory, valid_artifacts())
+    (directory / "adv041_operational_seed_9101.json").write_text(
+        json.dumps({"wiring_only": True}), encoding="utf-8",
+    )
+    receipt = axis_reduce.reduce_axis_screen_artifacts(directory)
+    assert receipt["valid"] is True
+
+
+def test_unexpected_root_object_rejected_by_exact_enumeration(tmp_path: Path) -> None:
+    directory = tmp_path / "artifacts"
+    write_artifacts(directory, valid_artifacts())
+    (directory / "notes.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="exact root-object enumeration failed"):
         axis_reduce.reduce_axis_screen_artifacts(directory)
 
 
@@ -505,9 +587,28 @@ def test_missing_batch_identity_rejected(tmp_path: Path) -> None:
 
 def test_wrong_batch_array_size_rejected(tmp_path: Path) -> None:
     def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
-        artifacts[9101]["rungs"][0]["batch"]["array_size"] = "21"
+        artifacts[9101]["rungs"][0]["batch"]["array_size"] = "19"
 
     assert_mutation_fails(tmp_path, mutate, "batch.array_size must equal the frozen 20-child array size")
+
+
+def _set_array_size(artifacts: dict[int, dict[str, Any]], value: Any) -> None:
+    for artifact in artifacts.values():
+        for rung in artifact["rungs"]:
+            rung["batch"]["array_size"] = value
+
+
+@pytest.mark.parametrize("array_size", [None, 20])
+def test_aws_array_size_null_or_explicit_twenty_reduces(
+    tmp_path: Path,
+    array_size: Any,
+) -> None:
+    artifacts = valid_artifacts()
+    _set_array_size(artifacts, array_size)
+    directory = tmp_path / "artifacts"
+    write_artifacts(directory, artifacts)
+    receipt = axis_reduce.reduce_axis_screen_artifacts(directory)
+    assert receipt["valid"] is True
 
 
 def _retarget_artifact_parent(artifact: dict[str, Any], parent: str) -> None:
@@ -631,6 +732,152 @@ def test_batch_entrypoint_provenance_augmentation_remains_schema_valid(
     )
     assert augmented["execution_provenance"]["engine_git_sha"] == "b" * 40
     assert augmented["execution_provenance"]["batch"]["job_id"] == batch["job_id"]
+
+
+def _operational_batch() -> dict[str, Any]:
+    return {
+        "compute_environment": "test-ce",
+        "job_id": "adv041-operational-job",
+        "job_name": "adv041-operational-canary",
+        "job_queue": "picard-campaign-queue",
+        "job_attempt": "1",
+        "array_index": None,
+        "array_size": None,
+    }
+
+
+def operational_artifact(seed: int = 9101) -> dict[str, Any]:
+    artifact = copy.deepcopy(valid_artifacts()[seed])
+    batch = _operational_batch()
+    for rung in artifact["rungs"]:
+        rung["batch"] = copy.deepcopy(batch)
+        rung["pairing_key_sha256"] = axis_screen.host_pairing_key_sha256(
+            rung["host"], rung["batch"],
+        )
+    artifact["host_pairing"]["pairing_key_sha256"] = artifact["rungs"][0]["pairing_key_sha256"]
+    artifact["execution_provenance"]["batch"] = {
+        "job_id": batch["job_id"],
+        "job_attempt": batch["job_attempt"],
+        "array_index": None,
+        "array_size": None,
+    }
+    return artifact
+
+
+def write_operational_artifact(directory: Path, artifact: dict[str, Any]) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"adv041_operational_seed_{artifact['seed']}.json"
+    path.write_text(json.dumps(artifact, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def operational_validation_receipt(directory: Path, **overrides: Any) -> dict[str, Any]:
+    kwargs = {
+        "campaign_queue": "picard-campaign-queue",
+        "campaign_s3_prefix": "campaign/noro_adv041_supercritical_axis_screen/",
+        "campaign_image_digest": "sha256:" + "d" * 64,
+        "campaign_engine_git_sha": "b" * 40,
+        "campaign_engine_tree_sha256": "c" * 64,
+    }
+    kwargs.update(overrides)
+    return VALIDATE.validate_operational_canary(directory, **kwargs)
+
+
+def test_operational_validator_accepts_real_single_job_array_null_artifact(tmp_path: Path) -> None:
+    directory = tmp_path / "operational"
+    write_operational_artifact(directory, operational_artifact())
+    receipt = operational_validation_receipt(directory)
+    assert receipt["valid"] is True
+    assert receipt["errors"] == []
+    assert receipt["warnings"] == []
+    assert receipt["cells_present"] == 1
+    assert receipt["canary_cells_validated"] == 1
+    assert receipt["canary_nondegenerate"] is True
+    assert receipt["operational_seed"] == 9101
+    assert receipt["operational_seed_index"] == 0
+    assert receipt["validation_scope"] == "one_child_operational_wiring_only_not_scientific_evidence"
+
+
+def test_operational_validator_excludes_canonical_scientific_filename(tmp_path: Path) -> None:
+    directory = tmp_path / "operational"
+    write_artifacts(directory, {9101: valid_artifacts()[9101]})
+    receipt = operational_validation_receipt(directory)
+    assert receipt["valid"] is False
+    assert receipt["cells_present"] == 0
+    assert any("exact root-object enumeration failed" in error for error in receipt["errors"])
+    assert any("expected exactly one operational root artifact" in error for error in receipt["errors"])
+
+
+def test_operational_validator_rejects_padded_seed_filename(tmp_path: Path) -> None:
+    directory = tmp_path / "operational"
+    artifact = operational_artifact()
+    write_operational_artifact(directory, artifact)
+    canonical = directory / "adv041_operational_seed_9101.json"
+    canonical.rename(directory / "adv041_operational_seed_09101.json")
+    receipt = operational_validation_receipt(directory)
+    assert receipt["valid"] is False
+    assert any("exact unpadded canonical seed" in error for error in receipt["errors"])
+
+
+def test_operational_validator_excludes_failure_prefix_without_invalidating_success(tmp_path: Path) -> None:
+    directory = tmp_path / "operational"
+    artifact = operational_artifact()
+    write_operational_artifact(directory, artifact)
+    failure_dir = directory / "failed" / "attempt-1"
+    failure_dir.mkdir(parents=True)
+    (failure_dir / "adv041_operational_seed_9101.json").write_text(
+        json.dumps(artifact), encoding="utf-8",
+    )
+    receipt = operational_validation_receipt(directory)
+    assert receipt["valid"] is True
+    assert receipt["warnings"] == ["excluded 1 failure-prefix objects from success validation"]
+
+
+def test_operational_validator_rejects_array_identity(tmp_path: Path) -> None:
+    artifact = operational_artifact()
+    for rung in artifact["rungs"]:
+        rung["batch"]["array_index"] = "0"
+    directory = tmp_path / "operational"
+    write_operational_artifact(directory, artifact)
+    receipt = operational_validation_receipt(directory)
+    assert receipt["valid"] is False
+    assert any("must not carry Batch array identity" in error for error in receipt["errors"])
+
+
+def test_operational_validator_rejects_execution_pin_mismatch(tmp_path: Path) -> None:
+    directory = tmp_path / "operational"
+    write_operational_artifact(directory, operational_artifact())
+    receipt = operational_validation_receipt(
+        directory,
+        campaign_image_digest="sha256:" + "e" * 64,
+    )
+    assert receipt["valid"] is False
+    assert any("campaign_image_digest" in error for error in receipt["errors"])
+
+
+def test_operational_validator_rejects_multiple_root_success_objects(tmp_path: Path) -> None:
+    directory = tmp_path / "operational"
+    write_operational_artifact(directory, operational_artifact(9101))
+    write_operational_artifact(directory, operational_artifact(9102))
+    receipt = operational_validation_receipt(directory)
+    assert receipt["valid"] is False
+    assert any("expected exactly one operational root artifact" in error for error in receipt["errors"])
+
+
+def test_operational_validator_cli_writes_fail_closed_receipt(tmp_path: Path) -> None:
+    input_dir = tmp_path / "empty"
+    input_dir.mkdir()
+    output = tmp_path / "receipt.json"
+    rc = VALIDATE.main([
+        "--input-dir", str(input_dir),
+        "--output", str(output),
+        "--campaign-queue", "picard-campaign-queue",
+        "--campaign-s3-prefix", "campaign/noro_adv041_supercritical_axis_screen/",
+    ])
+    assert rc == 2
+    receipt = json.loads(output.read_text(encoding="utf-8"))
+    assert receipt["valid"] is False
+    assert receipt["errors"]
 
 
 def test_validate_canonical_axis_sequence_rejects_wrong_count() -> None:
