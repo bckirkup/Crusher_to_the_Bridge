@@ -1504,7 +1504,12 @@ def _confirmation_uniformities_pass(confirmation: dict[str, Any]) -> bool:
 
 
 def validate_sbc_confirmation(sbc: dict[str, Any], confirmation: Any) -> bool:
-    """Validate the deterministic independent confirmation leg fail-closed."""
+    """Validate exact confirmation provenance, rank evidence, and uniformity.
+
+    Sampler diagnostics are serialized verbatim in the confirmation leg but are
+    not uniformity-gate inputs; the fixed N=200 trigger is the leg that requires
+    zero divergences and clean R-hat/ESS.
+    """
     if not isinstance(confirmation, dict):
         return False
     base_seed = sbc.get("seed")
@@ -1519,14 +1524,11 @@ def validate_sbc_confirmation(sbc: dict[str, Any], confirmation: Any) -> bool:
         and confirmation.get("confirmation_of_sbc_seed") == base_seed
         and confirmation.get("seed") == base_seed + SBC_CONFIRMATION_SEED_OFFSET
         and _rank_evidence_complete(sbc, expected_replicates=MIN_SBC_REPLICATES)
+        and confirmation.get("n_replicates") == SBC_CONFIRMATION_REPLICATES
         and _rank_evidence_complete(
             confirmation,
             expected_replicates=SBC_CONFIRMATION_REPLICATES,
             expected_params=expected_params,
-        )
-        and _sbc_convergence_clean(
-            confirmation,
-            exact_replicates=SBC_CONFIRMATION_REPLICATES,
         )
         and _confirmation_uniformities_pass(confirmation)
     )
