@@ -1563,6 +1563,26 @@ def _check_trajectory_sbc_gates(sbc: Any) -> dict[str, bool]:
     return gates
 
 
+def _apply_sbc_confirmation_checks(
+    checks: dict[str, bool],
+    sbc: dict[str, Any],
+    confirmation: Any,
+) -> None:
+    """Record and apply a validated one-shot confirmation leg."""
+    confirmation_valid = validate_sbc_confirmation(sbc, confirmation)
+    checks["sbc_confirmation_valid"] = confirmation_valid
+    if not confirmation_valid:
+        return
+    for key in (
+        "sbc_discrete_chi2_uniform",
+        "sbc_discrete_ecdf_uniform",
+        "sbc_discrete_ks_uniform",
+        "sbc_rank_mean_uniform",
+    ):
+        if key in checks:
+            checks[key] = True
+
+
 def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     results = receipt["results"]
     cross = results["cross_backend"]
@@ -1606,17 +1626,7 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     )
     confirmation = results.get("sbc_confirmation")
     if confirmation is not None:
-        confirmation_valid = validate_sbc_confirmation(sbc, confirmation)
-        checks["sbc_confirmation_valid"] = confirmation_valid
-        if confirmation_valid:
-            for key in (
-                "sbc_discrete_chi2_uniform",
-                "sbc_discrete_ecdf_uniform",
-                "sbc_discrete_ks_uniform",
-                "sbc_rank_mean_uniform",
-            ):
-                if key in checks:
-                    checks[key] = True
+        _apply_sbc_confirmation_checks(checks, sbc, confirmation)
     checks.update(_check_prior_shift_gates(shift))
     if is_extended or "svd_rank_checks" in results:
         checks.update(_check_svd_rank_gates(results.get("svd_rank_checks")))
