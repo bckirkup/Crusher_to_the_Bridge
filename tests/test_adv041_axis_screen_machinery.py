@@ -1,0 +1,702 @@
+#!/usr/bin/env python3
+"""Non-evidence machinery tests for the frozen ADV-041 axis screen."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import sys
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, Callable
+
+import pytest
+
+import deploy.aws.campaign_entrypoint as campaign_entrypoint
+import simulation_utils.execution_provenance as execution_provenance_module
+from tools.reproducibility import noro_supercritical_axis_reduce as axis_reduce
+from tools.reproducibility import noro_supercritical_axis_screen as axis_screen
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+CAMPAIGN_DIR = REPO_ROOT / "campaigns" / "noro" / "adv041_supercritical_axis_screen"
+
+
+def _load_campaign_module(module_name: str, filename: str) -> Any:
+    path = CAMPAIGN_DIR / filename
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+DESIGN = _load_campaign_module("adv041_test_design", "design.py")
+CELL = _load_campaign_module("adv041_test_cell", "cell.py")
+ENTRY = _load_campaign_module("adv041_test_entry", "entry.py")
+
+EXPECTED_AXIS_IDS = (
+    "dose_adjustment_down",
+    "dose_adjustment_up",
+    "sanitary_visit_mode_dwell",
+    "symptom_withdrawal_disabled",
+    "high_touch_area_scale_2x",
+    "fomite_touch_share_areal",
+    "service_responder_uniform",
+    "crew_duty_exclusion_disabled",
+)
+
+
+def test_canonical_axis_ids_order_count_and_fully_qualified_paths() -> None:
+    axes = axis_screen.CANONICAL_SUPERCRITICAL_AXES
+    assert len(axes) == 8
+    assert tuple(axis.axis_id for axis in axes) == EXPECTED_AXIS_IDS
+    assert axes[0].parameter_path == "norwalk_gi.dose_adjustment"
+    assert axes[1].parameter_path == "norwalk_gi.dose_adjustment"
+    assert axes[6].parameter_path == "transmission.caregiver.service.service_responder_mode"
+    assert tuple(axis_screen.ADV041_CRN_SEEDS) == tuple(range(9101, 9121))
+    assert axis_screen.ADV041_BATCH_CHILD_COUNT == 20
+    assert axis_screen.ADV041_VOYAGE_EVALUATION_COUNT == 180
+
+
+def test_axis_execution_overrides_use_exact_channels_and_paths() -> None:
+    axes = axis_screen.CANONICAL_SUPERCRITICAL_AXES
+    dose_config, dose_pathogen = DESIGN.axis_execution_overrides(axes[0])
+    assert dose_config == {}
+    assert dose_pathogen == {"norwalk_gi": {"dose_adjustment": 6.07}}
+    dose_config, dose_pathogen = DESIGN.axis_execution_overrides(axes[1])
+    assert dose_config == {}
+    assert dose_pathogen == {"norwalk_gi": {"dose_adjustment": 7.07}}
+
+    expected_values = {
+        "sanitary_visit_mode_dwell": ("transmission", "sanitary_visit_mode", "dwell_weighted"),
+        "symptom_withdrawal_disabled": ("symptom_withdrawal", "enabled", False),
+        "high_touch_area_scale_2x": ("transmission", "high_touch_area_scale", 2.0),
+        "fomite_touch_share_areal": ("transmission", "fomite_touch_share", "areal"),
+        "crew_duty_exclusion_disabled": ("crew_duty_exclusion", "enabled", False),
+    }
+    for axis in axes:
+        if axis.axis_id not in expected_values:
+            continue
+        config, pathogen = DESIGN.axis_execution_overrides(axis)
+        section, key, value = expected_values[axis.axis_id]
+        assert pathogen is None
+        assert config[section][key] == value
+    service_config, service_pathogen = DESIGN.axis_execution_overrides(axes[6])
+    assert service_pathogen is None
+    assert service_config["transmission"]["caregiver"]["service"]["service_responder_mode"] == "uniform"
+
+
+def test_wrong_pathogen_dose_path_is_not_silently_remapped() -> None:
+    bad_axis = replace(
+        axis_screen.CANONICAL_SUPERCRITICAL_AXES[0],
+        parameter_path="flu.dose_adjustment",
+    )
+    with pytest.raises(ValueError, match="canonical norwalk_gi path"):
+        DESIGN.axis_execution_overrides(bad_axis)
+
+
+def test_rung_spec_freezes_baseline_dose_seed_epochs_and_config(tmp_path: Path) -> None:
+    line_list = tmp_path / "line_list.json"
+    baseline = CELL.build_rung_spec(9101, None, 0, line_list)
+    assert baseline["run"]["random_seed"] == 9101
+    assert baseline["run"]["num_epochs"] == 168
+    assert baseline["catalog"]["platform_id"] == "classic_cruise_1900"
+    assert baseline["catalog"]["pathogen_bundle_id"] == "norwalk_only"
+    assert baseline["pathogen_overrides"]["norwalk_gi"]["dose_adjustment"] == 6.57
+    overrides = baseline["config_overrides"]
+    assert overrides["initiation"]["boarding"]["enabled"] is False
+    assert len(overrides["initiation"]["explicit_seeds"]) == 1
+    explicit = overrides["initiation"]["explicit_seeds"][0]
+    assert explicit["pathogen"] == "norwalk_gi"
+    assert explicit["count"] == 5
+    assert explicit["role"] == "passenger"
+    assert explicit["epoch"] == 0
+    assert explicit["onset_day"] == -1.0
+    assert explicit["infection_age_days"] == 2.2
+    assert overrides["transmission"]["common_source"]["provisioned_source"]["prevalence_scale"] == 0.0
+    assert overrides["wearable_monitoring"]["enabled"] is False
+    assert overrides["diagnostic_cascade"]["enabled"] is False
+
+    dose_axis = axis_screen.CANONICAL_SUPERCRITICAL_AXES[0]
+    dose_spec = CELL.build_rung_spec(9101, dose_axis, 1, line_list)
+    assert dose_spec["pathogen_overrides"]["norwalk_gi"]["dose_adjustment"] == 6.07
+    service_axis = axis_screen.CANONICAL_SUPERCRITICAL_AXES[6]
+    service_spec = CELL.build_rung_spec(9101, service_axis, 7, line_list)
+    assert (
+        service_spec["config_overrides"]["transmission"]["caregiver"]["service"]["service_responder_mode"]
+        == "uniform"
+    )
+
+
+def test_campaign_json_registration_and_prelock_sentinels() -> None:
+    spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
+    assert spec["name"] == "noro_adv041_supercritical_axis_screen"
+    assert spec["pathogen"] == "norovirus"
+    assert spec["pathogen_id"] == "norwalk_gi"
+    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["epochs"] == 168
+    assert spec["queue"] == "picard-campaign-queue"
+    assert spec["s3_prefix"] == "campaign/noro_adv041_supercritical_axis_screen/"
+    assert spec["resources"] == {"vcpu": "1", "memory": "4096", "shm": 512}
+    assert spec["image_digest"] is None
+    assert spec["engine_git_sha"] is None
+    assert spec["engine_tree_sha256"] is None
+    assert spec["require_image_digest"] is True
+    assert spec["execution_lock"] == {
+        "status": "design_frozen_no_cells_executed",
+        "adv048_execution_blocked": True,
+        "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": True,
+    }
+    block = spec["blocks"]["crn_seeds"]
+    assert block["seeds"] == list(range(9101, 9121))
+    assert block["prereceipt_canary_sizes"] == [20]
+    assert len(block["seeds"]) == 20
+
+
+def test_entry_hook_builds_one_seed_child_and_one_primary_artifact(tmp_path: Path) -> None:
+    spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
+    block = spec["blocks"]["crn_seeds"]
+    command, artifact, extra = ENTRY.build_argv(SimpleNamespace(), block, 9101, tmp_path)
+    assert command[-4:] == ["--seed", "9101", "--out", str(tmp_path)]
+    assert command[1] == "campaigns/noro/adv041_supercritical_axis_screen/cell.py"
+    assert artifact == tmp_path / "adv041_seed_9101.json"
+    assert extra == []
+
+
+def _host(cpu_model: str = "Machinery Test CPU") -> dict[str, Any]:
+    return {
+        "cpu_architecture": "x86_64",
+        "cpu_model": cpu_model,
+        "cpu_flags_normalized_sorted_sha256": "a" * 64,
+        "instance_type": "test.instance",
+        "instance_type_source": "test",
+        "python_implementation": "CPython",
+        "python_version": "3.13.3",
+        "numpy_version": "test-numpy",
+        "worker_process_id": 4242,
+    }
+
+
+def _batch(_seed: int, seed_index: int) -> dict[str, Any]:
+    return {
+        "compute_environment": "test-ce",
+        "job_id": f"adv041-test-parent:{seed_index}",
+        "job_name": "adv041-test",
+        "job_queue": "picard-campaign-queue",
+        "job_attempt": "1",
+        "array_index": str(seed_index),
+        "array_size": "20",
+    }
+
+
+def _lambda_for(axis: Any, seed_index: int) -> float:
+    baseline = 100.0 + seed_index * 0.01
+    if axis is None:
+        return baseline
+    return baseline + 8.0 * float(axis.expected_sign)
+
+
+def _config_witness(axis: Any) -> dict[str, Any]:
+    expected = axis_screen.expected_resolved_config_values(axis)
+    resolved = copy.deepcopy(expected)
+    axis_id = "baseline" if axis is None else axis.axis_id
+    parameter_path = "baseline" if axis is None else axis.parameter_path
+    return {
+        "axis": {
+            "axis_id": axis_id,
+            "parameter_path": parameter_path,
+            "override_channel": axis_screen.axis_override_channel(axis),
+            "expected_value": None if axis is None else axis.perturbed_value,
+            "resolved_value": None if axis is None else axis.perturbed_value,
+            "resolution_ok": True,
+        },
+        "expected": expected,
+        "resolved": resolved,
+    }
+
+
+def _rung(seed: int, seed_index: int, axis: Any, order: int) -> dict[str, Any]:
+    host = _host()
+    batch = _batch(seed, seed_index)
+    axis_id = "baseline" if axis is None else axis.axis_id
+    parameter_path = "baseline" if axis is None else axis.parameter_path
+    return {
+        "rung_type": "baseline" if axis is None else "perturbed",
+        "canonical_order": order,
+        "axis_id": axis_id,
+        "parameter_path": parameter_path,
+        "override_channel": axis_screen.axis_override_channel(axis),
+        "seed": seed,
+        "num_epochs": 168,
+        "clock_hours_per_epoch": 1.0,
+        "clock_mode": "hours",
+        "lambda_total": _lambda_for(axis, seed_index),
+        "lambda_challenges": 200,
+        "vsp_posted": True,
+        "ever_infected": 20,
+        "channel_reconciliation_ok": True,
+        "wall_clock_s": 1.0,
+        "config_witness": _config_witness(axis),
+        "initial_state_witness": copy.deepcopy(axis_reduce.EXPECTED_INITIAL_STATE_WITNESS),
+        "host": host,
+        "batch": batch,
+        "pairing_key_sha256": axis_screen.host_pairing_key_sha256(host, batch),
+        "outcome": {"vsp_posted": True},
+        "channel_reconciliation": {"reconciled": True},
+    }
+
+
+def _execution_provenance(seed: int, seed_index: int) -> dict[str, Any]:
+    host = _host()
+    batch = _batch(seed, seed_index)
+    return {
+        "engine_git_sha": "b" * 40,
+        "engine_tree_sha256": "c" * 64,
+        "overlay_tree_sha256": None,
+        "campaign_image_digest": "sha256:" + "d" * 64,
+        "completed_at_utc": "2026-12-24T00:00:00+00:00",
+        "cpu_architecture": host["cpu_architecture"],
+        "cpu_model": host["cpu_model"],
+        "cpu_flags_normalized_sorted_sha256": host["cpu_flags_normalized_sorted_sha256"],
+        "instance_type": host["instance_type"],
+        "batch": {
+            "job_id": batch["job_id"],
+            "job_attempt": batch["job_attempt"],
+            "array_index": batch["array_index"],
+            "array_size": batch["array_size"],
+        },
+    }
+
+
+def valid_artifacts() -> dict[int, dict[str, Any]]:
+    artifacts: dict[int, dict[str, Any]] = {}
+    axes = [None, *axis_screen.CANONICAL_SUPERCRITICAL_AXES]
+    for seed_index, seed in enumerate(axis_screen.ADV041_CRN_SEEDS):
+        rungs = [_rung(seed, seed_index, axis, order) for order, axis in enumerate(axes)]
+        artifacts[seed] = {
+            "schema": axis_screen.ARTIFACT_SCHEMA_VERSION,
+            "artifact_kind": "noro_adv041_seed_axis_bundle",
+            "campaign_name": axis_screen.CAMPAIGN_NAME,
+            "created_utc": "2026-12-24T00:00:00Z",
+            "seed": seed,
+            "seed_index": seed_index,
+            "lambda_definition": axis_screen.lambda_definition(),
+            "operating_point": copy.deepcopy(axis_reduce.EXPECTED_OPERATING_POINT),
+            "host_pairing": {
+                "strategy": "same_host_one_batch_child_per_seed",
+                "pairing_key_sha256": rungs[0]["pairing_key_sha256"],
+                "rung_count": 9,
+                "voyage_evaluation_count": 9,
+                "all_rungs_same_host": True,
+                "cross_host_stitching_detected": False,
+            },
+            "rungs": rungs,
+            "execution_provenance": _execution_provenance(seed, seed_index),
+        }
+    return artifacts
+
+
+def write_artifacts(directory: Path, artifacts: dict[int, dict[str, Any]]) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    for seed, artifact in artifacts.items():
+        (directory / f"adv041_seed_{seed}.json").write_text(
+            json.dumps(artifact, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+
+
+def assert_mutation_fails(
+    tmp_path: Path,
+    mutate: Callable[[dict[int, dict[str, Any]]], None],
+    match: str,
+) -> None:
+    artifacts = valid_artifacts()
+    mutate(artifacts)
+    directory = tmp_path / "artifacts"
+    write_artifacts(directory, artifacts)
+    with pytest.raises(ValueError, match=match):
+        axis_reduce.reduce_axis_screen_artifacts(directory)
+
+
+def test_valid_mocked_artifact_set_reduces_through_existing_harness(tmp_path: Path) -> None:
+    directory = tmp_path / "artifacts"
+    write_artifacts(directory, valid_artifacts())
+    receipt = axis_reduce.reduce_axis_screen_artifacts(directory)
+    assert receipt["valid"] is True
+    assert receipt["lambda_definition"] == axis_screen.lambda_definition()
+    assert len(receipt["axes"]) == 8
+    assert receipt["artifact_validation"] == {
+        "artifact_schema": axis_screen.ARTIFACT_SCHEMA_VERSION,
+        "artifact_count": 20,
+        "seed_count": 20,
+        "rungs_per_seed": 9,
+        "batch_children": 20,
+        "voyage_evaluations": 180,
+        "same_host_pairing_validated": True,
+        "cross_bundle_execution_identity_validated": True,
+        "cross_host_stitching_detected": False,
+    }
+    assert all(axis["crn_paired"] is True for axis in receipt["axes"])
+    assert all(axis["resolution_on_expected_infections"] == 1.0 for axis in receipt["axes"])
+
+
+def test_missing_seed_rejected(tmp_path: Path) -> None:
+    assert_mutation_fails(
+        tmp_path,
+        lambda artifacts: artifacts.pop(9120),
+        "missing CRN seeds",
+    )
+
+
+def test_duplicate_seed_rejected(tmp_path: Path) -> None:
+    artifacts = valid_artifacts()
+    directory = tmp_path / "artifacts"
+    write_artifacts(directory, artifacts)
+    duplicate = json.loads(json.dumps(artifacts[9101]))
+    duplicate_dir = directory / "crn_seeds"
+    duplicate_dir.mkdir()
+    (duplicate_dir / "adv041_seed_9101.json").write_text(
+        json.dumps(duplicate), encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="duplicate seed 9101"):
+        axis_reduce.reduce_axis_screen_artifacts(directory)
+
+
+def test_failure_prefix_artifact_rejected(tmp_path: Path) -> None:
+    artifacts = valid_artifacts()
+    directory = tmp_path / "artifacts"
+    write_artifacts(directory, artifacts)
+    (directory / "adv041_seed_9101.json").unlink()
+    failure_dir = directory / "failed" / "attempt-1"
+    failure_dir.mkdir(parents=True)
+    (failure_dir / "adv041_seed_9101.json").write_text(
+        json.dumps(artifacts[9101]), encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="failure-prefix artifact"):
+        axis_reduce.reduce_axis_screen_artifacts(directory)
+
+
+def test_filename_seed_mismatch_rejected(tmp_path: Path) -> None:
+    artifacts = valid_artifacts()
+    directory = tmp_path / "artifacts"
+    write_artifacts(directory, artifacts)
+    (directory / "adv041_seed_9101.json").unlink()
+    (directory / "adv041_seed_9102.json").write_text(
+        json.dumps(artifacts[9101]), encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="artifact filename does not match"):
+        axis_reduce.reduce_axis_screen_artifacts(directory)
+
+
+def test_unexpected_seed_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9000] = copy.deepcopy(artifacts.pop(9101))
+        artifacts[9000]["seed"] = 9000
+
+    assert_mutation_fails(tmp_path, mutate, "unexpected or invalid seed")
+
+
+def test_axis_count_validation_rejects_missing_rung(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"].pop()
+
+    assert_mutation_fails(tmp_path, mutate, "exactly 9 rungs")
+
+
+def test_unknown_axis_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][1]["axis_id"] = "unknown_axis"
+
+    assert_mutation_fails(tmp_path, mutate, "unknown axis")
+
+
+def test_exact_crn_pairing_array_index_rejected_on_mismatch(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        for rung in artifacts[9101]["rungs"]:
+            rung["batch"]["array_index"] = "3"
+            rung["batch"]["job_id"] = "adv041-test-parent:3"
+            rung["pairing_key_sha256"] = axis_screen.host_pairing_key_sha256(
+                rung["host"], rung["batch"],
+            )
+        artifacts[9101]["host_pairing"]["pairing_key_sha256"] = artifacts[9101]["rungs"][0][
+            "pairing_key_sha256"
+        ]
+
+    assert_mutation_fails(tmp_path, mutate, "Batch array index")
+
+
+def test_unindexed_batch_child_job_id_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        for rung in artifacts[9101]["rungs"]:
+            rung["batch"]["job_id"] = "adv041-test-parent"
+            rung["pairing_key_sha256"] = axis_screen.host_pairing_key_sha256(
+                rung["host"], rung["batch"],
+            )
+        artifacts[9101]["host_pairing"]["pairing_key_sha256"] = artifacts[9101]["rungs"][0][
+            "pairing_key_sha256"
+        ]
+
+    assert_mutation_fails(tmp_path, mutate, "indexed AWS Batch child id")
+
+
+def test_wrong_epoch_count_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["num_epochs"] = 1
+
+    assert_mutation_fails(tmp_path, mutate, "frozen 168-epoch design")
+
+
+def test_unresolved_parameter_witness_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["config_witness"]["resolved"]["norwalk_gi.dose_adjustment"] = 7.57
+
+    assert_mutation_fails(tmp_path, mutate, "config_witness.resolved values differ")
+
+
+def test_numeric_boolean_witness_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["config_witness"]["resolved"]["symptom_withdrawal.enabled"] = 1
+
+    assert_mutation_fails(tmp_path, mutate, "config_witness.resolved values differ")
+
+
+def test_host_mixing_within_seed_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        rung = artifacts[9101]["rungs"][4]
+        rung["host"]["cpu_model"] = "Different CPU"
+        rung["pairing_key_sha256"] = axis_screen.host_pairing_key_sha256(
+            rung["host"], rung["batch"],
+        )
+
+    assert_mutation_fails(tmp_path, mutate, "host mixing within one seed-paired bundle")
+
+
+def test_inconsistent_redundant_batch_provenance_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][4]["batch"]["job_queue"] = "other-queue"
+
+    assert_mutation_fails(tmp_path, mutate, "provenance is not identical")
+
+
+def test_unknown_cpu_provenance_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["host"]["cpu_model"] = "unknown"
+
+    assert_mutation_fails(tmp_path, mutate, "observed CPU provenance")
+
+
+def test_missing_batch_identity_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        for rung in artifacts[9101]["rungs"]:
+            rung["batch"]["job_id"] = None
+            rung["pairing_key_sha256"] = axis_screen.host_pairing_key_sha256(
+                rung["host"], rung["batch"],
+            )
+        artifacts[9101]["host_pairing"]["pairing_key_sha256"] = artifacts[9101]["rungs"][0][
+            "pairing_key_sha256"
+        ]
+
+    assert_mutation_fails(tmp_path, mutate, "batch.job_id must be a non-empty AWS Batch job id")
+
+
+def test_wrong_batch_array_size_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["batch"]["array_size"] = "21"
+
+    assert_mutation_fails(tmp_path, mutate, "batch.array_size must equal the frozen 20-child array size")
+
+
+def _retarget_artifact_parent(artifact: dict[str, Any], parent: str) -> None:
+    for rung in artifact["rungs"]:
+        batch = copy.deepcopy(rung["batch"])
+        batch["job_id"] = f"{parent}:{batch['array_index']}"
+        rung["batch"] = batch
+        rung["pairing_key_sha256"] = axis_screen.host_pairing_key_sha256(
+            rung["host"], batch,
+        )
+    artifact["host_pairing"]["pairing_key_sha256"] = artifact["rungs"][0]["pairing_key_sha256"]
+    artifact["execution_provenance"]["batch"]["job_id"] = artifact["rungs"][0]["batch"]["job_id"]
+
+
+def test_mixed_batch_parent_jobs_across_seeds_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        _retarget_artifact_parent(artifacts[9101], "adv041-resubmitted-parent")
+
+    assert_mutation_fails(tmp_path, mutate, "mixed Batch parent job identities")
+
+
+def test_mixed_immutable_execution_provenance_across_seeds_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["execution_provenance"]["campaign_image_digest"] = "sha256:" + "e" * 64
+
+    assert_mutation_fails(tmp_path, mutate, "mixed immutable execution provenance")
+
+
+def test_partially_missing_execution_provenance_across_seeds_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["execution_provenance"] = {}
+
+    assert_mutation_fails(tmp_path, mutate, "mixed immutable execution provenance")
+
+
+def test_invalid_initial_state_witness_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["initial_state_witness"]["symptomatic_introduction_count"] = 4
+
+    assert_mutation_fails(tmp_path, mutate, "initial_state_witness values differ")
+
+
+def test_negative_lambda_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["lambda_total"] = -1.0
+
+    assert_mutation_fails(tmp_path, mutate, "lambda_total must be finite and non-negative")
+
+
+def test_lambda_total_above_challenge_count_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["lambda_challenges"] = 99
+
+    assert_mutation_fails(tmp_path, mutate, "cannot exceed the count")
+
+
+def test_invalid_vsp_boolean_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["vsp_posted"] = "yes"
+
+    assert_mutation_fails(tmp_path, mutate, "vsp_posted must be a boolean")
+
+
+def test_execution_provenance_contradiction_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["execution_provenance"]["cpu_model"] = "Contradictory CPU"
+
+    assert_mutation_fails(tmp_path, mutate, "execution provenance host field cpu_model")
+
+
+def test_execution_provenance_batch_contradiction_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["execution_provenance"]["batch"]["job_id"] = "wrong-parent:0"
+
+    assert_mutation_fails(tmp_path, mutate, "execution provenance Batch field job_id")
+
+
+def test_forbidden_metric_token_in_artifact_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["scored_metrics"] = ["isakbaeva_day5_cabinmate_or"]
+
+    assert_mutation_fails(tmp_path, mutate, "ADV-048-forbidden")
+
+
+def test_forbidden_covid_t3_token_in_artifact_rejected(tmp_path: Path) -> None:
+    def mutate(artifacts: dict[int, dict[str, Any]]) -> None:
+        artifacts[9101]["rungs"][0]["outcome"]["calibration_reference"] = "covid.T3"
+
+    assert_mutation_fails(tmp_path, mutate, "ADV-048-forbidden")
+
+
+def test_batch_entrypoint_provenance_augmentation_remains_schema_valid(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    artifact = valid_artifacts()[9101]
+    artifact["execution_provenance"] = {}
+    artifact_path = tmp_path / "adv041_seed_9101.json"
+    artifact_path.write_text(json.dumps(artifact), encoding="utf-8")
+    host = _host()
+    batch = _batch(9101, 0)
+    monkeypatch.setattr(
+        execution_provenance_module, "host_hardware_provenance", lambda: copy.deepcopy(host),
+    )
+    monkeypatch.setenv("AWS_BATCH_JOB_ID", batch["job_id"])
+    monkeypatch.setenv("AWS_BATCH_JOB_ATTEMPT", batch["job_attempt"])
+    monkeypatch.setenv("AWS_BATCH_JOB_ARRAY_INDEX", batch["array_index"])
+    monkeypatch.setenv("AWS_BATCH_JOB_ARRAY_SIZE", batch["array_size"])
+    monkeypatch.setenv("AWS_BATCH_JQ_NAME", batch["job_queue"])
+    monkeypatch.setenv("AWS_BATCH_CE_NAME", batch["compute_environment"])
+    monkeypatch.setenv("ENGINE_GIT_SHA", "b" * 40)
+    monkeypatch.setenv("ENGINE_TREE_SHA256", "c" * 64)
+    monkeypatch.setenv("CAMPAIGN_IMAGE", "example.test/picard-campaign@sha256:" + "d" * 64)
+    monkeypatch.delenv("OVERLAY_TREE_SHA256", raising=False)
+
+    campaign_entrypoint._augment_json_artifacts([artifact_path], {"args": {}})
+
+    augmented = json.loads(artifact_path.read_text(encoding="utf-8"))
+    axis_reduce.validate_seed_artifact(
+        augmented, source=str(artifact_path), expected_seed=9101, expected_seed_index=0,
+    )
+    assert augmented["execution_provenance"]["engine_git_sha"] == "b" * 40
+    assert augmented["execution_provenance"]["batch"]["job_id"] == batch["job_id"]
+
+
+def test_validate_canonical_axis_sequence_rejects_wrong_count() -> None:
+    with pytest.raises(ValueError, match="exactly 8 axes"):
+        axis_screen.validate_canonical_axis_sequence(
+            axis_screen.CANONICAL_SUPERCRITICAL_AXES[:-1],
+        )
+
+
+def test_moratorium_rejection_remains_fail_closed() -> None:
+    with pytest.raises(ValueError, match="forbidden hull"):
+        axis_screen.validate_moratorium_compliance(
+            hull="greg_mortimer", pathogen="norovirus",
+        )
+    with pytest.raises(ValueError, match="forbidden pathogen"):
+        axis_screen.validate_moratorium_compliance(
+            hull="classic_cruise_1900", pathogen="covid.H5",
+        )
+    with pytest.raises(ValueError, match="forbidden pathogen"):
+        axis_screen.validate_moratorium_compliance(
+            hull="classic_cruise_1900", pathogen="covid.T3",
+        )
+    with pytest.raises(ValueError, match="forbidden scored metric"):
+        axis_screen.validate_moratorium_compliance(
+            hull="classic_cruise_1900",
+            pathogen="norovirus",
+            scored_metrics=["isakbaeva_day5_cabinmate_or"],
+        )
+    with pytest.raises(ValueError, match="forbidden scored metric"):
+        axis_screen.validate_moratorium_compliance(
+            hull="classic_cruise_1900",
+            pathogen="norovirus",
+            scored_metrics=["covid.T3"],
+        )
+
+
+def test_cli_dry_run_manifest_and_direct_execution_refusal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert axis_screen.main([
+        "--dry-run-manifest", "--n-seeds", "20", "--out-dir", "out",
+    ]) == 0
+    manifest = json.loads((tmp_path / "out" / "adv041_supercritical_axis_screen_manifest.json").read_text())
+    assert manifest["total_planned_runs"] == 180
+    assert manifest["execution_shape"]["batch_children"] == 20
+    assert manifest["execution_shape"]["voyage_evaluations"] == 180
+    assert manifest["execution_shape"]["same_host_pairing"] is True
+    assert manifest["lambda_definition"] == axis_screen.lambda_definition()
+    assert axis_screen.main(["--out-dir", "out-direct"]) == 2
+
+
+def test_cli_reduces_already_downloaded_artifacts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    artifact_dir = tmp_path / "downloaded"
+    write_artifacts(artifact_dir, valid_artifacts())
+    rc = axis_screen.main([
+        "--reduce-artifacts", str(artifact_dir), "--out-dir", "receipt-out",
+    ])
+    assert rc == 0
+    receipt_path = tmp_path / "receipt-out" / "adv041_supercritical_axis_screen_receipt.json"
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["valid"] is True
+    assert receipt["artifact_validation"]["voyage_evaluations"] == 180
+
+
+def test_cli_rejects_simultaneous_dry_run_and_reduction(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert axis_screen.main([
+        "--dry-run-manifest", "--reduce-artifacts", "artifacts", "--out-dir", "out",
+    ]) == 2

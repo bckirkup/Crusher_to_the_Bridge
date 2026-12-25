@@ -6,21 +6,25 @@ genuinely supercritical baseline operating point (default ``classic_cruise_1900`
 Common Random Numbers (CRN) across ``N >= 20`` paired seeds per arm.
 
 Enforces fail-closed ADV-041 / ADV-048 gates:
-  - ``N >= 20`` unique seeds per arm (bounded diagnostic cap ``<= 64``; never a
+  - ``N >= 20`` unique seeds per arm (bounded diagnostic cap ``<= 24``; never a
     production sweep).
   - Exact 1:1 CRN seed pairing between baseline and every perturbed axis rung.
   - Empirically supercritical baseline (at least one VSP posting and median
-    ``Lambda_total >= 50.0`` expected acquisitions).
-  - Live-axis effect threshold ``|Delta Lambda| >= 2.0`` expected acquisitions.
+    ``Lambda_total >= 50.0`` summed final challenge probability).
+  - Live-axis effect threshold ``|Delta Lambda| >= 2.0`` summed challenge
+    probability units.
   - Monotone directional resolution ``resolution_on_expected_infections >= 0.80``
-    across paired seeds and ordered multi-rung sweeps.
-  - Strict ADV-048 moratorium enforcement (rejects ``covid.H5``, ``greg_mortimer``,
-    and Isakbaeva Day-5 cabinmate OR scoring).
+    across paired seeds and ordered multi-rung sweeps. Despite the legacy key
+    name, this measures directional resolution of paired ``Delta Lambda_total``
+    contrasts, not a literal expected-infection count.
+  - Strict ADV-048 moratorium enforcement (rejects ``covid.H5``, ``covid.T3``,
+    ``greg_mortimer``, and Isakbaeva Day-5 cabinmate OR scoring).
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -38,15 +42,25 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 SCHEMA_VERSION = "crusher/adv041-supercritical-axis-screen/v1"
+ARTIFACT_SCHEMA_VERSION = "crusher/adv041-seed-axis-bundle/v1"
+CAMPAIGN_NAME = "noro_adv041_supercritical_axis_screen"
 
 MIN_SEEDS_PER_ARM = 20
 MAX_BOUNDED_SEEDS_PER_ARM = 24
 DEFAULT_SEED_START = 9101
 DEFAULT_HULL = "classic_cruise_1900"
 DEFAULT_PATHOGEN = "norovirus"
+DEFAULT_PATHOGEN_ID = "norwalk_gi"
+DOSE_ADJUSTMENT_PARAMETER_PATH = f"{DEFAULT_PATHOGEN_ID}.dose_adjustment"
+DEFAULT_PATHOGEN_BUNDLE = "norwalk_only"
 DEFAULT_BASELINE_DOSE_ADJ = 6.57
+DEFAULT_DOSE_ADJ_REFERENCE = 7.57
 DEFAULT_EXPLICIT_SEEDS = 5
 DEFAULT_VOYAGE_EPOCHS = 168
+CANONICAL_AXIS_COUNT = 8
+ADV041_CRN_SEEDS = tuple(range(DEFAULT_SEED_START, DEFAULT_SEED_START + MIN_SEEDS_PER_ARM))
+ADV041_BATCH_CHILD_COUNT = len(ADV041_CRN_SEEDS)
+ADV041_VOYAGE_EVALUATION_COUNT = ADV041_BATCH_CHILD_COUNT * (1 + CANONICAL_AXIS_COUNT)
 
 MIN_ABS_DELTA_LAMBDA = 2.0
 MIN_MONOTONE_RUNG_FRACTION = 0.80
@@ -54,7 +68,7 @@ MIN_SUPERCRITICAL_BASELINE_MEDIAN_LAMBDA = 50.0
 MIN_SUPERCRITICAL_BASELINE_VSP_POSTS = 1
 
 FORBIDDEN_HULL_TOKENS = frozenset({"greg_mortimer", "greg-mortimer", "mortimer"})
-FORBIDDEN_PATHOGEN_TOKENS = frozenset({"covid.h5", "covid_h5", "h5"})
+FORBIDDEN_PATHOGEN_TOKENS = frozenset({"covid.h5", "covid_h5", "h5", "covid.t3", "covid_t3"})
 FORBIDDEN_METRIC_TOKENS = frozenset({"isakbaeva_day5_cabinmate_or", "day5_cabinmate_or"})
 
 RETIRED_DEAD_AXES: tuple[str, ...] = (
@@ -94,7 +108,7 @@ AxisEvaluator = Callable[[AxisRungSpec | None, Sequence[int], dict[str, Any]], l
 CANONICAL_SUPERCRITICAL_AXES: tuple[AxisRungSpec, ...] = (
     AxisRungSpec(
         axis_id="dose_adjustment_down",
-        parameter_path="dose_adjustment",
+        parameter_path=DOSE_ADJUSTMENT_PARAMETER_PATH,
         baseline_value=6.57,
         perturbed_value=6.07,
         expected_sign=1,
@@ -102,7 +116,7 @@ CANONICAL_SUPERCRITICAL_AXES: tuple[AxisRungSpec, ...] = (
     ),
     AxisRungSpec(
         axis_id="dose_adjustment_up",
-        parameter_path="dose_adjustment",
+        parameter_path=DOSE_ADJUSTMENT_PARAMETER_PATH,
         baseline_value=6.57,
         perturbed_value=7.07,
         expected_sign=-1,
@@ -142,7 +156,7 @@ CANONICAL_SUPERCRITICAL_AXES: tuple[AxisRungSpec, ...] = (
     ),
     AxisRungSpec(
         axis_id="service_responder_uniform",
-        parameter_path="caregiver.service.service_responder_mode",
+        parameter_path="transmission.caregiver.service.service_responder_mode",
         baseline_value="section",
         perturbed_value="uniform",
         expected_sign=1,
@@ -157,6 +171,137 @@ CANONICAL_SUPERCRITICAL_AXES: tuple[AxisRungSpec, ...] = (
         rung_order=1,
     ),
 )
+
+
+LAMBDA_DEFINITION = {
+    "schema": "crusher/adv041-lambda-total/v1",
+    "pathogen_id": DEFAULT_PATHOGEN_ID,
+    "estimand": "summed_final_challenge_probability_before_infection_draw",
+    "definition": (
+        "Sum over eligible norwalk_gi infection challenges of the final "
+        "per-challenge infection probability after protection, dose-adjustment "
+        "scaling, susceptibility/frailty, cooperative-hazard terms where "
+        "applicable, and secretor penetrance, evaluated before the RNG "
+        "infection draw."
+    ),
+    "eligibility": (
+        "Only challenges that reach the existing RNG infection draw are "
+        "accumulated. Challenges skipped because protection is complete or "
+        "superinfection is closed contribute zero and are not accumulated."
+    ),
+    "interpretation": (
+        "A summed challenge hazard/probability diagnostic, not a literal "
+        "expected count of realized acquisitions after absorbing-state "
+        "censoring."
+    ),
+}
+
+CANONICAL_RESOLVED_CONFIG_BASELINE = {
+    DOSE_ADJUSTMENT_PARAMETER_PATH: DEFAULT_BASELINE_DOSE_ADJ,
+    "norwalk_gi.dose_adjustment_reference": DEFAULT_DOSE_ADJ_REFERENCE,
+    "transmission.sanitary_visit_mode": "none",
+    "symptom_withdrawal.enabled": True,
+    "transmission.high_touch_area_scale": 1.0,
+    "transmission.fomite_touch_share": "declared",
+    "transmission.caregiver.service.service_responder_mode": "section",
+    "crew_duty_exclusion.enabled": True,
+    "initiation.boarding.enabled": False,
+    "transmission.common_source.provisioned_source.prevalence_scale": 0.0,
+    "wearable_monitoring.enabled": False,
+    "diagnostic_cascade.enabled": False,
+}
+
+HOST_PAIRING_FIELDS = (
+    "cpu_architecture",
+    "cpu_model",
+    "cpu_flags_normalized_sorted_sha256",
+    "instance_type",
+    "worker_process_id",
+)
+BATCH_PAIRING_FIELDS = ("job_id", "job_attempt", "array_index")
+
+
+def lambda_definition() -> dict[str, str]:
+    """Canonical machine-readable ``Lambda_total`` estimand definition."""
+    return dict(LAMBDA_DEFINITION)
+
+
+def is_dose_adjustment_path(parameter_path: str) -> bool:
+    """Return true for legacy and fully qualified dose-adjustment axis paths."""
+    path = str(parameter_path)
+    return path == "dose_adjustment" or path.endswith(".dose_adjustment")
+
+
+def axis_override_channel(axis_spec: AxisRungSpec | None) -> str:
+    """Execution channel used to apply one canonical axis."""
+    if axis_spec is None:
+        return "baseline"
+    if is_dose_adjustment_path(axis_spec.parameter_path):
+        return "pathogen_overrides"
+    return "config_overrides"
+
+
+def validate_canonical_axis_sequence(
+    axes: Sequence[AxisRungSpec] = CANONICAL_SUPERCRITICAL_AXES,
+) -> list[AxisRungSpec]:
+    """Fail closed unless the reducer receives the exact canonical 8-axis sequence."""
+    axis_list = list(axes)
+    if len(axis_list) != CANONICAL_AXIS_COUNT:
+        raise ValueError(f"ADV-041 requires exactly {CANONICAL_AXIS_COUNT} axes")
+    canonical = list(CANONICAL_SUPERCRITICAL_AXES)
+    if any(axis_list[i] != canonical[i] for i in range(CANONICAL_AXIS_COUNT)):
+        raise ValueError("ADV-041 axis sequence differs from the canonical frozen axes")
+    return axis_list
+
+
+def expected_resolved_config_values(
+    axis_spec: AxisRungSpec | None,
+) -> dict[str, Any]:
+    """Exact frozen resolved values expected in one rung's execution witness."""
+    values = dict(CANONICAL_RESOLVED_CONFIG_BASELINE)
+    if axis_spec is not None:
+        values[axis_spec.parameter_path] = axis_spec.perturbed_value
+    return values
+
+
+def canonical_json_sha256(value: Any) -> str:
+    """Stable digest for pairing material and artifact identity checks."""
+    payload = json.dumps(
+        value,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def host_pairing_material(host: dict[str, Any], batch: dict[str, Any]) -> dict[str, Any]:
+    """CPU/Batch identity fields that must be invariant across one seed bundle."""
+    material = {f"host.{key}": host.get(key) for key in HOST_PAIRING_FIELDS}
+    material.update({f"batch.{key}": batch.get(key) for key in BATCH_PAIRING_FIELDS})
+    return material
+
+
+def host_pairing_key_sha256(host: dict[str, Any], batch: dict[str, Any]) -> str:
+    """Canonical digest of one voyage's same-host CRN pairing material."""
+    return canonical_json_sha256(host_pairing_material(host, batch))
+
+
+def scalar_matches(expected: Any, actual: Any) -> bool:
+    """Exact witness equality with a narrow floating-point tolerance."""
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return type(expected) is bool and type(actual) is bool and expected == actual
+    numeric = (int, float)
+    if (
+        isinstance(expected, numeric)
+        and isinstance(actual, numeric)
+        and not isinstance(expected, bool)
+        and not isinstance(actual, bool)
+    ):
+        return math.isfinite(float(actual)) and math.isclose(
+            float(expected), float(actual), rel_tol=1e-12, abs_tol=1e-12,
+        )
+    return expected == actual
 
 
 def default_crn_seeds(n_seeds: int = MIN_SEEDS_PER_ARM, start_seed: int = DEFAULT_SEED_START) -> list[int]:
@@ -178,14 +323,15 @@ def validate_moratorium_compliance(
         raise ValueError(f"ADV-048 moratorium violation: forbidden hull {hull!r}")
     if any(tok in pathogen_norm for tok in FORBIDDEN_PATHOGEN_TOKENS):
         raise ValueError(f"ADV-048 moratorium violation: forbidden pathogen {pathogen!r}")
+    forbidden_metric_tokens = tuple(FORBIDDEN_METRIC_TOKENS) + tuple(FORBIDDEN_PATHOGEN_TOKENS)
     for metric in scored_metrics:
         metric_norm = str(metric).strip().lower()
-        if any(tok in metric_norm for tok in FORBIDDEN_METRIC_TOKENS):
+        if any(tok in metric_norm for tok in forbidden_metric_tokens):
             raise ValueError(f"ADV-048 moratorium violation: forbidden scored metric {metric!r}")
 
 
 def validate_seed_list(seeds: Sequence[int]) -> list[int]:
-    """Validate bounded supercritical CRN seed count (``20 <= N <= 64``) and uniqueness."""
+    """Validate bounded supercritical CRN seed count (``20 <= N <= 24``) and uniqueness."""
     seed_list = [int(s) for s in seeds]
     if len(seed_list) < MIN_SEEDS_PER_ARM:
         raise ValueError(
@@ -443,7 +589,7 @@ def validate_axis_baseline_consistency(
 ) -> None:
     """Reject dose_adjustment axis specs whose baseline conflicts with ``baseline_dose_adj``."""
     for spec in axes:
-        if spec.parameter_path == "dose_adjustment" and not math.isclose(
+        if is_dose_adjustment_path(spec.parameter_path) and not math.isclose(
             float(spec.baseline_value), float(baseline_dose_adj), rel_tol=0.0, abs_tol=1e-9
         ):
             raise ValueError(
@@ -470,15 +616,22 @@ def build_wave3_execution_manifest(
         "schema": SCHEMA_VERSION,
         "mode": "dry_run_manifest",
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "lambda_definition": lambda_definition(),
         "config": {
             "hull": hull,
             "pathogen": pathogen,
+            "pathogen_id": DEFAULT_PATHOGEN_ID,
+            "pathogen_bundle": DEFAULT_PATHOGEN_BUNDLE,
             "baseline_dose_adj": float(baseline_dose_adj),
+            "dose_adjustment_reference": DEFAULT_DOSE_ADJ_REFERENCE,
             "explicit_seeds": int(explicit_seeds),
             "voyage_epochs": int(voyage_epochs),
             "seeds": seed_list,
             "n_seeds": len(seed_list),
             "crn_paired": True,
+            "crn_pairing_scope": "same_host",
+            "batch_children_planned": len(seed_list),
+            "voyage_evaluations_per_batch_child": 1 + len(axes),
             "wearable_monitoring_enabled": False,
             "diagnostic_cascade_enabled": False,
             "retired_dead_axes": list(RETIRED_DEAD_AXES),
@@ -493,6 +646,12 @@ def build_wave3_execution_manifest(
         },
         "axes": [asdict(a) for a in axes],
         "total_planned_runs": len(seed_list) * (1 + len(axes)),
+        "execution_shape": {
+            "batch_children": len(seed_list),
+            "voyage_evaluations": len(seed_list) * (1 + len(axes)),
+            "rungs_per_seed": 1 + len(axes),
+            "same_host_pairing": True,
+        },
     }
 
 
@@ -518,10 +677,14 @@ def run_supercritical_axis_screen(
         "hull": hull,
         "pathogen": pathogen,
         "baseline_dose_adj": float(baseline_dose_adj),
+        "dose_adjustment_reference": DEFAULT_DOSE_ADJ_REFERENCE,
+        "pathogen_id": DEFAULT_PATHOGEN_ID,
+        "pathogen_bundle": DEFAULT_PATHOGEN_BUNDLE,
         "explicit_seeds": int(explicit_seeds),
         "voyage_epochs": int(voyage_epochs),
         "seeds": seed_list,
         "scored_metrics": list(scored_metrics),
+        "crn_pairing_scope": "same_host",
         "wearable_monitoring_enabled": False,
         "diagnostic_cascade_enabled": False,
     }
@@ -538,6 +701,7 @@ def run_supercritical_axis_screen(
     receipt: dict[str, Any] = {
         "schema": SCHEMA_VERSION,
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "lambda_definition": lambda_definition(),
         "config": run_cfg,
         "gates": {
             "min_seeds_per_arm": MIN_SEEDS_PER_ARM,
@@ -555,6 +719,16 @@ def run_supercritical_axis_screen(
     return receipt
 
 
+def resolve_invocation_path(value: str) -> Path:
+    """Resolve an output path, refusing escapes outside the invocation directory."""
+    resolved = os.path.realpath(value)
+    base_dir = os.path.realpath(os.getcwd())
+    base_prefix = base_dir if base_dir.endswith(os.sep) else base_dir + os.sep
+    if resolved != base_dir and not resolved.startswith(base_prefix):
+        raise ValueError(f"path {value!r} is outside the invocation directory")
+    return Path(resolved)
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", default=".adv041-supercritical-axis-screen")
@@ -570,11 +744,46 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Emit the Wave-3 execution manifest JSON without running simulations.",
     )
+    parser.add_argument(
+        "--reduce-artifacts",
+        default=None,
+        help="Directory containing already-downloaded adv041_seed_*.json artifacts.",
+    )
+    parser.add_argument(
+        "--receipt-out",
+        default=None,
+        help="Optional receipt output path inside the invocation directory.",
+    )
     return parser.parse_args(argv)
+
+
+def _write_receipt(receipt: dict[str, Any], out_dir: Path, receipt_arg: str | None) -> Path:
+    receipt_path = (
+        resolve_invocation_path(receipt_arg)
+        if receipt_arg is not None
+        else out_dir / "adv041_supercritical_axis_screen_receipt.json"
+    )
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+    return receipt_path
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.dry_run_manifest and args.reduce_artifacts:
+        print("--dry-run-manifest and --reduce-artifacts are mutually exclusive", file=sys.stderr)
+        return 2
+    out_dir = resolve_invocation_path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if args.reduce_artifacts:
+        from tools.reproducibility.noro_supercritical_axis_reduce import (
+            reduce_axis_screen_artifacts,
+        )
+
+        receipt = reduce_axis_screen_artifacts(args.reduce_artifacts)
+        receipt_path = _write_receipt(receipt, out_dir, args.receipt_out)
+        print(json.dumps({"receipt": str(receipt_path), "valid": receipt["valid"]}, sort_keys=True))
+        return 0 if receipt["valid"] else 3
     seeds = default_crn_seeds(n_seeds=args.n_seeds, start_seed=args.start_seed)
     manifest = build_wave3_execution_manifest(
         seeds=seeds,
@@ -584,20 +793,14 @@ def main(argv: list[str] | None = None) -> int:
         explicit_seeds=args.explicit_seeds,
         voyage_epochs=args.voyage_epochs,
     )
-    resolved = os.path.realpath(args.out_dir)
-    base_dir = os.path.realpath(os.getcwd())
-    base_prefix = base_dir if base_dir.endswith(os.sep) else base_dir + os.sep
-    if resolved != base_dir and not resolved.startswith(base_prefix):
-        raise ValueError(f"path {args.out_dir!r} is outside the invocation directory")
-    out_dir = Path(resolved)
-    out_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = out_dir / "adv041_supercritical_axis_screen_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     print(json.dumps({"manifest": str(manifest_path), "total_planned_runs": manifest["total_planned_runs"]}))
     if not args.dry_run_manifest:
         print(
-            "Wave-3 simulation execution requires an AWS Batch evaluator; "
-            "re-run with --dry-run-manifest locally or invoke run_supercritical_axis_screen().",
+            "ADV-041 simulation execution is only through the registered campaign "
+            "worker after execution clearance; use --dry-run-manifest locally or "
+            "--reduce-artifacts for already-downloaded artifacts.",
             file=sys.stderr,
         )
         return 2

@@ -5075,6 +5075,11 @@ class TransmissionCore:
         # secretor-positive or non-class-gated challenges), applied to infection
         # probability rather than multiplying raw dose under Beta-Poisson.
         self._challenge_secretor_penetrance: dict[tuple[int, str], float] = {}
+        # ADV-041: summed final per-challenge infection probabilities before
+        # the RNG infection draw. Bookkeeping only; no behavior or transmission
+        # update reads it.
+        self.lambda_total_by_pathogen: dict[str, float] = {}
+        self.lambda_challenge_count_by_pathogen: dict[str, int] = {}
         # ADV-011: Sukhrie 2012 R_asym / R_sym source-illness transmission counts.
         self.source_illness_transmissions_by_pathogen: dict[
             str, dict[str, int]
@@ -8502,6 +8507,12 @@ class TransmissionCore:
             (agent.agent_id, pathogen_id), 1.0,
         )
         inf_prob = min(1.0, max(0.0, inf_prob * penetrance))
+        self.lambda_total_by_pathogen[pathogen_id] = (
+            self.lambda_total_by_pathogen.get(pathogen_id, 0.0) + inf_prob
+        )
+        self.lambda_challenge_count_by_pathogen[pathogen_id] = (
+            self.lambda_challenge_count_by_pathogen.get(pathogen_id, 0) + 1
+        )
 
         if self.rng.random() >= inf_prob:
             return
