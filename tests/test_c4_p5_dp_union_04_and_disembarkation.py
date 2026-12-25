@@ -60,7 +60,12 @@ def _synthetic_cell(
         "capture_serial_icc": capture_serial_icc,
         "realized_exempt_share": 0.256,
         "realized_exempt_crew_count": 268,
+        "assigned_exempt_share": 268 / 1045,
+        "assigned_exempt_crew_count": 268,
         "crew_total": 1045,
+        "crew_berthing_conserved": True,
+        "mixed_status_cabins": 0,
+        "pre_day16_attack_rate": 0.01,
     }
 
 
