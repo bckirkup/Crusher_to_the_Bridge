@@ -1361,12 +1361,15 @@ def _family_adjusted_uniformity(sbc: dict[str, Any]) -> dict[str, Any]:
         and not isinstance(n_bins, bool)
         and n_bins > 0
     ):
-        recomputed = discrete_rank_uniformity_test(
-            ranks,
-            n_draws=n_draws,
-            n_bins=n_bins,
-            alpha=SBC_UNIFORMITY_ALPHA,
-        )
+        try:
+            recomputed = discrete_rank_uniformity_test(
+                ranks,
+                n_draws=n_draws,
+                n_bins=n_bins,
+                alpha=SBC_UNIFORMITY_ALPHA,
+            )
+        except (TypeError, ValueError):
+            return {"chi2": None, "ecdf": None, "ks": None, "rank_mean": None}
         n_params = len(ranks)
         return {
             "chi2": min(1.0, recomputed["min_chi2_p"] * n_params),
@@ -1429,6 +1432,35 @@ def _finite_uniformity_values(adjusted: dict[str, Any]) -> list[float] | None:
     return values
 
 
+def _rank_evidence_complete(
+    sbc: dict[str, Any],
+    *,
+    expected_replicates: int,
+    expected_params: Any = None,
+) -> bool:
+    """Whether exact discrete ranks are complete, integral, and in range."""
+    ranks = sbc.get("ranks")
+    n_draws = sbc.get("n_draws")
+    if not isinstance(ranks, dict) or not ranks:
+        return False
+    if expected_params is not None and set(ranks) != set(expected_params):
+        return False
+    if not _is_int(n_draws) or n_draws <= 0:
+        return False
+    for values in ranks.values():
+        if not isinstance(values, list) or len(values) != expected_replicates:
+            return False
+        if any(
+            not isinstance(rank, int)
+            or isinstance(rank, bool)
+            or rank < 0
+            or rank > n_draws
+            for rank in values
+        ):
+            return False
+    return True
+
+
 def evaluate_sbc_confirmation_trigger(sbc: dict[str, Any]) -> dict[str, Any]:
     """Evaluate the predeclared one-shot N=1000 confirmation trigger.
 
@@ -1448,10 +1480,12 @@ def evaluate_sbc_confirmation_trigger(sbc: dict[str, Any]) -> dict[str, Any]:
         and min(values) > SBC_CONFIRMATION_MARGINAL_MIN_P
     )
     clean = _sbc_convergence_clean(sbc, exact_replicates=MIN_SBC_REPLICATES)
+    rank_evidence = _rank_evidence_complete(sbc, expected_replicates=MIN_SBC_REPLICATES)
     return {
         "one_shot": True,
-        "triggered": bool(clean and marginal_tail),
+        "triggered": bool(clean and marginal_tail and rank_evidence),
         "base_leg_clean": clean,
+        "base_rank_evidence_complete": rank_evidence,
         "marginal_uniformity_tail": marginal_tail,
         "failed_uniformity_families": failed,
         "minimum_adjusted_uniformity_p": min(values) if values is not None else None,
@@ -1477,11 +1511,19 @@ def validate_sbc_confirmation(sbc: dict[str, Any], confirmation: Any) -> bool:
     if not isinstance(base_seed, int) or isinstance(base_seed, bool):
         return False
     trigger = evaluate_sbc_confirmation_trigger(sbc)
+    base_ranks = sbc.get("ranks")
+    expected_params = base_ranks.keys() if isinstance(base_ranks, dict) else None
     return bool(
         trigger["triggered"] is True
         and confirmation.get("one_shot_confirmation") is True
         and confirmation.get("confirmation_of_sbc_seed") == base_seed
         and confirmation.get("seed") == base_seed + SBC_CONFIRMATION_SEED_OFFSET
+        and _rank_evidence_complete(sbc, expected_replicates=MIN_SBC_REPLICATES)
+        and _rank_evidence_complete(
+            confirmation,
+            expected_replicates=SBC_CONFIRMATION_REPLICATES,
+            expected_params=expected_params,
+        )
         and _sbc_convergence_clean(
             confirmation,
             exact_replicates=SBC_CONFIRMATION_REPLICATES,

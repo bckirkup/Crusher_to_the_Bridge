@@ -512,6 +512,28 @@ def test_outbreak_confirmation_leg_rejects_wrong_seed_and_miscalibration() -> No
     assert bad_checks["sbc_confirmation_valid"] is False
     assert bad_checks["sbc_rank_mean_uniform"] is False
 
+    short_ranks = _uniform_ranks(1000, 1000)
+    short_ranks["param_0"] = short_ranks["param_0"][:-1]
+    short_receipt = _attach_confirmation_leg(
+        _modern_outbreak_control_receipt(_uniform_ranks(58, 200)),
+        short_ranks,
+    )
+    short_checks = verification_checks(short_receipt)
+    assert short_checks["sbc_confirmation_valid"] is False
+    assert short_checks["sbc_rank_mean_uniform"] is False
+
+
+def test_outbreak_confirmation_requires_complete_base_rank_evidence() -> None:
+    """A marginal tail cannot trigger confirmation from truncated base ranks."""
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    base_ranks = _uniform_ranks(58, 200)
+    base_ranks["param_0"] = base_ranks["param_0"][:-1]
+    base = _modern_outbreak_control_receipt(base_ranks)["results"]["sbc"]
+    trigger = adv020.evaluate_sbc_confirmation_trigger(base)
+    assert trigger["base_rank_evidence_complete"] is False
+    assert trigger["triggered"] is False
+
 
 def test_outbreak_confirmation_requires_clean_base_sampling() -> None:
     """Divergences or degraded R-hat/ESS disable the one-shot confirmation trigger."""
