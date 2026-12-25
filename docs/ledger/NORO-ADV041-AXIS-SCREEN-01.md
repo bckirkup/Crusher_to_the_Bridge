@@ -25,4 +25,40 @@ The canonical axes, in execution order, are:
 
 One artifact per seed is declared with all nine rung outcomes, exact resolved config witnesses, wall-clock per voyage, host/CPU/Batch provenance, and a same-host pairing key. Reduction fails closed on missing or duplicate seeds, wrong axis count/order, unresolved parameter witnesses, non-finite or negative `lambda_total`, invalid booleans, host mixing within a seed bundle, contradictory immutable execution provenance, or ADV-048-forbidden hulls/pathogens/metrics.
 
-`image_digest`, `engine_git_sha`, and `engine_tree_sha256` remain deliberate null pre-lock sentinels. No AWS Batch submission, canary, Docker/ECR execution-image build or push, scientific measurement, or full-duration local evidence voyage is part of this declaration. Execution pinning and submission are blocked until a later ADV-048-cleared execution session completes campaign preflight and receives approval.
+The original declaration used null `image_digest`, `engine_git_sha`, and `engine_tree_sha256` pre-lock sentinels. No AWS Batch submission, canary, job-definition registration, scientific measurement, or full-duration local evidence voyage is part of this declaration. The dated pin addendum below records the later ADV-048-bounded execution-provenance pin; `campaign.json` now carries the immutable image tag/digest, merged runtime git SHA, final runtime tree hash, and `require_image_digest: true`.
+
+## Runtime-image pin addendum (2026-12-25)
+
+Bounded ADV-048 clearance issued by Benjamin Kirkup on 2026-12-25:
+
+> "PR 1573 is merged. Christmas gift, specifically clear ADV-048 for the purpose of getting Norovirus Wave 3 executed on AWS, so we can move on to Cycle 6."
+
+Scope is strictly `noro/c5_confirmatory_n20` and
+`noro/adv041_supercritical_axis_screen`; `crusher_labs/config.yaml` promotion,
+Norovirus Stage-2B, COVID `DP-UNION-04`, and all holdouts remain under the
+ADV-048 hold.
+
+The shared runtime image was built from clean `origin/main` before any pinning
+edits and pushed to ECR as immutable tag
+`noro-wave3-9646d591-20261225205831` with digest
+`sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d`.
+Provenance pins:
+
+- merged runtime git SHA `9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9`;
+- base runtime tree SHA-256
+  `a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c`;
+- final campaign-runtime tree SHA-256
+  `ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7`.
+
+The overlay was built with `OVERLAY_TREE_SHA256` equal to the base tree hash,
+without `ALLOW_UNPINNED_OVERLAY=1`; a non-campaign container smoke check
+verified the pinned source SHA, distinct runtime tree hash, expected layout,
+and absence of mutable campaign receipts without invoking a worker. The
+obsolete pre-lock lifecycle and execution-lock sentinels are removed from
+`campaign.json`.
+
+**Zero cells have executed.** This addendum is not a result, canary receipt,
+simulation measurement, AWS Batch submission, or job-definition registration.
+Submission still requires campaign preflight, the frozen operational-canary
+path, and human execution approval. The entry remains `Status: declared`
+because no campaign cell has run.

@@ -1,20 +1,50 @@
 # NORO-C5-CONFIRMATORY-N20 — frozen machinery design
 
-**Status:** design frozen; no cells executed; image/digest unpinned.
+**Status:** design frozen; zero cells executed; shared Wave-3 runtime image pinned.
 **Campaign:** `noro_c5_confirmatory_n20`
 **Scope:** machinery and admissibility-criteria freeze only. This document is
 written before the first cell runs. It is not a result, readout, calibration
 report, or scientific measurement.
 
-## Execution lock
+## Runtime-image pin addendum (2026-12-25)
 
-No AWS Batch submission, array, canary, simulation measurement, Docker build,
-or ECR push is part of this design freeze. `campaign.json` deliberately leaves
-`image_digest` and `engine_git_sha` as `null` pre-lock sentinels, declares
-`lifecycle_status: "declared_pre_execution"`, and does not pin an
-execution-image tree hash. Submission remains blocked until a later execution
-session, after ADV-048 clearance, builds the execution image and pins the
-immutable digest and source revision in this campaign spec.
+The original design freeze deliberately left `image_digest` and
+`engine_git_sha` null and carried `lifecycle_status:
+"declared_pre_execution"`. On 2026-12-25 Benjamin Kirkup issued the bounded
+ADV-048 clearance:
+
+> "PR 1573 is merged. Christmas gift, specifically clear ADV-048 for the purpose of getting Norovirus Wave 3 executed on AWS, so we can move on to Cycle 6."
+
+That clearance is strictly bounded to `noro/c5_confirmatory_n20` and
+`noro/adv041_supercritical_axis_screen`. `crusher_labs/config.yaml` promotion,
+Norovirus Stage-2B, COVID `DP-UNION-04`, and all holdouts remain under the
+ADV-048 hold.
+
+The shared runtime image was built from clean `origin/main` before any pinning
+edits and pushed to ECR as immutable tag
+`noro-wave3-9646d591-20261225205831` with digest
+`sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d`.
+Its source/runtime provenance is:
+
+- merged runtime git SHA `9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9`;
+- base runtime tree SHA-256
+  `a99de6ac278b899af53ff53c13937b9edcafa4f39c7dcabf72e7bed9580a591c`;
+- final campaign-runtime tree SHA-256
+  `ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7`.
+
+The overlay was built with `OVERLAY_TREE_SHA256` equal to the base tree hash,
+without `ALLOW_UNPINNED_OVERLAY=1`; a non-campaign container smoke check
+verified the pinned source SHA, distinct runtime tree hash, expected layout,
+and absence of mutable campaign receipts without invoking a worker.
+`campaign.json` now carries the tag, digest, git SHA, final runtime tree hash,
+and `require_image_digest: true`; the obsolete pre-lock lifecycle and
+execution-lock sentinels are removed.
+
+This is an execution-provenance pin only. **Zero cells have executed**: no AWS
+Batch submission, array, canary, job-definition registration, simulation
+measurement, or full-duration evidence voyage has occurred. Submission still
+requires campaign preflight, the frozen canary/receipt path, and human
+execution approval.
 
 Matrix indexes `0..295` in `campaign.json` are transport tokens only. The
 biological random seeds are the cohort seeds frozen below.
@@ -195,8 +225,9 @@ not selection gates under this frozen design.
 
 ## Holdout and moratorium protections
 
-- ADV-048 execution remains blocked for this campaign until the declared
-  prerequisites close and a later execution session pins image/source.
+- ADV-048 clearance for this campaign is bounded to the pinned Wave-3
+  execution path; it does not waive preflight, canary, holdout, or human
+  approval gates and does not extend to any other campaign or stage.
 - `covid.H5`, `covid.T3`, and Greg Mortimer are not read, scored, or executed.
 - Isakbaeva Day-5 cabinmate OR is not scored.
 - No epidemiological constant is changed or fit to VSP, Park, attack-rate,

@@ -20,6 +20,10 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 CAMPAIGN_DIR = REPO / "campaigns/noro/c5_confirmatory_n20"
+WAVE3_IMAGE_TAG = "noro-wave3-9646d591-20261225205831"
+WAVE3_IMAGE_DIGEST = "sha256:010dd7a18f295185a84644444ca1c6b59ca14772f7c25d50a61d7cfb6388281d"
+WAVE3_ENGINE_GIT_SHA = "9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9"
+WAVE3_RUNTIME_TREE_SHA256 = "ce72ab2b353693da629e78a8f3da3765ba9240b711a3d0b2fc844f6dff23a0a7"
 
 
 def _load_module(path: Path, name: str, module_overrides: dict[str, Any] | None = None):
@@ -276,7 +280,7 @@ def test_matrix_run_ids_and_coordinates_are_unique() -> None:
         assert DESIGN.cell_for_index(index) is cell
 
 
-def test_campaign_spec_parseable_and_prelock_sentinels() -> None:
+def test_campaign_spec_parseable_and_runtime_image_pins() -> None:
     loader = importlib.machinery.SourceFileLoader(
         "c5_campaign_launcher", str(REPO / "scripts/campaign"),
     )
@@ -301,9 +305,13 @@ def test_campaign_spec_parseable_and_prelock_sentinels() -> None:
     assert "p2_4_cell" not in block["artifact"]
     assert block["worker"].endswith("c5_confirmatory_n20/cell.py")
     assert spec["readout"].endswith("c5_confirmatory_n20/reduce.py")
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert "engine_tree_sha256" not in spec
+    assert spec["image_tag"] == WAVE3_IMAGE_TAG
+    assert spec["image_digest"] == WAVE3_IMAGE_DIGEST
+    assert spec["engine_git_sha"] == WAVE3_ENGINE_GIT_SHA
+    assert spec["engine_tree_sha256"] == WAVE3_RUNTIME_TREE_SHA256
+    assert spec["require_image_digest"] is True
+    assert "lifecycle_status" not in spec
+    assert "execution_lock" not in spec
 
 
 def test_cell_build_spec_static_wiring_for_each_canary_cohort() -> None:

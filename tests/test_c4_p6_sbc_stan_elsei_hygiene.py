@@ -880,9 +880,9 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
                 f"Invalid image_digest in {manifest_path}: {digest!r}"
             )
 
-    assert active_count == 22
+    assert active_count == 24
     assert archived_count == 17
-    assert declared_pre_execution_count == 2
+    assert declared_pre_execution_count == 0
     assert len(non_covid) == active_count + archived_count + declared_pre_execution_count
 
 
