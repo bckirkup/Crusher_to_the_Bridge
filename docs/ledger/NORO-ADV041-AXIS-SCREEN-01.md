@@ -1,9 +1,9 @@
 # NORO-ADV041-AXIS-SCREEN-01
 **Date:** 2026-12-24
 **Commit:** e1aea01a0902931acea547ced7a6f7a6f2a77e68
-**Measured at:** 9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9
 **Pathogens:** norwalk_gi
 **Status:** measured
+**Measured at:** 9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9
 
 Declared machinery/design freeze for the bounded ADV-041 supercritical Norovirus common-random-number axis screen. This entry carries no measurements and no numeric results; the count values below are frozen design dimensions, not observations.
 
