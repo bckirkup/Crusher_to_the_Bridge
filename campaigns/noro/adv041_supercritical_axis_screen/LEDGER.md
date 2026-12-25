@@ -1,6 +1,6 @@
 # ADV-041 supercritical axis screen campaign ledger
 
-**Status:** operational wiring canary validated; 20-child scientific array not submitted; Benjamin go/no-go pending.
+**Status:** 20-child scientific array executed; scientific reduction and go/no-go interpretation pending.
 **Design base:** `e1aea01a0902931acea547ced7a6f7a6f2a77e68`
 
 ## Current state
@@ -10,12 +10,14 @@
 - `validate.py` is the one-child operational validator and receipt writer. `reduce.py` remains strictly the 20-artifact scientific reducer and is not an operational validator.
 - The scientific reducer accepts the real AWS Batch `array_size: null` shape only when indexed child identity is valid across the frozen 20-child array; any non-null array size other than 20 still fails closed. It also enforces exact root-object enumeration: recognized operational wiring artifacts and `failed/` retry objects are excluded, unexpected root or non-failure nested objects fail closed, and failure-prefix objects never count as scientific success.
 - The shared execution image was built from clean `origin/main` and pushed to ECR on 2026-12-25.
-- Exactly one single-job operational wiring canary (`seed 9101`, `--index 0`) was submitted through `scripts/campaign` on 2026-12-25 and succeeded as AWS Batch job `454a6017-9548-4b49-9a2d-5d6c3c5feae9` using minted job-definition revision `picard-noro-adv041-supercritical-axis-screen:1`. It uploaded only `adv041_operational_seed_9101.json`; canonical `adv041_seed_9101.json` remains absent, preserving clean scientific-array dedup.
+- Exactly one single-job operational wiring canary (`seed 9101`, `--index 0`) was submitted through `scripts/campaign` on 2026-12-25 and succeeded as AWS Batch job `454a6017-9548-4b49-9a2d-5d6c3c5feae9` using minted job-definition revision `picard-noro-adv041-supercritical-axis-screen:1`. It uploaded only `adv041_operational_seed_9101.json`; canonical `adv041_seed_9101.json` remained absent before the scientific array, preserving clean scientific-array dedup.
 - `receipts/operational_canary_validation.json` is valid with no errors; `receipts/operational_canary_checkpoint.json` records the compact wiring-only checkpoint. These are operational wiring evidence only and carry zero scientific claims.
-- The 20-child scientific array has not been submitted. Benjamin's go/no-go is pending.
+- Exactly one 20-child scientific array was submitted through `scripts/campaign` on 2026-12-25 after Benjamin's `Proceed.` approval and succeeded as parent AWS Batch array job `879735e0-216e-4467-adf5-115a9d7370fb` using minted job-definition revision `picard-noro-adv041-supercritical-axis-screen:2`. Child status counts were 20 `SUCCEEDED` and 0 `FAILED`, with zero retry attempts.
+- `receipts/scientific_array_execution_checkpoint.json` records execution-only provenance, Batch coordinates, wall-clock/ETA accuracy, and exact S3 enumeration. It makes zero scientific claims.
+- Exact post-completion S3 root enumeration is the 20 canonical `adv041_seed_9101.json` through `adv041_seed_9120.json` objects plus the excluded operational object; no unexpected root or non-failure nested objects and no failure-prefix objects were present.
 - No local voyage is scientific evidence. A one-epoch local wiring check validated initialization, override witnesses, worker artifact production, and cleanup; the 2026-12-25 full-duration preflight smoke ran seed 9101 locally solely to validate wiring and the output contract. Local outputs were deleted and remain non-evidence.
 - `campaign.json` now carries the immutable shared Wave-3 image tag/digest, merged runtime git SHA, final runtime tree hash, and `require_image_digest: true`; the obsolete pre-lock lifecycle and execution-lock sentinels have been removed.
-- Scientific-array submission remains blocked until Benjamin explicitly approves the go/no-go handoff.
+- Scientific reduction and go/no-go interpretation remain pending; this execution stage makes no scientific claims.
 
 ## Runtime-image pin addendum (2026-12-25)
 
@@ -56,4 +58,4 @@ submission, or job-definition registration.
 
 ## Next legal transition
 
-Benjamin's go/no-go decision is pending. If he approves, a new bounded execution step may submit the 20-child scientific array through `scripts/campaign`; until then that array must not be submitted. The operational canary checkpoint is wiring-only, makes zero scientific claims, and this file must not be treated as a result ledger.
+The 20-child scientific array has executed. The next bounded stage is the reducer and go/no-go scientific interpretation; until that stage runs, this file and the execution checkpoint remain execution evidence only, make zero scientific claims, and must not be treated as result ledgers.
