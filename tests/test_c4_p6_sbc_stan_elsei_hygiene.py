@@ -466,16 +466,16 @@ def test_norovirus_trajectory_stan_zero_sum_identifiability_and_svd_full_rank() 
     assert "has_vsp_variation" in td_blk
     assert "has_shared_trigger_ident" in td_blk
     assert "array[has_shared_trigger_ident] real delta_surveillance_mean_raw;" in params_blk
-    assert "vector[n_delta_contrast] delta_surveillance_raw;" in params_blk
-    assert "vector[T - 1] f_raw;" in params_blk
-    assert "vector[P - 1] gamma_platform_raw;" in params_blk
+    assert "vector[n_delta_contrast] delta_surveillance_orthonormal;" in params_blk
+    assert "vector[T - 1] f_partial_orthonormal;" in params_blk
+    assert "vector[P - 1] gamma_platform_orthonormal;" in params_blk
     assert "array[has_vsp_variation] real<lower=0> eta_vsp_raw;" in params_blk
     assert "vector[S] delta_surveillance;" not in params_blk
     assert "vector[T] f;" not in params_blk
     assert "vector[P] gamma_platform;" not in params_blk
-    assert "-sum(delta_surveillance_raw)" in tp_blk
-    assert "-sum(f_raw)" in tp_blk
-    assert "-sum(gamma_platform_raw)" in tp_blk
+    assert "zero_sum_orthonormal(delta_surveillance_orthonormal)" in tp_blk
+    assert "zero_sum_orthonormal(f_partial_orthonormal)" in tp_blk
+    assert "zero_sum_orthonormal(gamma_platform_orthonormal)" in tp_blk
 
     p_cnt, t_cnt = 3, 6
     # Case 1: S=2, all cells triggered -> shared trigger absorbed into alpha_platform (has_shared=0)
@@ -593,8 +593,8 @@ def test_all_six_stan_models_pass_structural_identifiability_and_svd_rank_checks
         assert "vector[S - 1] delta_surveillance_raw;" in _stan_block(txt, "parameters"), name
         assert "-sum(delta_surveillance_raw)" in _stan_block(txt, "transformed parameters"), name
     traj_txt = (STAN_DIR / "norovirus_trajectory.stan").read_text(encoding="utf-8")
-    assert "vector[n_delta_contrast] delta_surveillance_raw;" in _stan_block(traj_txt, "parameters")
-    assert "-sum(delta_surveillance_raw)" in _stan_block(traj_txt, "transformed parameters")
+    assert "vector[n_delta_contrast] delta_surveillance_orthonormal;" in _stan_block(traj_txt, "parameters")
+    assert "zero_sum_orthonormal(delta_surveillance_orthonormal)" in _stan_block(traj_txt, "transformed parameters")
 
     # 3. synthetic_recovery_latent.stan: fixed intercept + anchored density main effect
     lat_text = (STAN_DIR / "synthetic_recovery_latent.stan").read_text(encoding="utf-8")

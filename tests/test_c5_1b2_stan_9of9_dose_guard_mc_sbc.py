@@ -770,6 +770,22 @@ def test_trajectory_sbc_template_activation_bounds_and_reproducibility() -> None
             assert data_a["quarantined"][r_idx][t_idx] >= 0
 
 
+def test_trajectory_cmdstan_defaults_to_dense_metric_without_touching_target(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADV-020 v5: dense_e is sampler adaptation only and is the production trajectory default."""
+    captured: dict[str, Any] = {}
+
+    class _Model:
+        def sample(self, **kwargs: Any) -> object:
+            captured.update(kwargs)
+            return object()
+
+    monkeypatch.setattr(sbc_harness, "_trajectory_cmdstan_model", lambda: _Model())
+    sbc_harness.fit_trajectory_cmdstan({"N_runs": 1}, chains=1, iter_warmup=1, iter_sampling=1)
+    assert captured["metric"] == "dense_e"
+    assert captured["adapt_delta"] == pytest.approx(0.95)
+    assert captured["max_treedepth"] == 12
+
+
 def test_trajectory_sbc_plumbing_with_stubbed_cmdstan_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     """ADV-091: trajectory SBC extracts indexed transformed parameters and preserves diagnostics."""
     import pandas as pd
@@ -928,3 +944,157 @@ def test_adv020_v4_requires_trajectory_sbc_gates() -> None:
     bad = copy.deepcopy(receipt)
     bad["results"]["trajectory_sbc"]["total_divergences"] = 1
     assert adv020.verification_checks(bad)["trajectory_sbc_zero_divergences"] is False
+
+
+def test_cmdstan_active_summary_restricts_stansummary_to_truth_parameters(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """ADV-020 v5: active-only stansummary preserves diagnostics without generated-quantity cost."""
+    from types import SimpleNamespace
+
+    captured: dict[str, Any] = {}
+
+    def _fake_run(cmd: list[str], **kwargs: Any) -> object:
+        captured["cmd"] = list(cmd)
+        output = next(item.split("=", 1)[1] for item in cmd if item.startswith("--csv_filename="))
+        Path(output).write_text(
+            "name,Mean,MCSE,StdDev,MAD,5%,50%,95%,ESS_bulk,ESS_tail,ESS_bulk/s,R_hat\n"
+            '"alpha_platform[1]",0,0,1,0,0,0,0,3000,3000,100,1.001\n'
+            '"beta_d",0,0,1,0,0,0,0,2500,2500,100,1.002\n',
+            encoding="utf-8",
+        )
+        return SimpleNamespace(returncode=0, stderr="", stdout="")
+
+    import cmdstanpy.utils as cmdstanpy_utils
+
+    monkeypatch.setattr(cmdstanpy_utils, "cmdstan_path", lambda: "/cmdstan")
+    monkeypatch.setattr(sbc_harness.subprocess, "run", _fake_run)
+    fit = SimpleNamespace(runset=SimpleNamespace(csv_files=[str(tmp_path / "chain.csv")]))
+    active = {"alpha_platform[1]", "beta_d"}
+    max_rhat, min_ess = sbc_harness._cmdstan_active_rhat_ess(fit, active_params=active)
+
+    cmd = captured["cmd"]
+    assert cmd.count("--include_param") == 2
+    assert "alpha_platform[1]" in cmd
+    assert "beta_d" in cmd
+    csv_option_index = next(idx for idx, item in enumerate(cmd) if item.startswith("--csv_filename="))
+    include_indices = [idx for idx, item in enumerate(cmd) if item == "--include_param"]
+    assert all(idx < csv_option_index for idx in include_indices)
+    assert cmd[-1].endswith("chain.csv")
+    assert max_rhat == pytest.approx(1.002)
+    assert min_ess == pytest.approx(2500.0)
+
+
+def test_cmdstan_scalar_diagnostics_fail_closed_on_missing_or_nonfinite_rows() -> None:
+    """ADV-020 v5: missing or non-finite CmdStan summary evidence is NaN, never silently clean."""
+    import pandas as pd
+
+    summary = pd.DataFrame(
+        {"R_hat": [1.001, float("nan")], "ESS_bulk": [700.0, float("inf")]},
+        index=["alpha_platform[1]", "beta_d"],
+    )
+    missing = sbc_harness._cmdstan_summary_scalar_diagnostic(
+        summary,
+        column="R_hat",
+        active_params={"alpha_platform[1]", "phi"},
+        reducer=max,
+    )
+    nonfinite = sbc_harness._cmdstan_summary_scalar_diagnostic(
+        summary,
+        column="R_hat",
+        active_params={"alpha_platform[1]", "beta_d"},
+        reducer=max,
+    )
+    assert math.isnan(missing)
+    assert math.isnan(nonfinite)
+
+    finite = sbc_harness._cmdstan_summary_scalar_diagnostic(
+        summary,
+        column="ESS_bulk",
+        active_params={"alpha_platform[1]"},
+        reducer=min,
+    )
+    assert finite == pytest.approx(700.0)
+
+
+def test_trajectory_cmdstan_scalar_wrappers_read_active_summary() -> None:
+    """ADV-020 v5: public trajectory diagnostic wrappers retain their active-parameter contract."""
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    fit = SimpleNamespace(summary=lambda: pd.DataFrame(
+        {"R_hat": [1.001, 1.2], "ESS_bulk": [700.0, 10.0]},
+        index=["alpha_platform[1]", "phi"],
+    ))
+    active = {"alpha_platform[1]"}
+    assert sbc_harness.trajectory_fit_max_rhat(fit, active_params=active) == pytest.approx(1.001)
+    assert sbc_harness.trajectory_fit_min_ess(fit, active_params=active) == pytest.approx(700.0)
+
+
+def test_cmdstan_active_summary_fallback_and_stansummary_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """ADV-020 v5: diagnostic fallback is explicit and stansummary failure raises fail-closed."""
+    from types import SimpleNamespace
+
+    import cmdstanpy.utils as cmdstanpy_utils
+    import pandas as pd
+
+    expected = pd.DataFrame({"R_hat": [1.0], "ESS_bulk": [500.0]}, index=["beta_d"])
+    fit = SimpleNamespace(
+        runset=SimpleNamespace(csv_files=[str(tmp_path / "chain.csv")]),
+        summary=lambda: expected,
+    )
+    monkeypatch.setattr(
+        cmdstanpy_utils,
+        "cmdstan_path",
+        lambda: (_ for _ in ()).throw(ValueError("no CmdStan")),
+    )
+    assert sbc_harness._cmdstan_active_summary(fit, active_params={"beta_d"}) is expected
+
+    monkeypatch.setattr(cmdstanpy_utils, "cmdstan_path", lambda: "/cmdstan")
+    monkeypatch.setattr(
+        sbc_harness.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=1, stderr="summary failed", stdout=""),
+    )
+    with pytest.raises(RuntimeError, match="stansummary failed"):
+        sbc_harness._cmdstan_active_summary(fit, active_params={"beta_d"})
+
+
+def test_outbreak_sbc_cmdstan_branch_uses_active_cmdstan_diagnostics(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADV-020 v5: CmdStan outbreak SBC uses the one-summary active diagnostic path."""
+    truth = {"alpha_platform[1]": 0.5}
+    captured: dict[str, Any] = {}
+
+    monkeypatch.setattr(sbc_harness, "build_balanced_sbc_template", lambda **kwargs: {"template": True})
+    monkeypatch.setattr(sbc_harness, "_draw_prior_and_simulate", lambda template, rng: (truth, {"data": True}))
+    monkeypatch.setattr(sbc_harness, "fit_outbreak_backend", lambda *args, **kwargs: object())
+    monkeypatch.setattr(sbc_harness, "outbreak_fit_divergences", lambda fit: 0)
+    monkeypatch.setattr(
+        sbc_harness,
+        "_extract_thinned_draws",
+        lambda fit, names, n_keep: {name: np.zeros(n_keep) for name in names},
+    )
+
+    def _active_diag(fit: object, *, active_params: set[str]) -> tuple[float, float]:
+        captured["active_params"] = set(active_params)
+        return 1.001, 700.0
+
+    def _forbidden_hmc_diag(fit: object, *, active_params: set[str]) -> float:
+        raise AssertionError("HMC diagnostic path used for a CmdStan fit")
+
+    monkeypatch.setattr(sbc_harness, "_cmdstan_active_rhat_ess", _active_diag)
+    monkeypatch.setattr(sbc_harness, "outbreak_fit_max_rhat", _forbidden_hmc_diag)
+    monkeypatch.setattr(sbc_harness, "outbreak_fit_min_ess", _forbidden_hmc_diag)
+
+    result = sbc_harness.run_outbreak_sbc(
+        n_replicates=1,
+        chains=1,
+        iter_warmup=1,
+        iter_sampling=2,
+        n_thinned_draws=2,
+        n_bins=1,
+        backend="cmdstan",
+    )
+    assert captured["active_params"] == set(truth)
+    assert result.total_divergences == 0
+    assert result.max_rhat == pytest.approx(1.001)
+    assert result.min_ess_bulk == pytest.approx(700.0)

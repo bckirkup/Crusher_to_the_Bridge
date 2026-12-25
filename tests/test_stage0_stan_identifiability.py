@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 
@@ -481,6 +482,207 @@ def test_cmdstan_compiles_and_cross_verifies_hmc_outbreak(tmp_path: Path) -> Non
             atol=0.12,
         )
         assert abs(float(np.mean(sv["eta_vsp"])) - float(np.mean(hv["eta_vsp"]))) < 0.12
+
+
+def _trajectory_centering_means(data: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Empirical per-platform covariate means matching the Stan transformed-data block."""
+    n_platforms = int(data["P"])
+    n_epochs = int(data["T"])
+    sums = np.zeros((4, n_platforms), dtype=float)
+    counts = np.zeros(n_platforms, dtype=float)
+    for r in range(int(data["N_runs"])):
+        p_idx = int(data["platform"][r]) - 1
+        trig_on = 0
+        threshold = float(data["vsp_threshold"][r])
+        if threshold <= 0.0 or float(data["vsp_ref"]) <= 0.0:
+            strength = 0.0
+        else:
+            strength = max(0.0, (float(data["vsp_ref"]) - threshold) / float(data["vsp_ref"]))
+        for t_idx in range(n_epochs):
+            state = int(data["trigger_state"][r][t_idx])
+            if state >= 1:
+                trig_on = 1
+            vsp_on = 1.0 if threshold < 1.0 and state >= 2 else 0.0
+            counts[p_idx] += 1.0
+            sums[0, p_idx] += float(data["d0"]) - float(data["dose_adj"][r])
+            sums[1, p_idx] += (t_idx + 1.0) / n_epochs
+            sums[2, p_idx] += float(trig_on)
+            sums[3, p_idx] += vsp_on * (1.0 + strength)
+    means = sums / counts[None, :]
+    return means[0], means[1], means[2], means[3]
+
+
+def _zero_sum_orthonormal(values: np.ndarray) -> np.ndarray:
+    """Python mirror of the Stan Helmert zero-sum coordinate expansion."""
+    out = np.zeros(values.size + 1, dtype=float)
+    for j_one_based, value in enumerate(values, start=1):
+        scale = math.sqrt(j_one_based * (j_one_based + 1.0))
+        out[:j_one_based] += value / scale
+        out[j_one_based] -= value * j_one_based / scale
+    return out
+
+
+def _trajectory_original_reference_log_density(
+    data: dict,
+    *,
+    alpha_platform: np.ndarray,
+    beta_d: float,
+    f_unit: np.ndarray,
+    sigma_f: float,
+    gamma_platform: np.ndarray,
+    delta_mean: float,
+    delta_contrast: np.ndarray,
+    eta_vsp: float,
+    phi: float,
+) -> float:
+    """Parameter-dependent part of the pre-centering trajectory log density."""
+    f_vec = sigma_f * f_unit
+    lp = -0.125 * float(np.sum(alpha_platform * alpha_platform))
+    lp += -0.5 * beta_d * beta_d
+    lp += -0.5 * float(np.sum(f_unit * f_unit))
+    lp += -sigma_f
+    lp += -0.5 * float(np.sum(gamma_platform * gamma_platform))
+    lp += -0.5 * delta_mean * delta_mean
+    lp += -0.5 * float(np.sum(delta_contrast * delta_contrast))
+    lp += -0.5 * eta_vsp * eta_vsp
+    lp += -phi
+
+    n_epochs = int(data["T"])
+    log_phi = math.log(phi)
+    for r in range(int(data["N_runs"])):
+        p_idx = int(data["platform"][r]) - 1
+        s_idx = int(data["surveillance"][r]) - 1
+        trig_on = 0
+        threshold = float(data["vsp_threshold"][r])
+        if threshold <= 0.0 or float(data["vsp_ref"]) <= 0.0:
+            strength = 0.0
+        else:
+            strength = max(0.0, (float(data["vsp_ref"]) - threshold) / float(data["vsp_ref"]))
+        for t_idx in range(n_epochs):
+            state = int(data["trigger_state"][r][t_idx])
+            if state >= 1:
+                trig_on = 1
+            prev_infected = 0 if t_idx == 0 else int(data["infected"][r][t_idx - 1])
+            vsp_on = 1.0 if threshold < 1.0 and state >= 2 else 0.0
+            vsp_term = vsp_on * (1.0 + strength)
+            delta = delta_mean + float(delta_contrast[s_idx])
+            log_lambda = (
+                float(alpha_platform[p_idx])
+                + beta_d * (float(data["d0"]) - float(data["dose_adj"][r]))
+                + float(f_vec[t_idx])
+                + float(gamma_platform[p_idx]) * ((t_idx + 1.0) / n_epochs)
+                - delta * float(trig_on)
+                - eta_vsp * vsp_term
+                + math.log(prev_infected + 1.0)
+            )
+            mu = math.exp(log_lambda)
+            y_obs = int(data["new_infections"][r][t_idx])
+            lp += math.lgamma(y_obs + phi) - math.lgamma(phi) - math.lgamma(y_obs + 1.0)
+            lp += phi * (log_phi - math.log(phi + mu))
+            lp += y_obs * (log_lambda - math.log(phi + mu))
+    return float(lp)
+
+
+def test_zero_sum_orthonormal_basis_is_exactly_zero_sum_and_isometric() -> None:
+    """ADV-020 v5: Helmert coordinates used by trajectory Stan are zero-sum and orthonormal."""
+    for n_free in (1, 2, 4):
+        basis = np.column_stack([
+            _zero_sum_orthonormal(np.eye(n_free)[j])
+            for j in range(n_free)
+        ])
+        assert np.allclose(np.sum(basis, axis=0), 0.0, atol=1e-14)
+        assert np.allclose(basis.T @ basis, np.eye(n_free), atol=1e-14)
+
+
+def test_norovirus_trajectory_partial_centering_preserves_exact_posterior() -> None:
+    """ADV-020 v5: trajectory geometry changes coordinates, not the target density."""
+    stan = (STAN_DIR / "norovirus_trajectory.stan").read_text(encoding="utf-8")
+    params_blk = _stan_block(stan, "parameters")
+    tp_blk = _stan_block(stan, "transformed parameters")
+    model_blk = _stan_block(stan, "model")
+    assert "vector[P] alpha_platform_centered;" in params_blk
+    assert "alpha_platform[p] = alpha_platform_centered[p]" in tp_blk
+    assert "- beta_d * dose_term_mean[p]" in tp_blk
+    assert "- gamma_platform[p] * time_fraction_mean[p]" in tp_blk
+    assert "+ delta_surveillance_mean * trig_on_mean[p]" in tp_blk
+    assert "+ eta_vsp * vsp_term_mean[p]" in tp_blk
+    assert "alpha_platform ~ normal(0, 2);" in model_blk
+    assert "zero_sum_orthonormal(f_partial_orthonormal)" in tp_blk
+    assert "pow(sigma_f, f_centering_lambda - 1)" in tp_blk
+    assert "zero_sum_orthonormal(gamma_platform_orthonormal)" in tp_blk
+
+    from picard_framework.analysis.stan._data import cmdstan_available
+    from picard_framework.analysis.stan.sbc_harness import (
+        _draw_trajectory_prior_and_simulate,
+        build_balanced_trajectory_sbc_template,
+    )
+
+    if not cmdstan_available():
+        pytest.skip("CmdStan not installed in this environment")
+
+    from cmdstanpy import CmdStanModel
+
+    template = build_balanced_trajectory_sbc_template()
+    truth_rng = np.random.default_rng(1701)
+    _truth, data = _draw_trajectory_prior_and_simulate(template, truth_rng)
+    dose_mean, time_mean, trig_mean, vsp_mean = _trajectory_centering_means(data)
+    model = CmdStanModel(stan_file=str(STAN_DIR / "norovirus_trajectory.stan"))
+
+    diffs: list[float] = []
+    for draw_idx in range(5):
+        rng = np.random.default_rng(9900 + draw_idx)
+        alpha_centered = rng.normal(0.0, 0.5, size=int(data["P"]))
+        beta_d = 0.2 + abs(float(rng.normal(0.0, 0.4)))
+        f_coord = rng.normal(0.0, 0.4, size=int(data["T"]) - 1)
+        sigma_f = 0.2 + float(rng.exponential(0.5))
+        gamma_coord = rng.normal(0.0, 0.4, size=int(data["P"]) - 1)
+        delta_mean = float(rng.normal(0.0, 0.4))
+        delta_coord = rng.normal(0.0, 0.4, size=1)
+        eta_vsp = 0.2 + abs(float(rng.normal(0.0, 0.4)))
+        phi = 0.4 + float(rng.exponential(0.8))
+
+        f_centering_lambda = 0.8
+        f_partial = _zero_sum_orthonormal(f_coord)
+        f_unit = (sigma_f ** (f_centering_lambda - 1.0)) * f_partial
+        gamma = _zero_sum_orthonormal(gamma_coord)
+        contrast = _zero_sum_orthonormal(delta_coord)
+        alpha_original = (
+            alpha_centered
+            - beta_d * dose_mean
+            - gamma * time_mean
+            + delta_mean * trig_mean
+            + eta_vsp * vsp_mean
+        )
+        params = {
+            "alpha_platform_centered": alpha_centered.tolist(),
+            "beta_d_raw": [beta_d],
+            "f_partial_orthonormal": f_coord.tolist(),
+            "sigma_f": sigma_f,
+            "gamma_platform_orthonormal": gamma_coord.tolist(),
+            "delta_surveillance_mean_raw": [delta_mean],
+            "delta_surveillance_orthonormal": delta_coord.tolist(),
+            "eta_vsp_raw": [eta_vsp],
+            "phi": phi,
+        }
+        lp_stan = float(model.log_prob(params, data=data, jacobian=False, sig_figs=17).iloc[0]["lp__"])
+        lp_reference = _trajectory_original_reference_log_density(
+            data,
+            alpha_platform=alpha_original,
+            beta_d=beta_d,
+            f_unit=f_unit,
+            sigma_f=sigma_f,
+            gamma_platform=gamma,
+            delta_mean=delta_mean,
+            delta_contrast=contrast,
+            eta_vsp=eta_vsp,
+            phi=phi,
+        )
+        n_free_f = int(data["T"]) - 1
+        log_jacobian = n_free_f * (f_centering_lambda - 1.0) * math.log(sigma_f)
+        diffs.append((lp_stan - log_jacobian) - lp_reference)
+
+    spread = max(diffs) - min(diffs)
+    assert spread < 2e-8, f"partial centering moved target density; diff spread={spread}"
 
 
 def test_norovirus_outbreak_centered_shear_preserves_exact_posterior_and_ridge_ess() -> None:

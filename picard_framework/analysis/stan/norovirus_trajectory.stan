@@ -18,8 +18,37 @@
 //     design matrix stays full column rank (ADV-091, ADV-062).
 //   - eta_vsp is active only when vsp_term varies across (run, epoch) cells;
 //     when VSP is constant or inactive, eta_vsp_raw is zero-length.
+//   - alpha_platform_centered samples intercepts after platform-specific empirical
+//     centering of active dose, time-slope, shared-trigger, and VSP covariates.
+//     alpha_platform is recovered through a triangular shear with unit diagonal
+//     (det J == 1), preserving the exact priors, likelihood, and posterior.
+//   - f is sampled in partially centered scale-mixture coordinates. With
+//     lambda = 0.8, f = sigma_f^lambda Q w and f_unit = sigma_f^(lambda-1) Q w;
+//     w | sigma_f is normal with scale sigma_f^(1-lambda), so the conditional
+//     density includes the exact scale-transformation Jacobian. gamma_platform
+//     and triggered delta_surveillance contrasts use orthonormal Helmert
+//     coordinates. These transformations preserve exactly the same posterior.
 
 functions {
+  // Orthonormal Helmert coordinates for a zero-sum vector. Columns of the
+  // implicit matrix Q are mutually orthonormal and orthogonal to the ones
+  // vector, so z = Q * x satisfies sum(z) = 0 and z'z = x'x. Sampling x
+  // therefore preserves the exact constrained standard-normal density of z
+  // while removing the strong coordinate correlations of the contrast shear.
+  vector zero_sum_orthonormal(vector x) {
+    int m = num_elements(x);
+    vector[m + 1] z = rep_vector(0.0, m + 1);
+    for (j in 1:m) {
+      real scale = sqrt((j * 1.0) * (j + 1));
+      real positive = x[j] / scale;
+      for (i in 1:j) {
+        z[i] += positive;
+      }
+      z[j + 1] -= x[j] * j / scale;
+    }
+    return z;
+  }
+
   real trajectory_lpmf(
       array[] int run_idx,
       int start,
@@ -32,15 +61,20 @@ functions {
       array[] int surveillance,
       vector dose_adj,
       vector vsp_threshold,
-      vector alpha_platform,
+      vector alpha_platform_centered,
       real beta_d,
       vector f,
       vector gamma_platform,
       vector delta_surveillance,
+      real delta_surveillance_mean,
       real eta_vsp,
       real phi,
       real d0,
-      real vsp_ref
+      real vsp_ref,
+      vector dose_term_mean,
+      vector time_fraction_mean,
+      vector trig_on_mean,
+      vector vsp_term_mean
   ) {
     real lp = 0;
     for (i in start:end) {
@@ -55,13 +89,17 @@ functions {
         real vsp_strength = (vsp_threshold[r] <= 0 || vsp_ref <= 0)
           ? 0
           : fmax(0.0, (vsp_ref - vsp_threshold[r]) / vsp_ref);
+        int p = platform[r];
+        real time_fraction = t * 1.0 / T;
+        real vsp_term = vsp_on * (1 + vsp_strength);
         real log_lambda =
-          alpha_platform[platform[r]]
-          + beta_d * (d0 - dose_adj[r])
+          alpha_platform_centered[p]
+          + beta_d * ((d0 - dose_adj[r]) - dose_term_mean[p])
           + f[t]
-          + gamma_platform[platform[r]] * (t * 1.0 / T)
+          + gamma_platform[p] * (time_fraction - time_fraction_mean[p])
           - delta_surveillance[surveillance[r]] * trig_on
-          - eta_vsp * vsp_on * (1 + vsp_strength)
+          + delta_surveillance_mean * trig_on_mean[p]
+          - eta_vsp * (vsp_term - vsp_term_mean[p])
           + log(I_prev + 1);
         lp += neg_binomial_2_log_lpmf(new_infections[r, t] | log_lambda, phi);
       }
@@ -93,6 +131,7 @@ data {
 }
 
 transformed data {
+  real f_centering_lambda = 0.8;
   array[N_runs] int run_idx;
   real vsp_min = positive_infinity();
   real vsp_max = negative_infinity();
@@ -103,6 +142,11 @@ transformed data {
   array[S] int arm_trig_count = rep_array(0, S);
   array[P, T] int cell_seen_0 = rep_array(0, P, T);
   array[P, T] int cell_seen_1 = rep_array(0, P, T);
+  array[P] int platform_cell_count = rep_array(0, P);
+  vector[P] dose_term_sum = rep_vector(0.0, P);
+  vector[P] time_fraction_sum = rep_vector(0.0, P);
+  vector[P] trig_on_sum = rep_vector(0.0, P);
+  vector[P] vsp_term_sum = rep_vector(0.0, P);
   int n_trig_obs = 0;
 
   for (r in 1:N_runs) {
@@ -124,12 +168,30 @@ transformed data {
       }
       real vsp_on = (vsp_threshold[r] < 1.0 && trigger_state[r, t] >= 2) ? 1.0 : 0.0;
       real vsp_term = vsp_on * (1.0 + vsp_strength);
+      int p_idx = platform[r];
+      platform_cell_count[p_idx] += 1;
+      dose_term_sum[p_idx] += d0 - dose_adj[r];
+      time_fraction_sum[p_idx] += t * 1.0 / T;
+      trig_on_sum[p_idx] += trig_on;
+      vsp_term_sum[p_idx] += vsp_term;
       if (vsp_term < vsp_min) {
         vsp_min = vsp_term;
       }
       if (vsp_term > vsp_max) {
         vsp_max = vsp_term;
       }
+    }
+  }
+  vector[P] dose_term_mean = rep_vector(0.0, P);
+  vector[P] time_fraction_mean = rep_vector(0.0, P);
+  vector[P] trig_on_mean = rep_vector(0.0, P);
+  vector[P] vsp_term_mean = rep_vector(0.0, P);
+  for (p in 1:P) {
+    if (platform_cell_count[p] > 0) {
+      dose_term_mean[p] = dose_term_sum[p] / platform_cell_count[p];
+      time_fraction_mean[p] = time_fraction_sum[p] / platform_cell_count[p];
+      trig_on_mean[p] = trig_on_sum[p] / platform_cell_count[p];
+      vsp_term_mean[p] = vsp_term_sum[p] / platform_cell_count[p];
     }
   }
   has_vsp_variation = ((vsp_max - vsp_min) > 1e-12) ? 1 : 0;
@@ -216,18 +278,19 @@ transformed data {
 }
 
 parameters {
-  vector[P] alpha_platform;
+  vector[P] alpha_platform_centered;
   array[has_dose_variation] real<lower=0> beta_d_raw; // active only when dose_adj varies across runs
-  vector[T - 1] f_raw;                              // T-1 free offsets; zero-sum across T epochs
+  vector[T - 1] f_partial_orthonormal;                // T-1 partially centered orthonormal coordinates
   real<lower=0> sigma_f;
-  vector[P - 1] gamma_platform_raw;                 // P-1 free slope deviations; zero-sum across P hulls
+  vector[P - 1] gamma_platform_orthonormal;          // P-1 orthonormal zero-sum coordinates
   array[has_shared_trigger_ident] real delta_surveillance_mean_raw;
-  vector[n_delta_contrast] delta_surveillance_raw;  // K_trig-1 zero-sum contrasts across triggered arms
+  vector[n_delta_contrast] delta_surveillance_orthonormal; // K_trig-1 orthonormal zero-sum coordinates
   array[has_vsp_variation] real<lower=0> eta_vsp_raw; // active only when vsp_term varies across cells
   real<lower=0> phi;
 }
 
 transformed parameters {
+  vector[P] alpha_platform;
   vector[T] f_unit;
   vector[T] f;
   vector[P] gamma_platform;
@@ -242,25 +305,24 @@ transformed parameters {
   if (T == 1) {
     f_unit[1] = 0.0;
   } else {
-    f_unit[1:(T - 1)] = f_raw;
-    f_unit[T] = -sum(f_raw);
+    vector[T] f_partial = zero_sum_orthonormal(f_partial_orthonormal);
+    f_unit = pow(sigma_f, f_centering_lambda - 1) * f_partial;
   }
   f = sigma_f * f_unit;
 
   if (P == 1) {
     gamma_platform[1] = 0.0;
   } else {
-    gamma_platform[1:(P - 1)] = gamma_platform_raw;
-    gamma_platform[P] = -sum(gamma_platform_raw);
+    gamma_platform = zero_sum_orthonormal(gamma_platform_orthonormal);
   }
 
   if (K_trig == 1) {
     delta_surveillance[active_arms[1]] = delta_surveillance_mean;
   } else if (K_trig > 1) {
-    for (k in 1:(K_trig - 1)) {
-      delta_surveillance_contrast[active_arms[k]] = delta_surveillance_raw[k];
+    vector[K_trig] active_contrast = zero_sum_orthonormal(delta_surveillance_orthonormal);
+    for (k in 1:K_trig) {
+      delta_surveillance_contrast[active_arms[k]] = active_contrast[k];
     }
-    delta_surveillance_contrast[active_arms[K_trig]] = -sum(delta_surveillance_raw);
     for (k in 1:K_trig) {
       int arm = active_arms[k];
       delta_surveillance[arm] = delta_surveillance_mean + delta_surveillance_contrast[arm];
@@ -273,6 +335,17 @@ transformed parameters {
   if (has_vsp_variation == 1) {
     eta_vsp = eta_vsp_raw[1];
   }
+
+  // Exact unit-Jacobian covariate-centering shear. In the block triangular
+  // map from centered to original parameters, every diagonal block is I,
+  // hence log|det J| = 0 and the original priors below are unchanged.
+  for (p in 1:P) {
+    alpha_platform[p] = alpha_platform_centered[p]
+      - beta_d * dose_term_mean[p]
+      - gamma_platform[p] * time_fraction_mean[p]
+      + delta_surveillance_mean * trig_on_mean[p]
+      + eta_vsp * vsp_term_mean[p];
+  }
 }
 
 model {
@@ -281,7 +354,9 @@ model {
     beta_d_raw[1] ~ normal(0, 1);
   }
   if (T > 1) {
-    f_unit ~ normal(0, 1);
+    // Same joint f_unit/sigma_f prior in partially centered coordinates;
+    // the sigma-dependent normal scale is the exact transformation Jacobian.
+    f_partial_orthonormal ~ normal(0, pow(sigma_f, 1 - f_centering_lambda));
   }
   sigma_f ~ exponential(1);
   if (P > 1) {
@@ -304,8 +379,9 @@ model {
     trajectory_lpmf, run_idx, grainsize,
     T, new_infections, infected, trigger_state,
     platform, surveillance, dose_adj, vsp_threshold,
-    alpha_platform, beta_d, f, gamma_platform, delta_surveillance,
-    eta_vsp, phi, d0, vsp_ref
+    alpha_platform_centered, beta_d, f, gamma_platform, delta_surveillance,
+    delta_surveillance_mean, eta_vsp, phi, d0, vsp_ref,
+    dose_term_mean, time_fraction_mean, trig_on_mean, vsp_term_mean
   );
 }
 
@@ -337,14 +413,18 @@ generated quantities {
       real vsp_strength = (vsp_threshold[r] <= 0 || vsp_ref <= 0)
         ? 0
         : fmax(0.0, (vsp_ref - vsp_threshold[r]) / vsp_ref);
+      int p = platform[r];
+      real time_fraction = t * 1.0 / T;
+      real vsp_term = vsp_on * (1 + vsp_strength);
       real log_lambda = fmin(
         10.0,
-        alpha_platform[platform[r]]
-        + beta_d * (d0 - dose_adj[r])
+        alpha_platform_centered[p]
+        + beta_d * ((d0 - dose_adj[r]) - dose_term_mean[p])
         + f[t]
-        + gamma_platform[platform[r]] * (t * 1.0 / T)
+        + gamma_platform[p] * (time_fraction - time_fraction_mean[p])
         - delta_surveillance[surveillance[r]] * trig_on
-        - eta_vsp * vsp_on * (1 + vsp_strength)
+        + delta_surveillance_mean * trig_on_mean[p]
+        - eta_vsp * (vsp_term - vsp_term_mean[p])
         + log(I_prev + 1)
       );
       int y_sim = neg_binomial_2_log_rng(log_lambda, phi);

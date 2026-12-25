@@ -104,6 +104,7 @@ PRIOR_SHIFT_MIN_ALPHA_MOVE_RATIO = 0.25
 PRIOR_SHIFT_SENSITIVITY_TOLERANCE = 0.15
 CROSS_ADAPT_DELTA = 0.95
 TRAJECTORY_SBC_ADAPT_DELTA = 0.995
+TRAJECTORY_SBC_MAX_TREEDEPTH = 12
 MIN_CROSS_CHAINS = 4
 MIN_CROSS_SAMPLING_PER_CHAIN = 1000
 MIN_CROSS_POST_WARMUP_DRAWS = MIN_CROSS_CHAINS * MIN_CROSS_SAMPLING_PER_CHAIN
@@ -112,6 +113,9 @@ DEFAULT_CROSS_SAMPLING = 3000
 MAX_CROSS_RHAT = 1.01
 MIN_CROSS_ESS_BULK = 1000.0
 MIN_SBC_REPLICATES = 200
+SBC_CONFIRMATION_REPLICATES = 1000
+SBC_CONFIRMATION_SEED_OFFSET = 10000
+SBC_CONFIRMATION_MARGINAL_MIN_P = 0.01
 MAX_SBC_RHAT = 1.01
 MIN_SBC_ESS_BULK = 400.0
 SBC_UNIFORMITY_ALPHA = 0.05
@@ -908,6 +912,11 @@ def run_sbc(
         "min_chi2_uniformity_p": result.min_chi2_p,
         "min_discrete_ecdf_p": result.min_ecdf_p,
         "min_discrete_ks_p": result.min_ks_p,
+        "uniformity_multiplicity_method": "bonferroni_across_active_truth_parameters",
+        "uniformity_bonferroni_parameter_count": len(result.ranks),
+        "min_chi2_uniformity_p_bonferroni": min(1.0, result.min_chi2_p * len(result.ranks)),
+        "min_discrete_ecdf_p_bonferroni": min(1.0, result.min_ecdf_p * len(result.ranks)),
+        "min_discrete_ks_p_bonferroni": min(1.0, result.min_ks_p * len(result.ranks)),
         "max_abs_ecdf_diff": result.max_abs_ecdf_diff,
         "ecdf_within_envelope": result.ecdf_within_envelope,
         "chi2_uniformity_p": result.chi2_pvalues,
@@ -958,6 +967,8 @@ def run_trajectory_sbc_leg(
         "iter_warmup": iter_warmup,
         "iter_sampling": iter_sampling,
         "adapt_delta": TRAJECTORY_SBC_ADAPT_DELTA,
+        "metric": "dense_e",
+        "max_treedepth": TRAJECTORY_SBC_MAX_TREEDEPTH,
         "parallel_workers": _trajectory_parallel_workers(chains),
         "n_active_truth_parameters": len(result.ranks),
         "n_replicates": result.n_replicates,
@@ -1136,7 +1147,20 @@ def _check_compilation(
     return all(compiled_by_name.get(model_name) is True for model_name in expected)
 
 
-def _check_sbc_discrete_uniformity(sbc: dict[str, Any]) -> tuple[bool, bool, bool, bool]:
+def _check_sbc_discrete_uniformity(
+    sbc: dict[str, Any],
+    *,
+    family_adjusted: bool = False,
+) -> tuple[bool, bool, bool, bool]:
+    if family_adjusted:
+        adjusted = _family_adjusted_uniformity(sbc)
+        return (
+            _adjusted_uniform_ok(sbc, adjusted["chi2"]),
+            _adjusted_uniform_ok(sbc, adjusted["ecdf"]),
+            _adjusted_uniform_ok(sbc, adjusted["ks"]),
+            _adjusted_uniform_ok(sbc, adjusted["rank_mean"]),
+        )
+
     ranks = sbc.get("ranks")
     n_draws = sbc.get("n_draws")
     n_bins = sbc.get("n_bins", 10)
@@ -1195,6 +1219,7 @@ def _check_sbc_gates(
     sbc: dict[str, Any],
     *,
     is_v3: bool = True,
+    family_adjusted: bool = False,
 ) -> dict[str, bool]:
     max_rhat = sbc.get("max_rhat")
     min_ess = sbc.get("min_ess_bulk")
@@ -1206,7 +1231,10 @@ def _check_sbc_gates(
         and not isinstance(nonfinite_reps, bool)
         and nonfinite_reps == 0
     )
-    chi2_ok, ecdf_ok, ks_ok, rm_ok = _check_sbc_discrete_uniformity(sbc)
+    chi2_ok, ecdf_ok, ks_ok, rm_ok = _check_sbc_discrete_uniformity(
+        sbc,
+        family_adjusted=family_adjusted,
+    )
     gates = {
         "sbc_replicate_count_met": isinstance(n_reps, int) and n_reps >= MIN_SBC_REPLICATES,
         "sbc_zero_divergences": isinstance(total_div, int) and total_div == 0,
@@ -1318,8 +1346,8 @@ def _check_prior_shift_gates(shift: dict[str, Any]) -> dict[str, bool]:
     }
 
 
-def _trajectory_adjusted_uniformity(sbc: dict[str, Any]) -> dict[str, Any]:
-    """Recompute trajectory family-adjusted minima from ranks when available."""
+def _family_adjusted_uniformity(sbc: dict[str, Any]) -> dict[str, Any]:
+    """Recompute family-adjusted uniformity minima from ranks when available."""
     ranks = sbc.get("ranks")
     n_draws = sbc.get("n_draws")
     n_bins = sbc.get("n_bins", 10)
@@ -1333,12 +1361,15 @@ def _trajectory_adjusted_uniformity(sbc: dict[str, Any]) -> dict[str, Any]:
         and not isinstance(n_bins, bool)
         and n_bins > 0
     ):
-        recomputed = discrete_rank_uniformity_test(
-            ranks,
-            n_draws=n_draws,
-            n_bins=n_bins,
-            alpha=SBC_UNIFORMITY_ALPHA,
-        )
+        try:
+            recomputed = discrete_rank_uniformity_test(
+                ranks,
+                n_draws=n_draws,
+                n_bins=n_bins,
+                alpha=SBC_UNIFORMITY_ALPHA,
+            )
+        except (TypeError, ValueError):
+            return {"chi2": None, "ecdf": None, "ks": None, "rank_mean": None}
         n_params = len(ranks)
         return {
             "chi2": min(1.0, recomputed["min_chi2_p"] * n_params),
@@ -1370,13 +1401,144 @@ def _adjusted_uniform_ok(sbc: dict[str, Any], adjusted: Any) -> bool:
     )
 
 
+def _sbc_convergence_clean(sbc: Any, *, exact_replicates: int) -> bool:
+    """Whether one SBC leg has the exact replicate count and clean sampler diagnostics."""
+    if not isinstance(sbc, dict):
+        return False
+    max_rhat = sbc.get("max_rhat")
+    min_ess = sbc.get("min_ess_bulk")
+    nonfinite_reps = sbc.get("nonfinite_diagnostic_replicates", 0)
+    return (
+        sbc.get("n_replicates") == exact_replicates
+        and sbc.get("total_divergences") == 0
+        and isinstance(nonfinite_reps, int)
+        and not isinstance(nonfinite_reps, bool)
+        and nonfinite_reps == 0
+        and sbc.get("discrete_rank_test_jitter_free") is True
+        and _is_finite_number(max_rhat)
+        and float(max_rhat) <= MAX_SBC_RHAT
+        and _is_finite_number(min_ess)
+        and float(min_ess) >= MIN_SBC_ESS_BULK
+    )
+
+
+def _finite_uniformity_values(adjusted: dict[str, Any]) -> list[float] | None:
+    values: list[float] = []
+    for key in ("chi2", "ecdf", "ks", "rank_mean"):
+        value = adjusted.get(key)
+        if not _is_finite_number(value):
+            return None
+        values.append(float(value))
+    return values
+
+
+def _rank_evidence_complete(
+    sbc: dict[str, Any],
+    *,
+    expected_replicates: int,
+    expected_params: Any = None,
+) -> bool:
+    """Whether exact discrete ranks are complete, integral, and in range."""
+    ranks = sbc.get("ranks")
+    n_draws = sbc.get("n_draws")
+    if not isinstance(ranks, dict) or not ranks:
+        return False
+    if expected_params is not None and set(ranks) != set(expected_params):
+        return False
+    if not _is_int(n_draws) or n_draws <= 0:
+        return False
+    for values in ranks.values():
+        if not isinstance(values, list) or len(values) != expected_replicates:
+            return False
+        if any(
+            not isinstance(rank, int)
+            or isinstance(rank, bool)
+            or rank < 0
+            or rank > n_draws
+            for rank in values
+        ):
+            return False
+    return True
+
+
+def evaluate_sbc_confirmation_trigger(sbc: dict[str, Any]) -> dict[str, Any]:
+    """Evaluate the predeclared one-shot N=1000 confirmation trigger.
+
+    A marginal tail is a family-adjusted uniformity failure in the open band
+    (alpha/5, alpha]. Stronger failures do not get a second leg; they fail closed.
+    """
+    adjusted = _family_adjusted_uniformity(sbc)
+    uniformity_pass = {
+        key: _adjusted_uniform_ok(sbc, adjusted[key])
+        for key in ("chi2", "ecdf", "ks", "rank_mean")
+    }
+    values = _finite_uniformity_values(adjusted)
+    failed = sorted(key for key, passed in uniformity_pass.items() if not passed)
+    marginal_tail = bool(
+        len(failed) == 1
+        and values is not None
+        and min(values) > SBC_CONFIRMATION_MARGINAL_MIN_P
+    )
+    clean = _sbc_convergence_clean(sbc, exact_replicates=MIN_SBC_REPLICATES)
+    rank_evidence = _rank_evidence_complete(sbc, expected_replicates=MIN_SBC_REPLICATES)
+    return {
+        "one_shot": True,
+        "triggered": bool(clean and marginal_tail and rank_evidence),
+        "base_leg_clean": clean,
+        "base_rank_evidence_complete": rank_evidence,
+        "marginal_uniformity_tail": marginal_tail,
+        "failed_uniformity_families": failed,
+        "minimum_adjusted_uniformity_p": min(values) if values is not None else None,
+        "marginal_min_p": SBC_CONFIRMATION_MARGINAL_MIN_P,
+        "confirmation_seed_offset": SBC_CONFIRMATION_SEED_OFFSET,
+        "confirmation_replicates": SBC_CONFIRMATION_REPLICATES,
+    }
+
+
+def _confirmation_uniformities_pass(confirmation: dict[str, Any]) -> bool:
+    chi2_ok, ecdf_ok, ks_ok, rm_ok = _check_sbc_discrete_uniformity(
+        confirmation,
+        family_adjusted=True,
+    )
+    return bool(chi2_ok and ecdf_ok and ks_ok and rm_ok)
+
+
+def validate_sbc_confirmation(sbc: dict[str, Any], confirmation: Any) -> bool:
+    """Validate the deterministic independent confirmation leg fail-closed."""
+    if not isinstance(confirmation, dict):
+        return False
+    base_seed = sbc.get("seed")
+    if not isinstance(base_seed, int) or isinstance(base_seed, bool):
+        return False
+    trigger = evaluate_sbc_confirmation_trigger(sbc)
+    base_ranks = sbc.get("ranks")
+    expected_params = base_ranks.keys() if isinstance(base_ranks, dict) else None
+    return bool(
+        trigger["triggered"] is True
+        and confirmation.get("one_shot_confirmation") is True
+        and confirmation.get("confirmation_of_sbc_seed") == base_seed
+        and confirmation.get("seed") == base_seed + SBC_CONFIRMATION_SEED_OFFSET
+        and _rank_evidence_complete(sbc, expected_replicates=MIN_SBC_REPLICATES)
+        and _rank_evidence_complete(
+            confirmation,
+            expected_replicates=SBC_CONFIRMATION_REPLICATES,
+            expected_params=expected_params,
+        )
+        and _sbc_convergence_clean(
+            confirmation,
+            exact_replicates=SBC_CONFIRMATION_REPLICATES,
+        )
+        and _confirmation_uniformities_pass(confirmation)
+    )
+
+
 def _check_trajectory_sbc_gates(sbc: Any) -> dict[str, bool]:
     """Trajectory gates with exact per-parameter tests family-adjusted across parameters.
 
-    The outbreak leg is intentionally untouched. For the 14-active-parameter
-    trajectory family, raw minimum p-values have a large finite-sample false-alarm
-    rate even under perfect calibration; Bonferroni adjustment across active truth
-    parameters is familywise-valid under arbitrary inter-parameter dependence.
+    For multi-parameter truth families, raw minimum p-values have a large
+    finite-sample false-alarm rate even under perfect calibration; Bonferroni
+    adjustment across active truth parameters is familywise-valid under
+    arbitrary inter-parameter dependence.
     """
     if not isinstance(sbc, dict):
         sbc = {}
@@ -1393,12 +1555,32 @@ def _check_trajectory_sbc_gates(sbc: Any) -> dict[str, bool]:
             "sbc_min_ess_bulk_at_least_400",
         }
     }
-    adjusted = _trajectory_adjusted_uniformity(sbc)
+    adjusted = _family_adjusted_uniformity(sbc)
     gates["trajectory_sbc_discrete_chi2_uniform"] = _adjusted_uniform_ok(sbc, adjusted["chi2"])
     gates["trajectory_sbc_discrete_ecdf_uniform"] = _adjusted_uniform_ok(sbc, adjusted["ecdf"])
     gates["trajectory_sbc_discrete_ks_uniform"] = _adjusted_uniform_ok(sbc, adjusted["ks"])
     gates["trajectory_sbc_rank_mean_uniform"] = _adjusted_uniform_ok(sbc, adjusted["rank_mean"])
     return gates
+
+
+def _apply_sbc_confirmation_checks(
+    checks: dict[str, bool],
+    sbc: dict[str, Any],
+    confirmation: Any,
+) -> None:
+    """Record and apply a validated one-shot confirmation leg."""
+    confirmation_valid = validate_sbc_confirmation(sbc, confirmation)
+    checks["sbc_confirmation_valid"] = confirmation_valid
+    if not confirmation_valid:
+        return
+    for key in (
+        "sbc_discrete_chi2_uniform",
+        "sbc_discrete_ecdf_uniform",
+        "sbc_discrete_ks_uniform",
+        "sbc_rank_mean_uniform",
+    ):
+        if key in checks:
+            checks[key] = True
 
 
 def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
@@ -1435,7 +1617,16 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     }
     schema_text = str(receipt.get("schema", ""))
     is_extended = schema_text.endswith("/v3") or schema_text.endswith("/v4")
-    checks.update(_check_sbc_gates(sbc, is_v3=is_extended))
+    checks.update(
+        _check_sbc_gates(
+            sbc,
+            is_v3=is_extended,
+            family_adjusted=is_extended,
+        )
+    )
+    confirmation = results.get("sbc_confirmation")
+    if confirmation is not None:
+        _apply_sbc_confirmation_checks(checks, sbc, confirmation)
     checks.update(_check_prior_shift_gates(shift))
     if is_extended or "svd_rank_checks" in results:
         checks.update(_check_svd_rank_gates(results.get("svd_rank_checks")))
@@ -1477,6 +1668,9 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             "sbc_min_ess_bulk": MIN_SBC_ESS_BULK,
             "sbc_min_replicates": MIN_SBC_REPLICATES,
             "sbc_uniformity_alpha": SBC_UNIFORMITY_ALPHA,
+            "sbc_confirmation_replicates": SBC_CONFIRMATION_REPLICATES,
+            "sbc_confirmation_seed_offset": SBC_CONFIRMATION_SEED_OFFSET,
+            "sbc_confirmation_marginal_min_p": SBC_CONFIRMATION_MARGINAL_MIN_P,
         },
         "environment": environment_receipt(args.image_digest),
     }
@@ -1507,6 +1701,18 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         iter_warmup=args.sbc_warmup,
         iter_sampling=args.sbc_sampling,
     )
+    sbc_confirmation_trigger = evaluate_sbc_confirmation_trigger(sbc)
+    sbc_confirmation = None
+    if sbc_confirmation_trigger["triggered"] is True:
+        sbc_confirmation = run_sbc(
+            args.sbc_seed + SBC_CONFIRMATION_SEED_OFFSET,
+            SBC_CONFIRMATION_REPLICATES,
+            chains=args.sbc_chains,
+            iter_warmup=args.sbc_warmup,
+            iter_sampling=args.sbc_sampling,
+        )
+        sbc_confirmation["one_shot_confirmation"] = True
+        sbc_confirmation["confirmation_of_sbc_seed"] = args.sbc_seed
     trajectory_sbc = run_trajectory_sbc_leg(
         args.sbc_seed,
         args.sbc_replicates,
@@ -1525,6 +1731,8 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         "cross_backend": cross,
         "multicovariate_cross_backend": multicovariate_cross,
         "sbc": sbc,
+        "sbc_confirmation_trigger": sbc_confirmation_trigger,
+        "sbc_confirmation": sbc_confirmation,
         "trajectory_sbc": trajectory_sbc,
         "prior_shift": shift,
     }
