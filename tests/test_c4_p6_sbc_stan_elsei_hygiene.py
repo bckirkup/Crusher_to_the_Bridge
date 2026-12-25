@@ -1,5 +1,5 @@
 """Cycle-4 P6 tests: SBC/ADV-020 convergence gates, Stan rank checks, ELSEI CSV export,
-media-lead CSV scrubbing, and active campaign manifest image_digest hygiene.
+media-lead CSV scrubbing, and active/declared campaign manifest image_digest hygiene.
 
 Closes: ADV-070 (code), ADV-020 (code), ADV-082 (ELSEI/CSV/manifests), ADV-027, ADV-062.
 """
@@ -836,9 +836,8 @@ def test_mega_voyage_source_evidence_csv_has_zero_media_urls_or_deanonymization(
 # ---------------------------------------------------------------------------
 
 
-def test_non_covid_campaign_manifests_enforce_image_digest_or_archived_historical() -> None:
-    """ADV-082: every active non-COVID campaign.json carries a valid sha256 image_digest,
-    and archived pre-Cycle-3 legacy manifests are blocked by scripts/campaign."""
+def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_archival() -> None:
+    """ADV-082: active non-COVID campaigns carry valid digests; declared pre-execution campaigns fail closed."""
     campaign_cli = _load_campaign_cli_module()
     non_covid = [
         p
@@ -849,13 +848,24 @@ def test_non_covid_campaign_manifests_enforce_image_digest_or_archived_historica
 
     active_count = 0
     archived_count = 0
+    declared_pre_execution_count = 0
     for manifest_path in non_covid:
         spec = json.loads(manifest_path.read_text(encoding="utf-8"))
         is_archived = (
             spec.get("lifecycle_status") == "archived_historical"
             or spec.get("archived_historical_pre_cycle3") is True
         )
-        if is_archived:
+        is_declared_pre_execution = spec.get("lifecycle_status") == "declared_pre_execution"
+        if is_declared_pre_execution:
+            declared_pre_execution_count += 1
+            assert spec.get("image_digest") is None, str(manifest_path)
+            assert spec.get("engine_git_sha") is None, str(manifest_path)
+            assert spec.get("require_image_digest") is True, str(manifest_path)
+            lock = spec.get("execution_lock") or {}
+            assert lock.get("submission_blocked_until_image_digest_and_engine_git_sha_are_pinned") is True, str(manifest_path)
+            with pytest.raises(SystemExit, match="image_digest is required"):
+                campaign_cli._render_jobdef(spec, "123456789012", "us-east-1")
+        elif is_archived:
             archived_count += 1
             assert spec.get("lifecycle_status") == "archived_historical", str(manifest_path)
             assert spec.get("archived_historical_pre_cycle3") is True, str(manifest_path)
@@ -871,6 +881,7 @@ def test_non_covid_campaign_manifests_enforce_image_digest_or_archived_historica
 
     assert active_count == 22
     assert archived_count == 17
+    assert declared_pre_execution_count == 1
 
 
 # ---------------------------------------------------------------------------
