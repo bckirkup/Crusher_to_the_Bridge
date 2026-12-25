@@ -1,9 +1,9 @@
 # NORO-C5-CONFIRMATORY-N20 campaign ledger
 
-**Status:** design frozen; zero cells executed; shared Wave-3 runtime image pinned.
+**Status:** scientific canary validated on AWS Batch; full 296-cell array not submitted; Benjamin Kirkup go/no-go pending.
 
-This is a machinery/design-freeze ledger entry for `noro_c5_confirmatory_n20`.
-It records no scientific result and no numeric measurement.
+This is a machinery/canary-checkpoint ledger entry for `noro_c5_confirmatory_n20`.
+It records no scientific result, no `C1`–`C8` gate verdict, and no full-matrix measurement.
 
 ## Frozen state
 
@@ -20,12 +20,13 @@ It records no scientific result and no numeric measurement.
   `require_image_digest: true`. The obsolete pre-lock lifecycle and
   execution-lock sentinels have been removed.
 - AWS/Docker state: the shared execution image was built from clean
-  `origin/main` and pushed to ECR on 2026-12-25. No AWS Batch submission,
-  array, canary, job-definition registration, or simulation measurement has
-  been performed for this campaign.
-- Evidence state: no full-duration local voyage has been run as evidence.
-  Synthetic unit tests in `tests/` are machinery tests only and are not
-  simulation evidence.
+  `origin/main` and pushed to ECR on 2026-12-25. The operational and
+  scientific canaries have executed through AWS Batch; the full 296-cell
+  array has not been submitted.
+- Evidence state: canary artifacts are machinery/receipt evidence only at
+  this checkpoint. No full-matrix reduction, scientific readout, or `C1`–`C8`
+  gate verdict has been produced. Synthetic unit tests in `tests/` are
+  machinery tests only and are not simulation evidence.
 
 ## Runtime-image pin addendum (2026-12-25)
 
@@ -53,8 +54,57 @@ is distinct because the overlay adds `deploy/aws/`, `tools/`, and `campaigns/`.
 A non-campaign container smoke check verified source/tree provenance, required
 layout, importability, and receipt exclusion without invoking a worker.
 
-**Zero cells have executed.** This addendum is not a result, canary receipt,
-simulation measurement, AWS Batch submission, or job-definition registration.
+At the time of this pin addendum, zero cells had executed. The addendum was
+not a result, canary receipt, simulation measurement, AWS Batch submission,
+or job-definition registration.
+
+## AWS canary checkpoint (2026-12-25)
+
+- Host launcher/spec commit `56c04df5f8f08024f8228c266794294a634eff5b` was
+  verified as an ancestor of `origin/main` with no drift on
+  `campaigns/noro/c5_confirmatory_n20`, `scripts/campaign`, or `deploy/aws`.
+- Pre-submission state was clean: the target S3 prefix had no objects, no
+  active conflicting C5 Batch jobs were found, and `scripts/campaign describe`
+  reported the `matrix` block array size as exactly `296`.
+- Local preflight index `0` passed structural validation with the expected
+  arm/config witness, full voyage length, reconciliation, and evidence zip
+  contract in `60.6 s`; it is machinery evidence only, not campaign evidence.
+- Operational canary: AWS Batch job
+  `40a2c410-6d3d-4e65-97be-eae4c1adec63`, job definition revision
+  `picard-noro-c5-confirmatory-n20:1`, one successful attempt. Validation
+  receipt `receipts/operational_canary_validation.json` is `valid=true` with
+  `errors=[]` and `warnings=[]`.
+- Scientific canary: AWS Batch array job
+  `9f191832-934b-40e8-9f97-93393837d5c8`, job definition revision
+  `picard-noro-c5-confirmatory-n20:2`, `20/20` children succeeded with zero
+  retries and zero non-OK attempts (`receipts/scientific_canary_batch_audit.json`).
+  Validation receipt `receipts/scientific_canary_validation.json` is
+  `valid=true`, `errors=[]`, `warnings=[]`, `canary_cells_validated=20`, and
+  `canary_nondegenerate=true`.
+- Index `0` validly reused the operational completion artifact: the artifact
+  SHA-256 was unchanged across the scientific sync
+  (`8d2e85f3eb5ab0c3c70c8c994180e0accec766cc5f2ab6854f43b85cc56e71a9`), its
+  execution provenance carries the operational job ID, and the operational
+  receipt validated the image/source pins before the scientific array was
+  submitted.
+- All 20 artifacts carry the same immutable image digest, runtime git SHA,
+  final runtime tree SHA-256, queue, and compute environment pins recorded in
+  `receipts/canary_checkpoint.json`. The success root contains exactly 20
+  primary cell JSON artifacts and 20 evidence zips, with zero objects under
+  the failure prefix.
+- Measured first-20 row wall clock: min `15.9 s`, median `70.15 s`, mean
+  `118.805 s`, max `376.1 s`. Scientific-array child execution span was
+  `456.77 s`. For the remaining `276` cells, the checkpoint projection is
+  `9.088` row-wall worker-hours (`9.433` worker-hours including measured
+  container overhead), with deterministic list-schedule estimates of `6.34`
+  minutes at the queue's `256`-vCPU cap and `11.31` minutes at the historical
+  same-queue effective concurrency of `68`; practically about `10-20` minutes
+  if Spot capacity remains comparable, longer under a Spot drought. This is
+  operational ETA evidence only.
+- Consolidated checkpoint receipt: `receipts/canary_checkpoint.json`.
+- The full 296-cell array has **not** been submitted. Benjamin Kirkup's
+  go/no-go decision is pending; no scientific conclusions or `C1`–`C8` gate
+  verdicts are recorded here.
 
 ## Machinery registered in this freeze
 
