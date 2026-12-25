@@ -175,28 +175,58 @@ def _validate_host_block(host: Any, source: str) -> dict[str, Any]:
     return host_map
 
 
-def _validate_batch_block(batch: Any, source: str) -> dict[str, Any]:
+def _validate_single_job_batch(
+    batch_map: dict[str, Any],
+    job_id: str,
+    source: str,
+) -> None:
+    """Require single-job operational identity to carry no array-shaped metadata."""
+    if batch_map.get("array_index") is not None or batch_map.get("array_size") is not None:
+        _fail(source, "single-job operational canary must not carry Batch array identity")
+    if ":" in job_id:
+        _fail(source, "single-job operational canary job_id must not be an indexed array child")
+
+
+def _validate_array_child_batch(
+    batch_map: dict[str, Any],
+    job_id: str,
+    source: str,
+) -> None:
+    """Require valid indexed child identity in the frozen 20-child array."""
+    array_index = _canonical_int(batch_map.get("array_index"))
+    raw_array_size = batch_map.get("array_size")
+    array_size = _canonical_int(raw_array_size)
+    if array_index is None or not 0 <= array_index < ADV041_BATCH_CHILD_COUNT:
+        _fail(source, "batch.array_index must be an integer in 0..19")
+    if not job_id.endswith(f":{array_index}"):
+        _fail(source, "batch.job_id must be the indexed AWS Batch child id ending in :<array_index>")
+    if not job_id.rsplit(":", 1)[0]:
+        _fail(source, "batch.job_id must include a non-empty AWS Batch parent job id")
+    if raw_array_size is not None and array_size != ADV041_BATCH_CHILD_COUNT:
+        _fail(source, "batch.array_size must equal the frozen 20-child array size when non-null")
+
+
+def _validate_batch_block(
+    batch: Any,
+    source: str,
+    *,
+    require_array_child: bool = True,
+) -> dict[str, Any]:
     batch_map = _require_mapping(batch, "rung.batch", source)
     job_id = batch_map.get("job_id")
     if not isinstance(job_id, str) or not job_id:
         _fail(source, "batch.job_id must be a non-empty AWS Batch job id")
-    for key in ("job_queue", "compute_environment"):
+    for key in ("job_name", "job_queue", "compute_environment"):
         value = batch_map.get(key)
         if value is not None and not isinstance(value, str):
             _fail(source, f"batch.{key} must be a string or null")
-    array_index = _canonical_int(batch_map.get("array_index"))
-    if array_index is None or array_index < 0:
-        _fail(source, "batch.array_index must be a non-negative integer-like value")
-    elif not job_id.endswith(f":{array_index}"):
-        _fail(source, "batch.job_id must be the indexed AWS Batch child id ending in :<array_index>")
-    elif not job_id.rsplit(":", 1)[0]:
-        _fail(source, "batch.job_id must include a non-empty AWS Batch parent job id")
     job_attempt = _canonical_int(batch_map.get("job_attempt"))
     if job_attempt is None or job_attempt < 1:
         _fail(source, "batch.job_attempt must be a positive integer-like value")
-    array_size = _canonical_int(batch_map.get("array_size"))
-    if array_size != ADV041_BATCH_CHILD_COUNT:
-        _fail(source, "batch.array_size must equal the frozen 20-child array size")
+    if require_array_child:
+        _validate_array_child_batch(batch_map, job_id, source)
+    else:
+        _validate_single_job_batch(batch_map, job_id, source)
     return batch_map
 
 
@@ -295,10 +325,14 @@ def validate_rung_pairing(
     rung: dict[str, Any],
     source: str,
     expected_array_index: int | None = None,
+    *,
+    require_array_child: bool = True,
 ) -> str:
     """Validate same-host identity fields and return the rung pairing key."""
     host = _validate_host_block(rung.get("host"), source)
-    batch = _validate_batch_block(rung.get("batch"), source)
+    batch = _validate_batch_block(
+        rung.get("batch"), source, require_array_child=require_array_child,
+    )
     key = rung.get("pairing_key_sha256")
     if not isinstance(key, str) or not _SHA256_HEX.fullmatch(key):
         _fail(source, "pairing_key_sha256 must be a sha256 hex digest")
@@ -318,13 +352,20 @@ def validate_rung(
     seed: int,
     source: str,
     expected_array_index: int | None = None,
+    *,
+    require_array_child: bool = True,
 ) -> str:
     """Validate one baseline or perturbed voyage outcome."""
     rung_map = _require_mapping(rung, "rung", source)
     _validate_rung_identity(rung_map, axis_spec, canonical_order, seed, source)
     _validate_rung_outcomes(rung_map, source)
     validate_config_witness(rung_map.get("config_witness"), axis_spec, source)
-    return validate_rung_pairing(rung_map, source, expected_array_index)
+    return validate_rung_pairing(
+        rung_map,
+        source,
+        expected_array_index,
+        require_array_child=require_array_child,
+    )
 
 
 def _validate_hex_field(provenance: dict[str, Any], key: str, source: str) -> None:
@@ -500,6 +541,7 @@ def validate_seed_artifact(
     source: str = "artifact",
     expected_seed: int | None = None,
     expected_seed_index: int | None = None,
+    require_array_child: bool = True,
 ) -> dict[str, Any]:
     """Validate one same-host seed bundle and return the payload."""
     artifact = _require_mapping(payload, "artifact", source)
@@ -515,7 +557,8 @@ def validate_seed_artifact(
     keys = [
         validate_rung(
             rung, spec, order, seed, source,
-            expected_array_index=expected_seed_index,
+            expected_array_index=expected_seed_index if require_array_child else None,
+            require_array_child=require_array_child,
         )
         for order, (rung, spec) in enumerate(zip(rungs, specs, strict=True))
     ]
@@ -558,6 +601,35 @@ def validate_cross_bundle_execution_identity(
                 _fail("artifact-set", "mixed immutable execution provenance across seed artifacts")
 
 
+def _enumerate_root_seed_artifacts(directory: Path) -> list[Path]:
+    """Enumerate exact root success objects, excluding retry/operational wiring evidence."""
+    root_files = sorted(path for path in directory.iterdir() if path.is_file())
+    operational_names = {
+        f"adv041_operational_seed_{seed}.json" for seed in ADV041_CRN_SEEDS
+    }
+    scientific = []
+    unexpected_root = []
+    for path in root_files:
+        if re.fullmatch(r"adv041_seed_\d+\.json", path.name):
+            scientific.append(path)
+        elif path.name not in operational_names:
+            unexpected_root.append(path.name)
+    unexpected_nested = []
+    for path in sorted(directory.rglob("*")):
+        if not path.is_file() or path.parent == directory:
+            continue
+        relative = path.relative_to(directory)
+        if "failed" not in relative.parts:
+            unexpected_nested.append(str(relative))
+    if unexpected_root or unexpected_nested:
+        _fail(
+            "artifact-set",
+            "exact root-object enumeration failed: "
+            f"unexpected_root={unexpected_root}, unexpected_nested={unexpected_nested}",
+        )
+    return scientific
+
+
 def _read_seed_artifact_json(path: Path) -> Any:
     """Read one candidate artifact, rejecting malformed JSON explicitly."""
     try:
@@ -597,9 +669,9 @@ def load_seed_artifacts(
     directory = Path(artifact_dir)
     if not directory.is_dir():
         _fail("artifact-set", f"artifact directory does not exist: {directory}")
-    paths = sorted(directory.rglob("adv041_seed_*.json"))
+    paths = _enumerate_root_seed_artifacts(directory)
     if not paths:
-        _fail("artifact-set", "no adv041_seed_*.json artifacts found")
+        _fail("artifact-set", "no adv041_seed_*.json root artifacts found")
     artifacts: dict[int, dict[str, Any]] = {}
     for path in paths:
         raw, seed, seed_index = _load_candidate_seed_artifact(path, directory, seed_list)

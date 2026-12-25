@@ -410,6 +410,7 @@ def run_seed(
     seed: int,
     out_dir: Path,
     epochs_override: int | None = None,
+    artifact_name: str | None = None,
 ) -> Path:
     """Run baseline plus eight axes for one seed on this one host."""
     seed_index = canonical_seed_index(seed)
@@ -442,7 +443,8 @@ def run_seed(
         "rungs": rungs,
         "execution_provenance": {},
     }
-    artifact_path = Path(resolve_child_path(str(out_dir), f"adv041_seed_{seed}.json"))
+    resolved_artifact_name = artifact_name or f"adv041_seed_{seed}.json"
+    artifact_path = Path(resolve_child_path(str(out_dir), resolved_artifact_name))
     temporary = artifact_path.with_suffix(".tmp")
     temporary.write_text(json.dumps(artifact, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     os.replace(temporary, artifact_path)
@@ -459,6 +461,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="machinery wiring only; the frozen execution design is 168 epochs",
     )
+    parser.add_argument(
+        "--artifact-name",
+        default=None,
+        help="single JSON artifact basename selected by the Batch entry hook",
+    )
     return parser.parse_args(argv)
 
 
@@ -469,7 +476,7 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(prepare_output_directory(
         str(args.out), allowed_roots=(str(_REPO_ROOT),),
     ))
-    artifact = run_seed(args.seed, out_dir, args.epochs_override)
+    artifact = run_seed(args.seed, out_dir, args.epochs_override, args.artifact_name)
     print(f"ADV041 seed {args.seed}: wrote {artifact}", flush=True)
     return 0
 

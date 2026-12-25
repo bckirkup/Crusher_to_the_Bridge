@@ -67,11 +67,11 @@ This shape yields **180 voyage evaluations** (`20 seeds × 9 rungs`) but only **
 
 AWS Batch Spot may mix CPU families, and cross-host same-seed replay is not bit-stable. Same-host pairing is therefore mandatory. The artifact carries host CPU architecture/model/flags, EC2 instance type when available, Python/NumPy identity, worker process identity, Batch job/attempt/array identity, and a canonical pairing key for every rung.
 
-Frozen Batch registration: queue `picard-campaign-queue`; resources 1 vCPU, 4096 MiB memory, and 512 MiB shared memory; S3 prefix `campaign/noro_adv041_supercritical_axis_screen/`; exactly one primary JSON artifact per Batch child.
+Frozen Batch registration: queue `picard-campaign-queue`; resources 1 vCPU, 4096 MiB memory, and 512 MiB shared memory; S3 prefix `campaign/noro_adv041_supercritical_axis_screen/`; exactly one primary JSON artifact per Batch child. AWS Batch does not inject `AWS_BATCH_JOB_ARRAY_SIZE`; array membership is therefore witnessed by the array index and indexed child job id, while a non-null `array_size` value must still equal 20.
 
 ## 5. Artifact contract
 
-Exactly one primary JSON artifact is written per seed as `adv041_seed_<seed>.json`. Schema: `crusher/adv041-seed-axis-bundle/v1`.
+Exactly one primary scientific JSON artifact is written per seed as `adv041_seed_<seed>.json` in an AWS Batch array context (`args.index is None`, `AWS_BATCH_JOB_ARRAY_INDEX` present, and any set `AWS_BATCH_JOB_ID` is the non-empty indexed child id ending in `:<array_index>`). In a single-job operational-canary or `--local --index` context (`args.index is not None` or `AWS_BATCH_JOB_ARRAY_INDEX` absent), the same worker writes the distinct wiring-only artifact `adv041_operational_seed_<seed>.json`; this operational object cannot collide with Batch done-detection for the scientific array and is never eligible for scientific reduction. Schema: `crusher/adv041-seed-axis-bundle/v1`.
 
 Top-level required content:
 
@@ -104,13 +104,13 @@ The production reducer reads exactly 20 validated per-seed artifacts, constructs
 
 Structural validation fails closed on:
 
-- missing, duplicate, unexpected, or failure-prefix seeds/artifacts;
+- missing, duplicate, or unexpected seeds/artifacts; exact root-object enumeration rejects unexpected root or non-failure nested objects, while recognized operational wiring artifacts and `failed/` retry objects are explicitly excluded and never count as scientific success;
 - fewer or more than eight canonical axes, unknown axes, or wrong canonical order;
 - fewer or more than nine outcomes per seed, or a non-168/non-hourly voyage witness;
 - non-finite or negative `lambda_total`, or `lambda_total` exceeding the count of pre-draw challenges;
 - non-boolean VSP/reconciliation fields;
 - unresolved or mismatched parameter witnesses;
-- absent AWS Batch job, array-index, array-size, or attempt identity; an unindexed child job id; or an array size other than 20;
+- absent AWS Batch job, array-index, or attempt identity; an unindexed child job id; an array index outside `0..19`; or a non-null array size other than 20 (`null` is the real AWS Batch shape because AWS does not inject `AWS_BATCH_JOB_ARRAY_SIZE`);
 - host mixing inside one seed bundle;
 - inconsistent pairing keys or Batch array-index/seed ordering;
 - malformed, contradictory, mixed, or partially missing immutable execution provenance;
@@ -125,7 +125,7 @@ Scoring gates remain the harness gates: exact 1:1 CRN pairing, at least 20 seeds
 
 No AWS Batch submission, array, canary, Docker/ECR build or push, scientific measurement, or full-duration local evidence voyage is part of this machinery freeze.
 
-Because the bounded screen itself is exactly 20 children, a later 20-child scientific canary is the entire design space rather than a smaller pilot; there is no larger production sweep behind it. This does not relax any preflight, receipt, immutability, or approval gate. A one-child operational canary remains preflight wiring evidence only: because it is not the 20-child array, its artifact is not eligible for scientific reduction.
+Because the bounded screen itself is exactly 20 children, a later 20-child scientific canary is the entire design space rather than a smaller pilot; there is no larger production sweep behind it. This does not relax any preflight, receipt, immutability, or approval gate. A one-child operational canary remains preflight wiring evidence only: it writes `adv041_operational_seed_<seed>.json`, carries no Batch array identity, and is not eligible for scientific reduction. Its validator is `validate.py`; the strict 20-artifact reducer is not an operational validator.
 
 ## 8. Machinery validation allowed before merge
 
