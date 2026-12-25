@@ -37,7 +37,6 @@
       "errors": [],
       "config_witness_matched": true,
       "recon_ok": true,
-      "num_epochs": 168,
       "wall_clock_s": 60.6,
       "evidence_zip_required_members_present": true,
       "machinery_evidence_only": true
