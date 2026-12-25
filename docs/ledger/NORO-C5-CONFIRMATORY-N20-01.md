@@ -1,14 +1,15 @@
 # NORO-C5-CONFIRMATORY-N20-01
-**Date:** 2026-12-24
-**Commit:** e1aea01a
+**Date:** 2026-12-25
+**Commit:** 447c82c9b812e62ea94872dcbbec832c2001525a
 **Pathogens:** norwalk_gi
-**Status:** declared
+**Status:** measured
+**Measured at:** 9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9
 
-Declared design freeze for the post-Wave-2 bounded n=20 Norovirus
-confirmatory machinery in `campaigns/noro/c5_confirmatory_n20/`. No cell has
-run; no AWS Batch job, canary, array, job-definition registration, or
-simulation measurement is part of this entry. Nothing here may be quoted as a
-result.
+Declared design freeze and subsequent full-matrix measurement for the
+post-Wave-2 bounded n=20 Norovirus confirmatory machinery in
+`campaigns/noro/c5_confirmatory_n20/`. Sections through the runtime-image pin
+addendum are the pre-execution declaration; the execution measurement
+addendum at the end is the result of record.
 
 The original declaration used null `image_digest`/`engine_git_sha` pre-lock
 sentinels and `lifecycle_status: "declared_pre_execution"`. The dated pin
@@ -133,17 +134,86 @@ and absence of mutable campaign receipts without invoking a worker. The
 obsolete pre-lock lifecycle and execution-lock sentinels are removed from
 `campaign.json`.
 
-**Zero cells have executed.** This addendum is not a result, canary receipt,
-simulation measurement, AWS Batch submission, or job-definition registration.
-Submission still requires campaign preflight, the frozen canary/receipt path,
-and human execution approval. The entry remains `Status: declared` because no
-campaign cell has run.
+At the time of that pin addendum, **zero cells had executed**. The addendum
+was not a result, canary receipt, simulation measurement, AWS Batch
+submission, or job-definition registration. Submission still required
+campaign preflight, the frozen canary/receipt path, and human execution
+approval; the entry then remained `Status: declared` because no campaign cell
+had run.
+
+## Full-matrix execution measurement addendum (2026-12-25)
+
+After the operational and scientific canaries validated and Benjamin Kirkup
+instructed `Proceed`, the frozen 296-cell matrix executed on AWS Batch under
+the pinned image above. Full array job
+`49e898f1-99e0-4a94-9e28-dbfa9368015e`, job definition
+`picard-noro-c5-confirmatory-n20:3`, finished `SUCCEEDED` with `296/296`
+children succeeded. The Batch audit records `296` attempts, all `ok`, zero
+retries, zero Spot reclaims, zero OOMs, zero timeouts, zero other failures,
+and zero objects under the failure prefix.
+
+Indexes `0..19` validly reused exact same-image canary completion markers
+(one operational-canary artifact and 19 scientific-canary artifacts);
+indexes `20..295` newly executed. Exact-count validation passed: `296/296`
+matrix indexes, `296` unique run IDs, exact coordinates, `296` successful
+line-list reconciliations, and `296` complete live VSP §7.3.1 witnesses. All
+primary artifact MD5 digests match their S3 ETags. The S3 success root
+contains exactly `296` primary cell JSON artifacts and `296` evidence zips.
+
+**Measured gate result: zero of the two candidate arms passes all eight
+frozen gates.**
+
+- `arm_1_dw_rot0_k3`: passes C1, Explorer-side C2, C5, C6, C7, and C8;
+  fails legacy-fleet C2 (passenger-posted median A5 `5.7091`, required
+  `[2.5, 4.5]`), C3 (`8/20` Explorer takeoffs, exact one-sided
+  `p=0.10181185692272265`, Holm-adjusted `p=0.2036237138454453`), and C4
+  (median strict temporal cabinmate SAR `0.09480708245243129`, required
+  `[0.10, 0.35]`).
+- `arm_3_dw_rot0_k1`: passes C1, both C2 evaluations, C4, C5, C6, C7, and
+  C8; fails C3 (`5/20` Explorer takeoffs, exact one-sided and Holm-adjusted
+  `p=0.5851584974698198`). Its legacy-fleet passenger-posted median A5 is
+  `3.8637772859328177`; its median strict temporal cabinmate SAR is
+  `0.11022779643162815`.
+- Both arms pass Sukhrie conservation/ratio with `sukhrie_sec_unknown=0`,
+  complete secondary-edge accounting, and finite non-food/food median ratios
+  below `0.67`.
+- Both arms pass the pathogen-free zero-event operational screen with `0/40`
+  family events per arm. The exact one-sided 95% upper bound is
+  `0.07215752450551455`; this remains an operational screen, not statistical
+  proof that FWER is below 1%.
+- Both arms pass the live VSP §7.3.1 audit (`148/148` valid witnesses and
+  zero violations per arm) and galley segregation (zero galley-crew cabin
+  deliveries and zero galley-crew emesis cleanups per arm).
+
+No arm is admissible under the frozen gates, so there is no production-config
+promotion decision. `crusher_labs/config.yaml` is unchanged.
+
+Canonical readout: `docs/norovirus/c5_confirmatory_n20_readout.md`. Row-level
+CSV: `docs/norovirus/c5_confirmatory_n20_run_summary.csv` (`296` rows × `96`
+columns, SHA-256
+`35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f`). Machine
+receipts under `campaigns/noro/c5_confirmatory_n20/receipts/`:
+`gate_evaluation.json`, `full_array_checkpoint.json`,
+`full_array_validation.json`, `full_array_provenance.json`,
+`full_array_batch_audit.json`, and `full_array_s3_objects.json`.
+
+Row wall clock over all cells: min `9.5 s`, median `84.3 s`, mean
+`126.507 s`, max `494.3 s`, sum `37,446.0 s`. The full-array child execution
+span was `621.482 s`. IMDSv2 instance-type counts were `c7i.4xlarge=219`,
+`c7a.4xlarge=45`, and `c7a.8xlarge=32`; this spread is operational
+provenance, not a scientific covariate.
+
+This measurement is a frozen-matrix gate result, not a causal attribution
+study. The open decision is whether Cycle 6 should design a bounded
+diagnostic around the failed C3 takeoff gate (both arms), the `arm_1` C2/C4
+failures, or close this arm family without further execution.
 
 ## Protection boundaries
 
-The freeze does not modify `crusher_labs/config.yaml`, legacy
-`docs/norovirus/run_summary.csv`, `engines/`, `data/`, `picard_framework/`,
-`scripts/campaign`, `deploy/aws/`, or the existing P2-4 campaign. It does not
-read, score, or execute `covid.H5`, `covid.T3`, or Greg Mortimer. It does not
-score Isakbaeva Day-5 cabinmate OR, fit constants to anchors, or change
-epidemiological constants.
+Neither the freeze nor the execution measurement modifies
+`crusher_labs/config.yaml`, legacy `docs/norovirus/run_summary.csv`,
+`engines/`, `data/`, `picard_framework/`, `scripts/campaign`, `deploy/aws/`,
+or the existing P2-4 campaign. The measurement does not read, score, or
+execute `covid.H5`, `covid.T3`, or Greg Mortimer. It does not score Isakbaeva
+Day-5 cabinmate OR, fit constants to anchors, or change epidemiological
+constants.
