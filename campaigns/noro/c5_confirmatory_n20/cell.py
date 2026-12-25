@@ -576,6 +576,19 @@ def build_flat_row(
     return row, context
 
 
+def _evidence_zip_members(
+    spec: dict[str, Any], payload: dict[str, Any], line_list: dict[str, Any],
+    context: dict[str, Any],
+) -> dict[str, str]:
+    return {
+        "run_spec.json": json.dumps(spec),
+        "timeseries.json": json.dumps(payload.get("timeseries") or []),
+        "sentinel_line_list.json": json.dumps(line_list),
+        "cabin_roster.json": json.dumps(context["cabin_roster"]),
+        "onset_provenance.json": json.dumps(context["onset_provenance"]),
+    }
+
+
 def run_cell(
     index: int, out_dir: Path, epochs_override: int | None = None,
     evidence_artifact: Path | None = None,
@@ -643,11 +656,7 @@ def run_cell(
     json_path.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
     zip_path = write_run_zip(
         out_dir, "c5", run_id, payload,
-        {
-            "sentinel_line_list.json": json.dumps(line_list),
-            "cabin_roster.json": json.dumps(context["cabin_roster"]),
-            "onset_provenance.json": json.dumps(context["onset_provenance"]),
-        },
+        _evidence_zip_members(spec, payload, line_list, context),
     )
     if evidence_artifact is not None:
         evidence_artifact.parent.mkdir(parents=True, exist_ok=True)
