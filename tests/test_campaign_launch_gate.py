@@ -1468,11 +1468,13 @@ def test_adv110_fast_fail_short_circuits_tier2_and_tier3(monkeypatch: pytest.Mon
     assert t3.checks[0].metrics.get("short_circuited") is True
     assert t3.checks[0].metrics.get("workers_executed") == 0
 
-    # Tier 2 short-circuits before expensive 0-epoch worker invocation when static crew band fails
+    # Tier 2 short-circuits before ANY simulation initialization (both 0-epoch crew/probes & worker)
     dp3_path = REPO_ROOT / "campaigns/covid/dp_union_03/campaign.json"
     dp3_spec = json.loads(dp3_path.read_text(encoding="utf-8"))
     dp3_spec["realized_exempt_share"] = 0.75
     monkeypatch.setattr(t2_mod, "verify_real_entrypoint_zero_epoch", _boom)
+    monkeypatch.setattr(t2_mod, "_get_zero_epoch_crew_snapshot", _boom)
+    monkeypatch.setattr(t2_mod, "verify_tier2_fault_injections", _boom)
     t2 = run_tier2_preflight_gate(dp3_spec, "union_t1e5_rest", campaign_dir=dp3_path.parent, repo_root=REPO_ROOT)
     assert t2.passed is False
     crew_checks = [c for c in t2.checks if c.name == "crew_exemption_band"]
@@ -1530,3 +1532,152 @@ def test_adv111_gm_holdout_firewall_nested_and_direct_build_fit_run_spec(tmp_pat
     bad_json.write_text("{not-json", encoding="utf-8")
     assert gate_models.is_gm_holdout_spec_or_block({"name": "clean", "design": "missing.json"}, "b", {"args": {"design": "../outside.json"}}, repo_root=tmp_path) is False
     assert gate_models.is_gm_holdout_spec_or_block({"name": "clean", "design": "bad.json"}, "b", {}, repo_root=tmp_path) is False
+
+
+def test_devin_review_fixes_infra_canary_scaling_and_smoke_c1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify Devin Review fixes: ensure_campaign_infra --smoke-submit, scaling saturation evidence, smoke C1."""
+    import subprocess
+
+    # 1. ensure_campaign_infra.sh rejects --smoke-submit with exit 2 before any AWS calls
+    proc = subprocess.run(
+        ["bash", str(REPO_ROOT / "deploy" / "aws" / "ensure_campaign_infra.sh"), "--smoke-submit", "2"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "ADV-108" in proc.stderr
+
+    # 2. Multi-day canary receipt evidence on sensitivity-arm scaling (scripts/campaign + tier3_dryrun)
+    launcher = _load_campaign_launcher()
+    monkeypatch.chdir(tmp_path)
+    dp4_path, dp4_spec = _pinned_dp_union_04_spec()
+    sens_block = dp4_spec["blocks"]['sens_puhach_correlated_bursts_t3160']
+    base_receipt = {
+        "valid": True,
+        "errors": [],
+        "cells_present": 20,
+        "canary_cells_validated": 20,
+        "canary_nondegenerate": True,
+        "campaign_image_digest": dp4_spec["image_digest"],
+        "campaign_engine_git_sha": dp4_spec["engine_git_sha"],
+        "campaign_queue": dp4_spec["queue"],
+        "campaign_s3_prefix": dp4_spec["s3_prefix"],
+    }
+    # Missing arm/duration/saturation fails closed on scaling
+    r_missing = tmp_path / "r_missing.json"
+    r_missing.write_text(json.dumps(base_receipt), encoding="utf-8")
+    with pytest.raises(SystemExit, match="multi-day saturation"):
+        launcher._validate_canary_receipt(
+            str(r_missing), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    # Short canary (< 16 d) fails closed
+    r_short = tmp_path / "r_short.json"
+    r_short.write_text(json.dumps({
+        **base_receipt,
+        "sensitivity_arms": {'sens_puhach_correlated_bursts': {"canary_duration_days": 5, "pre_day16_AR": 0.12}},
+    }), encoding="utf-8")
+    with pytest.raises(SystemExit, match="duration 5.00 d < required 16 d"):
+        launcher._validate_canary_receipt(
+            str(r_short), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    # Saturated canary (pre_day16_AR > 0.25 undeclared) fails closed
+    r_burn = tmp_path / "r_burn.json"
+    r_burn.write_text(json.dumps({
+        **base_receipt,
+        "sensitivity_arms": {'sens_puhach_correlated_bursts': {"canary_duration_days": 18, "pre_day16_AR": 0.96}},
+    }), encoding="utf-8")
+    with pytest.raises(SystemExit, match="saturation burnout"):
+        launcher._validate_canary_receipt(
+            str(r_burn), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    # Missing saturation field or saturation_passed=False fails closed
+    r_nosat = tmp_path / "r_nosat.json"
+    r_nosat.write_text(json.dumps({
+        **base_receipt,
+        "arm_id": 'sens_puhach_correlated_bursts',
+        "epochs": 432,
+    }), encoding="utf-8")
+    with pytest.raises(SystemExit, match="missing saturation check evidence"):
+        launcher._validate_canary_receipt(
+            str(r_nosat), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    r_satfalse = tmp_path / "r_satfalse.json"
+    r_satfalse.write_text(json.dumps({
+        **base_receipt,
+        "arm_id": 'sens_puhach_correlated_bursts',
+        "canary_duration_days": 18,
+        "saturation_passed": False,
+    }), encoding="utf-8")
+    with pytest.raises(SystemExit, match="saturation_passed=false"):
+        launcher._validate_canary_receipt(
+            str(r_satfalse), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    # Valid completed multi-day canary passes
+    r_ok = tmp_path / "r_ok.json"
+    r_ok.write_text(json.dumps({
+        **base_receipt,
+        "sensitivity_arms": {'sens_puhach_correlated_bursts': {"canary_duration_days": 18, "pre_day16_AR": 0.14}},
+    }), encoding="utf-8")
+    launcher._validate_canary_receipt(
+        str(r_ok), dp4_spec, dp4_spec["queue"],
+        block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+    )
+
+    # 3. Smoke-mode C1 receipt enforcement on C5 & P2.4 schemas
+    missing_c1 = t3_mod.validate_reducer_receipt(
+        {"schema": "crusher/noro-c5-confirmatory-n20/v1", "mode": "smoke_sample", "valid": True},
+        {},
+    )
+    assert any("missing required c1_smoke_sample" in e for e in missing_c1)
+    bad_scope = t3_mod.validate_reducer_receipt(
+        {
+            "schema": "crusher/p2-4-smoke-sample-receipt/v1",
+            "mode": "smoke_sample",
+            "valid": True,
+            "c1_smoke_sample": {
+                "coverage_scope": "full_fleet",
+                "crew_only_posting_leaks": True,
+                "per_hull_crew_only_posting_leaks": "bad",
+            },
+        },
+        {},
+    )
+    assert len(bad_scope) >= 3
+    leaky_smoke = t3_mod.validate_reducer_receipt(
+        {
+            "schema": "crusher/noro-c5-confirmatory-n20/v1",
+            "mode": "smoke_sample",
+            "valid": True,
+            "c1_smoke_sample": {
+                "coverage_scope": "smoke_sample",
+                "sample_rows_checked": 1,
+                "hulls_sampled": ["mega_cruise_5000"],
+                "per_hull_crew_only_posting_leaks": {"mega_cruise_5000": 1},
+                "crew_only_posting_leaks": 1,
+            },
+        },
+        {},
+    )
+    assert any("crew_only_posting_leaks=1" in e or "mega_cruise_5000" in e for e in leaky_smoke)
+    clean_smoke = t3_mod.validate_reducer_receipt(
+        {
+            "schema": "crusher/noro-c5-confirmatory-n20/v1",
+            "mode": "smoke_sample",
+            "valid": True,
+            "c1_smoke_sample": {
+                "coverage_scope": "smoke_sample",
+                "sample_rows_checked": 1,
+                "hulls_sampled": ["mega_cruise_5000"],
+                "per_hull_crew_only_posting_leaks": {"mega_cruise_5000": 0},
+                "crew_only_posting_leaks": 0,
+            },
+        },
+        {},
+    )
+    assert clean_smoke == []

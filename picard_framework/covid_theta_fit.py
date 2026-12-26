@@ -38,7 +38,6 @@ held.
 from __future__ import annotations
 
 import contextlib
-from pathlib import Path
 import copy
 import io
 import json
@@ -47,6 +46,7 @@ import os
 import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any, cast
 
 import numpy as np

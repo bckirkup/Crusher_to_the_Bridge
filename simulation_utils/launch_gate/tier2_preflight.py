@@ -910,6 +910,7 @@ def verify_crew_exemption_band(
     block_name: str,
     *,
     repo_root: Path = REPO_ROOT,
+    run_zero_epoch: bool = True,
 ) -> CheckResult:
     """Verify crew exemption bands, closed decks, berthing, and real 0-epoch crew counts."""
     block = (spec.get("blocks") or {}).get(block_name)
@@ -964,7 +965,7 @@ def verify_crew_exemption_band(
             target_protocol_ids=target_proto_ids or None,
         )
         all_violations.extend(f"{rel}: {v}" for v in violations)
-        if has_scenario_entry and not violations:
+        if run_zero_epoch and has_scenario_entry and not violations:
             z_errs, z_metrics = verify_zero_epoch_crew_exemption(
                 scenario_id,
                 proto_data,
@@ -1524,8 +1525,10 @@ def verify_tier2_fault_injections(
         failures.append(f"fault_injection[adv098_vsp_escalation] live check failed: {surv_res.detail}")
 
     # Probe 6: ADV-088 5-hull null FWER breach detection (incl. expedition_cruise_450)
+    from engines.sim_clock import HOURS_PER_DAY
+
     inflated_fwer = sl.joint_syndromic_rdt_voyage_fwer(
-        7000, 0.009173 / 24.0, 0.97, syndromic_threshold=2, rdt_threshold=2, voyage_epochs=168,
+        7000, 0.009173 / HOURS_PER_DAY, 0.97, syndromic_threshold=2, rdt_threshold=2, voyage_epochs=168,
     )
     if inflated_fwer < 0.01:
         failures.append(f"fault_injection[adv088_null_fwer_breach] expected FWER >= 1%, got {inflated_fwer}")
@@ -1578,21 +1581,37 @@ def run_tier2_preflight_gate(
         )
 
     live_constants = compute_live_covid_constants(repo_root)
-    fast_checks = (
-        verify_crew_exemption_band(spec, block_name, repo_root=repo_root),
+    static_crew = verify_crew_exemption_band(
+        spec, block_name, repo_root=repo_root, run_zero_epoch=False,
+    )
+    static_checks = (
+        static_crew,
         verify_live_constants_evidence(
             spec, block_name, repo_root=repo_root, live_constants=live_constants,
         ),
         verify_vsp_escalation_and_null_fwer(repo_root=repo_root),
-        verify_tier2_fault_injections(repo_root=repo_root, live_constants=live_constants),
     )
-    if not all(chk.passed for chk in fast_checks):
+    if not all(chk.passed for chk in static_checks):
         return TierResult(
             tier=2,
             name="real_entrypoint_0epoch_and_fault_injection",
             passed=False,
             duration_seconds=time.monotonic() - start,
-            checks=fast_checks,
+            checks=static_checks,
+        )
+
+    crew_check = verify_crew_exemption_band(
+        spec, block_name, repo_root=repo_root, run_zero_epoch=True,
+    )
+    fault_check = verify_tier2_fault_injections(repo_root=repo_root, live_constants=live_constants)
+    mid_checks = (crew_check, *static_checks[1:], fault_check)
+    if not all(chk.passed for chk in mid_checks):
+        return TierResult(
+            tier=2,
+            name="real_entrypoint_0epoch_and_fault_injection",
+            passed=False,
+            duration_seconds=time.monotonic() - start,
+            checks=mid_checks,
         )
 
     slow_checks = (
@@ -1601,7 +1620,7 @@ def run_tier2_preflight_gate(
         ),
         verify_contam_commissioning(spec, repo_root=repo_root),
     )
-    checks = (*fast_checks, *slow_checks)
+    checks = (*mid_checks, *slow_checks)
     return TierResult(
         tier=2,
         name="real_entrypoint_0epoch_and_fault_injection",

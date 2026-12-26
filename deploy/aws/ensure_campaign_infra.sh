@@ -14,7 +14,6 @@
 #    export AWS_PROFILE=picard REGION=us-east-1 ACCOUNT_ID=<ACCOUNT_ID> BUCKET=<bucket>
 #    ./ensure_campaign_infra.sh
 #    ./ensure_campaign_infra.sh --register-only
-#    ./ensure_campaign_infra.sh --smoke-submit 2   # array size 2 after ensure
 # ============================================================================
 set -euo pipefail
 
@@ -31,7 +30,6 @@ QUEUE_NAME="${QUEUE_NAME:-picard-campaign-queue}"
 LOG_GROUP="${LOG_GROUP:-/aws/batch/picard-campaign}"
 JOB_DEF_NAME="${JOB_DEF_NAME:-picard-campaign}"
 REGISTER_ONLY=0
-SMOKE_SIZE=0
 
 AWS_PROFILE_ARG=()
 if [[ -n "${AWS_PROFILE:-}" ]]; then
@@ -46,7 +44,11 @@ usage() {
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --register-only) REGISTER_ONLY=1; shift ;;
-    --smoke-submit) SMOKE_SIZE="${2:?}"; shift 2 ;;
+    --smoke-submit)
+      echo "ERROR: --smoke-submit is retired under ADV-108 (legacy submit_array_job.sh bypass)." >&2
+      echo "       Use: scripts/campaign submit <campaign> --block <block> --canary" >&2
+      exit 2
+      ;;
     -h|--help) usage ;;
     *) echo "Unknown arg: $1" >&2; usage ;;
   esac
@@ -128,18 +130,5 @@ rm -f "$tmp"
 trap - EXIT
 revision="$(echo "$reg_out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["revision"])')"
 echo "  job def    : $JOB_DEF_NAME:$revision registered"
-
-if [[ "$SMOKE_SIZE" -gt 0 ]]; then
-  if [[ "$SMOKE_SIZE" -lt 2 ]]; then
-    echo "ERROR: Batch array size must be >= 2 (got $SMOKE_SIZE)" >&2
-    exit 1
-  fi
-  s3_prefix="s3://$BUCKET/campaign/"
-  echo "Submitting smoke array size=$SMOKE_SIZE …"
-  AWS_PROFILE="${AWS_PROFILE:-}" "$ROOT/submit_array_job.sh" \
-    "$SMOKE_SIZE" "$s3_prefix" "$QUEUE_NAME" "$JOB_DEF_NAME"
-  echo "After smoke, classify failures:"
-  echo "  AWS_PROFILE=${AWS_PROFILE:-picard} python3 $ROOT/classify_batch_failures.py --recent 1 --region $REGION"
-fi
 
 echo "Done."

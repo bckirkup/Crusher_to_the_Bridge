@@ -694,6 +694,17 @@ def reduce_smoke_sample(
     if errors:
         raise ValueError("invalid smoke-sample campaign artifacts: " + "; ".join(errors[:10]))
     rows = _rows(cells)
+    sampled_nonfood = _select(rows, cohort_type="nonfood_primary")
+    sampled_hulls = sorted({str(row.get("hull_label")) for row in sampled_nonfood})
+    per_hull_smoke_leaks = {
+        hl: sum(
+            1
+            for row in _select(sampled_nonfood, hull_label=hl)
+            if row.get("vsp_posted") is True and not _pax_driven(row)
+        )
+        for hl in sampled_hulls
+    }
+    smoke_c1_leaks = sum(per_hull_smoke_leaks.values())
     receipt = {
         "schema": "crusher/p2-4-smoke-sample-receipt/v1",
         "mode": "smoke_sample",
@@ -704,6 +715,13 @@ def reduce_smoke_sample(
         "arms_present": sorted({str(row.get("arm_id")) for row in rows}),
         "hulls_present": sorted({str(row.get("hull_label")) for row in rows}),
         "all_recon_ok": all(row.get("recon_ok") is True for row in rows),
+        "c1_smoke_sample": {
+            "coverage_scope": "smoke_sample",
+            "sample_rows_checked": len(sampled_nonfood),
+            "hulls_sampled": sampled_hulls,
+            "per_hull_crew_only_posting_leaks": per_hull_smoke_leaks,
+            "crew_only_posting_leaks": smoke_c1_leaks,
+        },
         "execution_summary": execution_summary(cells),
     }
     target = analysis_output or (output if output.suffix == ".json" else output.with_suffix(".analysis.json"))

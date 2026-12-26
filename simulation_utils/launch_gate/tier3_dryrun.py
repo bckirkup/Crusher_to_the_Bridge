@@ -253,6 +253,107 @@ def validate_saturation_burnout(
     ]
 
 
+def _extract_receipt_duration_days(receipt: Mapping[str, Any]) -> float | None:
+    from engines.sim_clock import HOURS_PER_DAY
+
+    for key in ("canary_duration_days", "duration_days", "horizon_days", "voyage_days"):
+        val = receipt.get(key)
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            return float(val)
+    for key in ("canary_epochs", "epochs", "horizon_epochs"):
+        val = receipt.get(key)
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            return float(val) / HOURS_PER_DAY
+    return None
+
+
+def _submitted_sensitivity_arm(block_name: str | None, block: Mapping[str, Any] | None) -> str | None:
+    args = (block or {}).get("args")
+    if isinstance(args, Mapping):
+        raw = args.get("arm_id") or args.get("sensitivity_arm")
+        if isinstance(raw, str) and raw.startswith("sens_"):
+            return raw
+    if isinstance(block_name, str) and block_name.startswith("sens_"):
+        return block_name
+    return None
+
+
+def validate_multiday_canary_receipt(
+    receipt: Mapping[str, Any],
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    *,
+    block_name: str | None = None,
+    ceiling: float = SATURATION_PRE_DAY16_AR_CEILING,
+) -> list[str]:
+    """Verify completed multi-day (>= 16 d) canary duration & saturation evidence before scaling a sensitivity arm."""
+    arm_id = _submitted_sensitivity_arm(block_name, block)
+    require_flag = bool(
+        spec.get("require_multiday_canary_saturation")
+        or (isinstance(block, Mapping) and block.get("require_multiday_canary_saturation")),
+    )
+    if arm_id is None and not require_flag:
+        return []
+    contract_errs, metrics = validate_multiday_canary_saturation_contract(
+        spec, block, [arm_id] if arm_id else [], dry_run_epochs=1,
+    )
+    violations = list(contract_errs)
+    min_days = int(metrics["multiday_canary_saturation_min_days"])
+
+    arm_section: Mapping[str, Any] = receipt
+    if arm_id is not None:
+        sens_map = receipt.get("sensitivity_arms")
+        receipt_arm = receipt.get("arm_id") or receipt.get("block") or receipt.get("canary_block")
+        if isinstance(sens_map, Mapping) and arm_id in sens_map and isinstance(sens_map[arm_id], Mapping):
+            arm_section = sens_map[arm_id]
+        elif receipt_arm == arm_id or (block_name and receipt_arm == block_name):
+            arm_section = receipt
+        else:
+            violations.append(
+                f"canary receipt does not attest to submitted sensitivity arm {arm_id!r} "
+                "(expected sensitivity_arms[arm_id] or matching arm_id/block)",
+            )
+            return violations
+
+    dur_days = _extract_receipt_duration_days(arm_section)
+    if dur_days is None:
+        dur_days = _extract_receipt_duration_days(receipt)
+    if dur_days is None:
+        violations.append(
+            f"canary receipt missing multi-day duration evidence (canary_duration_days/epochs >= {min_days} d) "
+            f"for sensitivity arm {arm_id or block_name!r}",
+        )
+    elif dur_days < float(min_days):
+        violations.append(
+            f"canary receipt duration {dur_days:.2f} d < required {min_days} d "
+            f"for sensitivity arm {arm_id or block_name!r}",
+        )
+
+    sat_passed = arm_section.get("saturation_passed")
+    if sat_passed is None:
+        sat_passed = receipt.get("saturation_passed")
+    ar = extract_pre_day16_ar(arm_section)
+    if ar is None and arm_section is not receipt:
+        ar = extract_pre_day16_ar(receipt)
+    if sat_passed is False:
+        violations.append(
+            f"canary receipt reported saturation_passed=false for sensitivity arm {arm_id or block_name!r}",
+        )
+    elif ar is not None:
+        violations.extend(
+            validate_saturation_burnout(
+                {"pre_day16_AR": ar}, spec, block=block, arm_id=arm_id,
+                label=f"canary_receipt[{arm_id or block_name}]", ceiling=ceiling,
+            ),
+        )
+    elif sat_passed is not True:
+        violations.append(
+            f"canary receipt missing saturation check evidence (pre_day16_AR or saturation_passed=true) "
+            f"for sensitivity arm {arm_id or block_name!r}",
+        )
+    return violations
+
+
 def validate_multiday_canary_saturation_contract(
     spec: Mapping[str, Any],
     block: Mapping[str, Any] | None,
@@ -261,7 +362,10 @@ def validate_multiday_canary_saturation_contract(
     dry_run_epochs: int = 1,
 ) -> tuple[list[str], dict[str, Any]]:
     """Pair 1-epoch schema dry runs with a mandatory multi-day (>= 16 d) canary saturation gate (ADV-108)."""
-    scope = "schema_only_1epoch" if int(dry_run_epochs) < (MULTI_DAY_CANARY_MIN_DAYS * 24) else "multiday_abm"
+    from engines.sim_clock import HOURS_PER_DAY
+
+    min_epochs = int(MULTI_DAY_CANARY_MIN_DAYS * HOURS_PER_DAY)
+    scope = "schema_only_1epoch" if int(dry_run_epochs) < min_epochs else "multiday_abm"
     violations: list[str] = []
     if spec.get("disable_multiday_canary_saturation_gate") is True:
         violations.append(
@@ -562,6 +666,24 @@ def validate_reducer_receipt(
     violations.extend(
         validate_saturation_burnout(receipt, spec, label="reducer_receipt"),
     )
+    if receipt.get("mode") == "smoke_sample" and receipt.get("schema") in {
+        "crusher/noro-c5-confirmatory-n20/v1",
+        "crusher/p2-4-smoke-sample-receipt/v1",
+    }:
+        c1_smoke = receipt.get("c1_smoke_sample")
+        if not isinstance(c1_smoke, Mapping):
+            violations.append(
+                f"smoke receipt ({receipt.get('schema')}) missing required c1_smoke_sample leak counts",
+            )
+        else:
+            if c1_smoke.get("coverage_scope") != "smoke_sample":
+                violations.append("c1_smoke_sample.coverage_scope must be 'smoke_sample'")
+            leaks = c1_smoke.get("crew_only_posting_leaks")
+            if isinstance(leaks, bool) or not isinstance(leaks, int) or leaks < 0:
+                violations.append("c1_smoke_sample.crew_only_posting_leaks must be a non-negative int")
+            per_hull = c1_smoke.get("per_hull_crew_only_posting_leaks")
+            if not isinstance(per_hull, Mapping):
+                violations.append("c1_smoke_sample.per_hull_crew_only_posting_leaks must be an object")
     _scan_receipt_c1_leaks(receipt, "receipt", violations)
     if expected_sensitivity_arms and isinstance(receipt.get("sensitivity_arms"), Mapping):
         present = set(receipt["sensitivity_arms"].keys())
