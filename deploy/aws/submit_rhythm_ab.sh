@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit the NORO-RHYTHM-01 paired A/B campaign as AWS Batch EC2 Spot arrays.
 #
 # One submission per arm (ARM=off|on): child i runs the (tier, index-in-tier)

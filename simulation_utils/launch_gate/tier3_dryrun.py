@@ -1,18 +1,18 @@
 """Tier 3 (1-seed per-arm worker -> reducer -> receipt dry run) launch gate.
 
 Verifies end-to-end before AWS Batch jobdef registration or submission:
-  1. Every distinct arm declared in the campaign (primary + all sensitivity
-     arms, including ``virological_sensitivity_arms``) executes 1 seed through
-     the real production worker entrypoint.
-  2. Each cell artifact (primary + subsidiary artifacts from 3-part entry hooks)
-     passes through deploy/aws/campaign_entrypoint provenance augmentation and
-     carries non-null provenance (including ``instance_type_source``) and
-     non-null simulation telemetry.
-  3. The real campaign reducer (``spec["readout"]``) consumes the dry-run
-     cell tree (using ``--smoke-sample`` when supported) and produces a valid,
-     non-empty, holdout-clean receipt.
-  4. Fails closed on unexpected saturation burnout (``pre_day16_AR > 25%``)
-     unless explicitly declared in the campaign manifest.
+  1. Nested Greg Mortimer holdout firewall across spec, block args, and design JSON.
+  2. Sensitivity-arm design coverage (short-circuiting before worker loops on gaps).
+  3. Every distinct arm declared in the campaign executes 1 seed through the real
+     production worker entrypoint, emitting >= 1 JSON provenance-validated artifact.
+  4. Each JSON cell artifact passes through deploy/aws/campaign_entrypoint
+     provenance augmentation with non-null provenance (incl. instance_type_source),
+     non-null telemetry, holdout firewall cleanliness, and saturation checks.
+  5. The real campaign reducer (spec["readout"]) executes cleanly (zero receiptless
+     completeness pass-throughs) and emits validated JSON receipt(s) passing
+     holdout firewall, saturation, sensitivity-arm, and fleet-wide C1 checks.
+  6. Explicitly scopes 1-epoch burnout checks alongside the mandatory multi-day
+     (>= 16 d) AWS canary saturation gate contract for sensitivity arms.
 """
 from __future__ import annotations
 
@@ -33,13 +33,14 @@ from simulation_utils.launch_gate.models import (
     DIGEST_RE,
     FORBIDDEN_HOLDOUT_TOKENS,
     GIT_SHA_RE,
+    MULTI_DAY_CANARY_MIN_DAYS,
     REPO_ROOT,
     SATURATION_PRE_DAY16_AR_CEILING,
     CheckResult,
     TierResult,
     bind_epoch_override_argv,
     has_cli_flag,
-    is_gm_holdout_target,
+    is_gm_holdout_spec_or_block,
     load_isolated_campaign_module,
     make_confined_tempdir,
     read_confined_json,
@@ -77,34 +78,11 @@ _SENSITIVITY_ARM_DESIGN_KEYS = (
     "virological_sensitivity_arms",
 )
 
-_FULL_MATRIX_COMPLETENESS_MARKERS = (
-    "missing crn seeds",
-    "missing matrix indexes",
-    "expected exactly",
-    "no adv041_seed_",
-    "incomplete matrix",
-    "incomplete campaign",
-    "absent run ids",
-)
-
-_HARD_DEFECT_MARKERS = (
-    "schema",
-    "mismatch",
-    "corrupt",
-    "firewall",
-    "covid.h5",
-    "invalid json",
-    "recon_ok",
-    "violation",
-    "typeerror",
-    "keyerror",
-    "attributeerror",
-    "importerror",
-    "syntaxerror",
-    "unrecognized arguments",
-    "the following arguments are required",
-    "traceback",
-)
+_C1_LEAK_KEYS = frozenset({
+    "crew_only_posting_leaks",
+    "fleet_crew_only_posting_leaks",
+    "c1_fleet_crew_only_posting_leaks",
+})
 
 
 def _load_python_module(path: Path, module_name: str) -> Any:
@@ -141,12 +119,7 @@ def enumerate_campaign_arms(
     spec: Mapping[str, Any],
     primary_block_name: str,
 ) -> list[tuple[str, str, Mapping[str, Any]]]:
-    """Return ``[(arm_id, block_name, block_dict), ...]`` covering all arms.
-
-    Always includes ``primary_block_name`` first, followed by one representative
-    block for every additional distinct ``arm_id`` (including all sensitivity
-    arms) declared anywhere in ``spec["blocks"]``.
-    """
+    """Return ``[(arm_id, block_name, block_dict), ...]`` covering all arms."""
     blocks = spec.get("blocks") or {}
     if primary_block_name not in blocks:
         return []
@@ -270,9 +243,7 @@ def validate_saturation_burnout(
 ) -> list[str]:
     """Fail closed when pre_day16_AR exceeds ceiling unless explicitly declared."""
     ar = extract_pre_day16_ar(payload)
-    if ar is None:
-        return []
-    if ar <= ceiling:
+    if ar is None or ar <= ceiling:
         return []
     if is_saturation_burnout_declared(spec, block=block, arm_id=arm_id):
         return []
@@ -280,6 +251,146 @@ def validate_saturation_burnout(
         f"unexpected saturation burnout in {label}: pre_day16_AR={ar:.4f} > "
         f"{ceiling:.2f} (not declared in manifest allow_saturation_burnout / expected_saturation_arms)",
     ]
+
+
+def _extract_receipt_duration_days(receipt: Mapping[str, Any]) -> float | None:
+    from engines.sim_clock import HOURS_PER_DAY
+
+    for key in ("canary_duration_days", "duration_days", "horizon_days", "voyage_days"):
+        val = receipt.get(key)
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            return float(val)
+    for key in ("canary_epochs", "epochs", "horizon_epochs"):
+        val = receipt.get(key)
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            return float(val) / HOURS_PER_DAY
+    return None
+
+
+def _submitted_sensitivity_arm(block_name: str | None, block: Mapping[str, Any] | None) -> str | None:
+    args = (block or {}).get("args")
+    if isinstance(args, Mapping):
+        raw = args.get("arm_id") or args.get("sensitivity_arm")
+        if isinstance(raw, str) and raw.startswith("sens_"):
+            return raw
+    if isinstance(block_name, str) and block_name.startswith("sens_"):
+        return block_name
+    return None
+
+
+def validate_multiday_canary_receipt(
+    receipt: Mapping[str, Any],
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    *,
+    block_name: str | None = None,
+    ceiling: float = SATURATION_PRE_DAY16_AR_CEILING,
+) -> list[str]:
+    """Verify completed multi-day (>= 16 d) canary duration & saturation evidence before scaling a sensitivity arm."""
+    arm_id = _submitted_sensitivity_arm(block_name, block)
+    require_flag = bool(
+        spec.get("require_multiday_canary_saturation")
+        or (isinstance(block, Mapping) and block.get("require_multiday_canary_saturation")),
+    )
+    if arm_id is None and not require_flag:
+        return []
+    contract_errs, metrics = validate_multiday_canary_saturation_contract(
+        spec, block, [arm_id] if arm_id else [], dry_run_epochs=1,
+    )
+    violations = list(contract_errs)
+    min_days = int(metrics["multiday_canary_saturation_min_days"])
+
+    arm_section: Mapping[str, Any] = receipt
+    if arm_id is not None:
+        sens_map = receipt.get("sensitivity_arms")
+        receipt_arm = receipt.get("arm_id") or receipt.get("block") or receipt.get("canary_block")
+        if isinstance(sens_map, Mapping) and arm_id in sens_map and isinstance(sens_map[arm_id], Mapping):
+            arm_section = sens_map[arm_id]
+        elif receipt_arm == arm_id or (block_name and receipt_arm == block_name):
+            arm_section = receipt
+        else:
+            violations.append(
+                f"canary receipt does not attest to submitted sensitivity arm {arm_id!r} "
+                "(expected sensitivity_arms[arm_id] or matching arm_id/block)",
+            )
+            return violations
+
+    dur_days = _extract_receipt_duration_days(arm_section)
+    if dur_days is None:
+        dur_days = _extract_receipt_duration_days(receipt)
+    if dur_days is None:
+        violations.append(
+            f"canary receipt missing multi-day duration evidence (canary_duration_days/epochs >= {min_days} d) "
+            f"for sensitivity arm {arm_id or block_name!r}",
+        )
+    elif dur_days < float(min_days):
+        violations.append(
+            f"canary receipt duration {dur_days:.2f} d < required {min_days} d "
+            f"for sensitivity arm {arm_id or block_name!r}",
+        )
+
+    sat_passed = arm_section.get("saturation_passed")
+    if sat_passed is None:
+        sat_passed = receipt.get("saturation_passed")
+    ar = extract_pre_day16_ar(arm_section)
+    if ar is None and arm_section is not receipt:
+        ar = extract_pre_day16_ar(receipt)
+    if sat_passed is False:
+        violations.append(
+            f"canary receipt reported saturation_passed=false for sensitivity arm {arm_id or block_name!r}",
+        )
+    elif ar is not None:
+        violations.extend(
+            validate_saturation_burnout(
+                {"pre_day16_AR": ar}, spec, block=block, arm_id=arm_id,
+                label=f"canary_receipt[{arm_id or block_name}]", ceiling=ceiling,
+            ),
+        )
+    elif sat_passed is not True:
+        violations.append(
+            f"canary receipt missing saturation check evidence (pre_day16_AR or saturation_passed=true) "
+            f"for sensitivity arm {arm_id or block_name!r}",
+        )
+    return violations
+
+
+def validate_multiday_canary_saturation_contract(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    sensitivity_arms: Sequence[str],
+    *,
+    dry_run_epochs: int = 1,
+) -> tuple[list[str], dict[str, Any]]:
+    """Pair 1-epoch schema dry runs with a mandatory multi-day (>= 16 d) canary saturation gate (ADV-108)."""
+    from engines.sim_clock import HOURS_PER_DAY
+
+    min_epochs = int(MULTI_DAY_CANARY_MIN_DAYS * HOURS_PER_DAY)
+    scope = "schema_only_1epoch" if int(dry_run_epochs) < min_epochs else "multiday_abm"
+    violations: list[str] = []
+    if spec.get("disable_multiday_canary_saturation_gate") is True:
+        violations.append(
+            "disable_multiday_canary_saturation_gate=true is forbidden; "
+            f"multi-day (>= {MULTI_DAY_CANARY_MIN_DAYS} d) AWS canary saturation gate is mandatory",
+        )
+    raw_min_days = spec.get("saturation_canary_min_days")
+    if raw_min_days is None and isinstance(block, Mapping):
+        raw_min_days = block.get("saturation_canary_min_days")
+    min_days = MULTI_DAY_CANARY_MIN_DAYS
+    if raw_min_days is not None:
+        if isinstance(raw_min_days, bool) or float(raw_min_days) < MULTI_DAY_CANARY_MIN_DAYS:
+            violations.append(
+                f"saturation_canary_min_days={raw_min_days!r} < required {MULTI_DAY_CANARY_MIN_DAYS} days "
+                "for pre-scaling AWS canary saturation gate",
+            )
+        else:
+            min_days = int(float(raw_min_days))
+    metrics = {
+        "burnout_check_scope": scope,
+        "dry_run_epochs": int(dry_run_epochs),
+        "multiday_canary_saturation_min_days": min_days,
+        "multiday_canary_required_for_sensitivity_arms": list(sensitivity_arms),
+    }
+    return violations, metrics
 
 
 def _validate_provenance_dict(prov: Any, label: str) -> list[str]:
@@ -492,14 +603,6 @@ def _build_reducer_argv(
     return argv, smoke_flag
 
 
-def _is_external_full_matrix_completeness_only(detail: str) -> bool:
-    """Return True iff *detail* reflects only full-matrix completeness on an external reducer."""
-    lowered = detail.lower()
-    if any(bad in lowered for bad in _HARD_DEFECT_MARKERS):
-        return False
-    return any(marker in lowered for marker in _FULL_MATRIX_COMPLETENESS_MARKERS)
-
-
 def _check_receipt_firewall(receipt: Mapping[str, Any]) -> list[str]:
     violations: list[str] = []
     for fw_key in ("h5_firewall", "firewall"):
@@ -525,6 +628,30 @@ def _check_receipt_firewall(receipt: Mapping[str, Any]) -> list[str]:
     return violations
 
 
+def _scan_receipt_c1_leaks(obj: Any, path: str, violations: list[str]) -> None:
+    if isinstance(obj, Mapping):
+        for key, val in obj.items():
+            child = f"{path}.{key}" if path else str(key)
+            if key in _C1_LEAK_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0:
+                violations.append(f"fleet C1 crew-only posting leak violation at {child}={val} (must be 0)")
+            elif key == "per_hull_crew_only_posting_leaks" and isinstance(val, Mapping):
+                for hull, count in val.items():
+                    if isinstance(count, (int, float)) and not isinstance(count, bool) and count > 0:
+                        violations.append(
+                            f"fleet C1 crew-only posting leak on hull {hull!r} at {child}={count} (must be 0)",
+                        )
+            elif key == "c1_mega_nonfood_vsp_passenger_driven" and isinstance(val, Mapping):
+                crew_only = val.get("crew_only")
+                if isinstance(crew_only, (int, float)) and not isinstance(crew_only, bool) and crew_only > 0:
+                    violations.append(f"C1 crew_only posting leak at {child}.crew_only={crew_only} (must be 0)")
+                _scan_receipt_c1_leaks(val, child, violations)
+            else:
+                _scan_receipt_c1_leaks(val, child, violations)
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            _scan_receipt_c1_leaks(item, f"{path}[{idx}]", violations)
+
+
 def validate_reducer_receipt(
     receipt: Mapping[str, Any],
     spec: Mapping[str, Any],
@@ -539,6 +666,25 @@ def validate_reducer_receipt(
     violations.extend(
         validate_saturation_burnout(receipt, spec, label="reducer_receipt"),
     )
+    if receipt.get("mode") == "smoke_sample" and receipt.get("schema") in {
+        "crusher/noro-c5-confirmatory-n20/v1",
+        "crusher/p2-4-smoke-sample-receipt/v1",
+    }:
+        c1_smoke = receipt.get("c1_smoke_sample")
+        if not isinstance(c1_smoke, Mapping):
+            violations.append(
+                f"smoke receipt ({receipt.get('schema')}) missing required c1_smoke_sample leak counts",
+            )
+        else:
+            if c1_smoke.get("coverage_scope") != "smoke_sample":
+                violations.append("c1_smoke_sample.coverage_scope must be 'smoke_sample'")
+            leaks = c1_smoke.get("crew_only_posting_leaks")
+            if isinstance(leaks, bool) or not isinstance(leaks, int) or leaks < 0:
+                violations.append("c1_smoke_sample.crew_only_posting_leaks must be a non-negative int")
+            per_hull = c1_smoke.get("per_hull_crew_only_posting_leaks")
+            if not isinstance(per_hull, Mapping):
+                violations.append("c1_smoke_sample.per_hull_crew_only_posting_leaks must be an object")
+    _scan_receipt_c1_leaks(receipt, "receipt", violations)
     if expected_sensitivity_arms and isinstance(receipt.get("sensitivity_arms"), Mapping):
         present = set(receipt["sensitivity_arms"].keys())
         missing = [arm for arm in expected_sensitivity_arms if arm not in present]
@@ -584,7 +730,9 @@ def _run_real_reducer(
     repo_root: Path,
     validated_cell_count: int = 1,
 ) -> tuple[list[str], dict[str, Any]]:
-    """Invoke the campaign's real readout/reducer module on the dry-run cells."""
+    """Invoke the campaign's real readout/reducer module and require validated JSON receipt(s) (ADV-108)."""
+    if validated_cell_count <= 0:
+        return ["refusing reducer check with zero provenance-validated cell artifacts (artifacts_checked == 0)"], {}
     readout_rel = spec.get("readout")
     if not isinstance(readout_rel, str) or not readout_rel.strip():
         return ["campaign.json missing required 'readout' reducer for Tier 3 dry run"], {}
@@ -606,49 +754,40 @@ def _run_real_reducer(
 
     rc, err_detail = _invoke_reducer_main(readout_path, readout_rel, argv)
     if rc != 0:
-        if (
-            not uses_smoke
-            and validated_cell_count > 0
-            and _is_external_full_matrix_completeness_only(err_detail)
-        ):
-            existing = receipt_path if receipt_path.is_file() else next(
-                iter(sorted(receipt_path.parent.glob("*.json"))), None,
-            )
-            if existing is not None:
-                partial = read_confined_json(
-                    existing, allowed_roots=(str(existing.parent.resolve()),),
-                )
-                fw_errs = validate_reducer_receipt(
-                    partial, spec, expected_sensitivity_arms=expected_sensitivity_arms,
-                )
-                if fw_errs:
-                    return fw_errs, {"reducer": readout_rel}
-            return [], {
-                "reducer": readout_rel,
-                "reducer_mode": "external_full_matrix_completeness_deferred",
-                "completeness_note": err_detail[:240],
-            }
-        return [err_detail], {}
+        return [err_detail], {"reducer": readout_rel, "receipt_emitted": False}
 
-    if not receipt_path.is_file():
-        json_candidates = sorted(receipt_path.parent.glob("*.json"))
-        if json_candidates:
-            receipt_path = json_candidates[0]
-        else:
-            return [f"reducer {readout_rel} did not emit a JSON receipt"], {}
+    json_candidates = sorted(receipt_path.parent.glob("*.json"))
+    if receipt_path.is_file() and receipt_path not in json_candidates:
+        json_candidates.insert(0, receipt_path)
+    if not json_candidates:
+        return [f"reducer {readout_rel} did not emit a JSON receipt"], {"reducer": readout_rel, "receipt_emitted": False}
 
-    receipt = read_confined_json(
-        receipt_path, allowed_roots=(str(receipt_path.parent.resolve()),),
-    )
-    violations = validate_reducer_receipt(
-        receipt, spec, expected_sensitivity_arms=expected_sensitivity_arms,
-    )
+    all_violations: list[str] = []
+    receipt_keys: list[str] = []
+    for candidate in json_candidates:
+        receipt = read_confined_json(
+            candidate, allowed_roots=(str(candidate.parent.resolve()),),
+        )
+        all_violations.extend(
+            validate_reducer_receipt(
+                receipt, spec, expected_sensitivity_arms=expected_sensitivity_arms,
+            ),
+        )
+        if isinstance(receipt, Mapping):
+            receipt_keys.extend(sorted(receipt.keys()))
+            if "execution_provenance" in receipt:
+                all_violations.extend(
+                    _validate_provenance_dict(receipt["execution_provenance"], f"receipt:{candidate.name}"),
+                )
+
     metrics = {
         "reducer": readout_rel,
         "reducer_mode": "smoke_sample" if uses_smoke else "direct",
-        "receipt_keys": sorted(receipt.keys()) if isinstance(receipt, Mapping) else [],
+        "receipt_emitted": True,
+        "receipt_files_checked": len(json_candidates),
+        "receipt_keys": sorted(set(receipt_keys)),
     }
-    return violations, metrics
+    return all_violations, metrics
 
 
 def _validate_arm_json_artifacts(
@@ -675,6 +814,11 @@ def _validate_arm_json_artifacts(
             ),
         )
         checked += 1
+    if checked == 0:
+        violations.append(
+            f"arm {arm_id}: emitted 0 JSON provenance-validated artifacts "
+            "(non-JSON artifacts cannot bypass provenance validation)",
+        )
     return violations, checked
 
 
@@ -686,14 +830,15 @@ def run_tier3_dryrun_gate(
     repo_root: Path = REPO_ROOT,
     dry_run_epochs: int = 1,
 ) -> TierResult:
-    """Execute Tier 3: 1-seed per-arm worker -> provenance -> real reducer -> receipt."""
+    """Execute Tier 3: fast-fail coverage/firewall -> 1-seed per-arm worker -> provenance -> reducer -> receipt."""
     start = time.monotonic()
     blocks = spec.get("blocks") or {}
     if block_name not in blocks:
         chk = CheckResult("tier3_arm_enumeration", False, f"block {block_name!r} not in spec")
         return TierResult(3, "per_arm_worker_reducer_receipt_dryrun", False, time.monotonic() - start, (chk,))
 
-    if is_gm_holdout_target(spec.get("name"), block_name, spec.get("design")):
+    primary_block = blocks[block_name]
+    if is_gm_holdout_spec_or_block(spec, block_name, primary_block, repo_root=repo_root):
         chk = CheckResult(
             "tier3_holdout_firewall",
             False,
@@ -702,7 +847,6 @@ def run_tier3_dryrun_gate(
         return TierResult(3, "per_arm_worker_reducer_receipt_dryrun", False, time.monotonic() - start, (chk,))
 
     arm_entries = enumerate_campaign_arms(spec, block_name)
-    primary_block = blocks[block_name]
     design_sens = _load_design_sensitivity_arms(spec, primary_block, repo_root)
     cov_errors = _check_design_sensitivity_arm_coverage(spec, primary_block, arm_entries, repo_root)
     arm_ids = [arm_id for arm_id, _, _ in arm_entries]
@@ -711,7 +855,34 @@ def run_tier3_dryrun_gate(
         *(arm for arm in arm_ids if arm.startswith("sens_")),
     ]))
 
-    worker_violations: list[str] = list(cov_errors)
+    # ADV-110: Short-circuit immediately on sensitivity-arm coverage gaps before running workers.
+    if cov_errors:
+        chk = CheckResult(
+            "per_arm_worker_dryrun",
+            False,
+            "; ".join(cov_errors),
+            {
+                "arms": arm_ids,
+                "sensitivity_arms": sensitivity_arms,
+                "short_circuited": True,
+                "workers_executed": 0,
+            },
+        )
+        return TierResult(3, "per_arm_worker_reducer_receipt_dryrun", False, time.monotonic() - start, (chk,))
+
+    canary_errs, canary_metrics = validate_multiday_canary_saturation_contract(
+        spec, primary_block, sensitivity_arms, dry_run_epochs=dry_run_epochs,
+    )
+    if canary_errs:
+        chk = CheckResult(
+            "multiday_canary_saturation_contract",
+            False,
+            "; ".join(canary_errs),
+            canary_metrics,
+        )
+        return TierResult(3, "per_arm_worker_reducer_receipt_dryrun", False, time.monotonic() - start, (chk,))
+
+    worker_violations: list[str] = []
     prov_violations: list[str] = []
     reducer_violations: list[str] = []
     reducer_metrics: dict[str, Any] = {}
@@ -726,7 +897,7 @@ def run_tier3_dryrun_gate(
         receipt_path = receipt_dir / "dryrun_receipt.json"
 
         for arm_id, bname, bdict in arm_entries:
-            if is_gm_holdout_target(arm_id, bname, bdict.get("worker")):
+            if is_gm_holdout_spec_or_block(spec, bname, bdict, repo_root=repo_root):
                 worker_violations.append(f"holdout firewall: arm {arm_id} ({bname}) references GM")
                 continue
             artifact, extra_artifacts, errs = _run_single_arm_worker(
@@ -749,7 +920,12 @@ def run_tier3_dryrun_gate(
             prov_violations.extend(arm_prov_errs)
             artifacts_checked += n_checked
 
-        if not worker_violations:
+        if not worker_violations and artifacts_checked == 0:
+            prov_violations.append(
+                "zero JSON cell artifacts checked (artifacts_checked == 0); fail closed",
+            )
+
+        if not worker_violations and artifacts_checked > 0:
             reducer_violations, reducer_metrics = _run_real_reducer(
                 spec,
                 primary_block,
@@ -775,18 +951,18 @@ def run_tier3_dryrun_gate(
         ),
         CheckResult(
             "cell_provenance_telemetry_and_saturation",
-            not prov_violations,
+            not prov_violations and artifacts_checked > 0,
             f"verified non-null provenance (incl. instance_type_source), telemetry, and saturation across {artifacts_checked} artifact(s)"
-            if not prov_violations
-            else "; ".join(prov_violations),
-            {"artifacts_checked": artifacts_checked},
+            if (not prov_violations and artifacts_checked > 0)
+            else "; ".join(prov_violations or ["artifacts_checked == 0"]),
+            {"artifacts_checked": artifacts_checked, **canary_metrics},
         ),
         CheckResult(
             "real_reducer_receipt",
-            not worker_violations and not reducer_violations,
+            not worker_violations and artifacts_checked > 0 and not reducer_violations,
             "real reducer emitted valid holdout-clean receipt"
-            if (not worker_violations and not reducer_violations)
-            else "; ".join(reducer_violations or ["skipped because worker dry run failed"]),
+            if (not worker_violations and artifacts_checked > 0 and not reducer_violations)
+            else "; ".join(reducer_violations or ["skipped because worker dry run or provenance check failed"]),
             reducer_metrics,
         ),
     )

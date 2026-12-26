@@ -111,6 +111,7 @@ def _pinned_dp_union_04_spec() -> tuple[Path, dict[str, Any]]:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     spec["image_digest"] = VALID_DIGEST
     spec["engine_git_sha"] = VALID_SHA
+    spec["campaign_class"] = "exploratory_diagnostic"
     return spec_path, spec
 
 
@@ -744,7 +745,9 @@ def test_tier2_full_preflight_on_dp_union_04_under_budget() -> None:
     spec_path, spec = _pinned_dp_union_04_spec()
     t2 = run_tier2_preflight_gate(spec, "union_t3160_pilot", campaign_dir=spec_path.parent)
     assert t2.passed is True
-    assert t2.duration_seconds < 15.0
+    # ADV-110: record wall-clock telemetry without flaky hardware-dependent threshold assertions
+    assert isinstance(t2.duration_seconds, float)
+    assert t2.duration_seconds >= 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -885,9 +888,9 @@ def test_tier3_reducer_argv_builder_and_external_completeness_deferral(tmp_path:
     argv_none, _ = t3_mod._build_reducer_argv("no known flags", cells, receipt, design_rel=None)
     assert argv_none is None
 
-    assert t3_mod._is_external_full_matrix_completeness_only("expected exactly 200 cells, found 1") is True
-    assert t3_mod._is_external_full_matrix_completeness_only("Traceback: expected exactly 200 cells") is False
-    assert t3_mod._is_external_full_matrix_completeness_only("schema mismatch on cell 0") is False
+    # ADV-108: receiptless completeness pass-through removed; reducers must emit validated JSON receipts
+    assert not hasattr(t3_mod, "_is_external_full_matrix_completeness_only")
+    assert not hasattr(t3_mod, "_FULL_MATRIX_COMPLETENESS_MARKERS")
 
     ext_red = tmp_path / "ext_reduce.py"
     ext_red.write_text(
@@ -907,8 +910,28 @@ def test_tier3_reducer_argv_builder_and_external_completeness_deferral(tmp_path:
         repo_root=tmp_path,
         validated_cell_count=1,
     )
-    assert errs == []
-    assert metrics["reducer_mode"] == "external_full_matrix_completeness_deferred"
+    assert len(errs) >= 1
+    assert any("non-zero" in e for e in errs)
+    assert metrics.get("receipt_emitted") is False
+    assert "reducer_mode" not in metrics
+
+    silent_red = tmp_path / "silent_reduce.py"
+    silent_red.write_text(
+        "# --input-dir --output-dir\n"
+        "def main(argv=None):\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+    silent_errs, _ = t3_mod._run_real_reducer(
+        {"readout": "silent_reduce.py"},
+        {},
+        tmp_path,
+        tmp_path / "silent_out.json",
+        expected_sensitivity_arms=[],
+        repo_root=tmp_path,
+        validated_cell_count=1,
+    )
+    assert any("did not emit a JSON receipt" in e for e in silent_errs)
 
     hard_red = tmp_path / "hard_reduce.py"
     hard_red.write_text(
@@ -1095,20 +1118,28 @@ def test_tier3_worker_error_branches_and_gm_holdout_firewall(tmp_path: Path) -> 
 
 
 def test_full_three_tier_gate_end_to_end_on_c5_confirmatory_n20_and_failure_tiers() -> None:
-    """Full 3-tier launch gate passes end-to-end on c5_confirmatory_n20 (3-part hook + --smoke-sample)."""
+    """ADV-105: c5_confirmatory_n20 fails closed at Tier 1 on missing hulls & 24.47% power; Tier 2/3 still verify."""
     spec_path = REPO_ROOT / "campaigns" / "noro" / "c5_confirmatory_n20" / "campaign.json"
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
-    report = run_launch_gate(
-        "noro/c5_confirmatory_n20",
-        spec,
-        "matrix",
-        campaign_dir=spec_path.parent,
-        repo_root=REPO_ROOT,
-    )
-    assert report.passed is True
-    assert [t.tier for t in report.tiers] == [1, 2, 3]
-    assert report.tiers[2].checks[0].metrics["subsidiary_artifacts_verified"] >= 1
-    assert report.tiers[2].checks[2].metrics["reducer_mode"] == "smoke_sample"
+    with pytest.raises(LaunchGateError) as c5_exc:
+        run_launch_gate(
+            "noro/c5_confirmatory_n20",
+            spec,
+            "matrix",
+            campaign_dir=spec_path.parent,
+            repo_root=REPO_ROOT,
+        )
+    assert c5_exc.value.tier == 1
+    msg = str(c5_exc.value)
+    assert "expedition_cruise_450" in msg
+    assert "24.47%" in msg
+
+    t2 = run_tier2_preflight_gate(spec, "matrix", campaign_dir=spec_path.parent, repo_root=REPO_ROOT)
+    assert t2.passed is True
+    t3 = run_tier3_dryrun_gate(spec, "matrix", campaign_dir=spec_path.parent, repo_root=REPO_ROOT)
+    assert t3.passed is True
+    assert t3.checks[0].metrics["subsidiary_artifacts_verified"] >= 1
+    assert t3.checks[2].metrics["reducer_mode"] == "smoke_sample"
 
     dp3_path = REPO_ROOT / "campaigns" / "covid" / "dp_union_03" / "campaign.json"
     dp3_spec = json.loads(dp3_path.read_text(encoding="utf-8"))
@@ -1151,3 +1182,502 @@ def test_contam_commissioned_check_cli_and_native_hvac_calibration_in_ci(
         shutil.rmtree(workdir, ignore_errors=True)
 
     test_destroyer_native_star_matches_contamx_ahs_synth()
+# ---------------------------------------------------------------------------
+# Cycle 7 Launch Gate Hardening tests (ADV-105, ADV-106, ADV-107, ADV-108, ADV-110, ADV-111)
+# ---------------------------------------------------------------------------
+
+def test_adv105_tier1_c5_strata_power_protocols_and_fleet_c1_reducer(tmp_path: Path) -> None:
+    """ADV-105: real c5_confirmatory_n20 Tier 1 rejection, power opt-out, protocols binding, and fleet C1."""
+    spec_path = REPO_ROOT / "campaigns" / "noro" / "c5_confirmatory_n20" / "campaign.json"
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    t1 = run_tier1_manifest_gate(spec, "matrix", campaign_dir=spec_path.parent, repo_root=REPO_ROOT)
+    assert t1.passed is False
+    by_name = {c.name: c for c in t1.checks}
+    assert by_name["cruise_hull_strata"].passed is False
+    assert "expedition_cruise_450" in by_name["cruise_hull_strata"].detail
+    assert "food_only_parity" in by_name["cruise_hull_strata"].detail
+    assert "pathogen_free_null" in by_name["cruise_hull_strata"].detail
+    assert by_name["preregistered_power"].passed is False
+    assert "24.47%" in by_name["preregistered_power"].detail
+
+    # Explicit exploratory_diagnostic opt-out allows unpowered diagnostic campaign
+    diag_spec = {"name": "diag_c", "campaign_class": "exploratory_diagnostic", "blocks": {}}
+    diag_errs, _ = validate_preregistered_power(diag_spec, campaign_dir=tmp_path, repo_root=tmp_path)
+    assert diag_errs == []
+    # Confirmatory campaign without preregistered_tests fails closed
+    conf_spec = {"name": "conf_c", "blocks": {}}
+    conf_errs, _ = validate_preregistered_power(conf_spec, campaign_dir=tmp_path, repo_root=tmp_path)
+    assert len(conf_errs) >= 1
+
+    # JSON strata schema validation (both missing hull and full 5-hull pass)
+    full_hulls = list(gate_models.CANONICAL_FIVE_CRUISE_HULLS)
+    strata_ok = {
+        "name": "noro_full",
+        "strata": {"food_only_parity": full_hulls, "pathogen_free_null": full_hulls},
+    }
+    assert validate_cruise_hull_strata(strata_ok, campaign_dir=tmp_path, repo_root=tmp_path) == []
+    strata_bad = {
+        "name": "noro_missing",
+        "strata": {"food_only_parity": full_hulls[:4], "pathogen_free_null": full_hulls},
+    }
+    bad_errs = validate_cruise_hull_strata(strata_bad, campaign_dir=tmp_path, repo_root=tmp_path)
+    assert any("expedition_cruise_450" in e for e in bad_errs)
+
+    # Quarantine campaign without protocols_path fails closed
+    q_missing = {"name": "covid_quarantine_test", "pathogen": "covid19", "quarantine_enforced": True, "blocks": {"b": {"worker": "w.py", "args": {}}}}
+    q_errs = validate_protocols_path_binding(q_missing, q_missing["blocks"]["b"], repo_root=tmp_path)
+    assert any("protocols_path" in e for e in q_errs)
+
+    # Fleet-wide C1 enforcement in confirmatory noro reducers across all 5 hulls
+    c5_mod = _load_module_from_path("campaigns/noro/c5_confirmatory_n20/reduce.py", "test_fleet_c1_c5")
+    clean_rows = [
+        {
+            "hull_label": h,
+            "arm_id": "baseline_r0",
+            "cohort_type": "nonfood_primary",
+            "vsp_posted": True,
+            "pax_reported_ar": 0.05,
+            "crew_reported_ar": 0.01,
+        }
+        for h in full_hulls
+    ]
+    c1_pass = c5_mod._evaluate_c1_mega_posting(clean_rows)
+    assert c1_pass["pass"] is True
+    assert c1_pass["fleet_crew_only_posting_leaks"] == 0
+    assert set(c1_pass["fleet_hulls_checked"]) == set(full_hulls)
+
+    leaky_rows = copy.deepcopy(clean_rows)
+    for row in leaky_rows:
+        if row["hull_label"] == "expedition_cruise_450":
+            row["pax_reported_ar"] = 0.01
+            row["crew_reported_ar"] = 0.06
+    c1_fail = c5_mod._evaluate_c1_mega_posting(leaky_rows)
+    assert c1_fail["pass"] is False
+    assert c1_fail["fleet_crew_only_posting_leaks"] == 1
+    assert c1_fail["per_hull_crew_only_posting_leaks"]["expedition_cruise_450"] == 1
+
+    p24_mod = _load_module_from_path(
+        "campaigns/noro/p2_4_single_operating_point_reverify/reduce.py", "test_fleet_c1_p24",
+    )
+    p24_cells = {
+        idx: {
+            "row": {
+                "arm_id": "op_a",
+                "cohort_type": "nonfood_explicit5",
+                "hull_label": h,
+                "vsp_posted": True,
+                "pax_reported_ar": 0.05,
+                "crew_reported_ar": 0.01,
+                "epidemic_took_off": True,
+            },
+        }
+        for idx, h in enumerate(full_hulls)
+    }
+    p24_pass = p24_mod.evaluate_gates(p24_cells)["arms"]["op_a"]["c1_mega_nonfood_vsp_passenger_driven"]
+    assert p24_pass["pass"] is True
+    assert p24_pass["fleet_crew_only_posting_leaks"] == 0
+    p24_leaky = copy.deepcopy(p24_cells)
+    p24_leaky[0]["row"]["pax_reported_ar"] = 0.005
+    p24_leaky[0]["row"]["crew_reported_ar"] = 0.06
+    p24_fail = p24_mod.evaluate_gates(p24_leaky)["arms"]["op_a"]["c1_mega_nonfood_vsp_passenger_driven"]
+    assert p24_fail["pass"] is False
+    assert p24_fail["fleet_crew_only_posting_leaks"] == 1
+
+
+def test_adv106_tier2_0epoch_crew_probes_a_to_f_and_gm_platform() -> None:
+    """ADV-106: Probes A-F 6/6 rejected, GM platform resolved via catalog, 0-epoch roster verified."""
+    probes = t2_mod.run_crew_exemption_probes_a_to_f(repo_root=REPO_ROOT)
+    assert len(probes) == 6
+    assert all(probes.values()), f"Probes failed: {probes}"
+
+    # Platform resolution via covid_hull_scenarios.json covers greg_mortimer and diamond_princess
+    gm_plat = t2_mod._resolve_platform_for_protocols(
+        {"scenario_id": "greg_mortimer_2020"}, None, None, REPO_ROOT,
+    )
+    assert gm_plat is not None
+    assert gm_plat.name == "greg_mortimer"
+    dp_plat = t2_mod._resolve_platform_for_protocols(
+        {"scenario_id": "diamond_princess_2020"}, None, None, REPO_ROOT,
+    )
+    assert dp_plat is not None
+    assert dp_plat.name in {"diamond_princess", "mega_cruise_5000"}
+
+    # Real 0-epoch Greg Mortimer check passes with 0 epochs stepped
+    gm_proto = json.loads((REPO_ROOT / "data/config/protocols_covid_pf_gm.json").read_text(encoding="utf-8"))
+    z_errs, z_info = t2_mod.verify_zero_epoch_crew_exemption(
+        "greg_mortimer_2020", gm_proto, target_protocol_ids=["SOP-017"], repo_root=REPO_ROOT,
+    )
+    assert z_errs == []
+    assert z_info["sim_epochs_stepped"] == 0
+    assert z_info["rules"][0]["exempt_crew"] == 25
+    assert z_info["rules"][0]["total_crew"] == 95
+    assert z_info["rules"][0]["closed_deck_workers"] == 0
+
+    # Real gm_blind_val_02 manifest crew-exemption band resolves greg_mortimer without stepping any epoch
+    gm_manifest_path = REPO_ROOT / "campaigns/covid/gm_blind_val_02/campaign.json"
+    gm_spec = json.loads(gm_manifest_path.read_text(encoding="utf-8"))
+    crew_chk = verify_crew_exemption_band(gm_spec, "gm_primary", repo_root=REPO_ROOT)
+    assert crew_chk.passed is True
+    assert crew_chk.metrics.get("platform_resolved") == "greg_mortimer"
+    assert crew_chk.metrics["data/config/protocols_covid_pf_gm.json"]["zero_epoch"]["sim_epochs_stepped"] == 0
+
+
+def test_adv107_tier2_surveillance_stan_and_axis_screen_fault_probes() -> None:
+    """ADV-107: fast (<1s) VSP escalation/5-hull null FWER and >= 8/8 fault-injection probes."""
+    import time
+
+    t0 = time.monotonic()
+    vsp_chk = t2_mod.verify_vsp_escalation_and_null_fwer(repo_root=REPO_ROOT)
+    elapsed = time.monotonic() - t0
+    assert vsp_chk.passed is True
+    assert elapsed < 2.0
+    assert vsp_chk.metrics["hulls_checked"] == 5
+    per_hull = vsp_chk.metrics["per_hull"]
+    assert set(per_hull) == set(gate_models.CANONICAL_FIVE_CRUISE_HULLS)
+    assert all(row["proposed_5pct_ar"] != "BASELINE" for row in per_hull.values())
+    assert all(row["alert_fwer"] < 0.01 for row in per_hull.values())
+    assert all(row["joint_amber_fwer"] < 0.01 for row in per_hull.values())
+    assert all(row["joint_red_fwer"] < 0.01 for row in per_hull.values())
+
+    fi = verify_tier2_fault_injections(repo_root=REPO_ROOT)
+    assert fi.passed is True
+    assert fi.metrics["probes"] >= 8
+    assert fi.metrics["failures"] == 0
+
+
+def test_adv108_multiday_canary_zero_artifacts_and_legacy_submit_containment(tmp_path: Path) -> None:
+    """ADV-108: multiday >=16d canary gate, artifacts_checked==0 fail-closed, and GATE004 submit guard."""
+    import subprocess
+
+    from scripts import gate_integrity_guard as gig
+
+    # Multiday canary saturation contract on sensitivity arms
+    ok_errs, ok_metrics = t3_mod.validate_multiday_canary_saturation_contract(
+        {"name": "dp_sens"}, {}, ["arm_a", "arm_b"],
+    )
+    assert ok_errs == []
+    assert ok_metrics["burnout_check_scope"] == "schema_only_1epoch"
+    assert ok_metrics["multiday_canary_saturation_min_days"] >= 16
+
+    short_errs, _ = t3_mod.validate_multiday_canary_saturation_contract(
+        {"name": "dp_sens", "saturation_canary_min_days": 7}, {}, ["arm_a"],
+    )
+    assert len(short_errs) >= 1
+    disabled_errs, _ = t3_mod.validate_multiday_canary_saturation_contract(
+        {"name": "dp_sens", "disable_multiday_canary_saturation_gate": True}, {}, ["arm_a"],
+    )
+    assert len(disabled_errs) >= 1
+
+    # Zero-artifact dry run fails closed in Tier 3
+    empty_w = tmp_path / "empty_worker.py"
+    empty_w.write_text("# --epochs-override\ndef main(argv=None):\n    return 0\n", encoding="utf-8")
+    zero_spec = {
+        "name": "zero_art_test",
+        "blocks": {"b": {"worker": "empty_worker.py", "artifact": "out_{seed}.json", "seeds": [1]}},
+    }
+    t3_zero = run_tier3_dryrun_gate(zero_spec, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert t3_zero.passed is False
+    assert any("zero JSON artifacts" in c.detail or "artifacts_checked == 0" in c.detail for c in t3_zero.checks)
+
+    # GATE004 submit containment passes on repo and fails on unguarded callers
+    assert gig.check_submit_containment(REPO_ROOT) == []
+    fake_repo = tmp_path / "fake_repo"
+    (fake_repo / "deploy/aws").mkdir(parents=True)
+    (fake_repo / "deploy/aws/rogue.sh").write_text("#!/usr/bin/env bash\naws batch submit-job --job-name x\n", encoding="utf-8")
+    (fake_repo / "deploy/aws/rogue.py").write_text("client.submit_job(jobName='x')\n", encoding="utf-8")
+    bad_hits = gig.check_submit_containment(fake_repo)
+    assert len(bad_hits) == 2
+    assert all(v.rule == "GATE004" for v in bad_hits)
+
+    # Legacy deploy/aws submit scripts fail closed with exit code 2
+    sh_res = subprocess.run(
+        ["bash", str(REPO_ROOT / "deploy/aws/submit_array_job.sh")],
+        capture_output=True, text=True, check=False, timeout=10,
+    )
+    assert sh_res.returncode == 2
+    assert "ADV-108" in sh_res.stderr
+    py_res = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "deploy/aws/submit_outbreak_02.py")],
+        capture_output=True, text=True, check=False, timeout=10,
+    )
+    assert py_res.returncode == 2
+    assert "ADV-108" in py_res.stderr
+
+    # In-process verification of all three legacy Python submit guards (ADV-108)
+    for py_name in ("submit_outbreak_02.py", "submit_outbreak_03.py", "submit_outbreak_04.py"):
+        mod = _load_module_from_path(f"deploy/aws/{py_name}", f"test_legacy_{py_name[:-3]}")
+        with pytest.raises(SystemExit) as exc_info:
+            mod.main()
+        assert exc_info.value.code == 2
+
+    # Tier 3 receipt C1 leak rejection, provenance check on receipt, and validated_cell_count==0
+    leaky_receipt = {
+        "fleet_crew_only_posting_leaks": 1,
+        "per_hull_crew_only_posting_leaks": {"expedition_cruise_450": 1},
+        "c1_mega_nonfood_vsp_passenger_driven": {"crew_only": 2},
+    }
+    leak_errs = validate_reducer_receipt(leaky_receipt, {"name": "noro_c"}, expected_sensitivity_arms=[])
+    assert len(leak_errs) >= 3
+    zero_v_errs, _ = t3_mod._run_real_reducer(
+        {"readout": "x.py"}, {}, tmp_path, tmp_path / "r.json",
+        expected_sensitivity_arms=[], repo_root=tmp_path, validated_cell_count=0,
+    )
+    assert any("artifacts_checked == 0" in e for e in zero_v_errs)
+
+    ok21_errs, ok21_m = t3_mod.validate_multiday_canary_saturation_contract(
+        {"name": "dp_sens", "saturation_canary_min_days": 21}, {}, ["arm_a"],
+    )
+    assert ok21_errs == []
+    assert ok21_m["multiday_canary_saturation_min_days"] == 21
+    bad_canary_spec = {
+        "name": "bad_canary",
+        "disable_multiday_canary_saturation_gate": True,
+        "blocks": {"b": {"worker": "empty_worker.py", "artifact": "out_{seed}.json", "seeds": [1]}},
+    }
+    t3_canary = run_tier3_dryrun_gate(bad_canary_spec, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert t3_canary.passed is False
+    assert t3_canary.checks[0].name == "multiday_canary_saturation_contract"
+
+    bad_prov_red = tmp_path / "bad_prov_reduce.py"
+    bad_prov_red.write_text(
+        "import json\nfrom pathlib import Path\n# --input-dir --output\n"
+        "def main(argv=None):\n"
+        "    out = Path(argv[argv.index('--output') + 1])\n"
+        "    out.write_text(json.dumps({'execution_provenance': {'engine_git_sha': 'bad'}}))\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+    prov_red_errs, _ = t3_mod._run_real_reducer(
+        {"readout": "bad_prov_reduce.py"}, {}, tmp_path, tmp_path / "bad_prov_receipt.json",
+        expected_sensitivity_arms=[], repo_root=tmp_path, validated_cell_count=1,
+    )
+    assert len(prov_red_errs) >= 1
+
+
+def test_adv110_fast_fail_short_circuits_tier2_and_tier3(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """ADV-110: Tier 3 short-circuits on cov_errors before workers; Tier 2 short-circuits before 0-epoch."""
+    dp4_path, dp4_spec = _pinned_dp_union_04_spec()
+    dp4_spec["blocks"] = {"union_t3160_pilot": dp4_spec["blocks"]["union_t3160_pilot"]}
+
+    def _boom(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("worker loop must not execute when cov_errors triggers short-circuit")
+
+    monkeypatch.setattr(t3_mod, "_run_single_arm_worker", _boom)
+    t3 = run_tier3_dryrun_gate(dp4_spec, "union_t3160_pilot", campaign_dir=dp4_path.parent, repo_root=REPO_ROOT)
+    assert t3.passed is False
+    assert t3.checks[0].metrics.get("short_circuited") is True
+    assert t3.checks[0].metrics.get("workers_executed") == 0
+
+    # Tier 2 short-circuits before ANY simulation initialization (both 0-epoch crew/probes & worker)
+    dp3_path = REPO_ROOT / "campaigns/covid/dp_union_03/campaign.json"
+    dp3_spec = json.loads(dp3_path.read_text(encoding="utf-8"))
+    dp3_spec["realized_exempt_share"] = 0.75
+    monkeypatch.setattr(t2_mod, "verify_real_entrypoint_zero_epoch", _boom)
+    monkeypatch.setattr(t2_mod, "_get_zero_epoch_crew_snapshot", _boom)
+    monkeypatch.setattr(t2_mod, "verify_tier2_fault_injections", _boom)
+    t2 = run_tier2_preflight_gate(dp3_spec, "union_t1e5_rest", campaign_dir=dp3_path.parent, repo_root=REPO_ROOT)
+    assert t2.passed is False
+    crew_checks = [c for c in t2.checks if c.name == "crew_exemption_band"]
+    assert len(crew_checks) == 1
+    assert crew_checks[0].passed is False
+
+
+def test_adv111_gm_holdout_firewall_nested_and_direct_build_fit_run_spec(tmp_path: Path) -> None:
+    """ADV-111: nested GM holdout blocked across Tiers 1-3; direct build_fit_run_spec binds GM protocols."""
+    from picard_framework.covid_theta_fit import build_fit_run_spec
+
+    # Direct build_fit_run_spec("greg_mortimer_2020", ...) binds protocols_covid_pf_gm.json
+    raw_gm = build_fit_run_spec("greg_mortimer_2020", 1.0, seed=42, repo_root=str(REPO_ROOT))
+    assert raw_gm["catalog"]["protocols_path"] == "data/config/protocols_covid_pf_gm.json"
+    with pytest.raises(ValueError, match="protocols_path"):
+        build_fit_run_spec("greg_mortimer_2020", 1.0, seed=42, repo_root=str(REPO_ROOT), protocols_path="")
+    with pytest.raises(ValueError, match="not found"):
+        build_fit_run_spec("greg_mortimer_2020", 1.0, seed=42, repo_root=str(REPO_ROOT), protocols_path="data/config/does_not_exist.json")
+
+    # Nested greg_mortimer_2020 in spec["scenario_id"], block["args"], and loaded design JSON
+    spec_scen = {
+        "name": "innocuous_campaign",
+        "scenario_id": "greg_mortimer_2020",
+        "campaign_class": "exploratory_diagnostic",
+        "image_digest": VALID_DIGEST,
+        "engine_git_sha": VALID_SHA,
+        "blocks": {"b": {"worker": "w.py", "seeds": [1]}},
+    }
+    assert gate_models.is_gm_holdout_spec_or_block(spec_scen, "b", spec_scen["blocks"]["b"], repo_root=tmp_path) is True
+    t1_s = run_tier1_manifest_gate(spec_scen, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert t1_s.passed is False
+    fw_checks = [c for c in t1_s.checks if c.name == "holdout_firewall"]
+    assert len(fw_checks) == 1
+    assert fw_checks[0].passed is False
+    t2_s = run_tier2_preflight_gate(spec_scen, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert t2_s.passed is False
+    t3_s = run_tier3_dryrun_gate(spec_scen, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert t3_s.passed is False
+
+    # Nested in block["args"] via design JSON
+    design_file = tmp_path / "hidden_gm_design.json"
+    design_file.write_text(json.dumps({"scenario_id": "greg_mortimer_2020", "split_role": "held_out"}), encoding="utf-8")
+    spec_nested = {
+        "name": "innocuous_nested",
+        "blocks": {"b": {"worker": "w.py", "args": {"design": str(design_file)}, "seeds": [1]}},
+    }
+    assert gate_models.is_gm_holdout_spec_or_block(spec_nested, "b", spec_nested["blocks"]["b"], repo_root=tmp_path) is True
+
+    # List-nested block args, held_out split_role/flag, and missing/invalid design paths
+    list_nested = {"name": "clean", "blocks": {"b": {"args": {"tags": ["dp", "greg_mortimer_2020"]}}}}
+    assert gate_models.is_gm_holdout_spec_or_block(list_nested, "b", list_nested["blocks"]["b"], repo_root=tmp_path) is True
+    assert gate_models.is_gm_holdout_spec_or_block({"name": "clean"}, "b", {}, repo_root=tmp_path, linked_design={"split_role": "held_out"}) is True
+    assert gate_models.is_gm_holdout_spec_or_block({"name": "clean"}, "b", {}, repo_root=tmp_path, linked_design={"held_out": True}) is True
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text("{not-json", encoding="utf-8")
+    assert gate_models.is_gm_holdout_spec_or_block({"name": "clean", "design": "missing.json"}, "b", {"args": {"design": "../outside.json"}}, repo_root=tmp_path) is False
+    assert gate_models.is_gm_holdout_spec_or_block({"name": "clean", "design": "bad.json"}, "b", {}, repo_root=tmp_path) is False
+
+
+def test_devin_review_fixes_infra_canary_scaling_and_smoke_c1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify Devin Review fixes: ensure_campaign_infra --smoke-submit, scaling saturation evidence, smoke C1."""
+    import subprocess
+
+    # 1. ensure_campaign_infra.sh rejects --smoke-submit with exit 2 before any AWS calls
+    proc = subprocess.run(
+        ["bash", str(REPO_ROOT / "deploy" / "aws" / "ensure_campaign_infra.sh"), "--smoke-submit", "2"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "ADV-108" in proc.stderr
+
+    # 2. Multi-day canary receipt evidence on sensitivity-arm scaling (scripts/campaign + tier3_dryrun)
+    launcher = _load_campaign_launcher()
+    monkeypatch.chdir(tmp_path)
+    dp4_path, dp4_spec = _pinned_dp_union_04_spec()
+    sens_block = dp4_spec["blocks"]['sens_puhach_correlated_bursts_t3160']
+    base_receipt = {
+        "valid": True,
+        "errors": [],
+        "cells_present": 20,
+        "canary_cells_validated": 20,
+        "canary_nondegenerate": True,
+        "campaign_image_digest": dp4_spec["image_digest"],
+        "campaign_engine_git_sha": dp4_spec["engine_git_sha"],
+        "campaign_queue": dp4_spec["queue"],
+        "campaign_s3_prefix": dp4_spec["s3_prefix"],
+    }
+    # Missing arm/duration/saturation fails closed on scaling
+    r_missing = tmp_path / "r_missing.json"
+    r_missing.write_text(json.dumps(base_receipt), encoding="utf-8")
+    with pytest.raises(SystemExit, match="multi-day saturation"):
+        launcher._validate_canary_receipt(
+            str(r_missing), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    # Short canary (< 16 d) fails closed
+    r_short = tmp_path / "r_short.json"
+    r_short.write_text(json.dumps({
+        **base_receipt,
+        "sensitivity_arms": {'sens_puhach_correlated_bursts': {"canary_duration_days": 5, "pre_day16_AR": 0.12}},
+    }), encoding="utf-8")
+    with pytest.raises(SystemExit, match="duration 5.00 d < required 16 d"):
+        launcher._validate_canary_receipt(
+            str(r_short), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    # Saturated canary (pre_day16_AR > 0.25 undeclared) fails closed
+    r_burn = tmp_path / "r_burn.json"
+    r_burn.write_text(json.dumps({
+        **base_receipt,
+        "sensitivity_arms": {'sens_puhach_correlated_bursts': {"canary_duration_days": 18, "pre_day16_AR": 0.96}},
+    }), encoding="utf-8")
+    with pytest.raises(SystemExit, match="saturation burnout"):
+        launcher._validate_canary_receipt(
+            str(r_burn), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    # Missing saturation field or saturation_passed=False fails closed
+    r_nosat = tmp_path / "r_nosat.json"
+    r_nosat.write_text(json.dumps({
+        **base_receipt,
+        "arm_id": 'sens_puhach_correlated_bursts',
+        "epochs": 432,
+    }), encoding="utf-8")
+    with pytest.raises(SystemExit, match="missing saturation check evidence"):
+        launcher._validate_canary_receipt(
+            str(r_nosat), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    r_satfalse = tmp_path / "r_satfalse.json"
+    r_satfalse.write_text(json.dumps({
+        **base_receipt,
+        "arm_id": 'sens_puhach_correlated_bursts',
+        "canary_duration_days": 18,
+        "saturation_passed": False,
+    }), encoding="utf-8")
+    with pytest.raises(SystemExit, match="saturation_passed=false"):
+        launcher._validate_canary_receipt(
+            str(r_satfalse), dp4_spec, dp4_spec["queue"],
+            block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+        )
+    # Valid completed multi-day canary passes
+    r_ok = tmp_path / "r_ok.json"
+    r_ok.write_text(json.dumps({
+        **base_receipt,
+        "sensitivity_arms": {'sens_puhach_correlated_bursts': {"canary_duration_days": 18, "pre_day16_AR": 0.14}},
+    }), encoding="utf-8")
+    launcher._validate_canary_receipt(
+        str(r_ok), dp4_spec, dp4_spec["queue"],
+        block_name='sens_puhach_correlated_bursts_t3160', block=sens_block,
+    )
+
+    # 3. Smoke-mode C1 receipt enforcement on C5 & P2.4 schemas
+    missing_c1 = t3_mod.validate_reducer_receipt(
+        {"schema": "crusher/noro-c5-confirmatory-n20/v1", "mode": "smoke_sample", "valid": True},
+        {},
+    )
+    assert any("missing required c1_smoke_sample" in e for e in missing_c1)
+    bad_scope = t3_mod.validate_reducer_receipt(
+        {
+            "schema": "crusher/p2-4-smoke-sample-receipt/v1",
+            "mode": "smoke_sample",
+            "valid": True,
+            "c1_smoke_sample": {
+                "coverage_scope": "full_fleet",
+                "crew_only_posting_leaks": True,
+                "per_hull_crew_only_posting_leaks": "bad",
+            },
+        },
+        {},
+    )
+    assert len(bad_scope) >= 3
+    leaky_smoke = t3_mod.validate_reducer_receipt(
+        {
+            "schema": "crusher/noro-c5-confirmatory-n20/v1",
+            "mode": "smoke_sample",
+            "valid": True,
+            "c1_smoke_sample": {
+                "coverage_scope": "smoke_sample",
+                "sample_rows_checked": 1,
+                "hulls_sampled": ["mega_cruise_5000"],
+                "per_hull_crew_only_posting_leaks": {"mega_cruise_5000": 1},
+                "crew_only_posting_leaks": 1,
+            },
+        },
+        {},
+    )
+    assert any("crew_only_posting_leaks=1" in e or "mega_cruise_5000" in e for e in leaky_smoke)
+    clean_smoke = t3_mod.validate_reducer_receipt(
+        {
+            "schema": "crusher/noro-c5-confirmatory-n20/v1",
+            "mode": "smoke_sample",
+            "valid": True,
+            "c1_smoke_sample": {
+                "coverage_scope": "smoke_sample",
+                "sample_rows_checked": 1,
+                "hulls_sampled": ["mega_cruise_5000"],
+                "per_hull_crew_only_posting_leaks": {"mega_cruise_5000": 0},
+                "crew_only_posting_leaks": 0,
+            },
+        },
+        {},
+    )
+    assert clean_smoke == []

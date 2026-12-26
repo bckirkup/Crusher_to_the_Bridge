@@ -1,23 +1,23 @@
-"""Tier 2 (<15 s) real-entrypoint 0-epoch + fault-injection launch gate.
+"""Tier 2 real-entrypoint 0-epoch + fault-injection launch gate.
 
-Verifies before submission:
-  1. Real production entrypoint instantiation at 0 epochs (no proxy builders,
-     strict Greg Mortimer holdout firewall: 0 GM simulation epochs and zero
-     covid.H5 reads).
-  2. Crew exemption bands ([0.20, 0.30] + departmental viability via
-     crusher_labs.protocol_engine.resolve_exempt_work_zones) grounded in
-     authoritative scenario crew rosters (failing closed if unevaluable).
-  3. Live constants_evidence parity against picard_framework.covid_theta_fit
-     (rejecting stale cached generation time, growth rate, or senior ISR).
-  4. CONTAM commissioning via tools.contam_commissioned_check + committed
-     path_map / native HVAC star calibration parity (mirroring
-     tests/test_native_hvac_contam_calibrate.py).
-  5. Fault-injection self-checks confirming the gate's own detectors fire on
-     injected defects.
+Verifies before submission (fast < 0.5 s checks short-circuiting before
+expensive 0-epoch worker & CONTAM initialization):
+  1. Nested Greg Mortimer holdout firewall across spec, block args, and design JSON.
+  2. Real 0-epoch ShipSimulation + orchestrator_epoch._order_exempt_ids crew-exemption
+     inspection ([0.20, 0.30], zero closed nonessential decks, departmental viability,
+     strict class_roster denominator, mandatory crew_berthing, fail-closed spatial_layout).
+  3. Live constants_evidence parity against picard_framework.covid_theta_fit.
+  4. Fast (< 1 s) VSP escalation (ADV-098) & 5-hull < 1% 168-h null FWER (ADV-088).
+  5. Fault-injection self-checks (>= 8/8 probes: stale constants, crew Probes A–F,
+     corrupt CONTAM emission, unpinned manifest/inline bootstrap, ADV-098 deadlock,
+     ADV-088 5-hull FWER, ADV-101 Stan confirmation diagnostics, ADV-104 axis screen).
+  6. Real production entrypoint instantiation at 0 epochs.
+  7. CONTAM commissioning via tools.contam_commissioned_check + native HVAC parity.
 """
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import json
 import math
@@ -30,7 +30,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import yaml
+
 from simulation_utils.launch_gate.models import (
+    CLOSED_NONESSENTIAL_ZONE_FUNCTIONS,
     CONTAM_DEFAULT_TOLERANCE,
     CREW_EXEMPT_SHARE_RANGE,
     DEFAULT_CONTAM_PLATFORMS,
@@ -39,6 +42,7 @@ from simulation_utils.launch_gate.models import (
     CheckResult,
     TierResult,
     bind_epoch_override_argv,
+    is_gm_holdout_spec_or_block,
     is_gm_holdout_target,
     load_isolated_campaign_module,
     make_confined_tempdir,
@@ -57,9 +61,24 @@ _ESSENTIAL_DEPARTMENTS = (
     "function:bridge",
     "function:medical",
 )
+_ESSENTIAL_CREW_CLASSES = (
+    "Hotel_Steward",
+    "crew_galley",
+    "crew_engineering",
+    "crew_bridge",
+    "crew_medical",
+)
+_FIVE_HULL_COMPLEMENTS = (
+    ("expedition_cruise_450", 450),
+    ("classic_cruise_1900", 1910),
+    ("isakbaeva_c1", 3306),
+    ("explorer_seas_06", 4428),
+    ("mega_cruise_5000", 7000),
+)
 _GT_ABS_TOL_DAYS = 0.05
 _GROWTH_ABS_TOL = 0.015
 _ISR_ABS_TOL = 0.015
+_ZERO_EPOCH_CREW_CACHE: dict[tuple[str, str, str, int], tuple[list[dict[str, Any]], dict[str, Any], dict[str, str]]] = {}
 
 
 def _load_python_module(path: Path, module_name: str) -> Any:
@@ -212,7 +231,7 @@ def _resolve_t2_worker_target(
         return None, None, None, CheckResult(
             "real_entrypoint_zero_epoch", False, f"missing block {block_name!r}",
         )
-    if is_gm_holdout_target(spec.get("name"), block_name, spec.get("design"), block.get("worker")):
+    if is_gm_holdout_spec_or_block(spec, block_name, block, repo_root=repo_root):
         return None, None, None, CheckResult(
             "real_entrypoint_zero_epoch",
             False,
@@ -359,39 +378,17 @@ def _extract_sop017_rules(
             or "exempt_crew_fraction" in params
             or "exempt_fraction" in params
             or "exempt_fraction_denominator" in params
+            or params.get("confine_all_to_quarters") is True
         )
         if has_exempt:
             rules.append(params)
     return rules, missing_errors
 
 
-def _resolve_platform_for_protocols(
-    spec: Mapping[str, Any],
-    design: Mapping[str, Any] | None,
-    manifest: Mapping[str, Any] | None,
-    repo_root: Path,
-) -> Path | None:
-    candidates: list[str] = []
-    for doc in (spec, design or {}, manifest or {}):
-        plat = doc.get("platform")
-        if isinstance(plat, str) and plat.strip():
-            candidates.append(plat.strip())
-        scenario = str(doc.get("scenario_id") or "")
-        if "diamond_princess" in scenario:
-            candidates.append("diamond_princess_dedicated")
-            candidates.append("diamond_princess")
-    for name in candidates:
-        candidate_dir = repo_root / "data" / "platforms" / name
-        if (candidate_dir / "spatial_layout.json").is_file():
-            return candidate_dir
-    return None
-
-
-def _crew_counts_from_scenario(
+def _scenario_entry_from_catalog(
     scenario_id: str | None,
     repo_root: Path,
-) -> dict[str, int] | None:
-    """Load authoritative crew role-class counts from covid_hull_scenarios.json."""
+) -> Mapping[str, Any] | None:
     if not scenario_id:
         return None
     scenarios_path = repo_root / "data" / "scenarios" / "covid_hull_scenarios.json"
@@ -399,36 +396,9 @@ def _crew_counts_from_scenario(
         return None
     data = read_confined_json(scenarios_path, allowed_roots=(str(repo_root.resolve()),))
     for entry in data.get("scenarios") or ():
-        if not isinstance(entry, Mapping) or entry.get("scenario_id") != scenario_id:
-            continue
-        counts = {
-            str(role["class_id"]): int(role["count"])
-            for role in (entry.get("role_classes") or ())
-            if isinstance(role, Mapping)
-            and role.get("role_group") == "crew"
-            and role.get("class_id")
-            and int(role.get("count") or 0) > 0
-        }
-        return counts or None
+        if isinstance(entry, Mapping) and entry.get("scenario_id") == scenario_id:
+            return entry
     return None
-
-
-def _resolve_crew_class_counts(
-    spec: Mapping[str, Any],
-    design: Mapping[str, Any] | None,
-    manifest: Mapping[str, Any] | None,
-    repo_root: Path,
-) -> dict[str, int] | None:
-    for doc in (spec, design or {}, manifest or {}):
-        raw = doc.get("crew_class_counts")
-        if isinstance(raw, Mapping) and raw:
-            return {str(k): int(v) for k, v in raw.items() if int(v) > 0}
-    scenario_id = (
-        (design or {}).get("scenario_id")
-        or spec.get("scenario_id")
-        or (manifest or {}).get("scenario_id")
-    )
-    return _crew_counts_from_scenario(str(scenario_id) if scenario_id else None, repo_root)
 
 
 def _matching_design_arm_overrides(
@@ -448,6 +418,73 @@ def _matching_design_arm_overrides(
             if isinstance(ov, Mapping):
                 return ov
     return {}
+
+
+def _resolve_platform_for_protocols(
+    spec: Mapping[str, Any],
+    design: Mapping[str, Any] | None,
+    manifest: Mapping[str, Any] | None,
+    repo_root: Path,
+    *,
+    block: Mapping[str, Any] | None = None,
+) -> Path | None:
+    candidates: list[str] = []
+    arm_ov = _matching_design_arm_overrides(block, design)
+    for doc in (arm_ov, spec, design or {}, manifest or {}):
+        for key in ("platform_id", "platform"):
+            plat = doc.get(key)
+            if isinstance(plat, str) and plat.strip():
+                candidates.append(plat.strip())
+        scenario = str(doc.get("scenario_id") or "")
+        entry = _scenario_entry_from_catalog(scenario or None, repo_root)
+        if entry and entry.get("platform_id"):
+            candidates.append(str(entry["platform_id"]))
+        if "diamond_princess" in scenario:
+            candidates.extend(("diamond_princess_dedicated", "diamond_princess"))
+        if "greg_mortimer" in scenario:
+            candidates.append("greg_mortimer")
+    for name in dict.fromkeys(candidates):
+        candidate_dir = repo_root / "data" / "platforms" / name
+        if (candidate_dir / "spatial_layout.json").is_file():
+            return candidate_dir
+    return None
+
+
+def _crew_counts_from_scenario(
+    scenario_id: str | None,
+    repo_root: Path,
+) -> dict[str, int] | None:
+    """Load authoritative crew role-class counts from covid_hull_scenarios.json."""
+    entry = _scenario_entry_from_catalog(scenario_id, repo_root)
+    if entry is None:
+        return None
+    counts = {
+        str(role["class_id"]): int(role["count"])
+        for role in (entry.get("role_classes") or ())
+        if isinstance(role, Mapping)
+        and role.get("role_group") == "crew"
+        and role.get("class_id")
+        and int(role.get("count") or 0) > 0
+    }
+    return counts or None
+
+
+def _resolve_crew_class_counts(
+    spec: Mapping[str, Any],
+    design: Mapping[str, Any] | None,
+    manifest: Mapping[str, Any] | None,
+    repo_root: Path,
+) -> dict[str, int] | None:
+    for doc in (spec, design or {}, manifest or {}):
+        raw = doc.get("crew_class_counts")
+        if isinstance(raw, Mapping) and raw:
+            return {str(k): int(v) for k, v in raw.items() if int(v) > 0}
+    scenario_id = (
+        (design or {}).get("scenario_id")
+        or spec.get("scenario_id")
+        or (manifest or {}).get("scenario_id")
+    )
+    return _crew_counts_from_scenario(str(scenario_id) if scenario_id else None, repo_root)
 
 
 def _resolve_target_protocol_ids(
@@ -499,6 +536,38 @@ def _estimate_assigned_exempt_share(
     return frac * (len(resolved_zones) / total_zones)
 
 
+def _check_closed_nonessential_zones(
+    idx: int,
+    spec_tokens: Sequence[str],
+    matched: set[str],
+    zones: Sequence[Any],
+) -> list[str]:
+    violations: list[str] = []
+    for tok in spec_tokens:
+        lowered = tok.strip().lower()
+        if lowered.startswith("function:"):
+            fn = lowered.split(":", 1)[1].strip()
+            if fn in CLOSED_NONESSENTIAL_ZONE_FUNCTIONS:
+                violations.append(
+                    f"protocol rule[{idx}] exempt_work_zones includes closed nonessential function {tok!r}",
+                )
+    zone_funcs = {
+        str(z.get("id")): str(z.get("function") or "").strip().lower()
+        for z in zones
+        if isinstance(z, Mapping) and z.get("id")
+    }
+    bad_funcs = sorted({
+        zone_funcs[zid]
+        for zid in matched
+        if zone_funcs.get(zid) in CLOSED_NONESSENTIAL_ZONE_FUNCTIONS
+    })
+    if bad_funcs:
+        violations.append(
+            f"protocol rule[{idx}] exempt_work_zones resolved closed nonessential deck functions: {bad_funcs}",
+        )
+    return violations
+
+
 def _validate_rule_work_zones(
     idx: int,
     rule: Mapping[str, Any],
@@ -507,8 +576,12 @@ def _validate_rule_work_zones(
     from crusher_labs.protocol_engine import resolve_exempt_work_zones
 
     zone_specs = rule.get("exempt_work_zones")
-    if zone_specs is None or not zones:
+    if zone_specs is None:
         return set(), [], {}
+    if not zones:
+        return set(), [
+            f"protocol rule[{idx}] declares exempt_work_zones but spatial_layout/zones is empty or unresolved",
+        ], {"resolved_zones": 0}
     matched_set, unmatched_set = resolve_exempt_work_zones(zone_specs, zones)
     matched = set(matched_set)
     violations: list[str] = []
@@ -519,6 +592,7 @@ def _validate_rule_work_zones(
             f"protocol rule[{idx}] unmatched exempt_work_zones: {sorted(unmatched_set)}",
         )
     spec_tokens = [str(z) for z in zone_specs] if isinstance(zone_specs, list) else []
+    violations.extend(_check_closed_nonessential_zones(idx, spec_tokens, matched, zones))
     for dept in _ESSENTIAL_DEPARTMENTS:
         if dept in spec_tokens:
             dept_matched, _ = resolve_exempt_work_zones([dept], zones)
@@ -527,6 +601,35 @@ def _validate_rule_work_zones(
                     f"protocol rule[{idx}] essential department {dept!r} resolved to 0 zones",
                 )
     return matched, violations, {"resolved_zones": len(matched)}
+
+
+def _validate_rule_denominator_and_berthing(
+    idx: int,
+    rule: Mapping[str, Any],
+    raw_frac: Any,
+) -> list[str]:
+    violations: list[str] = []
+    has_work_zones = rule.get("exempt_work_zones") is not None
+    raw_denom = rule.get("exempt_fraction_denominator")
+    denom_norm = str(raw_denom or "").strip().lower()
+    if has_work_zones and raw_frac is not None:
+        if isinstance(raw_frac, Mapping) and denom_norm != "class_roster":
+            violations.append(
+                f"protocol rule[{idx}] pairs dict exempt_fraction with exempt_work_zones "
+                f"without exempt_fraction_denominator='class_roster' (got {raw_denom!r}; double-thinning risk)",
+            )
+        elif not isinstance(raw_frac, Mapping) and denom_norm not in {"class_roster", "work_zones"}:
+            violations.append(
+                f"protocol rule[{idx}] pairs scalar exempt_fraction with exempt_work_zones "
+                f"without valid exempt_fraction_denominator (got {raw_denom!r})",
+            )
+    if rule.get("confine_all_to_quarters") is True:
+        berthing = rule.get("crew_berthing")
+        if not isinstance(berthing, Mapping) or not str(berthing.get("mode") or "").strip():
+            violations.append(
+                f"protocol rule[{idx}] confinement rule missing required crew_berthing.mode (got {berthing!r})",
+            )
+    return violations
 
 
 def _check_single_protocol_rule(
@@ -542,6 +645,7 @@ def _check_single_protocol_rule(
     lo, hi = band
     matched, violations, info = _validate_rule_work_zones(idx, rule, zones)
     raw_frac = rule.get("exempt_crew_fraction", rule.get("exempt_fraction"))
+    violations.extend(_validate_rule_denominator_and_berthing(idx, rule, raw_frac))
     if isinstance(raw_frac, Mapping):
         for cls_name, val in raw_frac.items():
             fval = float(val)
@@ -574,7 +678,7 @@ def check_crew_exemption_from_protocols(
     crew_class_counts: Mapping[str, int] | None = None,
     target_protocol_ids: Sequence[str] | None = None,
 ) -> tuple[list[str], dict[str, Any]]:
-    """Validate crew exemption band ([0.20, 0.30]) and departmental zone resolution."""
+    """Validate crew exemption band ([0.20, 0.30]), denominators, closed decks, and berthing."""
     lo, hi = float(expected_band[0]), float(expected_band[1])
     violations: list[str] = []
     metrics: dict[str, Any] = {"band": [lo, hi]}
@@ -608,6 +712,174 @@ def check_crew_exemption_from_protocols(
     return violations, metrics
 
 
+def _get_zero_epoch_crew_snapshot(
+    scenario_id: str,
+    *,
+    platform_id: str | None = None,
+    seed: int = 42,
+    repo_root: Path = REPO_ROOT,
+) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, str]]:
+    """Initialize a real 0-epoch ShipSimulation (sim.epoch <= 0; ZERO epochs stepped) and cache roster."""
+    cache_key = (str(repo_root.resolve()), scenario_id, str(platform_id or ""), int(seed))
+    if cache_key in _ZERO_EPOCH_CREW_CACHE:
+        return _ZERO_EPOCH_CREW_CACHE[cache_key]
+
+    from picard_framework.covid_theta_fit import build_fit_run_spec
+    from picard_framework.run_spec import PicardRunSpec
+    from picard_framework.simulation.ship_simulation import ShipSimulation
+
+    raw = build_fit_run_spec(scenario_id, 1.0, seed=int(seed), repo_root=str(repo_root))
+    if platform_id:
+        raw.setdefault("catalog", {})["platform_id"] = platform_id
+    resolved_platform = str(raw.get("catalog", {}).get("platform_id") or platform_id or "")
+    run_spec = PicardRunSpec.from_picard_dict(str(repo_root), raw)
+    with contextlib.redirect_stdout(io.StringIO()):
+        sim = ShipSimulation(run_spec)
+        sim.initialize()
+    if getattr(sim, "epoch", 0) > 0:
+        raise RuntimeError(f"0-epoch crew inspection stepped epochs: sim.epoch={sim.epoch}")
+
+    adicts = [
+        {
+            "agent_id": a.agent_id,
+            "agent_class": a.agent_class,
+            "work_zone": a.work_zone,
+            "role": getattr(a, "role", ""),
+        }
+        for a in sim.engine.agents
+    ]
+    spatial_path = repo_root / "data" / "platforms" / resolved_platform / "spatial_layout.json"
+    spatial = read_confined_json(spatial_path, allowed_roots=(str(repo_root.resolve()),))
+    zone_types = {str(z["id"]): str(z.get("type") or "") for z in spatial.get("zones") or ()}
+    snapshot = (adicts, spatial, zone_types)
+    _ZERO_EPOCH_CREW_CACHE[cache_key] = snapshot
+    return snapshot
+
+
+def _check_zero_epoch_class_thinning(
+    idx: int,
+    rule: Mapping[str, Any],
+    crew_agents: Sequence[Mapping[str, Any]],
+    exempt_crew: set[int],
+    agent_by_id: Mapping[int, Mapping[str, Any]],
+) -> list[str]:
+    """Detect per-class double-thinning at 0-epoch when dict exempt_fraction is declared."""
+    raw_frac = rule.get("exempt_fraction")
+    if not isinstance(raw_frac, Mapping):
+        return []
+    violations: list[str] = []
+    for cls, frac in raw_frac.items():
+        if not isinstance(frac, (int, float)) or float(frac) <= 0.0:
+            continue
+        roster_n = sum(1 for a in crew_agents if a.get("agent_class") == cls)
+        expected = round(roster_n * float(frac))
+        if expected < 2:
+            continue
+        realized = sum(1 for aid in exempt_crew if agent_by_id[aid].get("agent_class") == cls)
+        if realized < max(1, int(expected * 0.75)):
+            violations.append(
+                f"0-epoch real crew rule[{idx}] class {cls!r} double-thinned to "
+                f"{realized}/{roster_n} (expected ~{expected} from frac={float(frac):.2f})",
+            )
+    return violations
+
+
+def verify_zero_epoch_crew_exemption(
+    scenario_id: str,
+    protocols_data: Mapping[str, Any],
+    *,
+    platform_id: str | None = None,
+    target_protocol_ids: Sequence[str] | None = None,
+    seed: int = 42,
+    repo_root: Path = REPO_ROOT,
+    expected_band: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
+    override_agents: Sequence[dict[str, Any]] | None = None,
+) -> tuple[list[str], dict[str, Any]]:
+    """Run real 0-epoch ShipSimulation + orchestrator_epoch._order_exempt_ids crew inspection (ADV-106)."""
+    import orchestrator_epoch as oe
+
+    adicts, spatial, zone_types = _get_zero_epoch_crew_snapshot(
+        scenario_id, platform_id=platform_id, seed=seed, repo_root=repo_root,
+    )
+    agents = list(override_agents) if override_agents is not None else adicts
+    zones = list(spatial.get("zones") or [])
+    zone_funcs = {
+        str(z.get("id")): str(z.get("function") or "").strip().lower()
+        for z in zones
+        if isinstance(z, Mapping) and z.get("id")
+    }
+    crew_agents = [
+        a for a in agents
+        if a.get("role") == "crew" or str(a.get("agent_class") or "").startswith("crew") or a.get("agent_class") == "Hotel_Steward"
+    ]
+    crew_ids = {int(a["agent_id"]) for a in crew_agents}
+    lo, hi = float(expected_band[0]), float(expected_band[1])
+
+    rules, select_errors = _extract_sop017_rules(
+        protocols_data, target_protocol_ids=target_protocol_ids,
+    )
+    violations: list[str] = list(select_errors)
+    per_rule: list[dict[str, Any]] = []
+    for idx, rule in enumerate(rules):
+        exempt_set = oe._order_exempt_ids(
+            agents,
+            dict(rule),
+            SimpleNamespace(exempt_fraction_draws={}),
+            f"t2_0epoch_rule_{idx}",
+            int(seed),
+            zone_types=zone_types,
+            zones=zones,
+        )
+        if exempt_set is None:
+            exempt_classes = set(rule.get("exempt_classes") or ())
+            exempt_crew = {int(a["agent_id"]) for a in crew_agents if a.get("agent_class") in exempt_classes}
+        else:
+            exempt_crew = {aid for aid in exempt_set if aid in crew_ids}
+
+        share = len(exempt_crew) / max(1, len(crew_ids))
+        agent_by_id = {int(a["agent_id"]): a for a in crew_agents}
+        closed_deck_workers = sum(
+            1 for aid in exempt_crew
+            if zone_funcs.get(str(agent_by_id[aid].get("work_zone") or "")) in CLOSED_NONESSENTIAL_ZONE_FUNCTIONS
+        )
+        present_depts = {
+            cls for cls in _ESSENTIAL_CREW_CLASSES
+            if any(a.get("agent_class") == cls for a in crew_agents)
+        }
+        dept_counts = {
+            cls: sum(1 for aid in exempt_crew if agent_by_id[aid].get("agent_class") == cls)
+            for cls in sorted(present_depts)
+        }
+        empty_depts = [cls for cls, cnt in dept_counts.items() if cnt == 0]
+        if rule.get("exempt_fraction") is not None and not (lo <= share <= hi):
+            violations.append(
+                f"0-epoch real crew rule[{idx}] realized share {len(exempt_crew)}/{len(crew_ids)} "
+                f"({share:.4f}) outside [{lo:.2f}, {hi:.2f}]",
+            )
+        if closed_deck_workers > 0:
+            violations.append(
+                f"0-epoch real crew rule[{idx}] left {closed_deck_workers} exempt crew on closed nonessential decks",
+            )
+        if empty_depts:
+            violations.append(
+                f"0-epoch real crew rule[{idx}] starved essential departments: {empty_depts}",
+            )
+        violations.extend(_check_zero_epoch_class_thinning(idx, rule, crew_agents, exempt_crew, agent_by_id))
+        per_rule.append({
+            "exempt_crew": len(exempt_crew),
+            "total_crew": len(crew_ids),
+            "realized_share": round(share, 6),
+            "closed_deck_workers": closed_deck_workers,
+            "dept_counts": dept_counts,
+        })
+    return violations, {
+        "scenario_id": scenario_id,
+        "zero_epoch_verified": True,
+        "sim_epochs_stepped": 0,
+        "rules": per_rule,
+    }
+
+
 def _find_protocol_paths(
     spec: Mapping[str, Any],
     block: Mapping[str, Any] | None,
@@ -638,17 +910,22 @@ def verify_crew_exemption_band(
     block_name: str,
     *,
     repo_root: Path = REPO_ROOT,
+    run_zero_epoch: bool = True,
 ) -> CheckResult:
-    """Verify crew exemption bands and departmental viability for campaign protocols."""
+    """Verify crew exemption bands, closed decks, berthing, and real 0-epoch crew counts."""
     block = (spec.get("blocks") or {}).get(block_name)
     design, manifest = _collect_linked_docs(spec, block, repo_root)
     proto_paths = _find_protocol_paths(spec, block, design, manifest)
-    if not proto_paths:
-        scenario = str((design or {}).get("scenario_id") or spec.get("scenario_id") or "")
-        if "diamond_princess" in scenario:
-            default_rel = "data/config/protocols_covid_dp_dedicated.json"
-            if (repo_root / default_rel).is_file():
-                proto_paths = [default_rel]
+    scenario_id = str(
+        (design or {}).get("scenario_id")
+        or spec.get("scenario_id")
+        or (manifest or {}).get("scenario_id")
+        or ""
+    )
+    if not proto_paths and "diamond_princess" in scenario_id:
+        default_rel = "data/config/protocols_covid_dp_dedicated.json"
+        if (repo_root / default_rel).is_file():
+            proto_paths = [default_rel]
     if not proto_paths:
         return CheckResult(
             "crew_exemption_band",
@@ -656,7 +933,7 @@ def verify_crew_exemption_band(
             "no SOP-017/protocols_path declared for this campaign",
             {"protocols_checked": 0},
         )
-    plat_dir = _resolve_platform_for_protocols(spec, design, manifest, repo_root)
+    plat_dir = _resolve_platform_for_protocols(spec, design, manifest, repo_root, block=block)
     spatial: dict[str, Any] | None = None
     if plat_dir is not None:
         spatial = read_confined_json(
@@ -671,7 +948,9 @@ def verify_crew_exemption_band(
         "protocols_checked": len(proto_paths),
         "crew_roster_total": sum(crew_counts.values()) if crew_counts else None,
         "target_protocol_ids": target_proto_ids,
+        "platform_resolved": plat_dir.name if plat_dir else None,
     }
+    has_scenario_entry = _scenario_entry_from_catalog(scenario_id or None, repo_root) is not None
     for rel in proto_paths:
         resolved = resolve_repo_path_strict(rel, repo_root)
         if not resolved.is_file():
@@ -686,11 +965,21 @@ def verify_crew_exemption_band(
             target_protocol_ids=target_proto_ids or None,
         )
         all_violations.extend(f"{rel}: {v}" for v in violations)
+        if run_zero_epoch and has_scenario_entry and not violations:
+            z_errs, z_metrics = verify_zero_epoch_crew_exemption(
+                scenario_id,
+                proto_data,
+                platform_id=plat_dir.name if plat_dir else None,
+                target_protocol_ids=target_proto_ids or None,
+                repo_root=repo_root,
+            )
+            all_violations.extend(f"{rel} (0-epoch): {v}" for v in z_errs)
+            metrics["zero_epoch"] = z_metrics
         all_metrics[rel] = metrics
     return CheckResult(
         "crew_exemption_band",
         not all_violations,
-        "crew exemption band [0.20, 0.30] and departments verified"
+        "crew exemption band [0.20, 0.30], closed decks, berthing, and 0-epoch roster verified"
         if not all_violations
         else "; ".join(all_violations),
         all_metrics,
@@ -949,16 +1238,257 @@ def verify_contam_commissioning(
     )
 
 
+def _load_default_crusher_config(repo_root: Path) -> dict[str, Any]:
+    cfg_path = repo_root / "crusher_labs" / "config.yaml"
+    text = read_confined_text(cfg_path, allowed_roots=(str(repo_root.resolve()),))
+    loaded = yaml.safe_load(text)
+    return loaded if isinstance(loaded, dict) else {}
+
+
+def verify_vsp_escalation_and_null_fwer(
+    *,
+    repo_root: Path = REPO_ROOT,
+) -> CheckResult:
+    """Fast (<1 s) check of ADV-098 smooth 5%-AR VSP escalation and 5-hull <1% 168-h null FWER."""
+    from crusher_labs import stoplight as sl
+    from orchestrator_init import _effective_alert_sick_call_threshold, propose_escalation_level
+
+    cfg = _load_default_crusher_config(repo_root)
+    esc_cfg = cfg.get("escalation") or {}
+    violations: list[str] = []
+    per_hull: dict[str, dict[str, Any]] = {}
+    rdt_spec = sl.resolve_rdt_specificity(cfg)
+
+    for hull_label, pop_size in _FIVE_HULL_COMPLEMENTS:
+        proposed = propose_escalation_level(
+            "BASELINE",
+            {"sick_call_count": 0},
+            cfg,
+            attack_rate=0.05,
+            population_size=pop_size,
+        )
+        if proposed not in {"CONFIRMED", "LOCKDOWN"}:
+            violations.append(
+                f"ADV-098 deadlock on {hull_label} (N={pop_size}): smooth 5%-AR proposed {proposed!r}",
+            )
+        mu_sick = sl.expected_syndromic_noise_per_epoch(cfg, pop_size) or 0.0
+        p_sick = min(1.0, mu_sick / float(pop_size))
+        alert_k = _effective_alert_sick_call_threshold(esc_cfg, cfg, pop_size)
+        p_alert_ep = sl.binomial_upper_tail_probability(alert_k, pop_size, p_sick)
+        alert_fwer = -math.expm1(168 * math.log1p(-p_alert_ep)) if 0.0 < p_alert_ep < 1.0 else p_alert_ep
+
+        syn_a, syn_r = sl.effective_sick_call_thresholds(
+            population_size=pop_size, expected_noise_count=mu_sick, voyage_epochs=168,
+        )
+        mu_rdt = mu_sick * max(0.0, 1.0 - rdt_spec)
+        rdt_a, rdt_r = sl.effective_rdt_cluster_thresholds(
+            population_size=pop_size, expected_false_positives=mu_rdt, voyage_epochs=168,
+        )
+        amber_fwer = sl.joint_syndromic_rdt_voyage_fwer(
+            pop_size, p_sick, rdt_spec, syndromic_threshold=syn_a, rdt_threshold=rdt_a, voyage_epochs=168,
+        )
+        red_fwer = sl.joint_syndromic_rdt_voyage_fwer(
+            pop_size, p_sick, rdt_spec, syndromic_threshold=syn_r, rdt_threshold=rdt_r, voyage_epochs=168,
+        )
+        if max(alert_fwer, amber_fwer, red_fwer) >= 0.01:
+            violations.append(
+                f"ADV-088 null FWER >= 1% on {hull_label}: "
+                f"alert={alert_fwer:.5f}, amber={amber_fwer:.5f}, red={red_fwer:.5f}",
+            )
+        per_hull[hull_label] = {
+            "proposed_5pct_ar": proposed,
+            "alert_fwer": round(alert_fwer, 6),
+            "joint_amber_fwer": round(amber_fwer, 6),
+            "joint_red_fwer": round(red_fwer, 6),
+        }
+
+    return CheckResult(
+        "vsp_escalation_and_null_fwer",
+        not violations,
+        "ADV-098 smooth 5%-AR escalation (0% BASELINE deadlock) and 5-hull <1% 168-h null FWER verified"
+        if not violations
+        else "; ".join(violations),
+        {"hulls_checked": len(per_hull), "per_hull": per_hull},
+    )
+
+
+def run_crew_exemption_probes_a_to_f(
+    *,
+    repo_root: Path = REPO_ROOT,
+) -> dict[str, bool]:
+    """Execute negative-control crew-exemption Probes A–F (ADV-106); True means defect rejected."""
+    gm_proto = read_confined_json(
+        repo_root / "data" / "config" / "protocols_covid_pf_gm.json",
+        allowed_roots=(str(repo_root.resolve()),),
+    )
+    dp_proto = read_confined_json(
+        repo_root / "data" / "config" / "protocols_covid_dp_dedicated.json",
+        allowed_roots=(str(repo_root.resolve()),),
+    )
+    gm_spatial = read_confined_json(
+        repo_root / "data" / "platforms" / "greg_mortimer" / "spatial_layout.json",
+        allowed_roots=(str(repo_root.resolve()),),
+    )
+    dp_spatial = read_confined_json(
+        repo_root / "data" / "platforms" / "diamond_princess" / "spatial_layout.json",
+        allowed_roots=(str(repo_root.resolve()),),
+    )
+    gm_counts = _crew_counts_from_scenario("greg_mortimer_2020", repo_root)
+    dp_counts = _crew_counts_from_scenario("diamond_princess_2020", repo_root)
+
+    # Probe A: GM Cycle 6 ADV-097 defect (95 crew_general, dict denom=None -> 16/95 = 16.84%)
+    probe_a_proto = copy.deepcopy(gm_proto)
+    probe_a_mods = probe_a_proto["protocols"][0]["modifiers"]
+    probe_a_mods["exempt_fraction_denominator"] = None
+    probe_a_mods["exempt_fraction"] = {"crew_general": 0.25}
+    gm_agents, _, _ = _get_zero_epoch_crew_snapshot("greg_mortimer_2020", repo_root=repo_root)
+    gm_all_general = [
+        {**a, "agent_class": "crew_general"} if a.get("role") == "crew" else a
+        for a in gm_agents
+    ]
+    a_static, _ = check_crew_exemption_from_protocols(
+        probe_a_proto, gm_spatial, crew_class_counts={"crew_general": 95}, target_protocol_ids=["SOP-017"],
+    )
+    a_zero, _ = verify_zero_epoch_crew_exemption(
+        "greg_mortimer_2020", probe_a_proto, target_protocol_ids=["SOP-017"],
+        repo_root=repo_root, override_agents=gm_all_general,
+    )
+
+    # Probe B: GM SOP-017 + closed deck function:public_entertainment
+    probe_b_proto = copy.deepcopy(gm_proto)
+    probe_b_proto["protocols"][0]["modifiers"]["exempt_work_zones"].append("function:public_entertainment")
+    b_errs, _ = check_crew_exemption_from_protocols(
+        probe_b_proto, gm_spatial, crew_class_counts=gm_counts, target_protocol_ids=["SOP-017"],
+    )
+
+    # Probe C: GM NONEXISTENT_ZONE_123 with spatial_layout=None
+    probe_c_proto = copy.deepcopy(gm_proto)
+    probe_c_proto["protocols"][0]["modifiers"]["exempt_work_zones"] = ["NONEXISTENT_ZONE_123"]
+    c_errs, _ = check_crew_exemption_from_protocols(
+        probe_c_proto, None, crew_class_counts=gm_counts, target_protocol_ids=["SOP-017"],
+    )
+
+    # Probe D: DP SOP-017-DEDDEPT with exempt_fraction_denominator=None stripped (real 0-epoch collapse ~15.79%)
+    probe_d_proto = copy.deepcopy(dp_proto)
+    for item in probe_d_proto["protocols"]:
+        if item.get("protocol_id") == "SOP-017-DEDDEPT":
+            item["modifiers"]["exempt_fraction_denominator"] = None
+    d_static, _ = check_crew_exemption_from_protocols(
+        probe_d_proto, dp_spatial, crew_class_counts=dp_counts, target_protocol_ids=["SOP-017-DEDDEPT"],
+    )
+    d_zero, _ = verify_zero_epoch_crew_exemption(
+        "diamond_princess_2020", probe_d_proto, platform_id="diamond_princess",
+        target_protocol_ids=["SOP-017-DEDDEPT"], repo_root=repo_root,
+    )
+
+    # Probe E: DP Cycle 5 ADV-084 defect (1045 crew_general, dict denom=None -> ~12.44%)
+    probe_e_proto = copy.deepcopy(dp_proto)
+    for item in probe_e_proto["protocols"]:
+        if item.get("protocol_id") == "SOP-017-DEDDEPT":
+            item["modifiers"]["exempt_fraction_denominator"] = None
+            item["modifiers"]["exempt_fraction"] = {"crew_general": 0.25}
+    dp_agents, _, _ = _get_zero_epoch_crew_snapshot(
+        "diamond_princess_2020", platform_id="diamond_princess", repo_root=repo_root,
+    )
+    dp_all_general = [
+        {**a, "agent_class": "crew_general"} if a.get("role") == "crew" else a
+        for a in dp_agents
+    ]
+    e_static, _ = check_crew_exemption_from_protocols(
+        probe_e_proto, dp_spatial, crew_class_counts={"crew_general": 1045}, target_protocol_ids=["SOP-017-DEDDEPT"],
+    )
+    e_zero, _ = verify_zero_epoch_crew_exemption(
+        "diamond_princess_2020", probe_e_proto, platform_id="diamond_princess",
+        target_protocol_ids=["SOP-017-DEDDEPT"], repo_root=repo_root, override_agents=dp_all_general,
+    )
+
+    # Probe F: GM SOP-017 with crew_berthing stripped (None)
+    probe_f_proto = copy.deepcopy(gm_proto)
+    probe_f_proto["protocols"][0]["modifiers"]["crew_berthing"] = None
+    f_errs, _ = check_crew_exemption_from_protocols(
+        probe_f_proto, gm_spatial, crew_class_counts=gm_counts, target_protocol_ids=["SOP-017"],
+    )
+
+    return {
+        "probe_A_gm_adv097_dict_denom_none": bool(a_static and a_zero),
+        "probe_B_gm_closed_public_entertainment": bool(b_errs),
+        "probe_C_gm_nonexistent_zone_no_layout": bool(c_errs),
+        "probe_D_dp_deddept_denom_stripped": bool(d_static and d_zero),
+        "probe_E_dp_adv084_all_general_collapse": bool(e_static and e_zero),
+        "probe_F_gm_crew_berthing_stripped": bool(f_errs),
+    }
+
+
+def _probe_stan_confirmation_diagnostics() -> bool:
+    """ADV-101 fault probe: confirm corrupted Stan confirmation diagnostics fail closed."""
+    from tools.reproducibility import adv020_cmdstan_verification as stan_ver
+
+    clean = {
+        "total_divergences": 0,
+        "nonfinite_diagnostic_replicates": 0,
+        "max_rhat": 1.004,
+        "min_ess_bulk": 850.0,
+    }
+    if not stan_ver._confirmation_diagnostics_clean(clean):
+        return False
+    corrupted_cases = (
+        {**clean, "max_rhat": 1.05},
+        {**clean, "min_ess_bulk": 250.0},
+        {**clean, "total_divergences": 6},
+        {**clean, "nonfinite_diagnostic_replicates": 1},
+    )
+    return all(not stan_ver._confirmation_diagnostics_clean(case) for case in corrupted_cases)
+
+
+def _probe_axis_screen_mass_balance_and_sanitary() -> bool:
+    """ADV-104 fault probe: confirm fomite mass-balance sign=-1 and dormant sanitary rejections."""
+    from tools.reproducibility import noro_supercritical_axis_screen as axis_mod
+
+    by_id = {ax.axis_id: ax for ax in axis_mod.CANONICAL_SUPERCRITICAL_AXES}
+    if by_id["high_touch_area_scale_2x"].expected_sign != -1:
+        return False
+    if by_id["fomite_touch_share_areal"].expected_sign != -1:
+        return False
+    if axis_mod._paired_ci95_direction_ok(-1, 0.01, 0.05, 0.05):
+        return False
+
+    dormant_same = axis_mod.AxisRungSpec(
+        axis_id="bad_dormant",
+        parameter_path="transmission.sanitary_visit_mode",
+        baseline_value="none",
+        perturbed_value="none",
+        expected_sign=1,
+        rung_order=1,
+    )
+    secondary_dormant = axis_mod.AxisRungSpec(
+        axis_id="bad_secondary",
+        parameter_path="transmission.sanitary_wash_efficacy",
+        baseline_value=0.0,
+        perturbed_value=0.5,
+        expected_sign=-1,
+        rung_order=1,
+    )
+    rejected = 0
+    for bad_axis in (dormant_same, secondary_dormant):
+        try:
+            axis_mod.validate_sanitary_mode_axes([bad_axis], baseline_sanitary_visit_mode="none")
+        except ValueError:
+            rejected += 1
+    return rejected == 2
+
+
 def verify_tier2_fault_injections(
     *,
     repo_root: Path = REPO_ROOT,
     live_constants: Mapping[str, float] | None = None,
 ) -> CheckResult:
-    """Run negative-control fault injections proving each launch-gate detector fires."""
+    """Run 8 negative-control fault-injection probes proving every launch-gate detector fires."""
+    from crusher_labs import stoplight as sl
     from tools import contam_commissioned_check as ccc
 
     failures: list[str] = []
 
+    # Probe 1: Stale constants_evidence
     stale_spec = {
         "pathogen": "covid",
         "blocks": {"b": {}},
@@ -966,38 +1496,63 @@ def verify_tier2_fault_injections(
             "d0_15_intrinsic_generation_time_mean_days": 5.974851302941963,
         },
     }
-    stale_check = verify_live_constants_evidence(
-        stale_spec, "b", repo_root=repo_root, live_constants=live_constants,
-    )
-    if stale_check.passed:
+    if verify_live_constants_evidence(stale_spec, "b", repo_root=repo_root, live_constants=live_constants).passed:
         failures.append("fault_injection[stale_constants_evidence] failed to reject stale GT")
 
-    thin_violations, _ = check_crew_exemption_from_protocols(
-        {"exempt_crew_fraction": 0.035, "exempt_fraction_denominator": "class_roster"},
-        realized_exempt_share=0.035,
-    )
-    if not thin_violations:
-        failures.append("fault_injection[double_thinned_crew_exempt] failed to reject 0.035 share")
+    # Probe 2: Real 0-epoch + static Crew Exemption Probes A–F (6/6 rejected)
+    crew_probes = run_crew_exemption_probes_a_to_f(repo_root=repo_root)
+    failed_crew = [name for name, ok in crew_probes.items() if not ok]
+    if failed_crew:
+        failures.append(f"fault_injection[crew_exemption_probes_a_to_f] failed: {failed_crew}")
 
+    # Probe 3: Corrupt CONTAM emission
     fake_declared = {(1, "RoomA"): {"supply": 100.0, "return": 100.0}}
     corrupt_map = [{"path_nr": 1, "ahs_nr": 1, "kind": "ahs_supply", "to_zone": "RoomA", "declared_flow_m3h": 5.0}]
     if not ccc._check_emission(corrupt_map, fake_declared):
         failures.append("fault_injection[corrupt_contam_emission] failed to reject flow mismatch")
 
+    # Probe 4: Unpinned manifest + inline base64+zlib bootstrap
     pin_errs = validate_manifest_pins({"image_digest": None, "engine_git_sha": "0" * 40})
-    if len(pin_errs) < 2:
-        failures.append("fault_injection[unpinned_manifest] failed to reject null digest + zero SHA")
-    boot_errs = validate_no_inline_bootstrap({"bootstrap": "python3 -c 'import zlib,base64; exec(zlib.decompress(base64.b64decode(x)))'"})
-    if not boot_errs:
-        failures.append("fault_injection[inline_bootstrap] failed to reject base64+zlib payload")
+    boot_errs = validate_no_inline_bootstrap(
+        {"bootstrap": "python3 -c 'import zlib,base64; exec(zlib.decompress(base64.b64decode(x)))'"},
+    )
+    if len(pin_errs) < 2 or not boot_errs:
+        failures.append("fault_injection[unpinned_manifest_and_bootstrap] failed to reject defects")
 
+    # Probe 5: ADV-098 smooth 5%-AR VSP escalation deadlock guard
+    surv_res = verify_vsp_escalation_and_null_fwer(repo_root=repo_root)
+    if not surv_res.passed:
+        failures.append(f"fault_injection[adv098_vsp_escalation] live check failed: {surv_res.detail}")
+
+    # Probe 6: ADV-088 5-hull null FWER breach detection (incl. expedition_cruise_450)
+    from engines.sim_clock import HOURS_PER_DAY
+
+    inflated_fwer = sl.joint_syndromic_rdt_voyage_fwer(
+        7000, 0.009173 / HOURS_PER_DAY, 0.97, syndromic_threshold=2, rdt_threshold=2, voyage_epochs=168,
+    )
+    if inflated_fwer < 0.01:
+        failures.append(f"fault_injection[adv088_null_fwer_breach] expected FWER >= 1%, got {inflated_fwer}")
+
+    # Probe 7: ADV-101 corrupted Stan confirmation diagnostics
+    if not _probe_stan_confirmation_diagnostics():
+        failures.append("fault_injection[adv101_stan_confirmation_diagnostics] failed to reject corrupted diagnostics")
+
+    # Probe 8: ADV-104 axis-screen mass-balance sign & dormant sanitary guard
+    if not _probe_axis_screen_mass_balance_and_sanitary():
+        failures.append("fault_injection[adv104_axis_screen_mass_balance_sanitary] failed to reject defects")
+
+    total_probes = 8
     return CheckResult(
         "fault_injection_self_check",
         not failures,
-        "all 4 fault-injection probes triggered fail-closed rejection"
+        f"all {total_probes}/{total_probes} fault-injection probes (incl. 6/6 crew Probes A-F) passed"
         if not failures
         else "; ".join(failures),
-        {"probes": 4, "failures": len(failures)},
+        {
+            "probes": total_probes,
+            "failures": len(failures),
+            "crew_probes": crew_probes,
+        },
     )
 
 
@@ -1008,26 +1563,68 @@ def run_tier2_preflight_gate(
     campaign_dir: Path | None = None,
     repo_root: Path = REPO_ROOT,
 ) -> TierResult:
-    """Execute all Tier 2 (<15 s) real-entrypoint 0-epoch and fault-injection checks."""
+    """Execute Tier 2 with fast-fail static/fault checks BEFORE expensive 0-epoch init (ADV-110)."""
     start = time.monotonic()
+    block = (spec.get("blocks") or {}).get(block_name)
+    if is_gm_holdout_spec_or_block(spec, block_name, block, repo_root=repo_root):
+        chk = CheckResult(
+            "tier2_holdout_firewall",
+            False,
+            "holdout firewall: Greg Mortimer execution blocked in Tier 2 preflight",
+        )
+        return TierResult(
+            tier=2,
+            name="real_entrypoint_0epoch_and_fault_injection",
+            passed=False,
+            duration_seconds=time.monotonic() - start,
+            checks=(chk,),
+        )
+
     live_constants = compute_live_covid_constants(repo_root)
-    checks = (
-        verify_real_entrypoint_zero_epoch(
-            spec, block_name, campaign_dir=campaign_dir, repo_root=repo_root,
-        ),
-        verify_crew_exemption_band(spec, block_name, repo_root=repo_root),
+    static_crew = verify_crew_exemption_band(
+        spec, block_name, repo_root=repo_root, run_zero_epoch=False,
+    )
+    static_checks = (
+        static_crew,
         verify_live_constants_evidence(
             spec, block_name, repo_root=repo_root, live_constants=live_constants,
         ),
-        verify_contam_commissioning(spec, repo_root=repo_root),
-        verify_tier2_fault_injections(repo_root=repo_root, live_constants=live_constants),
+        verify_vsp_escalation_and_null_fwer(repo_root=repo_root),
     )
-    elapsed = time.monotonic() - start
-    passed = all(chk.passed for chk in checks)
+    if not all(chk.passed for chk in static_checks):
+        return TierResult(
+            tier=2,
+            name="real_entrypoint_0epoch_and_fault_injection",
+            passed=False,
+            duration_seconds=time.monotonic() - start,
+            checks=static_checks,
+        )
+
+    crew_check = verify_crew_exemption_band(
+        spec, block_name, repo_root=repo_root, run_zero_epoch=True,
+    )
+    fault_check = verify_tier2_fault_injections(repo_root=repo_root, live_constants=live_constants)
+    mid_checks = (crew_check, *static_checks[1:], fault_check)
+    if not all(chk.passed for chk in mid_checks):
+        return TierResult(
+            tier=2,
+            name="real_entrypoint_0epoch_and_fault_injection",
+            passed=False,
+            duration_seconds=time.monotonic() - start,
+            checks=mid_checks,
+        )
+
+    slow_checks = (
+        verify_real_entrypoint_zero_epoch(
+            spec, block_name, campaign_dir=campaign_dir, repo_root=repo_root,
+        ),
+        verify_contam_commissioning(spec, repo_root=repo_root),
+    )
+    checks = (*mid_checks, *slow_checks)
     return TierResult(
         tier=2,
         name="real_entrypoint_0epoch_and_fault_injection",
-        passed=passed,
-        duration_seconds=elapsed,
+        passed=all(chk.passed for chk in checks),
+        duration_seconds=time.monotonic() - start,
         checks=checks,
     )

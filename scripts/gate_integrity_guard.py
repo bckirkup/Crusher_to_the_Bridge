@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""AST hard-gate integrity guard banning constant-zero / constant-pass gate literals (ADV-087).
+"""AST hard-gate integrity guard & AWS submit containment guard (ADV-087 / ADV-108).
 
 Hard scientific and safety gates (violation counters, FWER rates, pass flags, and
 stoplight alarm booleans) emitted into dicts/JSON artifacts under ``campaigns/`` must
 come from live runtime expressions, never hardcoded passing constants.
 
+In addition, all direct AWS Batch ``submit-job`` / ``submit_job`` callers outside
+``scripts/campaign`` must carry an active fail-closed ``LEGACY_SUBMIT_GUARD_ADV108``
+``exit 2`` / ``SystemExit(2)`` containment guard before any submission call.
+
 Rules
     GATE001  Constant numeric zero (``0`` / ``0.0``) emitted for a violation/FWER/safety-counter gate key.
     GATE002  Constant ``True`` boolean emitted for a gate-pass/reconciliation/licensing key.
     GATE003  Constant ``False`` boolean emitted for a stoplight/alarm/violation-fired gate key.
+    GATE004  Unguarded direct AWS Batch ``submit-job`` / ``submit_job`` caller outside ``scripts/campaign``.
 
 ``# gate-guard-exempt: <reason>`` on the offending line suppresses a documented exemption.
 
@@ -20,11 +25,13 @@ from __future__ import annotations
 
 import argparse
 import ast
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator
 
 EXEMPT_MARKER = "gate-guard-exempt"
+LEGACY_SUBMIT_GUARD_MARKER = "LEGACY_SUBMIT_GUARD_ADV108"
 
 _ZERO_GATE_KEYS = frozenset({
     "vsp_731_violations",
@@ -44,6 +51,15 @@ _PASS_GATE_KEYS = frozenset({
     "recon_ok",
     "extrapolation_licensed",
 })
+
+_AUTHORIZED_SUBMIT_RELPATHS = frozenset({
+    "scripts/campaign",
+    "picard_framework/analysis/campaign_reducer/submit.py",
+})
+_SUBMIT_SCAN_DIRS = ("deploy/aws", "scripts", "tools", "campaigns")
+_SUBMIT_SCRIPT_SUFFIXES = frozenset({".sh", ".py", ".ps1", ".bash", ""})
+_SUBMIT_CALL_RE = re.compile(r"\baws\s+batch\s+submit-job\b|\.submit_job\s*\(|\bsubmit-job\b")
+_ACTIVE_GUARD_RE = re.compile(r"\bexit\s+2\b|SystemExit\s*\(\s*2\s*\)")
 
 
 @dataclass(frozen=True)
@@ -182,6 +198,72 @@ def check_paths(targets: Iterable[Path]) -> list[Finding]:
     return findings
 
 
+def _first_submit_line(lines: list[str]) -> int | None:
+    for idx, line in enumerate(lines, 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if _SUBMIT_CALL_RE.search(line):
+            return idx
+    return None
+
+
+def _has_active_submit_guard(text: str, submit_line: int) -> bool:
+    prefix = "\n".join(text.splitlines()[:submit_line])
+    return (
+        LEGACY_SUBMIT_GUARD_MARKER in prefix
+        and _ACTIVE_GUARD_RE.search(prefix) is not None
+    )
+
+
+def check_submit_containment(repo_root: Path) -> list[Finding]:
+    """Enforce zero unguarded direct AWS Batch submit-job callers outside scripts/campaign (GATE004)."""
+    findings: list[Finding] = []
+    resolved_root = repo_root.resolve()
+    self_path = Path(__file__).resolve()
+    for rel_dir in _SUBMIT_SCAN_DIRS:
+        scan_dir = resolved_root / rel_dir
+        if not scan_dir.is_dir():
+            continue
+        for candidate in sorted(scan_dir.rglob("*")):
+            if not candidate.is_file() or candidate.suffix not in _SUBMIT_SCRIPT_SUFFIXES:
+                continue
+            if candidate.resolve() == self_path:
+                continue
+            rel = candidate.resolve().relative_to(resolved_root).as_posix()
+            if rel in _AUTHORIZED_SUBMIT_RELPATHS:
+                continue
+            try:
+                text = candidate.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            submit_line = _first_submit_line(text.splitlines())
+            if submit_line is None:
+                continue
+            if not _has_active_submit_guard(text, submit_line):
+                findings.append(
+                    Finding(
+                        path=Path(rel),
+                        line=submit_line,
+                        rule="GATE004",
+                        message=(
+                            "unguarded direct AWS Batch submit-job caller outside scripts/campaign; "
+                            "prepend LEGACY_SUBMIT_GUARD_ADV108 with fail-closed exit 2 or route via scripts/campaign submit"
+                        ),
+                    ),
+                )
+    return findings
+
+
+def _infer_repo_root(targets: Iterable[Path]) -> Path | None:
+    for target in targets:
+        resolved = target.resolve()
+        for candidate in (resolved, *resolved.parents):
+            if (candidate / "scripts" / "campaign").is_file() and (candidate / "deploy" / "aws").is_dir():
+                return candidate
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -193,6 +275,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     findings = check_paths(args.paths)
+    repo_root = _infer_repo_root(args.paths)
+    if repo_root is not None:
+        findings.extend(check_submit_containment(repo_root))
     for finding in findings:
         print(finding.render())
     return 1 if findings else 0

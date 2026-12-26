@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit the NORO-DOSE-REFIT-01 canary as an AWS Batch EC2 Spot array.
 # Child i runs the (tier, index-in-tier) pair dose_refit_entrypoint maps it
 # to across the manifest's declared tiers (fl_spr_12d then fl_mega_12d,

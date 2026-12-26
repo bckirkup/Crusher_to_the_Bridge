@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit the COVID-RHYTHM-01 rhythm-layer A/B as an AWS Batch EC2 Spot array —
 # one child per cell of the declared design (4 classes x 2 arms x 20 seeds).
 #

@@ -543,5 +543,6 @@
     "memory": "2048",
     "vcpu": "1"
   },
-  "s3_prefix": "campaign/contam_phase1_hvac_tracer_01/"
+  "s3_prefix": "campaign/contam_phase1_hvac_tracer_01/",
+  "campaign_class": "exploratory_diagnostic"
 }

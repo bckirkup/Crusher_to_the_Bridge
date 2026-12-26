@@ -358,17 +358,33 @@ def holm_adjust(p_values: dict[str, float]) -> dict[str, float]:
 
 
 def _evaluate_c1_mega_posting(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    mega_rows = _select(rows, cohort_type="nonfood_primary", hull_label=MEGA_HULL_LABEL)
+    nonfood_rows = _select(rows, cohort_type="nonfood_primary")
+    mega_rows = _select(nonfood_rows, hull_label=MEGA_HULL_LABEL)
     posted_rows = [row for row in mega_rows if row.get("vsp_posted") is True]
     pax_driven_count = sum(1 for row in posted_rows if _pax_driven(row))
     crew_only_count = len(posted_rows) - pax_driven_count
+
+    fleet_hulls = sorted(HULL_BY_LABEL)
+    per_hull_leaks: dict[str, int] = {}
+    for hull_label in fleet_hulls:
+        hull_posted = [
+            row for row in _select(nonfood_rows, hull_label=hull_label)
+            if row.get("vsp_posted") is True
+        ]
+        hull_pax = sum(1 for row in hull_posted if _pax_driven(row))
+        per_hull_leaks[hull_label] = len(hull_posted) - hull_pax
+    fleet_crew_only_leaks = sum(per_hull_leaks.values())
+
     return {
         "hull": MEGA_HULL_LABEL,
         "rows": len(mega_rows),
         "posted_rows": len(posted_rows),
         "passenger_driven_postings": pax_driven_count,
         "crew_only_posting_leaks": crew_only_count,
-        "pass": pax_driven_count > 0 and crew_only_count == 0,
+        "fleet_hulls_checked": fleet_hulls,
+        "per_hull_crew_only_posting_leaks": per_hull_leaks,
+        "fleet_crew_only_posting_leaks": fleet_crew_only_leaks,
+        "pass": pax_driven_count > 0 and crew_only_count == 0 and fleet_crew_only_leaks == 0,
     }
 
 
@@ -781,6 +797,17 @@ def reduce_smoke_sample(input_dir: Path, output_dir: Path) -> dict[str, Any]:
     if errors:
         raise ValueError("invalid smoke-sample campaign artifacts: " + "; ".join(errors[:10]))
     rows = _rows(cells)
+    sampled_nonfood = _select(rows, cohort_type="nonfood_primary")
+    sampled_hulls = sorted({str(row.get("hull_label")) for row in sampled_nonfood})
+    per_hull_smoke_leaks = {
+        hl: sum(
+            1
+            for row in _select(sampled_nonfood, hull_label=hl)
+            if row.get("vsp_posted") is True and not _pax_driven(row)
+        )
+        for hl in sampled_hulls
+    }
+    smoke_c1_leaks = sum(per_hull_smoke_leaks.values())
     output_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "schema": GATE_SCHEMA,
@@ -793,6 +820,13 @@ def reduce_smoke_sample(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         "arms_present": sorted({str(row.get("arm_id")) for row in rows}),
         "hulls_present": sorted({str(row.get("hull_label")) for row in rows}),
         "all_recon_ok": all(row.get("recon_ok") is True for row in rows),
+        "c1_smoke_sample": {
+            "coverage_scope": "smoke_sample",
+            "sample_rows_checked": len(sampled_nonfood),
+            "hulls_sampled": sampled_hulls,
+            "per_hull_crew_only_posting_leaks": per_hull_smoke_leaks,
+            "crew_only_posting_leaks": smoke_c1_leaks,
+        },
     }
     json_path = output_dir / "smoke_sample_receipt.json"
     json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

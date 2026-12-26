@@ -46,6 +46,7 @@ import os
 import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
@@ -727,6 +728,31 @@ def observables_from_modality(
     )
 
 
+_GM_DEFAULT_PROTOCOLS_PATH = "data/config/protocols_covid_pf_gm.json"
+
+
+def _bind_scenario_protocols_path(
+    raw: dict[str, Any],
+    scenario_id: str,
+    protocols_path: str | None,
+    repo_root: str,
+) -> None:
+    """Bind protocols_path for Greg Mortimer (fail closed if missing/blank; ADV-111)."""
+    target_path = protocols_path
+    if target_path is None and "greg_mortimer" in str(scenario_id).lower():
+        target_path = _GM_DEFAULT_PROTOCOLS_PATH
+    if target_path is None:
+        return
+    if not isinstance(target_path, str) or not target_path.strip():
+        raise ValueError(f"protocols_path must be a non-empty path for {scenario_id!r}")
+    resolved = Path(target_path) if Path(target_path).is_absolute() else (Path(repo_root) / target_path)
+    if not resolved.is_file():
+        raise ValueError(
+            f"protocols_path not found for {scenario_id!r}: {target_path!r}",
+        )
+    raw.setdefault("catalog", {})["protocols_path"] = target_path.strip()
+
+
 def build_fit_run_spec(
     scenario_id: str,
     theta: float,
@@ -737,11 +763,13 @@ def build_fit_run_spec(
     cabin_air_mode: str | None = None,
     pathogen_pool_transport: str | None = None,
     room_air_map_arm: str | None = None,
+    protocols_path: str | None = None,
 ) -> dict[str, Any]:
     """The run spec one candidate is evaluated on, assumptions included."""
     raw = build_run_spec_dict(
         scenario_id, random_seed=int(seed), num_epochs=num_epochs,
     )
+    _bind_scenario_protocols_path(raw, scenario_id, protocols_path, repo_root)
     run = raw.setdefault("run", {})
     # Compact retention keeps only the scalars: the scored channels are read
     # from the modality's logs, and a full per-epoch history of a 3,711-host

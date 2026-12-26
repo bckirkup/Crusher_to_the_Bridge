@@ -577,5 +577,6 @@
       ]
     }
   },
-  "require_image_digest": true
+  "require_image_digest": true,
+  "campaign_class": "exploratory_diagnostic"
 }

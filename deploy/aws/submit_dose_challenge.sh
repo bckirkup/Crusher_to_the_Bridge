@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit one per-host dose-challenge block as an AWS Batch EC2 Spot array.
 # The array is 3 x SEED_COUNT children: child i runs seed
 # SEED_BASE + (i % SEED_COUNT) under arm ARMS[i // SEED_COUNT]

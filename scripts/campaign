@@ -252,6 +252,8 @@ def _validate_canary_receipt(
     *,
     min_canary_cells: int = 20,
     require_nondegenerate: bool = True,
+    block_name: str | None = None,
+    block: dict | None = None,
 ) -> None:
     """Require the receipt's scale and execution pins to match this campaign."""
     receipt = _read_canary_receipt(path)
@@ -296,6 +298,16 @@ def _validate_canary_receipt(
     ]
     if mismatches:
         raise _die("--canary-receipt does not match this submission: " + "; ".join(mismatches))
+    if block_name is not None or block is not None:
+        if str(_REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(_REPO_ROOT))
+        from simulation_utils.launch_gate.tier3_dryrun import validate_multiday_canary_receipt
+
+        sat_errs = validate_multiday_canary_receipt(
+            receipt, spec, block, block_name=block_name,
+        )
+        if sat_errs:
+            raise _die("--canary-receipt failed multi-day saturation evidence check: " + "; ".join(sat_errs))
 
 
 def _jobdef_name(spec: dict) -> str:
@@ -565,7 +577,14 @@ def _enforce_canary_receipt(args: argparse.Namespace, spec: dict, queue: str) ->
             "--canary-receipt <validated_json> is required before "
             "a non-dry-run non-canary array submission",
         )
-    _validate_canary_receipt(args.canary_receipt, spec, queue)
+    block = (spec.get("blocks") or {}).get(args.block) if getattr(args, "block", None) else None
+    _validate_canary_receipt(
+        args.canary_receipt,
+        spec,
+        queue,
+        block_name=getattr(args, "block", None),
+        block=block,
+    )
 
 
 def cmd_submit_analysis(args: argparse.Namespace) -> int:

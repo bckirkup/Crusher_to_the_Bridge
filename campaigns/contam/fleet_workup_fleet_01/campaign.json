@@ -16,15 +16,31 @@
     "gate": {
       "worker": "tools/diag/contam_fleet_workup_run.py",
       "artifact": "fleet_gate_raw.tar.gz",
-      "seeds": [0],
-      "args": {"mode": "fleet_gate"}
+      "seeds": [
+        0
+      ],
+      "args": {
+        "mode": "fleet_gate"
+      }
     },
     "fleet": {
       "worker": "tools/diag/contam_fleet_workup_run.py",
       "artifact": "fleet_cohort{seed}_raw.tar.gz",
-      "seeds": [0, 1, 2, 3, 4, 5, 6, 7],
-      "args": {"mode": "fleet"}
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "args": {
+        "mode": "fleet"
+      }
     }
   },
-  "readout": "tools/diag/contam_fleet_workup_reduce.py"
+  "readout": "tools/diag/contam_fleet_workup_reduce.py",
+  "campaign_class": "exploratory_diagnostic"
 }

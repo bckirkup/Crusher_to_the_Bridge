@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit the NORO-DEPOSIT-ATTR-01 arm grid as an AWS Batch EC2 Spot array:
 # one child per (arm, seed) cell of tools/noro_diag/deposit_attr_trace.py's
 # ARMS at the fl_spr_12d paired seeds. Each child uploads its gzipped dump
