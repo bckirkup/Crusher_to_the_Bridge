@@ -354,7 +354,7 @@ def test_tier1_rejects_inline_base64_zlib_bootstrap_expressions_and_raw_blobs() 
     assert len(validate_no_inline_bootstrap(clean, nested_block)) >= 1
 
 
-def test_tier1_protocols_path_binding_and_invalid_json() -> None:
+def test_tier1_protocols_path_binding_and_invalid_json(tmp_path: Path) -> None:
     valid_spec = {
         "name": "proto_ok",
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
@@ -378,21 +378,15 @@ def test_tier1_protocols_path_binding_and_invalid_json() -> None:
     assert len(validate_protocols_path_binding({"name": "miss", "protocols_path": "data/config/missing.json"}, None, repo_root=REPO_ROOT)) >= 1
     assert len(validate_protocols_path_binding({"name": "esc", "protocols_path": "../../etc/passwd"}, None, repo_root=REPO_ROOT)) >= 1
 
-    scratch = _make_scratch_dir("lg_t1_proto")
-    try:
-        bad_json = scratch / "bad.json"
-        bad_json.write_text("{not-json", encoding="utf-8")
-        empty_proto = scratch / "empty.json"
-        empty_proto.write_text(json.dumps({"protocols": []}), encoding="utf-8")
-        rel_bad = str(bad_json.relative_to(REPO_ROOT))
-        rel_empty = str(empty_proto.relative_to(REPO_ROOT))
-        assert len(validate_protocols_path_binding({"protocols_path": rel_bad}, None, repo_root=REPO_ROOT)) >= 1
-        assert len(validate_protocols_path_binding({"protocols_path": rel_empty}, None, repo_root=REPO_ROOT)) >= 1
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text("{not-json", encoding="utf-8")
+    empty_proto = tmp_path / "empty.json"
+    empty_proto.write_text(json.dumps({"protocols": []}), encoding="utf-8")
+    assert len(validate_protocols_path_binding({"protocols_path": "bad.json"}, None, repo_root=tmp_path)) >= 1
+    assert len(validate_protocols_path_binding({"protocols_path": "empty.json"}, None, repo_root=tmp_path)) >= 1
 
 
-def test_tier1_cruise_hull_strata_mappings_matrix_and_design_py() -> None:
+def test_tier1_cruise_hull_strata_mappings_matrix_and_design_py(tmp_path: Path) -> None:
     good_manifest = {
         "target_cruise_hulls": ["diamond_princess", "expedition_cruise_450"],
         "strata": {
@@ -411,18 +405,14 @@ def test_tier1_cruise_hull_strata_mappings_matrix_and_design_py() -> None:
     errs_matrix = validate_cruise_hull_strata({}, linked_manifest=matrix_missing)
     assert any("food_only_parity" in e for e in errs_matrix)
 
-    scratch = _make_scratch_dir("lg_t1_designpy")
-    try:
-        (scratch / "design.py").write_text(
-            "FOOD_ONLY_HULLS = ('classic_cruise_1900',)\n"
-            "PATHOGEN_FREE_NULL_HULLS = ('classic_cruise_1900', 'expedition_cruise_450')\n",
-            encoding="utf-8",
-        )
-        errs_py = validate_cruise_hull_strata({}, campaign_dir=scratch, repo_root=REPO_ROOT)
-        assert any("food_only_parity" in e for e in errs_py)
-        assert any("expedition_cruise_450" in e for e in errs_py)
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+    (tmp_path / "design.py").write_text(
+        "FOOD_ONLY_HULLS = ('classic_cruise_1900',)\n"
+        "PATHOGEN_FREE_NULL_HULLS = ('classic_cruise_1900', 'expedition_cruise_450')\n",
+        encoding="utf-8",
+    )
+    errs_py = validate_cruise_hull_strata({}, campaign_dir=tmp_path, repo_root=tmp_path)
+    assert any("food_only_parity" in e for e in errs_py)
+    assert any("expedition_cruise_450" in e for e in errs_py)
 
 
 def test_tier1_preregistered_power_exact_binomial_all_modes_and_errors() -> None:
@@ -465,7 +455,7 @@ def test_tier1_preregistered_power_exact_binomial_all_modes_and_errors() -> None
     assert len(summaries) == 5
 
 
-def test_tier1_linked_documents_and_missing_block_fail_closed() -> None:
+def test_tier1_linked_documents_and_missing_block_fail_closed(tmp_path: Path) -> None:
     with pytest.raises(LaunchGateError) as missing_blk:
         run_tier1_manifest_gate({"blocks": {}}, "nonexistent", repo_root=REPO_ROOT)
     assert missing_blk.value.check == "block_resolution"
@@ -481,24 +471,20 @@ def test_tier1_linked_documents_and_missing_block_fail_closed() -> None:
             run_tier1_manifest_gate(spec, "b", repo_root=REPO_ROOT)
         assert link_err.value.check == "linked_documents"
 
-    scratch = _make_scratch_dir("lg_t1_link")
-    try:
-        leak_doc = scratch / "leak.json"
-        leak_doc.write_text(json.dumps({"target": "covid.H5"}), encoding="utf-8")
-        bad_doc = scratch / "bad.json"
-        bad_doc.write_text("{invalid", encoding="utf-8")
-        for doc in (leak_doc, bad_doc):
-            spec = {
-                "image_digest": VALID_DIGEST,
-                "engine_git_sha": VALID_SHA,
-                "manifest": str(doc.relative_to(REPO_ROOT)),
-                "blocks": {"b": {"worker": "x.py", "seeds": [1]}},
-            }
-            with pytest.raises(LaunchGateError) as exc_info:
-                run_tier1_manifest_gate(spec, "b", repo_root=REPO_ROOT)
-            assert exc_info.value.check == "linked_documents"
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+    leak_doc = tmp_path / "leak.json"
+    leak_doc.write_text(json.dumps({"target": "covid.H5"}), encoding="utf-8")
+    bad_doc = tmp_path / "bad.json"
+    bad_doc.write_text("{invalid", encoding="utf-8")
+    for doc_name in ("leak.json", "bad.json"):
+        spec = {
+            "image_digest": VALID_DIGEST,
+            "engine_git_sha": VALID_SHA,
+            "manifest": doc_name,
+            "blocks": {"b": {"worker": "x.py", "seeds": [1]}},
+        }
+        with pytest.raises(LaunchGateError) as exc_info:
+            run_tier1_manifest_gate(spec, "b", repo_root=tmp_path)
+        assert exc_info.value.check == "linked_documents"
 
 
 def test_tier1_gate_speed_on_dp_union_03() -> None:
@@ -570,7 +556,7 @@ def test_tier2_crew_exemption_band_positive_and_negative_controls() -> None:
     assert miss_res.passed is False
 
 
-def test_tier2_live_constants_evidence_rejects_stale_and_accepts_live() -> None:
+def test_tier2_live_constants_evidence_rejects_stale_and_accepts_live(tmp_path: Path) -> None:
     live = compute_live_covid_constants(REPO_ROOT)
     assert live["intrinsic_gt_mean_days"] == pytest.approx(6.793924, abs=0.05)
     assert live["senior_non_moderate_severe_isr"] == pytest.approx(0.829, abs=1e-6)
@@ -613,26 +599,22 @@ def test_tier2_live_constants_evidence_rejects_stale_and_accepts_live() -> None:
     bad_live["intrinsic_gt_mean_days"] = -1.0
     assert verify_live_constants_evidence(fresh_spec, "b", live_constants=bad_live).passed is False
 
-    scratch = _make_scratch_dir("lg_t2_ce")
-    try:
-        ce_file = scratch / "ce.json"
-        ce_file.write_text(json.dumps({"constants_evidence": fresh_spec["constants_evidence"]}), encoding="utf-8")
-        file_ok = verify_live_constants_evidence(
-            {"pathogen": "covid", "blocks": {"b": {}}, "constants_evidence_path": str(ce_file.relative_to(REPO_ROOT))},
-            "b",
-            repo_root=REPO_ROOT,
-            live_constants=live,
-        )
-        assert file_ok.passed is True
-        file_miss = verify_live_constants_evidence(
-            {"pathogen": "covid", "blocks": {"b": {}}, "constants_evidence_path": "data/no_such_ce.json"},
-            "b",
-            repo_root=REPO_ROOT,
-            live_constants=live,
-        )
-        assert file_miss.passed is False
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+    ce_file = tmp_path / "ce.json"
+    ce_file.write_text(json.dumps({"constants_evidence": fresh_spec["constants_evidence"]}), encoding="utf-8")
+    file_ok = verify_live_constants_evidence(
+        {"pathogen": "covid", "blocks": {"b": {}}, "constants_evidence_path": "ce.json"},
+        "b",
+        repo_root=tmp_path,
+        live_constants=live,
+    )
+    assert file_ok.passed is True
+    file_miss = verify_live_constants_evidence(
+        {"pathogen": "covid", "blocks": {"b": {}}, "constants_evidence_path": "data/no_such_ce.json"},
+        "b",
+        repo_root=tmp_path,
+        live_constants=live,
+    )
+    assert file_miss.passed is False
 
 
 def test_tier2_contam_commissioning_and_missing_solver_guard(
@@ -649,7 +631,7 @@ def test_tier2_contam_commissioning_and_missing_solver_guard(
     assert "ContamX binary" in contam_res.detail
 
 
-def test_tier2_worker_edge_cases_epoch_flag_and_schema_min_one_fallback() -> None:
+def test_tier2_worker_edge_cases_epoch_flag_and_schema_min_one_fallback(tmp_path: Path) -> None:
     """Tier 2 fails closed on missing epoch flag / worker errors and retries schema-min-1 workers."""
     assert verify_real_entrypoint_zero_epoch({"blocks": {}}, "missing").passed is False
     assert verify_real_entrypoint_zero_epoch({"blocks": {"b": {"seeds": [1]}}}, "b").passed is False
@@ -660,61 +642,59 @@ def test_tier2_worker_edge_cases_epoch_flag_and_schema_min_one_fallback() -> Non
         {"blocks": {"b": {"worker": "campaigns/covid/dp_union_04/runner.py", "seeds": []}}}, "b",
     ).passed is False
 
-    scratch = _make_scratch_dir("lg_t2_workers")
-    try:
-        no_flag = scratch / "no_flag_worker.py"
-        no_flag.write_text("def main(argv=None):\n    return 0\n", encoding="utf-8")
-        nf_spec = {"name": "nf", "blocks": {"b": {"worker": str(no_flag.relative_to(REPO_ROOT)), "artifact": "a.json", "seeds": [1]}}}
-        nf_res = verify_real_entrypoint_zero_epoch(nf_spec, "b", campaign_dir=scratch, repo_root=REPO_ROOT)
-        assert nf_res.passed is False
-        assert "--epochs-override" in nf_res.detail
+    # Ephemeral Python scripts live under pytest tmp_path (outside REPO_ROOT) so
+    # coverage.py (source=['.']) never records deleted scripts that break `coverage xml`.
+    no_flag = tmp_path / "no_flag_worker.py"
+    no_flag.write_text("def main(argv=None):\n    return 0\n", encoding="utf-8")
+    nf_spec = {"name": "nf", "blocks": {"b": {"worker": "no_flag_worker.py", "artifact": "a.json", "seeds": [1]}}}
+    nf_res = verify_real_entrypoint_zero_epoch(nf_spec, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert nf_res.passed is False
+    assert "--epochs-override" in nf_res.detail
 
-        min1 = scratch / "min1_worker.py"
-        min1.write_text(
-            "import argparse, json\n"
-            "from pathlib import Path\n"
-            "def main(argv=None):\n"
-            "    p = argparse.ArgumentParser()\n"
-            "    p.add_argument('--epochs-override', type=int, default=14)\n"
-            "    p.add_argument('--out', required=True)\n"
-            "    args, _ = p.parse_known_args(argv)\n"
-            "    if args.epochs_override == 0:\n"
-            "        raise ValueError('run/num_epochs: 0 is less than the minimum of 1')\n"
-            "    (Path(args.out) / 'a.json').write_text(json.dumps({'ok': True}), encoding='utf-8')\n"
-            "    return 0\n",
-            encoding="utf-8",
-        )
-        m1_spec = {"name": "m1", "blocks": {"b": {"worker": str(min1.relative_to(REPO_ROOT)), "artifact": "a.json", "seeds": [1]}}}
-        m1_res = verify_real_entrypoint_zero_epoch(m1_spec, "b", campaign_dir=scratch, repo_root=REPO_ROOT)
-        assert m1_res.passed is True
-        assert m1_res.metrics["mode"] == "worker_schema_min_epoch"
+    min1 = tmp_path / "min1_worker.py"
+    min1.write_text(
+        "import argparse, json\n"
+        "from pathlib import Path\n"
+        "def main(argv=None):\n"
+        "    p = argparse.ArgumentParser()\n"
+        "    p.add_argument('--epochs-override', type=int, default=14)\n"
+        "    p.add_argument('--out', required=True)\n"
+        "    args, _ = p.parse_known_args(argv)\n"
+        "    if args.epochs_override == 0:\n"
+        "        raise ValueError('run/num_epochs: 0 is less than the minimum of 1')\n"
+        "    (Path(args.out) / 'a.json').write_text(json.dumps({'ok': True}), encoding='utf-8')\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+    m1_spec = {"name": "m1", "blocks": {"b": {"worker": "min1_worker.py", "artifact": "a.json", "seeds": [1]}}}
+    m1_res = verify_real_entrypoint_zero_epoch(m1_spec, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert m1_res.passed is True
+    assert m1_res.metrics["mode"] == "worker_schema_min_epoch"
 
-        bad_rc = scratch / "bad_rc.py"
-        bad_rc.write_text("def main(argv=None):\n    return 3\n", encoding="utf-8")
-        errs_rc, _ = t2_mod._invoke_worker_zero_epoch(bad_rc, [], scratch / "none.json")
-        assert len(errs_rc) == 1
+    bad_rc = tmp_path / "bad_rc.py"
+    bad_rc.write_text("def main(argv=None):\n    return 3\n", encoding="utf-8")
+    errs_rc, _ = t2_mod._invoke_worker_zero_epoch(bad_rc, [], tmp_path / "none.json")
+    assert len(errs_rc) == 1
 
-        sys_exit = scratch / "sys_exit.py"
-        sys_exit.write_text("import sys\ndef main(argv=None):\n    sys.exit(2)\n", encoding="utf-8")
-        errs_se, _ = t2_mod._invoke_worker_zero_epoch(sys_exit, [], scratch / "none.json")
-        assert len(errs_se) == 1
+    sys_exit = tmp_path / "sys_exit.py"
+    sys_exit.write_text("import sys\ndef main(argv=None):\n    sys.exit(2)\n", encoding="utf-8")
+    errs_se, _ = t2_mod._invoke_worker_zero_epoch(sys_exit, [], tmp_path / "none.json")
+    assert len(errs_se) == 1
 
-        no_main = scratch / "no_main.py"
-        no_main.write_text("X = 1\n", encoding="utf-8")
-        errs_nm, _ = t2_mod._invoke_worker_zero_epoch(no_main, [], scratch / "none.json")
-        assert len(errs_nm) == 1
+    no_main = tmp_path / "no_main.py"
+    no_main.write_text("X = 1\n", encoding="utf-8")
+    errs_nm, _ = t2_mod._invoke_worker_zero_epoch(no_main, [], tmp_path / "none.json")
+    assert len(errs_nm) == 1
 
-        leak_art = scratch / "leak.json"
-        leak_w = scratch / "leak_w.py"
-        leak_w.write_text(
-            "import json\nfrom pathlib import Path\n"
-            f"def main(argv=None):\n    Path({str(leak_art)!r}).write_text(json.dumps({{'k': 'covid.H5'}}))\n    return 0\n",
-            encoding="utf-8",
-        )
-        errs_lk, _ = t2_mod._invoke_worker_zero_epoch(leak_w, [], leak_art)
-        assert any("holdout firewall" in e for e in errs_lk)
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+    leak_art = tmp_path / "leak.json"
+    leak_w = tmp_path / "leak_w.py"
+    leak_w.write_text(
+        "import json\nfrom pathlib import Path\n"
+        f"def main(argv=None):\n    Path({str(leak_art)!r}).write_text(json.dumps({{'k': 'covid.H5'}}))\n    return 0\n",
+        encoding="utf-8",
+    )
+    errs_lk, _ = t2_mod._invoke_worker_zero_epoch(leak_w, [], leak_art)
+    assert any("holdout firewall" in e for e in errs_lk)
 
 
 def test_tier2_fault_injection_self_checks_and_gm_holdout_firewall() -> None:
@@ -839,7 +819,7 @@ def test_tier3_reducer_receipt_firewall_and_sensitivity_arms() -> None:
     assert any("sens_zhou_mask_rna" in e for e in missing_sens)
 
 
-def test_tier3_reducer_argv_builder_and_external_completeness_deferral() -> None:
+def test_tier3_reducer_argv_builder_and_external_completeness_deferral(tmp_path: Path) -> None:
     """Verify CLI binding across reducer conventions and strict external full-matrix deferral."""
     cells = Path("/tmp/cells")
     receipt = Path("/tmp/receipt/out.json")
@@ -879,48 +859,44 @@ def test_tier3_reducer_argv_builder_and_external_completeness_deferral() -> None
     assert t3_mod._is_external_full_matrix_completeness_only("Traceback: expected exactly 200 cells") is False
     assert t3_mod._is_external_full_matrix_completeness_only("schema mismatch on cell 0") is False
 
-    scratch = _make_scratch_dir("lg_t3_ext_red")
-    try:
-        ext_red = scratch / "ext_reduce.py"
-        ext_red.write_text(
-            "import sys\n"
-            "# --input-dir --output-dir\n"
-            "def main(argv=None):\n"
-            "    print('expected exactly 32 cells, found 1', file=sys.stderr)\n"
-            "    return 2\n",
-            encoding="utf-8",
-        )
-        errs, metrics = t3_mod._run_real_reducer(
-            {"readout": str(ext_red.relative_to(REPO_ROOT))},
-            {},
-            scratch,
-            scratch / "out.json",
-            expected_sensitivity_arms=[],
-            repo_root=REPO_ROOT,
-            validated_cell_count=1,
-        )
-        assert errs == []
-        assert metrics["reducer_mode"] == "external_full_matrix_completeness_deferred"
+    ext_red = tmp_path / "ext_reduce.py"
+    ext_red.write_text(
+        "import sys\n"
+        "# --input-dir --output-dir\n"
+        "def main(argv=None):\n"
+        "    print('expected exactly 32 cells, found 1', file=sys.stderr)\n"
+        "    return 2\n",
+        encoding="utf-8",
+    )
+    errs, metrics = t3_mod._run_real_reducer(
+        {"readout": "ext_reduce.py"},
+        {},
+        tmp_path,
+        tmp_path / "out.json",
+        expected_sensitivity_arms=[],
+        repo_root=tmp_path,
+        validated_cell_count=1,
+    )
+    assert errs == []
+    assert metrics["reducer_mode"] == "external_full_matrix_completeness_deferred"
 
-        hard_red = scratch / "hard_reduce.py"
-        hard_red.write_text(
-            "# --input-dir --output-dir\n"
-            "def main(argv=None):\n"
-            "    raise RuntimeError('broken schema')\n",
-            encoding="utf-8",
-        )
-        hard_errs, _ = t3_mod._run_real_reducer(
-            {"readout": str(hard_red.relative_to(REPO_ROOT))},
-            {},
-            scratch,
-            scratch / "out2.json",
-            expected_sensitivity_arms=[],
-            repo_root=REPO_ROOT,
-            validated_cell_count=1,
-        )
-        assert len(hard_errs) == 1
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+    hard_red = tmp_path / "hard_reduce.py"
+    hard_red.write_text(
+        "# --input-dir --output-dir\n"
+        "def main(argv=None):\n"
+        "    raise RuntimeError('broken schema')\n",
+        encoding="utf-8",
+    )
+    hard_errs, _ = t3_mod._run_real_reducer(
+        {"readout": "hard_reduce.py"},
+        {},
+        tmp_path,
+        tmp_path / "out2.json",
+        expected_sensitivity_arms=[],
+        repo_root=tmp_path,
+        validated_cell_count=1,
+    )
+    assert len(hard_errs) == 1
 
 
 def test_noro_c5_and_p2_4_smoke_sample_reducers_and_p2_4_zero_epoch_override(tmp_path: Path) -> None:
@@ -1043,7 +1019,7 @@ def test_tier3_dp_union_04_sensitivity_arm_enumeration_and_incomplete_subset_rej
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-def test_tier3_worker_error_branches_and_gm_holdout_firewall() -> None:
+def test_tier3_worker_error_branches_and_gm_holdout_firewall(tmp_path: Path) -> None:
     gm_spec = {
         "name": "covid_gm_blind_val_02",
         "image_digest": VALID_DIGEST,
@@ -1069,27 +1045,23 @@ def test_tier3_worker_error_branches_and_gm_holdout_firewall() -> None:
     assert t3_arm_gm.passed is False
     assert "holdout firewall" in t3_arm_gm.checks[0].detail
 
-    scratch = _make_scratch_dir("lg_t3_werrs")
-    try:
-        no_flag = scratch / "no_flag.py"
-        no_flag.write_text("def main(argv=None):\n    return 0\n", encoding="utf-8")
-        _, _, errs_nf = t3_mod._run_single_arm_worker(
-            {"name": "c"}, "a", "b",
-            {"worker": str(no_flag.relative_to(REPO_ROOT)), "artifact": "x.json", "seeds": [1]},
-            campaign_dir=scratch, cells_root=scratch, repo_root=REPO_ROOT, dry_run_epochs=1,
-        )
-        assert any("--epochs-override" in e for e in errs_nf)
+    no_flag = tmp_path / "no_flag.py"
+    no_flag.write_text("def main(argv=None):\n    return 0\n", encoding="utf-8")
+    _, _, errs_nf = t3_mod._run_single_arm_worker(
+        {"name": "c"}, "a", "b",
+        {"worker": "no_flag.py", "artifact": "x.json", "seeds": [1]},
+        campaign_dir=tmp_path, cells_root=tmp_path, repo_root=tmp_path, dry_run_epochs=1,
+    )
+    assert any("--epochs-override" in e for e in errs_nf)
 
-        no_art = scratch / "no_art.py"
-        no_art.write_text("# --epochs-override\ndef main(argv=None):\n    return 0\n", encoding="utf-8")
-        _, _, errs_na = t3_mod._run_single_arm_worker(
-            {"name": "c"}, "a", "b",
-            {"worker": str(no_art.relative_to(REPO_ROOT)), "artifact": "missing.json", "seeds": [1]},
-            campaign_dir=scratch, cells_root=scratch, repo_root=REPO_ROOT, dry_run_epochs=1,
-        )
-        assert any("expected artifact(s) not produced" in e for e in errs_na)
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+    no_art = tmp_path / "no_art.py"
+    no_art.write_text("# --epochs-override\ndef main(argv=None):\n    return 0\n", encoding="utf-8")
+    _, _, errs_na = t3_mod._run_single_arm_worker(
+        {"name": "c"}, "a", "b",
+        {"worker": "no_art.py", "artifact": "missing.json", "seeds": [1]},
+        campaign_dir=tmp_path, cells_root=tmp_path, repo_root=tmp_path, dry_run_epochs=1,
+    )
+    assert any("expected artifact(s) not produced" in e for e in errs_na)
 
 
 def test_full_three_tier_gate_end_to_end_on_c5_confirmatory_n20_and_failure_tiers() -> None:
