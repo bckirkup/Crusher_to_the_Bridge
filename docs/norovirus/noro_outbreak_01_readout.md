@@ -1,5 +1,7 @@
 # NORO-OUTBREAK-01 readout — 16 cells (expedition_450, classic_1900, spirit_cruise_3000)
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Measured over 16,000 voyages, zero child failures: 12,000 small-hull runs at
 `bc4de6f5` (image `noro-outbreak-01-bc4de6f5`, PR #844) and the 4,000-run
 spirit extension at `d6c51c14` (image `noro-outbreak-01-d6c51c14`, tiers

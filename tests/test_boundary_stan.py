@@ -64,3 +64,32 @@ def test_boundary_outbreak_and_ar_data_shapes() -> None:
     assert ar_data["N_runs"] == 1
     assert ar_meta["pathogen"] == "norovirus"
     assert 0.0 < ar_data["ar"][0] < 1.0
+
+
+def test_boundary_meta_tracks_has_log_k_variation() -> None:
+    """ADV-101: boundary data builders expose has_log_k_variation for constant vs varying k."""
+    const_rows = [
+        {
+            "run_id": f"b1_noro_s{i}",
+            "pathogen": "norovirus",
+            "pathogen_id": "norwalk_gi",
+            "platform_id": "mega_cruise_5000",
+            "surveillance_strategy": "syndromic",
+            "dose_adjustment": 10.6,
+            "initial_infected": 1,
+            "outbreak_occurred": True,
+            "attack_rate": 0.10 + 0.01 * i,
+        }
+        for i in range(3)
+    ]
+    _, meta_bo_const = build_boundary_outbreak_stan_data(const_rows, pathogen="norovirus")
+    _, meta_ba_const = build_boundary_ar_stan_data(const_rows, pathogen="norovirus")
+    assert meta_bo_const["has_log_k_variation"] is False
+    assert meta_ba_const["has_log_k_variation"] is False
+
+    varying_rows = [dict(r) for r in const_rows]
+    varying_rows[1]["initial_infected"] = 3
+    _, meta_bo_var = build_boundary_outbreak_stan_data(varying_rows, pathogen="norovirus")
+    _, meta_ba_var = build_boundary_ar_stan_data(varying_rows, pathogen="norovirus")
+    assert meta_bo_var["has_log_k_variation"] is True
+    assert meta_ba_var["has_log_k_variation"] is True

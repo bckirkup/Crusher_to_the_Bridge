@@ -1,5 +1,7 @@
 # NORO-MEGA-IMPACT-01 readout — 2×2 mechanism-attribution factorial on mega_cruise_5000
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 > **Status:** Resolved
 
 Measured over 926 zips (zero child failures) per the frozen readout

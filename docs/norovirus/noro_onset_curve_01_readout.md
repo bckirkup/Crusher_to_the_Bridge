@@ -1,5 +1,7 @@
 # NORO-ONSET-CURVE-01 readout — voyage onset/acquisition clustering
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Status: measured — 2026-10-04. Instrument
 `tools/noro_diag/onset_curve_readout.py`; measured at `f1ce5c5c` against
 hot campaign zips under `campaign/noro_outbreak_02/`, `noro_outbreak_03/`,

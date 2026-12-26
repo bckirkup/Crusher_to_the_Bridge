@@ -1,5 +1,7 @@
 # NORO-OUTBREAK-03 readout — classic-hull posting-rate re-run (post-caregiver image)
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Measured over 4,000 voyages, zero child failures: the four classic cells
 of NORO-OUTBREAK-01 (`fl_cls_12d_scr` × bp25c7/bp32.5c18.5/bp40c30 +
 `fl_cls_12d_ren`, classic_cruise_1900, n1910, dose 7.57, epochs 288,

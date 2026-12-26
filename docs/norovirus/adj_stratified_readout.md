@@ -1,5 +1,7 @@
 # The retained arrays, re-read within a dose regime
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 **Status: finite-sample readout of arrays already on disk. No campaign was
 re-run, no constant was changed, no interval was narrowed, and nothing here
 selects a value.** Produced by

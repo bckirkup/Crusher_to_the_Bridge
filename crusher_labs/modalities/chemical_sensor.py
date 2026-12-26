@@ -64,9 +64,9 @@ class ChemicalAirSensor:
         return {
             "instrument": self.name,
             "zone": zone_name,
-            "airborne_mass": round(airborne_mass, 6),
-            "concentration_per_m3": round(concentration, 8),
-            "measured_concentration_per_m3": round(measured, 8),
+            "airborne_mass": float(airborne_mass),
+            "concentration_per_m3": float(concentration),
+            "measured_concentration_per_m3": float(measured),
             "lod_mass_per_m3": self.lod_mass_per_m3,
             "detected": measured >= self.lod_mass_per_m3,
         }
@@ -122,8 +122,8 @@ class ChemicalSurfaceSensor:
         return {
             "instrument": self.name,
             "zone": zone_name,
-            "surface_density_mass_per_cm2": round(density_mass_per_cm2, 8),
-            "measured_density_mass_per_cm2": round(measured, 8),
+            "surface_density_mass_per_cm2": float(density_mass_per_cm2),
+            "measured_density_mass_per_cm2": float(measured),
             "lod_mass_per_cm2": self.lod_mass_per_cm2,
             "detected": measured >= self.lod_mass_per_cm2,
         }

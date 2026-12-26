@@ -2,6 +2,8 @@ Status: measured readout (frozen design `noro_channel_04_design.md`).
 
 # NORO-CHANNEL-04 measured readout — funnel re-measurement on the caregiver stack
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Measured at `1e158d47` (jobdef `picard-noro-channel-04:2`, image
 `picard-campaign:campaign-1e158d47` digest
 `sha256:017a0db816da98a8a9cbf2fe6ca864a4a9e1e061d876216ef9439fc2cbc76202` —

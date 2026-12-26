@@ -1,5 +1,7 @@
 # NORO-FOOD-SCORE-01 readout — does the contamination-object mechanism recover the v1-failed anchors?
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 > **Status:** Measured — 18/18 cells complete
 
 Measured over 18 cells × 1,000 seeds = 18,000 voyages, zero child

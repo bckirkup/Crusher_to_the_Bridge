@@ -1,5 +1,7 @@
 # NORO-OUTBREAK-04 readout — 4 spirit cells, voyage-paired vs NORO-OUTBREAK-01
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Measured over 4,000 voyages, zero child failures, at engine `1e158d47`
 (image `picard-campaign:campaign-1e158d47`, digest `sha256:017a0db8…`,
 CAREGIVER-V1 + PROPENSITY-V1 default-ON). Identical voyage draws to the

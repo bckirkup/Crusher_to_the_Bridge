@@ -201,3 +201,87 @@ class TestCabinMateTransmission:
                 for exposure in matrix_free.shared_room_exposures
             )
         assert mate_dose > free_dose * NON_MATE_CONFINEMENT_CONTACT_FACTOR * 5
+
+
+def test_shedding_multiplier_moment_and_support_helpers_adv044() -> None:
+    """ADV-044: cover unnormalized mean, finite/infinite upper support, episodic burst, and cap_sigma guards."""
+    import json
+    import math
+    from pathlib import Path
+
+    from engines.infection_dynamics_bridge import expected_shedding_multiplier
+    from scripts.pathogen_bundle_parity import (
+        MAX_SHEDDING_MULTIPLIER_CAP_SIGMA,
+        _check_profile_shedding_controls,
+        max_shedding_multiplier,
+        unnormalized_shedding_multiplier_mean,
+    )
+
+    # Zero / negative variance returns unit baseline mean & support
+    assert unnormalized_shedding_multiplier_mean({"shedding_variance_log10": 0.0}) == 1.0
+    assert max_shedding_multiplier({"shedding_variance_log10": 0.0}) == 1.0
+    assert expected_shedding_multiplier({"shedding_variance_log10": 0.0}) == 1.0
+
+    # Raw uncapped lognormal E[10**Z] at sigma=1.0 is ~14.17x; capped mean-normalized E[M] is 1.0
+    uncapped_profile = {
+        "shedding_variance_log10": 1.0,
+        "shedding_multiplier_cap_sigma": 0.0,
+        "shedding_duration_days": 14,
+        "recovery_day": 3,
+    }
+    raw_mean = unnormalized_shedding_multiplier_mean(uncapped_profile)
+    assert raw_mean == pytest.approx(math.exp(0.5 * math.log(10.0) ** 2), rel=1e-12)
+    assert raw_mean > 14.0
+    assert math.isinf(max_shedding_multiplier(uncapped_profile))
+    uncapped_errs: list[str] = []
+    _check_profile_shedding_controls("test:uncapped", uncapped_profile, uncapped_errs)
+    assert any("outside" in e for e in uncapped_errs)
+    assert any("upper bound" in e for e in uncapped_errs)
+
+    capped_profile = {
+        "shedding_variance_log10": 1.0,
+        "shedding_multiplier_cap_sigma": 2.5,
+        "shedding_duration_days": 14,
+        "recovery_day": 3,
+    }
+    assert expected_shedding_multiplier(capped_profile) == pytest.approx(1.0, rel=1e-12)
+    max_capped = max_shedding_multiplier(capped_profile)
+    assert math.isfinite(max_capped)
+    assert 20.0 < max_capped < 40.0
+    capped_errs: list[str] = []
+    _check_profile_shedding_controls("test:capped", capped_profile, capped_errs)
+    assert capped_errs == []
+
+    # Non-finite or oversized cap_sigma fails closed in parity linter and yields infinite upper bound
+    nan_profile = {
+        "shedding_variance_log10": 1.0,
+        "shedding_multiplier_cap_sigma": float("nan"),
+        "shedding_duration_days": 14,
+        "recovery_day": 3,
+    }
+    assert math.isinf(max_shedding_multiplier(nan_profile))
+    nan_errs: list[str] = []
+    _check_profile_shedding_controls("test:nan", nan_profile, nan_errs)
+    assert any("outside" in e for e in nan_errs)
+
+    oversized_profile = {
+        "shedding_variance_log10": 1.0,
+        "shedding_multiplier_cap_sigma": MAX_SHEDDING_MULTIPLIER_CAP_SIGMA + 0.5,
+        "shedding_duration_days": 14,
+        "recovery_day": 3,
+    }
+    oversized_errs: list[str] = []
+    _check_profile_shedding_controls("test:oversized", oversized_profile, oversized_errs)
+    assert any("outside" in e for e in oversized_errs)
+
+    # Episodic-burst profile (shipped sars_cov2_resp) computes finite peak burst ratio
+    active = json.loads(
+        (Path(__file__).resolve().parent.parent / "data/pathogens/active_profiles.json").read_text(
+            encoding="utf-8",
+        ),
+    )
+    covid = next(p for p in active["pathogens"] if p["pathogen_id"] == "sars_cov2_resp")
+    assert expected_shedding_multiplier(covid) == pytest.approx(1.0, rel=1e-12)
+    covid_max = max_shedding_multiplier(covid)
+    assert math.isfinite(covid_max)
+    assert covid_max > 1.0

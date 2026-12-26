@@ -1,5 +1,7 @@
 # Contact/opportunity expedition-stage readout v1
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Status: **measured expedition-stage readout**. This is the narrowed stage authorized by Benjamin's **"narrow first"** decision. It covers only `expedition_cruise_450`; `classic_cruise_1900` remains deferred.
 
 ## Execution provenance

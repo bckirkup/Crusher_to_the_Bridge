@@ -7,9 +7,12 @@
 
 ### Mechanism
 At infection time, each agent draws a persistent shedding multiplier. Most
-profiles use a log-normal distribution:
+profiles use a mean-normalized, symmetrically capped log-normal distribution
+(`ADV-044`, default `shedding_multiplier_cap_sigma = 2.5`, eliminating the
+uncapped `14.17x` arithmetic-mean inflation at `sigma = 1.0` so `E[M] = 1.0000`):
 ```
-agent.shedding_multiplier = 10^(rng.normal(0, shedding_variance_log10))
+z_eff = clip(rng.normal(0, 1), -cap_sigma, cap_sigma)
+agent.shedding_multiplier = 10^(z_eff * shedding_variance_log10) / _clipped_lognormal_mean(shedding_variance_log10, cap_sigma)
 ```
 The active COVID arm replaces persistent lognormal host multipliers with
 per-positive-day mean-normalized `emission_shape.episodic_burst` under
@@ -43,7 +46,7 @@ Based on published QMRA and epidemiological data:
 
 ### Implementation
 In `KorkinAgent.infect_with_pathogen()`:
-- Apply `emission_shape.episodic_burst` when present on `emission_shape`, otherwise `shedding_multiplier = 10 ** rng.normal(0, profile.get('shedding_variance_log10', 0.0))`
+- Apply `emission_shape.episodic_burst` when present on `emission_shape`, otherwise draw a mean-normalized clipped log-normal multiplier via `_draw_shedding_multiplier_entropy()` (`shedding_variance_log10`, `shedding_multiplier_cap_sigma`)
 - Store in `inf['shedding_multiplier']`
 - In `get_pathogen_shedding()`: `return math.pow(10, curve[idx] - adj) * inf.get('shedding_multiplier', 1.0)`
 

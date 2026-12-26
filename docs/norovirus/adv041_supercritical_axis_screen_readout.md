@@ -1,6 +1,7 @@
 # ADV-041 supercritical axis screen readout
 
-**Status:** measured; frozen harness gate-failed (`valid: false`).
+**Evidence tier:** [In-Sample Diagnostic]
+**Status:** closed (completed measured gate-failed screen; frozen harness `valid: false`; not re-run verbatim).
 **Measurement date:** 2026-12-25
 **Runtime engine SHA:** `9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9`
 **Receipt:** `campaigns/noro/adv041_supercritical_axis_screen/receipts/scientific_array_reduction_receipt.json`
@@ -73,6 +74,6 @@ The receipt is therefore invalid under the frozen harness gates because the froz
 
 This measurement does not promote constants, does not change `crusher_labs/config.yaml`, does not validate an operating point, and does not use any forbidden held-out hull, pathogen, or scored metric.
 
-## Open owner decision
+## Closure decision (2026-12-26, ADV-041 / ADV-104)
 
-The single open owner decision is whether to close ADV-041 as a measured gate-failed axis screen or authorize a new bounded Cycle-6 modeling/design stage in response to this readout.
+`NORO-ADV041-AXIS-SCREEN-01` is formally **closed** as a completed measured gate-failed supercritical axis screen without verbatim re-execution or retroactive re-scoring of `campaigns/noro/adv041_supercritical_axis_screen/receipts/scientific_array_reduction_receipt.json`. The harness defects diagnosed by this readout (inverted `expected_sign` on `high_touch_area_scale_2x` and `fomite_touch_share_areal`, missing dormant sanitary mode guard, and per-seed `>= 0.80` CRN sign-concordance gating) are patched and unit-tested in `tools/reproducibility/noro_supercritical_axis_screen.py` (ADV-104) for future screens. See `docs/ledger/NORO-ADV041-AXIS-SCREEN-01.md` for the full closure record.

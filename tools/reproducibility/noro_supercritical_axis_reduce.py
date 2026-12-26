@@ -34,12 +34,14 @@ from tools.reproducibility.noro_supercritical_axis_screen import (
     FORBIDDEN_METRIC_TOKENS,
     FORBIDDEN_PATHOGEN_TOKENS,
     HOST_PAIRING_FIELDS,
+    SCORING_CONTRACT_V2,
     AxisRungSpec,
     SeedRunOutcome,
     axis_override_channel,
     expected_resolved_config_values,
     host_pairing_key_sha256,
     lambda_definition,
+    resolve_scoring_contract,
     run_supercritical_axis_screen,
     scalar_matches,
     validate_canonical_axis_sequence,
@@ -503,10 +505,19 @@ def _validate_artifact_seed_identity(
     return seed
 
 
-def _validate_artifact_header(artifact: dict[str, Any], source: str) -> None:
+def _validate_artifact_header(
+    artifact: dict[str, Any],
+    source: str,
+    *,
+    expected_schema: str = ARTIFACT_SCHEMA_VERSION,
+) -> None:
     """Validate schema, campaign identity, estimand, operating point, and moratorium text."""
-    if artifact.get("schema") != ARTIFACT_SCHEMA_VERSION:
-        _fail(source, "artifact schema mismatch")
+    actual_schema = artifact.get("schema")
+    if actual_schema != expected_schema:
+        _fail(
+            source,
+            f"artifact schema mismatch: got {actual_schema!r}, expected {expected_schema!r}",
+        )
     if artifact.get("artifact_kind") != "noro_adv041_seed_axis_bundle":
         _fail(source, "artifact_kind mismatch")
     if artifact.get("campaign_name") != CAMPAIGN_NAME:
@@ -542,13 +553,14 @@ def validate_seed_artifact(
     expected_seed: int | None = None,
     expected_seed_index: int | None = None,
     require_array_child: bool = True,
+    expected_schema: str = ARTIFACT_SCHEMA_VERSION,
 ) -> dict[str, Any]:
     """Validate one same-host seed bundle and return the payload."""
     artifact = _require_mapping(payload, "artifact", source)
     seed = _validate_artifact_seed_identity(
         artifact, source, expected_seed, expected_seed_index,
     )
-    _validate_artifact_header(artifact, source)
+    _validate_artifact_header(artifact, source, expected_schema=expected_schema)
     pairing = _validate_host_pairing_block(artifact, source)
     rungs = artifact.get("rungs")
     if not isinstance(rungs, list) or len(rungs) != RUNG_COUNT:
@@ -661,6 +673,7 @@ def load_seed_artifacts(
     artifact_dir: str | Path,
     *,
     seeds: Sequence[int] = ADV041_CRN_SEEDS,
+    expected_schema: str = ARTIFACT_SCHEMA_VERSION,
 ) -> dict[int, dict[str, Any]]:
     """Load and validate exactly the canonical 20 same-host seed artifacts."""
     seed_list = [int(seed) for seed in seeds]
@@ -680,6 +693,7 @@ def load_seed_artifacts(
             source=str(path),
             expected_seed=seed,
             expected_seed_index=seed_index,
+            expected_schema=expected_schema,
         )
         if seed in artifacts:
             _fail(str(path), f"duplicate seed {seed}")
@@ -718,10 +732,16 @@ def reduce_axis_screen_artifacts(
     *,
     seeds: Sequence[int] = ADV041_CRN_SEEDS,
     axes: Sequence[AxisRungSpec] = CANONICAL_SUPERCRITICAL_AXES,
+    scoring_contract: str = SCORING_CONTRACT_V2,
 ) -> dict[str, Any]:
-    """Reduce downloaded ADV-041 artifacts through the existing scoring harness."""
+    """Reduce downloaded ADV-041 artifacts bound strictly to their declared scoring contract."""
+    _, expected_artifact_schema = resolve_scoring_contract(scoring_contract)
     axis_list = validate_canonical_axis_sequence(axes)
-    artifacts = load_seed_artifacts(artifact_dir, seeds=seeds)
+    artifacts = load_seed_artifacts(
+        artifact_dir,
+        seeds=seeds,
+        expected_schema=expected_artifact_schema,
+    )
     outcome_maps = seed_outcome_maps(artifacts, seeds)
 
     def artifact_evaluator(
@@ -741,9 +761,10 @@ def reduce_axis_screen_artifacts(
         seeds=seeds,
         axes=axis_list,
         scored_metrics=_SCORED_METRICS,
+        scoring_contract=scoring_contract,
     )
     receipt["artifact_validation"] = {
-        "artifact_schema": ARTIFACT_SCHEMA_VERSION,
+        "artifact_schema": expected_artifact_schema,
         "artifact_count": len(artifacts),
         "seed_count": len(artifacts),
         "rungs_per_seed": RUNG_COUNT,

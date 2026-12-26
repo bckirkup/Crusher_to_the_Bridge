@@ -1,5 +1,7 @@
 # Shared heads without a flush term: the structure-only matched arm
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Posting rule: reported cases >= 3% of passengers or of crew. `visits/p-d` is shared-head visits per person-day aboard; `stool v.` and `recip v.` count voyages with any stool event landing on a shared head and any susceptible pickup off one. `recipients` counts pickup events, not hosts. `sec/import` is pooled secondaries over pooled imports. The fomite column is the share of dominant-attributed infections booked to `fomite`, which is where sanitary pickups land.
 
 | platform | agents | days | arm | mode | voyages | visits/p-d | stool v. | recip v. | recipients | dose | sec/import | mean sec | zero | fomite % | post/1,000 | posting CI | median pax AR |

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
@@ -44,8 +46,7 @@ _PIPE_SPLIT_RE = re.compile(r"(?<!\\)\|")
 _L0_EMPIRICAL_CITE_RE = re.compile(
     r"(?:LEVERAGE-\d+|NORO-[A-Z0-9-]+|COVID-[A-Z0-9-]+|FLU-[A-Z0-9-]+|"
     r"DP-[A-Z0-9-]+|GM-[A-Z0-9-]+|EXPO-CAP-\d+|SHIP-FUNC-\d+|@[0-9a-f]{7,40}|"
-    r"`[0-9a-f]{7,40}`|Morris|Sobol|ledger/|10\.\d{4}/|PR\s*#\d+|"
-    r"default-off|observation-only|inactive under shipped)",
+    r"`[0-9a-f]{7,40}`|Morris|Sobol|ledger/|10\.\d{4}/|PR\s*#\d+)",
     re.IGNORECASE,
 )
 REQUIRED_CYCLE34_REGISTER_MECHANISMS = (
@@ -57,6 +58,7 @@ REQUIRED_CYCLE34_REGISTER_MECHANISMS = (
     "zhou2023",
     "hakki2022",
     "presymptomatic_curve_log10",
+    "dining_rotation_probability",
 )
 
 
@@ -291,3 +293,217 @@ def test_parameter_provenance_register_l0_citations_and_cycle34_mechanisms() -> 
     assert not missing_mechanisms, (
         f"Missing Cycle 3/4 mechanisms in §3 register: {missing_mechanisms}"
     )
+
+
+ADV043_PROVENANCE_BADGES = (
+    "[Untouched Holdout]",
+    "[In-Sample Diagnostic]",
+    "[Context-Only]",
+)
+
+
+def test_all_norovirus_readouts_carry_adv043_provenance_tier_badge() -> None:
+    """ADV-043 / ADV-096: every docs/norovirus/*readout*.md must carry an explicit 3-tier badge."""
+    readouts = sorted((REPO / "docs/norovirus").glob("*readout*.md"))
+    assert len(readouts) >= 30, f"Expected >= 30 norovirus readouts, found {len(readouts)}"
+
+    missing_badge: list[str] = []
+    missing_holdout_tier: list[str] = []
+    missing_explorer_tier: list[str] = []
+    for path in readouts:
+        text = path.read_text(encoding="utf-8")
+        if not any(badge in text for badge in ADV043_PROVENANCE_BADGES):
+            missing_badge.append(path.name)
+        if "isakbaeva_c1" in text and "[Untouched Holdout]" not in text:
+            missing_holdout_tier.append(path.name)
+        if "explorer_seas_06" in text and "[In-Sample Diagnostic]" not in text:
+            missing_explorer_tier.append(path.name)
+
+    assert not missing_badge, (
+        f"Norovirus readouts missing ADV-043 provenance tier badge ({len(missing_badge)}): {missing_badge}"
+    )
+    assert not missing_holdout_tier, (
+        f"Readouts referencing isakbaeva_c1 without [Untouched Holdout]: {missing_holdout_tier}"
+    )
+    assert not missing_explorer_tier, (
+        f"Readouts referencing explorer_seas_06 without [In-Sample Diagnostic]: {missing_explorer_tier}"
+    )
+
+
+def test_adv020_v5_and_adv041_closure_indexed_in_norovirus_ledger_and_agents_md() -> None:
+    """ADV-041 / ADV-096 / ADV-104: ADV020-V5 and NORO-ADV041-AXIS-SCREEN-01 closure synced."""
+    open_ledger = (REPO / "docs/norovirus/norovirus_open_ledger.md").read_text(encoding="utf-8")
+    for token in (
+        "ADV020-CMDSTAN-VERIFICATION-V5",
+        "4bb585cdb7065221071c7a17cdaeb3806b331d2e",
+        "f0dccaa7-9253-4ad0-b865-9fbb982d0338",
+        "45/45",
+        "9/9",
+        "NORO-ADV041-AXIS-SCREEN-01",
+        "formally closed",
+    ):
+        assert token in open_ledger, f"norovirus_open_ledger.md missing {token!r}"
+
+    adv041_ledger = (REPO / "docs/ledger/NORO-ADV041-AXIS-SCREEN-01.md").read_text(encoding="utf-8")
+    assert "**Status:** closed" in adv041_ledger
+    assert "Formal closure" in adv041_ledger
+
+    agents_md = (REPO / "AGENTS.md").read_text(encoding="utf-8")
+    for token in (
+        "ADV020-CMDSTAN-VERIFICATION-V5",
+        "NORO-ADV041-AXIS-SCREEN-01",
+        "formally closed",
+        "scripts/pathogen_bundle_parity.py",
+    ):
+        assert token in agents_md, f"AGENTS.md missing {token!r}"
+
+
+def test_pathogen_bundle_parity_fails_closed_on_legacy_routes_none_duration_or_uncapped_shedding() -> None:
+    """ADV-044 / ADV-095: pathogen_bundle_parity passes 10/10 shipped and rejects corrupted profiles."""
+    import copy
+    from scripts import pathogen_bundle_parity as parity
+
+    errors, metrics = parity.audit_bundles(REPO)
+    assert errors == [], f"Shipped pathogen bundle parity failed: {errors}"
+    assert metrics["edison_profiles_checked"] == 10
+    assert metrics["edison_profiles_passing"] == 10
+
+    edison = parity._load_bundle(REPO / "data/pathogens/edison_10pathogen_profiles.json")
+    baseline = edison["measles_virus"]
+    assert parity._check_profile_invariants("test", "measles_virus", baseline, strict_schema=True) == []
+
+    # 1. Legacy sum-to-1 route dict must fail closed
+    legacy_routes = copy.deepcopy(baseline)
+    legacy_routes["route_efficiency_multipliers"] = {
+        "aerosol_hvac": 0.6,
+        "close_contact": 0.3,
+        "fomite": 0.1,
+        "food_contamination": 0.0,
+    }
+    errs_routes = parity._check_profile_invariants("test", "measles_virus", legacy_routes, strict_schema=True)
+    assert any("sum-to-1" in e or "reference portal" in e for e in errs_routes), errs_routes
+
+    # 2. shedding_duration_days = None must fail closed
+    none_dur = copy.deepcopy(baseline)
+    none_dur["shedding_duration_days"] = None
+    errs_dur = parity._check_profile_invariants("test", "measles_virus", none_dur, strict_schema=True)
+    assert any("shedding_duration_days" in e for e in errs_dur), errs_dur
+
+    # 3. Uncapped positive shedding_variance_log10 must fail closed
+    uncapped = copy.deepcopy(baseline)
+    uncapped["shedding_variance_log10"] = 1.0
+    uncapped.pop("shedding_multiplier_cap_sigma", None)
+    errs_cap = parity._check_profile_invariants("test", "measles_virus", uncapped, strict_schema=True)
+    assert any("shedding_multiplier_cap_sigma" in e for e in errs_cap), errs_cap
+
+    # 4. Non-positive shedding_duration_days and duration < recovery_day fail closed
+    zero_dur = copy.deepcopy(baseline)
+    zero_dur["shedding_duration_days"] = 0
+    errs_zero_dur = parity._check_profile_invariants("test", "measles_virus", zero_dur, strict_schema=True)
+    assert any("non-positive shedding_duration_days" in e for e in errs_zero_dur), errs_zero_dur
+
+    short_dur = copy.deepcopy(baseline)
+    short_dur["shedding_duration_days"] = 1
+    short_dur["recovery_day"] = 5
+    errs_short_dur = parity._check_profile_invariants("test", "measles_virus", short_dur, strict_schema=True)
+    assert any("recovery_day" in e for e in errs_short_dur), errs_short_dur
+
+    # 5. Zero active routes and missing route_efficiency_multipliers_notes fail closed
+    zero_routes = copy.deepcopy(baseline)
+    zero_routes["route_efficiency_multipliers"] = {
+        "aerosol_hvac": 0.0,
+        "close_contact": 0.0,
+        "fomite": 0.0,
+        "food_contamination": 0.0,
+    }
+    errs_zero_routes = parity._check_profile_invariants("test", "measles_virus", zero_routes, strict_schema=True)
+    assert any("zero active routes" in e for e in errs_zero_routes), errs_zero_routes
+
+    no_notes = copy.deepcopy(baseline)
+    no_notes["route_efficiency_multipliers_notes"] = "   "
+    errs_notes = parity._check_profile_invariants("test", "measles_virus", no_notes, strict_schema=True)
+    assert any("route_efficiency_multipliers_notes" in e for e in errs_notes), errs_notes
+
+
+def _decimal_round_calls_in_source(source: str, filename: str) -> list[tuple[str, int]]:
+    """Return (enclosing_function, lineno) for every 2-arg decimal round() call in source."""
+    tree = ast.parse(source, filename=filename)
+    hits: list[tuple[str, int]] = []
+
+    def _walk(node: ast.AST, fn_name: str) -> None:
+        current = node.name if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn_name
+        if isinstance(node, ast.Call):
+            is_round = isinstance(node.func, ast.Name) and node.func.id == "round"
+            is_np_round = isinstance(node.func, ast.Attribute) and node.func.attr in {"round", "around"}
+            if (is_round or is_np_round) and (len(node.args) >= 2 or node.keywords):
+                hits.append((current, node.lineno))
+        for child in ast.iter_child_nodes(node):
+            _walk(child, current)
+
+    _walk(tree, "<module>")
+    return hits
+
+
+def test_zero_mid_pipeline_decimal_round_in_chemical_sensor_and_wearable_scorer() -> None:
+    """ADV-096: chemical_sensor.py and wearable_anomaly_scorer.py keep unrounded float64 outputs."""
+    from crusher_labs.modalities.chemical_sensor import (
+        ChemicalAirSensor,
+        ChemicalSurfaceSensor,
+    )
+    from engines.wearable_anomaly_scorer import WearableAnomalyScorer
+
+    for rel in (
+        "crusher_labs/modalities/chemical_sensor.py",
+        "engines/wearable_anomaly_scorer.py",
+    ):
+        src_path = REPO / rel
+        calls = _decimal_round_calls_in_source(
+            src_path.read_text(encoding="utf-8"),
+            str(src_path),
+        )
+        assert calls == [], f"Unexpected mid-pipeline decimal round() in {rel}: {calls}"
+
+    air_sensor = ChemicalAirSensor(
+        lod_mass_per_m3=1e-12,
+        noise_sigma_log=0.0,
+        rng=np.random.default_rng(1),
+    )
+    precise_mass = 1.23456789123456e-5
+    precise_vol = 333.333333333333
+    air_out = air_sensor.sample("Engine_Room", precise_mass, precise_vol)
+    expected_conc = precise_mass / precise_vol
+    assert air_out["airborne_mass"] == pytest.approx(precise_mass, rel=1e-15, abs=0.0)
+    assert air_out["concentration_per_m3"] == pytest.approx(expected_conc, rel=1e-15, abs=0.0)
+    assert air_out["measured_concentration_per_m3"] == pytest.approx(expected_conc, rel=1e-15, abs=0.0)
+    assert abs(air_out["concentration_per_m3"] - round(air_out["concentration_per_m3"], 8)) > 0.0
+
+    surf_sensor = ChemicalSurfaceSensor(
+        lod_mass_per_cm2=1e-12,
+        noise_sigma_log=0.0,
+        rng=np.random.default_rng(1),
+    )
+    precise_density = 1.23456789123456e-7
+    surf_out = surf_sensor.sample("Engine_Room", precise_density)
+    assert surf_out["surface_density_mass_per_cm2"] == pytest.approx(
+        precise_density, rel=1e-15, abs=0.0,
+    )
+    assert surf_out["measured_density_mass_per_cm2"] == pytest.approx(
+        precise_density, rel=1e-15, abs=0.0,
+    )
+    assert abs(
+        surf_out["measured_density_mass_per_cm2"]
+        - round(surf_out["measured_density_mass_per_cm2"], 8),
+    ) > 0.0
+
+    scorer = WearableAnomalyScorer(
+        channel_weights={"body_temp": 0.3333333333333333},
+        confounder_templates={},
+    )
+    score, matched = scorer.score_agent(
+        {"body_temp": {"z_score": 2.718281828459045, "signed_z_score": 2.718281828459045, "anomaly": True}},
+        {},
+    )
+    expected_score = 2.718281828459045 * 0.3333333333333333
+    assert matched == []
+    assert score == pytest.approx(expected_score, rel=1e-15, abs=0.0)
+    assert abs(score - round(score, 3)) > 0.0

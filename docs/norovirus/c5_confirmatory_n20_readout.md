@@ -13,6 +13,14 @@ This readout evaluates only the frozen `C1`–`C8` machinery gates in
 promotion decision, does not modify `crusher_labs/config.yaml`, and does not
 fit or change any epidemiological constant.
 
+## Provenance Tier Legend (`ADV-043`)
+
+Per `docs/norovirus/noro_external_evaluation_spec_2026_12_12.md`, every comparator and hull in this readout carries one of three explicit provenance badges:
+
+- **`[Untouched Holdout]`**: *Isakbaeva et al.* (2005) Cruise 1 (`isakbaeva_c1`; strict temporal cabinmate SAR `C4`; Day-5 cabinmate OR remains strictly unscored).
+- **`[In-Sample Diagnostic]`**: *Explorer of the Seas* (2006) (`explorer_seas_06`; `C2` Explorer A5 and `C3` Explorer non-food takeoff).
+- **`[Context-Only]`**: Generic fleet archetypes (`classic_cruise_1900`, `mega_cruise_5000`, `expedition_cruise_450`), legacy-fleet `C1`/`C2`, Sukhrie `C5`, and safety/operational screens `C6`–`C8`.
+
 ## Verdict
 
 **Zero of the two candidate arms passes all eight frozen gates.** Both arms

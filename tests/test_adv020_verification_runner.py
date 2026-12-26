@@ -5,10 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import boto3
 import numpy as np
 import pytest
-from botocore.exceptions import ClientError
 
 from tools.reproducibility.adv020_cmdstan_verification import (
     cli_workspace_path,
@@ -109,12 +107,15 @@ class FakeS3Client:
 
     def put_object(self, **kwargs):
         if kwargs["Key"] in self.existing:
+            from botocore.exceptions import ClientError
+
             raise ClientError({"Error": {"Code": "PreconditionFailed"}}, "PutObject")
         self.puts.append(kwargs)
         return {}
 
 
 def _patch_s3(monkeypatch, existing: set[str]) -> FakeS3Client:
+    boto3 = pytest.importorskip("boto3")
     client = FakeS3Client(existing)
     monkeypatch.setattr(boto3, "client", lambda service: client)
     return client
@@ -324,7 +325,10 @@ def _modern_outbreak_control_receipt(ranks: dict[str, list[int]]) -> dict[str, A
     import copy
 
     receipt = copy.deepcopy(_legacy_100rep_receipt())
-    receipt["schema"] = "crusher/adv020-cmdstan-verification/v4"
+    receipt["schema"] = "crusher/adv020-cmdstan-verification/v5"
+    receipt["environment"]["batch_environment"]["NPY_DISABLE_CPU_FEATURES"] = (
+        "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"
+    )
     receipt["results"]["sbc"] = {
         "backend": "cmdstan",
         "seed": 1701,
@@ -583,8 +587,10 @@ def test_outbreak_confirmation_trigger_is_single_marginal_tail_only(
     assert trigger["triggered"] is True
 
 
-def test_outbreak_confirmation_records_divergences_without_invalidating_uniformity() -> None:
-    """Literal protocol: confirmation divergences are verbatim evidence, not uniformity-gate inputs."""
+def test_outbreak_confirmation_records_divergences_within_explicit_bound() -> None:
+    """ADV-101: bounded divergences (0 <= total_divergences <= 5 across N=1000) pass while preserving verbatim counts."""
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
     base_receipt = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))
     receipt = _attach_confirmation_leg(base_receipt, _uniform_ranks(1000, 1000))
     confirmation = receipt["results"]["sbc_confirmation"]
@@ -594,6 +600,92 @@ def test_outbreak_confirmation_records_divergences_without_invalidating_uniformi
     assert checks["sbc_confirmation_valid"] is True
     assert checks["sbc_rank_mean_uniform"] is True
     assert receipt["results"]["sbc_confirmation"]["total_divergences"] == 2
+
+    # Boundary ceiling (5 divergences) passes; exceeding ceiling (6) fails closed
+    confirmation["total_divergences"] = adv020.MAX_SBC_CONFIRMATION_DIVERGENCES
+    assert verification_checks(receipt)["sbc_confirmation_valid"] is True
+    confirmation["total_divergences"] = adv020.MAX_SBC_CONFIRMATION_DIVERGENCES + 1
+    over_checks = verification_checks(receipt)
+    assert over_checks["sbc_confirmation_valid"] is False
+    assert over_checks["sbc_rank_mean_uniform"] is False
+
+
+@pytest.mark.parametrize(
+    ("field", "corrupted_value"),
+    [
+        ("max_rhat", 1.0101),
+        ("max_rhat", 1.05),
+        ("max_rhat", None),
+        ("max_rhat", float("nan")),
+        ("max_rhat", float("inf")),
+        ("max_rhat", True),
+        ("min_ess_bulk", 399.9),
+        ("min_ess_bulk", 0.0),
+        ("min_ess_bulk", None),
+        ("min_ess_bulk", float("nan")),
+        ("min_ess_bulk", False),
+        ("nonfinite_diagnostic_replicates", 1),
+        ("nonfinite_diagnostic_replicates", -1),
+        ("nonfinite_diagnostic_replicates", None),
+        ("nonfinite_diagnostic_replicates", True),
+        ("total_divergences", 6),
+        ("total_divergences", -1),
+        ("total_divergences", None),
+        ("total_divergences", True),
+        ("total_divergences", 1.5),
+    ],
+)
+def test_outbreak_confirmation_fails_closed_on_corrupted_diagnostics(
+    field: str,
+    corrupted_value: Any,
+) -> None:
+    """ADV-101: validate_sbc_confirmation fails closed on every corrupted diagnostic receipt."""
+    import copy
+
+    base_receipt = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))
+    receipt = _attach_confirmation_leg(base_receipt, _uniform_ranks(1000, 1000))
+    assert verification_checks(receipt)["sbc_confirmation_valid"] is True
+
+    corrupted = copy.deepcopy(receipt)
+    corrupted["results"]["sbc_confirmation"][field] = corrupted_value
+    checks = verification_checks(corrupted)
+    assert checks["sbc_confirmation_valid"] is False
+    assert checks["sbc_rank_mean_uniform"] is False
+
+    # Missing key altogether also fails closed
+    dropped = copy.deepcopy(receipt)
+    dropped["results"]["sbc_confirmation"].pop(field, None)
+    dropped_checks = verification_checks(dropped)
+    assert dropped_checks["sbc_confirmation_valid"] is False
+    assert dropped_checks["sbc_rank_mean_uniform"] is False
+
+
+def test_deterministic_environment_pinned_enforces_npy_disable_cpu_features(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADV-101: environment_receipt records NPY_DISABLE_CPU_FEATURES and modern receipts enforce it."""
+    import copy
+
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    monkeypatch.setenv("NPY_DISABLE_CPU_FEATURES", adv020.EXPECTED_NPY_DISABLE_CPU_FEATURES)
+    env_rec = adv020.environment_receipt("sha256:" + "0" * 64)
+    assert (
+        env_rec["batch_environment"]["NPY_DISABLE_CPU_FEATURES"]
+        == adv020.EXPECTED_NPY_DISABLE_CPU_FEATURES
+    )
+
+    receipt = _modern_outbreak_control_receipt(_uniform_ranks(994, 200))
+    assert verification_checks(receipt)["deterministic_environment_pinned"] is True
+
+    for bad_val in (None, "", "X86_V3", "X86_V3,X86_V4"):
+        mutated = copy.deepcopy(receipt)
+        mutated["environment"]["batch_environment"]["NPY_DISABLE_CPU_FEATURES"] = bad_val
+        assert verification_checks(mutated)["deterministic_environment_pinned"] is False
+
+    missing = copy.deepcopy(receipt)
+    del missing["environment"]["batch_environment"]["NPY_DISABLE_CPU_FEATURES"]
+    assert verification_checks(missing)["deterministic_environment_pinned"] is False
 
 
 def test_outbreak_confirmation_requires_exact_declared_replicate_count() -> None:
@@ -605,3 +697,62 @@ def test_outbreak_confirmation_requires_exact_declared_replicate_count() -> None
     checks = verification_checks(receipt)
     assert checks["sbc_confirmation_valid"] is False
     assert checks["sbc_rank_mean_uniform"] is False
+
+
+def test_published_v5_readout_embedded_v4_receipt_revalidates_and_v5_requires_npy_pin() -> None:
+    """PRRT_kwDOSl6Rac7JGvxS: archived v4 receipts pass without NPY pin; v5 requires NPY pin and extended/trajectory checks."""
+    import copy
+    import json
+    from pathlib import Path
+
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    assert adv020.RUNNER_RECEIPT_SCHEMA_VERSION == "crusher/adv020-cmdstan-verification/v5"
+
+    # 1. Revalidate the actual published V5 readout's embedded v4 runner receipt
+    v5_path = (
+        Path(__file__).resolve().parent.parent
+        / "docs/norovirus/adv020_cmdstan_verification_receipt_v5_2026_12_25.json"
+    )
+    v5_doc = json.loads(v5_path.read_text(encoding="utf-8"))
+    embedded_v4 = v5_doc["aws_receipts"]["seed_1701"]
+    assert embedded_v4["schema"] == "crusher/adv020-cmdstan-verification/v4"
+    assert "NPY_DISABLE_CPU_FEATURES" not in embedded_v4["environment"]["batch_environment"]
+    v4_checks = verification_checks(embedded_v4)
+    assert v4_checks["deterministic_environment_pinned"] is True
+    assert all(v4_checks.values()) is True
+
+    # 2. Promoting the exact same payload to v5 without NPY_DISABLE_CPU_FEATURES fails closed
+    promoted_v5 = copy.deepcopy(embedded_v4)
+    promoted_v5["schema"] = adv020.RUNNER_RECEIPT_SCHEMA_VERSION
+    v5_missing_pin = verification_checks(promoted_v5)
+    assert v5_missing_pin["deterministic_environment_pinned"] is False
+    # v5 still runs extended and trajectory checks
+    assert "all_stan_models_svd_full_rank" in v5_missing_pin
+    assert "trajectory_sbc_replicate_count_met" in v5_missing_pin
+    assert "trajectory_sbc_discrete_chi2_uniform" in v5_missing_pin
+
+    # Adding the exact NPY pin makes v5 pass all gates
+    promoted_v5["environment"]["batch_environment"]["NPY_DISABLE_CPU_FEATURES"] = (
+        adv020.EXPECTED_NPY_DISABLE_CPU_FEATURES
+    )
+    v5_pinned = verification_checks(promoted_v5)
+    assert v5_pinned["deterministic_environment_pinned"] is True
+    assert all(v5_pinned.values()) is True
+
+    # 3. Non-dict batch_environment or missing base pins fail closed on both v4 and v5
+    non_dict = copy.deepcopy(promoted_v5)
+    non_dict["environment"]["batch_environment"] = "invalid"
+    assert verification_checks(non_dict)["deterministic_environment_pinned"] is False
+
+    missing_base = copy.deepcopy(promoted_v5)
+    missing_base["environment"]["batch_environment"]["OPENBLAS_CORETYPE"] = "HASWELL"
+    assert verification_checks(missing_base)["deterministic_environment_pinned"] is False
+
+    # 4. v5 enforces extended & trajectory checks even if omitted from results
+    stripped_v5 = copy.deepcopy(promoted_v5)
+    stripped_v5["results"].pop("trajectory_sbc", None)
+    stripped_v5["results"].pop("svd_rank_checks", None)
+    stripped_checks = verification_checks(stripped_v5)
+    assert stripped_checks["trajectory_sbc_replicate_count_met"] is False
+    assert stripped_checks["all_stan_models_svd_full_rank"] is False

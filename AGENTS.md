@@ -27,7 +27,13 @@ chosen to make VSP, Park, or the passenger/crew ratio come out right.
 Check all three open ledgers before quoting any quantitative output:
 - **Norovirus** (`docs/norovirus/norovirus_open_ledger.md`): pre-refit dose
   figures are withdrawn; the measured Stage-2A fleet refit predates `ADV-014`
-  voluntary withdrawal; Stage-2C is closed as post-review machinery evidence.
+  voluntary withdrawal; Stage-2C is closed as post-review machinery evidence;
+  `NORO-C5-CONFIRMATORY-N20-01` returned `0/2` arms passing all 8 frozen gates;
+  `NORO-ADV041-AXIS-SCREEN-01` is formally closed (`ADV-041`/`ADV-104`) as a
+  completed measured gate-failed screen (`valid: false`, not re-run verbatim);
+  and `ADV020-CMDSTAN-VERIFICATION-V5` (`4bb585cdb706`, Batch
+  `f0dccaa7-9253-4ad0-b865-9fbb982d0338`) passed `45/45` statistical-machinery
+  gates across `9/9` Stan models (zero outbreak simulations).
 - **SARS-CoV-2** (`docs/covid/covid_open_ledger.md`): `DP-UNION-03` returned
   `NO-ADMISSIBLE` with no fitted operating point; bounded post-P2-5A/P2-5B
   witness `COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v3`, `d139865d`) returned
@@ -94,6 +100,7 @@ ruff check --select E,F,W,I,C901 --ignore E501,E741 --target-version py312 \
   orchestrator*.py presidio_runner.py deploy/aws/
 python3 -m pytest tests/ -m 'not slow' -v --tb=short --cov --cov-report=xml
 python3 tools/sanity_checker.py --from-config
+python3 scripts/pathogen_bundle_parity.py
 python3 orchestrator.py
 python3 presidio_runner.py \
   --fleet-config presidio/data/config/smoke_fleet.json \

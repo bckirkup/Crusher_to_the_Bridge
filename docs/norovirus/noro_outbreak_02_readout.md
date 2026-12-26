@@ -1,5 +1,7 @@
 # NORO-OUTBREAK-02 readout
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 ## Frequency (rates % with Wilson 95% intervals)
 
 | cell | n | ignited | imported | established | takeoff | vsp flag | posted | med acquired |

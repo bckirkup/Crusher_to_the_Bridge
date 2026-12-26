@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import math
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -967,3 +968,424 @@ def test_cli_rejects_simultaneous_dry_run_and_reduction(tmp_path: Path, monkeypa
     assert axis_screen.main([
         "--dry-run-manifest", "--reduce-artifacts", "artifacts", "--out-dir", "out",
     ]) == 2
+
+
+# ---------------------------------------------------------------------------
+# ADV-104: 1-epoch fixed-shedder mass-balance physics sign verification,
+# dormant sanitary mode guards, and paired mean 95% CI liveness gating
+# ---------------------------------------------------------------------------
+
+
+def _sign_of_delta(perturbed: float, baseline: float, *, tol: float = 1e-12) -> int:
+    diff = perturbed - baseline
+    if diff > tol:
+        return 1
+    if diff < -tol:
+        return -1
+    return 0
+
+
+def test_all_canonical_axes_expected_sign_matches_1epoch_fixed_shedder_mass_balance_physics() -> None:
+    """ADV-104: every canonical axis expected_sign agrees with 1-epoch fixed-shedder engine physics."""
+    import math
+    import numpy as np
+    from engines.crew_duty_exclusion import CrewDutyExclusionPolicy, CrewDutyExclusionTracker
+    from engines.fomite_surfaces import PerSurfaceFomiteState, parse_per_surface_config
+    from engines.symptom_withdrawal import SymptomWithdrawal
+    from engines.transmission_core import _parse_sanitary_visit_mode
+
+    def _fomite_pickup(ztype: str, *, touch_share: str = "declared", area_scale: float = 1.0) -> float:
+        cfg = parse_per_surface_config({
+            "fomite_surface_representation": "per_surface",
+            "fomite_area_basis": "derived",
+            "fomite_touch_share": touch_share,
+        })
+        st = PerSurfaceFomiteState(cfg)
+        inv = st.register_unit(
+            unit_key=f"u_{ztype}",
+            zone_class=ztype,
+            pooled_area_m2=10.0,
+            water_closets=2,
+            zone_coverage=0.8,
+            area_scale=area_scale,
+        )
+        st.deposit(f"u_{ztype}", "norwalk_gi", 1.0e5, inv)
+        reqs = st.pickup_requests(
+            inv,
+            f"u_{ztype}",
+            "norwalk_gi",
+            contacts=10.0,
+            used_fraction=0.1,
+            hand_area_m2=0.004,
+            transfer_efficiency=0.1,
+        )
+        return float(sum(reqs.values()))
+
+    axes_by_id = {a.axis_id: a for a in axis_screen.CANONICAL_SUPERCRITICAL_AXES}
+    assert set(axes_by_id) == set(EXPECTED_AXIS_IDS)
+
+    # 1 & 2. dose_adjustment_down (6.57 -> 6.07) & dose_adjustment_up (6.57 -> 7.07)
+    # Engine recipient-boundary challenge scale: 10^(dose_adjustment_reference - dose_adjustment)
+    ref_adj = axis_screen.DEFAULT_DOSE_ADJ_REFERENCE
+    fixed_gec_dose = 1e-2
+    k_susc = 0.05
+
+    def _dose_lambda(adj: float) -> float:
+        scale = math.pow(10.0, ref_adj - adj)
+        return -math.expm1(-k_susc * scale * fixed_gec_dose)
+
+    for axis_id in ("dose_adjustment_down", "dose_adjustment_up"):
+        spec = axes_by_id[axis_id]
+        base_lam = _dose_lambda(float(spec.baseline_value))
+        pert_lam = _dose_lambda(float(spec.perturbed_value))
+        assert _sign_of_delta(pert_lam, base_lam) == spec.expected_sign, (
+            f"{axis_id}: expected_sign={spec.expected_sign}, base={base_lam}, pert={pert_lam}"
+        )
+
+    # 3. sanitary_visit_mode_dwell ("none" -> "dwell_weighted")
+    # Under "none", shared-head deposit/pickup is 0; under "dwell_weighted", fixed shedder deposits onto head surfaces.
+    san_spec = axes_by_id["sanitary_visit_mode_dwell"]
+    base_mode = _parse_sanitary_visit_mode({"sanitary_visit_mode": san_spec.baseline_value})
+    pert_mode = _parse_sanitary_visit_mode({"sanitary_visit_mode": san_spec.perturbed_value})
+    assert base_mode == "none" and pert_mode == "dwell_weighted"
+    san_pickup = _fomite_pickup("sanitary", touch_share="declared", area_scale=1.0)
+    assert san_pickup > 0.0
+    base_san_lam = 0.0  # dormant under "none"
+    pert_san_lam = -math.expm1(-k_susc * san_pickup)
+    assert _sign_of_delta(pert_san_lam, base_san_lam) == san_spec.expected_sign
+
+    # 4. symptom_withdrawal_disabled (True -> False)
+    sw_spec = axes_by_id["symptom_withdrawal_disabled"]
+    sw_base = SymptomWithdrawal({"enabled": bool(sw_spec.baseline_value)}, seed=9101)
+    sw_pert = SymptomWithdrawal({"enabled": bool(sw_spec.perturbed_value)}, seed=9101)
+    assert sw_base.enabled is True and sw_pert.enabled is False
+    # 1-epoch public-zone shedder presence fraction for a moderate enteric symptomatic shedder
+    p_withdraw_base = sw_base.enteric_probability_by_severity["moderate"] if sw_base.enabled else 0.0
+    p_withdraw_pert = sw_pert.enteric_probability_by_severity["moderate"] if sw_pert.enabled else 0.0
+    assert p_withdraw_base > 0.0 and p_withdraw_pert == 0.0
+    # Public-zone 1-epoch fixed-shedder Lambda scales with active public presence (1 - p_withdraw)
+    base_sw_lam = (1.0 - p_withdraw_base) * (-math.expm1(-k_susc * 1.0))
+    pert_sw_lam = (1.0 - p_withdraw_pert) * (-math.expm1(-k_susc * 1.0))
+    assert _sign_of_delta(pert_sw_lam, base_sw_lam) == sw_spec.expected_sign
+
+    # 5. high_touch_area_scale_2x (1.0 -> 2.0): doubling area halves concentration m/A in every zone class
+    area_spec = axes_by_id["high_touch_area_scale_2x"]
+    assert area_spec.expected_sign == -1
+    for ztype in ("cabin", "dining", "public", "sanitary"):
+        pick_base = _fomite_pickup(ztype, touch_share="declared", area_scale=float(area_spec.baseline_value))
+        pick_pert = _fomite_pickup(ztype, touch_share="declared", area_scale=float(area_spec.perturbed_value))
+        assert pick_pert == pytest.approx(0.5 * pick_base, rel=1e-9)
+        k_fomite = 1.0e-3  # unsaturated GEC->IU hazard regime
+        assert _sign_of_delta(
+            -math.expm1(-k_fomite * pick_pert), -math.expm1(-k_fomite * pick_base),
+        ) == area_spec.expected_sign
+
+    # 6. fomite_touch_share_areal ("declared" -> "areal"): Cauchy-Schwarz minimum strictly lowers pickup
+    share_spec = axes_by_id["fomite_touch_share_areal"]
+    assert share_spec.expected_sign == -1
+    for ztype in ("cabin", "dining", "public", "sanitary"):
+        pick_base = _fomite_pickup(ztype, touch_share=str(share_spec.baseline_value), area_scale=1.0)
+        pick_pert = _fomite_pickup(ztype, touch_share=str(share_spec.perturbed_value), area_scale=1.0)
+        assert pick_pert < pick_base
+        k_fomite = 1.0e-3  # unsaturated GEC->IU hazard regime
+        assert _sign_of_delta(
+            -math.expm1(-k_fomite * pick_pert), -math.expm1(-k_fomite * pick_base),
+        ) == share_spec.expected_sign
+
+    # 7. service_responder_uniform ("section" -> "uniform"): concave hazard across K deliveries & N_crew stewards
+    svc_spec = axes_by_id["service_responder_uniform"]
+    assert svc_spec.baseline_value == "section" and svc_spec.perturbed_value == "uniform"
+    k_deliveries = 8
+    n_crew = 20
+    per_delivery_dose = 0.25
+    # Section mode: all k_deliveries hit 1 bound steward -> summed challenge prob = 1 - exp(-K * d)
+    base_svc_lam = -math.expm1(-k_deliveries * per_delivery_dose)
+    # Uniform mode: each delivery hits a uniform steward among n_crew -> exact expectation via Binomial(K, 1/N)
+    # E[sum_j (1 - exp(-M_j * d))] = N * (1 - E[exp(-M_1 * d)]) = N * (1 - (1 - 1/N + exp(-d)/N)^K)
+    pert_svc_lam = n_crew * (
+        1.0 - math.pow(1.0 - (1.0 / n_crew) + (math.exp(-per_delivery_dose) / n_crew), k_deliveries)
+    )
+    assert _sign_of_delta(pert_svc_lam, base_svc_lam) == svc_spec.expected_sign
+
+    # 8. crew_duty_exclusion_disabled (True -> False)
+    crew_spec = axes_by_id["crew_duty_exclusion_disabled"]
+    pol_base = CrewDutyExclusionPolicy.from_config({"enabled": bool(crew_spec.baseline_value)})
+    pol_pert = CrewDutyExclusionPolicy.from_config({"enabled": bool(crew_spec.perturbed_value)})
+    trk_base = CrewDutyExclusionTracker(
+        policy=pol_base,
+        food_employee_ids=frozenset({1, 2, 3, 4}),
+        crew_ids=frozenset({1, 2, 3, 4}),
+        rng=np.random.default_rng(9101),
+    )
+    trk_pert = CrewDutyExclusionTracker(
+        policy=pol_pert,
+        food_employee_ids=frozenset({1, 2, 3, 4}),
+        crew_ids=frozenset({1, 2, 3, 4}),
+        rng=np.random.default_rng(9101),
+    )
+    assert trk_base.enabled is True and trk_pert.enabled is False
+    # Active symptomatic crew fraction on duty: (1 - compliance_fraction) when enabled vs 1.0 when disabled
+    active_base = 1.0 - pol_base.compliance_fraction
+    active_pert = 1.0
+    assert active_pert > active_base
+    assert _sign_of_delta(active_pert, active_base) == crew_spec.expected_sign
+
+
+def test_dormant_sanitary_mode_guard_fails_closed() -> None:
+    """ADV-104: dormant/unknown sanitary_visit_mode and dormant sanitary sub-knobs fail closed."""
+    # Canonical axes pass (baseline "none" -> "dwell_weighted")
+    axis_screen.validate_sanitary_mode_axes(axis_screen.CANONICAL_SUPERCRITICAL_AXES)
+
+    # Dormant / no-op perturbation ("none" -> "none") rejected
+    dormant_noop = axis_screen.AxisRungSpec(
+        axis_id="sanitary_noop",
+        parameter_path="transmission.sanitary_visit_mode",
+        baseline_value="none",
+        perturbed_value="none",
+        expected_sign=1,
+    )
+    with pytest.raises(ValueError, match="ADV-104"):
+        axis_screen.validate_sanitary_mode_axes((dormant_noop,))
+    with pytest.raises(ValueError, match="ADV-104"):
+        axis_screen.build_wave3_execution_manifest(axes=(dormant_noop,))
+
+    # Unknown sanitary_visit_mode rejected
+    unknown_mode = axis_screen.AxisRungSpec(
+        axis_id="sanitary_unknown",
+        parameter_path="transmission.sanitary_visit_mode",
+        baseline_value="none",
+        perturbed_value="legacy_dormant",
+        expected_sign=1,
+    )
+    with pytest.raises(ValueError, match="unsupported sanitary_visit_mode"):
+        axis_screen.validate_sanitary_mode_axes((unknown_mode,))
+
+    # Secondary sanitary sub-parameter screened while baseline sanitary_visit_mode is "none" rejected
+    dormant_subknob = axis_screen.AxisRungSpec(
+        axis_id="sanitary_dwell_2x",
+        parameter_path="transmission.sanitary_dwell_seconds",
+        baseline_value=155.0,
+        perturbed_value=310.0,
+        expected_sign=1,
+    )
+    with pytest.raises(ValueError, match="dormant sanitary axis"):
+        axis_screen.validate_sanitary_mode_axes((dormant_subknob,), baseline_sanitary_visit_mode="none")
+
+    # Same secondary sanitary sub-parameter IS allowed when baseline sanitary_visit_mode is active
+    axis_screen.validate_sanitary_mode_axes((dormant_subknob,), baseline_sanitary_visit_mode="dwell_weighted")
+
+    # Corrupted receipt with a dormant secondary sanitary axis fails screen_checks fail-closed
+    seeds = axis_screen.default_crn_seeds(n_seeds=20, start_seed=9101)
+    receipt = axis_screen.run_supercritical_axis_screen(
+        lambda spec, s_seq, _cfg: [
+            axis_screen.SeedRunOutcome(
+                seed=s,
+                lambda_total=150.0 if spec is None else 150.0 + 25.0 * spec.expected_sign,
+                vsp_posted=True,
+            )
+            for s in s_seq
+        ],
+        seeds=seeds,
+        axes=(axis_screen.CANONICAL_SUPERCRITICAL_AXES[0],),
+    )
+    assert receipt["checks"]["sanitary_axes_not_dormant"] is True
+    corrupted = copy.deepcopy(receipt)
+    corrupted["axes"][0]["parameter_path"] = "transmission.sanitary_dwell_seconds"
+    assert axis_screen.screen_checks(corrupted)["sanitary_axes_not_dormant"] is False
+
+
+def test_paired_ci95_liveness_gate_replaces_per_seed_concordance_gate() -> None:
+    """ADV-104: axis with < 0.80 per-seed concordance but strict paired 95% CI & |Delta Lambda| >= 2 passes;
+    axis whose paired 95% CI spans zero fails even if |Delta Lambda| >= 2."""
+    seeds = axis_screen.default_crn_seeds(n_seeds=20, start_seed=9101)
+    spec_down = axis_screen.CANONICAL_SUPERCRITICAL_AXES[1]  # dose_adjustment_up, expected_sign = -1
+
+    # 14/20 seeds negative (-150), 6/20 seeds slightly positive (+10):
+    # resolution = 0.70 (< 0.80), mean_delta = -102.0, SE ~= 16.9, 95% t-CI strictly < 0 -> PASS
+    deltas_resolved = [-150.0] * 14 + [10.0] * 6
+
+    def _eval_low_concordance_strict_ci(
+        spec: axis_screen.AxisRungSpec | None,
+        seed_seq: list[int],
+        _cfg: dict[str, Any],
+    ) -> list[axis_screen.SeedRunOutcome]:
+        return [
+            axis_screen.SeedRunOutcome(
+                seed=s,
+                lambda_total=200.0 if spec is None else 200.0 + deltas_resolved[i],
+                vsp_posted=i < 10,
+            )
+            for i, s in enumerate(seed_seq)
+        ]
+
+    rec_pass = axis_screen.run_supercritical_axis_screen(
+        _eval_low_concordance_strict_ci, seeds=seeds, axes=(spec_down,),
+    )
+    ax_pass = rec_pass["axes"][0]
+    assert ax_pass["resolution_on_expected_infections"] == pytest.approx(0.70)
+    assert ax_pass["paired_ci95_high"] < 0.0
+    assert ax_pass["paired_ci95_direction_gate_met"] is True
+    assert ax_pass["delta_lambda_gate_met"] is True
+    assert ax_pass["verdict"] == "LIVE_SUPERCRITICAL_RESOLVED"
+    assert rec_pass["checks"]["live_axes_paired_ci95_direction_resolved"] is True
+    assert rec_pass["checks"]["live_axes_delta_lambda_at_least_2"] is True
+    assert rec_pass["valid"] is True
+
+    # High variance: |mean_delta| = 25.0 >= 2.0, but paired 95% CI spans zero -> FAIL
+    deltas_noisy = [-150.0] * 10 + [100.0] * 10
+
+    def _eval_ci_spans_zero(
+        spec: axis_screen.AxisRungSpec | None,
+        seed_seq: list[int],
+        _cfg: dict[str, Any],
+    ) -> list[axis_screen.SeedRunOutcome]:
+        return [
+            axis_screen.SeedRunOutcome(
+                seed=s,
+                lambda_total=200.0 if spec is None else 200.0 + deltas_noisy[i],
+                vsp_posted=i < 10,
+            )
+            for i, s in enumerate(seed_seq)
+        ]
+
+    rec_fail = axis_screen.run_supercritical_axis_screen(
+        _eval_ci_spans_zero, seeds=seeds, axes=(spec_down,),
+    )
+    ax_fail = rec_fail["axes"][0]
+    assert abs(ax_fail["mean_delta_lambda"]) == pytest.approx(25.0)
+    assert ax_fail["delta_lambda_gate_met"] is True
+    assert ax_fail["paired_ci95_low"] < 0.0 < ax_fail["paired_ci95_high"]
+    assert ax_fail["paired_ci95_direction_gate_met"] is False
+    assert ax_fail["verdict"] == "LIVE_CI95_UNRESOLVED"
+    assert rec_fail["checks"]["live_axes_paired_ci95_direction_resolved"] is False
+    assert rec_fail["valid"] is False
+
+
+def test_paired_ci95_full_precision_endpoint_just_above_zero_agrees_with_screen_checks() -> None:
+    """PRRT_kwDOSl6Rac7JGvyE: unrounded paired_ci95_low ~1e-7 passes both evaluator and screen_checks."""
+    seeds = list(axis_screen.ADV041_CRN_SEEDS)
+    spec_up = axis_screen.AxisRungSpec(
+        axis_id="tiny_ci_positive_axis",
+        parameter_path="norwalk_gi.dose_adjustment",
+        baseline_value=6.57,
+        perturbed_value=5.57,
+        expected_sign=1,
+        rung_order=1,
+    )
+    # Construct 20 symmetric paired deltas with mean = 10.0 and SE * t_crit = 10.0 - 1e-7,
+    # so ci95_low = +1e-7 (strictly > 0, but round(1e-7, 6) == 0.0).
+    t_crit = axis_screen._paired_ci95_t_crit(len(seeds))
+    target_mean = 10.0
+    target_low = 1e-7
+    target_se = (target_mean - target_low) / t_crit
+    # For half +h and half -h around mean with n=20: s = h * sqrt(20/19), SE = h / sqrt(19)
+    half_spread = target_se * math.sqrt(len(seeds) - 1)
+    deltas = [target_mean + half_spread] * 10 + [target_mean - half_spread] * 10
+
+    def _eval_tiny_ci(
+        spec: axis_screen.AxisRungSpec | None,
+        seed_seq: list[int],
+        _cfg: dict[str, Any],
+    ) -> list[axis_screen.SeedRunOutcome]:
+        return [
+            axis_screen.SeedRunOutcome(
+                seed=s,
+                lambda_total=200.0 if spec is None else 200.0 + deltas[i],
+                vsp_posted=i < 10,
+            )
+            for i, s in enumerate(seed_seq)
+        ]
+
+    receipt = axis_screen.run_supercritical_axis_screen(
+        _eval_tiny_ci, seeds=seeds, axes=(spec_up,),
+    )
+    ax = receipt["axes"][0]
+    assert 0.0 < ax["paired_ci95_low"] < 5e-7
+    assert round(ax["paired_ci95_low"], 6) == 0.0
+    assert ax["paired_ci95_direction_gate_met"] is True
+    assert ax["verdict"] == "LIVE_SUPERCRITICAL_RESOLVED"
+    assert receipt["checks"]["live_axes_paired_ci95_direction_resolved"] is True
+    assert receipt["valid"] is True
+
+
+def test_archived_v1_receipt_replay_and_contract_version_binding(tmp_path: Path) -> None:
+    """PRRT_kwDOSl6Rac7JGvzP: archived v1 receipt/artifacts bind to v1; v2 reducer fails closed on v1 inputs."""
+    # 1. Revalidate the committed frozen Wave-3 v1 receipt under screen_checks -> exact v1 contract
+    frozen_path = (
+        Path(__file__).resolve().parent.parent
+        / "campaigns/noro/adv041_supercritical_axis_screen/receipts/scientific_array_reduction_receipt.json"
+    )
+    frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
+    assert frozen["schema"] == axis_screen.LEGACY_SCHEMA_VERSION_V1
+    rechecked = axis_screen.screen_checks(frozen)
+    assert "live_axes_monotone_resolution_at_least_0_80" in rechecked
+    assert "live_axes_paired_ci95_direction_resolved" not in rechecked
+    assert rechecked == frozen["checks"]
+    assert all(rechecked.values()) is frozen["valid"]
+
+    # 2. Build a valid v2 artifact directory and verify v2 passes while v1 fails closed
+    v2_dir = tmp_path / "v2_artifacts"
+    write_artifacts(v2_dir, valid_artifacts())
+    v2_receipt = axis_reduce.reduce_axis_screen_artifacts(v2_dir)
+    assert v2_receipt["schema"] == axis_screen.SCHEMA_VERSION
+    assert v2_receipt["artifact_validation"]["artifact_schema"] == axis_screen.ARTIFACT_SCHEMA_VERSION
+    assert v2_receipt["gates"]["scoring_contract"] == "v2"
+    assert "live_axes_paired_ci95_direction_resolved" in v2_receipt["checks"]
+    with pytest.raises(ValueError, match="artifact schema mismatch"):
+        axis_reduce.reduce_axis_screen_artifacts(v2_dir, scoring_contract="v1")
+
+    # 3. Relabel artifacts as historical v1 -> default v2 reducer MUST fail closed; explicit v1 replay succeeds
+    v1_dir = tmp_path / "v1_artifacts"
+    v1_dir.mkdir()
+    for src in sorted(v2_dir.glob("adv041_seed_*.json")):
+        payload = json.loads(src.read_text(encoding="utf-8"))
+        payload["schema"] = axis_screen.LEGACY_ARTIFACT_SCHEMA_VERSION_V1
+        (v1_dir / src.name).write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="artifact schema mismatch"):
+        axis_reduce.reduce_axis_screen_artifacts(v1_dir)
+
+    v1_receipt = axis_reduce.reduce_axis_screen_artifacts(v1_dir, scoring_contract="v1")
+    assert v1_receipt["schema"] == axis_screen.LEGACY_SCHEMA_VERSION_V1
+    assert v1_receipt["artifact_validation"]["artifact_schema"] == axis_screen.LEGACY_ARTIFACT_SCHEMA_VERSION_V1
+    assert v1_receipt["gates"]["scoring_contract"] == "v1"
+    assert "live_axes_monotone_resolution_at_least_0_80" in v1_receipt["checks"]
+    assert "live_axes_paired_ci95_direction_resolved" not in v1_receipt["checks"]
+
+    # 4. Unknown scoring_contract fails closed
+    with pytest.raises(ValueError, match="Unsupported ADV-041 scoring_contract"):
+        axis_reduce.reduce_axis_screen_artifacts(v2_dir, scoring_contract="v99")
+
+    # 5. Edge-case guards in noro_supercritical_axis_screen helpers
+    assert math.isnan(axis_screen._paired_ci95_t_crit(1))
+    assert axis_screen._paired_ci95_direction_ok(1, math.nan, 5.0, 5.0) is False
+    assert axis_screen._is_secondary_sanitary_path("transmission.sanitary_visit_mode") is False
+    assert axis_screen._live_axis_delta_ok({"delta_lambda_gate_met": True, "mean_delta_lambda": "bad"}) is False
+    assert axis_screen._live_axis_ci95_direction_ok({"expected_sign": True}) is False
+    assert axis_screen._live_axis_ci95_direction_ok({"expected_sign": 1, "paired_ci95_low": "bad"}) is False
+    assert axis_screen._live_axis_v1_monotone_ok({"resolution_on_expected_infections": "bad"}) is False
+
+    bad_base_spec = axis_screen.AxisRungSpec(
+        axis_id="san_mismatch",
+        parameter_path="transmission.sanitary_visit_mode",
+        baseline_value="dwell_weighted",
+        perturbed_value="uniform",
+        expected_sign=1,
+        rung_order=1,
+    )
+    with pytest.raises(ValueError, match="baseline conflict"):
+        axis_screen.validate_sanitary_mode_axes((bad_base_spec,), baseline_sanitary_visit_mode="none")
+
+    dormant_to_dormant = axis_screen.AxisRungSpec(
+        axis_id="san_dormant_both",
+        parameter_path="transmission.sanitary_visit_mode",
+        baseline_value="none",
+        perturbed_value="none",
+        expected_sign=1,
+        rung_order=1,
+    )
+    with pytest.raises(ValueError, match="dormant"):
+        axis_screen.validate_sanitary_mode_axes((dormant_to_dormant,), baseline_sanitary_visit_mode="none")
+
+    with pytest.raises(ValueError, match="invalid baseline"):
+        axis_screen.validate_sanitary_mode_axes((), baseline_sanitary_visit_mode="unknown_mode")
