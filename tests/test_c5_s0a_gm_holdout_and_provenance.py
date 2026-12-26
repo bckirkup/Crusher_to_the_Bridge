@@ -641,8 +641,8 @@ def test_fleet_cruise_departmental_crew_schema_parity_and_protocol_hygiene() -> 
         for dept in (*essential_depts, "crew_general"):
             assert tally.get(dept, 0) >= 1, f"{hull} missing {dept}"
 
-        # Legacy literal preference "Medical_Center" resolves to semantic medical zone on all hulls
-        resolved_med = eng._resolve_duty_zone("Medical_Center")
+        # Semantic duty selector "function:medical" resolves to a medical zone on all hulls
+        resolved_med = eng._resolve_duty_zone("function:medical")
         assert zfuncs.get(resolved_med, "").startswith("medical") or "med" in resolved_med.lower()
 
         adicts = [
@@ -956,3 +956,77 @@ def test_gm_blind_val_02_readout_cli_fails_closed_nonzero() -> None:
     )
     assert proc.returncode != 0
     assert "SEALED" in proc.stderr
+
+
+def test_default_sop017_exempts_all_six_crew_departments_while_gm_blind_val_stays_explicit() -> None:
+    """PRRT_kwDOSl6Rac7JHPnB: default SOP-017 exempts all 6 crew classes on GM/DP replay; GM-BLIND-VAL-02 stays explicitly bound."""
+    import contextlib
+    import io
+
+    from picard_framework.covid_theta_fit import build_fit_run_spec
+    from picard_framework.run_spec import PicardRunSpec
+    from picard_framework.simulation.ship_simulation import ShipSimulation
+
+    default_cat = json.loads((REPO / "data/config/protocols.json").read_text(encoding="utf-8"))
+    default_sop17 = next(p for p in default_cat["protocols"] if p["protocol_id"] == "SOP-017")
+    expected_crew_classes = {
+        "crew_general",
+        "crew_medical",
+        "crew_engineering",
+        "crew_galley",
+        "Hotel_Steward",
+        "crew_bridge",
+    }
+    assert expected_crew_classes.issubset(default_sop17["modifiers"]["exempt_classes"])
+    assert "exempt_fraction" not in default_sop17["modifiers"]
+
+    # 0-epoch real 223-agent Greg Mortimer standard replay: all 95 crew exempt (including 24 stewards + 3 bridge), 0 pax exempt
+    raw_gm = build_fit_run_spec("greg_mortimer_2020", 1.0, seed=42)
+    spec_gm = PicardRunSpec.from_picard_dict(REPO, raw_gm)
+    with contextlib.redirect_stdout(io.StringIO()):
+        sim_gm = ShipSimulation(spec_gm)
+        sim_gm.initialize()
+    assert sim_gm.epoch == -1
+    gm_spatial = json.loads((REPO / "data/platforms/greg_mortimer/spatial_layout.json").read_text(encoding="utf-8"))
+    ztypes = {str(z["id"]): str(z.get("type", "")) for z in gm_spatial["zones"]}
+    adicts = [
+        {"agent_id": a.agent_id, "agent_class": a.agent_class, "work_zone": a.work_zone}
+        for a in sim_gm.engine.agents
+    ]
+    # Pure class-based order has no exempt_work_zones/exempt_fraction filter (returns None),
+    # so confinement follows modifiers["exempt_classes"] directly.
+    assert oe._order_exempt_ids(
+        adicts,
+        default_sop17["modifiers"],
+        SimpleNamespace(exempt_fraction_draws={}),
+        "SOP-017",
+        42,
+        zone_types=ztypes,
+        zones=gm_spatial["zones"],
+    ) is None
+    exempt_classes = frozenset(default_sop17["modifiers"]["exempt_classes"])
+    exempt_default = {a.agent_id for a in sim_gm.engine.agents if a.agent_class in exempt_classes}
+    confined_default = {a.agent_id for a in sim_gm.engine.agents if a.agent_class not in exempt_classes}
+    crew_ids = {a.agent_id for a in sim_gm.engine.agents if a.role == "crew"}
+    pax_ids = {a.agent_id for a in sim_gm.engine.agents if a.role == "passenger"}
+    assert len(crew_ids) == 95
+    assert len(pax_ids) == 128
+    assert exempt_default == crew_ids
+    assert confined_default == pax_ids
+    # Specifically verify all 24 Hotel_Steward and 3 crew_bridge agents remain operational
+    steward_ids = {a.agent_id for a in sim_gm.engine.agents if a.agent_class == "Hotel_Steward"}
+    bridge_ids = {a.agent_id for a in sim_gm.engine.agents if a.agent_class == "crew_bridge"}
+    assert len(steward_ids) == 24
+    assert len(bridge_ids) == 3
+    assert steward_ids.issubset(exempt_default)
+    assert bridge_ids.issubset(exempt_default)
+
+    # Blind-validation design stays explicitly bound to protocols_covid_pf_gm.json (distinct ~25% DEDDEPT policy)
+    gm_design = json.loads(
+        (REPO / "picard_framework/runs/covid_gm_blind_val_02_design.json").read_text(encoding="utf-8"),
+    )
+    assert gm_design["protocols_path"] == "data/config/protocols_covid_pf_gm.json"
+    gm_cat = json.loads((REPO / gm_design["protocols_path"]).read_text(encoding="utf-8"))
+    gm_sop17 = next(p for p in gm_cat["protocols"] if p["protocol_id"] == "SOP-017")
+    assert gm_sop17["modifiers"].get("exempt_fraction_denominator") == "class_roster"
+    assert gm_sop17["modifiers"] != default_sop17["modifiers"]

@@ -710,3 +710,88 @@ def test_zones_only_sop_017_dedicated_and_fraction_only_preserve_semantics():
         _ORDER: {"crew_general": 260},
     }
     assert readout._audit_cell(frac_only, 1e9, _CONTRACT) == ["exempt_fraction_drawn"]
+
+
+def test_audit_arming_accepts_retired_aliased_deddept_and_rejects_drift():
+    """PRRT_kwDOSl6Rac7JHPmd: readout accepts both archived single-class and DEDDEPT replays."""
+    readout = _load("readout")
+    catalog = json.loads(
+        (_REPO_ROOT / "data/config/protocols_covid_dp_dedicated.json").read_text(encoding="utf-8"),
+    )
+    by_id = {p["protocol_id"]: p for p in catalog["protocols"]}
+    deddept_mods = by_id["SOP-017-DEDDEPT"]["modifiers"]
+    declared_frac = dict(deddept_mods["exempt_fraction"])
+    declared_zones = list(deddept_mods["exempt_work_zones"])
+
+    # Build a clean fresh cell payload echoing SOP-017-DEDQUARTER with retired/aliased DEDDEPT modifiers
+    drawn_ok = {
+        "Hotel_Steward": 91,
+        "crew_galley": 63,
+        "crew_engineering": 39,
+        "crew_bridge": 15,
+        "crew_medical": 25,
+        "crew_general": 35,
+    }
+    cell = _cell(0)
+    cell["crew_window"] = {
+        "exempt_fraction": declared_frac,
+        "exempt_work_zones": declared_zones,
+        "exempt_fraction_drawn": {"SOP-017-DEDQUARTER": dict(drawn_ok)},
+        "at_activation": {
+            "total_crew": 1045,
+            "working_crew_count": sum(drawn_ok.values()),
+            "confined_crew_count": 1045 - sum(drawn_ok.values()),
+            "working_crew_by_posted_zone": {"Bridge": 15, "MainGalley": 63},
+        },
+    }
+    assert readout._audit_cell(cell, 1e9, _CONTRACT) == []
+
+    # Also accepts direct SOP-017-DEDDEPT protocol_id firing
+    cell_deddept = json.loads(json.dumps(cell))
+    cell_deddept["platform_fidelity"]["fired_protocol_ids"] = ["SOP-017-DEDDEPT"]
+    cell_deddept["crew_window"]["exempt_fraction_drawn"] = {"SOP-017-DEDDEPT": dict(drawn_ok)}
+    assert readout._audit_cell(cell_deddept, 1e9, _CONTRACT) == []
+
+    # Zero-crew edge case passes when total_drawn == 0
+    cell_zero = json.loads(json.dumps(cell))
+    cell_zero["crew_window"]["exempt_fraction_drawn"] = {
+        "SOP-017-DEDQUARTER": {k: 0 for k in drawn_ok},
+    }
+    cell_zero["crew_window"]["at_activation"]["total_crew"] = 0
+    cell_zero["crew_window"]["at_activation"]["working_crew_by_posted_zone"] = {}
+    assert readout._audit_cell(cell_zero, 1e9, _CONTRACT) == []
+
+    # Missing an essential department (>0 required) fails closed
+    bad_zero_dept = json.loads(json.dumps(cell))
+    bad_zero_dept["crew_window"]["exempt_fraction_drawn"]["SOP-017-DEDQUARTER"]["crew_bridge"] = 0
+    assert "exempt_fraction_drawn" in readout._audit_cell(bad_zero_dept, 1e9, _CONTRACT)
+
+    # Realized share outside [0.20, 0.30] fails closed
+    bad_drift = json.loads(json.dumps(cell))
+    bad_drift["crew_window"]["exempt_fraction_drawn"]["SOP-017-DEDQUARTER"]["crew_general"] = 200
+    assert "exempt_fraction_drawn" in readout._audit_cell(bad_drift, 1e9, _CONTRACT)
+
+    # Boolean / negative count fails closed
+    bad_bool = json.loads(json.dumps(cell))
+    bad_bool["crew_window"]["exempt_fraction_drawn"]["SOP-017-DEDQUARTER"]["crew_medical"] = True
+    assert "exempt_fraction_drawn" in readout._audit_cell(bad_bool, 1e9, _CONTRACT)
+
+    # Invalid total_crew fails closed
+    bad_crew = json.loads(json.dumps(cell))
+    bad_crew["crew_window"]["at_activation"]["total_crew"] = -1
+    assert "exempt_fraction_drawn" in readout._audit_cell(bad_crew, 1e9, _CONTRACT)
+
+    # Non-essential deck leak fails closed
+    bad_zone = json.loads(json.dumps(cell))
+    bad_zone["crew_window"]["at_activation"]["working_crew_by_posted_zone"] = {"MainTheater": 2}
+    assert "exempt_fraction_drawn" in readout._audit_cell(bad_zone, 1e9, _CONTRACT)
+
+    # Wrong key set in drawn fails closed
+    bad_keys = json.loads(json.dumps(cell))
+    del bad_keys["crew_window"]["exempt_fraction_drawn"]["SOP-017-DEDQUARTER"]["crew_bridge"]
+    assert "exempt_fraction_drawn" in readout._audit_cell(bad_keys, 1e9, _CONTRACT)
+
+    # Tampered exempt_fraction value fails echo check
+    bad_echo = json.loads(json.dumps(cell))
+    bad_echo["crew_window"]["exempt_fraction"]["crew_bridge"] = 0.99
+    assert "exempt_fraction_echo" in readout._audit_cell(bad_echo, 1e9, _CONTRACT)

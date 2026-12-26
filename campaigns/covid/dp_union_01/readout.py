@@ -40,8 +40,16 @@ _DESIGN = _REPO_ROOT / "picard_framework/runs/covid_dp_union_01_design.json"
 _ARM = "union_niid"
 _PROTOCOLS = "data/config/protocols_covid_dp_dedicated.json"
 _ORDER = "SOP-017-DEDQUARTER"
+_DEDDEPT_ORDER = "SOP-017-DEDDEPT"
 _PARENT_ORDER = "SOP-017-DEDICATED"
 _EXEMPT = {"crew_general": 0.25}
+_ESSENTIAL_DEPT_CLASSES = (
+    "Hotel_Steward",
+    "crew_galley",
+    "crew_engineering",
+    "crew_bridge",
+    "crew_medical",
+)
 _EXEMPT_FRACTION_TOL = 0.05
 _POSTABLE_CREW_ZONE_TYPES = frozenset({"Free", "Dining"})
 _WAVE = "crew_wave"
@@ -355,20 +363,53 @@ def _expected_exempt_crew(
     return int(eligible + 0.5), eligible
 
 
+def _declared_deddept_exempt() -> dict[str, float] | None:
+    """Return the declared SOP-017-DEDDEPT per-department exempt_fraction map."""
+    mods = _protocol_modifiers().get(_DEDDEPT_ORDER) or _protocol_modifiers().get(_ORDER) or {}
+    raw = mods.get("exempt_fraction")
+    if isinstance(raw, dict) and raw and set(raw) != set(_EXEMPT):
+        return {str(k): float(v) for k, v in raw.items()}
+    return None
+
+
+def _is_deddept_echo(exempt_fraction: Any) -> bool:
+    """True when ``exempt_fraction`` matches the retired/aliased DEDDEPT schedule."""
+    declared = _declared_deddept_exempt()
+    if declared is None or not isinstance(exempt_fraction, dict):
+        return False
+    if set(exempt_fraction) != set(declared):
+        return False
+    return all(
+        not isinstance(exempt_fraction[k], bool)
+        and isinstance(exempt_fraction[k], (int, float))
+        and math.isclose(float(exempt_fraction[k]), v, rel_tol=0.0, abs_tol=1e-9)
+        for k, v in declared.items()
+    )
+
+
 def _audit_exempt_echo(
     crew: dict[str, Any],
     platform_id: str | None,
 ) -> bool:
-    """Validate declared ``exempt_fraction`` and (when active) ``exempt_work_zones``."""
-    if crew.get("exempt_fraction") != _EXEMPT:
+    """Validate declared ``exempt_fraction`` and (when active) ``exempt_work_zones``.
+
+    Accepts both archived single-class ``{"crew_general": 0.25}`` cells and
+    fresh replays using the retired/aliased ``SOP-017-DEDDEPT`` departmental
+    ``class_roster`` contract.
+    """
+    frac = crew.get("exempt_fraction")
+    if frac != _EXEMPT and not _is_deddept_echo(frac):
         return False
     zone_specs = crew.get("exempt_work_zones")
     if not zone_specs:
         return True
     if not isinstance(zone_specs, list):
         return False
+    mods = _protocol_modifiers()
     declared = (
-        (_protocol_modifiers().get(_ORDER) or {}).get("exempt_work_zones") or ()
+        (mods.get(_ORDER) or {}).get("exempt_work_zones")
+        or (mods.get(_DEDDEPT_ORDER) or {}).get("exempt_work_zones")
+        or ()
     )
     if not declared or set(zone_specs) != set(declared):
         return False
@@ -398,12 +439,46 @@ def _working_zones_within_exempt(
     return True
 
 
+def _audit_deddept_drawn(
+    crew: dict[str, Any],
+    drawn: dict[str, Any],
+    platform_id: str | None,
+) -> bool:
+    """Validate departmental ``SOP-017-DEDDEPT`` draws against total crew & zones."""
+    declared = _declared_deddept_exempt()
+    if declared is None or set(drawn) != set(declared):
+        return False
+    for count in drawn.values():
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            return False
+    zone_specs = crew.get("exempt_work_zones") or ()
+    if zone_specs:
+        resolved_zones, unmatched, _ = _resolve_exempt_work_zones_for_hull(
+            zone_specs, platform_id,
+        )
+        if unmatched or not resolved_zones or not _working_zones_within_exempt(crew, resolved_zones):
+            return False
+    total_crew = (crew.get("at_activation") or {}).get("total_crew")
+    if not isinstance(total_crew, int) or isinstance(total_crew, bool) or total_crew < 0:
+        return False
+    total_drawn = sum(drawn.values())
+    if total_crew == 0:
+        return total_drawn == 0
+    if any(drawn.get(cls, 0) <= 0 for cls in _ESSENTIAL_DEPT_CLASSES):
+        return False
+    target_share = float(_EXEMPT["crew_general"])
+    return abs((total_drawn / total_crew) - target_share) <= _EXEMPT_FRACTION_TOL + 1e-12
+
+
 def _audit_exempt_drawn(
     crew: dict[str, Any],
     platform_id: str | None,
 ) -> bool:
     """Validate realized ``exempt_fraction_drawn`` against the eligible denominator."""
-    drawn = (crew.get("exempt_fraction_drawn") or {}).get(_ORDER) or {}
+    drawn_map = crew.get("exempt_fraction_drawn") or {}
+    drawn = drawn_map.get(_ORDER) or drawn_map.get(_DEDDEPT_ORDER) or {}
+    if _is_deddept_echo(crew.get("exempt_fraction")):
+        return _audit_deddept_drawn(crew, drawn, platform_id)
     if set(drawn) != set(_EXEMPT):
         return False
     drawn_count = drawn.get("crew_general")
@@ -447,7 +522,10 @@ def _audit_arming(cell: dict[str, Any]) -> dict[str, bool]:
     capture = cell["dp_union"]["capture"]
     return {
         "protocols_path": fidelity.get("protocols_path") == _PROTOCOLS,
-        "quarter_order_fired": _ORDER in fired and _PARENT_ORDER not in fired,
+        "quarter_order_fired": (
+            (_ORDER in fired or _DEDDEPT_ORDER in fired)
+            and _PARENT_ORDER not in fired
+        ),
         "exempt_fraction_echo": _audit_exempt_echo(crew, platform_id),
         "exempt_fraction_drawn": _audit_exempt_drawn(crew, platform_id),
         "crew_duty_exclusion": duty.get("enabled") is True,

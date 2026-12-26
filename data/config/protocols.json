@@ -572,7 +572,9 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward",
+          "crew_bridge"
         ]
       },
       "category": "intervention",

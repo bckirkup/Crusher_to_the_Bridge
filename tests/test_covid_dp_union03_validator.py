@@ -388,3 +388,52 @@ def test_validator_accepts_intersected_dedquarter_and_fails_closed_on_drift(tmp_
     bad_report = VALIDATOR.validate(cells, DESIGN_PATH, campaign_path, [], 24)
     assert bad_report["valid"] is False
     assert any("exempt_fraction_drawn" in err for err in bad_report["errors"])
+
+
+def test_validator_accepts_retired_aliased_deddept_cells_and_rejects_drift(tmp_path):
+    """PRRT_kwDOSl6Rac7JHPmd: DP-UNION-03 validator passes departmental DEDQUARTER/DEDDEPT replays."""
+    catalog = json.loads(
+        (REPO / "data/config/protocols_covid_dp_dedicated.json").read_text(encoding="utf-8"),
+    )
+    by_id = {p["protocol_id"]: p for p in catalog["protocols"]}
+    deddept_mods = by_id["SOP-017-DEDDEPT"]["modifiers"]
+    declared_frac = dict(deddept_mods["exempt_fraction"])
+    declared_zones = sorted(deddept_mods["exempt_work_zones"])
+    drawn_ok = {
+        "Hotel_Steward": 91,
+        "crew_galley": 63,
+        "crew_engineering": 39,
+        "crew_bridge": 15,
+        "crew_medical": 25,
+        "crew_general": 35,
+    }
+
+    cells = _write_gate_cells(tmp_path)
+    for path in sorted(cells.rglob("cell_*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["crew_window"] = {
+            "exempt_fraction": declared_frac,
+            "exempt_work_zones": declared_zones,
+            "exempt_fraction_drawn": {"SOP-017-DEDQUARTER": dict(drawn_ok)},
+            "at_activation": {
+                "total_crew": 1045,
+                "working_crew_count": sum(drawn_ok.values()),
+                "confined_crew_count": 1045 - sum(drawn_ok.values()),
+                "realized_exempt_share": sum(drawn_ok.values()) / 1045,
+                "working_crew_by_posted_zone": {"Bridge": 15, "MainGalley": 63},
+            },
+        }
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    campaign_path = _campaign_file(tmp_path)
+    report = VALIDATOR.validate(cells, DESIGN_PATH, campaign_path, [], 24)
+    assert report["valid"] is True
+    assert report["errors"] == []
+
+    first_cell = sorted(cells.rglob("cell_*.json"))[0]
+    bad_payload = json.loads(first_cell.read_text(encoding="utf-8"))
+    bad_payload["crew_window"]["exempt_fraction_drawn"]["SOP-017-DEDQUARTER"]["crew_medical"] = 0
+    first_cell.write_text(json.dumps(bad_payload), encoding="utf-8")
+    bad_report = VALIDATOR.validate(cells, DESIGN_PATH, campaign_path, [], 24)
+    assert bad_report["valid"] is False
+    assert any("exempt_fraction_drawn" in err for err in bad_report["errors"])
