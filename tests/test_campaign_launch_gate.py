@@ -500,7 +500,7 @@ def test_tier1_gate_speed_on_dp_union_03() -> None:
 # ---------------------------------------------------------------------------
 
 def test_tier2_crew_exemption_band_positive_and_negative_controls() -> None:
-    """Authoritative DP roster passes dp_union_04 (0.2562) and rejects dp_union_03 (0.6842) & unevaluable rules."""
+    """Authoritative DP roster passes dp_union_04 & retired dp_union_03 (0.2562) and rejects legacy 0.6842 & unevaluable rules."""
     proto_path = REPO_ROOT / "data" / "config" / "protocols_covid_dp_dedicated.json"
     spatial_path = REPO_ROOT / "data" / "platforms" / "diamond_princess" / "spatial_layout.json"
     protos = json.loads(proto_path.read_text(encoding="utf-8"))
@@ -511,10 +511,40 @@ def test_tier2_crew_exemption_band_positive_and_negative_controls() -> None:
     assert dp4_res.passed is True
     assert dp4_res.metrics["crew_roster_total"] == 1045
 
+    # Post-ADV-084/PR #1585: SOP-017-DEDQUARTER is aliased to SOP-017-DEDDEPT (0.2562 in [0.20, 0.30]).
     dp3 = json.loads((REPO_ROOT / "campaigns/covid/dp_union_03/campaign.json").read_text(encoding="utf-8"))
     dp3_res = verify_crew_exemption_band(dp3, "union_t1e5_rest", repo_root=REPO_ROOT)
-    assert dp3_res.passed is False
-    assert "0.6842" in dp3_res.detail
+    assert dp3_res.passed is True
+    assert dp3_res.metrics["crew_roster_total"] == 1045
+    assert 0.20 <= dp3_res.metrics["data/config/protocols_covid_dp_dedicated.json"]["rule_0"]["estimated_share"] <= 0.30
+
+    # Pre-ADV-084 legacy single-class DEDQUARTER negative control (crew_general=0.25, other classes=1.0 -> 0.6842).
+    dp_scenarios = json.loads((REPO_ROOT / "data/scenarios/covid_hull_scenarios.json").read_text(encoding="utf-8"))
+    dp_entry = next(s for s in dp_scenarios["scenarios"] if s["scenario_id"] == "diamond_princess_2020")
+    dp_crew_counts = {
+        r["class_id"]: int(r["count"])
+        for r in dp_entry["role_classes"]
+        if r.get("role_group") == "crew"
+    }
+    legacy_dedquarter = {
+        "protocols": [
+            {
+                "protocol_id": "SOP-017-DEDQUARTER",
+                "modifiers": {
+                    "exempt_classes": list(dp_crew_counts.keys()),
+                    "exempt_fraction": {"crew_general": 0.25},
+                    "exempt_fraction_denominator": "class_roster",
+                },
+            }
+        ]
+    }
+    legacy_errs, _ = check_crew_exemption_from_protocols(
+        legacy_dedquarter,
+        spatial,
+        crew_class_counts=dp_crew_counts,
+        target_protocol_ids=("SOP-017-DEDQUARTER",),
+    )
+    assert any("0.6842" in e for e in legacy_errs)
 
     uneval_errs, _ = check_crew_exemption_from_protocols(protos, spatial)
     assert any("cannot evaluate crew exemption band" in e for e in uneval_errs)
@@ -1082,6 +1112,7 @@ def test_full_three_tier_gate_end_to_end_on_c5_confirmatory_n20_and_failure_tier
 
     dp3_path = REPO_ROOT / "campaigns" / "covid" / "dp_union_03" / "campaign.json"
     dp3_spec = json.loads(dp3_path.read_text(encoding="utf-8"))
+    dp3_spec["realized_exempt_share"] = 0.6842
     with pytest.raises(LaunchGateError) as dp3_exc:
         run_launch_gate("covid/dp_union_03", dp3_spec, "union_t1e5_rest", campaign_dir=dp3_path.parent)
     assert dp3_exc.value.tier == 2
