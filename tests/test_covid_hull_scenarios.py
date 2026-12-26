@@ -665,14 +665,9 @@ class TestScheduleInTheShip:
         before = results[23].epoch_record["summary"]["quarantined"]
         after = results[29].epoch_record["summary"]["quarantined"]
         assert before == 0 < after
-        # Default protocols.json SOP-017 exempts the 4 legacy crew classes;
-        # Hotel_Steward and crew_bridge are covered by protocols_covid_pf_gm.json.
-        legacy_exempt = {"crew_general", "crew_medical", "crew_engineering", "crew_galley"}
-        spared_crew_ids = {
-            a.agent_id for a in sim.engine.agents if a.agent_class in legacy_exempt
+        crew_ids = {
+            a.agent_id for a in sim.engine.agents if a.role == "crew"
         }
-        non_exempt_count = sum(
-            1 for a in sim.engine.agents if a.agent_class not in legacy_exempt
-        )
-        assert not (sim.state.quarantined_ids & spared_crew_ids)
-        assert after + len(sim.state.quarantine_refusers) == non_exempt_count
+        assert len(crew_ids) == 95
+        assert not (sim.state.quarantined_ids & crew_ids)
+        assert after + len(sim.state.quarantine_refusers) == 128
