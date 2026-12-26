@@ -1,5 +1,7 @@
 # MEGA-IMPACT-01 canary readout — the three frozen gates
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 **Measured at:** image `994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:9ac735daccc5e10e20f1945cd341f120b876a1efd6520fca2d51f56c77b7502a`
 (`campaign-f31de83a`; engine SHA `f31de83aba3820f1c59ee705617c4ac92172e6fb`,
 jobdef `picard-noro-mega-impact-01:3`). All 30 cells On-Demand

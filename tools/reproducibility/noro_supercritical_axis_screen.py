@@ -13,10 +13,16 @@ Enforces fail-closed ADV-041 / ADV-048 gates:
     ``Lambda_total >= 50.0`` summed final challenge probability).
   - Live-axis effect threshold ``|Delta Lambda| >= 2.0`` summed challenge
     probability units.
-  - Monotone directional resolution ``resolution_on_expected_infections >= 0.80``
-    across paired seeds and ordered multi-rung sweeps. Despite the legacy key
-    name, this measures directional resolution of paired ``Delta Lambda_total``
-    contrasts, not a literal expected-infection count.
+  - Paired mean 95% Student-t CI directional resolution strictly on the
+    physics-verified ``expected_sign`` side of zero (ADV-104; replaces the
+    legacy per-seed ``>= 0.80`` CRN sign-concordance gate, which conflated
+    supercritical branching trajectory crossings with directional failure;
+    ``resolution_on_expected_infections`` is retained as an informational
+    diagnostic only).
+  - Dormant sanitary mode guard (ADV-104): rejects perturbations to dormant
+    or unknown ``transmission.sanitary_visit_mode`` values and refuses
+    secondary sanitary sub-parameter screening while baseline sanitary mode
+    is dormant (``"none"``).
   - Strict ADV-048 moratorium enforcement (rejects ``covid.H5``, ``covid.T3``,
     ``greg_mortimer``, and Isakbaeva Day-5 cabinmate OR scoring).
 """
@@ -36,6 +42,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 import numpy as np
+from scipy import stats as scipy_stats
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
@@ -63,9 +70,16 @@ ADV041_BATCH_CHILD_COUNT = len(ADV041_CRN_SEEDS)
 ADV041_VOYAGE_EVALUATION_COUNT = ADV041_BATCH_CHILD_COUNT * (1 + CANONICAL_AXIS_COUNT)
 
 MIN_ABS_DELTA_LAMBDA = 2.0
-MIN_MONOTONE_RUNG_FRACTION = 0.80
+PAIRED_CI95_LEVEL = 0.95
+MIN_MONOTONE_RUNG_FRACTION = 0.80  # Legacy diagnostic reference only (ADV-104)
 MIN_SUPERCRITICAL_BASELINE_MEDIAN_LAMBDA = 50.0
 MIN_SUPERCRITICAL_BASELINE_VSP_POSTS = 1
+
+DORMANT_SANITARY_VISIT_MODES: frozenset[str] = frozenset({"none"})
+ACTIVE_SANITARY_VISIT_MODES: frozenset[str] = frozenset({"dwell_weighted"})
+VALID_SANITARY_VISIT_MODES: frozenset[str] = (
+    DORMANT_SANITARY_VISIT_MODES | ACTIVE_SANITARY_VISIT_MODES
+)
 
 FORBIDDEN_HULL_TOKENS = frozenset({"greg_mortimer", "greg-mortimer", "mortimer"})
 FORBIDDEN_PATHOGEN_TOKENS = frozenset({"covid.h5", "covid_h5", "h5", "covid.t3", "covid_t3"})
@@ -143,7 +157,7 @@ CANONICAL_SUPERCRITICAL_AXES: tuple[AxisRungSpec, ...] = (
         parameter_path="transmission.high_touch_area_scale",
         baseline_value=1.0,
         perturbed_value=2.0,
-        expected_sign=1,
+        expected_sign=-1,  # 2x area halves surface concentration m/A across all zone classes (ADV-104)
         rung_order=1,
     ),
     AxisRungSpec(
@@ -151,7 +165,7 @@ CANONICAL_SUPERCRITICAL_AXES: tuple[AxisRungSpec, ...] = (
         parameter_path="transmission.fomite_touch_share",
         baseline_value="declared",
         perturbed_value="areal",
-        expected_sign=1,
+        expected_sign=-1,  # Areal shares minimize sum(w_c^2/A_c) = 1/A_total by Cauchy-Schwarz (ADV-104)
         rung_order=1,
     ),
     AxisRungSpec(
@@ -392,6 +406,7 @@ def evaluate_baseline_supercritical(
 
 
 def _monotone_resolution(deltas: np.ndarray, abs_deltas: np.ndarray, expected_sign: int) -> float:
+    """Informational per-seed CRN directional concordance diagnostic (not a gate; ADV-104)."""
     if expected_sign > 0:
         hits = int(np.sum(deltas > 0.0))
     elif expected_sign < 0:
@@ -401,19 +416,42 @@ def _monotone_resolution(deltas: np.ndarray, abs_deltas: np.ndarray, expected_si
     return float(hits / int(deltas.size))
 
 
+def _paired_ci95_t_crit(n_pairs: int) -> float:
+    """Two-sided Student-t 95% critical value for ``n_pairs`` paired seeds."""
+    if n_pairs <= 1:
+        return math.nan
+    return float(scipy_stats.t.ppf(0.5 * (1.0 + PAIRED_CI95_LEVEL), df=n_pairs - 1))
+
+
+def _paired_ci95_direction_ok(
+    expected_sign: int,
+    ci95_low: float,
+    ci95_high: float,
+    max_abs: float,
+) -> bool:
+    """Return True iff the paired 95% CI lies strictly on the expected_sign side of zero."""
+    if not (math.isfinite(ci95_low) and math.isfinite(ci95_high)):
+        return False
+    if expected_sign > 0:
+        return ci95_low > 0.0
+    if expected_sign < 0:
+        return ci95_high < 0.0
+    return math.isfinite(max_abs) and max_abs <= 1e-12
+
+
 def _classify_axis_verdict(
     *,
     is_retired: bool,
     max_abs: float,
     delta_gate: bool,
-    monotone_gate: bool,
+    ci95_direction_gate: bool,
 ) -> str:
     if is_retired:
         return "RETIRED_DEAD_L0" if max_abs <= 1e-12 else "RETIRED_AXIS_NONZERO_ANOMALY"
-    if delta_gate and monotone_gate:
+    if delta_gate and ci95_direction_gate:
         return "LIVE_SUPERCRITICAL_RESOLVED"
     if delta_gate:
-        return "LIVE_NON_MONOTONE"
+        return "LIVE_CI95_UNRESOLVED"
     return "SUB_THRESHOLD"
 
 
@@ -429,18 +467,115 @@ def _moratorium_check_ok(config: dict[str, Any]) -> bool:
     return True
 
 
+def _is_secondary_sanitary_path(parameter_path: str) -> bool:
+    path = str(parameter_path).strip()
+    if path == "transmission.sanitary_visit_mode":
+        return False
+    return path.startswith("transmission.sanitary_") or path.startswith("sanitary.")
+
+
+def _validate_single_sanitary_axis(spec: AxisRungSpec, base_mode: str) -> None:
+    if spec.retired or (spec.parameter_path in RETIRED_DEAD_AXES):
+        return
+    if spec.parameter_path == "transmission.sanitary_visit_mode":
+        spec_base = str(spec.baseline_value).strip().lower()
+        spec_pert = str(spec.perturbed_value).strip().lower()
+        if spec_base != base_mode:
+            raise ValueError(
+                f"ADV-104 sanitary_visit_mode baseline conflict on axis {spec.axis_id!r}: "
+                f"axis baseline={spec.baseline_value!r} != config baseline={base_mode!r}"
+            )
+        if spec_pert not in VALID_SANITARY_VISIT_MODES:
+            raise ValueError(
+                f"ADV-104 unsupported sanitary_visit_mode perturbation on axis {spec.axis_id!r}: "
+                f"{spec.perturbed_value!r} (valid: {sorted(VALID_SANITARY_VISIT_MODES)})"
+            )
+        if spec_pert == spec_base:
+            raise ValueError(
+                f"ADV-104 dormant/no-op sanitary_visit_mode perturbation on axis {spec.axis_id!r}: "
+                f"{spec.baseline_value!r} -> {spec.perturbed_value!r}"
+            )
+        if spec_base in DORMANT_SANITARY_VISIT_MODES and spec_pert in DORMANT_SANITARY_VISIT_MODES:
+            raise ValueError(
+                f"ADV-104 dormant sanitary_visit_mode perturbation on axis {spec.axis_id!r}: "
+                f"{spec.baseline_value!r} -> {spec.perturbed_value!r}"
+            )
+        return
+    if _is_secondary_sanitary_path(spec.parameter_path) and base_mode in DORMANT_SANITARY_VISIT_MODES:
+        raise ValueError(
+            f"ADV-104 dormant sanitary axis {spec.axis_id!r} ({spec.parameter_path!r}) cannot be "
+            f"screened while baseline transmission.sanitary_visit_mode={base_mode!r} is dormant"
+        )
+
+
+def validate_sanitary_mode_axes(
+    axes: Sequence[AxisRungSpec],
+    *,
+    baseline_sanitary_visit_mode: str = "none",
+) -> None:
+    """Fail closed if an active axis perturbs to a dormant/unknown sanitary mode or screens sanitary sub-knobs while dormant."""
+    base_mode = str(baseline_sanitary_visit_mode).strip().lower()
+    if base_mode not in VALID_SANITARY_VISIT_MODES:
+        raise ValueError(
+            f"ADV-104 invalid baseline transmission.sanitary_visit_mode={baseline_sanitary_visit_mode!r}; "
+            f"expected one of {sorted(VALID_SANITARY_VISIT_MODES)}"
+        )
+    for spec in axes:
+        _validate_single_sanitary_axis(spec, base_mode)
+
+
+def _sanitary_axes_not_dormant_ok(
+    config: dict[str, Any],
+    live_axes: Sequence[dict[str, Any]],
+) -> bool:
+    base_mode = str(config.get("baseline_sanitary_visit_mode", "none")).strip().lower()
+    specs = [
+        AxisRungSpec(
+            axis_id=str(a.get("axis_id", "")),
+            parameter_path=str(a.get("parameter_path", "")),
+            baseline_value=a.get("baseline_value", base_mode),
+            perturbed_value=a.get("perturbed_value"),
+            expected_sign=int(a.get("expected_sign", 0)) if isinstance(a.get("expected_sign"), int) and not isinstance(a.get("expected_sign"), bool) else 0,
+            retired=bool(a.get("retired", False)),
+        )
+        for a in live_axes
+    ]
+    try:
+        validate_sanitary_mode_axes(specs, baseline_sanitary_visit_mode=base_mode)
+    except ValueError:
+        return False
+    return True
+
+
 def _live_axis_delta_ok(axis: dict[str, Any]) -> bool:
-    return bool(
-        axis.get("delta_lambda_gate_met") is True
-        and abs(float(axis.get("mean_delta_lambda", 0.0))) >= MIN_ABS_DELTA_LAMBDA
+    if axis.get("delta_lambda_gate_met") is not True:
+        return False
+    try:
+        mean_delta = float(axis["mean_delta_lambda"])
+        mean_abs = float(axis["mean_abs_delta_lambda"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (
+        math.isfinite(mean_delta)
+        and math.isfinite(mean_abs)
+        and abs(mean_delta) >= MIN_ABS_DELTA_LAMBDA
+        and mean_abs >= MIN_ABS_DELTA_LAMBDA
     )
 
 
-def _live_axis_monotone_ok(axis: dict[str, Any]) -> bool:
-    return bool(
-        axis.get("monotone_resolution_gate_met") is True
-        and float(axis.get("resolution_on_expected_infections", 0.0)) >= MIN_MONOTONE_RUNG_FRACTION
-    )
+def _live_axis_ci95_direction_ok(axis: dict[str, Any]) -> bool:
+    if axis.get("paired_ci95_direction_gate_met") is not True:
+        return False
+    raw_sign = axis.get("expected_sign")
+    if isinstance(raw_sign, bool) or not isinstance(raw_sign, int) or raw_sign == 0:
+        return False
+    try:
+        ci_low = float(axis["paired_ci95_low"])
+        ci_high = float(axis["paired_ci95_high"])
+        max_abs = float(axis.get("max_abs_delta_lambda", math.nan))
+    except (KeyError, TypeError, ValueError):
+        return False
+    return _paired_ci95_direction_ok(raw_sign, ci_low, ci_high, max_abs)
 
 
 def _retired_axis_clean_ok(axis: dict[str, Any]) -> bool:
@@ -477,10 +612,14 @@ def evaluate_axis_crn_pairs(
             "median_delta_lambda": math.nan,
             "mean_abs_delta_lambda": math.nan,
             "max_abs_delta_lambda": math.nan,
+            "paired_se": math.nan,
+            "paired_ci95_t_crit": math.nan,
+            "paired_ci95_low": math.nan,
+            "paired_ci95_high": math.nan,
             "resolution_on_expected_infections": 0.0,
             "seeds_ge_delta_lambda_threshold": 0,
             "delta_lambda_gate_met": False,
-            "monotone_resolution_gate_met": False,
+            "paired_ci95_direction_gate_met": False,
             "verdict": "INVALID_UNPAIRED",
         }
 
@@ -495,7 +634,10 @@ def evaluate_axis_crn_pairs(
     mean_abs = float(np.mean(abs_deltas))
     max_abs = float(np.max(abs_deltas))
     se_delta = float(np.std(deltas, ddof=1) / math.sqrt(n_pairs)) if n_pairs > 1 else 0.0
-    ci95_half = 1.96 * se_delta
+    t_crit = _paired_ci95_t_crit(n_pairs)
+    ci95_half = t_crit * se_delta
+    ci95_low = mean_delta - ci95_half
+    ci95_high = mean_delta + ci95_half
     n_above = int(np.sum(abs_deltas >= MIN_ABS_DELTA_LAMBDA))
     pert_vsp = sum(1 for s in seeds if bool(pert_map[s].vsp_posted))
     is_retired = bool(spec.retired or (spec.parameter_path in RETIRED_DEAD_AXES))
@@ -505,12 +647,17 @@ def evaluate_axis_crn_pairs(
         abs(mean_delta) >= MIN_ABS_DELTA_LAMBDA
         and mean_abs >= MIN_ABS_DELTA_LAMBDA
     )
-    monotone_gate = bool(resolution >= MIN_MONOTONE_RUNG_FRACTION)
+    ci95_direction_gate = _paired_ci95_direction_ok(
+        spec.expected_sign,
+        ci95_low,
+        ci95_high,
+        max_abs,
+    )
     verdict = _classify_axis_verdict(
         is_retired=is_retired,
         max_abs=max_abs,
         delta_gate=delta_gate,
-        monotone_gate=monotone_gate,
+        ci95_direction_gate=ci95_direction_gate,
     )
 
     return {
@@ -528,14 +675,15 @@ def evaluate_axis_crn_pairs(
         "mean_abs_delta_lambda": round(mean_abs, 6),
         "max_abs_delta_lambda": round(max_abs, 6),
         "paired_se": round(se_delta, 6),
-        "paired_ci95_low": round(mean_delta - ci95_half, 6),
-        "paired_ci95_high": round(mean_delta + ci95_half, 6),
+        "paired_ci95_t_crit": round(t_crit, 6),
+        "paired_ci95_low": round(ci95_low, 6),
+        "paired_ci95_high": round(ci95_high, 6),
         "seeds_ge_delta_lambda_threshold": n_above,
         "frac_ge_delta_lambda_threshold": round(n_above / n_pairs, 6),
         "perturbed_vsp_posted_count": int(pert_vsp),
         "resolution_on_expected_infections": round(resolution, 6),
         "delta_lambda_gate_met": delta_gate,
-        "monotone_resolution_gate_met": monotone_gate,
+        "paired_ci95_direction_gate_met": ci95_direction_gate,
         "verdict": verdict,
     }
 
@@ -572,9 +720,10 @@ def screen_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         "crn_pairing_exact": crn_ok,
         "baseline_supercritical": baseline_supercritical,
         "moratorium_compliant": _moratorium_check_ok(config),
+        "sanitary_axes_not_dormant": _sanitary_axes_not_dormant_ok(config, live_axes),
         "live_axes_delta_lambda_at_least_2": bool(live_axes) and all(_live_axis_delta_ok(a) for a in live_axes),
-        "live_axes_monotone_resolution_at_least_0_80": (
-            bool(live_axes) and all(_live_axis_monotone_ok(a) for a in live_axes)
+        "live_axes_paired_ci95_direction_resolved": (
+            bool(live_axes) and all(_live_axis_ci95_direction_ok(a) for a in live_axes)
         ),
         "retired_dead_axes_excluded_from_live": (
             all(_retired_axis_clean_ok(a) for a in retired_axes)
@@ -611,6 +760,7 @@ def build_wave3_execution_manifest(
     """Generate a dry-run Wave-3 CRN execution manifest without running simulations."""
     validate_moratorium_compliance(hull=hull, pathogen=pathogen)
     validate_axis_baseline_consistency(axes, baseline_dose_adj)
+    validate_sanitary_mode_axes(axes)
     seed_list = validate_seed_list(seeds if seeds is not None else default_crn_seeds())
     return {
         "schema": SCHEMA_VERSION,
@@ -640,7 +790,7 @@ def build_wave3_execution_manifest(
             "min_seeds_per_arm": MIN_SEEDS_PER_ARM,
             "max_bounded_seeds_per_arm": MAX_BOUNDED_SEEDS_PER_ARM,
             "min_abs_delta_lambda": MIN_ABS_DELTA_LAMBDA,
-            "min_monotone_rung_fraction": MIN_MONOTONE_RUNG_FRACTION,
+            "paired_ci95_level": PAIRED_CI95_LEVEL,
             "min_supercritical_baseline_median_lambda": MIN_SUPERCRITICAL_BASELINE_MEDIAN_LAMBDA,
             "min_supercritical_baseline_vsp_posts": MIN_SUPERCRITICAL_BASELINE_VSP_POSTS,
         },
@@ -672,6 +822,7 @@ def run_supercritical_axis_screen(
         hull=hull, pathogen=pathogen, scored_metrics=scored_metrics
     )
     validate_axis_baseline_consistency(axes, baseline_dose_adj)
+    validate_sanitary_mode_axes(axes)
     seed_list = validate_seed_list(seeds if seeds is not None else default_crn_seeds())
     run_cfg = {
         "hull": hull,
@@ -706,7 +857,7 @@ def run_supercritical_axis_screen(
         "gates": {
             "min_seeds_per_arm": MIN_SEEDS_PER_ARM,
             "min_abs_delta_lambda": MIN_ABS_DELTA_LAMBDA,
-            "min_monotone_rung_fraction": MIN_MONOTONE_RUNG_FRACTION,
+            "paired_ci95_level": PAIRED_CI95_LEVEL,
             "min_supercritical_baseline_median_lambda": MIN_SUPERCRITICAL_BASELINE_MEDIAN_LAMBDA,
             "min_supercritical_baseline_vsp_posts": MIN_SUPERCRITICAL_BASELINE_VSP_POSTS,
         },

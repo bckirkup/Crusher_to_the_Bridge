@@ -1,5 +1,7 @@
 # NORO-FOOD-02 readout — `lot_event_probability` sweep, where does the real posting anchor sit?
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 > **Status:** Measured — 12/12 cells complete
 
 Measured over 12 cells × 1,000 seeds = 12,000 voyages, zero child

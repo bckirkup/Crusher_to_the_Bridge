@@ -70,6 +70,11 @@ NON_DOSE_STAN_MODELS: tuple[str, ...] = (
     "sentinel_fleet.stan",
 )
 
+LOG_K_BEARING_STAN_MODELS: tuple[str, ...] = (
+    "boundary_ar.stan",
+    "boundary_outbreak.stan",
+)
+
 
 def discover_stan_models(stan_dir: Path = STAN_DIR) -> list[str]:
     """Auto-discover every committed ``.stan`` model under ``stan_dir`` (ADV-091)."""
@@ -116,6 +121,8 @@ MIN_SBC_REPLICATES = 200
 SBC_CONFIRMATION_REPLICATES = 1000
 SBC_CONFIRMATION_SEED_OFFSET = 10000
 SBC_CONFIRMATION_MARGINAL_MIN_P = 0.01
+MAX_SBC_CONFIRMATION_DIVERGENCES = 5
+EXPECTED_NPY_DISABLE_CPU_FEATURES = "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"
 MAX_SBC_RHAT = 1.01
 MIN_SBC_ESS_BULK = 400.0
 SBC_UNIFORMITY_ALPHA = 0.05
@@ -177,6 +184,7 @@ def environment_receipt(image_digest: str) -> dict[str, Any]:
         "PYTHONHASHSEED",
         "OPENBLAS_NUM_THREADS",
         "OPENBLAS_CORETYPE",
+        "NPY_DISABLE_CPU_FEATURES",
         "CMDSTAN",
     ]
     return {
@@ -298,12 +306,12 @@ def _check_trajectory_design_svd(*, vary_dose: bool) -> dict[str, Any]:
     return _svd_summary(np.asarray(rows, dtype=float))
 
 
-def _check_boundary_design_svd(*, vary_dose: bool) -> dict[str, Any]:
+def _check_boundary_design_svd(*, vary_dose: bool, vary_log_k: bool = True) -> dict[str, Any]:
     """SVD rank check for ``boundary_outbreak.stan`` and ``boundary_ar.stan``."""
     n_p, n_s = 2, 2
     d0 = DEFAULT_D0
     dose_levels = (d0 - 0.8, d0 + 0.8) if vary_dose else (d0,)
-    log_k_levels = (0.0, math.log(3.0))
+    log_k_levels = (0.0, math.log(3.0)) if vary_log_k else (0.0,)
     plat, surv, log_k, dose_term = [], [], [], []
     for p_idx in range(n_p):
         for s_idx in range(n_s):
@@ -318,9 +326,10 @@ def _check_boundary_design_svd(*, vary_dose: bool) -> dict[str, Any]:
     p_cols[np.arange(n), np.asarray(plat, dtype=int)] = 1.0
     parts = [
         p_cols,
-        np.asarray(log_k, dtype=float)[:, None],
         -_zero_sum_contrast_cols(np.asarray(surv, dtype=int), n_s),
     ]
+    if vary_log_k:
+        parts.append(np.asarray(log_k, dtype=float)[:, None])
     if vary_dose:
         parts.append(np.asarray(dose_term, dtype=float)[:, None])
     return _svd_summary(np.hstack(parts))
@@ -485,9 +494,18 @@ def run_svd_rank_checks(
     for model_name in discovered:
         text = (stan_dir / model_name).read_text(encoding="utf-8")
         dose_bearing = model_name in DOSE_BEARING_STAN_MODELS
+        log_k_bearing = model_name in LOG_K_BEARING_STAN_MODELS
         has_guard = "has_dose_variation" in text if dose_bearing else None
+        has_log_k_guard = "has_log_k_variation" in text if log_k_bearing else None
         varying_svd, constant_svd = model_svd_builders[model_name]
-        regimes = [varying_svd] + ([] if constant_svd is None else [constant_svd])
+        constant_log_k_svd = (
+            _check_boundary_design_svd(vary_dose=True, vary_log_k=False)
+            if log_k_bearing
+            else None
+        )
+        regimes = [
+            r for r in (varying_svd, constant_svd, constant_log_k_svd) if r is not None
+        ]
         full_rank_ok = all(bool(r["full_rank"]) for r in regimes)
         cond_ok = all(
             math.isfinite(float(r["condition_number"]))
@@ -497,11 +515,14 @@ def run_svd_rank_checks(
         scope = str(varying_svd.get("identifiability_scope", "full_model_linear_predictor"))
         per_model[model_name] = {
             "dose_bearing": dose_bearing,
+            "log_k_bearing": log_k_bearing,
             "identifiability_scope": scope,
             "hierarchical_shift_nullity": int(varying_svd.get("hierarchical_shift_nullity", 0)),
             "has_dose_variation_guard": has_guard,
+            "has_log_k_variation_guard": has_log_k_guard,
             "varying_dose_svd": varying_svd,
             "constant_dose_svd": constant_svd,
+            "constant_log_k_svd": constant_log_k_svd,
             "full_rank": full_rank_ok,
             "condition_number_ok": cond_ok,
         }
@@ -526,6 +547,7 @@ def run_svd_rank_checks(
             entry["full_rank"]
             and entry["condition_number_ok"]
             and (not entry["dose_bearing"] or entry["has_dose_variation_guard"] is True)
+            and (not entry["log_k_bearing"] or entry["has_log_k_variation_guard"] is True)
             for entry in per_model.values()
         )
         and (run_summary_svd is None or bool(run_summary_svd["full_rank"]))
@@ -1503,17 +1525,36 @@ def _confirmation_uniformities_pass(confirmation: dict[str, Any]) -> bool:
     return bool(chi2_ok and ecdf_ok and ks_ok and rm_ok)
 
 
-def validate_sbc_confirmation(sbc: dict[str, Any], confirmation: Any) -> bool:
-    """Validate exact confirmation provenance, rank evidence, and uniformity.
+def _is_strict_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
 
-    Sampler diagnostics are serialized verbatim in the confirmation leg but are
-    not uniformity-gate inputs; the fixed N=200 trigger is the leg that requires
-    zero divergences and clean R-hat/ESS.
+
+def _confirmation_diagnostics_clean(confirmation: dict[str, Any]) -> bool:
+    """Fail-closed sampler diagnostic checks for the N=1000 SBC confirmation leg (ADV-101)."""
+    total_div = confirmation.get("total_divergences")
+    nonfinite_reps = confirmation.get("nonfinite_diagnostic_replicates")
+    return bool(
+        _is_strict_int(total_div)
+        and 0 <= total_div <= MAX_SBC_CONFIRMATION_DIVERGENCES
+        and _is_strict_int(nonfinite_reps)
+        and nonfinite_reps == 0
+        and _lte_finite(confirmation.get("max_rhat"), MAX_SBC_RHAT)
+        and _gte_finite(confirmation.get("min_ess_bulk"), MIN_SBC_ESS_BULK)
+    )
+
+
+def validate_sbc_confirmation(sbc: dict[str, Any], confirmation: Any) -> bool:
+    """Validate exact confirmation provenance, sampler diagnostics, rank evidence, and uniformity.
+
+    Enforces fail-closed confirmation diagnostics (ADV-101): ``max_rhat <= 1.01``,
+    ``min_ess_bulk >= 400``, ``nonfinite_diagnostic_replicates == 0``, and an
+    explicit bounded divergence ceiling ``0 <= total_divergences <= 5`` across
+    the ``N=1000`` confirmation replicates.
     """
     if not isinstance(confirmation, dict):
         return False
     base_seed = sbc.get("seed")
-    if not isinstance(base_seed, int) or isinstance(base_seed, bool):
+    if not _is_strict_int(base_seed):
         return False
     trigger = evaluate_sbc_confirmation_trigger(sbc)
     base_ranks = sbc.get("ranks")
@@ -1525,6 +1566,7 @@ def validate_sbc_confirmation(sbc: dict[str, Any], confirmation: Any) -> bool:
         and confirmation.get("seed") == base_seed + SBC_CONFIRMATION_SEED_OFFSET
         and _rank_evidence_complete(sbc, expected_replicates=MIN_SBC_REPLICATES)
         and confirmation.get("n_replicates") == SBC_CONFIRMATION_REPLICATES
+        and _confirmation_diagnostics_clean(confirmation)
         and _rank_evidence_complete(
             confirmation,
             expected_replicates=SBC_CONFIRMATION_REPLICATES,
@@ -1585,6 +1627,25 @@ def _apply_sbc_confirmation_checks(
             checks[key] = True
 
 
+def _deterministic_environment_pinned(
+    batch_env: Any,
+    *,
+    require_npy_cpu_pin: bool,
+) -> bool:
+    if not isinstance(batch_env, dict):
+        return False
+    base_pinned = (
+        batch_env.get("PYTHONHASHSEED") == "1"
+        and batch_env.get("OPENBLAS_NUM_THREADS") == "1"
+        and batch_env.get("OPENBLAS_CORETYPE") == "NEHALEM"
+    )
+    if not base_pinned:
+        return False
+    if not require_npy_cpu_pin:
+        return True
+    return batch_env.get("NPY_DISABLE_CPU_FEATURES") == EXPECTED_NPY_DISABLE_CPU_FEATURES
+
+
 def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     results = receipt["results"]
     cross = results["cross_backend"]
@@ -1593,12 +1654,13 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     comparison = cross["comparison"]
     env = receipt["environment"]
     batch_env = env["batch_environment"]
+    schema_text = str(receipt.get("schema", ""))
+    is_legacy_v1_v2 = schema_text.endswith("/v1") or schema_text.endswith("/v2")
     checks = {
         "cmdstan_2_39_0_pinned": "v2.39.0" in env["stanc_version_output"],
-        "deterministic_environment_pinned": (
-            batch_env["PYTHONHASHSEED"] == "1"
-            and batch_env["OPENBLAS_NUM_THREADS"] == "1"
-            and batch_env["OPENBLAS_CORETYPE"] == "NEHALEM"
+        "deterministic_environment_pinned": _deterministic_environment_pinned(
+            batch_env,
+            require_npy_cpu_pin=not is_legacy_v1_v2,
         ),
         "image_digest_supplied": str(env["image_digest"]).startswith("sha256:"),
         "all_stan_models_compiled": _check_compilation(
@@ -1617,7 +1679,6 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
     }
-    schema_text = str(receipt.get("schema", ""))
     is_extended = schema_text.endswith("/v3") or schema_text.endswith("/v4")
     checks.update(
         _check_sbc_gates(
@@ -1673,6 +1734,7 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             "sbc_confirmation_replicates": SBC_CONFIRMATION_REPLICATES,
             "sbc_confirmation_seed_offset": SBC_CONFIRMATION_SEED_OFFSET,
             "sbc_confirmation_marginal_min_p": SBC_CONFIRMATION_MARGINAL_MIN_P,
+            "sbc_confirmation_max_divergences": MAX_SBC_CONFIRMATION_DIVERGENCES,
         },
         "environment": environment_receipt(args.image_digest),
     }

@@ -5,10 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import boto3
 import numpy as np
 import pytest
-from botocore.exceptions import ClientError
 
 from tools.reproducibility.adv020_cmdstan_verification import (
     cli_workspace_path,
@@ -109,12 +107,15 @@ class FakeS3Client:
 
     def put_object(self, **kwargs):
         if kwargs["Key"] in self.existing:
+            from botocore.exceptions import ClientError
+
             raise ClientError({"Error": {"Code": "PreconditionFailed"}}, "PutObject")
         self.puts.append(kwargs)
         return {}
 
 
 def _patch_s3(monkeypatch, existing: set[str]) -> FakeS3Client:
+    boto3 = pytest.importorskip("boto3")
     client = FakeS3Client(existing)
     monkeypatch.setattr(boto3, "client", lambda service: client)
     return client
@@ -325,6 +326,9 @@ def _modern_outbreak_control_receipt(ranks: dict[str, list[int]]) -> dict[str, A
 
     receipt = copy.deepcopy(_legacy_100rep_receipt())
     receipt["schema"] = "crusher/adv020-cmdstan-verification/v4"
+    receipt["environment"]["batch_environment"]["NPY_DISABLE_CPU_FEATURES"] = (
+        "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"
+    )
     receipt["results"]["sbc"] = {
         "backend": "cmdstan",
         "seed": 1701,
@@ -583,8 +587,10 @@ def test_outbreak_confirmation_trigger_is_single_marginal_tail_only(
     assert trigger["triggered"] is True
 
 
-def test_outbreak_confirmation_records_divergences_without_invalidating_uniformity() -> None:
-    """Literal protocol: confirmation divergences are verbatim evidence, not uniformity-gate inputs."""
+def test_outbreak_confirmation_records_divergences_within_explicit_bound() -> None:
+    """ADV-101: bounded divergences (0 <= total_divergences <= 5 across N=1000) pass while preserving verbatim counts."""
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
     base_receipt = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))
     receipt = _attach_confirmation_leg(base_receipt, _uniform_ranks(1000, 1000))
     confirmation = receipt["results"]["sbc_confirmation"]
@@ -594,6 +600,92 @@ def test_outbreak_confirmation_records_divergences_without_invalidating_uniformi
     assert checks["sbc_confirmation_valid"] is True
     assert checks["sbc_rank_mean_uniform"] is True
     assert receipt["results"]["sbc_confirmation"]["total_divergences"] == 2
+
+    # Boundary ceiling (5 divergences) passes; exceeding ceiling (6) fails closed
+    confirmation["total_divergences"] = adv020.MAX_SBC_CONFIRMATION_DIVERGENCES
+    assert verification_checks(receipt)["sbc_confirmation_valid"] is True
+    confirmation["total_divergences"] = adv020.MAX_SBC_CONFIRMATION_DIVERGENCES + 1
+    over_checks = verification_checks(receipt)
+    assert over_checks["sbc_confirmation_valid"] is False
+    assert over_checks["sbc_rank_mean_uniform"] is False
+
+
+@pytest.mark.parametrize(
+    ("field", "corrupted_value"),
+    [
+        ("max_rhat", 1.0101),
+        ("max_rhat", 1.05),
+        ("max_rhat", None),
+        ("max_rhat", float("nan")),
+        ("max_rhat", float("inf")),
+        ("max_rhat", True),
+        ("min_ess_bulk", 399.9),
+        ("min_ess_bulk", 0.0),
+        ("min_ess_bulk", None),
+        ("min_ess_bulk", float("nan")),
+        ("min_ess_bulk", False),
+        ("nonfinite_diagnostic_replicates", 1),
+        ("nonfinite_diagnostic_replicates", -1),
+        ("nonfinite_diagnostic_replicates", None),
+        ("nonfinite_diagnostic_replicates", True),
+        ("total_divergences", 6),
+        ("total_divergences", -1),
+        ("total_divergences", None),
+        ("total_divergences", True),
+        ("total_divergences", 1.5),
+    ],
+)
+def test_outbreak_confirmation_fails_closed_on_corrupted_diagnostics(
+    field: str,
+    corrupted_value: Any,
+) -> None:
+    """ADV-101: validate_sbc_confirmation fails closed on every corrupted diagnostic receipt."""
+    import copy
+
+    base_receipt = _modern_outbreak_control_receipt(_uniform_ranks(58, 200))
+    receipt = _attach_confirmation_leg(base_receipt, _uniform_ranks(1000, 1000))
+    assert verification_checks(receipt)["sbc_confirmation_valid"] is True
+
+    corrupted = copy.deepcopy(receipt)
+    corrupted["results"]["sbc_confirmation"][field] = corrupted_value
+    checks = verification_checks(corrupted)
+    assert checks["sbc_confirmation_valid"] is False
+    assert checks["sbc_rank_mean_uniform"] is False
+
+    # Missing key altogether also fails closed
+    dropped = copy.deepcopy(receipt)
+    dropped["results"]["sbc_confirmation"].pop(field, None)
+    dropped_checks = verification_checks(dropped)
+    assert dropped_checks["sbc_confirmation_valid"] is False
+    assert dropped_checks["sbc_rank_mean_uniform"] is False
+
+
+def test_deterministic_environment_pinned_enforces_npy_disable_cpu_features(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADV-101: environment_receipt records NPY_DISABLE_CPU_FEATURES and modern receipts enforce it."""
+    import copy
+
+    from tools.reproducibility import adv020_cmdstan_verification as adv020
+
+    monkeypatch.setenv("NPY_DISABLE_CPU_FEATURES", adv020.EXPECTED_NPY_DISABLE_CPU_FEATURES)
+    env_rec = adv020.environment_receipt("sha256:" + "0" * 64)
+    assert (
+        env_rec["batch_environment"]["NPY_DISABLE_CPU_FEATURES"]
+        == adv020.EXPECTED_NPY_DISABLE_CPU_FEATURES
+    )
+
+    receipt = _modern_outbreak_control_receipt(_uniform_ranks(994, 200))
+    assert verification_checks(receipt)["deterministic_environment_pinned"] is True
+
+    for bad_val in (None, "", "X86_V3", "X86_V3,X86_V4"):
+        mutated = copy.deepcopy(receipt)
+        mutated["environment"]["batch_environment"]["NPY_DISABLE_CPU_FEATURES"] = bad_val
+        assert verification_checks(mutated)["deterministic_environment_pinned"] is False
+
+    missing = copy.deepcopy(receipt)
+    del missing["environment"]["batch_environment"]["NPY_DISABLE_CPU_FEATURES"]
+    assert verification_checks(missing)["deterministic_environment_pinned"] is False
 
 
 def test_outbreak_confirmation_requires_exact_declared_replicate_count() -> None:

@@ -164,7 +164,7 @@ class WearableAnomalyScorer:
             z_scores, explained_channels, fleet_anomaly_rates,
         )
 
-        return round(infection_score, 3), matched_confounders
+        return float(infection_score), matched_confounders
 
     def compute_fleet_anomaly_rates(
         self,

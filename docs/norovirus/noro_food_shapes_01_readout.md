@@ -1,5 +1,7 @@
 # NORO-FOOD-SHAPES-01 readout — final (exp + cls + spr)
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 > **Status:** Measured — scored on the full 3-hull grid at engine
 > `45b2bf18` (image `sha256:bb962a42…a981`, jobdef
 > `picard-noro-food-shapes-01:1`). 25,000/25,000 cells landed, 0

@@ -2,7 +2,7 @@
 **Date:** 2026-12-24
 **Commit:** e1aea01a0902931acea547ced7a6f7a6f2a77e68
 **Pathogens:** norwalk_gi
-**Status:** measured
+**Status:** closed
 **Measured at:** 9646d591423a3cbc6c42bd33e148a9eb7fe3e2f9
 
 Declared machinery/design freeze for the bounded ADV-041 supercritical Norovirus common-random-number axis screen. This entry carries no measurements and no numeric results; the count values below are frozen design dimensions, not observations.
@@ -86,3 +86,15 @@ All eight canonical axes were measured without selective omission:
 The receipt is invalid under the frozen harness because `live_axes_delta_lambda_at_least_2` and `live_axes_monotone_resolution_at_least_0_80` fail, while seed count, exact CRN pairing, baseline supercriticality, moratorium compliance, and retired-axis exclusion pass. Receipt `valid` is therefore `false`. The full paired confidence intervals, absolute deltas, gate statuses, provenance, and measured/inferred/hypothesis boundary are in `docs/norovirus/adv041_supercritical_axis_screen_readout.md`.
 
 This measurement does not promote constants, change `crusher_labs/config.yaml`, validate an operating point, or use any forbidden held-out scored metric. The single next decision is owner-held: close ADV-041 as a measured gate-failed axis screen, or authorize a separate bounded Cycle-6 modeling/design stage in response to the readout.
+
+## Formal closure (2026-12-26, ADV-041 / ADV-104)
+
+`NORO-ADV041-AXIS-SCREEN-01` is formally **closed** as a completed measured gate-failed supercritical axis screen (`valid: false` under the frozen Wave-3 harness). It will **not** be re-run verbatim and no historical receipt (`campaigns/noro/adv041_supercritical_axis_screen/receipts/scientific_array_reduction_receipt.json`) is altered or retroactively re-scored.
+
+Three harness/design defects identified from the measured readout are fixed in `tools/reproducibility/noro_supercritical_axis_screen.py` for future bounded screens (ADV-104):
+
+1. **Inverted fomite `expected_sign` corrected and physics-tested:** `high_touch_area_scale_2x` (`1.0 -> 2.0`) and `fomite_touch_share_areal` (`declared -> areal`) were previously declared `expected_sign = +1`, contradicting 1-epoch fixed-shedder fomite mass-balance physics (doubling high-touch surface area halves surface concentration `m/A` by `0.50x` across every zone class; switching from declared high-touch concentration weights to areal shares minimizes `sum(w_c^2 / A_c) = 1 / A_total` by Cauchy-Schwarz). Both are corrected to `expected_sign = -1`, and all eight canonical axes are unit-tested against 1-epoch fixed-shedder mass-balance physics in `tests/test_adv041_axis_screen_machinery.py`.
+2. **Dormant sanitary mode guard enforced:** `validate_sanitary_mode_axes()` fails closed if an active axis perturbs to a dormant/unknown `transmission.sanitary_visit_mode` or screens secondary sanitary sub-parameters while baseline `sanitary_visit_mode` is dormant (`"none"`).
+3. **Paired mean 95% CI + `|Delta Lambda|` liveness gate:** Replaces the per-seed `>= 0.80` CRN sign-concordance gate (`live_axes_monotone_resolution_at_least_0_80`) with `live_axes_paired_ci95_direction_resolved` (exact Student-t paired 95% CI strictly on the physics-verified `expected_sign` side of zero) alongside `live_axes_delta_lambda_at_least_2` (`|mean_delta_lambda| >= 2.0` and `mean_abs_delta_lambda >= 2.0`), while retaining `resolution_on_expected_infections` as an informational diagnostic.
+
+No constants were promoted, `crusher_labs/config.yaml` is unchanged, and no ADV-048 holdout (`covid.H5`, `covid.T3`, `greg_mortimer`, or Isakbaeva Day-5 cabinmate OR) was touched.

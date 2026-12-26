@@ -1,5 +1,7 @@
 # NORO-GENO-02 mass-surface readout
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 **Status:** measured — 2,880/2,880 runs SUCCEEDED, 0 failures, engine
 `4f5e7fbe`. Design contract: `docs/norovirus/noro_geno_02_design.md`.
 Ledger entry: `docs/ledger/NORO-GENO-02.md`.

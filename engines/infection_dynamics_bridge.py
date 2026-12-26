@@ -818,6 +818,7 @@ def episodic_burst_multiplier(
 
 
 DEFAULT_SHEDDING_MULTIPLIER_CAP_SIGMA: float = 2.5
+MAX_SHEDDING_MULTIPLIER_CAP_SIGMA: float = 3.5
 
 
 def _clipped_lognormal_mean(sigma_log10: float, cap_sigma: float) -> float:
@@ -837,12 +838,49 @@ def _clipped_lognormal_mean(sigma_log10: float, cap_sigma: float) -> float:
     return interior + math.exp(a * c) * tail_prob + math.exp(-a * c) * tail_prob
 
 
+def unnormalized_shedding_multiplier_mean(profile: dict[str, Any]) -> float:
+    """Raw uncapped E[10**(sigma * Z)] before ADV-044 capping and mean normalization."""
+    variance = float(profile.get("shedding_variance_log10") or 0.0)
+    if variance <= 0.0:
+        return 1.0
+    return _clipped_lognormal_mean(variance, 0.0)
+
+
+def max_shedding_multiplier(profile: dict[str, Any]) -> float:
+    """Upper support bound of the mean-normalized host shedding multiplier."""
+    variance = float(profile.get("shedding_variance_log10") or 0.0)
+    if variance > 0.0:
+        raw_cap = profile.get(
+            "shedding_multiplier_cap_sigma",
+            DEFAULT_SHEDDING_MULTIPLIER_CAP_SIGMA,
+        )
+        cap_sigma = float(raw_cap) if raw_cap is not None else 0.0
+        if cap_sigma <= 0.0 or not math.isfinite(cap_sigma):
+            return float("inf")
+        mean_norm = _clipped_lognormal_mean(variance, cap_sigma)
+        return (10.0 ** (variance * cap_sigma)) / mean_norm
+    shape = profile.get("emission_shape")
+    if isinstance(shape, dict) and shape.get("episodic_burst"):
+        burst = shape["episodic_burst"]
+        prob = float(burst["burst_probability"])
+        ratio = _effective_burst_ratio(burst)
+        return ratio / (prob * ratio + (1.0 - prob))
+    return 1.0
+
+
 def expected_shedding_multiplier(profile: dict[str, Any]) -> float:
     """Analytical E[M] of the host shedding multiplier for one pathogen profile."""
-    variance = float(profile.get("shedding_variance_log10", 0.0))
+    variance = float(profile.get("shedding_variance_log10") or 0.0)
     if variance > 0.0:
-        # Mean-normalized clipped lognormal: E[M] == 1.0 by construction.
-        return 1.0
+        raw_cap = profile.get(
+            "shedding_multiplier_cap_sigma",
+            DEFAULT_SHEDDING_MULTIPLIER_CAP_SIGMA,
+        )
+        cap_sigma = float(raw_cap) if raw_cap is not None else 0.0
+        mean_norm = _clipped_lognormal_mean(variance, cap_sigma)
+        if not math.isfinite(mean_norm) or mean_norm <= 0.0:
+            return float("nan")
+        return _clipped_lognormal_mean(variance, cap_sigma) / mean_norm
     shape = profile.get("emission_shape")
     if isinstance(shape, dict) and shape.get("episodic_burst"):
         burst = shape["episodic_burst"]

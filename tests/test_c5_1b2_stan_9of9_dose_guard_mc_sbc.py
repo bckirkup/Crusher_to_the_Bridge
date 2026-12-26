@@ -117,6 +117,17 @@ def test_all_nine_stan_files_syntax_and_seven_dose_guards() -> None:
         assert "dose_adj" not in raw
         assert "beta_d" not in raw
 
+    for name in adv020.LOG_K_BEARING_STAN_MODELS:
+        raw = (STAN_DIR / name).read_text(encoding="utf-8")
+        td = _stan_block(raw, "transformed data")
+        params = _stan_block(raw, "parameters")
+        tp = _stan_block(raw, "transformed parameters")
+        model = _stan_block(raw, "model")
+        assert "int<lower=0, upper=1> has_log_k_variation" in td
+        assert "array[has_log_k_variation] real beta_k_raw" in params
+        assert "if (has_log_k_variation == 1)" in tp
+        assert "if (has_log_k_variation == 1)" in model
+
 
 def test_constant_dose_guard_eliminates_phantom_ridge_sd_contraction(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -205,6 +216,8 @@ def test_data_builders_and_synthetic_recovery_respect_has_dose_variation(
     assert meta_traj["has_dose_variation"] is False
     assert meta_bo["has_dose_variation"] is False
     assert meta_ba["has_dose_variation"] is False
+    assert meta_bo["has_log_k_variation"] is False
+    assert meta_ba["has_log_k_variation"] is False
 
     # Trajectory summarizer marks constant-dose beta_d as not estimated
     class _StubFit:
@@ -290,6 +303,12 @@ def test_adv020_auto_discovers_all_nine_models_and_svd_checks() -> None:
     assert svd["undocumented_stan_models"] == []
     assert svd["all_models_full_rank"] is True
     assert svd["per_model"]["norovirus_trajectory.stan"]["full_rank"] is True
+    for b_model in ("boundary_ar.stan", "boundary_outbreak.stan"):
+        b_entry = svd["per_model"][b_model]
+        assert b_entry["log_k_bearing"] is True
+        assert b_entry["has_log_k_variation_guard"] is True
+        assert b_entry["constant_log_k_svd"]["full_rank"] is True
+        assert b_entry["constant_log_k_svd"]["n_cols"] == 4
     assert svd["run_summary_svd"]["full_rank"] is True
     assert svd["run_summary_svd"]["rank"] == 4
     assert svd["run_summary_svd"]["n_cols"] == 4
@@ -312,6 +331,7 @@ def test_adv020_v3_verification_checks_enforce_svd_and_multicovariate_0_02_sd() 
                 "PYTHONHASHSEED": "1",
                 "OPENBLAS_NUM_THREADS": "1",
                 "OPENBLAS_CORETYPE": "NEHALEM",
+                "NPY_DISABLE_CPU_FEATURES": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
             },
         },
         "results": {
@@ -622,7 +642,7 @@ def test_supercritical_crn_axis_screen_positive_and_negative_controls(tmp_path: 
     assert unpaired_receipt["valid"] is False
     assert unpaired_receipt["checks"]["crn_pairing_exact"] is False
 
-    # Negative control 5: Noisy (< 0.80 monotone) or weak (|Delta Lambda| < 2.0) axis fails
+    # Negative control 5: Noisy (paired 95% CI crosses zero) or weak (|Delta Lambda| < 2.0) axis fails
     def _noisy_weak_eval(
         spec: axis_screen.AxisRungSpec | None,
         seed_seq: list[int],
@@ -643,7 +663,7 @@ def test_supercritical_crn_axis_screen_positive_and_negative_controls(tmp_path: 
     )
     assert noisy_receipt["valid"] is False
     assert noisy_receipt["checks"]["live_axes_delta_lambda_at_least_2"] is False
-    assert noisy_receipt["checks"]["live_axes_monotone_resolution_at_least_0_80"] is False
+    assert noisy_receipt["checks"]["live_axes_paired_ci95_direction_resolved"] is False
 
     # Dry-run manifest CLI produces valid Wave-3 JSON inside cwd
     manifest = axis_screen.build_wave3_execution_manifest(seeds=seeds)
@@ -873,6 +893,7 @@ def test_adv020_v4_requires_trajectory_sbc_gates() -> None:
                 "PYTHONHASHSEED": "1",
                 "OPENBLAS_NUM_THREADS": "1",
                 "OPENBLAS_CORETYPE": "NEHALEM",
+                "NPY_DISABLE_CPU_FEATURES": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
             },
         },
         "results": {

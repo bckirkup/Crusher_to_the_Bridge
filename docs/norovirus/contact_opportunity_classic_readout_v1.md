@@ -1,5 +1,7 @@
 # Contact/opportunity classic-stage readout v1
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Status: **measured classic-stage readout**. This is the deferred stage authorized by Benjamin's **"Authorize the classic stage"** decision. It covers only `classic_cruise_1900`; no expedition cell was rerun.
 
 ## Execution provenance

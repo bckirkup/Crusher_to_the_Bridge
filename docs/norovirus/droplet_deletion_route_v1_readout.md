@@ -1,5 +1,7 @@
 # The droplet deletion: matched profile_conditioned and shipped_uniform arms
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Posting rule: reported cases >= 3% of passengers or of crew. `secondary` infections are infections net of the realised boarding cohort. Screen columns are `mean per voyage / voyages with any`, because an eligible host needs a symptomatic boarder and a per-voyage mean cannot distinguish a rare event from a structural zero. `crew c/h/d` is the declaration compliance, recall half-life in days and denial probability the cell was run at; `n/a` means the tier did not sweep that coordinate. Route columns are the percentage of all dominant-attributed infections in the cell; all-zero routes are omitted.
 
 | arm | agents | rung | platform | days | prev pax/crew | crew c/h/d | voyages | post/1,000 | crew-only | imports | sympt | cleared | eligible | declared | reportable | denied | mean secondary | zero | median pax AR | direct_contact dominant % | droplet dominant % | emesis_aerosol dominant % | fomite dominant % |

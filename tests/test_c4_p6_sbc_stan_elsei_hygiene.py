@@ -96,6 +96,7 @@ def _compliant_v2_receipt() -> dict[str, Any]:
                 "PYTHONHASHSEED": "1",
                 "OPENBLAS_NUM_THREADS": "1",
                 "OPENBLAS_CORETYPE": "NEHALEM",
+                "NPY_DISABLE_CPU_FEATURES": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
             },
         },
         "results": {

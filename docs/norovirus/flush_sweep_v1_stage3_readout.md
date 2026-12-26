@@ -1,5 +1,7 @@
 # Which decade of the flush aerosol fraction first moves an outcome: the s3 re-bracket on the current engine
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 **Measured at:** `65d9fb2821c4d389eb92d3470d61f0ab06b84b3a` (`parameters.engine_git_sha`, read from every archived run).
 
 Posting rule: reported cases >= 3% of passengers or of crew. `f_aero` is each arm's own archived `flush_aerosol_fraction`, read from the run parameters and not from a prefix. `ev. v.` counts voyages with any emitting flush; `recipients` counts exposure events, not hosts. `dose/exp` is pooled inhaled particles per exposure event, against N50 = 16,871. `mean ever` is mean cumulative ever-infected per voyage and `zero` the fraction of voyages with no establishment beyond the boarding cohort. Route columns are shares of dominant-route attributions. Every `off` row must show zero flush events: the baseline is the disabled path, not the sweep evaluated at zero.

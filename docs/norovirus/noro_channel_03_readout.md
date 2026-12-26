@@ -2,6 +2,8 @@ Status: measured readout (frozen design `noro_channel_03_design.md`).
 
 # NORO-CHANNEL-03 measured readout — conversion-link attribution
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Measured at `d6c51c14` (jobdef `picard-noro-channel-03:1`, image
 `picard-campaign:noro-channel-03-d6c51c14`). 180 funnel voyages over 9
 declared cells — per hull {scr-mid, scr-hi, ren} at 12 d, 20 seeds each

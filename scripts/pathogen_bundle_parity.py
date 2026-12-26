@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
-"""Cross-bundle pathogen schema, physical-unit, and moment parity linter (ADV-044 / ADV-064 / ADV-001 / ADV-012).
+"""Cross-bundle pathogen schema, physical-unit, and moment parity linter (ADV-044 / ADV-064 / ADV-095 / ADV-001 / ADV-012).
 
-Audits ``data/pathogens/active_profiles.json`` and
-``data/pathogens/edison_10pathogen_profiles.json`` (all 10/10 Edison profiles) for:
-  1. Mean-normalized host shedding multiplier ``E[M]`` in ``[0.99, 1.01]`` across
-     every pathogen in every bundle.
+Audits ``data/pathogens/active_profiles.json``, ``data/pathogens/norwalk_only.json``,
+and ``data/pathogens/edison_10pathogen_profiles.json`` (all 10/10 Edison profiles) for:
+  1. Mean-normalized, explicitly capped host shedding multiplier ``E[M]`` in
+     ``[0.99, 1.01]`` with explicit finite ``0 < shedding_multiplier_cap_sigma <= 3.5``
+     whenever ``shedding_variance_log10 > 0`` (eliminating uncapped lognormal
+     inflation such as 14.17x at sigma=1.0; ADV-044).
   2. Zero deprecated ``transmission_route_weights`` or ``surface_deposition_fraction``
      aliases across all active and 10/10 Edison profiles, with explicit
-     ``route_efficiency_multipliers`` and explicit ``airborne_emission_mode``
-     (``emesis_conditioned`` or ``continuous_fraction`` with non-fallback
-     ``airborne_emission_fraction``).
-  3. Explicit ``route_efficiency_multipliers['food_contamination'] == 0.0`` on
+     ``route_efficiency_multipliers``, explicit ``route_efficiency_multipliers_notes``,
+     zero residual legacy sum-to-1 multi-route dicts (and primary portal >= 1.0),
+     and explicit ``airborne_emission_mode`` (``emesis_conditioned`` or
+     ``continuous_fraction`` with non-fallback ``airborne_emission_fraction``; ADV-095).
+  3. Explicit non-null positive ``shedding_duration_days >= recovery_day`` across
+     all active and 10/10 Edison profiles (forbidding ``None`` shedding durations; ADV-095).
+  4. Explicit ``route_efficiency_multipliers['food_contamination'] == 0.0`` on
      every respiratory or non-foodborne pathogen (forbidding implicit 1.0 food
      defaults; ADV-064).
-  4. Zero unflagged ``> 2.0x`` physical-unit divergences (dose-response N50,
+  5. Zero unflagged ``> 2.0x`` physical-unit divergences (dose-response N50,
      peak daily environmental/airborne release, active route efficiencies,
      airborne emission mode/fraction, and ``min_latent_days``) between
-     overlapping pathogens across active and Edison bundles.
-  5. Onset-relative presymptomatic kinetics check on ``influenza_a`` (presymptomatic
+     overlapping pathogens across active and Edison bundles, plus byte parity
+     between ``norwalk_only.json`` and ``active_profiles.json``.
+  6. Onset-relative presymptomatic kinetics check on ``influenza_a`` (presymptomatic
      emission share >= 0.05 and onset within 3.0 log10 of peak; ADV-001).
 """
 from __future__ import annotations
@@ -34,8 +40,10 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from engines.infection_dynamics_bridge import (  # noqa: E402
+    MAX_SHEDDING_MULTIPLIER_CAP_SIGMA,
     UNSOURCED_AIRBORNE_EMISSION_FRACTION,
     expected_shedding_multiplier,
+    max_shedding_multiplier,
 )
 from orchestrator_epoch import _airborne_emission_fraction  # noqa: E402
 
@@ -87,7 +95,8 @@ def peak_daily_release(profile: dict[str, Any]) -> float:
 def presymptomatic_emission_share(profile: dict[str, Any]) -> tuple[float, float]:
     """Return (presymptomatic_share, peak_minus_onset_log10) for curve-based profiles."""
     curve = [float(v) for v in profile["shedding_curve_log10"]]
-    duration = int(profile.get("shedding_duration_days", len(curve)))
+    raw_duration = profile.get("shedding_duration_days")
+    duration = int(raw_duration) if raw_duration is not None else len(curve)
     post_days = curve[: max(1, min(duration, len(curve)))]
     pre_days = int(math.ceil(float(profile.get("presymptomatic_shedding_days", 0.0))))
     pre_curve = profile.get("presymptomatic_curve_log10") or []
@@ -109,6 +118,44 @@ def _ratio(a: float, b: float) -> float:
     lo = min(a, b)
     hi = max(a, b)
     return float("inf") if lo <= 0.0 else hi / lo
+
+
+def _check_profile_shedding_controls(
+    label: str, prof: dict[str, Any], errors: list[str],
+) -> None:
+    """Enforce explicit shedding_duration_days and bounded shedding_multiplier_cap_sigma."""
+    raw_dur = prof.get("shedding_duration_days")
+    recovery = float(prof.get("recovery_day", 0.0))
+    if raw_dur is None or isinstance(raw_dur, bool):
+        errors.append(
+            f"{label} missing explicit shedding_duration_days (got {raw_dur!r}; ADV-095)",
+        )
+    else:
+        dur = float(raw_dur)
+        if not math.isfinite(dur) or dur <= 0.0:
+            errors.append(f"{label} non-positive shedding_duration_days={raw_dur!r} (ADV-095)")
+        elif dur < recovery:
+            errors.append(
+                f"{label} shedding_duration_days={dur} < recovery_day={recovery} (ADV-095)",
+            )
+
+    variance = float(prof.get("shedding_variance_log10") or 0.0)
+    if variance > 0.0:
+        raw_cap = prof.get("shedding_multiplier_cap_sigma")
+        if raw_cap is None or isinstance(raw_cap, bool):
+            errors.append(
+                f"{label} shedding_variance_log10={variance} missing explicit "
+                "shedding_multiplier_cap_sigma (ADV-044)",
+            )
+        else:
+            cap = float(raw_cap)
+            if not math.isfinite(cap) or cap <= 0.0 or cap > MAX_SHEDDING_MULTIPLIER_CAP_SIGMA:
+                errors.append(
+                    f"{label} shedding_multiplier_cap_sigma={raw_cap!r} outside "
+                    f"(0, {MAX_SHEDDING_MULTIPLIER_CAP_SIGMA}] (ADV-044)",
+                )
+        if not math.isfinite(max_shedding_multiplier(prof)):
+            errors.append(f"{label} uncapped shedding multiplier upper bound (ADV-044)")
 
 
 def _check_profile_airborne_schema(
@@ -142,6 +189,29 @@ def _check_profile_airborne_schema(
         )
 
 
+def _check_route_portal_semantics(
+    label: str, rem: dict[str, Any], prof: dict[str, Any], errors: list[str],
+) -> None:
+    """Reject residual legacy sum-to-1 route allocation dicts and undocumented multipliers."""
+    nonzero = [float(v) for v in rem.values() if float(v) > 0.0]
+    if not nonzero:
+        errors.append(f"{label} route_efficiency_multipliers has zero active routes (ADV-095)")
+        return
+    if len(nonzero) >= 2 and math.isclose(sum(nonzero), 1.0, abs_tol=1e-6):
+        errors.append(
+            f"{label} route_efficiency_multipliers appears to be a legacy sum-to-1 "
+            f"share vector (sum={sum(nonzero):.6f}, active={len(nonzero)}; ADV-095)",
+        )
+    if max(nonzero) < 1.0 - 1e-12:
+        errors.append(
+            f"{label} route_efficiency_multipliers lacks a reference portal >= 1.0 "
+            f"(max={max(nonzero):.4f}; ADV-095)",
+        )
+    notes = prof.get("route_efficiency_multipliers_notes")
+    if not isinstance(notes, str) or not notes.strip():
+        errors.append(f"{label} missing route_efficiency_multipliers_notes provenance (ADV-095)")
+
+
 def _check_profile_route_schema(
     label: str, prof: dict[str, Any], errors: list[str],
 ) -> None:
@@ -155,6 +225,7 @@ def _check_profile_route_schema(
             f"{label} missing explicit route_efficiency_multipliers (ADV-064)",
         )
         return
+    _check_route_portal_semantics(label, rem, prof, errors)
     routes = {str(r).strip().lower() for r in (prof.get("transmission_routes") or ())}
     is_respiratory = str(prof.get("category") or "").strip().lower() == "respiratory_viral"
     if (is_respiratory or "food" not in routes) and not math.isclose(
@@ -181,6 +252,7 @@ def _check_profile_invariants(
         errs.append(f"{label} non-positive dose_response N50")
     if peak_daily_release(prof) <= 0.0:
         errs.append(f"{label} non-positive peak_daily_release")
+    _check_profile_shedding_controls(label, prof, errs)
     _check_profile_route_schema(label, prof, errs)
     if strict_schema:
         _check_profile_airborne_schema(label, prof, errs)
@@ -251,6 +323,12 @@ def audit_bundles(repo_root: Path = REPO_ROOT) -> tuple[list[str], dict[str, Any
         )
         edison_profile_status[pid] = not p_errs
         errors.extend(p_errs)
+
+    norwalk_only_path = repo_root / "data/pathogens/norwalk_only.json"
+    if norwalk_only_path.exists():
+        norwalk_only = _load_bundle(norwalk_only_path)
+        if norwalk_only.get("norwalk_gi") != active.get("norwalk_gi"):
+            errors.append("norwalk_only.json norwalk_gi diverges from active_profiles.json")
 
     overlaps: dict[str, dict[str, float]] = {}
     for aid, eid in OVERLAP_PAIRS:

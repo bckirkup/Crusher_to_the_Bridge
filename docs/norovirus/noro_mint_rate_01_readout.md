@@ -1,5 +1,7 @@
 # NORO-MINT-RATE-01 — wave readout
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Status: MEASURED (waves 1–2, 27,000 cells) | campaign:
 `campaigns/noro/mint_rate_01/` | design of record:
 `docs/norovirus/noro_mint_rate_01_sweep_design.md` (frozen pre-run)

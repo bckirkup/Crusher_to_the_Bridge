@@ -1,5 +1,7 @@
 # Which decade of the flush aerosol fraction first moves an outcome: stage 2 re-run on the repaired transport engine (s2r)
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Posting rule: reported cases >= 3% of passengers or of crew. `f_aero` is each arm's own archived `flush_aerosol_fraction`, read from the run parameters and not from a prefix. `ev. v.` and `rec. v.` count voyages with any emitting flush and any exposure event; `recipients` counts exposure events, not hosts. `dose/exp` is pooled inhaled particles per exposure event, against N50 = 16,871. `sec/import` is pooled secondaries over pooled imports. Every `off` row must show zero flush events: the baseline is the item-42 `dwell_weighted` configuration with the route off.
 
 | platform | days | arm | f_aero | voyages | ev. v. | rec. v. | emitted | recipients | dose/exp | sec/import | mean sec | zero | flush % | fomite % | post/1,000 | posting CI | median pax AR |

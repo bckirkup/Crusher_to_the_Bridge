@@ -3,6 +3,8 @@ Status: measured readout — partial coverage (campaign halted by user call at
 
 # NORO-MEGA-01 measured readout — first noro outbreak-map measurement on mega_cruise_5000
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 Measured at `1e158d47` (jobdef `picard-noro-mega-01:5`, image
 `picard-campaign:campaign-1e158d47` digest
 `sha256:017a0db816da98a8a9cbf2fe6ca864a4a9e1e061d876216ef9439fc2cbc76202` —

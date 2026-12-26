@@ -1,5 +1,7 @@
 # NORO-ENTRAIN-01 readout — levers A (event shape) and B (arriving shedders)
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 > **Status:** Measured — scored on the full fleet at engine `dbbd5395`.
 > 27,000/27,000 cells landed, 0 FAILED; 1,000 zips under each of the 27 block
 > prefixes at `s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_entrain_01/`.

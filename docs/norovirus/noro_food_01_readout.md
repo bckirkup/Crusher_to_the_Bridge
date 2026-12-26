@@ -1,5 +1,7 @@
 # NORO-FOOD-01 readout — 9 scr cells, first fleet measurement of FOOD-COMMON-SOURCE-01
 
+> **Provenance tier (`ADV-043`):** `[Context-Only]` — historical generic fleet-archetype diagnostic readout (not an untouched external holdout).
+
 > **Status:** Resolved
 
 Measured over 9,000 voyages, zero child failures, at engine `8e8ebc79`

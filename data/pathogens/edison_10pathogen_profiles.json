@@ -1037,16 +1037,19 @@
       },
       "presymptomatic_shedding_days": 0.0,
       "route_efficiency_multipliers": {
-        "direct_contact": 0.1,
-        "droplet": 0.35,
-        "hvac_airborne": 0.5,
-        "fomite": 0.05,
+        "direct_contact": 1.0,
+        "droplet": 1.0,
+        "hvac_airborne": 1.0,
+        "fomite": 1.0,
         "food_contamination": 0.0,
         "environmental_source": 0.0
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_fraction": 1e-05,
-      "shedding_multiplier_cap_sigma": 2.5
+      "shedding_multiplier_cap_sigma": 2.5,
+      "shedding_duration_days": 10,
+      "shedding_duration_notes": "Literature-grounded upper-respiratory infectious/shedding window of up to 10 days from fever onset (Czumbel et al. 2018, BMC Infect Dis, DOI 10.1186/s12879-018-3095-8; clinical prodrome + rash course ~9 days in Yevtushenko et al. 2019, DOI 10.14739/2310-1210.2019.6.186607; ADV-095).",
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite) are set to unity 1.0 so no unsourced fractional attenuation stacks onto upstream transport; food_contamination and environmental_source are explicitly 0.0 (respiratory_viral non-foodborne invariant)."
     },
     {
       "pathogen_id": "legionella_pneumophila",
@@ -1194,7 +1197,10 @@
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_fraction": 2e-05,
-      "shedding_multiplier_cap_sigma": 2.5
+      "shedding_multiplier_cap_sigma": 2.5,
+      "shedding_duration_days": 10,
+      "shedding_duration_notes": "Non-person-to-person environmental water-aerosol pathogen (all-zero host shedding_curve_log10; Maisa et al. 2015, Euro Surveill, DOI 10.2807/1560-7917.es.2015.20.46.30064; Magdzinska et al. 2023, DOI 10.26444/ms/172892); explicit 10-day window matches recovery_day=10 and median hospitalization of 9.5 days (Maisa et al. 2015) so shedding_duration_days is never null (ADV-095).",
+      "route_efficiency_multipliers_notes": "Physical portal-to-target multiplier (ADV-095): exclusively environmental water-aerosol exposure (environmental_source=1.0), with all person-to-person and foodborne portals explicitly 0.0 (Maisa et al. 2015, DOI 10.2807/1560-7917.es.2015.20.46.30064; Magdzinska et al. 2023, DOI 10.26444/ms/172892)."
     },
     {
       "pathogen_id": "vibrio_cholerae_parahaemolyticus",
@@ -1335,16 +1341,19 @@
       "nonsusceptible_mechanism": "none",
       "presymptomatic_shedding_days": 0.0,
       "route_efficiency_multipliers": {
-        "direct_contact": 0.1,
+        "direct_contact": 1.0,
         "droplet": 0.0,
         "hvac_airborne": 0.0,
-        "fomite": 0.15,
-        "food_contamination": 0.7,
-        "environmental_source": 0.05
+        "fomite": 1.0,
+        "food_contamination": 1.0,
+        "environmental_source": 1.0
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_fraction": 0.0,
-      "shedding_multiplier_cap_sigma": 2.5
+      "shedding_multiplier_cap_sigma": 2.5,
+      "shedding_duration_days": 7,
+      "shedding_duration_notes": "Literature-grounded acute stool shedding window of 7 days (George et al. 2024, PICHA7 prospective cohort, DOI 10.1101/2024.12.16.24318937: median 2 +/- 1.76 days, range 1-7 days, culture detections through days 7-11; >= recovery_day=5; ADV-095).",
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active oral/GI/water portals (direct_contact, fomite, food_contamination, environmental_source) sit at unity 1.0 because delivered dose enters the GI portal directly; respiratory droplet and hvac_airborne portals are explicitly 0.0."
     },
     {
       "pathogen_id": "campylobacter_jejuni",
@@ -1479,16 +1488,19 @@
       "nonsusceptible_mechanism": "none",
       "presymptomatic_shedding_days": 0.0,
       "route_efficiency_multipliers": {
-        "direct_contact": 0.15,
+        "direct_contact": 1.0,
         "droplet": 0.0,
         "hvac_airborne": 0.0,
-        "fomite": 0.2,
-        "food_contamination": 0.6,
-        "environmental_source": 0.05
+        "fomite": 1.0,
+        "food_contamination": 1.0,
+        "environmental_source": 1.0
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_fraction": 0.0005,
-      "shedding_multiplier_cap_sigma": 2.5
+      "shedding_multiplier_cap_sigma": 2.5,
+      "shedding_duration_days": 29,
+      "shedding_duration_notes": "Literature-grounded culture-positive stool shedding median of 29 days (McCartney et al. 2025, Microbiol Spectr, DOI 10.1128/spectrum.00227-25: median 29 days by stool culture, 42 days by CIDT, n=19; >= recovery_day=7; ADV-095).",
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active oral/GI portals (direct_contact, fomite, food_contamination, environmental_source) sit at unity 1.0 (Teunis et al. 2005, Epidemiol Infect, DOI 10.1017/s0950268805003912); non-enteric droplet and hvac_airborne portals are explicitly 0.0."
     },
     {
       "pathogen_id": "clostridioides_difficile",
@@ -1636,16 +1648,19 @@
       },
       "presymptomatic_shedding_days": 0.0,
       "route_efficiency_multipliers": {
-        "direct_contact": 0.25,
+        "direct_contact": 1.0,
         "droplet": 0.0,
         "hvac_airborne": 0.0,
-        "fomite": 0.45,
+        "fomite": 1.0,
         "food_contamination": 0.0,
-        "environmental_source": 0.3
+        "environmental_source": 1.0
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_fraction": 0.05,
-      "shedding_multiplier_cap_sigma": 2.5
+      "shedding_multiplier_cap_sigma": 2.5,
+      "shedding_duration_days": 14,
+      "shedding_duration_notes": "Literature-grounded stool shedding window of 14 days (Saha et al. 2021, DOI 10.25384/sage.c.5654431: median time to negative stool PCR 9 days, 95% CI 7-14 days, with 33-36% remaining PCR-positive during post-treatment days 8-14; >= recovery_day=10; ADV-095).",
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active spore-ingestion and environmental contact portals (direct_contact, fomite, environmental_source) sit at unity 1.0; non-respiratory droplet/hvac_airborne and non-foodborne food_contamination portals are explicitly 0.0."
     },
     {
       "pathogen_id": "andes_hantavirus",
@@ -1780,16 +1795,19 @@
       "nonsusceptible_mechanism": "none",
       "presymptomatic_shedding_days": 0.0,
       "route_efficiency_multipliers": {
-        "direct_contact": 0.15,
-        "droplet": 0.25,
-        "hvac_airborne": 0.45,
-        "fomite": 0.1,
+        "direct_contact": 1.0,
+        "droplet": 1.0,
+        "hvac_airborne": 1.0,
+        "fomite": 1.0,
         "food_contamination": 0.0,
-        "environmental_source": 0.05
+        "environmental_source": 1.0
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_fraction": 0.0002,
-      "shedding_multiplier_cap_sigma": 2.5
+      "shedding_multiplier_cap_sigma": 2.5,
+      "shedding_duration_days": 14,
+      "shedding_duration_notes": "Literature-grounded acute infectious window of 14 days aligned with clinical recovery_day=14 (Kuenzli et al. 2018, Clin Infect Dis, DOI 10.1093/cid/ciy443: rapid plasma RNA decline over first 7 days with prolonged leukocyte RNA; Bal et al. 2026, Euro Surveill, DOI 10.2807/1560-7917.es.2026.31.22.2600428: infectious virus recovered from acute-phase saliva, nasopharyngeal secretions, and urine; ADV-095).",
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active respiratory, mucosal-contact, and rodent-aerosol environmental portals (direct_contact, droplet, hvac_airborne, fomite, environmental_source) sit at unity 1.0; food_contamination is explicitly 0.0 (respiratory_viral non-foodborne invariant)."
     },
     {
       "pathogen_id": "ebola_virus",
@@ -1934,16 +1952,19 @@
       "nonsusceptible_mechanism": "none",
       "presymptomatic_shedding_days": 0.0,
       "route_efficiency_multipliers": {
-        "direct_contact": 0.55,
-        "droplet": 0.2,
-        "hvac_airborne": 0.05,
-        "fomite": 0.2,
+        "direct_contact": 1.0,
+        "droplet": 1.0,
+        "hvac_airborne": 0.0,
+        "fomite": 1.0,
         "food_contamination": 0.0,
         "environmental_source": 0.0
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_fraction": 0.01,
-      "shedding_multiplier_cap_sigma": 2.5
+      "shedding_multiplier_cap_sigma": 2.5,
+      "shedding_duration_days": 20,
+      "shedding_duration_notes": "Literature-grounded acute viremic/body-fluid shedding window of 20 days (Brainard et al. 2016, PLoS Negl Trop Dis, DOI 10.1371/journal.pntd.0004475: latest blood detection at Ct<=36 on day 20 of illness; Chughtai et al. 2016, Epidemiol Infect, DOI 10.1017/s0950268816000054: acute blood/saliva/fecal shedding with conjunctival/fecal clearance by days 25-33; >= recovery_day=12; ADV-095).",
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active direct-contact, mucosal droplet-splash, and fomite body-fluid portals (direct_contact, droplet, fomite) sit at unity 1.0 (Blattner et al. 2015, DOI 10.5070/d3213025964); hvac_airborne, food_contamination, and environmental_source are explicitly 0.0."
     }
   ]
 }

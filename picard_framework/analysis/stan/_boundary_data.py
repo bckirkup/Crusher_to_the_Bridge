@@ -127,6 +127,7 @@ def build_boundary_outbreak_stan_data(
         "N_runs": n_runs,
         "n_outbreaks": int(sum(data["outbreak"])),
         "outbreak_rate": round(sum(data["outbreak"]) / n_runs, 4),
+        "has_log_k_variation": _has_variation(data["log_k"]),
         "has_dose_variation": _has_variation(data["dose_adj"]),
     }
     return data, meta
@@ -172,6 +173,7 @@ def build_boundary_ar_stan_data(
         "d0": float(d0),
         "N_runs": n_runs,
         "mean_ar": round(sum(ar) / n_runs, 6),
+        "has_log_k_variation": _has_variation(data["log_k"]),
         "has_dose_variation": _has_variation(data["dose_adj"]),
     }
     return data, meta
