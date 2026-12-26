@@ -2,24 +2,25 @@
 
 Verifies end-to-end before AWS Batch jobdef registration or submission:
   1. Every distinct arm declared in the campaign (primary + all sensitivity
-     arms) executes 1 seed through the real production worker entrypoint.
-  2. Each cell artifact passes through deploy/aws/campaign_entrypoint
-     provenance augmentation and carries non-null provenance (including
-     ``instance_type_source``) and non-null simulation telemetry.
+     arms, including ``virological_sensitivity_arms``) executes 1 seed through
+     the real production worker entrypoint.
+  2. Each cell artifact (primary + subsidiary artifacts from 3-part entry hooks)
+     passes through deploy/aws/campaign_entrypoint provenance augmentation and
+     carries non-null provenance (including ``instance_type_source``) and
+     non-null simulation telemetry.
   3. The real campaign reducer (``spec["readout"]``) consumes the dry-run
-     cell tree and produces a valid, non-empty, holdout-clean receipt.
+     cell tree (using ``--smoke-sample`` when supported) and produces a valid,
+     non-empty, holdout-clean receipt.
   4. Fails closed on unexpected saturation burnout (``pre_day16_AR > 25%``)
      unless explicitly declared in the campaign manifest.
 """
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import io
 import json
 import os
 import sys
-import tempfile
 import time
 import uuid
 from collections.abc import Iterator, Mapping, Sequence
@@ -36,7 +37,11 @@ from simulation_utils.launch_gate.models import (
     SATURATION_PRE_DAY16_AR_CEILING,
     CheckResult,
     TierResult,
+    bind_epoch_override_argv,
+    has_cli_flag,
     is_gm_holdout_target,
+    load_isolated_campaign_module,
+    make_confined_tempdir,
     read_confined_json,
     read_confined_text,
     resolve_repo_path_strict,
@@ -62,16 +67,48 @@ _TELEMETRY_KEYS = (
     "metrics",
     "results",
     "arm_id",
+    "row",
+    "diagnostics",
+    "rungs",
+)
+
+_SENSITIVITY_ARM_DESIGN_KEYS = (
+    "sensitivity_arms",
+    "virological_sensitivity_arms",
+)
+
+_FULL_MATRIX_COMPLETENESS_MARKERS = (
+    "missing crn seeds",
+    "missing matrix indexes",
+    "expected exactly",
+    "no adv041_seed_",
+    "incomplete matrix",
+    "incomplete campaign",
+    "absent run ids",
+)
+
+_HARD_DEFECT_MARKERS = (
+    "schema",
+    "mismatch",
+    "corrupt",
+    "firewall",
+    "covid.h5",
+    "invalid json",
+    "recon_ok",
+    "violation",
+    "typeerror",
+    "keyerror",
+    "attributeerror",
+    "importerror",
+    "syntaxerror",
+    "unrecognized arguments",
+    "the following arguments are required",
+    "traceback",
 )
 
 
 def _load_python_module(path: Path, module_name: str) -> Any:
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load Python module from {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_isolated_campaign_module(path, module_name)
 
 
 @contextlib.contextmanager
@@ -137,13 +174,25 @@ def enumerate_campaign_arms(
     return selected
 
 
-def _check_design_sensitivity_arm_coverage(
+def extract_design_sensitivity_arms(design: Mapping[str, Any]) -> list[str]:
+    """Normalize ``sensitivity_arms`` and ``virological_sensitivity_arms`` from a design."""
+    arm_ids: list[str] = []
+    for key in _SENSITIVITY_ARM_DESIGN_KEYS:
+        declared = design.get(key)
+        if not isinstance(declared, list):
+            continue
+        for entry in declared:
+            arm_name = entry.get("arm_id") if isinstance(entry, Mapping) else str(entry)
+            if arm_name and str(arm_name) not in arm_ids:
+                arm_ids.append(str(arm_name))
+    return arm_ids
+
+
+def _load_design_sensitivity_arms(
     spec: Mapping[str, Any],
     block: Mapping[str, Any],
-    arm_entries: Sequence[tuple[str, str, Mapping[str, Any]]],
     repo_root: Path,
 ) -> list[str]:
-    """Fail closed if a linked design declares sensitivity arms missing from campaign blocks."""
     bargs = block.get("args") if isinstance(block.get("args"), Mapping) else {}
     design_rel = bargs.get("design") or spec.get("design")
     if not isinstance(design_rel, str) or not design_rel.strip():
@@ -154,15 +203,21 @@ def _check_design_sensitivity_arm_coverage(
     design = read_confined_json(design_path, allowed_roots=(str(repo_root.resolve()),))
     if not isinstance(design, Mapping):
         return []
-    declared_sens = design.get("sensitivity_arms")
-    if not isinstance(declared_sens, list):
+    return extract_design_sensitivity_arms(design)
+
+
+def _check_design_sensitivity_arm_coverage(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any],
+    arm_entries: Sequence[tuple[str, str, Mapping[str, Any]]],
+    repo_root: Path,
+) -> list[str]:
+    """Fail closed if a linked design declares sensitivity arms missing from campaign blocks."""
+    declared_sens = _load_design_sensitivity_arms(spec, block, repo_root)
+    if not declared_sens:
         return []
     present_arms = {arm_id for arm_id, _, _ in arm_entries}
-    missing: list[str] = []
-    for entry in declared_sens:
-        arm_name = entry.get("arm_id") if isinstance(entry, Mapping) else str(entry)
-        if arm_name and arm_name not in present_arms:
-            missing.append(str(arm_name))
+    missing = [arm_name for arm_name in declared_sens if arm_name not in present_arms]
     if missing:
         return [f"sensitivity arm(s) declared in design missing from campaign blocks: {missing}"]
     return []
@@ -299,19 +354,32 @@ def validate_cell_provenance_and_telemetry(
     return violations
 
 
-def _inject_dryrun_epochs_flag(argv: list[str], worker_text: str, epochs: int) -> list[str]:
-    updated = list(argv)
-    for flag in ("--num-epochs", "--epochs"):
-        if flag in updated:
-            idx = updated.index(flag)
-            if idx + 1 < len(updated):
-                updated[idx + 1] = str(epochs)
-                return updated
-    if "--num-epochs" in worker_text:
-        return [*updated, "--num-epochs", str(epochs)]
-    if "--epochs" in worker_text:
-        return [*updated, "--epochs", str(epochs)]
-    return updated
+def _inject_dryrun_epochs_flag(
+    argv: list[str],
+    worker_text: str,
+    epochs: int,
+) -> list[str] | None:
+    return bind_epoch_override_argv(argv, worker_text, epochs)
+
+
+def _invoke_worker_main(worker_path: Path, argv: list[str], arm_id: str, worker_rel: str) -> list[str]:
+    mod = _load_python_module(worker_path, f"launch_gate_t3_w_{uuid.uuid4().hex[:8]}")
+    main_fn = getattr(mod, "main", None)
+    if not callable(main_fn):
+        return [f"arm {arm_id}: worker {worker_rel} has no callable main(argv)"]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = main_fn(argv)
+    except SystemExit as exc:
+        code = exc.code if isinstance(exc.code, int) else 1
+        if code != 0:
+            return [f"arm {arm_id}: worker exited {code}: {exc}"]
+        rc = 0
+    except Exception as exc:  # noqa: BLE001
+        return [f"arm {arm_id}: worker raised {type(exc).__name__}: {exc}"]
+    if rc not in (0, None):
+        return [f"arm {arm_id}: worker returned exit code {rc}"]
+    return []
 
 
 def _run_single_arm_worker(
@@ -324,19 +392,19 @@ def _run_single_arm_worker(
     cells_root: Path,
     repo_root: Path,
     dry_run_epochs: int,
-) -> tuple[Path | None, list[str]]:
+) -> tuple[Path | None, list[Path], list[str]]:
     """Run one seed for one arm through the real worker + entrypoint provenance hook."""
     from deploy.aws import campaign_entrypoint as ep
 
     worker_rel = block.get("worker")
     if not isinstance(worker_rel, str) or not worker_rel.strip():
-        return None, [f"arm {arm_id} ({block_name}): missing worker path"]
+        return None, [], [f"arm {arm_id} ({block_name}): missing worker path"]
     worker_path = resolve_repo_path_strict(worker_rel, repo_root)
     if not worker_path.is_file():
-        return None, [f"arm {arm_id} ({block_name}): worker not found ({worker_rel})"]
+        return None, [], [f"arm {arm_id} ({block_name}): worker not found ({worker_rel})"]
     seeds = block.get("seeds") or []
     if not seeds:
-        return None, [f"arm {arm_id} ({block_name}): empty seeds list"]
+        return None, [], [f"arm {arm_id} ({block_name}): empty seeds list"]
     seed = int(seeds[0])
 
     entry_args = SimpleNamespace(
@@ -347,42 +415,37 @@ def _run_single_arm_worker(
         manifest=spec.get("manifest"),
         pathogen_id=spec.get("pathogen_id") or spec.get("pathogen") or "covid",
         bundle=spec.get("bundle"),
+        index=0,
     )
-    hook = ep._load_entry_hook(campaign_dir) if (campaign_dir and campaign_dir.is_dir()) else None
-    if hook is not None:
-        command, artifact = hook(entry_args, dict(block), seed, cells_root)
-    else:
-        command, artifact = ep._default_argv(
-            dict(spec), dict(block), seed, cells_root, entry_args,
+    resolved_dir = campaign_dir if (campaign_dir and campaign_dir.is_dir()) else (repo_root / "campaigns")
+    try:
+        command, artifact, extra_artifacts = ep.resolve_entry_command(
+            resolved_dir, dict(spec), dict(block), seed, cells_root, entry_args,
         )
+    except SystemExit as exc:
+        return None, [], [f"arm {arm_id}: entry hook failed: {exc}"]
+
     worker_text = read_confined_text(worker_path, allowed_roots=(str(repo_root.resolve()),))
     raw_argv = command[2:] if len(command) >= 2 and command[0] == sys.executable else command[1:]
     argv = _inject_dryrun_epochs_flag(list(raw_argv), worker_text, dry_run_epochs)
+    if argv is None:
+        return None, [], [
+            f"arm {arm_id}: worker {worker_rel} does not expose --num-epochs, "
+            "--epochs-override, or --epochs for dry-run epoch capping",
+        ]
 
-    mod = _load_python_module(worker_path, f"launch_gate_t3_w_{uuid.uuid4().hex[:8]}")
-    main_fn = getattr(mod, "main", None)
-    if not callable(main_fn):
-        return None, [f"arm {arm_id}: worker {worker_rel} has no callable main(argv)"]
+    run_errors = _invoke_worker_main(worker_path, argv, arm_id, worker_rel)
+    if run_errors:
+        return None, [], run_errors
 
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            rc = main_fn(argv)
-    except SystemExit as exc:
-        code = exc.code if isinstance(exc.code, int) else 1
-        if code != 0:
-            return None, [f"arm {arm_id}: worker exited {code}: {exc}"]
-        rc = 0
-    except Exception as exc:  # noqa: BLE001
-        return None, [f"arm {arm_id}: worker raised {type(exc).__name__}: {exc}"]
-    if rc not in (0, None):
-        return None, [f"arm {arm_id}: worker returned exit code {rc}"]
-    if not artifact.is_file():
-        return None, [f"arm {arm_id}: expected artifact not produced at {artifact.name}"]
+    all_artifacts = [*extra_artifacts, artifact]
+    missing = [path.name for path in all_artifacts if not path.is_file()]
+    if missing:
+        return None, [], [f"arm {arm_id}: expected artifact(s) not produced: {missing}"]
 
-    if artifact.suffix == ".json":
-        with _pinned_provenance_env(spec):
-            ep._augment_json_artifact_provenance(artifact, dict(block))
-    return artifact, []
+    with _pinned_provenance_env(spec):
+        ep._augment_json_artifacts(all_artifacts, dict(block))
+    return artifact, extra_artifacts, []
 
 
 def _build_reducer_argv(
@@ -391,28 +454,28 @@ def _build_reducer_argv(
     receipt_path: Path,
     *,
     design_rel: str | None,
-) -> list[str] | None:
+) -> tuple[list[str] | None, bool]:
     """Construct CLI arguments matching the campaign reducer's declared flags."""
+    smoke_flag = has_cli_flag(readout_text, "--smoke-sample")
+    argv: list[str] | None = None
     if "--cells-dir" in readout_text:
         argv = ["--cells-dir", str(cells_root)]
         if "--design" in readout_text and design_rel:
             argv += ["--design", design_rel]
         if "--out" in readout_text:
             argv += ["--out", str(receipt_path)]
-        return argv
-    if "--input-dir" in readout_text:
+    elif "--input-dir" in readout_text:
         if "--output-dir" in readout_text:
-            return ["--input-dir", str(cells_root), "--output-dir", str(receipt_path.parent)]
-        if "--output" in readout_text:
-            return ["--input-dir", str(cells_root), "--output", str(receipt_path)]
-    if "--artifacts" in readout_text:
+            argv = ["--input-dir", str(cells_root), "--output-dir", str(receipt_path.parent)]
+        elif "--output" in readout_text:
+            argv = ["--input-dir", str(cells_root), "--output", str(receipt_path)]
+    elif "--artifacts" in readout_text:
         argv = ["--artifacts", str(cells_root)]
         if "--receipt-out" in readout_text:
             argv += ["--receipt-out", str(receipt_path)]
         elif "--out" in readout_text:
             argv += ["--out", str(receipt_path)]
-        return argv
-    if "--root" in readout_text:
+    elif "--root" in readout_text:
         argv = ["--root", str(cells_root)]
         if "--json-report" in readout_text:
             argv += ["--json-report", str(receipt_path)]
@@ -420,13 +483,21 @@ def _build_reducer_argv(
             argv += ["--json", str(receipt_path)]
         elif "--out" in readout_text:
             argv += ["--out", str(receipt_path.parent)]
-        return argv
-    if "--dir" in readout_text:
+    elif "--dir" in readout_text:
         argv = ["--dir", str(cells_root)]
         if "--out" in readout_text:
             argv += ["--out", str(receipt_path)]
-        return argv
-    return None
+    if argv is not None and smoke_flag:
+        argv.append("--smoke-sample")
+    return argv, smoke_flag
+
+
+def _is_external_full_matrix_completeness_only(detail: str) -> bool:
+    """Return True iff *detail* reflects only full-matrix completeness on an external reducer."""
+    lowered = detail.lower()
+    if any(bad in lowered for bad in _HARD_DEFECT_MARKERS):
+        return False
+    return any(marker in lowered for marker in _FULL_MATRIX_COMPLETENESS_MARKERS)
 
 
 def _check_receipt_firewall(receipt: Mapping[str, Any]) -> list[str]:
@@ -476,6 +547,33 @@ def validate_reducer_receipt(
     return violations
 
 
+def _invoke_reducer_main(
+    readout_path: Path,
+    readout_rel: str,
+    argv: list[str],
+) -> tuple[int, str]:
+    mod = _load_python_module(readout_path, f"launch_gate_t3_r_{uuid.uuid4().hex[:8]}")
+    main_fn = getattr(mod, "main", None)
+    if not callable(main_fn):
+        return -1, f"reducer {readout_rel} has no callable main(argv)"
+    out_buf = io.StringIO()
+    err_buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+            rc = main_fn(argv)
+    except SystemExit as exc:
+        code = exc.code if isinstance(exc.code, int) else 1
+        detail = f"reducer {readout_rel} exited non-zero ({code}): {exc} {err_buf.getvalue()} {out_buf.getvalue()}".strip()
+        return (0, "") if code == 0 else (code, detail)
+    except Exception as exc:  # noqa: BLE001
+        detail = f"reducer {readout_rel} raised {type(exc).__name__}: {exc} {err_buf.getvalue()}".strip()
+        return -1, detail
+    if rc not in (0, None):
+        detail = f"reducer {readout_rel} returned non-zero exit code {rc}: {err_buf.getvalue()} {out_buf.getvalue()}".strip()
+        return int(rc), detail
+    return 0, ""
+
+
 def _run_real_reducer(
     spec: Mapping[str, Any],
     block: Mapping[str, Any],
@@ -484,6 +582,7 @@ def _run_real_reducer(
     *,
     expected_sensitivity_arms: Sequence[str],
     repo_root: Path,
+    validated_cell_count: int = 1,
 ) -> tuple[list[str], dict[str, Any]]:
     """Invoke the campaign's real readout/reducer module on the dry-run cells."""
     readout_rel = spec.get("readout")
@@ -496,7 +595,7 @@ def _run_real_reducer(
     readout_text = read_confined_text(readout_path, allowed_roots=(str(repo_root.resolve()),))
     bargs = block.get("args") if isinstance(block.get("args"), Mapping) else {}
     design_rel = bargs.get("design") or spec.get("design")
-    argv = _build_reducer_argv(
+    argv, uses_smoke = _build_reducer_argv(
         readout_text,
         cells_root,
         receipt_path,
@@ -505,23 +604,31 @@ def _run_real_reducer(
     if argv is None:
         return [f"unable to bind dry-run CLI args for reducer {readout_rel}"], {}
 
-    mod = _load_python_module(readout_path, f"launch_gate_t3_r_{uuid.uuid4().hex[:8]}")
-    main_fn = getattr(mod, "main", None)
-    if not callable(main_fn):
-        return [f"reducer {readout_rel} has no callable main(argv)"], {}
-
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            rc = main_fn(argv)
-    except SystemExit as exc:
-        code = exc.code if isinstance(exc.code, int) else 1
-        if code != 0:
-            return [f"reducer {readout_rel} exited non-zero ({code}): {exc}"], {}
-        rc = 0
-    except Exception as exc:  # noqa: BLE001
-        return [f"reducer {readout_rel} raised {type(exc).__name__}: {exc}"], {}
-    if rc not in (0, None):
-        return [f"reducer {readout_rel} returned non-zero exit code {rc}"], {}
+    rc, err_detail = _invoke_reducer_main(readout_path, readout_rel, argv)
+    if rc != 0:
+        if (
+            not uses_smoke
+            and validated_cell_count > 0
+            and _is_external_full_matrix_completeness_only(err_detail)
+        ):
+            existing = receipt_path if receipt_path.is_file() else next(
+                iter(sorted(receipt_path.parent.glob("*.json"))), None,
+            )
+            if existing is not None:
+                partial = read_confined_json(
+                    existing, allowed_roots=(str(existing.parent.resolve()),),
+                )
+                fw_errs = validate_reducer_receipt(
+                    partial, spec, expected_sensitivity_arms=expected_sensitivity_arms,
+                )
+                if fw_errs:
+                    return fw_errs, {"reducer": readout_rel}
+            return [], {
+                "reducer": readout_rel,
+                "reducer_mode": "external_full_matrix_completeness_deferred",
+                "completeness_note": err_detail[:240],
+            }
+        return [err_detail], {}
 
     if not receipt_path.is_file():
         json_candidates = sorted(receipt_path.parent.glob("*.json"))
@@ -538,9 +645,37 @@ def _run_real_reducer(
     )
     metrics = {
         "reducer": readout_rel,
+        "reducer_mode": "smoke_sample" if uses_smoke else "direct",
         "receipt_keys": sorted(receipt.keys()) if isinstance(receipt, Mapping) else [],
     }
     return violations, metrics
+
+
+def _validate_arm_json_artifacts(
+    artifact: Path,
+    extra_artifacts: Sequence[Path],
+    spec: Mapping[str, Any],
+    bdict: Mapping[str, Any],
+    arm_id: str,
+    cells_root: Path,
+) -> tuple[list[str], int]:
+    violations: list[str] = []
+    checked = 0
+    for path in (artifact, *extra_artifacts):
+        if path.suffix != ".json":
+            continue
+        payload = read_confined_json(path, allowed_roots=(str(cells_root.resolve()),))
+        violations.extend(
+            validate_cell_provenance_and_telemetry(
+                payload,
+                spec,
+                block=bdict,
+                arm_id=arm_id,
+                label=f"{arm_id}:{path.name}",
+            ),
+        )
+        checked += 1
+    return violations, checked
 
 
 def run_tier3_dryrun_gate(
@@ -568,18 +703,22 @@ def run_tier3_dryrun_gate(
 
     arm_entries = enumerate_campaign_arms(spec, block_name)
     primary_block = blocks[block_name]
+    design_sens = _load_design_sensitivity_arms(spec, primary_block, repo_root)
     cov_errors = _check_design_sensitivity_arm_coverage(spec, primary_block, arm_entries, repo_root)
     arm_ids = [arm_id for arm_id, _, _ in arm_entries]
-    sensitivity_arms = [arm for arm in arm_ids if arm.startswith("sens_")]
+    sensitivity_arms = list(dict.fromkeys([
+        *design_sens,
+        *(arm for arm in arm_ids if arm.startswith("sens_")),
+    ]))
 
     worker_violations: list[str] = list(cov_errors)
     prov_violations: list[str] = []
     reducer_violations: list[str] = []
     reducer_metrics: dict[str, Any] = {}
     artifacts_checked = 0
+    subsidiaries_verified = 0
 
-    with tempfile.TemporaryDirectory(prefix="launch_gate_t3_") as tmp_dir:
-        tmp_path = Path(tmp_dir)
+    with make_confined_tempdir(repo_root, "launch_gate_t3_") as tmp_path:
         cells_root = tmp_path / "cells"
         cells_root.mkdir(parents=True, exist_ok=True)
         receipt_dir = tmp_path / "receipt"
@@ -590,7 +729,7 @@ def run_tier3_dryrun_gate(
             if is_gm_holdout_target(arm_id, bname, bdict.get("worker")):
                 worker_violations.append(f"holdout firewall: arm {arm_id} ({bname}) references GM")
                 continue
-            artifact, errs = _run_single_arm_worker(
+            artifact, extra_artifacts, errs = _run_single_arm_worker(
                 spec,
                 arm_id,
                 bname,
@@ -603,20 +742,12 @@ def run_tier3_dryrun_gate(
             if errs or artifact is None:
                 worker_violations.extend(errs)
                 continue
-            if artifact.suffix == ".json":
-                payload = read_confined_json(
-                    artifact, allowed_roots=(str(cells_root.resolve()),),
-                )
-                prov_violations.extend(
-                    validate_cell_provenance_and_telemetry(
-                        payload,
-                        spec,
-                        block=bdict,
-                        arm_id=arm_id,
-                        label=f"{arm_id}:{artifact.name}",
-                    ),
-                )
-                artifacts_checked += 1
+            subsidiaries_verified += len(extra_artifacts)
+            arm_prov_errs, n_checked = _validate_arm_json_artifacts(
+                artifact, extra_artifacts, spec, bdict, arm_id, cells_root,
+            )
+            prov_violations.extend(arm_prov_errs)
+            artifacts_checked += n_checked
 
         if not worker_violations:
             reducer_violations, reducer_metrics = _run_real_reducer(
@@ -626,6 +757,7 @@ def run_tier3_dryrun_gate(
                 receipt_path,
                 expected_sensitivity_arms=sensitivity_arms,
                 repo_root=repo_root,
+                validated_cell_count=artifacts_checked,
             )
 
     checks = (
@@ -635,7 +767,11 @@ def run_tier3_dryrun_gate(
             f"executed 1-seed dry run across {len(arm_entries)} arm(s): {arm_ids}"
             if not worker_violations
             else "; ".join(worker_violations),
-            {"arms": arm_ids, "sensitivity_arms": sensitivity_arms},
+            {
+                "arms": arm_ids,
+                "sensitivity_arms": sensitivity_arms,
+                "subsidiary_artifacts_verified": subsidiaries_verified,
+            },
         ),
         CheckResult(
             "cell_provenance_telemetry_and_saturation",

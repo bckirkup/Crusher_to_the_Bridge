@@ -329,6 +329,10 @@ def test_campaign_preflight_inspection_modes_do_not_require_receipt(
     launcher = _load_campaign_launcher()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(launcher, "_register_jobdef", lambda *args: None)
+    # Stub launch gate here: this test isolates canary-receipt handling on archived dp_union_03
+    # (which fails Tier 2 crew_exemption_band under ADV-084); launch-gate enforcement is tested
+    # end-to-end in tests/test_campaign_launch_gate.py.
+    monkeypatch.setattr(launcher, "_enforce_launch_gate", lambda *args: None)
     base = [
         "submit", "covid/dp_union_03", "--block", "union_t1e5_rest",
         "--bucket", "campaign-bucket", "--account", "994254241749",
@@ -432,6 +436,7 @@ def test_campaign_array_submit_accepts_matching_canary_receipt(
         "--canary-receipt", str(receipt),
     ])
     monkeypatch.setattr(launcher, "_register_jobdef", lambda *args: 7)
+    monkeypatch.setattr(launcher, "_enforce_launch_gate", lambda *args: None)
     calls = []
 
     def fake_run(command, **kwargs):

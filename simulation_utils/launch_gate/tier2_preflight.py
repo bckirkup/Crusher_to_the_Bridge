@@ -5,7 +5,8 @@ Verifies before submission:
      strict Greg Mortimer holdout firewall: 0 GM simulation epochs and zero
      covid.H5 reads).
   2. Crew exemption bands ([0.20, 0.30] + departmental viability via
-     crusher_labs.protocol_engine.resolve_exempt_work_zones).
+     crusher_labs.protocol_engine.resolve_exempt_work_zones) grounded in
+     authoritative scenario crew rosters (failing closed if unevaluable).
   3. Live constants_evidence parity against picard_framework.covid_theta_fit
      (rejecting stale cached generation time, growth rate, or senior ISR).
   4. CONTAM commissioning via tools.contam_commissioned_check + committed
@@ -17,13 +18,11 @@ Verifies before submission:
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import io
 import json
 import math
 import shutil
 import sys
-import tempfile
 import time
 import uuid
 from collections.abc import Mapping, Sequence
@@ -39,7 +38,10 @@ from simulation_utils.launch_gate.models import (
     REPO_ROOT,
     CheckResult,
     TierResult,
+    bind_epoch_override_argv,
     is_gm_holdout_target,
+    load_isolated_campaign_module,
+    make_confined_tempdir,
     read_confined_json,
     read_confined_text,
     resolve_repo_path_strict,
@@ -61,12 +63,7 @@ _ISR_ABS_TOL = 0.015
 
 
 def _load_python_module(path: Path, module_name: str) -> Any:
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load Python module from {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_isolated_campaign_module(path, module_name)
 
 
 def _load_linked_json(raw_path: Any, repo_root: Path) -> dict[str, Any] | None:
@@ -114,23 +111,19 @@ def _build_entry_args(
         manifest=spec.get("manifest"),
         pathogen_id=spec.get("pathogen_id") or spec.get("pathogen") or "covid",
         bundle=spec.get("bundle"),
+        index=0,
     )
+
+
+def _is_schema_min_one_epoch_rejection(violations: Sequence[str]) -> bool:
+    """Return True when a worker's JSON schema enforces ``run/num_epochs >= 1``."""
+    combined = " ".join(violations).lower()
+    return "run/num_epochs" in combined and "minimum of 1" in combined
 
 
 def _inject_zero_epochs_flag(argv: list[str], worker_text: str) -> list[str] | None:
     """Return a copy of argv pinned to 0 epochs when the worker CLI accepts it."""
-    updated = list(argv)
-    for flag in ("--num-epochs", "--epochs"):
-        if flag in updated:
-            idx = updated.index(flag)
-            if idx + 1 < len(updated):
-                updated[idx + 1] = "0"
-                return updated
-    if "--num-epochs" in worker_text:
-        return [*updated, "--num-epochs", "0"]
-    if "--epochs" in worker_text:
-        return [*updated, "--epochs", "0"]
-    return None
+    return bind_epoch_override_argv(argv, worker_text, 0)
 
 
 def _run_zero_epoch_via_tier_manifest(
@@ -171,6 +164,7 @@ def _invoke_worker_zero_epoch(
     worker_path: Path,
     argv: list[str],
     expected_artifact: Path,
+    extra_artifacts: Sequence[Path] = (),
 ) -> tuple[list[str], dict[str, Any]]:
     """Invoke a real production worker main() in-process at 0 epochs."""
     mod_name = f"launch_gate_t2_{uuid.uuid4().hex[:8]}"
@@ -191,7 +185,11 @@ def _invoke_worker_zero_epoch(
         return [f"0-epoch worker raised {type(exc).__name__}: {exc}"], {}
     if rc not in (0, None):
         return [f"0-epoch worker returned non-zero exit code {rc}"], {}
-    metrics: dict[str, Any] = {"mode": "worker_zero_epoch", "artifact": expected_artifact.name}
+    metrics: dict[str, Any] = {
+        "mode": "worker_zero_epoch",
+        "artifact": expected_artifact.name,
+        "extra_artifacts": [path.name for path in extra_artifacts],
+    }
     if expected_artifact.is_file() and expected_artifact.suffix == ".json":
         payload = read_confined_json(
             expected_artifact,
@@ -204,6 +202,40 @@ def _invoke_worker_zero_epoch(
     return [], metrics
 
 
+def _resolve_t2_worker_target(
+    spec: Mapping[str, Any],
+    block_name: str,
+    repo_root: Path,
+) -> tuple[Mapping[str, Any] | None, Path | None, int | None, CheckResult | None]:
+    block = (spec.get("blocks") or {}).get(block_name)
+    if not isinstance(block, Mapping):
+        return None, None, None, CheckResult(
+            "real_entrypoint_zero_epoch", False, f"missing block {block_name!r}",
+        )
+    if is_gm_holdout_target(spec.get("name"), block_name, spec.get("design"), block.get("worker")):
+        return None, None, None, CheckResult(
+            "real_entrypoint_zero_epoch",
+            False,
+            "holdout firewall: Greg Mortimer execution blocked in launch gate",
+        )
+    worker_rel = block.get("worker")
+    if not isinstance(worker_rel, str) or not worker_rel.strip():
+        return None, None, None, CheckResult(
+            "real_entrypoint_zero_epoch", False, f"block {block_name!r} missing worker",
+        )
+    worker_path = resolve_repo_path_strict(worker_rel, repo_root)
+    if not worker_path.is_file():
+        return None, None, None, CheckResult(
+            "real_entrypoint_zero_epoch", False, f"worker not found: {worker_rel}",
+        )
+    seeds = block.get("seeds") or []
+    if not seeds:
+        return None, None, None, CheckResult(
+            "real_entrypoint_zero_epoch", False, f"block {block_name!r} has empty seeds",
+        )
+    return block, worker_path, int(seeds[0]), None
+
+
 def verify_real_entrypoint_zero_epoch(
     spec: Mapping[str, Any],
     block_name: str,
@@ -212,28 +244,10 @@ def verify_real_entrypoint_zero_epoch(
     repo_root: Path = REPO_ROOT,
 ) -> CheckResult:
     """Invoke the real production campaign entrypoint at 0 epochs (no proxy builders)."""
-    block = (spec.get("blocks") or {}).get(block_name)
-    if not isinstance(block, Mapping):
-        return CheckResult("real_entrypoint_zero_epoch", False, f"missing block {block_name!r}")
-    if is_gm_holdout_target(spec.get("name"), block_name, spec.get("design"), block.get("worker")):
-        return CheckResult(
-            "real_entrypoint_zero_epoch",
-            False,
-            "holdout firewall: Greg Mortimer execution blocked in launch gate",
-        )
-    worker_rel = block.get("worker")
-    if not isinstance(worker_rel, str) or not worker_rel.strip():
-        return CheckResult("real_entrypoint_zero_epoch", False, f"block {block_name!r} missing worker")
-    worker_path = resolve_repo_path_strict(worker_rel, repo_root)
-    if not worker_path.is_file():
-        return CheckResult("real_entrypoint_zero_epoch", False, f"worker not found: {worker_rel}")
+    block, worker_path, first_seed, err = _resolve_t2_worker_target(spec, block_name, repo_root)
+    if err is not None or block is None or worker_path is None or first_seed is None:
+        return err or CheckResult("real_entrypoint_zero_epoch", False, "invalid worker target")
 
-    seeds = block.get("seeds") or []
-    if not seeds:
-        return CheckResult("real_entrypoint_zero_epoch", False, f"block {block_name!r} has empty seeds")
-    first_seed = int(seeds[0])
-
-    # Tier-driven manifest workers run directly via PicardRunSpec + ShipSimulation at 0 epochs.
     if block.get("tier") and spec.get("manifest"):
         manifest_path = resolve_repo_path_strict(str(spec["manifest"]), repo_root)
         violations, metrics = _run_zero_epoch_via_tier_manifest(
@@ -249,17 +263,19 @@ def verify_real_entrypoint_zero_epoch(
     from deploy.aws import campaign_entrypoint as ep
 
     resolved_dir = campaign_dir or (repo_root / "campaigns")
-    hook = ep._load_entry_hook(resolved_dir) if resolved_dir.is_dir() else None
     entry_args = _build_entry_args(str(spec.get("name") or block_name), spec, block_name)
     worker_text = read_confined_text(worker_path, allowed_roots=(str(repo_root.resolve()),))
 
-    with tempfile.TemporaryDirectory(prefix="launch_gate_t2_") as tmp_dir:
-        tmp_path = Path(tmp_dir)
-        if hook is not None:
-            command, artifact = hook(entry_args, dict(block), first_seed, tmp_path)
-        else:
-            command, artifact = ep._default_argv(
-                dict(spec), dict(block), first_seed, tmp_path, entry_args,
+    with make_confined_tempdir(repo_root, "launch_gate_t2_") as tmp_path:
+        try:
+            command, artifact, extra_artifacts = ep.resolve_entry_command(
+                resolved_dir, dict(spec), dict(block), first_seed, tmp_path, entry_args,
+            )
+        except SystemExit as exc:
+            return CheckResult(
+                "real_entrypoint_zero_epoch",
+                False,
+                f"entry hook failed for {block_name!r}: {exc}",
             )
         raw_argv = command[2:] if len(command) >= 2 and command[0] == sys.executable else command[1:]
         zero_argv = _inject_zero_epochs_flag(list(raw_argv), worker_text)
@@ -267,9 +283,21 @@ def verify_real_entrypoint_zero_epoch(
             return CheckResult(
                 "real_entrypoint_zero_epoch",
                 False,
-                f"worker {worker_rel} does not expose --num-epochs or --epochs for 0-epoch preflight",
+                f"worker {block.get('worker')} does not expose --num-epochs, --epochs-override, "
+                "or --epochs for 0-epoch preflight",
             )
-        violations, metrics = _invoke_worker_zero_epoch(worker_path, zero_argv, artifact)
+        violations, metrics = _invoke_worker_zero_epoch(
+            worker_path, zero_argv, artifact, extra_artifacts=extra_artifacts,
+        )
+        if violations and _is_schema_min_one_epoch_rejection(violations):
+            one_argv = bind_epoch_override_argv(list(raw_argv), worker_text, 1)
+            if one_argv is not None:
+                violations, metrics = _invoke_worker_zero_epoch(
+                    worker_path, one_argv, artifact, extra_artifacts=extra_artifacts,
+                )
+                if not violations:
+                    metrics["mode"] = "worker_schema_min_epoch"
+                    metrics["preflight_epochs"] = 1
     return CheckResult(
         "real_entrypoint_zero_epoch",
         not violations,
@@ -278,16 +306,45 @@ def verify_real_entrypoint_zero_epoch(
     )
 
 
-def _extract_sop017_rules(protocols_data: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    rules: list[Mapping[str, Any]] = []
+def _select_protocol_candidates(
+    protocols_data: Mapping[str, Any],
+    target_protocol_ids: Sequence[str] | None,
+) -> tuple[list[Any], list[str]]:
     protocols = protocols_data.get("protocols")
-    candidates: Sequence[Any]
     if isinstance(protocols, Mapping):
-        candidates = list(protocols.values())
+        candidates: list[Any] = list(protocols.values())
     elif isinstance(protocols, list):
-        candidates = protocols
+        candidates = list(protocols)
     else:
-        candidates = [protocols_data]
+        return [protocols_data], []
+    if not target_protocol_ids:
+        return candidates, []
+    wanted = {str(pid) for pid in target_protocol_ids if pid}
+    selected = [
+        item for item in candidates
+        if isinstance(item, Mapping) and str(item.get("protocol_id") or "") in wanted
+    ]
+    found_ids = {
+        str(item.get("protocol_id"))
+        for item in selected
+        if isinstance(item, Mapping)
+    }
+    missing = sorted(wanted - found_ids)
+    violations = (
+        [f"scheduled_protocol_id not found in protocols file: {missing}"]
+        if missing
+        else []
+    )
+    return selected, violations
+
+
+def _extract_sop017_rules(
+    protocols_data: Mapping[str, Any],
+    *,
+    target_protocol_ids: Sequence[str] | None = None,
+) -> tuple[list[Mapping[str, Any]], list[str]]:
+    candidates, missing_errors = _select_protocol_candidates(protocols_data, target_protocol_ids)
+    rules: list[Mapping[str, Any]] = []
     for item in candidates:
         if not isinstance(item, Mapping):
             continue
@@ -305,7 +362,7 @@ def _extract_sop017_rules(protocols_data: Mapping[str, Any]) -> list[Mapping[str
         )
         if has_exempt:
             rules.append(params)
-    return rules
+    return rules, missing_errors
 
 
 def _resolve_platform_for_protocols(
@@ -328,6 +385,87 @@ def _resolve_platform_for_protocols(
         if (candidate_dir / "spatial_layout.json").is_file():
             return candidate_dir
     return None
+
+
+def _crew_counts_from_scenario(
+    scenario_id: str | None,
+    repo_root: Path,
+) -> dict[str, int] | None:
+    """Load authoritative crew role-class counts from covid_hull_scenarios.json."""
+    if not scenario_id:
+        return None
+    scenarios_path = repo_root / "data" / "scenarios" / "covid_hull_scenarios.json"
+    if not scenarios_path.is_file():
+        return None
+    data = read_confined_json(scenarios_path, allowed_roots=(str(repo_root.resolve()),))
+    for entry in data.get("scenarios") or ():
+        if not isinstance(entry, Mapping) or entry.get("scenario_id") != scenario_id:
+            continue
+        counts = {
+            str(role["class_id"]): int(role["count"])
+            for role in (entry.get("role_classes") or ())
+            if isinstance(role, Mapping)
+            and role.get("role_group") == "crew"
+            and role.get("class_id")
+            and int(role.get("count") or 0) > 0
+        }
+        return counts or None
+    return None
+
+
+def _resolve_crew_class_counts(
+    spec: Mapping[str, Any],
+    design: Mapping[str, Any] | None,
+    manifest: Mapping[str, Any] | None,
+    repo_root: Path,
+) -> dict[str, int] | None:
+    for doc in (spec, design or {}, manifest or {}):
+        raw = doc.get("crew_class_counts")
+        if isinstance(raw, Mapping) and raw:
+            return {str(k): int(v) for k, v in raw.items() if int(v) > 0}
+    scenario_id = (
+        (design or {}).get("scenario_id")
+        or spec.get("scenario_id")
+        or (manifest or {}).get("scenario_id")
+    )
+    return _crew_counts_from_scenario(str(scenario_id) if scenario_id else None, repo_root)
+
+
+def _matching_design_arm_overrides(
+    block: Mapping[str, Any] | None,
+    design: Mapping[str, Any] | None,
+) -> Mapping[str, Any]:
+    if not isinstance(design, Mapping):
+        return {}
+    arms = design.get("arms")
+    if not isinstance(arms, list):
+        return {}
+    bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
+    target_arm = str(bargs.get("arm_id") or "")
+    for arm in arms:
+        if isinstance(arm, Mapping) and target_arm and arm.get("arm_id") == target_arm:
+            ov = arm.get("overrides")
+            if isinstance(ov, Mapping):
+                return ov
+    return {}
+
+
+def _resolve_target_protocol_ids(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    design: Mapping[str, Any] | None,
+    manifest: Mapping[str, Any] | None,
+) -> list[str]:
+    bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
+    arm_ov = _matching_design_arm_overrides(block, design)
+    found: list[str] = []
+    for container in (spec, block or {}, bargs, arm_ov, design or {}, manifest or {}):
+        if not isinstance(container, Mapping):
+            continue
+        pid = container.get("scheduled_protocol_id")
+        if isinstance(pid, str) and pid.strip() and pid.strip() not in found:
+            found.append(pid.strip())
+    return found
 
 
 def _estimate_assigned_exempt_share(
@@ -361,6 +499,36 @@ def _estimate_assigned_exempt_share(
     return frac * (len(resolved_zones) / total_zones)
 
 
+def _validate_rule_work_zones(
+    idx: int,
+    rule: Mapping[str, Any],
+    zones: list[Any],
+) -> tuple[set[str], list[str], dict[str, Any]]:
+    from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+    zone_specs = rule.get("exempt_work_zones")
+    if zone_specs is None or not zones:
+        return set(), [], {}
+    matched_set, unmatched_set = resolve_exempt_work_zones(zone_specs, zones)
+    matched = set(matched_set)
+    violations: list[str] = []
+    if not matched:
+        violations.append(f"protocol rule[{idx}] exempt_work_zones resolved to 0 zones")
+    if unmatched_set:
+        violations.append(
+            f"protocol rule[{idx}] unmatched exempt_work_zones: {sorted(unmatched_set)}",
+        )
+    spec_tokens = [str(z) for z in zone_specs] if isinstance(zone_specs, list) else []
+    for dept in _ESSENTIAL_DEPARTMENTS:
+        if dept in spec_tokens:
+            dept_matched, _ = resolve_exempt_work_zones([dept], zones)
+            if not dept_matched:
+                violations.append(
+                    f"protocol rule[{idx}] essential department {dept!r} resolved to 0 zones",
+                )
+    return matched, violations, {"resolved_zones": len(matched)}
+
+
 def _check_single_protocol_rule(
     idx: int,
     rule: Mapping[str, Any],
@@ -368,32 +536,11 @@ def _check_single_protocol_rule(
     spatial_layout: Mapping[str, Any] | None,
     crew_class_counts: Mapping[str, int] | None,
     band: tuple[float, float],
+    *,
+    realized_exempt_share: float | None = None,
 ) -> tuple[list[str], dict[str, Any]]:
-    from crusher_labs.protocol_engine import resolve_exempt_work_zones
-
     lo, hi = band
-    violations: list[str] = []
-    info: dict[str, Any] = {}
-    zone_specs = rule.get("exempt_work_zones")
-    matched: set[str] = set()
-    if zone_specs is not None and zones:
-        matched_set, unmatched_set = resolve_exempt_work_zones(zone_specs, zones)
-        matched = set(matched_set)
-        info["resolved_zones"] = len(matched)
-        if not matched:
-            violations.append(f"protocol rule[{idx}] exempt_work_zones resolved to 0 zones")
-        if unmatched_set:
-            violations.append(
-                f"protocol rule[{idx}] unmatched exempt_work_zones: {sorted(unmatched_set)}",
-            )
-        spec_tokens = [str(z) for z in zone_specs] if isinstance(zone_specs, list) else []
-        for dept in _ESSENTIAL_DEPARTMENTS:
-            if dept in spec_tokens:
-                dept_matched, _ = resolve_exempt_work_zones([dept], zones)
-                if not dept_matched:
-                    violations.append(
-                        f"protocol rule[{idx}] essential department {dept!r} resolved to 0 zones",
-                    )
+    matched, violations, info = _validate_rule_work_zones(idx, rule, zones)
     raw_frac = rule.get("exempt_crew_fraction", rule.get("exempt_fraction"))
     if isinstance(raw_frac, Mapping):
         for cls_name, val in raw_frac.items():
@@ -410,6 +557,11 @@ def _check_single_protocol_rule(
                 f"protocol rule[{idx}] crew exemption share {est_share:.4f} "
                 f"outside required band [{lo:.2f}, {hi:.2f}]",
             )
+    elif isinstance(raw_frac, Mapping) and realized_exempt_share is None:
+        violations.append(
+            f"protocol rule[{idx}] declares per-class exempt_fraction but cannot evaluate "
+            "crew exemption band without authoritative crew_class_counts or realized_exempt_share",
+        )
     return violations, info
 
 
@@ -420,6 +572,7 @@ def check_crew_exemption_from_protocols(
     expected_band: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
     realized_exempt_share: float | None = None,
     crew_class_counts: Mapping[str, int] | None = None,
+    target_protocol_ids: Sequence[str] | None = None,
 ) -> tuple[list[str], dict[str, Any]]:
     """Validate crew exemption band ([0.20, 0.30]) and departmental zone resolution."""
     lo, hi = float(expected_band[0]), float(expected_band[1])
@@ -434,12 +587,21 @@ def check_crew_exemption_from_protocols(
                 f"realized_exempt_share={share:.4f} outside required band [{lo:.2f}, {hi:.2f}]",
             )
 
-    rules = _extract_sop017_rules(protocols_data)
+    rules, select_errors = _extract_sop017_rules(
+        protocols_data, target_protocol_ids=target_protocol_ids,
+    )
+    violations.extend(select_errors)
     metrics["rules_checked"] = len(rules)
     zones = list((spatial_layout or {}).get("zones") or [])
     for idx, rule in enumerate(rules):
         rule_errs, rule_info = _check_single_protocol_rule(
-            idx, rule, zones, spatial_layout, crew_class_counts, (lo, hi),
+            idx,
+            rule,
+            zones,
+            spatial_layout,
+            crew_class_counts,
+            (lo, hi),
+            realized_exempt_share=realized_exempt_share,
         )
         violations.extend(rule_errs)
         metrics[f"rule_{idx}"] = rule_info
@@ -453,7 +615,16 @@ def _find_protocol_paths(
     manifest: Mapping[str, Any] | None,
 ) -> list[str]:
     found: list[str] = []
-    for doc in (spec, block or {}, (block or {}).get("args") or {}, design or {}, manifest or {}):
+    arm_ov = _matching_design_arm_overrides(block, design)
+    containers = (
+        spec,
+        block or {},
+        (block or {}).get("args") or {},
+        arm_ov,
+        design or {},
+        manifest or {},
+    )
+    for doc in containers:
         if not isinstance(doc, Mapping):
             continue
         raw = doc.get("protocols_path")
@@ -473,7 +644,6 @@ def verify_crew_exemption_band(
     design, manifest = _collect_linked_docs(spec, block, repo_root)
     proto_paths = _find_protocol_paths(spec, block, design, manifest)
     if not proto_paths:
-        # Check DP dedicated default when scenario is diamond_princess_2020.
         scenario = str((design or {}).get("scenario_id") or spec.get("scenario_id") or "")
         if "diamond_princess" in scenario:
             default_rel = "data/config/protocols_covid_dp_dedicated.json"
@@ -493,15 +663,28 @@ def verify_crew_exemption_band(
             plat_dir / "spatial_layout.json",
             allowed_roots=(str(repo_root.resolve()),),
         )
+    crew_counts = _resolve_crew_class_counts(spec, design, manifest, repo_root)
+    target_proto_ids = _resolve_target_protocol_ids(spec, block, design, manifest)
+    realized = spec.get("realized_exempt_share")
     all_violations: list[str] = []
-    all_metrics: dict[str, Any] = {"protocols_checked": len(proto_paths)}
+    all_metrics: dict[str, Any] = {
+        "protocols_checked": len(proto_paths),
+        "crew_roster_total": sum(crew_counts.values()) if crew_counts else None,
+        "target_protocol_ids": target_proto_ids,
+    }
     for rel in proto_paths:
         resolved = resolve_repo_path_strict(rel, repo_root)
         if not resolved.is_file():
             all_violations.append(f"protocols_path not found: {rel}")
             continue
         proto_data = read_confined_json(resolved, allowed_roots=(str(repo_root.resolve()),))
-        violations, metrics = check_crew_exemption_from_protocols(proto_data, spatial)
+        violations, metrics = check_crew_exemption_from_protocols(
+            proto_data,
+            spatial,
+            realized_exempt_share=float(realized) if realized is not None else None,
+            crew_class_counts=crew_counts,
+            target_protocol_ids=target_proto_ids or None,
+        )
         all_violations.extend(f"{rel}: {v}" for v in violations)
         all_metrics[rel] = metrics
     return CheckResult(
@@ -776,7 +959,6 @@ def verify_tier2_fault_injections(
 
     failures: list[str] = []
 
-    # Fault 1: Stale v3 constants_evidence (5.97485 d vs live ~6.794 d) must be rejected.
     stale_spec = {
         "pathogen": "covid",
         "blocks": {"b": {}},
@@ -790,7 +972,6 @@ def verify_tier2_fault_injections(
     if stale_check.passed:
         failures.append("fault_injection[stale_constants_evidence] failed to reject stale GT")
 
-    # Fault 2: Double-thinned crew exemption share (0.035) must be rejected.
     thin_violations, _ = check_crew_exemption_from_protocols(
         {"exempt_crew_fraction": 0.035, "exempt_fraction_denominator": "class_roster"},
         realized_exempt_share=0.035,
@@ -798,13 +979,11 @@ def verify_tier2_fault_injections(
     if not thin_violations:
         failures.append("fault_injection[double_thinned_crew_exempt] failed to reject 0.035 share")
 
-    # Fault 3: Corrupted CONTAM path_map declared flow must be rejected.
     fake_declared = {(1, "RoomA"): {"supply": 100.0, "return": 100.0}}
     corrupt_map = [{"path_nr": 1, "ahs_nr": 1, "kind": "ahs_supply", "to_zone": "RoomA", "declared_flow_m3h": 5.0}]
     if not ccc._check_emission(corrupt_map, fake_declared):
         failures.append("fault_injection[corrupt_contam_emission] failed to reject flow mismatch")
 
-    # Fault 4: Unpinned all-zero git SHA and inline base64+zlib payload must be rejected.
     pin_errs = validate_manifest_pins({"image_digest": None, "engine_git_sha": "0" * 40})
     if len(pin_errs) < 2:
         failures.append("fault_injection[unpinned_manifest] failed to reject null digest + zero SHA")

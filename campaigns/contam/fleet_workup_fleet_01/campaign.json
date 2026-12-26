@@ -7,6 +7,7 @@
   "queue": "picard-campaign-queue",
   "image_tag": "contam-fleet-workup-fleet-01@sha256:0a25129f30ec04c66c7c83d5e446c73889a81c188e4985d475aaf36791ae4f79",
   "image_digest": "sha256:0a25129f30ec04c66c7c83d5e446c73889a81c188e4985d475aaf36791ae4f79",
+  "engine_git_sha": "56b1a990f64edae1f95eb32588d0017a34db6d0f",
   "resources": {
     "vcpu": "1",
     "memory": "4096"

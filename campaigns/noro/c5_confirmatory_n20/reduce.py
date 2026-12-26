@@ -134,7 +134,11 @@ def _finite_float(value: Any) -> float | None:
 
 
 def _has_valid_vsp_731_audit_witness(
-    payload: dict[str, Any], row: dict[str, Any], violations: int,
+    payload: dict[str, Any],
+    row: dict[str, Any],
+    violations: int,
+    *,
+    require_frozen_epochs: bool = True,
 ) -> bool:
     audit = (payload.get("diagnostics") or {}).get("vsp_731_audit") or {}
     audit_epochs = _parse_nonneg_int(audit.get("audit_epochs"))
@@ -142,12 +146,16 @@ def _has_valid_vsp_731_audit_witness(
     num_epochs = _parse_nonneg_int(row.get("num_epochs"))
     hull = HULL_BY_LABEL.get(str(row.get("hull_label") or "")) or {}
     frozen_epochs = _parse_nonneg_int(hull.get("epochs"))
+    epochs_ok = (
+        frozen_epochs is not None and num_epochs == frozen_epochs
+        if require_frozen_epochs
+        else num_epochs is not None
+    )
     return (
         audit_epochs is not None
         and audit_violations is not None
         and num_epochs is not None
-        and frozen_epochs is not None
-        and num_epochs == frozen_epochs
+        and epochs_ok
         and audit_epochs == num_epochs
         and audit_violations == violations
     )
@@ -730,15 +738,90 @@ def reduce(input_dir: Path, output_dir: Path) -> dict[str, Any]:
     return payload
 
 
+def validate_sample(
+    cells: dict[int, dict[str, Any]],
+    expected: int = len(MATRIX),
+) -> list[str]:
+    """Validate a non-empty smoke-sample subset without requiring full matrix coverage."""
+    if not cells:
+        return ["expected at least 1 cell artifact in smoke-sample mode, found 0"]
+    errors: list[str] = []
+    for index, payload in sorted(cells.items()):
+        if not (0 <= index < expected):
+            errors.append(f"matrix index {index} outside valid range 0..{expected - 1}")
+            continue
+        if payload.get("schema") != CELL_SCHEMA:
+            errors.append(f"index {index} wrong cell schema {payload.get('schema')!r}")
+        row = payload.get("row") or {}
+        absent = [col for col in SCHEMA_COLUMNS if col not in row]
+        if absent:
+            errors.append(f"index {index} missing row columns {absent}")
+        unexpected = [col for col in row if col not in SCHEMA_COLUMNS]
+        if unexpected:
+            errors.append(f"index {index} unexpected row columns {unexpected}")
+        errors.extend(_coordinate_errors(index, payload))
+        if row.get("recon_ok") is not True:
+            errors.append(f"index {index} recon_ok is not true")
+        if row.get("day5_cabinmate_or_scored") is not False:
+            errors.append(f"index {index} day5_cabinmate_or_scored is not false")
+        vsp_731 = _parse_nonneg_int(row.get("vsp_731_violations"))
+        if vsp_731 is None:
+            errors.append(f"index {index} vsp_731_violations missing or invalid")
+        elif not _has_valid_vsp_731_audit_witness(
+            payload, row, vsp_731, require_frozen_epochs=False,
+        ):
+            errors.append(f"index {index} missing or incomplete vsp_731_audit witness")
+    return errors
+
+
+def reduce_smoke_sample(input_dir: Path, output_dir: Path) -> dict[str, Any]:
+    """Validate dry-run smoke-sample cell artifacts and emit a smoke receipt."""
+    cells = load_artifacts(input_dir)
+    errors = validate_sample(cells)
+    if errors:
+        raise ValueError("invalid smoke-sample campaign artifacts: " + "; ".join(errors[:10]))
+    rows = _rows(cells)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "schema": GATE_SCHEMA,
+        "mode": "smoke_sample",
+        "campaign": CAMPAIGN_ID,
+        "valid": True,
+        "sample_cells": len(cells),
+        "matrix_cells_total": len(MATRIX),
+        "matrix_indexes": sorted(cells),
+        "arms_present": sorted({str(row.get("arm_id")) for row in rows}),
+        "hulls_present": sorted({str(row.get("hull_label")) for row in rows}),
+        "all_recon_ok": all(row.get("recon_ok") is True for row in rows),
+    }
+    json_path = output_dir / "smoke_sample_receipt.json"
+    json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return payload
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--smoke-sample",
+        action="store_true",
+        help="validate a dry-run smoke-sample subset without requiring full matrix completeness",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.smoke_sample:
+        payload = reduce_smoke_sample(args.input_dir, args.output_dir)
+        print(json.dumps({
+            "schema": payload["schema"],
+            "mode": payload["mode"],
+            "sample_cells": payload["sample_cells"],
+            "valid": payload["valid"],
+        }))
+        return 0
     payload = reduce(args.input_dir, args.output_dir)
     print(json.dumps({
         "schema": payload["schema"],

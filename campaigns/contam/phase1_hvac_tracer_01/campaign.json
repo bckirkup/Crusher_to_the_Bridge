@@ -532,6 +532,7 @@
   "epochs": 12,
   "image_tag": "contam-phase1-hvac-tracer-01@sha256:8956cf37e530e9ccda1f349580727f0a51e95fe052206bf7d1170827cfd4d42f",
   "image_digest": "sha256:8956cf37e530e9ccda1f349580727f0a51e95fe052206bf7d1170827cfd4d42f",
+  "engine_git_sha": "a3dab46fcf50ee4c51b5962d9139c27a3f76e0f3",
   "manifest": "campaigns/contam/phase1_hvac_tracer_01/design/phase1_hvac_tracer_design.json",
   "name": "contam_phase1_hvac_tracer_01",
   "pathogen": "contam",
