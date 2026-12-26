@@ -60,9 +60,11 @@ obsolete pre-lock lifecycle and execution-lock sentinels are removed from
 
 **Zero cells have executed.** This addendum is not a result, canary receipt,
 simulation measurement, AWS Batch submission, or job-definition registration.
-Submission still requires campaign preflight, the frozen operational-canary
-path, and human execution approval. The entry remains `Status: declared`
-because no campaign cell has run.
+Submission then required campaign preflight, the frozen operational-canary
+path, and human execution approval; as of this 2026-12-25 pre-execution
+addendum the entry stood at `Status: declared` (subsequently superseded by
+the 2026-12-25 measured reduction and 2026-12-26 formal `Status: closed`,
+`valid: false` record below).
 
 ## Measured reduction and readout (2026-12-25)
 

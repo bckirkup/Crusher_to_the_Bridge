@@ -35,11 +35,15 @@ Check all three open ledgers before quoting any quantitative output:
   `f0dccaa7-9253-4ad0-b865-9fbb982d0338`) passed `45/45` statistical-machinery
   gates across `9/9` Stan models (zero outbreak simulations).
 - **SARS-CoV-2** (`docs/covid/covid_open_ledger.md`): `DP-UNION-03` returned
-  `NO-ADMISSIBLE` with no fitted operating point; bounded post-P2-5A/P2-5B
-  witness `COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v3`, `d139865d`) returned
-  `FAIL` (`10/11` invariants PASS; `ADV-029` GT, `T4`, and `1e3` onset share
-  FAIL). `GM-BLIND-VAL-01` is hard-archived and disabled (`ADV-092`);
-  `GM-BLIND-VAL-02` remains strictly SEALED (`theta_lock.theta: null`).
+  `NO-ADMISSIBLE` with no fitted operating point; bounded Cycle-6 witness
+  `COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v4`, `e1aea01a`, `45/45` cells,
+  superseding `DECOMP-02b-v3` `d139865d`) returned `FAIL` (container/provenance
+  PASS; `ADV-084` exempt share out of `[0.20, 0.30]` on `4/45` cells, `ADV-085`/
+  `ADV-029` D0–15 GT fails at `1780`/`3160`/`5620`, `ADV-086` founder capture
+  passes only `1780`, `T4` fails across primary `theta`, and `1e3` onset share
+  fails). `GM-BLIND-VAL-01` is hard-archived and disabled (`ADV-092`);
+  `GM-BLIND-VAL-02` remains strictly SEALED (`theta_lock.theta: null`, `0`
+  epochs stepped).
 - **Influenza** (`docs/flu/flu_open_ledger.md`): full multi-anchor regression
   remains unverified post-`ADV-014`; 8-seed `FLU-P5-SMOKE-01` confined SAR smoke
   check passed at `88d42c94` (merged `7e9134c5`, `PR #1531`: `12/102 = 11.76%`,
@@ -66,13 +70,15 @@ Held-out validation anchors MUST NEVER enter calibration targets, campaign
 - **Influenza held-out / regression anchor:** `flu.F1` external regression
   anchor (`docs/flu/flu_open_ledger.md`).
 
-Operational guardrails (Advisory Board Cycle 3–5):
+Operational guardrails (Advisory Board Phase I→II Governance, Cycle 7+):
 
 1. **Diagnostic & Calibration Campaign Moratorium (`ADV-048`):** Production
-   calibration/validation grids and *Greg Mortimer* (`GM-BLIND-VAL-02`,
-   strictly SEALED with `theta_lock.theta: null`; deprecated `GM-BLIND-VAL-01`
+   calibration/validation grids (`DP-UNION-04`, Norovirus `config.yaml`
+   promotion / Stage-2B) and *Greg Mortimer* (`GM-BLIND-VAL-02`, strictly
+   SEALED with `theta_lock.theta: null`; deprecated `GM-BLIND-VAL-01`
    hard-archived and permanently disabled per `ADV-092`/`ADV-056`/`ADV-071`)
-   unblinding remain blocked until Cycle 5 prerequisites close and `DP-UNION-04` locks `theta`. Only
+   unblinding remain blocked under `ADV-048` until Phase II Gate II closes and
+   `DP-UNION-04` locks `theta`. Only
    pre-registered `<= 24`-seed mechanistic counterfactuals that directly test
    an open `ADV-*` code repair are permitted; individual-identity privacy
    boundaries are governed by `SECURITY.md` (`ADV-037`).
