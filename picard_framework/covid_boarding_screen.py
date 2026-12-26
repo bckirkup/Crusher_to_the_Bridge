@@ -300,6 +300,7 @@ class BoardingScreenDesign:
     split_role: str | None = None
     split_day: int = SPLIT_DAY
     turn_day: int = TURN_DAY
+    protocols_path: str | None = None
 
     def __post_init__(self) -> None:
         if self.voyage_mode not in VOYAGE_MODES:
@@ -324,6 +325,12 @@ class BoardingScreenDesign:
         _validate_points(self.points)
         if self.split_day < 0 or self.turn_day < 0:
             raise ValueError("split_day and turn_day must be non-negative")
+        if self.protocols_path is not None and (
+            not isinstance(self.protocols_path, str) or not self.protocols_path.strip()
+        ):
+            raise ValueError(
+                f"protocols_path must be a non-empty string, got {self.protocols_path!r}",
+            )
         _validate_arms(self.arms)
 
     @property
@@ -391,7 +398,41 @@ class BoardingScreenDesign:
         }
         if self.explicit_seed_values is not None:
             payload["seed_values"] = list(self.explicit_seed_values)
+        if self.protocols_path is not None:
+            payload["protocols_path"] = self.protocols_path
         return payload
+
+
+def _requires_explicit_protocols_path(design: BoardingScreenDesign) -> bool:
+    """True for GM-BLIND-VAL designs that must never fall back to default protocols.json."""
+    return design.design_id.startswith("covid_gm_blind_val_")
+
+
+def _require_bound_protocols_path(
+    design: BoardingScreenDesign,
+    *,
+    arm_overrides: Mapping[str, Any] | None = None,
+    repo_root: str = REPO_ROOT,
+) -> None:
+    """Fail closed when a held-out GM design omits a valid protocols_path (ADV-092 / ADV-069)."""
+    if not _requires_explicit_protocols_path(design):
+        return
+    bound = (
+        (arm_overrides or {}).get("protocols_path")
+        or design.protocols_path
+    )
+    if not isinstance(bound, str) or not bound.strip():
+        raise ValueError(
+            f"design {design.design_id!r} ({design.scenario_id}) omits required "
+            "protocols_path (ADV-092 / ADV-069): refusing to fall back to default "
+            "data/config/protocols.json",
+        )
+    resolved = bound if os.path.isabs(bound) else os.path.join(repo_root, bound)
+    if not os.path.isfile(resolved):
+        raise ValueError(
+            f"design {design.design_id!r} protocols_path {bound!r} does not exist "
+            f"under {repo_root}",
+        )
 
 
 def design_path(repo_root: str = REPO_ROOT) -> str:
@@ -436,7 +477,12 @@ def load_design(
         ),
         split_day=int(raw.get("split_day", SPLIT_DAY)),
         turn_day=int(raw.get("turn_day", TURN_DAY)),
+        protocols_path=(
+            None if raw.get("protocols_path") is None
+            else str(raw["protocols_path"])
+        ),
     )
+    _require_bound_protocols_path(design, repo_root=repo_root)
     scenarios = load_hull_scenarios()
     if design.split_role is None:
         # Legacy: a design that declares no split role is a fit-side
@@ -1474,18 +1520,62 @@ class QuarantineAttributionLedger:
             self.crew_window_final = _crew_window_snapshot(sim, work)
 
 
-def _crew_window_snapshot(sim: Any, work: Any) -> dict[str, Any]:
-    """Confined/working crew counts + posted-zone decomposition (CW-02).
+def _assigned_exempt_crew_ids(sim: Any, work: Any) -> frozenset[int] | None:
+    """Read-only resolution of policy-assigned exempt crew IDs before isolation depletion."""
+    active_mods = getattr(work, "active_mods", None)
+    merged_mods = getattr(work, "merged_mods", None) or {}
+    if not active_mods and not merged_mods:
+        return None
+    from types import SimpleNamespace
 
-    The realized-membership witness the CW-01 audit lacked: confined crew
-    count, working crew count, the working share (the realized exempt
-    share), and the working crew's posted-zone histogram — on ZONE arms
-    the histogram is the lottery-realization check against the declared
-    essential list's expectation.
-    """
-    confined = set(getattr(work.state, "quarantined_ids", ()) or ()) | set(
-        getattr(work.state, "isolated_ids", ()) or ()
+    from orchestrator_epoch import resolve_confinement_exempt_ids
+
+    draws_src = getattr(getattr(work, "state", None), "exempt_fraction_draws", None) or {}
+    readonly_state = SimpleNamespace(
+        exempt_fraction_draws={
+            key: {cls: list(ids) for cls, ids in drawn.items()}
+            for key, drawn in draws_src.items()
+        },
     )
+    agent_dicts = [
+        {
+            "agent_id": int(a.agent_id),
+            "agent_class": str(getattr(a, "agent_class", "")),
+            "work_zone": getattr(a, "work_zone", None),
+        }
+        for a in sim.engine.agents
+    ]
+    exempt_ids = resolve_confinement_exempt_ids(
+        agent_dicts,
+        merged_mods,
+        readonly_state,
+        active_mods=active_mods,
+        run_seed=getattr(sim, "seed", None),
+        zone_types=getattr(sim, "zone_types", None),
+        zones=getattr(sim.engine, "zones", None),
+    )
+    if exempt_ids is None:
+        return None
+    crew_ids = {
+        int(a.agent_id)
+        for a in sim.engine.agents
+        if str(getattr(a, "role", "")) == "crew"
+    }
+    return frozenset(exempt_ids & crew_ids)
+
+
+def _crew_window_snapshot(sim: Any, work: Any) -> dict[str, Any]:
+    """Confined/working crew counts + initial assigned vs surviving exempt decomposition.
+
+    Separates the policy-assigned exempt crew cohort (``assigned_exempt_crew_count``
+    / ``assigned_exempt_share``, before pre-activation isolation depletion) from
+    the surviving unconfined working crew observed at quarantine activation
+    (``surviving_exempt_crew_count`` / ``working_crew_count`` / ``realized_exempt_share``)
+    and records the exact ``pre_activation_isolated_exempt_crew_count`` (ADV-084 / ADV-097).
+    """
+    quarantined_ids = set(getattr(work.state, "quarantined_ids", ()) or ())
+    isolated_ids = set(getattr(work.state, "isolated_ids", ()) or ())
+    confined = quarantined_ids | isolated_ids
     working_by_zone: dict[str, int] = {}
     total = 0
     working = 0
@@ -1499,13 +1589,53 @@ def _crew_window_snapshot(sim: Any, work: Any) -> dict[str, Any]:
         zone = getattr(a, "work_zone", None)
         if zone:
             working_by_zone[zone] = working_by_zone.get(zone, 0) + 1
+    assigned_crew_ids = _assigned_exempt_crew_ids(sim, work)
+    assigned_count = len(assigned_crew_ids) if assigned_crew_ids is not None else None
+    pre_iso_count = (
+        len(assigned_crew_ids & isolated_ids)
+        if assigned_crew_ids is not None else None
+    )
+    surviving_count = (
+        len(assigned_crew_ids - confined)
+        if assigned_crew_ids is not None else working
+    )
     return {
         "total_crew": total,
         "confined_crew_count": total - working,
         "working_crew_count": working,
         "realized_exempt_share": (working / total) if total else None,
+        "assigned_exempt_crew_count": assigned_count,
+        "assigned_exempt_share": (
+            (assigned_count / total)
+            if (assigned_count is not None and total) else None
+        ),
+        "surviving_exempt_crew_count": surviving_count,
+        "surviving_exempt_crew_share": (
+            (surviving_count / total) if total else None
+        ),
+        "pre_activation_isolated_exempt_crew_count": pre_iso_count,
         "working_crew_by_posted_zone": dict(sorted(working_by_zone.items())),
     }
+
+
+def _hotel_steward_count(sim: Any) -> int:
+    """Count aboard ``Hotel_Steward`` agents on the simulation engine."""
+    engine = getattr(sim, "engine", None)
+    agents = getattr(engine, "agents", None) or ()
+    return sum(
+        1 for a in agents
+        if str(getattr(a, "agent_class", "")) == "Hotel_Steward"
+    )
+
+
+def _galley_caregiver_telemetry(sim: Any) -> tuple[int, int]:
+    """Read native galley cabin-delivery and emesis-cleanup counters from TransmissionCore."""
+    tx = getattr(sim, "tx_core", None)
+    telemetry = getattr(tx, "caregiver_telemetry", None) or {}
+    return (
+        int(telemetry.get("galley_crew_cabin_deliveries", 0)),
+        int(telemetry.get("galley_crew_emesis_cleanups", 0)),
+    )
 
 
 def _crew_window_block(
@@ -1536,6 +1666,13 @@ def _crew_window_block(
         "at_activation": ledger.crew_window_activation,
         "at_end": ledger.crew_window_final,
         "service_deliveries": int(telemetry.get("service_deliveries", 0)),
+        "galley_crew_cabin_deliveries": int(
+            telemetry.get("galley_crew_cabin_deliveries", 0),
+        ),
+        "galley_crew_emesis_cleanups": int(
+            telemetry.get("galley_crew_emesis_cleanups", 0),
+        ),
+        "n_hotel_stewards": _hotel_steward_count(sim),
         # MEAL-SVC-01: the service-channel arm echoes + dose tallies
         # in both directions + the realized structure witness.
         "service_direction": service_cfg.get("direction"),
@@ -2349,6 +2486,9 @@ def prepare_cell_run_spec(
         design.arm_overrides(cell.arm_id)
         if design.arms and cell.arm_id is not None else {}
     )
+    _require_bound_protocols_path(
+        design, arm_overrides=arm_overrides, repo_root=repo_root,
+    )
     if num_epochs is None and design.voyage_mode == VOYAGE_MODE_GENERIC:
         num_epochs = _generic_voyage_epochs(cell.scenario_id, repo_root)
     raw = build_fit_run_spec(
@@ -2370,6 +2510,8 @@ def prepare_cell_run_spec(
             if design.voyage_mode == VOYAGE_MODE_GENERIC else None
         ),
     )
+    if design.protocols_path is not None:
+        _apply_protocols_path(raw, design.protocols_path)
     apply_arm_overrides(
         raw, arm_overrides, profile=profile, theta=cell.theta,
     )
@@ -2399,6 +2541,53 @@ def _index_infection_age(
         return age
     epochs = int(round(clock.epochs_for_days(age)))
     return float(clock.days_elapsed(epochs))
+
+
+def _attach_exempt_crew_telemetry(
+    payload: dict[str, Any],
+    sim: Any,
+    ledger: QuarantineAttributionLedger,
+) -> None:
+    """Attach separated initial assigned vs Day-16 surviving exempt crew telemetry."""
+    cw_act = ledger.crew_window_activation or {}
+    if cw_act:
+        # Realized / surviving exemption is the healthy working cohort observed
+        # at quarantine activation (e.g. Day 16), after any essential crew
+        # already isolated before activation have been subtracted.
+        payload["realized_exempt_crew_count"] = cw_act.get("working_crew_count")
+        payload["crew_total"] = cw_act.get("total_crew")
+        payload["realized_exempt_share"] = cw_act.get("realized_exempt_share")
+        payload["surviving_exempt_crew_count"] = cw_act.get(
+            "surviving_exempt_crew_count", cw_act.get("working_crew_count"),
+        )
+        payload["surviving_exempt_crew_share"] = cw_act.get(
+            "surviving_exempt_crew_share", cw_act.get("realized_exempt_share"),
+        )
+        if cw_act.get("pre_activation_isolated_exempt_crew_count") is not None:
+            payload["pre_activation_isolated_exempt_crew_count"] = int(
+                cw_act["pre_activation_isolated_exempt_crew_count"],
+            )
+        if cw_act.get("assigned_exempt_crew_count") is not None:
+            payload["assigned_exempt_crew_count"] = int(
+                cw_act["assigned_exempt_crew_count"],
+            )
+            payload["assigned_exempt_share"] = cw_act.get("assigned_exempt_share")
+    berth_witness_fn = getattr(sim.engine, "crew_berthing_witness", None)
+    if callable(berth_witness_fn):
+        berth_witness = berth_witness_fn()
+        payload["crew_berthing_witness"] = berth_witness
+        # Assigned exemption is the deterministic departmental working-cohort
+        # assignment prior to pre-activation isolation depletion.
+        assigned_count = berth_witness.get("working_count")
+        assignment_active = (
+            berth_witness.get("mode") is not None
+            or berth_witness.get("applied_epoch") is not None
+        )
+        if assigned_count is not None and assignment_active:
+            payload["assigned_exempt_crew_count"] = int(assigned_count)
+            crew_total = payload.get("crew_total")
+            if crew_total:
+                payload["assigned_exempt_share"] = int(assigned_count) / int(crew_total)
 
 
 def cell_payload(
@@ -2513,32 +2702,11 @@ def cell_payload(
     if not state_cap_status and hasattr(sim.tx_core, "exposure_cap_echo"):
         state_cap_status = sim.tx_core.exposure_cap_echo()
     payload["exposure_cap_status"] = dict(state_cap_status or {})
-    cw_act = ledger.crew_window_activation or {}
-    if cw_act:
-        # Realized exemption is the surviving healthy working cohort observed
-        # at Day-16 quarantine activation, after any essential crew already
-        # isolated before activation have been subtracted.
-        payload["realized_exempt_crew_count"] = cw_act.get("working_crew_count")
-        payload["crew_total"] = cw_act.get("total_crew")
-        payload["realized_exempt_share"] = cw_act.get("realized_exempt_share")
-    berth_witness_fn = getattr(sim.engine, "crew_berthing_witness", None)
-    if callable(berth_witness_fn):
-        berth_witness = berth_witness_fn()
-        payload["crew_berthing_witness"] = berth_witness
-        # Assigned exemption is the deterministic departmental working-cohort
-        # assignment. It is additive with realized exemption: the latter can
-        # legitimately deplete in saturated regimes when working crew become
-        # infected or isolated before the quarantine epoch.
-        assigned_count = berth_witness.get("working_count")
-        assignment_active = (
-            berth_witness.get("mode") is not None
-            or berth_witness.get("applied_epoch") is not None
-        )
-        if assigned_count is not None and assignment_active:
-            payload["assigned_exempt_crew_count"] = int(assigned_count)
-            crew_total = payload.get("crew_total")
-            if crew_total:
-                payload["assigned_exempt_share"] = int(assigned_count) / int(crew_total)
+    galley_deliveries, galley_cleanups = _galley_caregiver_telemetry(sim)
+    payload["galley_crew_cabin_deliveries"] = galley_deliveries
+    payload["galley_crew_emesis_cleanups"] = galley_cleanups
+    payload["n_hotel_stewards"] = _hotel_steward_count(sim)
+    _attach_exempt_crew_telemetry(payload, sim, ledger)
     if design.arms:
         payload.update({
             "arm_id": cell.arm_id,

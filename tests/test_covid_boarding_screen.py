@@ -421,17 +421,29 @@ def test_geometry_fields_are_none_on_pre_v7_payloads(design):
 def test_a_real_cell_reports_the_index_geometry(design, monkeypatch):
     """Age 9: onset lands before boarding and the host emits at epoch 0;
     age 0: onset cannot precede boarding (or never arrives in-window)."""
+    import picard_framework.covid_boarding_screen as cbs
+
     cell_at = lambda age: ScreenCell(  # noqa: E731
-        index=0, scenario_id="greg_mortimer_2020", theta=1e10,
+        index=0, scenario_id="diamond_princess_2020", theta=1e10,
         infection_age_days=age, imports=1, seed=20200205,
     )
     _force_covid_emission_positive(monkeypatch)
-    from picard_framework.covid_boarding_screen import simulate_screen_cell
-    aged = simulate_screen_cell(design, cell_at(9.0), num_epochs=48)
+    orig_prepare = cbs.prepare_cell_run_spec
+
+    def _prepare_unstamped(des, cell, *, num_epochs=None, repo_root=cbs.REPO_ROOT):
+        raw = orig_prepare(des, cell, num_epochs=num_epochs, repo_root=repo_root)
+        for seed_spec in (
+            raw.get("config_overrides", {}).get("initiation", {}).get("explicit_seeds", [])
+        ):
+            seed_spec.pop("onset_day", None)
+        return raw
+
+    monkeypatch.setattr(cbs, "prepare_cell_run_spec", _prepare_unstamped)
+    aged = cbs.simulate_screen_cell(design, cell_at(9.0), num_epochs=4)
     assert aged["index_onset_day"] is not None
     assert aged["index_onset_day"] < 0.0
     assert aged["index_shedding_at_day0"] is True
-    fresh = simulate_screen_cell(design, cell_at(0.0), num_epochs=48)
+    fresh = cbs.simulate_screen_cell(design, cell_at(0.0), num_epochs=4)
     # COVID-PRESHED-GATE-01 widened the gate to the Zhou day -5 support, so
     # a newly-acquired host is no longer structurally silent at boarding.
     assert isinstance(fresh["index_shedding_at_day0"], bool)

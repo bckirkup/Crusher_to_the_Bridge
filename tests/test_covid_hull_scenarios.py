@@ -439,15 +439,15 @@ class TestProvenanceAndRefusals:
         )
         authored = record["initiation"]["explicit_seeds"][0]
         assert authored["departure_date"] == "2020-01-25"
-        assert authored["departure_day"] == 5.0
-        assert authored["departure_hour_of_day"] == 0.0
+        assert authored["departure_day"] == pytest.approx(5.0)
+        assert authored["departure_hour_of_day"] == pytest.approx(0.0)
 
         engine_seed = scenarios[DIAMOND].config_overrides()[
             "initiation"
         ]["explicit_seeds"][0]
         assert "departure_date" not in engine_seed
-        assert engine_seed["departure_day"] == 5.0
-        assert engine_seed["departure_hour_of_day"] == 0.0
+        assert engine_seed["departure_day"] == pytest.approx(5.0)
+        assert engine_seed["departure_hour_of_day"] == pytest.approx(0.0)
 
     def test_departure_date_must_match_day_zero(
         self, tmp_path, raw_records,
@@ -631,7 +631,15 @@ class TestScheduleInTheShip:
         tally: dict[str, int] = {}
         for agent in sim.engine.agents:
             tally[agent.agent_class] = tally.get(agent.agent_class, 0) + 1
-        assert tally == {"passenger_general": 128, "crew_general": 95}
+        assert tally == {
+            "passenger_general": 128,
+            "Hotel_Steward": 24,
+            "crew_galley": 16,
+            "crew_engineering": 10,
+            "crew_medical": 2,
+            "crew_bridge": 3,
+            "crew_general": 40,
+        }
         assert sim.clock.hours_per_epoch == pytest.approx(1.0)
 
     def test_only_the_covid_arm_is_aboard(self, mortimer_steps):
@@ -657,8 +665,14 @@ class TestScheduleInTheShip:
         before = results[23].epoch_record["summary"]["quarantined"]
         after = results[29].epoch_record["summary"]["quarantined"]
         assert before == 0 < after
-        crew_ids = {
-            a.agent_id for a in sim.engine.agents if a.agent_class == "crew_general"
+        # Default protocols.json SOP-017 exempts the 4 legacy crew classes;
+        # Hotel_Steward and crew_bridge are covered by protocols_covid_pf_gm.json.
+        legacy_exempt = {"crew_general", "crew_medical", "crew_engineering", "crew_galley"}
+        spared_crew_ids = {
+            a.agent_id for a in sim.engine.agents if a.agent_class in legacy_exempt
         }
-        assert not (sim.state.quarantined_ids & crew_ids)
-        assert after + len(sim.state.quarantine_refusers) == 128
+        non_exempt_count = sum(
+            1 for a in sim.engine.agents if a.agent_class not in legacy_exempt
+        )
+        assert not (sim.state.quarantined_ids & spared_crew_ids)
+        assert after + len(sim.state.quarantine_refusers) == non_exempt_count

@@ -66,6 +66,36 @@ def enforce_unsealed(
     return float(locked_theta)
 
 
+def enforce_protocols_path_bound(
+    design_path: Path | str,
+    *,
+    repo_root: Path = _REPO_ROOT,
+) -> str:
+    """Fail closed if a GM-BLIND-VAL-02 design omits a valid protocols_path (ADV-092 / ADV-069)."""
+    path = Path(design_path)
+    if not path.is_absolute():
+        path = repo_root / path
+    if not path.is_file():
+        raise RuntimeError(
+            f"GM-BLIND-VAL-02 design file not found: {path}",
+        )
+    design_doc = json.loads(path.read_text(encoding="utf-8"))
+    protocols_path = design_doc.get("protocols_path")
+    if not isinstance(protocols_path, str) or not protocols_path.strip():
+        raise RuntimeError(
+            "GM-BLIND-VAL-02 design omits required protocols_path "
+            "(ADV-092 / ADV-069): refusing to fall back to default protocols.json.",
+        )
+    resolved_protocols = Path(protocols_path)
+    if not resolved_protocols.is_absolute():
+        resolved_protocols = repo_root / resolved_protocols
+    if not resolved_protocols.is_file():
+        raise RuntimeError(
+            f"GM-BLIND-VAL-02 protocols_path does not exist: {protocols_path!r}",
+        )
+    return protocols_path
+
+
 def build_argv(
     args: Any,
     block: dict[str, Any],
@@ -74,10 +104,12 @@ def build_argv(
     *,
     campaign_path: Path = _DEFAULT_CAMPAIGN,
 ) -> tuple[list[str], Path]:
-    """Build worker argv only after verifying the GM-BLIND-VAL-02 seal is lifted."""
+    """Build worker argv only after verifying the GM-BLIND-VAL-02 seal and protocols binding."""
     campaign_spec = json.loads(campaign_path.read_text(encoding="utf-8"))
     block_args = block.get("args") or {}
     locked_theta = enforce_unsealed(campaign_spec, block_args)
+    design_ref = str(block_args.get("design", _DEFAULT_DESIGN))
+    enforce_protocols_path_bound(design_ref)
     artifact = Path(out_dir) / block["artifact"].format(
         seed=seed, platform=getattr(args, "platform", "greg_mortimer"),
     )
@@ -85,7 +117,7 @@ def build_argv(
         sys.executable,
         _WORKER,
         "--design",
-        str(block_args.get("design", _DEFAULT_DESIGN)),
+        design_ref,
         "--theta",
         str(locked_theta),
         "--arm",

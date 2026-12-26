@@ -149,21 +149,28 @@ def test_quarter_order_differs_from_the_dedicated_order_only_in_the_gate():
     )
     by_id = {p["protocol_id"]: p for p in catalog["protocols"]}
     parent, quarter = by_id["SOP-017-DEDICATED"], by_id[_ORDER]
-    text_keys = {"protocol_id", "name", "description", "modifiers"}
+    text_keys = {
+        "protocol_id", "name", "description", "modifiers",
+        "retired", "superseded_by", "retirement_note",
+    }
     assert {k: v for k, v in parent.items() if k not in text_keys} == {
         k: v for k, v in quarter.items() if k not in text_keys
     }
-    # ADV-069 / ADV-060: SOP-017-DEDQUARTER restores sticky 25% crew_general
-    # staffing intersected with essential-only semantic exempt_work_zones so it
-    # is strictly distinct from SOP-017-DEDICATED with zero exercise-deck crew.
+    # ADV-069 / ADV-084: SOP-017-DEDQUARTER is explicitly retired and upgraded
+    # to SOP-017-DEDDEPT class_roster parity so zero broken denom=None
+    # double-filter protocols remain in data/config/protocols*.json.
+    assert quarter.get("retired") is True
+    assert quarter.get("superseded_by") == "SOP-017-DEDDEPT"
     p_mod, q_mod = dict(parent["modifiers"]), dict(quarter["modifiers"])
+    dept_mod = dict(by_id["SOP-017-DEDDEPT"]["modifiers"])
     assert p_mod != q_mod
     assert "exempt_fraction" not in p_mod
-    assert q_mod["exempt_fraction"] == {"crew_general": 0.25}
+    assert q_mod == dept_mod
+    assert q_mod["exempt_fraction_denominator"] == "class_roster"
     assert q_mod["exempt_work_zones"] == p_mod["exempt_work_zones"]
     assert all(str(s).startswith("function:") for s in q_mod["exempt_work_zones"])
     assert "Hotel_Steward" in q_mod["exempt_classes"]
-    assert {k: v for k, v in q_mod.items() if k != "exempt_fraction"} == p_mod
+    assert "crew_bridge" in q_mod["exempt_classes"]
 
 
 @pytest.mark.parametrize(
@@ -463,7 +470,15 @@ def _real_dp_intersected_telemetry(seed: int = 20200205) -> dict:
 
     by_id = _shipped_dedicated_protocols()
     ded_mods = by_id["SOP-017-DEDICATED"]["modifiers"]
-    dedq_mods = by_id[_ORDER]["modifiers"]
+    # Archived DP-UNION-01 historical readout audit fixture (pre-retirement
+    # 25% crew_general intersected contract); shipped SOP-017-DEDQUARTER is
+    # retired and upgraded to SOP-017-DEDDEPT class_roster parity.
+    assert by_id[_ORDER].get("retired") is True
+    assert by_id[_ORDER]["modifiers"]["exempt_fraction_denominator"] == "class_roster"
+    dedq_mods = {
+        **ded_mods,
+        "exempt_fraction": {"crew_general": 0.25},
+    }
     design = load_design(
         str(_RUNS / "covid_dp_union_01_design.json"),
         repo_root=str(_REPO_ROOT),
@@ -601,7 +616,8 @@ def test_audit_arming_passes_shipped_intersected_sop_017_dedquarter_on_real_hull
     fb_expected, fb_eligible = readout._expected_exempt_crew(
         fallback_cell["crew_window"], platform_id="diamond_princess",
     )
-    assert fb_eligible is not None and fb_eligible > 0
+    assert fb_eligible is not None
+    assert fb_eligible > 0
     assert fb_expected == int(0.25 * fb_eligible + 0.5)
     fallback_cell["crew_window"]["exempt_fraction_drawn"] = {
         _ORDER: {"crew_general": fb_expected},

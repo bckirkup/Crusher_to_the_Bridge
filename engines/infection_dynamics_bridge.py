@@ -3079,28 +3079,51 @@ class KorkinShipEngine:
             return str(self.rng.choice(fallback_zones))
         return "unknown"
 
+    _LEGACY_DUTY_SEMANTIC_FALLBACKS: tuple[tuple[tuple[str, ...], str], ...] = (
+        (("medical", "medbay", "infirmary", "clinic", "hospital"), "function:medical"),
+        (("galley", "kitchen", "pantry"), "function:galley"),
+        (("engine", "machinery", "mechanical", "propulsion"), "function:engineering"),
+        (("bridge", "helm", "navigation"), "function:bridge"),
+        (("cabin", "stateroom", "steward", "housekeeping"), "function:cabin_passenger"),
+    )
+
+    def _resolve_semantic_duty_selector(self, selector: str) -> str | None:
+        """Resolve a semantic duty selector against hull zone metadata."""
+        from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+        matched, _ = resolve_exempt_work_zones([selector], self.zones)
+        if not matched and selector.lower() == "function:cabin_passenger":
+            matched, _ = resolve_exempt_work_zones(
+                ["function:crew_service"], self.zones,
+            )
+        if matched:
+            return str(self.rng.choice(sorted(matched)))
+        return None
+
     def _resolve_duty_zone(self, preference: str) -> str:
         """Resolve a duty pin against every zone, including semantic selectors.
 
         Supports ``function:<category>`` / ``type:<zone_type>`` selectors
-        against hull metadata across all 83 platforms (ADV-078), falling back
-        to crew-service or leisure zones on hulls lacking that function.
+        against hull metadata across all 83 platforms (ADV-078). When a legacy
+        literal preference (e.g. ``Medical_Center``) has no substring match on
+        a hull, resolves via schema ``zone_function`` metadata before falling
+        back to crew-service or leisure zones.
         """
         lower = preference.lower()
         if lower.startswith(("function:", "type:", "role:", "tag:")):
-            from crusher_labs.protocol_engine import resolve_exempt_work_zones
-
-            matched, _ = resolve_exempt_work_zones([preference], self.zones)
-            if not matched and lower == "function:cabin_passenger":
-                matched, _ = resolve_exempt_work_zones(
-                    ["function:crew_service"], self.zones,
-                )
-            if matched:
-                return str(self.rng.choice(sorted(matched)))
+            resolved = self._resolve_semantic_duty_selector(preference)
+            if resolved is not None:
+                return resolved
             return self._resolve_zone("", self._free_zones + self._dining_zones)
         matches = [z for z in self._all_zone_names if lower in z.lower()]
         if matches:
             return str(self.rng.choice(matches))
+        if lower.strip():
+            for tokens, selector in self._LEGACY_DUTY_SEMANTIC_FALLBACKS:
+                if any(tok in lower for tok in tokens):
+                    resolved = self._resolve_semantic_duty_selector(selector)
+                    if resolved is not None:
+                        return resolved
         return self._resolve_zone(preference, self._free_zones + self._dining_zones)
 
     def _resolve_crew_home(self, preference: str, work_zone: str) -> str:

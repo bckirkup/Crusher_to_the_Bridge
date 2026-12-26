@@ -20,7 +20,8 @@ inferred from the id.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,78 @@ from simulation_utils.paths import load_validated_json
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = REPO_ROOT / "data" / "platforms"
+
+# Canonical 6-department cruise crew staffing schema (ADV-060 / ADV-078 / ADV-084).
+# Uses semantic ``function:<category>`` duty_zone selectors so departmental
+# postings resolve directly from each hull's spatial_layout.json zone metadata
+# with zero hull-ID hardcoding.
+CRUISE_DEPARTMENTAL_CREW_SCHEMA: tuple[dict[str, Any], ...] = (
+    {
+        "class_id": "Hotel_Steward",
+        "role_group": "crew",
+        "fraction": 260.0 / 1045.0,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "function:cabin_passenger",
+        "schedule": {"template": "Hotel_Steward", "night_watch_fraction": 0.05},
+    },
+    {
+        "class_id": "crew_galley",
+        "role_group": "crew",
+        "fraction": 180.0 / 1045.0,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "function:galley",
+        "schedule": {"template": "crew_galley", "night_watch_fraction": 0.05},
+    },
+    {
+        "class_id": "crew_engineering",
+        "role_group": "crew",
+        "fraction": 110.0 / 1045.0,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "function:engineering",
+        "schedule": {"template": "crew_engineering", "night_watch_fraction": 0.05},
+    },
+    {
+        "class_id": "crew_medical",
+        "role_group": "crew",
+        "fraction": 25.0 / 1045.0,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "function:medical",
+        "schedule": {"template": "crew_medical", "night_watch_fraction": 0.05},
+    },
+    {
+        "class_id": "crew_bridge",
+        "role_group": "crew",
+        "fraction": 30.0 / 1045.0,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "function:bridge",
+        "schedule": {"template": "crew_bridge", "night_watch_fraction": 0.05},
+    },
+    {
+        "class_id": "crew_general",
+        "role_group": "crew",
+        "fraction": 440.0 / 1045.0,
+        "home_zone_preference": "CC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+        "schedule": {"template": "crew_general", "night_watch_fraction": 0.05},
+    },
+)
+
+DEFAULT_CRUISE_PASSENGER_SCHEMA: tuple[dict[str, Any], ...] = (
+    {
+        "class_id": "passenger_general",
+        "role_group": "passenger",
+        "fraction": 1.0,
+        "home_zone_preference": "PC_",
+        "free_zone_preference": "",
+        "duty_zone": "",
+    },
+)
 
 
 def declaring_platforms() -> tuple[str, ...]:
@@ -206,3 +279,102 @@ def allocate_nominal_agent_classes(
         }
         for cls in agent_classes
     ]
+
+
+def _is_active_passenger_cruise(platform_dir: Path) -> bool:
+    """True when platform metadata marks an active (non-superseded) passenger cruise hull."""
+    layout_path = platform_dir / "spatial_layout.json"
+    if not layout_path.is_file():
+        return False
+    layout = load_validated_json(
+        str(layout_path), "spatial_layout.schema.json", allowed_roots=(str(PLATFORMS),),
+    )
+    if layout.get("superseded_by") is not None:
+        return False
+    if nominal_complement_from_layout(layout) is None:
+        return False
+    manifest_path = platform_dir / "deck_manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        vessel_class = str(manifest.get("vessel_class") or "").strip().lower()
+        if vessel_class and vessel_class != "passenger_cruise":
+            return False
+    return True
+
+
+def active_cruise_platforms() -> tuple[str, ...]:
+    """Active (non-superseded) passenger cruise hulls discovered from platform metadata."""
+    return tuple(
+        sorted(
+            path.name
+            for path in PLATFORMS.iterdir()
+            if path.is_dir() and _is_active_passenger_cruise(path)
+        ),
+    )
+
+
+def _enforce_departmental_floor(
+    counts: dict[str, int],
+    floor_ids: Sequence[str],
+    donor_id: str,
+) -> dict[str, int]:
+    """Ensure every essential department has >= 1 berth when crew size permits."""
+    adjusted = dict(counts)
+    for cid in floor_ids:
+        if adjusted.get(cid, 0) < 1 and adjusted.get(donor_id, 0) > 1:
+            adjusted[cid] = adjusted.get(cid, 0) + 1
+            adjusted[donor_id] -= 1
+    return adjusted
+
+
+def cruise_departmental_agent_classes(
+    platform_id: str,
+    *,
+    passengers: int | None = None,
+    crew: int | None = None,
+    passenger_classes: Sequence[Mapping[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Build 6-department cruise agent classes matching a hull's nominal complement.
+
+    Reads ``(passengers, crew)`` from ``spatial_layout.json`` when omitted and
+    apportions crew across ``Hotel_Steward``, ``crew_galley``,
+    ``crew_engineering``, ``crew_medical``, ``crew_bridge``, and
+    ``crew_general`` using semantic ``function:*`` duty selectors so every
+    active cruise hull achieves departmental schema parity with zero hardcoded
+    hull IDs (ADV-060 / ADV-078 / ADV-084).
+    """
+    nom_pax, nom_crew = declared_complement(platform_id)
+    pax_total = nom_pax if passengers is None else int(passengers)
+    crew_total = nom_crew if crew is None else int(crew)
+    if pax_total <= 0 or crew_total <= 0:
+        raise ValueError(
+            f"{platform_id}: passengers ({pax_total}) and crew ({crew_total}) must be positive",
+        )
+
+    pax_templates = [
+        dict(cls) for cls in (passenger_classes or DEFAULT_CRUISE_PASSENGER_SCHEMA)
+    ]
+    crew_templates = [
+        {
+            **cls,
+            "schedule": dict(cls["schedule"]),
+        }
+        for cls in CRUISE_DEPARTMENTAL_CREW_SCHEMA
+    ]
+    pax_counts = _largest_remainder_role_counts(pax_templates, pax_total)
+    crew_counts = _largest_remainder_role_counts(crew_templates, crew_total)
+    if crew_total >= len(crew_templates):
+        crew_counts = _enforce_departmental_floor(
+            crew_counts,
+            [c["class_id"] for c in crew_templates if c["class_id"] != "crew_general"],
+            donor_id="crew_general",
+        )
+    total = pax_total + crew_total
+    out: list[dict[str, Any]] = []
+    for cls in pax_templates:
+        cnt = pax_counts[cls["class_id"]]
+        out.append({**cls, "count": cnt, "fraction": cnt / total})
+    for cls in crew_templates:
+        cnt = crew_counts[cls["class_id"]]
+        out.append({**cls, "count": cnt, "fraction": cnt / total})
+    return out

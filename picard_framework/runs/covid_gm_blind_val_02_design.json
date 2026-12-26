@@ -14,6 +14,8 @@
   "scenario_id": "greg_mortimer_2020",
   "split_role": "held_out",
   "split_role_note": "Declared before any cell runs. load_design verifies this declaration against the fixed split. The hull is the fixed split held-out Greg Mortimer scenario: 223 aboard, 672 one-hour epochs (28 days), SOP-017 cabin isolation voyage days 8-27, and a single ship-wide everyone-tier molecular screen on day 20.",
+  "protocols_path": "data/config/protocols_covid_pf_gm.json",
+  "protocols_path_note": "ADV-097 / ADV-092 / ADV-069 / ADV-084: explicitly binds the Greg Mortimer SOP-017-DEDDEPT parity protocol file (exempt_fraction_denominator='class_roster', 6-department crew exemptions including crew_bridge, crew_berthing cohort mode, zero reactive mega-hull close_zones). load_design, prepare_cell_run_spec, and gm_blind_val_02/entry.py fail closed if protocols_path is omitted.",
   "cell_conditioning": {
     "note": "ADV-056 repaired replay conditioning: explicit index passenger at epoch 0 with infection_age_days = 2.0 (strictly >= min_latent_days = 1.7 d and < median incubation 5.8 d, matching pre-symptomatic non-febrile boarding screen in Keeley 2020), eliminating the guaranteed n = 0 ascertainment class present when infection_age_days was 0.0 in GM-BLIND-VAL-01.",
     "theta": "one locked DP-UNION-04 operating point only; lattice is runtime envelope only",
@@ -59,6 +61,7 @@
     {
       "arm_id": "gm_dp_parity",
       "overrides": {
+        "protocols_path": "data/config/protocols_covid_pf_gm.json",
         "crew_duty_exclusion": {
           "enabled": true
         },
@@ -71,6 +74,7 @@
     {
       "arm_id": "gm_dp_parity_davies_flat",
       "overrides": {
+        "protocols_path": "data/config/protocols_covid_pf_gm.json",
         "crew_duty_exclusion": {
           "enabled": true
         },
