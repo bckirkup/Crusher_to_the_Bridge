@@ -43,26 +43,38 @@ from engines.environmental_hazards import (
     merge_environmental_hazard_profiles,
 )
 from engines.infection_dynamics_bridge import KorkinAgent
-from engines.sim_clock import SimClock
+from engines.sim_clock import HOURS, LEGACY_EPOCH_DAY, SimClock
 from engines.transmission_core import ContactTracingMatrix, TransmissionCore
 from orchestrator_init import (
     _effective_alert_sick_call_threshold,
+    apply_escalation_latency,
     check_escalation,
     propose_escalation_level,
     update_ever_reported_ids,
 )
 from orchestrator_types import (
+    STATUS_ALERT,
     STATUS_BASELINE,
     STATUS_CONFIRMED,
     STATUS_LOCKDOWN,
     STATUS_RANK,
     STATUS_SUSPECTED,
 )
+from picard_framework.analysis.metrics import (
+    build_run_summary_row,
+)
+from picard_framework.analysis.metrics import (
+    compute_derived_metrics as analysis_compute_derived_metrics,
+)
+from picard_framework.runs.mega_cruise_campaign.campaign_execution import (
+    compute_derived_metrics as campaign_compute_derived_metrics,
+)
 from simulation_utils.epidemic_labels import (
     DEFAULT_TAKEOFF_WINDOW_EPOCHS,
     daily_incidence_growth,
     epidemic_took_off,
     incidence_second_difference,
+    resolve_takeoff_window_epochs,
 )
 from simulation_utils.platform_complement import declared_complement, declared_total
 
@@ -716,3 +728,281 @@ class TestFiveActiveCruiseHullsPathogenFreeFWER:
         assert alert_hits / n_voyages < 0.01, f"{hull_name}: ALERT FWER {alert_hits}/{n_voyages}"
         assert amber_hits / n_voyages < 0.01, f"{hull_name}: AMBER FWER {amber_hits}/{n_voyages}"
         assert red_hits / n_voyages < 0.01, f"{hull_name}: RED FWER {red_hits}/{n_voyages}"
+
+
+class TestDevinReviewRegressions:
+    """Regression coverage for PR #1582 review findings (latency, lockdown timestamps,
+    Day-2 overnight overlap ties, and clock-aware takeoff windows)."""
+
+    def test_multi_crossing_latency_preserves_earlier_due_activations(self) -> None:
+        """PRRT_kwDOSl6Rac7JGtUh: later higher-level proposal must not cancel/delay
+        an earlier-due lower-level pending escalation."""
+        cfg = {
+            "escalation": {
+                "alert_sick_call_threshold": 5,
+                "suspect_attack_rate": 0.02,
+                "confirm_attack_rate": 0.03,
+                "lockdown_attack_rate": "never",
+                "decision_latency": {
+                    "alert_delay_hours": 2,
+                    "suspected_delay_hours": 4,
+                    "confirmed_delay_hours": 4,
+                },
+            },
+        }
+        clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
+        status = STATUS_BASELINE
+        pending = None
+        transitions: list[tuple[int, str]] = []
+
+        # Epoch 0: AR crosses 2% -> SUSPECTED queued (due epoch 4)
+        # Epoch 2: AR crosses 3% -> CONFIRMED queued (due epoch 6); SUSPECTED stays due epoch 4
+        ar_schedule = {0: 0.021, 1: 0.025, 2: 0.032, 3: 0.035, 4: 0.038, 5: 0.040, 6: 0.042}
+        for ep in range(7):
+            prev = status
+            proposed = propose_escalation_level(
+                status,
+                {"sick_call_count": 0},
+                cfg,
+                attack_rate=ar_schedule[ep],
+                clock=clock,
+            )
+            status, pending = apply_escalation_latency(
+                status, proposed, ep, pending, cfg, clock=clock,
+            )
+            if status != prev:
+                transitions.append((ep, status))
+
+        assert transitions == [(4, STATUS_SUSPECTED), (6, STATUS_CONFIRMED)]
+        assert pending is None
+
+    def test_multi_crossing_three_levels_and_higher_level_supersedes_on_activation(self) -> None:
+        """ALERT -> SUSPECTED -> CONFIRMED fire independently on schedule; if a higher
+        level activates first (shorter or zero delay), lower pending levels are discarded."""
+        cfg_chain = {
+            "escalation": {
+                "decision_latency": {
+                    "alert_delay_hours": 2,
+                    "suspected_delay_hours": 4,
+                    "confirmed_delay_hours": 4,
+                },
+            },
+        }
+        clock = SimClock(epoch_duration_hours=1.0, mode=HOURS)
+        status, pending = STATUS_BASELINE, None
+        proposals = {
+            0: STATUS_ALERT,       # due epoch 2
+            1: STATUS_SUSPECTED,   # due epoch 5
+            2: STATUS_SUSPECTED,
+            3: STATUS_CONFIRMED,   # due epoch 7
+            4: STATUS_CONFIRMED,
+            5: STATUS_CONFIRMED,
+            6: STATUS_CONFIRMED,
+            7: STATUS_CONFIRMED,
+        }
+        fired: dict[int, str] = {}
+        for ep in range(8):
+            prev = status
+            status, pending = apply_escalation_latency(
+                status, proposals[ep], ep, pending, cfg_chain, clock=clock,
+            )
+            if status != prev:
+                fired[ep] = status
+        assert fired == {2: STATUS_ALERT, 5: STATUS_SUSPECTED, 7: STATUS_CONFIRMED}
+        assert pending is None
+
+        # Higher level with shorter delay activates first and discards lower pending
+        cfg_fast_confirm = {
+            "escalation": {
+                "decision_latency": {
+                    "suspected_delay_hours": 10,
+                    "confirmed_delay_hours": 2,
+                },
+            },
+        }
+        st, pend = apply_escalation_latency(
+            STATUS_BASELINE, STATUS_SUSPECTED, 0, None, cfg_fast_confirm, clock=clock,
+        )
+        assert st == STATUS_BASELINE
+        st, pend = apply_escalation_latency(
+            st, STATUS_CONFIRMED, 1, pend, cfg_fast_confirm, clock=clock,
+        )
+        assert st == STATUS_BASELINE
+        st, pend = apply_escalation_latency(
+            st, STATUS_CONFIRMED, 3, pend, cfg_fast_confirm, clock=clock,
+        )
+        assert st == STATUS_CONFIRMED
+        assert pend is None
+
+    def test_direct_lockdown_preserves_detection_and_confirmation_timestamps(self) -> None:
+        """PRRT_kwDOSl6Rac7JGtVJ: BASELINE -> LOCKDOWN and SUSPECTED -> LOCKDOWN must
+        stamp detection_epoch and confirmation_epoch in both campaign and analysis metrics."""
+        def _make_ts(status_by_epoch: dict[int, str], length: int = 20) -> list[dict[str, Any]]:
+            rows = []
+            cur = STATUS_BASELINE
+            for ep in range(length):
+                if ep in status_by_epoch:
+                    cur = status_by_epoch[ep]
+                rows.append({
+                    "epoch": ep,
+                    "susceptible": 100 - ep,
+                    "infected": ep,
+                    "recovered": 0,
+                    "new_infections": 1,
+                    "quarantined": 0,
+                    "trigger_status": cur,
+                })
+            return rows
+
+        # Case A: Direct BASELINE -> LOCKDOWN at epoch 8 (e.g. T15 lockdown_ar == confirm_ar)
+        ts_direct = _make_ts({8: STATUS_LOCKDOWN})
+        for fn in (campaign_compute_derived_metrics, analysis_compute_derived_metrics):
+            derived = fn(ts_direct, 100)
+            assert derived["detection_epoch"] == 8
+            assert derived["confirmation_epoch"] == 8
+
+        # Case B: BASELINE -> SUSPECTED (e4) -> LOCKDOWN (e11)
+        ts_step = _make_ts({4: STATUS_SUSPECTED, 11: STATUS_LOCKDOWN})
+        for fn in (campaign_compute_derived_metrics, analysis_compute_derived_metrics):
+            derived = fn(ts_step, 100)
+            assert derived["detection_epoch"] == 4
+            assert derived["confirmation_epoch"] == 11
+
+        # Case C: BASELINE -> ALERT only -> neither detection nor confirmation stamped
+        ts_alert = _make_ts({3: STATUS_ALERT})
+        for fn in (campaign_compute_derived_metrics, analysis_compute_derived_metrics):
+            derived = fn(ts_alert, 100)
+            assert derived["detection_epoch"] is None
+            assert derived["confirmation_epoch"] is None
+
+    def test_day2_all_24_phases_distinguish_overlap_only_ties_from_active_ties(self) -> None:
+        """PRRT_kwDOSl6Rac7JGtVq: on Day 2 (24 <= onset < 48), overnight zero-incidence
+        overlap ties must NOT mislabel declining or dead-bolus outbreaks as takeoff, while
+        genuine ties on matched active hours and growing phases remain takeoff."""
+        # 1. Declining diurnal outbreak with overnight zeros (hours 0-5 = 0)
+        r_decay = -math.log(2.0) / float(DEFAULT_TAKEOFF_WINDOW_EPOCHS)
+        inc_decay = [
+            int(round(80.0 * math.exp(r_decay * t) * _DIURNAL_24H_WEIGHTS[t % DEFAULT_TAKEOFF_WINDOW_EPOCHS]))
+            for t in range(72)
+        ]
+        for onset in range(DEFAULT_TAKEOFF_WINDOW_EPOCHS, 2 * DEFAULT_TAKEOFF_WINDOW_EPOCHS):
+            assert epidemic_took_off(_series_from_incidence(inc_decay, onset)) is False, (
+                f"Declining diurnal wave mislabeled as takeoff on Day 2 at onset={onset}"
+            )
+
+        # 2. Dead Day-1 bolus triggering overnight on Day 2 -> all 24 Day-2 phases False
+        inc_bolus = [0] * 8 + [12, 10, 8, 6, 4, 2, 1, 0] + [0] * 56
+        for onset in range(DEFAULT_TAKEOFF_WINDOW_EPOCHS, 2 * DEFAULT_TAKEOFF_WINDOW_EPOCHS):
+            assert epidemic_took_off(_series_from_incidence(inc_bolus, onset)) is False
+
+        # 3. Genuine tie on matched active hours (steady diurnal wave with overnight zeros):
+        #    overnight hours 24..29 have matched_curr == matched_prev == 0 -> False,
+        #    active hours 30..47 have matched_curr == matched_prev > 0 -> True.
+        inc_steady_diurnal = [
+            int(round(5.0 * _DIURNAL_24H_WEIGHTS[t % DEFAULT_TAKEOFF_WINDOW_EPOCHS]))
+            for t in range(72)
+        ]
+        for onset in range(DEFAULT_TAKEOFF_WINDOW_EPOCHS, DEFAULT_TAKEOFF_WINDOW_EPOCHS + 6):
+            assert daily_incidence_growth(inc_steady_diurnal, onset) == (0, 0)
+            assert epidemic_took_off(_series_from_incidence(inc_steady_diurnal, onset)) is False
+        for onset in range(DEFAULT_TAKEOFF_WINDOW_EPOCHS + 6, 2 * DEFAULT_TAKEOFF_WINDOW_EPOCHS):
+            growth = daily_incidence_growth(inc_steady_diurnal, onset)
+            assert growth is not None
+            assert growth[0] > 0
+            assert growth[0] == growth[1]
+            assert epidemic_took_off(_series_from_incidence(inc_steady_diurnal, onset)) is True
+
+        # 4. Steady active outbreak with nonzero overnight floor: all 24 Day-2 phases True
+        inc_steady_all = [2] * 72
+        for onset in range(DEFAULT_TAKEOFF_WINDOW_EPOCHS, 2 * DEFAULT_TAKEOFF_WINDOW_EPOCHS):
+            assert epidemic_took_off(_series_from_incidence(inc_steady_all, onset)) is True
+
+        # 5. Growing diurnal outbreak with small positive overnight floor: all 24 Day-2 phases True
+        r_grow = math.log(2.0) / float(DEFAULT_TAKEOFF_WINDOW_EPOCHS)
+        inc_grow_pos = [
+            max(1, int(round(3.0 * math.exp(r_grow * t) * (0.2 + _DIURNAL_24H_WEIGHTS[t % DEFAULT_TAKEOFF_WINDOW_EPOCHS]))))
+            for t in range(72)
+        ]
+        for onset in range(DEFAULT_TAKEOFF_WINDOW_EPOCHS, 2 * DEFAULT_TAKEOFF_WINDOW_EPOCHS):
+            assert epidemic_took_off(_series_from_incidence(inc_grow_pos, onset)) is True
+
+    def test_clock_aware_takeoff_window_non_hourly_grids_and_forwarding(self) -> None:
+        """PRRT_kwDOSl6Rac7JGtWF: daily takeoff window scales with SimClock /
+        epoch_duration_hours (e.g., 12 epochs for 2-h steps, 48 for 0.5-h steps,
+        1 for legacy_epoch_day) and forwards cleanly through campaign and metrics."""
+        clock_2h = SimClock(epoch_duration_hours=2.0, mode=HOURS)
+        clock_half_h = SimClock(epoch_duration_hours=0.5, mode=HOURS)
+        clock_legacy = SimClock(epoch_duration_hours=1.0, mode=LEGACY_EPOCH_DAY)
+
+        assert resolve_takeoff_window_epochs() == DEFAULT_TAKEOFF_WINDOW_EPOCHS
+        assert resolve_takeoff_window_epochs(clock=clock_2h) == 12
+        assert resolve_takeoff_window_epochs(epoch_duration_hours=2.0) == 12
+        assert resolve_takeoff_window_epochs(clock=clock_half_h) == 48
+        assert resolve_takeoff_window_epochs(clock=clock_legacy) == 1
+
+        # 2-hour diurnal weights (12 epochs/day = pairwise sum of 24-h meal profile)
+        w_2h = [
+            _DIURNAL_24H_WEIGHTS[2 * i] + _DIURNAL_24H_WEIGHTS[2 * i + 1]
+            for i in range(12)
+        ]
+        r_grow_ep = math.log(2.0) / 18.0   # doubles every 36 h (18 two-hour epochs)
+        r_decay_ep = -math.log(2.0) / 18.0
+        inc_grow_2h = [int(round(4.0 * math.exp(r_grow_ep * t) * w_2h[t % 12])) for t in range(60)]
+        inc_decay_2h = [int(round(60.0 * math.exp(r_decay_ep * t) * w_2h[t % 12])) for t in range(60)]
+
+        # All 12 Day-3 phases on 2-h grid classify cleanly with clock_2h
+        for onset in range(24, 36):
+            ts_g = _series_from_incidence(inc_grow_2h, onset)
+            ts_d = _series_from_incidence(inc_decay_2h, onset)
+            assert epidemic_took_off(ts_g, clock=clock_2h) is True
+            assert epidemic_took_off(ts_g, epoch_duration_hours=2.0) is True
+            assert epidemic_took_off(ts_d, clock=clock_2h) is False
+            assert epidemic_took_off(ts_d, epoch_duration_hours=2.0) is False
+
+        # Verify forwarding through campaign_execution & analysis metrics & build_run_summary_row
+        # Pick Day-2 active epoch 18 (hour 36 on 2-h grid): with 12-epoch window it uses
+        # matched Day-2 vs Day-1 comparison; with default 24-epoch window it would fall
+        # into sub-daily half-window logic and depend on terminal step inc[18] vs inc[17].
+        # Construct an evening-trough epoch on a growing 2-h wave where inc[18] < inc[17].
+        trough_onset = next(
+            ep for ep in range(15, 23)
+            if inc_grow_2h[ep] < inc_grow_2h[ep - 1]
+        )
+        ts_trough = _series_from_incidence(inc_grow_2h, trough_onset)
+        # Under hourly default (W=24), sub-daily check rejects inc[onset] < inc[onset - 1]
+        assert epidemic_took_off(ts_trough) is False
+        # Under 2-h clock (W=12), Day-2 matched-phase daily comparison detects takeoff
+        assert epidemic_took_off(ts_trough, clock=clock_2h) is True
+
+        d_campaign = campaign_compute_derived_metrics(ts_trough, 1000, clock=clock_2h)
+        d_analysis = analysis_compute_derived_metrics(ts_trough, 1000, clock=clock_2h)
+        assert d_campaign["outbreak_occurred"] is True
+        assert d_analysis["outbreak_occurred"] is True
+
+        # Forwarding from saved run zip payload metadata in build_run_summary_row
+        payload = {
+            "run_id": "test_2h_grid_seed0",
+            "summary": {
+                "run_id": "test_2h_grid_seed0",
+                "epoch_duration_hours": 2.0,
+                "natural_history_clock": HOURS,
+                "parameters": {"num_agents": 1000, "seed": 0},
+            },
+            "timeseries": ts_trough,
+            "run_spec": {"num_agents": 1000},
+        }
+        row = build_run_summary_row(payload)
+        assert row["outbreak_occurred"] is True
+
+        # Without clock metadata in payload, preserves 24-epoch hourly default
+        payload_default = {
+            "run_id": "test_default_grid_seed0",
+            "summary": {
+                "run_id": "test_default_grid_seed0",
+                "parameters": {"num_agents": 1000, "seed": 0},
+            },
+            "timeseries": ts_trough,
+            "run_spec": {"num_agents": 1000},
+        }
+        row_default = build_run_summary_row(payload_default)
+        assert row_default["outbreak_occurred"] is False

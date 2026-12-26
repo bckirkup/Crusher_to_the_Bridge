@@ -3,32 +3,41 @@
 Pre-registered diurnal-invariant daily-window takeoff rule (ADV-098):
 
 **Takeoff** — VSP / reactive escalation fires (``trigger_status`` enters
-SUSPECTED/CONFIRMED/LOCKDOWN at index ``onset``) while the trailing diurnal
-daily-window incidence is positive and non-declining relative to the preceding
-matched-phase daily window:
+SUSPECTED/CONFIRMED/LOCKDOWN at index ``onset``) while incidence over the
+trailing diurnal cycle is positive and non-declining relative to the preceding
+matched-phase cycle:
 
-- For ``onset >= window_epochs`` (default ``window_epochs = 24`` hours): let
-  ``D(t) = sum(inc[t - W + 1 : t + 1])`` be the exact ``W``-epoch trailing
-  incidence sum and ``t0 = max(W - 1, onset - W)``. Takeoff holds iff
-  ``D(onset) > 0`` and ``D(onset) >= D(t0)``. Because ``D(onset) - D(t0)``
-  cancels any overlapping hours identically, every remaining term compares
-  exact matched diurnal phases ``(k, k - W)``, yielding exact diurnal
-  invariance across all 24 hours of day without single-hour ``Δ²`` noise.
-- For sub-daily early onsets (``2 <= onset < window_epochs``): compare equal
-  contiguous pre-onset half-windows ending at ``onset`` alongside a
-  non-declining terminal step (``curr_half > 0 and curr_half >= prev_half and
-  inc[onset] >= inc[onset - 1]``).
+- Window length ``W`` resolves from explicit ``window_epochs``, else from
+  ``SimClock.epochs_per_day`` (via ``clock`` or ``epoch_duration_hours``), else
+  ``DEFAULT_TAKEOFF_WINDOW_EPOCHS`` (24 hourly epochs).
+- For ``onset >= W``: let ``prev_end = max(W - 1, onset - W)`` and compare the
+  non-overlapping matched-phase slices
+  ``matched_curr = sum(inc[prev_end + 1 : onset + 1])`` vs
+  ``matched_prev = sum(inc[prev_end - W + 1 : onset - W + 1])``.
+  Notice ``matched_curr - matched_prev == D(onset) - D(prev_end)`` identically
+  where ``D(t) = sum(inc[t - W + 1 : t + 1])``, and for ``onset >= 2*W - 1``
+  (Day 3+) the two slices are the full disjoint daily windows ``D(onset)`` and
+  ``D(onset - W)``. Requiring ``matched_curr > 0 and matched_curr >= matched_prev``
+  preserves exact matched-phase diurnal cancellation, accepts genuine ties on
+  matched active hours, and rejects overlap-only overnight ties on early Day 2
+  (where both non-overlapping slices are zero).
+- For sub-daily early onsets (``2 <= onset < W``): compare equal contiguous
+  pre-onset half-windows ending at ``onset`` alongside a non-declining terminal
+  step (``curr_half > 0 and curr_half >= prev_half and inc[onset] >= inc[onset - 1]``).
 - The classifier is strictly causal (reads only ``timeseries[: onset + 1]``)
   so post-VSP interventions never confound takeoff status.
 
 **Fizzle** — incidence never reaches a VSP trigger, triggers before multi-epoch
-growth can be established (``onset < 2``), or triggers only after daily-window
-incidence is already declining (``D(onset) < D(t0)``) or zero.
+growth can be established (``onset < 2``), triggers on an overlap-only overnight
+tie with zero Day-2 incidence, or triggers only after matched-phase daily-window
+incidence is already declining or zero.
 """
 
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
+
+from engines.sim_clock import HOURS, SimClock
 
 # Pre-registered diurnal cycle length (epochs at 1 h/epoch; one full ship day).
 DEFAULT_TAKEOFF_WINDOW_EPOCHS: int = 24
@@ -47,6 +56,39 @@ _VSP_ACTIVE = frozenset(
 
 def _status_token(raw: Any) -> str:
     return str(raw if raw is not None else "none").strip().upper()
+
+
+def resolve_takeoff_window_epochs(
+    *,
+    window_epochs: int | None = None,
+    clock: SimClock | None = None,
+    epoch_duration_hours: float | None = None,
+) -> int:
+    """Resolve the one-day takeoff window length in epochs.
+
+    Precedence: explicit ``window_epochs`` > ``clock`` > ``epoch_duration_hours``
+    > ``DEFAULT_TAKEOFF_WINDOW_EPOCHS`` (24 hourly epochs).
+    """
+    if window_epochs is not None:
+        resolved = int(window_epochs)
+        if resolved < 1:
+            raise ValueError(f"window_epochs must be >= 1, got {window_epochs}")
+        return resolved
+    if clock is not None and epoch_duration_hours is not None:
+        if abs(clock.epoch_duration_hours - float(epoch_duration_hours)) > 1e-9:
+            raise ValueError(
+                f"clock.epoch_duration_hours ({clock.epoch_duration_hours}) "
+                f"disagrees with epoch_duration_hours ({epoch_duration_hours})",
+            )
+    if clock is not None:
+        return max(1, int(round(clock.epochs_per_day)))
+    if epoch_duration_hours is not None:
+        resolved_clock = SimClock(
+            epoch_duration_hours=float(epoch_duration_hours),
+            mode=HOURS,
+        )
+        return max(1, int(round(resolved_clock.epochs_per_day)))
+    return DEFAULT_TAKEOFF_WINDOW_EPOCHS
 
 
 def _incidence_series(timeseries: Sequence[Mapping[str, Any]]) -> list[int]:
@@ -105,56 +147,78 @@ def daily_incidence_growth(
     incidence: Sequence[int],
     onset: int,
     *,
-    window_epochs: int = DEFAULT_TAKEOFF_WINDOW_EPOCHS,
+    window_epochs: int | None = None,
+    clock: SimClock | None = None,
+    epoch_duration_hours: float | None = None,
 ) -> tuple[int, int] | None:
-    """Return ``(curr_window_sum, prev_window_sum)`` at ``onset`` for diurnal-invariant growth.
+    """Return ``(matched_curr, matched_prev)`` at ``onset`` for diurnal-invariant growth.
 
-    When ``onset >= window_epochs`` both sums cover exact ``window_epochs``
-    intervals ending at ``onset`` and ``max(window_epochs - 1, onset - window_epochs)``,
-    so their difference compares strictly matched diurnal phases. Returns
-    ``None`` when ``onset < window_epochs`` or out of range.
+    Compares strictly non-overlapping matched-phase slices:
+    - For ``onset >= 2 * W - 1`` (Day 3+): exact disjoint ``W``-epoch trailing
+      daily windows ``D(onset)`` and ``D(onset - W)``.
+    - For ``W <= onset < 2 * W - 1`` (Day 2): the newly elapsed Day-2 slice
+      ``inc[W : onset + 1]`` against the exact matched Day-1 slice
+      ``inc[0 : onset - W + 1]``, whose difference equals ``D(onset) - D(W - 1)``
+      without shared-overlap inflation on inactive overnight hours.
+    Returns ``None`` when ``onset < W`` or out of range.
     """
-    if window_epochs < 1 or onset < window_epochs or onset >= len(incidence):
+    resolved_window = resolve_takeoff_window_epochs(
+        window_epochs=window_epochs,
+        clock=clock,
+        epoch_duration_hours=epoch_duration_hours,
+    )
+    if onset < resolved_window or onset >= len(incidence):
         return None
-    curr = rolling_window_incidence(incidence, onset, window_epochs)
-    prev_end = max(window_epochs - 1, onset - window_epochs)
-    prev = rolling_window_incidence(incidence, prev_end, window_epochs)
-    if curr is None or prev is None:
-        return None
-    return curr, prev
+    prev_end = max(resolved_window - 1, onset - resolved_window)
+    matched_curr = sum(int(x) for x in incidence[prev_end + 1 : onset + 1])
+    matched_prev = sum(
+        int(x) for x in incidence[prev_end - resolved_window + 1 : onset - resolved_window + 1]
+    )
+    return matched_curr, matched_prev
 
 
 def epidemic_took_off(
     timeseries: Sequence[Mapping[str, Any]],
     *,
-    window_epochs: int = DEFAULT_TAKEOFF_WINDOW_EPOCHS,
+    window_epochs: int | None = None,
+    clock: SimClock | None = None,
+    epoch_duration_hours: float | None = None,
 ) -> bool:
     """True if the epidemic took off into VSP without prior wave decline (ADV-098).
 
-    Causal, diurnal-invariant classification evaluated at ``onset = first_vsp_index``:
+    Causal, clock-aware, diurnal-invariant classification evaluated at
+    ``onset = first_vsp_index`` with daily window ``W``:
     1. VSP (or equivalent trigger) fires at some epoch ``onset >= 2``.
-    2. When ``onset >= window_epochs`` (default 24 h), the trailing daily window
-       sum ``D(onset)`` must be positive and non-declining relative to the
-       preceding matched-phase daily window ``D(max(W - 1, onset - W))``.
-    3. For sub-daily early triggers (``2 <= onset < window_epochs``), the
-       trailing pre-onset half-window must be positive and non-declining
-       relative to the preceding half-window with ``inc[onset] >= inc[onset - 1]``.
+    2. When ``onset >= W``, the non-overlapping matched-phase trailing incidence
+       ``matched_curr`` must be strictly positive and non-declining relative to
+       its preceding matched-phase counterpart ``matched_prev``
+       (``matched_curr > 0 and matched_curr >= matched_prev``).
+    3. For sub-daily early triggers (``2 <= onset < W``), the trailing pre-onset
+       half-window must be positive and non-declining relative to the preceding
+       half-window with ``inc[onset] >= inc[onset - 1]``.
     """
-    if window_epochs < 1:
-        raise ValueError(f"window_epochs must be >= 1, got {window_epochs}")
+    resolved_window = resolve_takeoff_window_epochs(
+        window_epochs=window_epochs,
+        clock=clock,
+        epoch_duration_hours=epoch_duration_hours,
+    )
     if not timeseries or len(timeseries) < 3:
         return False
     onset = first_vsp_index(timeseries)
     if onset is None or onset < 2:
         return False
     incidence = _incidence_series(timeseries[: onset + 1])
-    daily = daily_incidence_growth(incidence, onset, window_epochs=window_epochs)
+    daily = daily_incidence_growth(
+        incidence,
+        onset,
+        window_epochs=resolved_window,
+    )
     if daily is not None:
-        curr_daily, prev_daily = daily
-        return curr_daily > 0 and curr_daily >= prev_daily
+        matched_curr, matched_prev = daily
+        return matched_curr > 0 and matched_curr >= matched_prev
 
-    # Sub-daily early onset (2 <= onset < window_epochs): compare equal pre-onset
-    # half-windows plus non-declining terminal incidence at VSP onset.
+    # Sub-daily early onset (2 <= onset < resolved_window): compare equal
+    # pre-onset half-windows plus non-declining terminal incidence at VSP onset.
     half = (onset + 1) // 2
     curr_half = sum(incidence[onset - half + 1 : onset + 1])
     prev_half = sum(incidence[onset - 2 * half + 1 : onset - half + 1])

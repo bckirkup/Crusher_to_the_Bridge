@@ -1520,6 +1520,64 @@ def propose_escalation_level(
     return trigger_status
 
 
+def _unpack_pending_queue(
+    pending: dict[str, Any] | None,
+    default_epoch: int,
+) -> list[dict[str, Any]]:
+    """Decode single-entry or multi-entry pending escalation payloads."""
+    if not pending:
+        return []
+    raw_queue = pending.get("queue")
+    entries: list[dict[str, Any]] = []
+    if isinstance(raw_queue, list):
+        for item in raw_queue:
+            if isinstance(item, dict) and item.get("to"):
+                entries.append({
+                    "to": str(item["to"]),
+                    "epoch_triggered": int(item.get("epoch_triggered", default_epoch)),
+                })
+    if pending.get("to"):
+        top_to = str(pending["to"])
+        if not any(e["to"] == top_to for e in entries):
+            entries.append({
+                "to": top_to,
+                "epoch_triggered": int(pending.get("epoch_triggered", default_epoch)),
+            })
+    return entries
+
+
+def _pack_pending_queue(
+    entries: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Pack pending escalation entries while preserving legacy single-entry shape."""
+    from orchestrator_types import STATUS_RANK
+
+    earliest_by_target: dict[str, int] = {}
+    for entry in entries:
+        target = str(entry["to"])
+        triggered = int(entry["epoch_triggered"])
+        prev = earliest_by_target.get(target)
+        if prev is None or triggered < prev:
+            earliest_by_target[target] = triggered
+    if not earliest_by_target:
+        return None
+    ordered = [
+        {"to": target, "epoch_triggered": earliest_by_target[target]}
+        for target in sorted(
+            earliest_by_target,
+            key=lambda level: STATUS_RANK.get(level, 0),
+        )
+    ]
+    if len(ordered) == 1:
+        return ordered[0]
+    highest = ordered[-1]
+    return {
+        "to": highest["to"],
+        "epoch_triggered": highest["epoch_triggered"],
+        "queue": ordered,
+    }
+
+
 def _release_pending_escalation(
     current_status: str,
     epoch: int,
@@ -1530,17 +1588,24 @@ def _release_pending_escalation(
     from orchestrator_types import STATUS_RANK
 
     effective = current_status
-    updated_pending = dict(pending) if pending else None
-    if updated_pending is None:
-        return effective, updated_pending
-    target = str(updated_pending.get("to", current_status))
-    triggered_at = int(updated_pending.get("epoch_triggered", epoch))
-    delay = _escalation_delay_epochs(esc_cfg, target, clock)
-    if epoch >= triggered_at + delay:
-        if STATUS_RANK.get(target, 0) > STATUS_RANK.get(effective, 0):
-            effective = target
-        updated_pending = None
-    return effective, updated_pending
+    entries = _unpack_pending_queue(pending, epoch)
+    if not entries:
+        return effective, None
+
+    for entry in entries:
+        target = entry["to"]
+        delay = _escalation_delay_epochs(esc_cfg, target, clock)
+        if epoch >= entry["epoch_triggered"] + delay:
+            if STATUS_RANK.get(target, 0) > STATUS_RANK.get(effective, 0):
+                effective = target
+
+    # Discard lower/equal pending levels only once a higher level takes effect.
+    effective_rank = STATUS_RANK.get(effective, 0)
+    remaining = [
+        entry for entry in entries
+        if STATUS_RANK.get(entry["to"], 0) > effective_rank
+    ]
+    return effective, _pack_pending_queue(remaining)
 
 
 def _queue_escalation_transition(
@@ -1553,20 +1618,29 @@ def _queue_escalation_transition(
 ) -> tuple[str, dict[str, Any] | None]:
     from orchestrator_types import STATUS_RANK
 
-    if STATUS_RANK.get(proposed_status, 0) <= STATUS_RANK.get(effective, 0):
+    proposed_rank = STATUS_RANK.get(proposed_status, 0)
+    if proposed_rank <= STATUS_RANK.get(effective, 0):
         return effective, updated_pending
-    pending_target = (
-        str(updated_pending["to"]) if updated_pending else effective
-    )
-    if STATUS_RANK.get(proposed_status, 0) <= STATUS_RANK.get(pending_target, 0):
-        return effective, updated_pending
+
+    entries = _unpack_pending_queue(updated_pending, epoch)
     delay = _escalation_delay_epochs(esc_cfg, proposed_status, clock)
     if delay <= 0:
-        return proposed_status, None
-    return effective, {
-        "to": proposed_status,
-        "epoch_triggered": epoch,
-    }
+        # Immediate activation discards lower/equal pending transitions while
+        # preserving any still-pending transition strictly above proposed_status.
+        remaining = [
+            entry for entry in entries
+            if STATUS_RANK.get(entry["to"], 0) > proposed_rank
+        ]
+        return proposed_status, _pack_pending_queue(remaining)
+
+    # Preserve earlier-due lower-level transitions independently and never
+    # reset the trigger epoch of an already-queued target level.
+    if not any(entry["to"] == proposed_status for entry in entries):
+        entries.append({
+            "to": proposed_status,
+            "epoch_triggered": epoch,
+        })
+    return effective, _pack_pending_queue(entries)
 
 
 def apply_escalation_latency(

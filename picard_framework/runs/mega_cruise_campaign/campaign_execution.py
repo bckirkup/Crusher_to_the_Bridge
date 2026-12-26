@@ -22,7 +22,13 @@ from typing import Any, Iterator
 from urllib.parse import urlparse
 
 from engines.initiation import LEGACY_MANIFEST
+from engines.sim_clock import SimClock
 from engines.strain_state import IMMUNITY_FROM_INFECTION
+from orchestrator_types import (
+    STATUS_CONFIRMED,
+    STATUS_RANK,
+    STATUS_SUSPECTED,
+)
 
 # Late-bound access to generation + shared mutable campaign state.
 from picard_framework.runs.mega_cruise_campaign import campaign_runner as _cr
@@ -575,16 +581,30 @@ def extract_timeseries(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return series
 
 
+_TRIGGER_STATUS_ALIASES = {
+    "SUSPECT": STATUS_SUSPECTED,
+    "CONFIRM": STATUS_CONFIRMED,
+}
+
+
+def _trigger_status_rank(raw_status: Any) -> int:
+    token = str(raw_status if raw_status is not None else "none").strip().upper()
+    canonical = _TRIGGER_STATUS_ALIASES.get(token, token)
+    return STATUS_RANK.get(canonical, 0)
+
+
 def _detection_epochs(
     ts: list[dict[str, Any]],
 ) -> tuple[int | None, int | None]:
     detection_epoch = None
     confirmation_epoch = None
+    suspected_rank = STATUS_RANK[STATUS_SUSPECTED]
+    confirmed_rank = STATUS_RANK[STATUS_CONFIRMED]
     for e in ts:
-        status = e.get("trigger_status", "none")
-        if status in ("SUSPECTED", "CONFIRMED") and detection_epoch is None:
+        rank = _trigger_status_rank(e.get("trigger_status", "none"))
+        if rank >= suspected_rank and detection_epoch is None:
             detection_epoch = e["epoch"]
-        if status == "CONFIRMED" and confirmation_epoch is None:
+        if rank >= confirmed_rank and confirmation_epoch is None:
             confirmation_epoch = e["epoch"]
     return detection_epoch, confirmation_epoch
 
@@ -638,7 +658,13 @@ def _validate_role_complements(
     return passenger_complement, crew_complement
 
 
-def compute_derived_metrics(ts: list[dict[str, Any]], num_agents: int) -> dict[str, Any]:
+def compute_derived_metrics(
+    ts: list[dict[str, Any]],
+    num_agents: int,
+    *,
+    clock: SimClock | None = None,
+    epoch_duration_hours: float | None = None,
+) -> dict[str, Any]:
     """Compute publication-ready scalar metrics from an epoch time series."""
     if not ts:
         return {}
@@ -656,7 +682,11 @@ def compute_derived_metrics(ts: list[dict[str, Any]], num_agents: int) -> dict[s
     infected_final = int(final.get("infected", 0) or 0)
     ever_infected = infected_final + recovered
     attack_rate = ever_infected / num_agents if num_agents > 0 else 0
-    outbreak_occurred = epidemic_took_off(ts)
+    outbreak_occurred = epidemic_took_off(
+        ts,
+        clock=clock,
+        epoch_duration_hours=epoch_duration_hours,
+    )
     detection_epoch, confirmation_epoch = _detection_epochs(ts)
     vsp_trigger_epoch = next(
         (
@@ -1070,6 +1100,9 @@ def _write_timeseries_and_summary(
         provenance_flags,
     )
 
+    run_clock = getattr(sim, "clock", None)
+    if run_clock is None and isinstance(getattr(sim, "cfg", None), dict):
+        run_clock = SimClock.from_config(sim.cfg)
     summary = {
         "run_id": safe_id,
         "parameters": _cr.parameters_from_spec(spec),
@@ -1078,11 +1111,18 @@ def _write_timeseries_and_summary(
         "pathogen_ids": sorted(sim.pathogen_profiles),
         "summary": last.get("summary", {}),
         "cost_accounting": last.get("cost_accounting", {}),
-        "derived": compute_derived_metrics(ts, _spec_num_agents(spec)),
+        "derived": compute_derived_metrics(
+            ts,
+            _spec_num_agents(spec),
+            clock=run_clock,
+        ),
         "provenance_flags": provenance_flags(
             spec, sim.cfg, sim.pathogen_profiles,
         ),
     }
+    if run_clock is not None:
+        summary["epoch_duration_hours"] = run_clock.epoch_duration_hours
+        summary["natural_history_clock"] = run_clock.mode
     attribution = _strain_attribution(sim)
     if attribution:
         summary["strain_attribution"] = attribution
