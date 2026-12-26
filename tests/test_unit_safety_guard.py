@@ -50,6 +50,7 @@ ALLOWED_EPOCH_KEYS = (
     ("campaigns/norovirus/contact_opportunity_v1/classic_manifest.json", "default_epochs"),  # campaign manifest run-length fallback
     ("campaigns/norovirus/contact_opportunity_v1/classic_preflight_smoke.json", "parameters.num_epochs"),  # preflight evidence echoes standard run-length bookkeeping
     ("campaigns/norovirus/contact_opportunity_v1/classic_preflight_smoke.json", "derived.total_quarantine_person_epochs"),  # preflight evidence echoes standard quarantine bookkeeping
+    ("campaigns/noro/adv041_supercritical_axis_screen/receipts/scientific_array_reduction_receipt.json", "voyage_epochs"),  # exact frozen reducer receipt echoes run-length bookkeeping
     ("campaign_summary.json", "timeseries.n_epochs"),  # output bookkeeping
     ("crusher_labs/config.yaml", "num_epochs"),  # run-length bookkeeping
     ("crusher_labs/config.yaml", "sampling_interval_epochs"),  # Sentinel wastewater consumer; defer to separate unit pass required by AGENTS.md
