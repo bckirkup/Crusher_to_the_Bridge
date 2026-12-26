@@ -306,7 +306,7 @@ class TestCheckEscalation:
                 "infection_state": "infected" if i < 2 else "susceptible",
                 "symptom_presentation": "symptomatic" if i < 2 else "asymptomatic",
             }
-            for i in range(50)  # 2/50 = 4% > 2%
+            for i in range(100)  # 2/100 = 2% (>= suspect 2%, < confirm 3%)
         ]
         syn_result = {"sick_call_count": 5}
         assert _esc_status(
@@ -321,7 +321,7 @@ class TestCheckEscalation:
                 "infection_state": "infected" if i < 3 else "susceptible",
                 "symptom_presentation": "symptomatic" if i < 3 else "asymptomatic",
             }
-            for i in range(50)  # 6%
+            for i in range(100)  # 3/100 = 3% (>= confirm 3%, < lockdown 5%)
         ]
         syn_result = {"sick_call_count": 5}
         assert _esc_status(

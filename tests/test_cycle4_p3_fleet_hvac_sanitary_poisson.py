@@ -39,6 +39,7 @@ from orchestrator_init import (
     _effective_alert_sick_call_threshold,
     propose_escalation_level,
 )
+from simulation_utils.platform_complement import declared_total
 from tools.sanity_checker import (
     AirFlowPaths,
     Report,
@@ -55,10 +56,11 @@ PLATFORMS_DIR = REPO_ROOT / "data" / "platforms"
 SHIPPED_CONFIG_PATH = REPO_ROOT / "crusher_labs" / "config.yaml"
 
 CRUISE_HULL_COMPLEMENTS: tuple[tuple[str, int], ...] = (
-    ("classic_cruise_1900", 1910),
-    ("diamond_princess", 3810),
-    ("explorer_seas_06", 4428),
-    ("mega_cruise_5000", 7000),
+    ("expedition_cruise_450", declared_total("expedition_cruise_450")),
+    ("classic_cruise_1900", declared_total("classic_cruise_1900")),
+    ("diamond_princess", declared_total("diamond_princess")),
+    ("explorer_seas_06", declared_total("explorer_seas_06")),
+    ("mega_cruise_5000", declared_total("mega_cruise_5000")),
 )
 
 SPLIT_AHU_HULLS: tuple[str, ...] = (
@@ -464,7 +466,7 @@ class TestADV076AndADV015ExactPoissonVoyageFwer:
             "BASELINE",
             {"sick_call_count": peak_3pct_calls, "population_size": complement},
             cfg,
-            attack_rate=0.02,
+            attack_rate=0.0,
             population_size=complement,
             clock=clock,
         )
@@ -487,6 +489,31 @@ class TestADV076AndADV015ExactPoissonVoyageFwer:
             clock=clock,
         )
         assert s3 == "CONFIRMED"
+
+        # 3) Decoupled cumulative VSP escalation (ADV-015): smooth 2% / 3% AR
+        #    without any single-hour sick-call spike escalates directly out of BASELINE.
+        assert (
+            propose_escalation_level(
+                "BASELINE",
+                {"sick_call_count": 0, "population_size": complement},
+                cfg,
+                attack_rate=0.02,
+                population_size=complement,
+                clock=clock,
+            )
+            == "SUSPECTED"
+        )
+        assert (
+            propose_escalation_level(
+                "BASELINE",
+                {"sick_call_count": 0, "population_size": complement},
+                cfg,
+                attack_rate=0.03,
+                population_size=complement,
+                clock=clock,
+            )
+            == "CONFIRMED"
+        )
 
 
     def test_syndromic_noise_calibration_matches_healthy_noise_categories(self) -> None:

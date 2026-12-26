@@ -5,6 +5,12 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
+from engines.sim_clock import DEFAULT_EPOCH_DURATION_HOURS, HOURS, SimClock
+from orchestrator_types import (
+    STATUS_CONFIRMED,
+    STATUS_RANK,
+    STATUS_SUSPECTED,
+)
 from picard_framework.analysis.parse_run_id import extract_factors, resolve_initial_infected
 from simulation_utils.epidemic_labels import epidemic_took_off, seed_established
 
@@ -147,18 +153,65 @@ def _complement_fields(
     return passenger_complement, crew_complement, complements_present
 
 
+_TRIGGER_STATUS_ALIASES = {
+    "SUSPECT": STATUS_SUSPECTED,
+    "CONFIRM": STATUS_CONFIRMED,
+}
+
+
+def _trigger_status_rank(raw_status: Any) -> int:
+    token = str(raw_status if raw_status is not None else "none").strip().upper()
+    canonical = _TRIGGER_STATUS_ALIASES.get(token, token)
+    return STATUS_RANK.get(canonical, 0)
+
+
 def _detection_epochs(
     timeseries: list[dict[str, Any]],
 ) -> tuple[Any, Any]:
     detection_epoch = None
     confirmation_epoch = None
+    suspected_rank = STATUS_RANK[STATUS_SUSPECTED]
+    confirmed_rank = STATUS_RANK[STATUS_CONFIRMED]
     for e in timeseries:
-        status = str(e.get("trigger_status", "none"))
-        if status in ("SUSPECTED", "CONFIRMED") and detection_epoch is None:
+        rank = _trigger_status_rank(e.get("trigger_status", "none"))
+        if rank >= suspected_rank and detection_epoch is None:
             detection_epoch = e.get("epoch")
-        if status == "CONFIRMED" and confirmation_epoch is None:
+        if rank >= confirmed_rank and confirmation_epoch is None:
             confirmation_epoch = e.get("epoch")
     return detection_epoch, confirmation_epoch
+
+
+def _resolve_payload_clock(
+    summary: dict[str, Any],
+    params: dict[str, Any],
+    run_spec: dict[str, Any],
+) -> SimClock | None:
+    """Resolve SimClock from run payload metadata when declared; else None."""
+    overrides = run_spec.get("config_overrides")
+    overrides_dict = overrides if isinstance(overrides, dict) else {}
+    sources = (
+        summary,
+        params,
+        run_spec,
+        run_spec.get("voyage") if isinstance(run_spec.get("voyage"), dict) else {},
+        overrides_dict,
+        overrides_dict.get("voyage") if isinstance(overrides_dict.get("voyage"), dict) else {},
+    )
+    epoch_hours: float | None = None
+    clock_mode: str | None = None
+    for src in sources:
+        if epoch_hours is None and src.get("epoch_duration_hours") is not None:
+            epoch_hours = float(src["epoch_duration_hours"])
+        if clock_mode is None and src.get("natural_history_clock"):
+            clock_mode = str(src["natural_history_clock"])
+    if epoch_hours is None and clock_mode is None:
+        return None
+    return SimClock(
+        epoch_duration_hours=(
+            epoch_hours if epoch_hours is not None else DEFAULT_EPOCH_DURATION_HOURS
+        ),
+        mode=clock_mode or HOURS,
+    )
 
 
 def _r_effective_at_peak(
@@ -173,7 +226,11 @@ def _r_effective_at_peak(
 
 
 def compute_derived_metrics(
-    timeseries: list[dict[str, Any]], num_agents: int
+    timeseries: list[dict[str, Any]],
+    num_agents: int,
+    *,
+    clock: SimClock | None = None,
+    epoch_duration_hours: float | None = None,
 ) -> dict[str, Any]:
     """Compute publication-ready scalar metrics from an epoch time series.
 
@@ -197,8 +254,12 @@ def compute_derived_metrics(
     infected_final = int(final.get("infected", 0) or 0)
     ever_infected = infected_final + recovered
     attack_rate = ever_infected / num_agents if num_agents > 0 else 0.0
-    # Takeoff vs fizzle: VSP onset while incidence still accelerating.
-    outbreak_occurred = epidemic_took_off(timeseries)
+    # Takeoff vs fizzle: VSP onset while matched-phase daily incidence is non-declining.
+    outbreak_occurred = epidemic_took_off(
+        timeseries,
+        clock=clock,
+        epoch_duration_hours=epoch_duration_hours,
+    )
     seeded = seed_established(ever_infected)
 
     detection_epoch, confirmation_epoch = _detection_epochs(timeseries)
@@ -347,7 +408,12 @@ def build_run_summary_row(payload: dict[str, Any]) -> dict[str, Any]:
     # Timeseries is authoritative so re-bundles pick up VSP+curvature takeoff
     # even when summary.json still carries a legacy outbreak label.
     if timeseries and num_agents > 0:
-        derived = compute_derived_metrics(timeseries, num_agents)
+        run_clock = _resolve_payload_clock(
+            summary if isinstance(summary, dict) else {},
+            params,
+            run_spec,
+        )
+        derived = compute_derived_metrics(timeseries, num_agents, clock=run_clock)
     elif not derived:
         derived = {}
 
