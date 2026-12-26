@@ -1481,10 +1481,12 @@ def propose_escalation_level(
     sick_calls = max(0, int(syndromic_result.get("sick_call_count", 0)) - screened)
     current_rank = STATUS_RANK.get(trigger_status, 0)
 
-    # Advance at most one level per evaluation (organizational stair-step).
-    # Latency then applies to that single step.
+    # Decouple cumulative attack-rate gates (SUSPECTED / CONFIRMED / LOCKDOWN)
+    # from the single-hour ALERT surge stair-step (ADV-015) so smooth outbreaks
+    # and cumulative abiotic toxic ramps cannot deadlock in BASELINE.
+    candidate = trigger_status
     if current_rank < STATUS_RANK[STATUS_ALERT]:
-        return _propose_alert_level(
+        candidate = _propose_alert_level(
             trigger_status,
             sick_calls=sick_calls,
             alert_threshold=alert_threshold,
@@ -1493,21 +1495,28 @@ def propose_escalation_level(
             cumulative_confirmed_cases=cumulative_confirmed_cases,
         )
 
-    if current_rank < STATUS_RANK[STATUS_SUSPECTED]:
-        if attack_rate >= suspect_ar:
-            return STATUS_SUSPECTED
-        return trigger_status
+    ar_candidate = trigger_status
+    if (
+        lockdown_ar is not None
+        and attack_rate >= lockdown_ar
+        and (
+            current_rank >= STATUS_RANK[STATUS_CONFIRMED]
+            or (attack_rate >= suspect_ar and attack_rate >= confirm_ar)
+        )
+    ):
+        ar_candidate = STATUS_LOCKDOWN
+    elif attack_rate >= confirm_ar and (
+        current_rank >= STATUS_RANK[STATUS_SUSPECTED]
+        or attack_rate >= suspect_ar
+    ):
+        ar_candidate = STATUS_CONFIRMED
+    elif attack_rate >= suspect_ar:
+        ar_candidate = STATUS_SUSPECTED
 
-    if current_rank < STATUS_RANK[STATUS_CONFIRMED]:
-        if attack_rate >= confirm_ar:
-            return STATUS_CONFIRMED
-        return trigger_status
-
-    if current_rank < STATUS_RANK[STATUS_LOCKDOWN]:
-        if lockdown_ar is not None and attack_rate >= lockdown_ar:
-            return STATUS_LOCKDOWN
-        return trigger_status
-
+    if STATUS_RANK.get(ar_candidate, 0) > STATUS_RANK.get(candidate, 0):
+        candidate = ar_candidate
+    if STATUS_RANK.get(candidate, 0) > current_rank:
+        return candidate
     return trigger_status
 
 

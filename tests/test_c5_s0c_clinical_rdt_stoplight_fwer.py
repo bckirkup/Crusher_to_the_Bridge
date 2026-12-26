@@ -62,10 +62,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS_DIR = REPO_ROOT / "data" / "platforms"
 
 REFERENCE_CRUISE_HULLS: tuple[tuple[str, int], ...] = (
+    ("expedition_cruise_450", declared_total("expedition_cruise_450")),
     ("classic_cruise_1900", declared_total("classic_cruise_1900")),
     ("diamond_princess", declared_total("diamond_princess")),
     ("explorer_seas_06", declared_total("explorer_seas_06")),
     ("mega_cruise_5000", declared_total("mega_cruise_5000")),
+)
+
+LARGE_CRUISE_HULLS: tuple[tuple[str, int], ...] = tuple(
+    (name, comp) for name, comp in REFERENCE_CRUISE_HULLS if comp >= 1000
 )
 
 
@@ -367,12 +372,13 @@ class TestSimulatedPathogenFreeNullVoyages:
                 rdt_amber_fired += int(v_rdt_amber)
                 rdt_red_fired += int(v_rdt_red)
 
-        assert total_voyages == 40
-        assert alert_fired == 0, f"Expected 0/40 ALERT, got {alert_fired}/40"
-        assert amber_fired <= 1, f"Expected <= 1/40 AMBER, got {amber_fired}/40"
-        assert red_fired <= 1, f"Expected <= 1/40 RED, got {red_fired}/40"
-        assert rdt_amber_fired <= 1, f"Expected <= 1/40 RDT AMBER, got {rdt_amber_fired}/40"
-        assert rdt_red_fired <= 1, f"Expected <= 1/40 RDT RED, got {rdt_red_fired}/40"
+        expected_voyages = 10 * len(REFERENCE_CRUISE_HULLS)
+        assert total_voyages == expected_voyages
+        assert alert_fired == 0, f"Expected 0/{expected_voyages} ALERT, got {alert_fired}/{expected_voyages}"
+        assert amber_fired <= 1, f"Expected <= 1/{expected_voyages} AMBER, got {amber_fired}/{expected_voyages}"
+        assert red_fired <= 1, f"Expected <= 1/{expected_voyages} RED, got {red_fired}/{expected_voyages}"
+        assert rdt_amber_fired <= 1, f"Expected <= 1/{expected_voyages} RDT AMBER, got {rdt_amber_fired}/{expected_voyages}"
+        assert rdt_red_fired <= 1, f"Expected <= 1/{expected_voyages} RDT RED, got {rdt_red_fired}/{expected_voyages}"
 
     @pytest.mark.parametrize(("hull_name", "complement"), REFERENCE_CRUISE_HULLS)
     def test_2000_voyage_monte_carlo_joint_fwer_below_1_percent(
@@ -425,7 +431,7 @@ class TestSimulatedPathogenFreeNullVoyages:
 class TestRealOutbreakEscalationSensitivity:
     """Positive control: real 2%-3% symptomatic outbreak rapidly escalates ALERT -> AMBER -> RED."""
 
-    @pytest.mark.parametrize(("hull_name", "complement"), REFERENCE_CRUISE_HULLS)
+    @pytest.mark.parametrize(("hull_name", "complement"), LARGE_CRUISE_HULLS)
     def test_real_outbreak_2_to_3_percent_escalates_100_percent(
         self, hull_name: str, complement: int,
     ) -> None:
