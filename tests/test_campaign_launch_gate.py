@@ -1,0 +1,1122 @@
+"""Unit and negative-control tests for the mandatory 3-tier campaign launch gate.
+
+Verifies every Tier 1, Tier 2, and Tier 3 invariant fails closed on defective
+inputs and passes on valid manifests/dry runs, without executing any Greg
+Mortimer epoch or reading covid.H5.
+"""
+from __future__ import annotations
+
+import base64
+import copy
+import importlib.machinery
+import importlib.util
+import inspect
+import json
+import shutil
+import sys
+import uuid
+import zlib
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from deploy.aws import campaign_entrypoint as ep  # noqa: E402
+from simulation_utils.execution_provenance import detect_instance_type_with_source  # noqa: E402
+from simulation_utils.launch_gate import (  # noqa: E402
+    LaunchGateError,
+    check_crew_exemption_from_protocols,
+    compute_live_covid_constants,
+    enumerate_campaign_arms,
+    exact_binomial_power,
+    run_launch_gate,
+    run_tier1_manifest_gate,
+    run_tier2_preflight_gate,
+    run_tier3_dryrun_gate,
+    validate_cell_provenance_and_telemetry,
+    validate_cruise_hull_strata,
+    validate_manifest_pins,
+    validate_no_inline_bootstrap,
+    validate_preregistered_power,
+    validate_protocols_path_binding,
+    validate_reducer_receipt,
+    validate_saturation_burnout,
+    verify_contam_commissioning,
+    verify_crew_exemption_band,
+    verify_live_constants_evidence,
+    verify_real_entrypoint_zero_epoch,
+    verify_tier2_fault_injections,
+)
+from simulation_utils.launch_gate import gate as gate_mod  # noqa: E402
+from simulation_utils.launch_gate import models as gate_models  # noqa: E402
+from simulation_utils.launch_gate import tier1_manifest as t1_mod  # noqa: E402
+from simulation_utils.launch_gate import tier2_preflight as t2_mod  # noqa: E402
+from simulation_utils.launch_gate import tier3_dryrun as t3_mod  # noqa: E402
+
+VALID_DIGEST = "sha256:" + "a" * 64
+VALID_SHA = "b" * 40
+
+
+def _load_campaign_launcher() -> Any:
+    path = REPO_ROOT / "scripts" / "campaign"
+    loader = importlib.machinery.SourceFileLoader("test_launch_gate_campaign_cli", str(path))
+    spec = importlib.util.spec_from_loader("test_launch_gate_campaign_cli", loader)
+    assert spec is not None
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def _load_module_from_path(rel_path: str, name: str) -> Any:
+    return gate_models.load_isolated_campaign_module(REPO_ROOT / rel_path, name)
+
+
+def _valid_cell_payload() -> dict[str, Any]:
+    return {
+        "arm_id": "union_niid",
+        "aboard_total": 3711,
+        "infections_before_quarantine": 100,
+        "pre_day16_attack_rate": 0.027,
+        "observables": {"recorded_onsets": 5},
+        "has_observation_provenance": True,
+        "has_reach_provenance": True,
+        "exposure_cap_status": {"active": True},
+        "execution_provenance": {
+            "instance_type": None,
+            "instance_type_source": "local_host",
+            "engine_git_sha": VALID_SHA,
+            "campaign_image_digest": VALID_DIGEST,
+            "cpu_architecture": "x86_64",
+            "cpu_flags_normalized_sorted_sha256": "c" * 64,
+            "completed_at_utc": "2026-12-26T00:00:00+00:00",
+            "host": {
+                "ec2_instance_type": None,
+                "instance_type_source": "local_host",
+                "cpu_architecture": "x86_64",
+            },
+            "entrypoint": {
+                "path": "deploy/aws/campaign_entrypoint.py",
+                "block_args_sha256": "d" * 64,
+            },
+        },
+    }
+
+
+def _pinned_dp_union_04_spec() -> tuple[Path, dict[str, Any]]:
+    spec_path = REPO_ROOT / "campaigns" / "covid" / "dp_union_04" / "campaign.json"
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    spec["image_digest"] = VALID_DIGEST
+    spec["engine_git_sha"] = VALID_SHA
+    return spec_path, spec
+
+
+def _make_scratch_dir(prefix: str) -> Path:
+    path = REPO_ROOT / "telemetry_buffer" / f"{prefix}_{uuid.uuid4().hex[:8]}"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+# ---------------------------------------------------------------------------
+# No-bypass contract, CLI wiring, & shared helpers
+# ---------------------------------------------------------------------------
+
+def test_no_bypass_flag_or_env_escape_hatch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """scripts/campaign submit and run_launch_gate expose zero bypass mechanisms."""
+    launcher = _load_campaign_launcher()
+    for bad_flag in (
+        "--skip-launch-gate",
+        "--no-launch-gate",
+        "--bypass-gate",
+        "--skip-gate",
+        "--force",
+    ):
+        with pytest.raises(SystemExit):
+            launcher.parse_args([
+                "submit", "covid/dp_union_03", "--block", "union_t1e5_rest",
+                "--bucket", "bkt", bad_flag,
+            ])
+
+    sig_params = set(inspect.signature(run_launch_gate).parameters)
+    for forbidden in ("skip", "bypass", "force", "allow_bypass", "skip_gate"):
+        assert not any(forbidden in p.lower() for p in sig_params)
+
+    monkeypatch.setenv("SKIP_LAUNCH_GATE", "1")
+    monkeypatch.setenv("BYPASS_LAUNCH_GATE", "1")
+    bad_spec = {
+        "name": "bad_campaign",
+        "image_digest": None,
+        "engine_git_sha": "0" * 40,
+        "blocks": {"b": {"worker": "x.py", "seeds": [1]}},
+    }
+    with pytest.raises(LaunchGateError) as exc_info:
+        run_launch_gate("bad/campaign", bad_spec, "b")
+    assert exc_info.value.tier == 1
+
+
+def test_scripts_campaign_submit_blocks_defective_manifest_before_aws(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """scripts/campaign submit fails closed on Tier 1 defects with zero AWS calls."""
+    launcher = _load_campaign_launcher()
+    aws_calls: list[Any] = []
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **kw: aws_calls.append(a))
+    monkeypatch.setattr(launcher, "_register_jobdef", lambda *a, **kw: aws_calls.append(a))
+
+    def fake_load_spec(_name: str) -> tuple[Path, dict[str, Any]]:
+        spec = {
+            "name": "synthetic_defective",
+            "manifest": None,
+            "pathogen_id": "sars_cov2_resp",
+            "image_digest": VALID_DIGEST,
+            "engine_git_sha": "0" * 40,
+            "blocks": {
+                "b": {
+                    "worker": "campaigns/covid/dp_union_01/cell.py",
+                    "artifact": "cell_{seed}.json",
+                    "seeds": [1, 2],
+                },
+            },
+        }
+        return REPO_ROOT / "campaigns" / "covid" / "dp_union_03", spec
+
+    monkeypatch.setattr(launcher, "_load_spec", fake_load_spec)
+    args = launcher.parse_args([
+        "submit", "covid/dp_union_03", "--block", "b",
+        "--bucket", "campaign-bucket", "--account", "123456789012", "--dry-run",
+    ])
+    with pytest.raises(SystemExit, match="Launch Gate Tier 1"):
+        launcher.cmd_submit(args)
+    assert aws_calls == []
+
+
+def test_scripts_campaign_submit_contam_manifest_passes_tier1_and_prints_gate_pass(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Committed CONTAM campaign clears Tier 1 pins and prints gate PASS on submit --dry-run."""
+    launcher = _load_campaign_launcher()
+    spec_path = REPO_ROOT / "campaigns" / "contam" / "phase1_hvac_tracer_01" / "campaign.json"
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    t1 = run_tier1_manifest_gate(spec, "destroyer_baseline_e", campaign_dir=spec_path.parent)
+    assert t1.passed is True
+
+    fake_t2 = gate_models.TierResult(2, "t2", True, 0.01, (gate_models.CheckResult("ok", True, "ok"),))
+    fake_t3 = gate_models.TierResult(3, "t3", True, 0.01, (gate_models.CheckResult("ok", True, "ok"),))
+    monkeypatch.setattr(gate_mod, "run_tier2_preflight_gate", lambda *a, **kw: fake_t2)
+    monkeypatch.setattr(gate_mod, "run_tier3_dryrun_gate", lambda *a, **kw: fake_t3)
+
+    args = launcher.parse_args([
+        "submit", "contam/phase1_hvac_tracer_01", "--block", "destroyer_baseline_e",
+        "--bucket", "campaign-bucket", "--account", "123456789012", "--dry-run",
+    ])
+    rc = launcher.cmd_submit(args)
+    assert rc == 0
+    captured = capsys.readouterr().out
+    assert "launch gate PASS (contam/phase1_hvac_tracer_01:destroyer_baseline_e;" in captured
+
+
+def test_models_epoch_binding_serialization_and_tempdir_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify boundary-safe CLI flag detection, epoch replacement, serialization, and tempdir fallback."""
+    assert gate_models.has_cli_flag("parser.add_argument('--epochs-override')", "--epochs-override") is True
+    assert gate_models.has_cli_flag("parser.add_argument('--epochs-override')", "--epochs") is False
+    assert gate_models.has_cli_flag("parser.add_argument('--epochs')", "--epochs") is True
+
+    assert gate_models.bind_epoch_override_argv(["--epochs-override", "14"], "", 0) == ["--epochs-override", "0"]
+    assert gate_models.bind_epoch_override_argv(["--num-epochs=14"], "", 1) == ["--num-epochs=1"]
+    assert gate_models.bind_epoch_override_argv(
+        ["--index", "0"], "add_argument('--epochs-override')", 1,
+    ) == ["--index", "0", "--epochs-override", "1"]
+    assert gate_models.bind_epoch_override_argv(["--index", "0"], "no_epoch_flag_here", 0) is None
+
+    chk = gate_models.CheckResult("c", True, "ok", {"k": 1})
+    tier = gate_models.TierResult(1, "t", True, 0.12345, (chk,))
+    report = gate_models.LaunchGateReport("camp", "blk", True, (tier,))
+    as_dict = report.to_dict()
+    assert as_dict["passed"] is True
+    assert as_dict["tiers"][0]["checks"][0]["name"] == "c"
+
+    empty_fail = gate_models.TierResult(2, "empty_tier", False, 0.01, ())
+    name, msgs = gate_mod._first_failure(empty_fail)
+    assert name == "empty_tier"
+    assert len(msgs) == 1
+
+    orig_mkdir = Path.mkdir
+
+    def fail_telemetry_mkdir(self: Path, *args: Any, **kwargs: Any) -> None:
+        if self.name == "telemetry_buffer":
+            raise OSError("read-only")
+        orig_mkdir(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", fail_telemetry_mkdir)
+    with gate_models.make_confined_tempdir(REPO_ROOT, "lg_fallback_") as tmp_dir:
+        assert tmp_dir.is_dir()
+
+
+def test_campaign_entrypoint_three_part_hook_normalization(tmp_path: Path) -> None:
+    """Shared campaign_entrypoint hook normalizer supports 2-part/3-part hooks and rejects bad hooks."""
+    cmd, primary, extras = ep.normalize_entry_hook_result((["python3", "w.py"], tmp_path / "a.json"))
+    assert cmd == ["python3", "w.py"]
+    assert primary == tmp_path / "a.json"
+    assert extras == []
+
+    cmd3, primary3, extras3 = ep.normalize_entry_hook_result(
+        (["python3", "w.py"], tmp_path / "a.json", [tmp_path / "b.zip"]),
+    )
+    assert cmd3 == ["python3", "w.py"]
+    assert primary3 == tmp_path / "a.json"
+    assert extras3 == [tmp_path / "b.zip"]
+
+    with pytest.raises(SystemExit, match="duplicate artifact basenames"):
+        ep.normalize_entry_hook_result(
+            (["python3", "w.py"], tmp_path / "dup.json", [tmp_path / "sub" / "dup.json"]),
+        )
+
+    with pytest.raises(SystemExit, match="must return"):
+        ep.normalize_entry_hook_result((["python3", "w.py"],))
+
+
+# ---------------------------------------------------------------------------
+# Tier 1: Manifest gate unit & negative-control tests
+# ---------------------------------------------------------------------------
+
+def test_tier1_manifest_pins_reject_null_zero_and_bad_embedded_digest() -> None:
+    assert validate_manifest_pins({"image_digest": VALID_DIGEST, "engine_git_sha": VALID_SHA}) == []
+    assert validate_manifest_pins({
+        "image_digest": VALID_DIGEST,
+        "require_image_digest": True,
+        "engine_git_sha": VALID_SHA,
+    }) == []
+    assert len(validate_manifest_pins({
+        "image_digest": None,
+        "require_image_digest": True,
+        "engine_git_sha": VALID_SHA,
+    })) == 1
+    assert validate_manifest_pins({
+        "image_tag": f"repo/img@{VALID_DIGEST}",
+        "engine_git_sha": VALID_SHA,
+    }) == []
+    assert len(validate_manifest_pins({
+        "image_tag": "repo/img@sha256:short",
+        "engine_git_sha": VALID_SHA,
+    })) == 1
+    assert len(validate_manifest_pins({"image_digest": None, "engine_git_sha": None})) >= 2
+    assert len(validate_manifest_pins({"image_digest": VALID_DIGEST, "engine_git_sha": "0" * 40})) == 1
+    assert len(validate_manifest_pins({"image_digest": "sha256:deadbeef", "engine_git_sha": VALID_SHA})) == 1
+    assert len(validate_manifest_pins({
+        "image_digest": VALID_DIGEST,
+        "engine_git_sha": VALID_SHA,
+        "require_image_digest": False,
+    })) >= 1
+
+
+def test_tier1_contam_manifests_pass_tier1_pins() -> None:
+    """All three committed CONTAM manifests have verified engine_git_sha pins and pass Tier 1."""
+    cases = (
+        ("campaigns/contam/phase1_hvac_tracer_01/campaign.json", "destroyer_baseline_e"),
+        ("campaigns/contam/fleet_workup_fleet_01/campaign.json", "gate"),
+        ("campaigns/contam/fleet_workup_canary_01/campaign.json", "canary"),
+    )
+    for rel, block_name in cases:
+        path = REPO_ROOT / rel
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        res = run_tier1_manifest_gate(spec, block_name, campaign_dir=path.parent, repo_root=REPO_ROOT)
+        assert res.passed is True
+        assert res.duration_seconds < 1.0
+
+
+def test_tier1_rejects_inline_base64_zlib_bootstrap_expressions_and_raw_blobs() -> None:
+    clean = {"name": "ok", "args": {"theta": 1000.0}, "items": ["plain", 42]}
+    assert validate_no_inline_bootstrap(clean) == []
+
+    payload_spec = {
+        "name": "evil",
+        "bootstrap": "python3 -c 'import base64,zlib; exec(zlib.decompress(base64.b64decode(payload)))'",
+    }
+    assert len(validate_no_inline_bootstrap(payload_spec)) >= 1
+
+    raw_blob = base64.b64encode(zlib.compress(b"import os; os.system('echo hi')")).decode("ascii")
+    blob_spec = {"name": "blob", "args": {"payload": raw_blob}}
+    assert any("zlib-compressed base64" in e for e in validate_no_inline_bootstrap(blob_spec))
+
+    key_spec = {"name": "key", "bootstrap_script": "echo override"}
+    assert any("override key" in e for e in validate_no_inline_bootstrap(key_spec))
+
+    nested_block = {
+        "worker": "x.py",
+        "args": {"override_cmd": "zlib.decompress(base64.urlsafe_b64decode(data))"},
+    }
+    assert len(validate_no_inline_bootstrap(clean, nested_block)) >= 1
+
+
+def test_tier1_protocols_path_binding_and_invalid_json(tmp_path: Path) -> None:
+    valid_spec = {
+        "name": "proto_ok",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+    }
+    assert validate_protocols_path_binding(valid_spec, None, repo_root=REPO_ROOT) == []
+
+    nested_spec = {
+        "name": "proto_nested",
+        "catalog": {"protocols_path": "data/config/protocols_covid_dp_dedicated.json"},
+        "require_protocols_path": True,
+    }
+    assert validate_protocols_path_binding(
+        nested_spec,
+        None,
+        linked_manifest={"args": {"protocols_path": "data/config/protocols_covid_dp_dedicated.json"}},
+        repo_root=REPO_ROOT,
+    ) == []
+
+    assert len(validate_protocols_path_binding({"name": "null", "protocols_path": None}, None, repo_root=REPO_ROOT)) >= 1
+    assert len(validate_protocols_path_binding({"name": "req", "require_protocols_path": True}, None, repo_root=REPO_ROOT)) >= 1
+    assert len(validate_protocols_path_binding({"name": "miss", "protocols_path": "data/config/missing.json"}, None, repo_root=REPO_ROOT)) >= 1
+    assert len(validate_protocols_path_binding({"name": "esc", "protocols_path": "../../etc/passwd"}, None, repo_root=REPO_ROOT)) >= 1
+
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text("{not-json", encoding="utf-8")
+    empty_proto = tmp_path / "empty.json"
+    empty_proto.write_text(json.dumps({"protocols": []}), encoding="utf-8")
+    assert len(validate_protocols_path_binding({"protocols_path": "bad.json"}, None, repo_root=tmp_path)) >= 1
+    assert len(validate_protocols_path_binding({"protocols_path": "empty.json"}, None, repo_root=tmp_path)) >= 1
+
+
+def test_tier1_cruise_hull_strata_mappings_matrix_and_design_py(tmp_path: Path) -> None:
+    good_manifest = {
+        "target_cruise_hulls": ["diamond_princess", "expedition_cruise_450"],
+        "strata": {
+            "food_only_parity": {"platforms": ["diamond_princess", "expedition_cruise_450"]},
+            "pathogen_free_null": ["diamond_princess", "expedition_cruise_450"],
+        },
+    }
+    assert validate_cruise_hull_strata({}, linked_manifest=good_manifest) == []
+
+    matrix_missing = {
+        "matrix": [
+            {"cohort_type": "food_only_parity", "hull": "classic_cruise_1900"},
+            {"cohort_type": "pathogen_free_null", "hull": "expedition_cruise_450"},
+        ],
+    }
+    errs_matrix = validate_cruise_hull_strata({}, linked_manifest=matrix_missing)
+    assert any("food_only_parity" in e for e in errs_matrix)
+
+    (tmp_path / "design.py").write_text(
+        "FOOD_ONLY_HULLS = ('classic_cruise_1900',)\n"
+        "PATHOGEN_FREE_NULL_HULLS = ('classic_cruise_1900', 'expedition_cruise_450')\n",
+        encoding="utf-8",
+    )
+    errs_py = validate_cruise_hull_strata({}, campaign_dir=tmp_path, repo_root=tmp_path)
+    assert any("food_only_parity" in e for e in errs_py)
+    assert any("expedition_cruise_450" in e for e in errs_py)
+
+
+def test_tier1_preregistered_power_exact_binomial_all_modes_and_errors() -> None:
+    c3_power = exact_binomial_power(20, 0.25, 0.40, 0.05, alternative="greater", holm_family_size=2)
+    assert c3_power == pytest.approx(0.244663, abs=1e-4)
+
+    less_power = exact_binomial_power(60, 0.50, 0.25, 0.05, alternative="less")
+    assert less_power >= 0.90
+    two_sided_power = exact_binomial_power(60, 0.50, 0.75, 0.05, alternative="two-sided")
+    assert two_sided_power >= 0.90
+    assert t1_mod._binom_pmf(-1, 10, 0.5) == pytest.approx(0.0)
+    assert t1_mod._binom_pmf(0, 10, 0.0) == pytest.approx(1.0)
+    assert t1_mod._binom_pmf(10, 10, 1.0) == pytest.approx(1.0)
+
+    for bad_kwargs in (
+        {"n": 0, "p0": 0.5, "p1": 0.7},
+        {"n": 10, "p0": 0.5, "p1": 0.7, "holm_family_size": 0},
+        {"n": 10, "p0": 0.5, "p1": 0.7, "alpha": 1.5},
+        {"n": 10, "p0": -0.1, "p1": 0.7},
+        {"n": 10, "p0": 0.5, "p1": 0.7, "alternative": "invalid"},
+    ):
+        with pytest.raises(ValueError):
+            exact_binomial_power(**bad_kwargs)  # type: ignore[arg-type]
+
+    mixed_spec = {
+        "preregistered_tests": [
+            {"id": "bad_type", "test_type": "chi_square", "n": 20, "p0": 0.5, "p1": 0.8},
+            {"id": "missing_params", "test_type": "exact_binomial", "n": 20},
+            {"id": "bad_alpha", "test_type": "exact_binomial", "n": 20, "p0": 0.5, "p1": 0.8, "alpha": 2.0},
+            {"id": "underpowered", "n": 20, "p0": 0.25, "p1": 0.40, "holm_family_size": 2},
+        ],
+        "power_analysis": {
+            "tests": [
+                {"id": "sign_ok", "test_type": "two_sided_sign_test", "n": 60, "p1": 0.75},
+            ],
+        },
+    }
+    errs, summaries = validate_preregistered_power(mixed_spec)
+    assert len(errs) == 4
+    assert len(summaries) == 5
+
+
+def test_tier1_linked_documents_and_missing_block_fail_closed(tmp_path: Path) -> None:
+    with pytest.raises(LaunchGateError) as missing_blk:
+        run_tier1_manifest_gate({"blocks": {}}, "nonexistent", repo_root=REPO_ROOT)
+    assert missing_blk.value.check == "block_resolution"
+
+    for bad_manifest in ("../../etc/passwd", "campaigns/does_not_exist.json"):
+        spec = {
+            "image_digest": VALID_DIGEST,
+            "engine_git_sha": VALID_SHA,
+            "manifest": bad_manifest,
+            "blocks": {"b": {"worker": "x.py", "seeds": [1]}},
+        }
+        with pytest.raises(LaunchGateError) as link_err:
+            run_tier1_manifest_gate(spec, "b", repo_root=REPO_ROOT)
+        assert link_err.value.check == "linked_documents"
+
+    leak_doc = tmp_path / "leak.json"
+    leak_doc.write_text(json.dumps({"target": "covid.H5"}), encoding="utf-8")
+    bad_doc = tmp_path / "bad.json"
+    bad_doc.write_text("{invalid", encoding="utf-8")
+    for doc_name in ("leak.json", "bad.json"):
+        spec = {
+            "image_digest": VALID_DIGEST,
+            "engine_git_sha": VALID_SHA,
+            "manifest": doc_name,
+            "blocks": {"b": {"worker": "x.py", "seeds": [1]}},
+        }
+        with pytest.raises(LaunchGateError) as exc_info:
+            run_tier1_manifest_gate(spec, "b", repo_root=tmp_path)
+        assert exc_info.value.check == "linked_documents"
+
+
+def test_tier1_gate_speed_on_dp_union_03() -> None:
+    spec_path = REPO_ROOT / "campaigns" / "covid" / "dp_union_03" / "campaign.json"
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    t1 = run_tier1_manifest_gate(spec, "union_t1e5_rest", campaign_dir=spec_path.parent)
+    assert t1.passed is True
+    assert t1.duration_seconds < 1.0
+
+
+# ---------------------------------------------------------------------------
+# Tier 2: Real-entrypoint 0-epoch + fault-injection tests
+# ---------------------------------------------------------------------------
+
+def test_tier2_crew_exemption_band_positive_and_negative_controls() -> None:
+    """Authoritative DP roster passes dp_union_04 (0.2562) and rejects dp_union_03 (0.6842) & unevaluable rules."""
+    proto_path = REPO_ROOT / "data" / "config" / "protocols_covid_dp_dedicated.json"
+    spatial_path = REPO_ROOT / "data" / "platforms" / "diamond_princess" / "spatial_layout.json"
+    protos = json.loads(proto_path.read_text(encoding="utf-8"))
+    spatial = json.loads(spatial_path.read_text(encoding="utf-8"))
+
+    _, dp4 = _pinned_dp_union_04_spec()
+    dp4_res = verify_crew_exemption_band(dp4, "union_t3160_pilot", repo_root=REPO_ROOT)
+    assert dp4_res.passed is True
+    assert dp4_res.metrics["crew_roster_total"] == 1045
+
+    dp3 = json.loads((REPO_ROOT / "campaigns/covid/dp_union_03/campaign.json").read_text(encoding="utf-8"))
+    dp3_res = verify_crew_exemption_band(dp3, "union_t1e5_rest", repo_root=REPO_ROOT)
+    assert dp3_res.passed is False
+    assert "0.6842" in dp3_res.detail
+
+    uneval_errs, _ = check_crew_exemption_from_protocols(protos, spatial)
+    assert any("cannot evaluate crew exemption band" in e for e in uneval_errs)
+
+    ok_errs, ok_metrics = check_crew_exemption_from_protocols(
+        protos, spatial, realized_exempt_share=0.256,
+    )
+    assert ok_errs == []
+    assert ok_metrics["rules_checked"] == 3
+
+    thin_errs, _ = check_crew_exemption_from_protocols(
+        {"exempt_crew_fraction": 0.035, "exempt_fraction_denominator": "class_roster"},
+        realized_exempt_share=0.035,
+    )
+    assert len(thin_errs) >= 1
+    high_errs, _ = check_crew_exemption_from_protocols(
+        {"exempt_crew_fraction": 0.55, "exempt_fraction_denominator": "class_roster"},
+    )
+    assert len(high_errs) >= 1
+    wz_errs, _ = check_crew_exemption_from_protocols(
+        {"exempt_crew_fraction": 0.5, "exempt_fraction_denominator": "work_zones", "exempt_work_zones": ["function:galley"]},
+        {"zones": [{"id": "G1", "function": "galley"}, {"id": "L1", "function": "lounge"}]},
+    )
+    assert wz_errs == []
+    bad_map_errs, _ = check_crew_exemption_from_protocols(
+        {"protocols": {"p1": {"parameters": {"exempt_fraction": {"crew_general": 1.5}}}}},
+        crew_class_counts={"crew_general": 100},
+    )
+    assert any("outside [0, 1]" in e for e in bad_map_errs)
+    miss_id_errs, _ = check_crew_exemption_from_protocols(protos, target_protocol_ids=["SOP-MISSING"])
+    assert any("not found" in e for e in miss_id_errs)
+
+    skip_res = verify_crew_exemption_band({"pathogen": "noro", "blocks": {"b": {}}}, "b", repo_root=REPO_ROOT)
+    assert skip_res.passed is True
+    assert skip_res.metrics["protocols_checked"] == 0
+    miss_res = verify_crew_exemption_band(
+        {"protocols_path": "data/config/no_such_proto.json", "blocks": {"b": {}}}, "b", repo_root=REPO_ROOT,
+    )
+    assert miss_res.passed is False
+
+
+def test_tier2_live_constants_evidence_rejects_stale_and_accepts_live(tmp_path: Path) -> None:
+    live = compute_live_covid_constants(REPO_ROOT)
+    assert live["intrinsic_gt_mean_days"] == pytest.approx(6.793924, abs=0.05)
+    assert live["senior_non_moderate_severe_isr"] == pytest.approx(0.829, abs=1e-6)
+
+    non_covid = verify_live_constants_evidence({"pathogen": "noro", "blocks": {"b": {}}}, "b")
+    assert non_covid.passed is True
+
+    fresh_spec = {
+        "pathogen": "covid",
+        "blocks": {"b": {}},
+        "constants_evidence": {
+            "d0_15_intrinsic_generation_time_mean_days": live["intrinsic_gt_mean_days"],
+            "d0_15_intrinsic_generation_time_sd_days": live["intrinsic_gt_sd_days"],
+            "lotka_euler_r_per_day_r0_2_5": live["lotka_euler_r_per_day_r0_2_5"],
+            "senior_non_moderate_severe_isr": live["senior_non_moderate_severe_isr"],
+        },
+    }
+    assert verify_live_constants_evidence(fresh_spec, "b", live_constants=live).passed is True
+
+    stale_spec = {
+        "pathogen": "covid",
+        "blocks": {"b": {}},
+        "constants_evidence": {
+            "d0_15_intrinsic_generation_time_mean_days": 5.974851302941963,
+            "senior_non_moderate_severe_isr": None,
+        },
+    }
+    stale_res = verify_live_constants_evidence(stale_spec, "b", live_constants=live)
+    assert stale_res.passed is False
+    assert "stale constants_evidence" in stale_res.detail
+
+    bad_type = verify_live_constants_evidence(
+        {"pathogen": "covid", "blocks": {"b": {}}, "constants_evidence": ["not-obj"]},
+        "b",
+        live_constants=live,
+    )
+    assert bad_type.passed is False
+
+    bad_live = dict(live)
+    bad_live["intrinsic_gt_mean_days"] = -1.0
+    assert verify_live_constants_evidence(fresh_spec, "b", live_constants=bad_live).passed is False
+
+    ce_file = tmp_path / "ce.json"
+    ce_file.write_text(json.dumps({"constants_evidence": fresh_spec["constants_evidence"]}), encoding="utf-8")
+    file_ok = verify_live_constants_evidence(
+        {"pathogen": "covid", "blocks": {"b": {}}, "constants_evidence_path": "ce.json"},
+        "b",
+        repo_root=tmp_path,
+        live_constants=live,
+    )
+    assert file_ok.passed is True
+    file_miss = verify_live_constants_evidence(
+        {"pathogen": "covid", "blocks": {"b": {}}, "constants_evidence_path": "data/no_such_ce.json"},
+        "b",
+        repo_root=tmp_path,
+        live_constants=live,
+    )
+    assert file_miss.passed is False
+
+
+def test_tier2_contam_commissioning_and_missing_solver_guard(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ok_res = verify_contam_commissioning({"pathogen": "covid"}, repo_root=REPO_ROOT)
+    assert ok_res.passed is True
+
+    import engines.contamx_runner as cx_runner
+
+    monkeypatch.setattr(cx_runner, "find_contamx", lambda: None)
+    contam_res = verify_contam_commissioning({"pathogen": "contam"}, repo_root=REPO_ROOT)
+    assert contam_res.passed is False
+    assert "ContamX binary" in contam_res.detail
+
+
+def test_tier2_worker_edge_cases_epoch_flag_and_schema_min_one_fallback(tmp_path: Path) -> None:
+    """Tier 2 fails closed on missing epoch flag / worker errors and retries schema-min-1 workers."""
+    assert verify_real_entrypoint_zero_epoch({"blocks": {}}, "missing").passed is False
+    assert verify_real_entrypoint_zero_epoch({"blocks": {"b": {"seeds": [1]}}}, "b").passed is False
+    assert verify_real_entrypoint_zero_epoch(
+        {"blocks": {"b": {"worker": "campaigns/no_such_worker.py", "seeds": [1]}}}, "b",
+    ).passed is False
+    assert verify_real_entrypoint_zero_epoch(
+        {"blocks": {"b": {"worker": "campaigns/covid/dp_union_04/runner.py", "seeds": []}}}, "b",
+    ).passed is False
+
+    # Ephemeral Python scripts live under pytest tmp_path (outside REPO_ROOT) so
+    # coverage.py (source=['.']) never records deleted scripts that break `coverage xml`.
+    no_flag = tmp_path / "no_flag_worker.py"
+    no_flag.write_text("def main(argv=None):\n    return 0\n", encoding="utf-8")
+    nf_spec = {"name": "nf", "blocks": {"b": {"worker": "no_flag_worker.py", "artifact": "a.json", "seeds": [1]}}}
+    nf_res = verify_real_entrypoint_zero_epoch(nf_spec, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert nf_res.passed is False
+    assert "--epochs-override" in nf_res.detail
+
+    min1 = tmp_path / "min1_worker.py"
+    min1.write_text(
+        "import argparse, json\n"
+        "from pathlib import Path\n"
+        "def main(argv=None):\n"
+        "    p = argparse.ArgumentParser()\n"
+        "    p.add_argument('--epochs-override', type=int, default=14)\n"
+        "    p.add_argument('--out', required=True)\n"
+        "    args, _ = p.parse_known_args(argv)\n"
+        "    if args.epochs_override == 0:\n"
+        "        raise ValueError('run/num_epochs: 0 is less than the minimum of 1')\n"
+        "    (Path(args.out) / 'a.json').write_text(json.dumps({'ok': True}), encoding='utf-8')\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+    m1_spec = {"name": "m1", "blocks": {"b": {"worker": "min1_worker.py", "artifact": "a.json", "seeds": [1]}}}
+    m1_res = verify_real_entrypoint_zero_epoch(m1_spec, "b", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert m1_res.passed is True
+    assert m1_res.metrics["mode"] == "worker_schema_min_epoch"
+
+    bad_rc = tmp_path / "bad_rc.py"
+    bad_rc.write_text("def main(argv=None):\n    return 3\n", encoding="utf-8")
+    errs_rc, _ = t2_mod._invoke_worker_zero_epoch(bad_rc, [], tmp_path / "none.json")
+    assert len(errs_rc) == 1
+
+    sys_exit = tmp_path / "sys_exit.py"
+    sys_exit.write_text("import sys\ndef main(argv=None):\n    sys.exit(2)\n", encoding="utf-8")
+    errs_se, _ = t2_mod._invoke_worker_zero_epoch(sys_exit, [], tmp_path / "none.json")
+    assert len(errs_se) == 1
+
+    no_main = tmp_path / "no_main.py"
+    no_main.write_text("X = 1\n", encoding="utf-8")
+    errs_nm, _ = t2_mod._invoke_worker_zero_epoch(no_main, [], tmp_path / "none.json")
+    assert len(errs_nm) == 1
+
+    leak_art = tmp_path / "leak.json"
+    leak_w = tmp_path / "leak_w.py"
+    leak_w.write_text(
+        "import json\nfrom pathlib import Path\n"
+        f"def main(argv=None):\n    Path({str(leak_art)!r}).write_text(json.dumps({{'k': 'covid.H5'}}))\n    return 0\n",
+        encoding="utf-8",
+    )
+    errs_lk, _ = t2_mod._invoke_worker_zero_epoch(leak_w, [], leak_art)
+    assert any("holdout firewall" in e for e in errs_lk)
+
+
+def test_tier2_fault_injection_self_checks_and_gm_holdout_firewall() -> None:
+    fi = verify_tier2_fault_injections(repo_root=REPO_ROOT)
+    assert fi.passed is True
+
+    gm_spec = {
+        "name": "covid_gm_blind_val_02",
+        "blocks": {"b": {"worker": "campaigns/covid/gm_blind_val_02/runner.py", "seeds": [1]}},
+    }
+    gm_chk = verify_real_entrypoint_zero_epoch(gm_spec, "b", repo_root=REPO_ROOT)
+    assert gm_chk.passed is False
+    assert "holdout firewall" in gm_chk.detail
+
+
+def test_tier2_full_preflight_on_dp_union_04_under_budget() -> None:
+    spec_path, spec = _pinned_dp_union_04_spec()
+    t2 = run_tier2_preflight_gate(spec, "union_t3160_pilot", campaign_dir=spec_path.parent)
+    assert t2.passed is True
+    assert t2.duration_seconds < 15.0
+
+
+# ---------------------------------------------------------------------------
+# Tier 3: Per-arm worker -> reducer -> receipt & saturation burnout tests
+# ---------------------------------------------------------------------------
+
+def test_tier3_provenance_telemetry_and_instance_type_source() -> None:
+    inst, src = detect_instance_type_with_source()
+    assert src is not None
+    assert inst is None or isinstance(inst, str)
+
+    spec = {"name": "covid_dp_union_04"}
+    block = {"worker": "campaigns/covid/dp_union_04/runner.py", "args": {"arm_id": "union_niid"}}
+    good = _valid_cell_payload()
+    assert validate_cell_provenance_and_telemetry(good, spec, block=block, arm_id="union_niid") == []
+
+    no_src = copy.deepcopy(good)
+    no_src["execution_provenance"]["instance_type_source"] = None
+    no_src["execution_provenance"]["host"]["instance_type_source"] = ""
+    no_src["execution_provenance"]["engine_git_sha"] = "0" * 40
+    no_src["execution_provenance"]["campaign_image_digest"] = "sha256:bad"
+    no_src["execution_provenance"]["entrypoint"] = {}
+    src_errs = validate_cell_provenance_and_telemetry(no_src, spec, block=block, arm_id="union_niid")
+    assert len(src_errs) >= 5
+
+    assert any("missing or non-object" in e for e in validate_cell_provenance_and_telemetry({"observables": {}}, spec))
+
+    no_tel = {"execution_provenance": good["execution_provenance"], "note": "covid.H5"}
+    tel_errs = validate_cell_provenance_and_telemetry(no_tel, spec, block=block, arm_id="union_niid")
+    assert any("telemetry" in e for e in tel_errs)
+    assert any("holdout firewall" in e for e in tel_errs)
+
+    null_flags = copy.deepcopy(good)
+    null_flags["has_observation_provenance"] = None
+    null_flags["has_reach_provenance"] = None
+    null_flags["exposure_cap_status"] = None
+    nf_errs = validate_cell_provenance_and_telemetry(null_flags, spec, block=block, arm_id="union_niid")
+    assert len(nf_errs) == 3
+
+    false_flags = copy.deepcopy(good)
+    false_flags["has_observation_provenance"] = False
+    false_flags["has_reach_provenance"] = False
+    ff_errs = validate_cell_provenance_and_telemetry(false_flags, spec, block=block, arm_id="union_niid")
+    assert len(ff_errs) == 2
+
+
+def test_tier3_saturation_burnout_fails_closed_unless_declared() -> None:
+    saturated_cell = _valid_cell_payload()
+    saturated_cell["pre_day16_attack_rate"] = 0.31
+
+    undeclared = validate_saturation_burnout(saturated_cell, {"name": "c"}, arm_id="union_niid")
+    assert len(undeclared) == 1
+    assert "saturation burnout" in undeclared[0]
+
+    assert validate_saturation_burnout(
+        saturated_cell, {"name": "c", "allow_saturation_burnout": True}, arm_id="union_niid",
+    ) == []
+    assert validate_saturation_burnout(
+        saturated_cell, {"name": "c", "expected_saturation_burnout": True}, arm_id="union_niid",
+    ) == []
+    assert validate_saturation_burnout(
+        saturated_cell, {"name": "c", "expected_saturation_arms": ["high_theta_stress"]}, arm_id="high_theta_stress",
+    ) == []
+
+    derived_errs = validate_saturation_burnout({"infections_before_quarantine": 1000, "aboard_total": 3711}, {"name": "c"})
+    assert len(derived_errs) == 1
+    nested_errs = validate_saturation_burnout({"crew_window": {"pre_day16_ar": 0.42}}, {"name": "c"})
+    assert len(nested_errs) == 1
+
+
+def test_tier3_reducer_receipt_firewall_and_sensitivity_arms() -> None:
+    assert len(validate_reducer_receipt({}, {})) == 1
+
+    clean_receipt = {
+        "h5_firewall": {
+            "held_out_targets_file_read": False,
+            "attack_infections_band_present_in_contract": False,
+            "attack_leg_scored": False,
+            "clean": True,
+        },
+        "scored_legs": ["timing_ignition"],
+        "sensitivity_arms": {"sens_day7_viable_cutoff": {"cells": 1}},
+    }
+    assert validate_reducer_receipt(
+        clean_receipt, {}, expected_sensitivity_arms=["sens_day7_viable_cutoff"],
+    ) == []
+
+    leaked = copy.deepcopy(clean_receipt)
+    leaked["h5_firewall"]["held_out_targets_file_read"] = True
+    leaked["h5_firewall"]["attack_infections_band_present_in_contract"] = True
+    leaked["h5_firewall"]["attack_leg_scored"] = True
+    leaked["h5_firewall"]["clean"] = False
+    leaked["scored_legs"] = ["covid.H5"]
+    leaked["note"] = "covid.H5"
+    assert len(validate_reducer_receipt(leaked, {})) >= 6
+
+    missing_sens = validate_reducer_receipt(
+        clean_receipt,
+        {},
+        expected_sensitivity_arms=["sens_day7_viable_cutoff", "sens_zhou_mask_rna"],
+    )
+    assert any("sens_zhou_mask_rna" in e for e in missing_sens)
+
+
+def test_tier3_reducer_argv_builder_and_external_completeness_deferral(tmp_path: Path) -> None:
+    """Verify CLI binding across reducer conventions and strict external full-matrix deferral."""
+    cells = Path("/tmp/cells")
+    receipt = Path("/tmp/receipt/out.json")
+    argv1, sm1 = t3_mod._build_reducer_argv("--cells-dir --design --out --smoke-sample", cells, receipt, design_rel="d.json")
+    assert argv1 == ["--cells-dir", str(cells), "--design", "d.json", "--out", str(receipt), "--smoke-sample"]
+    assert sm1 is True
+
+    argv2, sm2 = t3_mod._build_reducer_argv("--input-dir --output-dir --smoke-sample", cells, receipt, design_rel=None)
+    assert argv2 == ["--input-dir", str(cells), "--output-dir", str(receipt.parent), "--smoke-sample"]
+    assert sm2 is True
+
+    argv3, _ = t3_mod._build_reducer_argv("--input-dir --output", cells, receipt, design_rel=None)
+    assert argv3 == ["--input-dir", str(cells), "--output", str(receipt)]
+
+    argv4, _ = t3_mod._build_reducer_argv("--artifacts --receipt-out", cells, receipt, design_rel=None)
+    assert argv4 == ["--artifacts", str(cells), "--receipt-out", str(receipt)]
+
+    argv5, _ = t3_mod._build_reducer_argv("--artifacts --out", cells, receipt, design_rel=None)
+    assert argv5 == ["--artifacts", str(cells), "--out", str(receipt)]
+
+    argv6, _ = t3_mod._build_reducer_argv("--root --json-report", cells, receipt, design_rel=None)
+    assert argv6 == ["--root", str(cells), "--json-report", str(receipt)]
+
+    argv7, _ = t3_mod._build_reducer_argv("--root --json", cells, receipt, design_rel=None)
+    assert argv7 == ["--root", str(cells), "--json", str(receipt)]
+
+    argv8, _ = t3_mod._build_reducer_argv("--root --out", cells, receipt, design_rel=None)
+    assert argv8 == ["--root", str(cells), "--out", str(receipt.parent)]
+
+    argv9, _ = t3_mod._build_reducer_argv("--dir --out", cells, receipt, design_rel=None)
+    assert argv9 == ["--dir", str(cells), "--out", str(receipt)]
+
+    argv_none, _ = t3_mod._build_reducer_argv("no known flags", cells, receipt, design_rel=None)
+    assert argv_none is None
+
+    assert t3_mod._is_external_full_matrix_completeness_only("expected exactly 200 cells, found 1") is True
+    assert t3_mod._is_external_full_matrix_completeness_only("Traceback: expected exactly 200 cells") is False
+    assert t3_mod._is_external_full_matrix_completeness_only("schema mismatch on cell 0") is False
+
+    ext_red = tmp_path / "ext_reduce.py"
+    ext_red.write_text(
+        "import sys\n"
+        "# --input-dir --output-dir\n"
+        "def main(argv=None):\n"
+        "    print('expected exactly 32 cells, found 1', file=sys.stderr)\n"
+        "    return 2\n",
+        encoding="utf-8",
+    )
+    errs, metrics = t3_mod._run_real_reducer(
+        {"readout": "ext_reduce.py"},
+        {},
+        tmp_path,
+        tmp_path / "out.json",
+        expected_sensitivity_arms=[],
+        repo_root=tmp_path,
+        validated_cell_count=1,
+    )
+    assert errs == []
+    assert metrics["reducer_mode"] == "external_full_matrix_completeness_deferred"
+
+    hard_red = tmp_path / "hard_reduce.py"
+    hard_red.write_text(
+        "# --input-dir --output-dir\n"
+        "def main(argv=None):\n"
+        "    raise RuntimeError('broken schema')\n",
+        encoding="utf-8",
+    )
+    hard_errs, _ = t3_mod._run_real_reducer(
+        {"readout": "hard_reduce.py"},
+        {},
+        tmp_path,
+        tmp_path / "out2.json",
+        expected_sensitivity_arms=[],
+        repo_root=tmp_path,
+        validated_cell_count=1,
+    )
+    assert len(hard_errs) == 1
+
+
+def test_noro_c5_and_p2_4_smoke_sample_reducers_and_p2_4_zero_epoch_override(tmp_path: Path) -> None:
+    """Verify --smoke-sample mode on both norovirus reducers and p2_4 build_spec(epochs_override=0)."""
+    p2_4_cell = _load_module_from_path(
+        "campaigns/noro/p2_4_single_operating_point_reverify/cell.py",
+        "test_p2_4_cell_mod",
+    )
+    p2_4_spec = p2_4_cell.build_spec(p2_4_cell.cell_for_index(0), tmp_path / "ll.csv", epochs_override=0)
+    assert p2_4_spec["run"]["num_epochs"] == 0
+
+    p2_4_red = _load_module_from_path(
+        "campaigns/noro/p2_4_single_operating_point_reverify/reduce.py",
+        "test_p2_4_reduce_mod",
+    )
+    assert len(p2_4_red.validate_sample({})) == 1
+    assert len(p2_4_red.validate_sample({99999: {}})) == 1
+
+    cell0 = p2_4_red.MATRIX[0]
+    row0 = {col: 0 for col in p2_4_red.SCHEMA_COLUMNS}
+    row0["run_id"] = p2_4_red.run_id_for_cell(cell0)
+    row0["arm_id"] = cell0["arm"]["arm_id"]
+    row0["hull_label"] = cell0["hull"]["hull_label"]
+    row0["num_epochs"] = 1
+    row0["recon_ok"] = True
+    row0["vsp_731_violations"] = 0
+    valid_p2_4_payload = {
+        "matrix_index": 0,
+        "row": row0,
+        "diagnostics": {"vsp_731_audit": {"audit_epochs": 1, "violations": 0}},
+    }
+    in_p2_4 = tmp_path / "p2_4_in"
+    in_p2_4.mkdir()
+    (in_p2_4 / "p2_4_cell_000.json").write_text(json.dumps(valid_p2_4_payload), encoding="utf-8")
+    out_p2_4 = tmp_path / "p2_4_out" / "smoke.json"
+    rc_ok = p2_4_red.main(["--input-dir", str(in_p2_4), "--output", str(out_p2_4), "--smoke-sample"])
+    assert rc_ok == 0
+    assert json.loads(out_p2_4.read_text(encoding="utf-8"))["mode"] == "smoke_sample"
+
+    bad_p2_4_dir = tmp_path / "p2_4_bad"
+    bad_p2_4_dir.mkdir()
+    bad_payload = copy.deepcopy(valid_p2_4_payload)
+    bad_payload["row"]["recon_ok"] = False
+    bad_payload["row"]["run_id"] = "wrong_run"
+    bad_payload["row"]["vsp_731_violations"] = None
+    (bad_p2_4_dir / "p2_4_cell_000.json").write_text(json.dumps(bad_payload), encoding="utf-8")
+    rc_bad = p2_4_red.main(["--input-dir", str(bad_p2_4_dir), "--output", str(tmp_path / "bad.json"), "--smoke-sample"])
+    assert rc_bad == 2
+
+    c5_red = _load_module_from_path(
+        "campaigns/noro/c5_confirmatory_n20/reduce.py",
+        "test_c5_reduce_mod",
+    )
+    assert len(c5_red.validate_sample({})) == 1
+    assert len(c5_red.validate_sample({99999: {}})) == 1
+    bad_c5_errs = c5_red.validate_sample({
+        0: {
+            "schema": "wrong",
+            "row": {"extra_col": 1, "recon_ok": False, "day5_cabinmate_or_scored": True, "vsp_731_violations": None},
+        },
+    })
+    assert len(bad_c5_errs) >= 5
+    with pytest.raises(ValueError, match="invalid smoke-sample"):
+        c5_red.reduce_smoke_sample(tmp_path / "empty_c5_dir", tmp_path / "c5_out")
+
+
+def test_tier3_dp_union_04_sensitivity_arm_enumeration_and_incomplete_subset_rejection() -> None:
+    """Missing virological_sensitivity_arms fail closed; complete matching design passes Tier 3."""
+    spec_path, full_spec = _pinned_dp_union_04_spec()
+    arms = enumerate_campaign_arms(full_spec, "union_t3160_pilot")
+    arm_ids = [arm_id for arm_id, _, _ in arms]
+    assert arm_ids[0] == "union_niid"
+    assert len(arm_ids) == 6
+    assert "sens_day7_viable_cutoff" in arm_ids
+    assert "sens_zhou_mask_rna" in arm_ids
+    assert enumerate_campaign_arms(full_spec, "nonexistent_block") == []
+
+    subset = copy.deepcopy(full_spec)
+    subset["blocks"] = {
+        "union_t3160_pilot": full_spec["blocks"]["union_t3160_pilot"],
+        "sens_day7_viable_cutoff_t3160": full_spec["blocks"]["sens_day7_viable_cutoff_t3160"],
+    }
+    t3_incomplete = run_tier3_dryrun_gate(
+        subset,
+        "union_t3160_pilot",
+        campaign_dir=spec_path.parent,
+        repo_root=REPO_ROOT,
+        dry_run_epochs=1,
+    )
+    assert t3_incomplete.passed is False
+    assert "sensitivity arm(s) declared in design missing from campaign blocks" in t3_incomplete.checks[0].detail
+    assert "sens_zhou_mask_rna" in t3_incomplete.checks[0].detail
+
+    scratch = _make_scratch_dir("lg_t3_dp4_design")
+    try:
+        orig_design = json.loads(
+            (REPO_ROOT / full_spec["blocks"]["union_t3160_pilot"]["args"]["design"]).read_text(encoding="utf-8"),
+        )
+        orig_design["virological_sensitivity_arms"] = [
+            arm for arm in orig_design["virological_sensitivity_arms"]
+            if arm.get("arm_id") == "sens_day7_viable_cutoff"
+        ]
+        custom_design = scratch / "dp4_2arm_design.json"
+        custom_design.write_text(json.dumps(orig_design, indent=2), encoding="utf-8")
+        rel_design = str(custom_design.relative_to(REPO_ROOT))
+        matched = copy.deepcopy(subset)
+        for blk in matched["blocks"].values():
+            blk["args"]["design"] = rel_design
+        t3_ok = run_tier3_dryrun_gate(
+            matched,
+            "union_t3160_pilot",
+            campaign_dir=spec_path.parent,
+            repo_root=REPO_ROOT,
+            dry_run_epochs=1,
+        )
+        assert t3_ok.passed is True
+        worker_chk = t3_ok.checks[0]
+        assert "sens_day7_viable_cutoff" in worker_chk.metrics["sensitivity_arms"]
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def test_tier3_worker_error_branches_and_gm_holdout_firewall(tmp_path: Path) -> None:
+    gm_spec = {
+        "name": "covid_gm_blind_val_02",
+        "image_digest": VALID_DIGEST,
+        "engine_git_sha": VALID_SHA,
+        "blocks": {"b": {"worker": "campaigns/covid/gm_blind_val_02/runner.py", "seeds": [1]}},
+    }
+    t3 = run_tier3_dryrun_gate(gm_spec, "b", repo_root=REPO_ROOT)
+    assert t3.passed is False
+    assert "holdout firewall" in t3.checks[0].detail
+
+    assert run_tier3_dryrun_gate({"blocks": {}}, "missing", repo_root=REPO_ROOT).passed is False
+
+    arm_gm_spec = {
+        "name": "ok_campaign",
+        "image_digest": VALID_DIGEST,
+        "engine_git_sha": VALID_SHA,
+        "blocks": {
+            "primary": {"worker": "campaigns/no_worker.py", "seeds": [1]},
+            "gm_arm": {"worker": "campaigns/covid/gm_blind_val_02/runner.py", "seeds": [1]},
+        },
+    }
+    t3_arm_gm = run_tier3_dryrun_gate(arm_gm_spec, "primary", repo_root=REPO_ROOT)
+    assert t3_arm_gm.passed is False
+    assert "holdout firewall" in t3_arm_gm.checks[0].detail
+
+    no_flag = tmp_path / "no_flag.py"
+    no_flag.write_text("def main(argv=None):\n    return 0\n", encoding="utf-8")
+    _, _, errs_nf = t3_mod._run_single_arm_worker(
+        {"name": "c"}, "a", "b",
+        {"worker": "no_flag.py", "artifact": "x.json", "seeds": [1]},
+        campaign_dir=tmp_path, cells_root=tmp_path, repo_root=tmp_path, dry_run_epochs=1,
+    )
+    assert any("--epochs-override" in e for e in errs_nf)
+
+    no_art = tmp_path / "no_art.py"
+    no_art.write_text("# --epochs-override\ndef main(argv=None):\n    return 0\n", encoding="utf-8")
+    _, _, errs_na = t3_mod._run_single_arm_worker(
+        {"name": "c"}, "a", "b",
+        {"worker": "no_art.py", "artifact": "missing.json", "seeds": [1]},
+        campaign_dir=tmp_path, cells_root=tmp_path, repo_root=tmp_path, dry_run_epochs=1,
+    )
+    assert any("expected artifact(s) not produced" in e for e in errs_na)
+
+
+def test_full_three_tier_gate_end_to_end_on_c5_confirmatory_n20_and_failure_tiers() -> None:
+    """Full 3-tier launch gate passes end-to-end on c5_confirmatory_n20 (3-part hook + --smoke-sample)."""
+    spec_path = REPO_ROOT / "campaigns" / "noro" / "c5_confirmatory_n20" / "campaign.json"
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    report = run_launch_gate(
+        "noro/c5_confirmatory_n20",
+        spec,
+        "matrix",
+        campaign_dir=spec_path.parent,
+        repo_root=REPO_ROOT,
+    )
+    assert report.passed is True
+    assert [t.tier for t in report.tiers] == [1, 2, 3]
+    assert report.tiers[2].checks[0].metrics["subsidiary_artifacts_verified"] >= 1
+    assert report.tiers[2].checks[2].metrics["reducer_mode"] == "smoke_sample"
+
+    dp3_path = REPO_ROOT / "campaigns" / "covid" / "dp_union_03" / "campaign.json"
+    dp3_spec = json.loads(dp3_path.read_text(encoding="utf-8"))
+    with pytest.raises(LaunchGateError) as dp3_exc:
+        run_launch_gate("covid/dp_union_03", dp3_spec, "union_t1e5_rest", campaign_dir=dp3_path.parent)
+    assert dp3_exc.value.tier == 2
+    assert dp3_exc.value.check == "crew_exemption_band"
+
+    dp4_path, dp4_spec = _pinned_dp_union_04_spec()
+    dp4_spec["blocks"] = {
+        "union_t3160_pilot": dp4_spec["blocks"]["union_t3160_pilot"],
+    }
+    with pytest.raises(LaunchGateError) as dp4_exc:
+        run_launch_gate("covid/dp_union_04", dp4_spec, "union_t3160_pilot", campaign_dir=dp4_path.parent)
+    assert dp4_exc.value.tier == 3
+
+
+# ---------------------------------------------------------------------------
+# CI CONTAM commissioning & native HVAC calibration guard (runs on every PR)
+# ---------------------------------------------------------------------------
+
+def test_contam_commissioned_check_cli_and_native_hvac_calibration_in_ci(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Run tools/contam_commissioned_check.py + native HVAC calibration inside PR CI."""
+    from engines.contamx_runner import find_contamx
+    from tests.test_native_hvac_contam_calibrate import (
+        test_destroyer_native_star_matches_contamx_ahs_synth,
+    )
+    from tools import contam_commissioned_check as ccc
+
+    workdir = REPO_ROOT / "telemetry_buffer" / f"ci_contam_guard_{uuid.uuid4().hex[:8]}"
+    monkeypatch.setattr(ccc, "_DEFAULT_WORKDIR", str(workdir))
+    try:
+        argv = [] if find_contamx() is not None else ["--emit-only"]
+        rc = ccc.main(argv)
+        assert rc == 0
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+    test_destroyer_native_star_matches_contamx_ahs_synth()

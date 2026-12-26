@@ -168,6 +168,7 @@ _WORKER_PRESERVED_HARDWARE_KEYS = frozenset({
     "cpu_model",
     "cpu_flags_normalized_sorted_sha256",
     "instance_type",
+    "instance_type_source",
 })
 
 
@@ -193,6 +194,7 @@ def runtime_host_provenance(
     imds_verified = resolved.get("instance_type_source") == "imds"
     return {
         "ec2_instance_type": resolved["instance_type"] if imds_verified else None,
+        "instance_type_source": resolved.get("instance_type_source"),
         "cpu_architecture": None if cpu_arch == "unknown" else cpu_arch,
         "cpu_model": None if cpu_model == "unknown" else cpu_model,
         "openblas_coretype": os.environ.get("OPENBLAS_CORETYPE"),
@@ -228,6 +230,7 @@ def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
             "cpu_flags_normalized_sorted_sha256"
         ],
         "instance_type": hardware["instance_type"],
+        "instance_type_source": hardware["instance_type_source"],
         "batch": batch_env_provenance(),
         "host": runtime_host_provenance(hardware),
         "entrypoint": {
@@ -299,6 +302,44 @@ def _load_entry_hook(directory: Path) -> Any:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return getattr(module, "build_argv", None)
+
+
+def normalize_entry_hook_result(
+    built: Any,
+) -> tuple[list[str], Path, list[Path]]:
+    """Normalize 2-part or 3-part campaign ``entry.py`` hook return values."""
+    if not isinstance(built, tuple) or len(built) not in (2, 3):
+        raise SystemExit(
+            "campaign entry hook must return (command, artifact) or "
+            "(command, artifact, extra_artifacts)",
+        )
+    if len(built) == 3:
+        command, artifact, raw_extra = built
+        extra_artifacts = [Path(path) for path in raw_extra]
+    else:
+        command, artifact = built
+        extra_artifacts = []
+    primary = Path(artifact)
+    artifacts = [*extra_artifacts, primary]
+    if len({path.name for path in artifacts}) != len(artifacts):
+        raise SystemExit("campaign entry hook returned duplicate artifact basenames")
+    return list(command), primary, extra_artifacts
+
+
+def resolve_entry_command(
+    directory: Path,
+    spec: dict[str, Any],
+    block: dict[str, Any],
+    seed: int,
+    out_dir: Path,
+    args: argparse.Namespace,
+) -> tuple[list[str], Path, list[Path]]:
+    """Resolve worker command, primary artifact, and subsidiary artifacts."""
+    build = _load_entry_hook(directory)
+    if build is not None:
+        return normalize_entry_hook_result(build(args, block, seed, out_dir))
+    command, artifact = _default_argv(spec, block, seed, out_dir, args)
+    return list(command), Path(artifact), []
 
 
 def _seed_run_index(
@@ -428,24 +469,15 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out or f"out/{args.campaign}")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    build = _load_entry_hook(directory)
-    extra_artifacts: list[Path] = []
-    if build is not None:
-        built = build(args, block, seed, out_dir)
-        if len(built) == 3:
-            command, artifact, extra_artifacts = built
-        else:
-            command, artifact = built
-    else:
-        command, artifact = _default_argv(spec, block, seed, out_dir, args)
+    command, artifact, extra_artifacts = resolve_entry_command(
+        directory, spec, block, seed, out_dir, args,
+    )
     # Upload subsidiaries before the primary completion marker. If a retry is
     # interrupted mid-upload, the missing primary still triggers the same frozen
     # cell identity. When the marker is absent, subsidiaries from this attempt
     # are uploaded unconditionally (overwrite) so Spot retries cannot leave a
     # mixed-attempt set under the success prefix.
     artifacts = [*extra_artifacts, artifact]
-    if len({path.name for path in artifacts}) != len(artifacts):
-        raise SystemExit("campaign entry hook returned duplicate artifact basenames")
 
     print(f"RUN {' '.join(command)}")
     if args.local:

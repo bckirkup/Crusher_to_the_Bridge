@@ -1,0 +1,80 @@
+"""Mandatory fail-closed 3-tier launch gate for ``scripts/campaign submit``."""
+from __future__ import annotations
+
+from simulation_utils.launch_gate.gate import run_launch_gate
+from simulation_utils.launch_gate.models import (
+    CONTAM_DEFAULT_TOLERANCE,
+    CREW_EXEMPT_SHARE_RANGE,
+    DEFAULT_CONTAM_PLATFORMS,
+    MIN_STATISTICAL_POWER,
+    REQUIRED_EXPEDITION_HULL,
+    SATURATION_PRE_DAY16_AR_CEILING,
+    CheckResult,
+    LaunchGateError,
+    LaunchGateReport,
+    TierResult,
+)
+from simulation_utils.launch_gate.tier1_manifest import (
+    exact_binomial_power,
+    run_tier1_manifest_gate,
+    validate_cruise_hull_strata,
+    validate_manifest_pins,
+    validate_no_inline_bootstrap,
+    validate_preregistered_power,
+    validate_protocols_path_binding,
+)
+from simulation_utils.launch_gate.tier2_preflight import (
+    check_crew_exemption_from_protocols,
+    compute_live_covid_constants,
+    run_tier2_preflight_gate,
+    verify_contam_commissioning,
+    verify_crew_exemption_band,
+    verify_live_constants_evidence,
+    verify_real_entrypoint_zero_epoch,
+    verify_tier2_fault_injections,
+)
+from simulation_utils.launch_gate.tier3_dryrun import (
+    enumerate_campaign_arms,
+    extract_pre_day16_ar,
+    is_saturation_burnout_declared,
+    run_tier3_dryrun_gate,
+    validate_cell_provenance_and_telemetry,
+    validate_reducer_receipt,
+    validate_saturation_burnout,
+)
+
+__all__ = [
+    "CONTAM_DEFAULT_TOLERANCE",
+    "CREW_EXEMPT_SHARE_RANGE",
+    "DEFAULT_CONTAM_PLATFORMS",
+    "MIN_STATISTICAL_POWER",
+    "REQUIRED_EXPEDITION_HULL",
+    "SATURATION_PRE_DAY16_AR_CEILING",
+    "CheckResult",
+    "LaunchGateError",
+    "LaunchGateReport",
+    "TierResult",
+    "check_crew_exemption_from_protocols",
+    "compute_live_covid_constants",
+    "enumerate_campaign_arms",
+    "exact_binomial_power",
+    "extract_pre_day16_ar",
+    "is_saturation_burnout_declared",
+    "run_launch_gate",
+    "run_tier1_manifest_gate",
+    "run_tier2_preflight_gate",
+    "run_tier3_dryrun_gate",
+    "validate_cell_provenance_and_telemetry",
+    "validate_cruise_hull_strata",
+    "validate_manifest_pins",
+    "validate_no_inline_bootstrap",
+    "validate_preregistered_power",
+    "validate_protocols_path_binding",
+    "validate_reducer_receipt",
+    "validate_saturation_burnout",
+    "verify_contam_commissioning",
+    "verify_crew_exemption_band",
+    "verify_live_constants_evidence",
+    "verify_real_entrypoint_zero_epoch",
+    "verify_tier2_fault_injections",
+]

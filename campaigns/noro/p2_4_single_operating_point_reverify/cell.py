@@ -220,7 +220,7 @@ def build_spec(cell: dict[str, Any], line_list_path: Path, epochs_override: int 
     passengers = int(hull["passengers"])
     crew = int(hull["crew"])
     total = passengers + crew
-    epochs = int(epochs_override or hull["epochs"])
+    epochs = int(hull["epochs"] if epochs_override is None else epochs_override)
     initiation: dict[str, Any] = {"boarding": {"enabled": False}}
     if cell["explicit_seeds"]:
         initiation["explicit_seeds"] = copy.deepcopy(cell["explicit_seeds"])

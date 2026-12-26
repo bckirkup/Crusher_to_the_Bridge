@@ -27,6 +27,7 @@ from design import (  # noqa: E402
     SCHEMA_COLUMNS,
     run_id_for_cell,
 )
+
 from telemetry_buffer.observation_model.score_anchors import (  # noqa: E402
     passes_vsp_passenger_posting_rule,
 )
@@ -635,16 +636,89 @@ def execution_summary(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def validate_sample(
+    cells: dict[int, dict[str, Any]],
+    expected: int = len(MATRIX),
+) -> list[str]:
+    """Validate a non-empty smoke-sample subset without requiring full matrix coverage."""
+    if not cells:
+        return ["expected at least 1 cell artifact in smoke-sample mode, found 0"]
+    errors: list[str] = []
+    for index, payload in sorted(cells.items()):
+        if not (0 <= index < expected):
+            errors.append(f"matrix index {index} outside valid range 0..{expected - 1}")
+            continue
+        row = payload.get("row") or {}
+        expected_run_id = run_id_for_cell(MATRIX[index])
+        if str(row.get("run_id")) != expected_run_id:
+            errors.append(f"index {index} run_id mismatch ({row.get('run_id')!r} != {expected_run_id!r})")
+        absent = [col for col in SCHEMA_COLUMNS if col not in row]
+        if absent:
+            errors.append(f"index {index} missing row columns {absent}")
+        if row.get("recon_ok") is not True:
+            errors.append(f"index {index} recon_ok is not true")
+        vsp_731 = _parse_nonneg_int(row.get("vsp_731_violations"))
+        if vsp_731 is None:
+            errors.append(f"index {index} vsp_731_violations missing or invalid")
+        elif not _has_valid_vsp_731_audit_witness(payload, row, vsp_731):
+            errors.append(f"index {index} missing or incomplete vsp_731_audit witness")
+    return errors
+
+
+def reduce_smoke_sample(
+    input_dir: Path,
+    output: Path,
+    analysis_output: Path | None = None,
+) -> tuple[dict[str, Any], Path]:
+    """Validate dry-run smoke-sample cell artifacts and write a JSON smoke receipt."""
+    cells = load_artifacts(input_dir)
+    errors = validate_sample(cells)
+    if errors:
+        raise ValueError("invalid smoke-sample campaign artifacts: " + "; ".join(errors[:10]))
+    rows = _rows(cells)
+    receipt = {
+        "schema": "crusher/p2-4-smoke-sample-receipt/v1",
+        "mode": "smoke_sample",
+        "valid": True,
+        "sample_cells": len(cells),
+        "matrix_cells_total": len(MATRIX),
+        "matrix_indexes": sorted(cells),
+        "arms_present": sorted({str(row.get("arm_id")) for row in rows}),
+        "hulls_present": sorted({str(row.get("hull_label")) for row in rows}),
+        "all_recon_ok": all(row.get("recon_ok") is True for row in rows),
+        "execution_summary": execution_summary(cells),
+    }
+    target = analysis_output or (output if output.suffix == ".json" else output.with_suffix(".analysis.json"))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    return receipt, target
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--analysis-output", type=Path, default=None)
+    parser.add_argument(
+        "--smoke-sample",
+        action="store_true",
+        help="validate a dry-run smoke-sample subset without requiring full matrix completeness",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.smoke_sample:
+        try:
+            receipt, target = reduce_smoke_sample(
+                args.input_dir, args.output, args.analysis_output,
+            )
+        except ValueError as exc:
+            print(f"ERROR {exc}", file=sys.stderr)
+            return 2
+        print(f"wrote {target} sample_cells={receipt['sample_cells']} valid={receipt['valid']}")
+        return 0
     cells = load_artifacts(args.input_dir)
     errors = validate_complete(cells)
     if errors:
