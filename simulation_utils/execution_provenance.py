@@ -123,7 +123,13 @@ def dmi_instance_type() -> str | None:
 
 
 def detect_instance_type_with_source() -> tuple[str | None, str | None]:
-    """Resolve instance type and its source ('imds', 'env', 'dmi', or None)."""
+    """Resolve instance type and its source ('imds', 'env', 'dmi', 'local_host', or None).
+
+    On EC2 hosts where IMDS, environment override, and DMI all fail, the source
+    remains ``None`` so fail-closed provenance gates catch broken IMDS wiring.
+    Off EC2 (local workstations/CI containers without DMI), the instance type
+    remains ``None`` while the source is recorded explicitly as ``'local_host'``.
+    """
     imds_val = imds_instance_type()
     if imds_val:
         return imds_val, "imds"
@@ -133,6 +139,8 @@ def detect_instance_type_with_source() -> tuple[str | None, str | None]:
     dmi_val = dmi_instance_type()
     if dmi_val:
         return dmi_val, "dmi"
+    if not _looks_like_ec2_host():
+        return None, "local_host"
     return None, None
 
 
@@ -184,6 +192,7 @@ def execution_provenance(
         ],
         "batch": batch_env_provenance(),
         "instance_type": hardware["instance_type"],
+        "instance_type_source": hardware["instance_type_source"],
     }
     if expected_cpu_family is not None:
         provenance["expected_cpu_family"] = str(expected_cpu_family)

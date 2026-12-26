@@ -621,6 +621,31 @@ def _submission_size(args: argparse.Namespace, block: dict) -> int | None:
     return size
 
 
+def _enforce_launch_gate(
+    campaign_name: str,
+    directory: Path,
+    spec: dict,
+    block_name: str,
+) -> None:
+    """Run the mandatory fail-closed 3-tier launch gate (no bypass flags)."""
+    from simulation_utils.launch_gate import LaunchGateError, run_launch_gate
+
+    try:
+        report = run_launch_gate(
+            campaign_name,
+            spec,
+            block_name,
+            campaign_dir=directory,
+            repo_root=_REPO_ROOT,
+        )
+    except LaunchGateError as exc:
+        raise _die(str(exc)) from exc
+    timings = " ".join(
+        f"T{tier.tier}={tier.duration_seconds:.2f}s" for tier in report.tiers
+    )
+    print(f"launch gate PASS ({campaign_name}:{block_name}; {timings})")
+
+
 def cmd_submit(args: argparse.Namespace) -> int:
     if args.analysis_spec:
         return cmd_submit_analysis(args)
@@ -641,6 +666,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
     region = args.region
     queue = args.queue or spec.get("queue", _DEFAULT_QUEUE)
     _enforce_canary_receipt(args, spec, queue)
+    _enforce_launch_gate(args.campaign, directory, spec, args.block)
     seeds = ",".join(str(s) for s in block["seeds"])
     s3_prefix = _s3_prefix(spec, bucket)
     jobdef = _jobdef_name(spec)

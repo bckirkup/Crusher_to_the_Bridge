@@ -168,6 +168,7 @@ _WORKER_PRESERVED_HARDWARE_KEYS = frozenset({
     "cpu_model",
     "cpu_flags_normalized_sorted_sha256",
     "instance_type",
+    "instance_type_source",
 })
 
 
@@ -193,6 +194,7 @@ def runtime_host_provenance(
     imds_verified = resolved.get("instance_type_source") == "imds"
     return {
         "ec2_instance_type": resolved["instance_type"] if imds_verified else None,
+        "instance_type_source": resolved.get("instance_type_source"),
         "cpu_architecture": None if cpu_arch == "unknown" else cpu_arch,
         "cpu_model": None if cpu_model == "unknown" else cpu_model,
         "openblas_coretype": os.environ.get("OPENBLAS_CORETYPE"),
@@ -228,6 +230,7 @@ def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
             "cpu_flags_normalized_sorted_sha256"
         ],
         "instance_type": hardware["instance_type"],
+        "instance_type_source": hardware["instance_type_source"],
         "batch": batch_env_provenance(),
         "host": runtime_host_provenance(hardware),
         "entrypoint": {
