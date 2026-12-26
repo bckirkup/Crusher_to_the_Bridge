@@ -1,10 +1,10 @@
 {
-  "description": "DP-REPLAY-ENVIRON-01 dedicated-hull protocols for the diamond_princess_2020 pair. Carries the scheduled confinement order (SOP-017-DEDICATED), its frozen DP-UNION-01/02/03 quarter-exempt variant (SOP-017-DEDQUARTER), and the Cycle 5 ADV-084 departmental exempt_fraction variant (SOP-017-DEDDEPT, DP-UNION-04) with diamond_princess zone IDs and the documented staggered crew-mess reference, and no reactive protocols: the protocol engine may only activate what this file declares. Distinct from protocols_covid_pf_dp.json (the boxed-meal diagnostic counterfactual), which stays untouched.",
+  "description": "DP-REPLAY-ENVIRON-01 dedicated-hull protocols for the diamond_princess_2020 pair. Carries the scheduled confinement order (SOP-017-DEDICATED), the Cycle 5 ADV-084 / ADV-069 departmental exempt_fraction variant (SOP-017-DEDDEPT, DP-UNION-04) with exempt_fraction_denominator='class_roster' and diamond_princess semantic essential zones + staggered crew-mess reference, and the retired compatibility alias SOP-017-DEDQUARTER (superseded_by SOP-017-DEDDEPT; broken denom=None double-filter retired under ADV-069 / ADV-084 / ADV-097). No reactive protocols: the protocol engine may only activate what this file declares. Distinct from protocols_covid_pf_dp.json (the boxed-meal diagnostic counterfactual), which stays untouched.",
   "protocols": [
     {
       "protocol_id": "SOP-017-DEDICATED",
       "name": "Diamond Princess Cabin Quarantine (2020-02-05)",
-      "description": "Historical reference for DP-REPLAY-ENVIRON-01: cabin confinement of all passengers, essential-zone crew exempt, crew meals served in staggered mess seatings (the documented historical crew feeding mode; boxed delivery is the named diagnostic alternative in protocols_covid_pf_dp.json). Crew movement to work zones is granted by the rhythm layer's service_route commitments on the confinement variant (meal delivery, galley production, medical, service) \u2014 this file only declares who is exempt from the cabin rule and which zones remain work destinations. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "Historical reference for DP-REPLAY-ENVIRON-01: cabin confinement of all passengers, essential-zone crew exempt, crew meals served in staggered mess seatings (the documented historical crew feeding mode; boxed delivery is the named diagnostic alternative in protocols_covid_pf_dp.json). Crew movement to work zones is granted by the rhythm layer's service_route commitments on the confinement variant (meal delivery, galley production, medical, service) — this file only declares who is exempt from the cabin rule and which zones remain work destinations. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -42,8 +42,8 @@
     },
     {
       "protocol_id": "SOP-017-DEDQUARTER",
-      "name": "Diamond Princess Cabin Quarantine, 25% of Crew Exempt (DP-UNION-01 union arm)",
-      "description": "Frozen DP-UNION-01/02/03 contract (ADV-069 / ADV-060): SOP-017-DEDICATED with sticky 25% exempt_fraction on crew_general drawn once at order activation from essential-zone-posted crew, confining all closed/recreation/exercise-deck crew while leaving Hotel_Steward and specialist essential crew active on essential zones. Crew meals stay this hull's documented staggered four-seating mess. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "name": "Diamond Princess Cabin Quarantine, Retired Compatibility Alias (superseded by SOP-017-DEDDEPT)",
+      "description": "RETIRED (ADV-069 / ADV-084 / ADV-097; superseded by SOP-017-DEDDEPT): previously carried the broken exempt_work_zones x exempt_fraction={'crew_general': 0.25} denom=None double-filter pattern that collapsed active crew to 29-40/1,045 on DP-UNION-01/02/03. Preserved as a retired protocol_id alias for archived design references while adopting SOP-017-DEDDEPT's class_roster departmental modifiers so zero protocols in data/config/protocols*.json can trigger the double-filter collapse.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -60,8 +60,14 @@
           "crew_bridge"
         ],
         "exempt_fraction": {
-          "crew_general": 0.25
+          "Hotel_Steward": 0.35,
+          "crew_galley": 0.35,
+          "crew_engineering": 0.35,
+          "crew_bridge": 0.5,
+          "crew_medical": 1.0,
+          "crew_general": 0.08
         },
+        "exempt_fraction_denominator": "class_roster",
         "crew_meal_service": {
           "mode": "staggered",
           "seatings": 4
@@ -80,7 +86,9 @@
         }
       },
       "category": "intervention",
-      "required_cascade_tier": null
+      "required_cascade_tier": null,
+      "retired": true,
+      "superseded_by": "SOP-017-DEDDEPT"
     },
     {
       "protocol_id": "SOP-017-DEDDEPT",

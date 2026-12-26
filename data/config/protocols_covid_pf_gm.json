@@ -4,7 +4,7 @@
     {
       "protocol_id": "SOP-017",
       "name": "Replayed Cabin Quarantine of All Passengers",
-      "description": "Confine every passenger to quarters while only essential-service crew departments keep working under semantic exempt_work_zones and sticky exempt_fraction = {crew_general: 0.25} with status-pure crew_berthing cohorting (ADV-092 / ADV-060 parity with DP-UNION-04 SOP-017-DEDQUARTER). Zero working crew are assigned to closed entertainment, outdoor recreation, fitness, or atrium decks. Trigger is unreachable by design (no instrument reports 'scenario_calendar') and activates only when a scenario schedule names it \u2014 see engines/scenario_schedule.py.",
+      "description": "Confine every passenger to quarters while essential-service crew departments keep working under semantic exempt_work_zones and sticky per-department exempt_fraction drawn once at order activation against each class's full roster (exempt_fraction_denominator='class_roster', eliminating exempt_work_zones x exempt_fraction double-thinning) with status-pure crew_berthing cohorting (ADV-097 / ADV-092 / ADV-084 / ADV-069 / ADV-060 parity with DP-UNION-04 SOP-017-DEDDEPT), yielding ~22-25/95 (~23-26%, inside [0.20, 0.30]) active essential crew across Hotel_Steward, crew_galley, crew_engineering, crew_bridge, crew_medical, and essential crew_general. Zero working crew are assigned to closed entertainment, outdoor recreation, fitness, or atrium decks. Trigger is unreachable by design (no instrument reports 'scenario_calendar') and activates only when a scenario schedule names it — see engines/scenario_schedule.py.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -17,11 +17,18 @@
           "Hotel_Steward",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "crew_bridge"
         ],
         "exempt_fraction": {
-          "crew_general": 0.25
+          "Hotel_Steward": 0.35,
+          "crew_galley": 0.35,
+          "crew_engineering": 0.35,
+          "crew_bridge": 0.5,
+          "crew_medical": 1.0,
+          "crew_general": 0.08
         },
+        "exempt_fraction_denominator": "class_roster",
         "exempt_work_zones": [
           "function:galley",
           "function:engineering",

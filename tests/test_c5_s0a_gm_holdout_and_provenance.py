@@ -369,62 +369,116 @@ def test_gm_blind_val_02_lock_theta_enforces_dp_union_04_provenance_and_lattice(
 
 
 def test_gm_sop017_static_setup_zero_working_crew_on_closed_decks() -> None:
-    """ADV-056 / ADV-071: SOP-017 static crew exemptions assign 0 GM working crew to closed decks (zero sim epochs)."""
+    """ADV-060 / ADV-069 / ADV-084 / ADV-092: real 223-agent GM 0-epoch verification (ZERO sim epochs)."""
+    import contextlib
+    import io
+
+    from picard_framework.covid_theta_fit import build_fit_run_spec
+    from picard_framework.run_spec import PicardRunSpec
+    from picard_framework.simulation.ship_simulation import ShipSimulation
+
     protocols = json.loads(
         (REPO / "data/config/protocols_covid_pf_gm.json").read_text(encoding="utf-8"),
     )
     sop017 = next(p for p in protocols["protocols"] if p["protocol_id"] == "SOP-017")
     mods = sop017["modifiers"]
-    assert "Hotel_Steward" in mods["exempt_classes"]
-    assert mods["exempt_fraction"]["crew_general"] == pytest.approx(0.25)
+    essential_depts = (
+        "Hotel_Steward",
+        "crew_galley",
+        "crew_engineering",
+        "crew_bridge",
+        "crew_medical",
+    )
+    expected_gm_counts = {
+        "passenger_general": 128,
+        "Hotel_Steward": 24,
+        "crew_galley": 16,
+        "crew_engineering": 10,
+        "crew_medical": 2,
+        "crew_bridge": 3,
+        "crew_general": 40,
+    }
+    assert mods.get("exempt_fraction_denominator") == "class_roster"
+    assert set(essential_depts).issubset(mods["exempt_classes"])
+    assert "crew_general" in mods["exempt_classes"]
+    assert set(essential_depts).issubset(mods["exempt_fraction"])
+    assert mods["exempt_fraction"]["crew_general"] == pytest.approx(0.08)
     assert mods["crew_berthing"]["mode"] == "cohort"
     assert len(mods["exempt_work_zones"]) >= 6
     assert all(str(z).startswith("function:") for z in mods["exempt_work_zones"])
 
-    # Static setup-only engine construction on greg_mortimer (ZERO simulation epochs!)
-    cfg = yaml.safe_load((REPO / "crusher_labs/config.yaml").read_text(encoding="utf-8"))
     spatial = json.loads(
         (REPO / "data/platforms/greg_mortimer/spatial_layout.json").read_text(encoding="utf-8"),
     )
-    engine, _ = _build_shipped_engine("greg_mortimer", cfg, seed=42)
     zone_types = {z["id"]: z.get("type", "") for z in spatial["zones"]}
     zone_funcs = {z["id"]: z.get("zone_function", "") for z in spatial["zones"]}
-    agent_dicts = [
-        {
-            "agent_id": a.agent_id,
-            "agent_class": a.agent_class,
-            "work_zone": getattr(a, "work_zone", None),
-        }
-        for a in engine.agents
-    ]
-    state = SimpleNamespace(exempt_fraction_draws={})
-    exempt_ids = oe._order_exempt_ids(
-        agent_dicts,
-        mods,
-        state,
-        "SOP-017",
-        42,
-        zone_types=zone_types,
-        zones=spatial["zones"],
-    )
-    assert exempt_ids, "SOP-017 must retain essential GM crew exemptions"
 
-    # Zero exempt working crew assigned to closed entertainment/outdoor/fitness/atrium/dining decks
-    closed_deck_workers = [
-        a for a in agent_dicts
-        if a["agent_id"] in exempt_ids
-        and zone_funcs.get(str(a["work_zone"] or ""), "") in CLOSED_NONESSENTIAL_GM_FUNCTIONS
-    ]
-    assert closed_deck_workers == []
+    # Real 223-agent build_fit_run_spec("greg_mortimer_2020") 0-epoch verification (ZERO sim.step() calls!)
+    for seed in (42, 20200205, 20200315, 20200319):
+        raw = build_fit_run_spec(
+            "greg_mortimer_2020", 10000.0, seed, num_epochs=1, repo_root=str(REPO),
+        )
+        raw.setdefault("catalog", {})["protocols_path"] = "data/config/protocols_covid_pf_gm.json"
+        sim = ShipSimulation(PicardRunSpec.from_picard_dict(str(REPO), raw))
+        with contextlib.redirect_stdout(io.StringIO()):
+            sim.initialize()
+        assert sim.epoch <= 0, "Holdout firewall: zero GM epochs may be stepped"
+        assert len(sim.engine.agents) == 223
+
+        tally: dict[str, int] = {}
+        for agent in sim.engine.agents:
+            tally[agent.agent_class] = tally.get(agent.agent_class, 0) + 1
+        assert tally == expected_gm_counts
+
+        agent_dicts = [
+            {
+                "agent_id": a.agent_id,
+                "agent_class": a.agent_class,
+                "work_zone": getattr(a, "work_zone", None),
+            }
+            for a in sim.engine.agents
+        ]
+        state = SimpleNamespace(exempt_fraction_draws={})
+        exempt_ids = oe._order_exempt_ids(
+            agent_dicts,
+            mods,
+            state,
+            "SOP-017",
+            seed,
+            zone_types=zone_types,
+            zones=spatial["zones"],
+        )
+        assert exempt_ids, "SOP-017 must retain essential GM crew exemptions"
+        crew_exempt = [
+            a for a in agent_dicts
+            if a["agent_id"] in exempt_ids and a["agent_class"] != "passenger_general"
+        ]
+        realized_exempt_share = len(crew_exempt) / 95.0
+        assert 19 <= len(crew_exempt) <= 28
+        assert 0.20 <= realized_exempt_share <= 0.30
+
+        exempt_by_dept: dict[str, int] = {}
+        for rec in crew_exempt:
+            exempt_by_dept[rec["agent_class"]] = exempt_by_dept.get(rec["agent_class"], 0) + 1
+        for dept in essential_depts:
+            assert exempt_by_dept.get(dept, 0) > 0, (
+                f"seed={seed}: essential dept {dept} has 0 exempt GM crew ({exempt_by_dept})"
+            )
+
+        closed_deck_workers = [
+            a for a in crew_exempt
+            if zone_funcs.get(str(a["work_zone"] or ""), "") in CLOSED_NONESSENTIAL_GM_FUNCTIONS
+        ]
+        assert closed_deck_workers == []
 
     # Negative control: synthetic crew_general stationed in a closed public_entertainment zone
-    # is NOT exempted by exempt_work_zones (even with exempt_fraction=0.0).
+    # is NOT exempted by exempt_work_zones (even with exempt_fraction=1.0).
     closed_zone = next(
         z["id"]
         for z in spatial["zones"]
         if z.get("zone_function") in CLOSED_NONESSENTIAL_GM_FUNCTIONS
     )
-    probe_mods = {**mods, "exempt_fraction": {"crew_general": 0.0}}
+    probe_mods = {**mods, "exempt_fraction": {"crew_general": 1.0}}
     probe_exempt = oe._order_exempt_ids(
         [{"agent_id": 999999, "agent_class": "crew_general", "work_zone": closed_zone}],
         probe_mods,
@@ -435,6 +489,260 @@ def test_gm_sop017_static_setup_zero_working_crew_on_closed_decks() -> None:
         zones=spatial["zones"],
     )
     assert 999999 not in probe_exempt
+
+
+def test_gm_blind_val_02_protocols_path_bound_and_fails_closed_when_omitted(
+    tmp_path: Path,
+) -> None:
+    """ADV-069 / ADV-092: GM-BLIND-VAL-02 binds protocols_covid_pf_gm.json and fails closed if omitted."""
+    from dataclasses import replace
+
+    from picard_framework.covid_boarding_screen import (
+        ScreenCell,
+        load_design,
+        prepare_cell_run_spec,
+    )
+
+    design_file = REPO / "picard_framework/runs/covid_gm_blind_val_02_design.json"
+    design_doc = json.loads(design_file.read_text(encoding="utf-8"))
+    assert design_doc["protocols_path"] == "data/config/protocols_covid_pf_gm.json"
+    assert design_doc["status"] == "pre_registered_unexecuted"
+    assert design_doc["theta_lock"]["theta"] is None
+
+    loaded = load_design(str(design_file), repo_root=str(REPO))
+    assert loaded.protocols_path == "data/config/protocols_covid_pf_gm.json"
+    for idx, arm_id in enumerate(loaded.arm_ids):
+        cell = ScreenCell(
+            index=idx,
+            scenario_id="greg_mortimer_2020",
+            theta=10000.0,
+            infection_age_days=2.0,
+            imports=1,
+            seed=20200315,
+            arm_id=arm_id,
+        )
+        raw = prepare_cell_run_spec(loaded, cell, num_epochs=1, repo_root=str(REPO))
+        assert raw["catalog"]["protocols_path"] == "data/config/protocols_covid_pf_gm.json"
+
+    # Negative control 1: load_design refuses GM-BLIND-VAL-02 design omitting protocols_path
+    stripped_doc = {k: v for k, v in design_doc.items() if k != "protocols_path"}
+    for arm in stripped_doc.get("arms", []):
+        arm["overrides"] = {
+            k: v for k, v in (arm.get("overrides") or {}).items() if k != "protocols_path"
+        }
+    stripped_path = tmp_path / "gm02_no_protocols.json"
+    stripped_path.write_text(json.dumps(stripped_doc), encoding="utf-8")
+    with pytest.raises(ValueError, match="protocols_path"):
+        load_design(str(stripped_path), repo_root=str(tmp_path))
+
+    # Negative control 2: prepare_cell_run_spec fails closed on in-memory design omitting protocols_path
+    stripped_arms = tuple(
+        {
+            **arm,
+            "overrides": {
+                k: v for k, v in (arm.get("overrides") or {}).items()
+                if k != "protocols_path"
+            },
+        }
+        for arm in loaded.arms
+    )
+    unbound_design = replace(loaded, protocols_path=None, arms=stripped_arms)
+    with pytest.raises(ValueError, match="protocols_path"):
+        prepare_cell_run_spec(
+            unbound_design,
+            ScreenCell(
+                index=0,
+                scenario_id="greg_mortimer_2020",
+                theta=10000.0,
+                infection_age_days=2.0,
+                imports=1,
+                seed=20200315,
+                arm_id="replay_baseline",
+            ),
+            num_epochs=1,
+            repo_root=str(REPO),
+        )
+
+    # Negative control 3: gm_blind_val_02/entry.py fails closed when protocols_path is omitted
+    entry_mod = _load_py("campaigns/covid/gm_blind_val_02/entry.py", "c5_gm02_entry_proto")
+    unlocked_campaign = tmp_path / "campaign_unlocked.json"
+    unlocked_campaign.write_text(
+        json.dumps({"sealed": False, "status": "locked", "theta_lock": {"theta": 10000.0}}),
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match="protocols_path"):
+        entry_mod.build_argv(
+            SimpleNamespace(platform="greg_mortimer"),
+            {
+                "artifact": "cell_{seed}.json",
+                "args": {
+                    "theta": 10000.0,
+                    "arm_id": "gm_dp_parity",
+                    "design": str(stripped_path),
+                },
+            },
+            20200315,
+            tmp_path,
+            campaign_path=unlocked_campaign,
+        )
+
+
+def test_fleet_cruise_departmental_crew_schema_parity_and_protocol_hygiene() -> None:
+    """ADV-060 / ADV-069 / ADV-078 / ADV-084: 7-hull schema parity + zero broken DEDQUARTER patterns."""
+    from engines.infection_dynamics_bridge import KorkinShipEngine
+    from simulation_utils.platform_complement import (
+        active_cruise_platforms,
+        cruise_departmental_agent_classes,
+        declared_complement,
+    )
+
+    hulls = active_cruise_platforms()
+    assert len(hulls) >= 7
+    assert "greg_mortimer" in hulls
+    assert "diamond_princess" in hulls
+
+    dp_catalog = json.loads(
+        (REPO / "data/config/protocols_covid_dp_dedicated.json").read_text(encoding="utf-8"),
+    )
+    deddept_mods = next(
+        p for p in dp_catalog["protocols"] if p["protocol_id"] == "SOP-017-DEDDEPT"
+    )["modifiers"]
+    essential_depts = (
+        "Hotel_Steward",
+        "crew_galley",
+        "crew_engineering",
+        "crew_bridge",
+        "crew_medical",
+    )
+
+    for hull in hulls:
+        nom_pax, nom_crew = declared_complement(hull)
+        classes = cruise_departmental_agent_classes(hull)
+        layout = json.loads(
+            (REPO / "data/platforms" / hull / "spatial_layout.json").read_text(encoding="utf-8"),
+        )
+        engine_zones = [{**z, "name": z.get("name") or z["id"]} for z in layout["zones"]]
+        ztypes = {z["id"]: z.get("type", "") for z in layout["zones"]}
+        zfuncs = {z["id"]: z.get("zone_function", "") for z in layout["zones"]}
+        eng = KorkinShipEngine(
+            num_passengers=nom_pax,
+            num_crew=nom_crew,
+            initial_infected=0,
+            zones=engine_zones,
+            agent_classes=classes,
+            seed=42,
+        )
+        assert len(eng.agents) == nom_pax + nom_crew
+        tally: dict[str, int] = {}
+        for agent in eng.agents:
+            tally[agent.agent_class] = tally.get(agent.agent_class, 0) + 1
+        assert tally["passenger_general"] == nom_pax
+        assert sum(v for k, v in tally.items() if k != "passenger_general") == nom_crew
+        for dept in (*essential_depts, "crew_general"):
+            assert tally.get(dept, 0) >= 1, f"{hull} missing {dept}"
+
+        # Semantic duty selector "function:medical" resolves to a medical zone on all hulls
+        resolved_med = eng._resolve_duty_zone("function:medical")
+        assert zfuncs.get(resolved_med, "").startswith("medical") or "med" in resolved_med.lower()
+
+        adicts = [
+            {"agent_id": a.agent_id, "agent_class": a.agent_class, "work_zone": a.work_zone}
+            for a in eng.agents
+        ]
+        exempt_ids = oe._order_exempt_ids(
+            adicts,
+            deddept_mods,
+            SimpleNamespace(exempt_fraction_draws={}),
+            "SOP-017-DEDDEPT",
+            42,
+            zone_types=ztypes,
+            zones=layout["zones"],
+        )
+        crew_ex = [a for a in adicts if a["agent_id"] in exempt_ids and a["agent_class"] != "passenger_general"]
+        share = len(crew_ex) / nom_crew
+        assert 0.20 <= share <= 0.30, f"{hull}: share={share:.4f}"
+        for dept in essential_depts:
+            assert any(a["agent_class"] == dept for a in crew_ex), f"{hull} has 0 exempt {dept}"
+        assert [
+            a for a in crew_ex if zfuncs.get(str(a["work_zone"] or ""), "") in CLOSED_NONESSENTIAL_GM_FUNCTIONS
+        ] == []
+
+    # Protocol catalog hygiene: zero remaining denom=None double-filter across data/config/protocols*.json
+    for proto_file in sorted((REPO / "data/config").glob("protocols*.json")):
+        catalog = json.loads(proto_file.read_text(encoding="utf-8"))
+        for proto in catalog.get("protocols", []):
+            mods = proto.get("modifiers") or {}
+            if mods.get("exempt_fraction") and mods.get("exempt_work_zones"):
+                assert mods.get("exempt_fraction_denominator") == "class_roster", (
+                    f"{proto_file.name}::{proto['protocol_id']} retains broken denom=None double-filter"
+                )
+            if proto.get("protocol_id") == "SOP-017-DEDQUARTER":
+                assert proto.get("retired") is True
+                assert proto.get("superseded_by") == "SOP-017-DEDDEPT"
+
+
+def test_covid_boarding_screen_separates_assigned_vs_surviving_exempt_and_serializes_caregiver_telemetry() -> None:
+    """ADV-078 / ADV-084 / ADV-097: separate initial assigned_exempt_share from surviving crew and serialize caregiver counters."""
+    import contextlib
+    import io
+
+    from picard_framework import covid_boarding_screen as cbs
+    from picard_framework.run_spec import PicardRunSpec
+    from picard_framework.simulation.ship_simulation import ShipSimulation
+
+    design = cbs.load_design(repo_root=str(REPO))
+    cell = cbs.ScreenCell(
+        index=0,
+        scenario_id="diamond_princess_2020",
+        theta=1e10,
+        infection_age_days=0.0,
+        imports=1,
+        seed=20200205,
+    )
+    raw = cbs.prepare_cell_run_spec(design, cell, num_epochs=2, repo_root=str(REPO))
+    raw.setdefault("catalog", {})["protocols_path"] = "data/config/protocols_covid_dp_dedicated.json"
+    raw["config_overrides"]["scenario_schedule"]["protocols"] = [
+        {
+            "protocol_id": "SOP-017-DEDDEPT",
+            "start_day": 0,
+            "end_day": 2,
+            "start_hour_of_day": 1,
+            "end_hour_of_day": None,
+        },
+    ]
+
+    ledger = cbs.QuarantineAttributionLedger()
+    sim = ShipSimulation(PicardRunSpec.from_picard_dict(str(REPO), raw))
+    sim.epoch_observer = ledger.observe
+    with contextlib.redirect_stdout(io.StringIO()):
+        sim.initialize()
+        sim.step()
+        pre_isolated_med = [
+            a.agent_id for a in sim.engine.agents if a.agent_class == "crew_medical"
+        ][:2]
+        sim.state.isolated_ids.update(pre_isolated_med)
+        sim.step()
+
+    payload = cbs.cell_payload(design, cell, sim, ledger, raw)
+    cw_block = cbs._crew_window_block(sim, ledger)
+    assert payload["crew_total"] == 1045
+    assert payload["assigned_exempt_crew_count"] == 268
+    assert payload["assigned_exempt_share"] == pytest.approx(268 / 1045)
+    assert payload["pre_activation_isolated_exempt_crew_count"] == 2
+    assert payload["surviving_exempt_crew_count"] == 266
+    assert payload["surviving_exempt_crew_share"] == pytest.approx(266 / 1045)
+    assert payload["realized_exempt_crew_count"] == 266
+    assert payload["realized_exempt_share"] == pytest.approx(266 / 1045)
+    assert payload["assigned_exempt_share"] > payload["realized_exempt_share"]
+    assert payload["galley_crew_cabin_deliveries"] == 0
+    assert payload["galley_crew_emesis_cleanups"] == 0
+    assert payload["n_hotel_stewards"] == 260
+    assert cw_block["galley_crew_cabin_deliveries"] == 0
+    assert cw_block["galley_crew_emesis_cleanups"] == 0
+    assert cw_block["n_hotel_stewards"] == 260
+    assert cw_block["at_activation"]["assigned_exempt_crew_count"] == 268
+    assert cw_block["at_activation"]["surviving_exempt_crew_count"] == 266
+    assert cw_block["at_activation"]["pre_activation_isolated_exempt_crew_count"] == 2
 
 
 # ── ADV-096 / ADV-065 / ADV-073: Digest fail-closed & mutable tree hash ───
@@ -648,3 +956,77 @@ def test_gm_blind_val_02_readout_cli_fails_closed_nonzero() -> None:
     )
     assert proc.returncode != 0
     assert "SEALED" in proc.stderr
+
+
+def test_default_sop017_exempts_all_six_crew_departments_while_gm_blind_val_stays_explicit() -> None:
+    """PRRT_kwDOSl6Rac7JHPnB: default SOP-017 exempts all 6 crew classes on GM/DP replay; GM-BLIND-VAL-02 stays explicitly bound."""
+    import contextlib
+    import io
+
+    from picard_framework.covid_theta_fit import build_fit_run_spec
+    from picard_framework.run_spec import PicardRunSpec
+    from picard_framework.simulation.ship_simulation import ShipSimulation
+
+    default_cat = json.loads((REPO / "data/config/protocols.json").read_text(encoding="utf-8"))
+    default_sop17 = next(p for p in default_cat["protocols"] if p["protocol_id"] == "SOP-017")
+    expected_crew_classes = {
+        "crew_general",
+        "crew_medical",
+        "crew_engineering",
+        "crew_galley",
+        "Hotel_Steward",
+        "crew_bridge",
+    }
+    assert expected_crew_classes.issubset(default_sop17["modifiers"]["exempt_classes"])
+    assert "exempt_fraction" not in default_sop17["modifiers"]
+
+    # 0-epoch real 223-agent Greg Mortimer standard replay: all 95 crew exempt (including 24 stewards + 3 bridge), 0 pax exempt
+    raw_gm = build_fit_run_spec("greg_mortimer_2020", 1.0, seed=42)
+    spec_gm = PicardRunSpec.from_picard_dict(REPO, raw_gm)
+    with contextlib.redirect_stdout(io.StringIO()):
+        sim_gm = ShipSimulation(spec_gm)
+        sim_gm.initialize()
+    assert sim_gm.epoch == -1
+    gm_spatial = json.loads((REPO / "data/platforms/greg_mortimer/spatial_layout.json").read_text(encoding="utf-8"))
+    ztypes = {str(z["id"]): str(z.get("type", "")) for z in gm_spatial["zones"]}
+    adicts = [
+        {"agent_id": a.agent_id, "agent_class": a.agent_class, "work_zone": a.work_zone}
+        for a in sim_gm.engine.agents
+    ]
+    # Pure class-based order has no exempt_work_zones/exempt_fraction filter (returns None),
+    # so confinement follows modifiers["exempt_classes"] directly.
+    assert oe._order_exempt_ids(
+        adicts,
+        default_sop17["modifiers"],
+        SimpleNamespace(exempt_fraction_draws={}),
+        "SOP-017",
+        42,
+        zone_types=ztypes,
+        zones=gm_spatial["zones"],
+    ) is None
+    exempt_classes = frozenset(default_sop17["modifiers"]["exempt_classes"])
+    exempt_default = {a.agent_id for a in sim_gm.engine.agents if a.agent_class in exempt_classes}
+    confined_default = {a.agent_id for a in sim_gm.engine.agents if a.agent_class not in exempt_classes}
+    crew_ids = {a.agent_id for a in sim_gm.engine.agents if a.role == "crew"}
+    pax_ids = {a.agent_id for a in sim_gm.engine.agents if a.role == "passenger"}
+    assert len(crew_ids) == 95
+    assert len(pax_ids) == 128
+    assert exempt_default == crew_ids
+    assert confined_default == pax_ids
+    # Specifically verify all 24 Hotel_Steward and 3 crew_bridge agents remain operational
+    steward_ids = {a.agent_id for a in sim_gm.engine.agents if a.agent_class == "Hotel_Steward"}
+    bridge_ids = {a.agent_id for a in sim_gm.engine.agents if a.agent_class == "crew_bridge"}
+    assert len(steward_ids) == 24
+    assert len(bridge_ids) == 3
+    assert steward_ids.issubset(exempt_default)
+    assert bridge_ids.issubset(exempt_default)
+
+    # Blind-validation design stays explicitly bound to protocols_covid_pf_gm.json (distinct ~25% DEDDEPT policy)
+    gm_design = json.loads(
+        (REPO / "picard_framework/runs/covid_gm_blind_val_02_design.json").read_text(encoding="utf-8"),
+    )
+    assert gm_design["protocols_path"] == "data/config/protocols_covid_pf_gm.json"
+    gm_cat = json.loads((REPO / gm_design["protocols_path"]).read_text(encoding="utf-8"))
+    gm_sop17 = next(p for p in gm_cat["protocols"] if p["protocol_id"] == "SOP-017")
+    assert gm_sop17["modifiers"].get("exempt_fraction_denominator") == "class_roster"
+    assert gm_sop17["modifiers"] != default_sop17["modifiers"]

@@ -256,9 +256,39 @@
           "count": 128
         },
         {
+          "class_id": "Hotel_Steward",
+          "role_group": "crew",
+          "count": 24,
+          "duty_zone": "function:cabin_passenger"
+        },
+        {
+          "class_id": "crew_galley",
+          "role_group": "crew",
+          "count": 16,
+          "duty_zone": "function:galley"
+        },
+        {
+          "class_id": "crew_engineering",
+          "role_group": "crew",
+          "count": 10,
+          "duty_zone": "function:engineering"
+        },
+        {
+          "class_id": "crew_medical",
+          "role_group": "crew",
+          "count": 2,
+          "duty_zone": "function:medical"
+        },
+        {
+          "class_id": "crew_bridge",
+          "role_group": "crew",
+          "count": 3,
+          "duty_zone": "function:bridge"
+        },
+        {
           "class_id": "crew_general",
           "role_group": "crew",
-          "count": 95
+          "count": 40
         }
       ],
       "initiation": {
@@ -358,6 +388,13 @@
           "source": "Ing 2020, Thorax 75:693; Keeley 2020, Thorax 75:695",
           "grade": "A",
           "note": "ADV-032: prevents off-budget passive sick-call PCR specimens outside the declared 217-test ship-wide screen."
+        },
+        {
+          "field": "role_classes (crew departments)",
+          "value": "Hotel_Steward 24 (cabin service), crew_galley 16 (galley/food), crew_engineering 10 (engineering/deck-technical), crew_medical 2 (infirmary), crew_bridge 3 (bridge/navigation), crew_general 40 (hotel/expedition/bar/deck/stores) — total 95 crew",
+          "source": "Proportional fleet cruise departmental schema (matching Kakimoto et al. 2020, MMWR 69(11):312-313, DOI 10.15585/mmwr.mm6911e2 departmental structure scaled to Ing 2020 / Keeley 2020 95-crew expedition complement)",
+          "grade": "C",
+          "note": "ADV-097 / ADV-078 / ADV-084: replaces the 95/95 crew_general placeholder so essential departments (Hotel_Steward, galley, engineering, medical, bridge) are represented via semantic function:* duty_zone selectors with 0 galley cabin deliveries and DP-parity SOP-017 departmental staffing. Not fitted to any Greg Mortimer held-out outcome."
         }
       ],
       "refusals": [

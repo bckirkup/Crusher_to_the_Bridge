@@ -33,6 +33,7 @@ from engines.infection_dynamics_bridge import (
 from engines.py_contam_bridge import ContamTransportEngine
 from engines.rhythm_layer import RhythmLayer, _Commitment
 from engines.sim_clock import HOURS, SimClock
+from simulation_utils.platform_complement import cruise_departmental_agent_classes
 from engines.transmission_core import (
     CABIN_COMPARTMENT_SEPARATOR,
     ContactTracingMatrix,
@@ -75,16 +76,30 @@ def _load_hull_spatial(hull: str) -> dict[str, Any]:
 
 
 def _build_shipped_engine(
-    hull: str, cfg: dict[str, Any], seed: int = 42,
+    hull: str,
+    cfg: dict[str, Any],
+    seed: int = 42,
+    *,
+    agent_classes: list[dict[str, Any]] | None = None,
 ) -> tuple[KorkinShipEngine, dict[str, Any]]:
     spatial = _load_hull_spatial(hull)
     zones = [dict(z, name=str(z["id"])) for z in spatial["zones"]]
     pop = spatial.get("population") or {}
+    if agent_classes is not None and all("count" in spec for spec in agent_classes):
+        num_passengers = sum(
+            int(spec["count"]) for spec in agent_classes if spec.get("role_group") == "passenger"
+        )
+        num_crew = sum(
+            int(spec["count"]) for spec in agent_classes if spec.get("role_group") == "crew"
+        )
+    else:
+        num_passengers = int(pop.get("passengers", 1888))
+        num_crew = int(pop.get("crew", 814))
     engine = KorkinShipEngine(
-        num_passengers=int(pop.get("passengers", 1888)),
-        num_crew=int(pop.get("crew", 814)),
+        num_passengers=num_passengers,
+        num_crew=num_crew,
         zones=zones,
-        agent_classes=cfg["ship_graph"]["agent_classes"],
+        agent_classes=agent_classes or cfg["ship_graph"]["agent_classes"],
         seed=seed,
     )
     return engine, spatial
@@ -183,7 +198,10 @@ def test_sop_017_dedquarter_distinct_quarter_crew_and_zero_exercise_deck_crew(hu
     dedq = by_id["SOP-017-DEDQUARTER"]
     dedq_c5 = by_id["SOP-017-DEDDEPT"]
     assert dedq["modifiers"] != ded["modifiers"]
-    assert dedq["modifiers"]["exempt_fraction"] == {"crew_general": 0.25}
+    assert dedq.get("retired") is True
+    assert dedq.get("superseded_by") == "SOP-017-DEDDEPT"
+    assert dedq["modifiers"]["exempt_fraction_denominator"] == "class_roster"
+    assert dedq["modifiers"]["exempt_fraction"] == dedq_c5["modifiers"]["exempt_fraction"]
     ef_c5 = dedq_c5["modifiers"]["exempt_fraction"]
     assert isinstance(ef_c5, dict)
     assert {
@@ -195,7 +213,9 @@ def test_sop_017_dedquarter_distinct_quarter_crew_and_zero_exercise_deck_crew(hu
         "crew_general",
     }.issubset(ef_c5)
 
-    engine, spatial = _build_shipped_engine(hull, cfg, seed=42)
+    engine, spatial = _build_shipped_engine(
+        hull, cfg, seed=42, agent_classes=cruise_departmental_agent_classes(hull),
+    )
     zone_types = {str(z["id"]): str(z.get("type", "")) for z in spatial["zones"]}
     zone_funcs = {str(z["id"]): str(z.get("zone_function") or "") for z in spatial["zones"]}
     agent_dicts = [
