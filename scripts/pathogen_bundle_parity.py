@@ -40,10 +40,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from engines.infection_dynamics_bridge import (  # noqa: E402
-    MAX_SHEDDING_MULTIPLIER_CAP_SIGMA,
+    DEFAULT_SHEDDING_MULTIPLIER_CAP_SIGMA,
     UNSOURCED_AIRBORNE_EMISSION_FRACTION,
+    _clipped_lognormal_mean,
+    _effective_burst_ratio,
     expected_shedding_multiplier,
-    max_shedding_multiplier,
 )
 from orchestrator_epoch import _airborne_emission_fraction  # noqa: E402
 
@@ -54,6 +55,7 @@ OVERLAP_PAIRS: tuple[tuple[str, str], ...] = (
 )
 
 MAX_RATIO_TOLERANCE: float = 2.0
+MAX_SHEDDING_MULTIPLIER_CAP_SIGMA: float = 3.5
 VALID_AIRBORNE_MODES: frozenset[str] = frozenset(
     {"continuous_fraction", "emesis_conditioned"},
 )
@@ -118,6 +120,36 @@ def _ratio(a: float, b: float) -> float:
     lo = min(a, b)
     hi = max(a, b)
     return float("inf") if lo <= 0.0 else hi / lo
+
+
+def unnormalized_shedding_multiplier_mean(profile: dict[str, Any]) -> float:
+    """Raw uncapped E[10**(sigma * Z)] before ADV-044 capping and mean normalization."""
+    variance = float(profile.get("shedding_variance_log10") or 0.0)
+    if variance <= 0.0:
+        return 1.0
+    return _clipped_lognormal_mean(variance, 0.0)
+
+
+def max_shedding_multiplier(profile: dict[str, Any]) -> float:
+    """Upper support bound of the mean-normalized host shedding multiplier."""
+    variance = float(profile.get("shedding_variance_log10") or 0.0)
+    if variance > 0.0:
+        raw_cap = profile.get(
+            "shedding_multiplier_cap_sigma",
+            DEFAULT_SHEDDING_MULTIPLIER_CAP_SIGMA,
+        )
+        cap_sigma = float(raw_cap) if raw_cap is not None else 0.0
+        if cap_sigma <= 0.0 or not math.isfinite(cap_sigma):
+            return float("inf")
+        mean_norm = _clipped_lognormal_mean(variance, cap_sigma)
+        return (10.0 ** (variance * cap_sigma)) / mean_norm
+    shape = profile.get("emission_shape")
+    if isinstance(shape, dict) and shape.get("episodic_burst"):
+        burst = shape["episodic_burst"]
+        prob = float(burst["burst_probability"])
+        ratio = _effective_burst_ratio(burst)
+        return ratio / (prob * ratio + (1.0 - prob))
+    return 1.0
 
 
 def _check_profile_shedding_controls(

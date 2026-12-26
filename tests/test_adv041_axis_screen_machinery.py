@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import math
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -1258,3 +1259,133 @@ def test_paired_ci95_liveness_gate_replaces_per_seed_concordance_gate() -> None:
     assert ax_fail["verdict"] == "LIVE_CI95_UNRESOLVED"
     assert rec_fail["checks"]["live_axes_paired_ci95_direction_resolved"] is False
     assert rec_fail["valid"] is False
+
+
+def test_paired_ci95_full_precision_endpoint_just_above_zero_agrees_with_screen_checks() -> None:
+    """PRRT_kwDOSl6Rac7JGvyE: unrounded paired_ci95_low ~1e-7 passes both evaluator and screen_checks."""
+    seeds = list(axis_screen.ADV041_CRN_SEEDS)
+    spec_up = axis_screen.AxisRungSpec(
+        axis_id="tiny_ci_positive_axis",
+        parameter_path="norwalk_gi.dose_adjustment",
+        baseline_value=6.57,
+        perturbed_value=5.57,
+        expected_sign=1,
+        rung_order=1,
+    )
+    # Construct 20 symmetric paired deltas with mean = 10.0 and SE * t_crit = 10.0 - 1e-7,
+    # so ci95_low = +1e-7 (strictly > 0, but round(1e-7, 6) == 0.0).
+    t_crit = axis_screen._paired_ci95_t_crit(len(seeds))
+    target_mean = 10.0
+    target_low = 1e-7
+    target_se = (target_mean - target_low) / t_crit
+    # For half +h and half -h around mean with n=20: s = h * sqrt(20/19), SE = h / sqrt(19)
+    half_spread = target_se * math.sqrt(len(seeds) - 1)
+    deltas = [target_mean + half_spread] * 10 + [target_mean - half_spread] * 10
+
+    def _eval_tiny_ci(
+        spec: axis_screen.AxisRungSpec | None,
+        seed_seq: list[int],
+        _cfg: dict[str, Any],
+    ) -> list[axis_screen.SeedRunOutcome]:
+        return [
+            axis_screen.SeedRunOutcome(
+                seed=s,
+                lambda_total=200.0 if spec is None else 200.0 + deltas[i],
+                vsp_posted=i < 10,
+            )
+            for i, s in enumerate(seed_seq)
+        ]
+
+    receipt = axis_screen.run_supercritical_axis_screen(
+        _eval_tiny_ci, seeds=seeds, axes=(spec_up,),
+    )
+    ax = receipt["axes"][0]
+    assert 0.0 < ax["paired_ci95_low"] < 5e-7
+    assert round(ax["paired_ci95_low"], 6) == 0.0
+    assert ax["paired_ci95_direction_gate_met"] is True
+    assert ax["verdict"] == "LIVE_SUPERCRITICAL_RESOLVED"
+    assert receipt["checks"]["live_axes_paired_ci95_direction_resolved"] is True
+    assert receipt["valid"] is True
+
+
+def test_archived_v1_receipt_replay_and_contract_version_binding(tmp_path: Path) -> None:
+    """PRRT_kwDOSl6Rac7JGvzP: archived v1 receipt/artifacts bind to v1; v2 reducer fails closed on v1 inputs."""
+    # 1. Revalidate the committed frozen Wave-3 v1 receipt under screen_checks -> exact v1 contract
+    frozen_path = (
+        Path(__file__).resolve().parent.parent
+        / "campaigns/noro/adv041_supercritical_axis_screen/receipts/scientific_array_reduction_receipt.json"
+    )
+    frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
+    assert frozen["schema"] == axis_screen.LEGACY_SCHEMA_VERSION_V1
+    rechecked = axis_screen.screen_checks(frozen)
+    assert "live_axes_monotone_resolution_at_least_0_80" in rechecked
+    assert "live_axes_paired_ci95_direction_resolved" not in rechecked
+    assert rechecked == frozen["checks"]
+    assert all(rechecked.values()) is frozen["valid"]
+
+    # 2. Build a valid v2 artifact directory and verify v2 passes while v1 fails closed
+    v2_dir = tmp_path / "v2_artifacts"
+    write_artifacts(v2_dir, valid_artifacts())
+    v2_receipt = axis_reduce.reduce_axis_screen_artifacts(v2_dir)
+    assert v2_receipt["schema"] == axis_screen.SCHEMA_VERSION
+    assert v2_receipt["artifact_validation"]["artifact_schema"] == axis_screen.ARTIFACT_SCHEMA_VERSION
+    assert v2_receipt["gates"]["scoring_contract"] == "v2"
+    assert "live_axes_paired_ci95_direction_resolved" in v2_receipt["checks"]
+    with pytest.raises(ValueError, match="artifact schema mismatch"):
+        axis_reduce.reduce_axis_screen_artifacts(v2_dir, scoring_contract="v1")
+
+    # 3. Relabel artifacts as historical v1 -> default v2 reducer MUST fail closed; explicit v1 replay succeeds
+    v1_dir = tmp_path / "v1_artifacts"
+    v1_dir.mkdir()
+    for src in sorted(v2_dir.glob("adv041_seed_*.json")):
+        payload = json.loads(src.read_text(encoding="utf-8"))
+        payload["schema"] = axis_screen.LEGACY_ARTIFACT_SCHEMA_VERSION_V1
+        (v1_dir / src.name).write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="artifact schema mismatch"):
+        axis_reduce.reduce_axis_screen_artifacts(v1_dir)
+
+    v1_receipt = axis_reduce.reduce_axis_screen_artifacts(v1_dir, scoring_contract="v1")
+    assert v1_receipt["schema"] == axis_screen.LEGACY_SCHEMA_VERSION_V1
+    assert v1_receipt["artifact_validation"]["artifact_schema"] == axis_screen.LEGACY_ARTIFACT_SCHEMA_VERSION_V1
+    assert v1_receipt["gates"]["scoring_contract"] == "v1"
+    assert "live_axes_monotone_resolution_at_least_0_80" in v1_receipt["checks"]
+    assert "live_axes_paired_ci95_direction_resolved" not in v1_receipt["checks"]
+
+    # 4. Unknown scoring_contract fails closed
+    with pytest.raises(ValueError, match="Unsupported ADV-041 scoring_contract"):
+        axis_reduce.reduce_axis_screen_artifacts(v2_dir, scoring_contract="v99")
+
+    # 5. Edge-case guards in noro_supercritical_axis_screen helpers
+    assert math.isnan(axis_screen._paired_ci95_t_crit(1))
+    assert axis_screen._paired_ci95_direction_ok(1, math.nan, 5.0, 5.0) is False
+    assert axis_screen._is_secondary_sanitary_path("transmission.sanitary_visit_mode") is False
+    assert axis_screen._live_axis_delta_ok({"delta_lambda_gate_met": True, "mean_delta_lambda": "bad"}) is False
+    assert axis_screen._live_axis_ci95_direction_ok({"expected_sign": True}) is False
+    assert axis_screen._live_axis_ci95_direction_ok({"expected_sign": 1, "paired_ci95_low": "bad"}) is False
+    assert axis_screen._live_axis_v1_monotone_ok({"resolution_on_expected_infections": "bad"}) is False
+
+    bad_base_spec = axis_screen.AxisRungSpec(
+        axis_id="san_mismatch",
+        parameter_path="transmission.sanitary_visit_mode",
+        baseline_value="dwell_weighted",
+        perturbed_value="uniform",
+        expected_sign=1,
+        rung_order=1,
+    )
+    with pytest.raises(ValueError, match="baseline conflict"):
+        axis_screen.validate_sanitary_mode_axes((bad_base_spec,), baseline_sanitary_visit_mode="none")
+
+    dormant_to_dormant = axis_screen.AxisRungSpec(
+        axis_id="san_dormant_both",
+        parameter_path="transmission.sanitary_visit_mode",
+        baseline_value="none",
+        perturbed_value="none",
+        expected_sign=1,
+        rung_order=1,
+    )
+    with pytest.raises(ValueError, match="dormant"):
+        axis_screen.validate_sanitary_mode_axes((dormant_to_dormant,), baseline_sanitary_visit_mode="none")
+
+    with pytest.raises(ValueError, match="invalid baseline"):
+        axis_screen.validate_sanitary_mode_axes((), baseline_sanitary_visit_mode="unknown_mode")

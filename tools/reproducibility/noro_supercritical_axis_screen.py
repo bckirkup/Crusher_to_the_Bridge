@@ -48,8 +48,13 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-SCHEMA_VERSION = "crusher/adv041-supercritical-axis-screen/v1"
-ARTIFACT_SCHEMA_VERSION = "crusher/adv041-seed-axis-bundle/v1"
+LEGACY_SCHEMA_VERSION_V1 = "crusher/adv041-supercritical-axis-screen/v1"
+SCHEMA_VERSION = "crusher/adv041-supercritical-axis-screen/v2"
+LEGACY_ARTIFACT_SCHEMA_VERSION_V1 = "crusher/adv041-seed-axis-bundle/v1"
+ARTIFACT_SCHEMA_VERSION = "crusher/adv041-seed-axis-bundle/v2"
+SCORING_CONTRACT_V1 = "v1"
+SCORING_CONTRACT_V2 = "v2"
+VALID_SCORING_CONTRACTS = frozenset({SCORING_CONTRACT_V1, SCORING_CONTRACT_V2})
 CAMPAIGN_NAME = "noro_adv041_supercritical_axis_screen"
 
 MIN_SEEDS_PER_ARM = 20
@@ -439,19 +444,46 @@ def _paired_ci95_direction_ok(
     return math.isfinite(max_abs) and max_abs <= 1e-12
 
 
+def resolve_scoring_contract(scoring_contract: str) -> tuple[str, str]:
+    """Return ``(receipt_schema, artifact_schema)`` for a validated scoring contract."""
+    contract = str(scoring_contract).strip().lower()
+    if contract == SCORING_CONTRACT_V2:
+        return SCHEMA_VERSION, ARTIFACT_SCHEMA_VERSION
+    if contract == SCORING_CONTRACT_V1:
+        return LEGACY_SCHEMA_VERSION_V1, LEGACY_ARTIFACT_SCHEMA_VERSION_V1
+    raise ValueError(
+        f"Unsupported ADV-041 scoring_contract={scoring_contract!r}; "
+        f"expected one of {sorted(VALID_SCORING_CONTRACTS)}"
+    )
+
+
+def _live_axis_v1_monotone_ok(axis: dict[str, Any]) -> bool:
+    """Frozen v1 scoring rule: per-seed CRN monotone resolution >= 0.80."""
+    try:
+        resolution = float(axis["resolution_on_expected_infections"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return math.isfinite(resolution) and resolution >= MIN_MONOTONE_RUNG_FRACTION
+
+
 def _classify_axis_verdict(
     *,
     is_retired: bool,
     max_abs: float,
     delta_gate: bool,
-    ci95_direction_gate: bool,
+    direction_gate: bool,
+    scoring_contract: str = SCORING_CONTRACT_V2,
 ) -> str:
     if is_retired:
         return "RETIRED_DEAD_L0" if max_abs <= 1e-12 else "RETIRED_AXIS_NONZERO_ANOMALY"
-    if delta_gate and ci95_direction_gate:
+    if delta_gate and direction_gate:
         return "LIVE_SUPERCRITICAL_RESOLVED"
     if delta_gate:
-        return "LIVE_CI95_UNRESOLVED"
+        return (
+            "LIVE_NON_MONOTONE"
+            if scoring_contract == SCORING_CONTRACT_V1
+            else "LIVE_CI95_UNRESOLVED"
+        )
     return "SUB_THRESHOLD"
 
 
@@ -590,6 +622,8 @@ def evaluate_axis_crn_pairs(
     baseline_outcomes: Sequence[SeedRunOutcome],
     perturbed_outcomes: Sequence[SeedRunOutcome],
     expected_seeds: Sequence[int],
+    *,
+    scoring_contract: str = SCORING_CONTRACT_V2,
 ) -> dict[str, Any]:
     """Compute exact paired CRN Delta-Lambda and monotone resolution metrics for one axis rung."""
     seeds = validate_seed_list(expected_seeds)
@@ -642,6 +676,7 @@ def evaluate_axis_crn_pairs(
     pert_vsp = sum(1 for s in seeds if bool(pert_map[s].vsp_posted))
     is_retired = bool(spec.retired or (spec.parameter_path in RETIRED_DEAD_AXES))
 
+    resolve_scoring_contract(scoring_contract)
     resolution = _monotone_resolution(deltas, abs_deltas, spec.expected_sign)
     delta_gate = bool(
         abs(mean_delta) >= MIN_ABS_DELTA_LAMBDA
@@ -653,11 +688,17 @@ def evaluate_axis_crn_pairs(
         ci95_high,
         max_abs,
     )
+    direction_gate = (
+        bool(resolution >= MIN_MONOTONE_RUNG_FRACTION)
+        if scoring_contract == SCORING_CONTRACT_V1
+        else ci95_direction_gate
+    )
     verdict = _classify_axis_verdict(
         is_retired=is_retired,
         max_abs=max_abs,
         delta_gate=delta_gate,
-        ci95_direction_gate=ci95_direction_gate,
+        direction_gate=direction_gate,
+        scoring_contract=scoring_contract,
     )
 
     return {
@@ -670,18 +711,18 @@ def evaluate_axis_crn_pairs(
         "retired": is_retired,
         "n_paired_seeds": n_pairs,
         "crn_paired": True,
-        "mean_delta_lambda": round(mean_delta, 6),
-        "median_delta_lambda": round(median_delta, 6),
-        "mean_abs_delta_lambda": round(mean_abs, 6),
-        "max_abs_delta_lambda": round(max_abs, 6),
-        "paired_se": round(se_delta, 6),
-        "paired_ci95_t_crit": round(t_crit, 6),
-        "paired_ci95_low": round(ci95_low, 6),
-        "paired_ci95_high": round(ci95_high, 6),
+        "mean_delta_lambda": float(mean_delta),
+        "median_delta_lambda": float(median_delta),
+        "mean_abs_delta_lambda": float(mean_abs),
+        "max_abs_delta_lambda": float(max_abs),
+        "paired_se": float(se_delta),
+        "paired_ci95_t_crit": float(t_crit),
+        "paired_ci95_low": float(ci95_low),
+        "paired_ci95_high": float(ci95_high),
         "seeds_ge_delta_lambda_threshold": n_above,
-        "frac_ge_delta_lambda_threshold": round(n_above / n_pairs, 6),
+        "frac_ge_delta_lambda_threshold": float(n_above / n_pairs),
         "perturbed_vsp_posted_count": int(pert_vsp),
-        "resolution_on_expected_infections": round(resolution, 6),
+        "resolution_on_expected_infections": float(resolution),
         "delta_lambda_gate_met": delta_gate,
         "paired_ci95_direction_gate_met": ci95_direction_gate,
         "verdict": verdict,
@@ -715,21 +756,32 @@ def screen_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     live_axes = [a for a in axes if not a.get("retired")]
     retired_axes = [a for a in axes if a.get("retired")]
 
-    return {
+    retired_clean = (
+        all(_retired_axis_clean_ok(a) for a in retired_axes)
+        and all(a.get("parameter_path") not in RETIRED_DEAD_AXES for a in live_axes)
+    )
+    delta_ok = bool(live_axes) and all(_live_axis_delta_ok(a) for a in live_axes)
+    base_checks = {
         "seed_count_at_least_20": seed_count_ok,
         "crn_pairing_exact": crn_ok,
         "baseline_supercritical": baseline_supercritical,
         "moratorium_compliant": _moratorium_check_ok(config),
-        "sanitary_axes_not_dormant": _sanitary_axes_not_dormant_ok(config, live_axes),
-        "live_axes_delta_lambda_at_least_2": bool(live_axes) and all(_live_axis_delta_ok(a) for a in live_axes),
-        "live_axes_paired_ci95_direction_resolved": (
-            bool(live_axes) and all(_live_axis_ci95_direction_ok(a) for a in live_axes)
-        ),
-        "retired_dead_axes_excluded_from_live": (
-            all(_retired_axis_clean_ok(a) for a in retired_axes)
-            and all(a.get("parameter_path") not in RETIRED_DEAD_AXES for a in live_axes)
-        ),
+        "live_axes_delta_lambda_at_least_2": delta_ok,
     }
+    schema_text = str(receipt.get("schema", ""))
+    if schema_text == LEGACY_SCHEMA_VERSION_V1:
+        base_checks["live_axes_monotone_resolution_at_least_0_80"] = (
+            bool(live_axes) and all(_live_axis_v1_monotone_ok(a) for a in live_axes)
+        )
+        base_checks["retired_dead_axes_excluded_from_live"] = retired_clean
+        return base_checks
+
+    base_checks["sanitary_axes_not_dormant"] = _sanitary_axes_not_dormant_ok(config, live_axes)
+    base_checks["live_axes_paired_ci95_direction_resolved"] = (
+        bool(live_axes) and all(_live_axis_ci95_direction_ok(a) for a in live_axes)
+    )
+    base_checks["retired_dead_axes_excluded_from_live"] = retired_clean
+    return base_checks
 
 
 def validate_axis_baseline_consistency(
@@ -816,13 +868,16 @@ def run_supercritical_axis_screen(
     explicit_seeds: int = DEFAULT_EXPLICIT_SEEDS,
     voyage_epochs: int = DEFAULT_VOYAGE_EPOCHS,
     scored_metrics: Sequence[str] = (),
+    scoring_contract: str = SCORING_CONTRACT_V2,
 ) -> dict[str, Any]:
     """Execute bounded supercritical CRN axis screen via ``evaluator`` and score all ADV-041 gates."""
+    receipt_schema, _ = resolve_scoring_contract(scoring_contract)
     validate_moratorium_compliance(
         hull=hull, pathogen=pathogen, scored_metrics=scored_metrics
     )
     validate_axis_baseline_consistency(axes, baseline_dose_adj)
-    validate_sanitary_mode_axes(axes)
+    if scoring_contract == SCORING_CONTRACT_V2:
+        validate_sanitary_mode_axes(axes)
     seed_list = validate_seed_list(seeds if seeds is not None else default_crn_seeds())
     run_cfg = {
         "hull": hull,
@@ -846,21 +901,33 @@ def run_supercritical_axis_screen(
     for spec in axes:
         pert_outcomes = evaluator(spec, seed_list, run_cfg)
         axis_results.append(
-            evaluate_axis_crn_pairs(spec, baseline_outcomes, pert_outcomes, seed_list)
+            evaluate_axis_crn_pairs(
+                spec,
+                baseline_outcomes,
+                pert_outcomes,
+                seed_list,
+                scoring_contract=scoring_contract,
+            )
         )
 
+    gates_block: dict[str, Any] = {
+        "scoring_contract": scoring_contract,
+        "min_seeds_per_arm": MIN_SEEDS_PER_ARM,
+        "min_abs_delta_lambda": MIN_ABS_DELTA_LAMBDA,
+        "min_supercritical_baseline_median_lambda": MIN_SUPERCRITICAL_BASELINE_MEDIAN_LAMBDA,
+        "min_supercritical_baseline_vsp_posts": MIN_SUPERCRITICAL_BASELINE_VSP_POSTS,
+    }
+    if scoring_contract == SCORING_CONTRACT_V1:
+        gates_block["min_monotone_resolution_fraction"] = MIN_MONOTONE_RUNG_FRACTION
+    else:
+        gates_block["paired_ci95_level"] = PAIRED_CI95_LEVEL
+
     receipt: dict[str, Any] = {
-        "schema": SCHEMA_VERSION,
+        "schema": receipt_schema,
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "lambda_definition": lambda_definition(),
         "config": run_cfg,
-        "gates": {
-            "min_seeds_per_arm": MIN_SEEDS_PER_ARM,
-            "min_abs_delta_lambda": MIN_ABS_DELTA_LAMBDA,
-            "paired_ci95_level": PAIRED_CI95_LEVEL,
-            "min_supercritical_baseline_median_lambda": MIN_SUPERCRITICAL_BASELINE_MEDIAN_LAMBDA,
-            "min_supercritical_baseline_vsp_posts": MIN_SUPERCRITICAL_BASELINE_VSP_POSTS,
-        },
+        "gates": gates_block,
         "baseline": baseline_summary,
         "axes": axis_results,
     }
@@ -905,6 +972,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional receipt output path inside the invocation directory.",
     )
+    parser.add_argument(
+        "--scoring-contract",
+        choices=(SCORING_CONTRACT_V2, SCORING_CONTRACT_V1),
+        default=SCORING_CONTRACT_V2,
+        help="Scoring contract version for artifact reduction (default v2; pass v1 for archived Wave-3 replay).",
+    )
     return parser.parse_args(argv)
 
 
@@ -931,7 +1004,10 @@ def main(argv: list[str] | None = None) -> int:
             reduce_axis_screen_artifacts,
         )
 
-        receipt = reduce_axis_screen_artifacts(args.reduce_artifacts)
+        receipt = reduce_axis_screen_artifacts(
+            args.reduce_artifacts,
+            scoring_contract=args.scoring_contract,
+        )
         receipt_path = _write_receipt(receipt, out_dir, args.receipt_out)
         print(json.dumps({"receipt": str(receipt_path), "valid": receipt["valid"]}, sort_keys=True))
         return 0 if receipt["valid"] else 3

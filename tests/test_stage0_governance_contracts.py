@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
@@ -393,3 +395,115 @@ def test_pathogen_bundle_parity_fails_closed_on_legacy_routes_none_duration_or_u
     uncapped.pop("shedding_multiplier_cap_sigma", None)
     errs_cap = parity._check_profile_invariants("test", "measles_virus", uncapped, strict_schema=True)
     assert any("shedding_multiplier_cap_sigma" in e for e in errs_cap), errs_cap
+
+    # 4. Non-positive shedding_duration_days and duration < recovery_day fail closed
+    zero_dur = copy.deepcopy(baseline)
+    zero_dur["shedding_duration_days"] = 0
+    errs_zero_dur = parity._check_profile_invariants("test", "measles_virus", zero_dur, strict_schema=True)
+    assert any("non-positive shedding_duration_days" in e for e in errs_zero_dur), errs_zero_dur
+
+    short_dur = copy.deepcopy(baseline)
+    short_dur["shedding_duration_days"] = 1
+    short_dur["recovery_day"] = 5
+    errs_short_dur = parity._check_profile_invariants("test", "measles_virus", short_dur, strict_schema=True)
+    assert any("recovery_day" in e for e in errs_short_dur), errs_short_dur
+
+    # 5. Zero active routes and missing route_efficiency_multipliers_notes fail closed
+    zero_routes = copy.deepcopy(baseline)
+    zero_routes["route_efficiency_multipliers"] = {
+        "aerosol_hvac": 0.0,
+        "close_contact": 0.0,
+        "fomite": 0.0,
+        "food_contamination": 0.0,
+    }
+    errs_zero_routes = parity._check_profile_invariants("test", "measles_virus", zero_routes, strict_schema=True)
+    assert any("zero active routes" in e for e in errs_zero_routes), errs_zero_routes
+
+    no_notes = copy.deepcopy(baseline)
+    no_notes["route_efficiency_multipliers_notes"] = "   "
+    errs_notes = parity._check_profile_invariants("test", "measles_virus", no_notes, strict_schema=True)
+    assert any("route_efficiency_multipliers_notes" in e for e in errs_notes), errs_notes
+
+
+def _decimal_round_calls_in_source(source: str, filename: str) -> list[tuple[str, int]]:
+    """Return (enclosing_function, lineno) for every 2-arg decimal round() call in source."""
+    tree = ast.parse(source, filename=filename)
+    hits: list[tuple[str, int]] = []
+
+    def _walk(node: ast.AST, fn_name: str) -> None:
+        current = node.name if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn_name
+        if isinstance(node, ast.Call):
+            is_round = isinstance(node.func, ast.Name) and node.func.id == "round"
+            is_np_round = isinstance(node.func, ast.Attribute) and node.func.attr in {"round", "around"}
+            if (is_round or is_np_round) and (len(node.args) >= 2 or node.keywords):
+                hits.append((current, node.lineno))
+        for child in ast.iter_child_nodes(node):
+            _walk(child, current)
+
+    _walk(tree, "<module>")
+    return hits
+
+
+def test_zero_mid_pipeline_decimal_round_in_chemical_sensor_and_wearable_scorer() -> None:
+    """ADV-096: chemical_sensor.py and wearable_anomaly_scorer.py keep unrounded float64 outputs."""
+    from crusher_labs.modalities.chemical_sensor import (
+        ChemicalAirSensor,
+        ChemicalSurfaceSensor,
+    )
+    from engines.wearable_anomaly_scorer import WearableAnomalyScorer
+
+    for rel in (
+        "crusher_labs/modalities/chemical_sensor.py",
+        "engines/wearable_anomaly_scorer.py",
+    ):
+        src_path = REPO / rel
+        calls = _decimal_round_calls_in_source(
+            src_path.read_text(encoding="utf-8"),
+            str(src_path),
+        )
+        assert calls == [], f"Unexpected mid-pipeline decimal round() in {rel}: {calls}"
+
+    air_sensor = ChemicalAirSensor(
+        lod_mass_per_m3=1e-12,
+        noise_sigma_log=0.0,
+        rng=np.random.default_rng(1),
+    )
+    precise_mass = 1.23456789123456e-5
+    precise_vol = 333.333333333333
+    air_out = air_sensor.sample("Engine_Room", precise_mass, precise_vol)
+    expected_conc = precise_mass / precise_vol
+    assert air_out["airborne_mass"] == pytest.approx(precise_mass, rel=1e-15, abs=0.0)
+    assert air_out["concentration_per_m3"] == pytest.approx(expected_conc, rel=1e-15, abs=0.0)
+    assert air_out["measured_concentration_per_m3"] == pytest.approx(expected_conc, rel=1e-15, abs=0.0)
+    assert abs(air_out["concentration_per_m3"] - round(air_out["concentration_per_m3"], 8)) > 0.0
+
+    surf_sensor = ChemicalSurfaceSensor(
+        lod_mass_per_cm2=1e-12,
+        noise_sigma_log=0.0,
+        rng=np.random.default_rng(1),
+    )
+    precise_density = 1.23456789123456e-7
+    surf_out = surf_sensor.sample("Engine_Room", precise_density)
+    assert surf_out["surface_density_mass_per_cm2"] == pytest.approx(
+        precise_density, rel=1e-15, abs=0.0,
+    )
+    assert surf_out["measured_density_mass_per_cm2"] == pytest.approx(
+        precise_density, rel=1e-15, abs=0.0,
+    )
+    assert abs(
+        surf_out["measured_density_mass_per_cm2"]
+        - round(surf_out["measured_density_mass_per_cm2"], 8),
+    ) > 0.0
+
+    scorer = WearableAnomalyScorer(
+        channel_weights={"body_temp": 0.3333333333333333},
+        confounder_templates={},
+    )
+    score, matched = scorer.score_agent(
+        {"body_temp": {"z_score": 2.718281828459045, "signed_z_score": 2.718281828459045, "anomaly": True}},
+        {},
+    )
+    expected_score = 2.718281828459045 * 0.3333333333333333
+    assert matched == []
+    assert score == pytest.approx(expected_score, rel=1e-15, abs=0.0)
+    assert abs(score - round(score, 3)) > 0.0

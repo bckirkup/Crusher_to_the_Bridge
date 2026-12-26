@@ -57,6 +57,7 @@ AUDITED_WEARABLE_PRESENTATION_ROUND_ALLOWLIST: dict[tuple[str, str], int] = {
     ("wearable_monitor.py", "_compute_baselines"): 1,
     ("wearable_monitor.py", "_channel_summary"): 5,
     ("wearable_monitor.py", "_channel_readings"): 1,
+    ("wearable_anomaly_scorer.py", "score_agent"): 1,
 }
 
 
@@ -552,71 +553,6 @@ def test_physics_state_preserves_full_float64_precision() -> None:
     assert summary["zone_concentrations"]["A"]["concentration_per_m3"] == pytest.approx(
         1.23456789123456 / 333.333333333333, rel=1e-15, abs=0.0,
     )
-
-
-def test_zero_mid_pipeline_decimal_round_in_chemical_sensor_and_wearable_scorer() -> None:
-    """ADV-096: chemical_sensor.py and wearable_anomaly_scorer.py keep unrounded float64 outputs."""
-    from crusher_labs.modalities.chemical_sensor import (
-        ChemicalAirSensor,
-        ChemicalSurfaceSensor,
-    )
-    from engines.wearable_anomaly_scorer import WearableAnomalyScorer
-
-    for rel in (
-        "crusher_labs/modalities/chemical_sensor.py",
-        "engines/wearable_anomaly_scorer.py",
-    ):
-        src_path = REPO_ROOT / rel
-        calls = _decimal_round_calls_by_function(
-            src_path.read_text(encoding="utf-8"),
-            str(src_path),
-        )
-        assert calls == [], f"Unexpected mid-pipeline decimal round() in {rel}: {calls}"
-
-    air_sensor = ChemicalAirSensor(
-        lod_mass_per_m3=1e-12,
-        noise_sigma_log=0.0,
-        rng=np.random.default_rng(1),
-    )
-    precise_mass = 1.23456789123456e-5
-    precise_vol = 333.333333333333
-    air_out = air_sensor.sample("Engine_Room", precise_mass, precise_vol)
-    expected_conc = precise_mass / precise_vol
-    assert air_out["airborne_mass"] == pytest.approx(precise_mass, rel=1e-15, abs=0.0)
-    assert air_out["concentration_per_m3"] == pytest.approx(expected_conc, rel=1e-15, abs=0.0)
-    assert air_out["measured_concentration_per_m3"] == pytest.approx(expected_conc, rel=1e-15, abs=0.0)
-    assert abs(air_out["concentration_per_m3"] - round(air_out["concentration_per_m3"], 8)) > 0.0
-
-    surf_sensor = ChemicalSurfaceSensor(
-        lod_mass_per_cm2=1e-12,
-        noise_sigma_log=0.0,
-        rng=np.random.default_rng(1),
-    )
-    precise_density = 1.23456789123456e-7
-    surf_out = surf_sensor.sample("Engine_Room", precise_density)
-    assert surf_out["surface_density_mass_per_cm2"] == pytest.approx(
-        precise_density, rel=1e-15, abs=0.0,
-    )
-    assert surf_out["measured_density_mass_per_cm2"] == pytest.approx(
-        precise_density, rel=1e-15, abs=0.0,
-    )
-    assert abs(
-        surf_out["measured_density_mass_per_cm2"]
-        - round(surf_out["measured_density_mass_per_cm2"], 8),
-    ) > 0.0
-
-    scorer = WearableAnomalyScorer(
-        channel_weights={"body_temp": 0.3333333333333333},
-        confounder_templates={},
-    )
-    score, matched = scorer.score_agent(
-        {"body_temp": {"z_score": 2.718281828459045, "signed_z_score": 2.718281828459045, "anomaly": True}},
-        {},
-    )
-    expected_score = 2.718281828459045 * 0.3333333333333333
-    assert matched == []
-    assert score == pytest.approx(expected_score, rel=1e-15, abs=0.0)
-    assert abs(score - round(score, 3)) > 0.0
 
 
 

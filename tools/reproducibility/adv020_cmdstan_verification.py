@@ -123,6 +123,10 @@ SBC_CONFIRMATION_SEED_OFFSET = 10000
 SBC_CONFIRMATION_MARGINAL_MIN_P = 0.01
 MAX_SBC_CONFIRMATION_DIVERGENCES = 5
 EXPECTED_NPY_DISABLE_CPU_FEATURES = "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"
+RUNNER_RECEIPT_SCHEMA_VERSION = "crusher/adv020-cmdstan-verification/v5"
+PRE_NPY_PIN_SCHEMA_SUFFIXES = ("/v1", "/v2", "/v3", "/v4")
+EXTENDED_SCHEMA_SUFFIXES = ("/v3", "/v4", "/v5")
+TRAJECTORY_SCHEMA_SUFFIXES = ("/v4", "/v5")
 MAX_SBC_RHAT = 1.01
 MIN_SBC_ESS_BULK = 400.0
 SBC_UNIFORMITY_ALPHA = 0.05
@@ -429,6 +433,43 @@ def _check_sentinel_fleet_design_svd() -> dict[str, Any]:
     return summary
 
 
+def _build_single_model_svd_entry(
+    model_name: str,
+    stan_dir: Path,
+    varying_svd: dict[str, Any],
+    constant_svd: dict[str, Any] | None,
+) -> dict[str, Any]:
+    text = (stan_dir / model_name).read_text(encoding="utf-8")
+    dose_bearing = model_name in DOSE_BEARING_STAN_MODELS
+    log_k_bearing = model_name in LOG_K_BEARING_STAN_MODELS
+    constant_log_k_svd = (
+        _check_boundary_design_svd(vary_dose=True, vary_log_k=False)
+        if log_k_bearing
+        else None
+    )
+    regimes = [r for r in (varying_svd, constant_svd, constant_log_k_svd) if r is not None]
+    full_rank_ok = all(bool(r["full_rank"]) for r in regimes)
+    cond_ok = all(
+        math.isfinite(float(r["condition_number"]))
+        and float(r["condition_number"]) < MAX_DESIGN_CONDITION_NUMBER
+        for r in regimes
+    )
+    scope = str(varying_svd.get("identifiability_scope", "full_model_linear_predictor"))
+    return {
+        "dose_bearing": dose_bearing,
+        "log_k_bearing": log_k_bearing,
+        "identifiability_scope": scope,
+        "hierarchical_shift_nullity": int(varying_svd.get("hierarchical_shift_nullity", 0)),
+        "has_dose_variation_guard": ("has_dose_variation" in text) if dose_bearing else None,
+        "has_log_k_variation_guard": ("has_log_k_variation" in text) if log_k_bearing else None,
+        "varying_dose_svd": varying_svd,
+        "constant_dose_svd": constant_svd,
+        "constant_log_k_svd": constant_log_k_svd,
+        "full_rank": full_rank_ok,
+        "condition_number_ok": cond_ok,
+    }
+
+
 def run_svd_rank_checks(
     stan_dir: Path = STAN_DIR,
     run_summary_stan_data: dict[str, Any] | None = None,
@@ -490,42 +531,12 @@ def run_svd_rank_checks(
         "sentinel_fleet.stan": (_check_sentinel_fleet_design_svd(), None),
     }
 
-    per_model: dict[str, dict[str, Any]] = {}
-    for model_name in discovered:
-        text = (stan_dir / model_name).read_text(encoding="utf-8")
-        dose_bearing = model_name in DOSE_BEARING_STAN_MODELS
-        log_k_bearing = model_name in LOG_K_BEARING_STAN_MODELS
-        has_guard = "has_dose_variation" in text if dose_bearing else None
-        has_log_k_guard = "has_log_k_variation" in text if log_k_bearing else None
-        varying_svd, constant_svd = model_svd_builders[model_name]
-        constant_log_k_svd = (
-            _check_boundary_design_svd(vary_dose=True, vary_log_k=False)
-            if log_k_bearing
-            else None
+    per_model: dict[str, dict[str, Any]] = {
+        model_name: _build_single_model_svd_entry(
+            model_name, stan_dir, *model_svd_builders[model_name],
         )
-        regimes = [
-            r for r in (varying_svd, constant_svd, constant_log_k_svd) if r is not None
-        ]
-        full_rank_ok = all(bool(r["full_rank"]) for r in regimes)
-        cond_ok = all(
-            math.isfinite(float(r["condition_number"]))
-            and float(r["condition_number"]) < MAX_DESIGN_CONDITION_NUMBER
-            for r in regimes
-        )
-        scope = str(varying_svd.get("identifiability_scope", "full_model_linear_predictor"))
-        per_model[model_name] = {
-            "dose_bearing": dose_bearing,
-            "log_k_bearing": log_k_bearing,
-            "identifiability_scope": scope,
-            "hierarchical_shift_nullity": int(varying_svd.get("hierarchical_shift_nullity", 0)),
-            "has_dose_variation_guard": has_guard,
-            "has_log_k_variation_guard": has_log_k_guard,
-            "varying_dose_svd": varying_svd,
-            "constant_dose_svd": constant_svd,
-            "constant_log_k_svd": constant_log_k_svd,
-            "full_rank": full_rank_ok,
-            "condition_number_ok": cond_ok,
-        }
+        for model_name in discovered
+    }
 
     run_summary_svd: dict[str, Any] | None = None
     if run_summary_stan_data is not None:
@@ -1154,7 +1165,7 @@ def _check_compilation(
     compilation: Any,
     stan_dir: Path = STAN_DIR,
     *,
-    schema: str = "crusher/adv020-cmdstan-verification/v4",
+    schema: str = RUNNER_RECEIPT_SCHEMA_VERSION,
 ) -> bool:
     if not isinstance(compilation, list):
         return False
@@ -1655,17 +1666,17 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
     env = receipt["environment"]
     batch_env = env["batch_environment"]
     schema_text = str(receipt.get("schema", ""))
-    is_legacy_v1_v2 = schema_text.endswith("/v1") or schema_text.endswith("/v2")
+    is_pre_npy_pin_schema = schema_text.endswith(PRE_NPY_PIN_SCHEMA_SUFFIXES)
     checks = {
         "cmdstan_2_39_0_pinned": "v2.39.0" in env["stanc_version_output"],
         "deterministic_environment_pinned": _deterministic_environment_pinned(
             batch_env,
-            require_npy_cpu_pin=not is_legacy_v1_v2,
+            require_npy_cpu_pin=not is_pre_npy_pin_schema,
         ),
         "image_digest_supplied": str(env["image_digest"]).startswith("sha256:"),
         "all_stan_models_compiled": _check_compilation(
             results.get("compilation"),
-            schema=str(receipt.get("schema") or "crusher/adv020-cmdstan-verification/v4"),
+            schema=str(receipt.get("schema") or RUNNER_RECEIPT_SCHEMA_VERSION),
         ),
         "pytest_suite_passed": results["pytest"]["returncode"] == 0,
         "raw_run_summary_input": _check_input_provenance(results),
@@ -1679,7 +1690,7 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         "posterior_mean_agreement": comparison["max_abs_mean_diff"] <= MEAN_AGREEMENT_TOLERANCE,
         "posterior_sd_agreement": comparison["max_abs_sd_diff"] <= SD_AGREEMENT_TOLERANCE,
     }
-    is_extended = schema_text.endswith("/v3") or schema_text.endswith("/v4")
+    is_extended = schema_text.endswith(EXTENDED_SCHEMA_SUFFIXES)
     checks.update(
         _check_sbc_gates(
             sbc,
@@ -1695,7 +1706,7 @@ def verification_checks(receipt: dict[str, Any]) -> dict[str, bool]:
         checks.update(_check_svd_rank_gates(results.get("svd_rank_checks")))
     if is_extended or "multicovariate_cross_backend" in results:
         checks.update(_check_multicovariate_gates(results.get("multicovariate_cross_backend")))
-    if schema_text.endswith("/v4") or "trajectory_sbc" in results:
+    if schema_text.endswith(TRAJECTORY_SCHEMA_SUFFIXES) or "trajectory_sbc" in results:
         checks.update(_check_trajectory_sbc_gates(results.get("trajectory_sbc")))
     return checks
 
@@ -1709,7 +1720,7 @@ def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             "reconstructed aggregate N=108 inputs are prohibited (ADV-070)."
         )
     receipt: dict[str, Any] = {
-        "schema": "crusher/adv020-cmdstan-verification/v4",
+        "schema": RUNNER_RECEIPT_SCHEMA_VERSION,
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "claim_scope": "statistical-model verification only; not an outbreak refit",
         "zero_outbreak_simulation_jobs": True,
@@ -1838,7 +1849,7 @@ def main(argv: list[str] | None = None) -> int:
         receipt = run_verification(args)
     except Exception as exc:  # fail closed while preserving Batch evidence
         receipt = {
-            "schema": "crusher/adv020-cmdstan-verification/v4",
+            "schema": RUNNER_RECEIPT_SCHEMA_VERSION,
             "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "valid": False,
             "error": repr(exc),
