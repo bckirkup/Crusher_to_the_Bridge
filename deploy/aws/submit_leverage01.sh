@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit the LEVERAGE-01 endpoint-perturbation matrix as an AWS Batch array.
 # Array size = len(enumerate_runs(design)) (346 on the v1 design). Child i
 # owns runs[i] and uploads its record under S3_PREFIX/<channel>/. A synced

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit the initiation-probe matrix (COVID-SEED-GEOM-01 + NORO-IMPORT-YIELD-01)
 # as one AWS Batch EC2 Spot array. Array size = len(MATRIX) in
 # deploy/aws/init_probe_entrypoint.py — read back by the same import the

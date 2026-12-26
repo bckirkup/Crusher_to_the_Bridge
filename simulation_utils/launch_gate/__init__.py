@@ -3,16 +3,21 @@ from __future__ import annotations
 
 from simulation_utils.launch_gate.gate import run_launch_gate
 from simulation_utils.launch_gate.models import (
+    CANONICAL_FIVE_CRUISE_HULLS,
+    CLOSED_NONESSENTIAL_ZONE_FUNCTIONS,
     CONTAM_DEFAULT_TOLERANCE,
     CREW_EXEMPT_SHARE_RANGE,
     DEFAULT_CONTAM_PLATFORMS,
     MIN_STATISTICAL_POWER,
+    MULTI_DAY_CANARY_MIN_DAYS,
     REQUIRED_EXPEDITION_HULL,
     SATURATION_PRE_DAY16_AR_CEILING,
     CheckResult,
     LaunchGateError,
     LaunchGateReport,
     TierResult,
+    _is_gm_holdout_spec_or_block,
+    is_gm_holdout_spec_or_block,
 )
 from simulation_utils.launch_gate.tier1_manifest import (
     exact_binomial_power,
@@ -26,12 +31,15 @@ from simulation_utils.launch_gate.tier1_manifest import (
 from simulation_utils.launch_gate.tier2_preflight import (
     check_crew_exemption_from_protocols,
     compute_live_covid_constants,
+    run_crew_exemption_probes_a_to_f,
     run_tier2_preflight_gate,
     verify_contam_commissioning,
     verify_crew_exemption_band,
     verify_live_constants_evidence,
     verify_real_entrypoint_zero_epoch,
     verify_tier2_fault_injections,
+    verify_vsp_escalation_and_null_fwer,
+    verify_zero_epoch_crew_exemption,
 )
 from simulation_utils.launch_gate.tier3_dryrun import (
     enumerate_campaign_arms,
@@ -39,27 +47,34 @@ from simulation_utils.launch_gate.tier3_dryrun import (
     is_saturation_burnout_declared,
     run_tier3_dryrun_gate,
     validate_cell_provenance_and_telemetry,
+    validate_multiday_canary_saturation_contract,
     validate_reducer_receipt,
     validate_saturation_burnout,
 )
 
 __all__ = [
+    "CANONICAL_FIVE_CRUISE_HULLS",
+    "CLOSED_NONESSENTIAL_ZONE_FUNCTIONS",
     "CONTAM_DEFAULT_TOLERANCE",
     "CREW_EXEMPT_SHARE_RANGE",
     "DEFAULT_CONTAM_PLATFORMS",
     "MIN_STATISTICAL_POWER",
+    "MULTI_DAY_CANARY_MIN_DAYS",
     "REQUIRED_EXPEDITION_HULL",
     "SATURATION_PRE_DAY16_AR_CEILING",
     "CheckResult",
     "LaunchGateError",
     "LaunchGateReport",
     "TierResult",
+    "_is_gm_holdout_spec_or_block",
     "check_crew_exemption_from_protocols",
     "compute_live_covid_constants",
     "enumerate_campaign_arms",
     "exact_binomial_power",
     "extract_pre_day16_ar",
+    "is_gm_holdout_spec_or_block",
     "is_saturation_burnout_declared",
+    "run_crew_exemption_probes_a_to_f",
     "run_launch_gate",
     "run_tier1_manifest_gate",
     "run_tier2_preflight_gate",
@@ -67,6 +82,7 @@ __all__ = [
     "validate_cell_provenance_and_telemetry",
     "validate_cruise_hull_strata",
     "validate_manifest_pins",
+    "validate_multiday_canary_saturation_contract",
     "validate_no_inline_bootstrap",
     "validate_preregistered_power",
     "validate_protocols_path_binding",
@@ -77,4 +93,6 @@ __all__ = [
     "verify_live_constants_evidence",
     "verify_real_entrypoint_zero_epoch",
     "verify_tier2_fault_injections",
+    "verify_vsp_escalation_and_null_fwer",
+    "verify_zero_epoch_crew_exemption",
 ]

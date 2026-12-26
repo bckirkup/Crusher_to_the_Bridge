@@ -451,12 +451,30 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
         sec_incubating, sec_incubating_recorded = _optional_int_sum(
             nonfood + food, "sukhrie_sec_incubating_source",
         )
+        fleet_hulls = sorted({str(row["hull_label"]) for row in nonfood} | {"mega_cruise_5000"})
+        per_hull_leaks = {
+            hl: sum(
+                1
+                for row in _select(nonfood, hull_label=hl)
+                if row.get("vsp_posted") is True and not _pax_driven(row)
+            )
+            for hl in fleet_hulls
+        }
+        fleet_crew_only_leaks = sum(per_hull_leaks.values())
         gates = {
             "c1_mega_nonfood_vsp_passenger_driven": {
                 "posted": len(mega_posted),
                 "passenger_driven": pax_driven,
                 "crew_only": crew_only,
-                "pass": len(mega_posted) > 0 and pax_driven > 0,
+                "fleet_hulls_checked": fleet_hulls,
+                "per_hull_crew_only_posting_leaks": per_hull_leaks,
+                "fleet_crew_only_posting_leaks": fleet_crew_only_leaks,
+                "pass": (
+                    len(mega_posted) > 0
+                    and pax_driven > 0
+                    and crew_only == 0
+                    and fleet_crew_only_leaks == 0
+                ),
             },
             "c2_fleet_a5": _a5_gate(
                 nonfood, {"classic_cruise_1900", "mega_cruise_5000", "isakbaeva_c1"},

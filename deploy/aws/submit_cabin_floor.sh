@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit the CABIN-FLOOR-01 roster as an AWS Batch EC2 Spot array: one child
 # per (bundle, pathogen, seed) cell of tools/cabin_floor_probe.py's ROSTER at
 # the classic_cruise_1900 paired seeds. Each child uploads its JSON dump under

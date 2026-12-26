@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit one NORO-HAND-STATIONARY-01 cell block as an AWS Batch array.
 #
 # BLOCK=fl_spr_12d            -> the 22 ignited spirit seeds through

@@ -3,10 +3,14 @@
 Validates:
 1. Immutable pinned image_digest and pinned 40-char hex engine_git_sha.
 2. Absence of inline base64+zlib bootstrap overrides or executable code payloads.
-3. Explicit, existing, parseable protocols_path binding (no unbound/null paths).
-4. Target cruise hull completeness (including expedition_cruise_450) in
-   food_only_parity and pathogen_free_null strata whenever applicable.
-5. Exact statistical power >= 80% for every pre-registered hypothesis test.
+3. Explicit, existing, parseable protocols_path binding (mandatory on quarantine
+   campaigns; no unbound/null paths).
+4. Target cruise hull completeness across all 5 canonical cruise hulls
+   (including expedition_cruise_450) in BOTH food_only_parity and
+   pathogen_free_null strata, inspected from realized design.py MATRIX or JSON.
+5. Explicit pre-registered statistical power >= 80% (or explicit
+   campaign_class="exploratory_diagnostic" opt-out).
+6. Nested Greg Mortimer holdout firewall across spec, block args, and design JSON.
 """
 from __future__ import annotations
 
@@ -15,6 +19,7 @@ import base64
 import math
 import re
 import time
+import uuid
 import zlib
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -22,6 +27,7 @@ from typing import Any
 
 from simulation_utils.launch_gate.models import (
     ALL_ZERO_GIT_SHA,
+    CANONICAL_FIVE_CRUISE_HULLS,
     DIGEST_RE,
     FORBIDDEN_HOLDOUT_TOKENS,
     GIT_SHA_RE,
@@ -32,6 +38,8 @@ from simulation_utils.launch_gate.models import (
     CheckResult,
     LaunchGateError,
     TierResult,
+    is_gm_holdout_spec_or_block,
+    load_isolated_campaign_module,
     read_confined_json,
     read_confined_text,
     resolve_repo_path_strict,
@@ -64,6 +72,16 @@ _CRUISE_HULL_PREFIXES = (
     "isakbaeva",
     "diamond_princess",
 )
+_STRATUM_ALIASES = {
+    "food_only": "food_only_parity",
+    "food_only_parity": "food_only_parity",
+    "food_only_minted8": "food_only_parity",
+    "pathogen_free": "pathogen_free_null",
+    "pathogen_free_null": "pathogen_free_null",
+    "pathogen_free_fwer": "pathogen_free_null",
+}
+_QUARANTINE_SCENARIO_TOKENS = ("diamond_princess", "greg_mortimer", "grand_princess")
+_EXPLORATORY_CLASS = "exploratory_diagnostic"
 
 
 def _validate_image_digest_pin(spec: Mapping[str, Any]) -> list[str]:
@@ -75,13 +93,7 @@ def _validate_image_digest_pin(spec: Mapping[str, Any]) -> list[str]:
         )
     digest = spec.get("image_digest")
     image_tag = str(spec.get("image_tag") or "")
-    if spec.get("require_image_digest") is True:
-        if not isinstance(digest, str) or not DIGEST_RE.match(digest):
-            violations.append(
-                f"image_digest must be a pinned 'sha256:<64 hex>' digest (got {digest!r})",
-            )
-        return violations
-    if digest is not None:
+    if spec.get("require_image_digest") is True or digest is not None:
         if not isinstance(digest, str) or not DIGEST_RE.match(digest):
             violations.append(
                 f"image_digest must be a pinned 'sha256:<64 hex>' digest (got {digest!r})",
@@ -189,11 +201,61 @@ def _collect_protocol_declarations(
     found: list[tuple[str, Any]] = []
     if "protocols_path" in mapping:
         found.append((f"{prefix}.protocols_path", mapping.get("protocols_path")))
-    for nested in ("catalog", "base_overrides", "args"):
+    for nested in ("catalog", "base_overrides", "args", "overrides"):
         sub = mapping.get(nested)
         if isinstance(sub, Mapping) and "protocols_path" in sub:
             found.append((f"{prefix}.{nested}.protocols_path", sub.get("protocols_path")))
     return found
+
+
+def _collect_design_arm_protocol_declarations(
+    block: Mapping[str, Any] | None,
+    linked_design: Mapping[str, Any] | None,
+) -> list[tuple[str, Any]]:
+    """Collect arm-level overrides.protocols_path for the targeted arm in linked_design."""
+    if not isinstance(linked_design, Mapping):
+        return []
+    arms = linked_design.get("arms")
+    if not isinstance(arms, Sequence) or isinstance(arms, (str, bytes)):
+        return []
+    bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
+    target_arm = str(bargs.get("arm_id") or (block or {}).get("arm_id") or "")
+    found: list[tuple[str, Any]] = []
+    for arm in arms:
+        if not isinstance(arm, Mapping):
+            continue
+        arm_id = str(arm.get("arm_id") or "")
+        if target_arm and arm_id != target_arm:
+            continue
+        overrides = arm.get("overrides")
+        if isinstance(overrides, Mapping) and "protocols_path" in overrides:
+            found.append((f"design.arms[{arm_id}].overrides.protocols_path", overrides.get("protocols_path")))
+    return found
+
+
+def _is_quarantine_campaign(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+) -> bool:
+    """Return True if the campaign involves COVID or SOP-017 quarantine/confinement."""
+    pathogen = str(spec.get("pathogen") or spec.get("pathogen_id") or "").lower()
+    if "covid" in pathogen or "sars" in pathogen:
+        return True
+    docs = (spec, block or {}, linked_design or {}, linked_manifest or {})
+    for doc in docs:
+        scenario = str(doc.get("scenario_id") or "").lower()
+        if any(tok in scenario for tok in _QUARANTINE_SCENARIO_TOKENS):
+            return True
+        if doc.get("scheduled_protocol_id") or doc.get("scheduled_protocol_window"):
+            return True
+        if doc.get("quarantine_enforced") is True or doc.get("confine_all_to_quarters") is True:
+            return True
+        bargs = doc.get("args") if isinstance(doc.get("args"), Mapping) else {}
+        if bargs.get("scheduled_protocol_id") or bargs.get("quarantine") is True:
+            return True
+    return False
 
 
 def _validate_protocol_file(raw_path: str, label: str, repo_root: Path) -> list[str]:
@@ -245,13 +307,14 @@ def validate_protocols_path_binding(
     linked_design: Mapping[str, Any] | None = None,
     linked_manifest: Mapping[str, Any] | None = None,
 ) -> list[str]:
-    """Reject null, missing-file, or unbound protocols_path declarations."""
+    """Reject null, missing-file, or unbound protocols_path declarations (mandatory on quarantine)."""
     violations: list[str] = []
     declarations = _collect_protocol_declarations(spec, "campaign")
     if block is not None:
         declarations.extend(_collect_protocol_declarations(block, "block"))
     if linked_design is not None:
         declarations.extend(_collect_protocol_declarations(linked_design, "design"))
+        declarations.extend(_collect_design_arm_protocol_declarations(block, linked_design))
     if linked_manifest is not None:
         declarations.extend(_collect_protocol_declarations(linked_manifest, "manifest"))
 
@@ -267,12 +330,6 @@ def validate_protocols_path_binding(
         violations.extend(file_errors)
         if not file_errors:
             bound_paths.append(value.strip())
-
-    if spec.get("require_protocols_path") is True and not bound_paths:
-        violations.append(
-            "campaign requires protocols_path binding (require_protocols_path=true) "
-            "but none was bound",
-        )
 
     scenario_id = (
         (linked_design or {}).get("scenario_id")
@@ -291,7 +348,32 @@ def validate_protocols_path_binding(
                 repo_root,
             ),
         )
+
+    if spec.get("require_protocols_path") is True and not bound_paths:
+        violations.append(
+            "campaign requires protocols_path binding (require_protocols_path=true) "
+            "but none was bound",
+        )
+    elif _is_quarantine_campaign(spec, block, linked_design, linked_manifest) and not bound_paths and not scenario_proto:
+        violations.append(
+            "quarantine/confinement campaign requires explicit protocols_path binding "
+            "(none declared in campaign, block, arm overrides, design, or scenario)",
+        )
     return violations
+
+
+def _normalize_stratum_name(raw: Any) -> str:
+    text = str(raw or "").strip()
+    return _STRATUM_ALIASES.get(text.lower(), text)
+
+
+def _extract_hull_from_row(row: Mapping[str, Any]) -> str | None:
+    hull = row.get("hull")
+    if isinstance(hull, Mapping):
+        val = hull.get("hull_label") or hull.get("platform_id") or hull.get("platform")
+        return str(val) if val else None
+    val = hull or row.get("hull_label") or row.get("platform_id") or row.get("platform")
+    return str(val) if val else None
 
 
 def _extract_strata_from_mapping(doc: Mapping[str, Any]) -> dict[str, set[str]]:
@@ -307,21 +389,22 @@ def _extract_strata_from_mapping(doc: Mapping[str, Any]) -> dict[str, set[str]]:
             else:
                 hulls = entry
             if isinstance(hulls, Sequence) and not isinstance(hulls, (str, bytes)):
-                strata.setdefault(str(stratum_name), set()).update(str(h) for h in hulls)
+                norm = _normalize_stratum_name(stratum_name)
+                strata.setdefault(norm, set()).update(str(h) for h in hulls)
     matrix = doc.get("matrix")
     if isinstance(matrix, Sequence) and not isinstance(matrix, (str, bytes)):
         for row in matrix:
             if not isinstance(row, Mapping):
                 continue
             cohort = row.get("cohort_type") or row.get("stratum")
-            hull = row.get("hull") or row.get("platform_id") or row.get("platform")
+            hull = _extract_hull_from_row(row)
             if cohort and hull:
-                strata.setdefault(str(cohort), set()).add(str(hull))
+                strata.setdefault(_normalize_stratum_name(cohort), set()).add(hull)
     return strata
 
 
 def _parse_string_sequence_constants(tree: ast.Module) -> dict[str, tuple[str, ...]]:
-    """Extract top-level string tuple/list assignments from a design.py AST."""
+    """Extract top-level string tuple/list assignments from a synthetic design.py AST."""
     constants: dict[str, tuple[str, ...]] = {}
     for node in tree.body:
         if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
@@ -339,31 +422,21 @@ def _parse_string_sequence_constants(tree: ast.Module) -> dict[str, tuple[str, .
     return constants
 
 
-def _extract_design_py_strata(
-    campaign_dir: Path | None,
-    repo_root: Path,
+def _extract_strata_from_ast(
+    design_py: Path,
+    allowed_roots: tuple[str, ...],
 ) -> tuple[dict[str, set[str]], set[str]]:
-    """Statically parse design.py AST for food_only_parity / pathogen_free_null hull lists."""
-    if campaign_dir is None:
-        return {}, set()
-    design_py = campaign_dir / "design.py"
-    if not design_py.is_file():
-        return {}, set()
-    allowed = (str(repo_root.resolve()), str(campaign_dir.resolve()))
     try:
-        source = read_confined_text(design_py, allowed_roots=allowed)
+        source = read_confined_text(design_py, allowed_roots=allowed_roots)
         tree = ast.parse(source, filename=str(design_py))
     except (OSError, ValueError, SyntaxError):
         return {}, set()
-
     constants = _parse_string_sequence_constants(tree)
     strata: dict[str, set[str]] = {}
     all_hulls: set[str] = set()
     for name, values in constants.items():
         upper = name.upper()
-        if "HULL" not in upper:
-            continue
-        if not any(v.startswith(_CRUISE_HULL_PREFIXES) for v in values):
+        if "HULL" not in upper or not any(v.startswith(_CRUISE_HULL_PREFIXES) for v in values):
             continue
         all_hulls.update(values)
         if "FOOD_ONLY" in upper or "PARITY" in upper:
@@ -371,6 +444,69 @@ def _extract_design_py_strata(
         elif "NULL" in upper:
             strata.setdefault("pathogen_free_null", set()).update(values)
     return strata, all_hulls
+
+
+def _extract_hulls_from_module_attr(raw_hulls: Any) -> set[str]:
+    found: set[str] = set()
+    if not isinstance(raw_hulls, Sequence) or isinstance(raw_hulls, (str, bytes)):
+        return found
+    for item in raw_hulls:
+        if isinstance(item, Mapping):
+            label = item.get("hull_label") or item.get("platform_id")
+            if label:
+                found.add(str(label))
+        elif isinstance(item, str) and item.strip():
+            found.add(item.strip())
+    return found
+
+
+def _extract_design_py_strata(
+    campaign_dir: Path | None,
+    repo_root: Path,
+) -> tuple[dict[str, set[str]], set[str], bool]:
+    """Inspect realized design.py MATRIX (with AST fallback for synthetic modules)."""
+    if campaign_dir is None:
+        return {}, set(), False
+    design_py = campaign_dir / "design.py"
+    if not design_py.is_file():
+        return {}, set(), False
+
+    try:
+        module = load_isolated_campaign_module(
+            design_py,
+            f"launch_gate_t1_design_{uuid.uuid4().hex[:8]}",
+        )
+    except Exception:  # noqa: BLE001
+        module = None
+
+    if module is not None:
+        matrix = getattr(module, "MATRIX", None)
+        if isinstance(matrix, Sequence) and not isinstance(matrix, (str, bytes)) and matrix:
+            strata: dict[str, set[str]] = {}
+            all_hulls = _extract_hulls_from_module_attr(getattr(module, "HULLS", None))
+            for row in matrix:
+                if not isinstance(row, Mapping):
+                    continue
+                cohort = row.get("cohort_type") or row.get("stratum")
+                hull = _extract_hull_from_row(row)
+                if cohort and hull:
+                    strata.setdefault(_normalize_stratum_name(cohort), set()).add(hull)
+                    all_hulls.add(hull)
+            if strata:
+                return strata, all_hulls, True
+
+    allowed = (str(repo_root.resolve()), str(campaign_dir.resolve()))
+    ast_strata, ast_hulls = _extract_strata_from_ast(design_py, allowed)
+    return ast_strata, ast_hulls, False
+
+
+def _is_cruise_hull_name(name: str) -> bool:
+    lowered = name.lower()
+    return (
+        name.startswith(_CRUISE_HULL_PREFIXES)
+        or "cruise" in lowered
+        or "princess" in lowered
+    )
 
 
 def validate_cruise_hull_strata(
@@ -381,7 +517,7 @@ def validate_cruise_hull_strata(
     linked_design: Mapping[str, Any] | None = None,
     linked_manifest: Mapping[str, Any] | None = None,
 ) -> list[str]:
-    """Require all target cruise hulls (including expedition_cruise_450) in parity/null strata."""
+    """Require all 5 canonical cruise hulls (incl. expedition_cruise_450) in parity & null strata."""
     strata: dict[str, set[str]] = {}
     explicit_targets: set[str] = set()
     for doc in (spec, linked_design, linked_manifest):
@@ -393,28 +529,34 @@ def validate_cruise_hull_strata(
         if isinstance(raw_targets, Sequence) and not isinstance(raw_targets, (str, bytes)):
             explicit_targets.update(str(h) for h in raw_targets)
 
-    py_strata, py_hulls = _extract_design_py_strata(campaign_dir, repo_root)
+    py_strata, py_hulls, from_realized_matrix = _extract_design_py_strata(campaign_dir, repo_root)
     for stratum_name, hulls in py_strata.items():
         strata.setdefault(stratum_name, set()).update(hulls)
 
-    if not any(s in strata for s in REQUIRED_STRATA_WITH_HULL_PARITY):
-        return []
-
+    has_parity_or_null = any(s in strata for s in REQUIRED_STRATA_WITH_HULL_PARITY)
     observed_hulls: set[str] = set(py_hulls)
     for hulls in strata.values():
         observed_hulls.update(hulls)
+    cruise_observed = {h for h in observed_hulls if _is_cruise_hull_name(h)}
+
+    if not has_parity_or_null and not (from_realized_matrix and len(cruise_observed) >= 2):
+        return []
+
     if explicit_targets:
         target_hulls = set(explicit_targets) | {REQUIRED_EXPEDITION_HULL}
+    elif from_realized_matrix or len(cruise_observed) >= 2:
+        target_hulls = cruise_observed | set(CANONICAL_FIVE_CRUISE_HULLS)
     else:
-        cruise_observed = {
-            h for h in observed_hulls
-            if h.startswith(_CRUISE_HULL_PREFIXES) or "cruise" in h.lower() or "princess" in h.lower()
-        }
         target_hulls = (cruise_observed | {REQUIRED_EXPEDITION_HULL}) if cruise_observed else {REQUIRED_EXPEDITION_HULL}
 
     violations: list[str] = []
     for stratum in REQUIRED_STRATA_WITH_HULL_PARITY:
         if stratum not in strata:
+            if from_realized_matrix:
+                violations.append(
+                    f"stratum {stratum!r} absent from realized matrix; missing required target cruise hulls: "
+                    f"{sorted(target_hulls)}",
+                )
             continue
         missing = sorted(target_hulls - strata[stratum])
         if missing:
@@ -536,14 +678,81 @@ def _evaluate_single_preregistered_test(
     return None, info
 
 
+def _resolve_campaign_class(
+    spec: Mapping[str, Any],
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+) -> str:
+    for doc in (spec, linked_design, linked_manifest):
+        if isinstance(doc, Mapping) and doc.get("campaign_class"):
+            return str(doc["campaign_class"]).strip().lower()
+    return ""
+
+
+def _infer_design_py_power_tests(
+    campaign_dir: Path | None,
+    repo_root: Path,
+) -> list[dict[str, Any]]:
+    """Infer implicit confirmatory C3 binomial test from design.py + reduce.py when JSON omits power."""
+    if campaign_dir is None:
+        return []
+    design_py = campaign_dir / "design.py"
+    if not design_py.is_file():
+        return []
+    try:
+        design_mod = load_isolated_campaign_module(
+            design_py,
+            f"launch_gate_t1_pwr_design_{uuid.uuid4().hex[:8]}",
+        )
+    except Exception:  # noqa: BLE001
+        return []
+
+    nonfood_seeds = getattr(design_mod, "NONFOOD_SEEDS", None)
+    arms = getattr(design_mod, "ARMS", None)
+    if not (isinstance(nonfood_seeds, Sequence) and len(nonfood_seeds) > 0):
+        return []
+    if not (isinstance(arms, Sequence) and len(arms) > 0):
+        return []
+
+    p0 = 0.25
+    alpha = 0.05
+    reduce_py = campaign_dir / "reduce.py"
+    if reduce_py.is_file():
+        allowed = (str(repo_root.resolve()), str(campaign_dir.resolve()))
+        try:
+            source = read_confined_text(reduce_py, allowed_roots=allowed)
+            p0_match = re.search(r"EXPLORER_TAKEOFF_P0\s*=\s*([0-9.]+)", source)
+            alpha_match = re.search(r"^ALPHA\s*=\s*([0-9.]+)", source, re.MULTILINE)
+            if p0_match:
+                p0 = float(p0_match.group(1))
+            if alpha_match:
+                alpha = float(alpha_match.group(1))
+        except (OSError, ValueError):
+            # Optional reduce.py constants; retain conservative defaults on read/parse error.
+            pass
+
+    return [{
+        "id": "inferred_c3_explorer_takeoff",
+        "test_type": "exact_binomial",
+        "n": len(nonfood_seeds),
+        "p0": p0,
+        "p1": 0.40,
+        "alpha": alpha,
+        "alternative": "greater",
+        "holm_family_size": len(arms),
+    }]
+
+
 def validate_preregistered_power(
     spec: Mapping[str, Any],
     *,
+    campaign_dir: Path | None = None,
+    repo_root: Path = REPO_ROOT,
     linked_design: Mapping[str, Any] | None = None,
     linked_manifest: Mapping[str, Any] | None = None,
     min_power: float = MIN_STATISTICAL_POWER,
 ) -> tuple[list[str], list[dict[str, Any]]]:
-    """Fail closed if any pre-registered hypothesis test has exact statistical power < 80%."""
+    """Require explicit pre-registered power >= 80% or explicit exploratory_diagnostic opt-out."""
     tests: list[Mapping[str, Any]] = []
     for doc in (spec, linked_design, linked_manifest):
         if not isinstance(doc, Mapping):
@@ -556,8 +765,24 @@ def validate_preregistered_power(
         if isinstance(pa, Mapping) and isinstance(pa.get("tests"), Sequence):
             tests.extend(item for item in pa["tests"] if isinstance(item, Mapping))
 
-    violations: list[str] = []
-    summaries: list[dict[str, Any]] = []
+    if not tests:
+        if _resolve_campaign_class(spec, linked_design, linked_manifest) == _EXPLORATORY_CLASS:
+            return [], [{"campaign_class": _EXPLORATORY_CLASS, "opt_out": True}]
+        inferred = _infer_design_py_power_tests(campaign_dir, repo_root)
+        violations = [
+            "missing explicit preregistered_tests (declare preregistered_tests with >= 80% "
+            "exact power or set campaign_class='exploratory_diagnostic')",
+        ]
+        summaries: list[dict[str, Any]] = []
+        for test in inferred:
+            err, info = _evaluate_single_preregistered_test(test, min_power=min_power)
+            summaries.append(info)
+            if err is not None:
+                violations.append(err)
+        return violations, summaries
+
+    violations = []
+    summaries = []
     for test in tests:
         err, info = _evaluate_single_preregistered_test(test, min_power=min_power)
         summaries.append(info)
@@ -593,7 +818,7 @@ def _load_linked_json(
     return (parsed if isinstance(parsed, dict) else None), []
 
 
-def _record_and_enforce(
+def _record_check(
     checks: list[CheckResult],
     *,
     name: str,
@@ -609,8 +834,6 @@ def _record_and_enforce(
             metrics=metrics or {},
         ),
     )
-    if violations:
-        raise LaunchGateError(tier=1, check=name, violations=violations)
 
 
 def run_tier1_manifest_gate(
@@ -620,7 +843,7 @@ def run_tier1_manifest_gate(
     campaign_dir: Path | None = None,
     repo_root: Path = REPO_ROOT,
 ) -> TierResult:
-    """Execute Tier 1 (0 s) manifest gate; raise LaunchGateError on any violation."""
+    """Execute Tier 1 (0 s) manifest gate, reporting all manifest-level violations."""
     started = time.monotonic()
     blocks = spec.get("blocks")
     block = blocks.get(block_name) if isinstance(blocks, Mapping) else None
@@ -641,19 +864,19 @@ def run_tier1_manifest_gate(
     linked_docs = [doc for doc in (linked_design, linked_manifest) if doc is not None]
     checks: list[CheckResult] = []
 
-    _record_and_enforce(
+    _record_check(
         checks,
         name="manifest_pins",
         ok_detail="pinned image_digest and engine_git_sha verified",
         violations=validate_manifest_pins(spec),
     )
-    _record_and_enforce(
+    _record_check(
         checks,
         name="no_inline_bootstrap",
         ok_detail="no inline base64+zlib bootstrap overrides",
         violations=validate_no_inline_bootstrap(spec, block, linked_docs=linked_docs),
     )
-    _record_and_enforce(
+    _record_check(
         checks,
         name="protocols_path_binding",
         ok_detail="protocols_path bindings verified",
@@ -665,7 +888,7 @@ def run_tier1_manifest_gate(
             linked_manifest=linked_manifest,
         ),
     )
-    _record_and_enforce(
+    _record_check(
         checks,
         name="cruise_hull_strata",
         ok_detail="target cruise hull strata verified",
@@ -679,21 +902,40 @@ def run_tier1_manifest_gate(
     )
     power_errs, power_summaries = validate_preregistered_power(
         spec,
+        campaign_dir=campaign_dir,
+        repo_root=repo_root,
         linked_design=linked_design,
         linked_manifest=linked_manifest,
     )
-    _record_and_enforce(
+    _record_check(
         checks,
         name="preregistered_power",
         ok_detail="all pre-registered tests meet >= 80% exact power",
         violations=power_errs,
         metrics={"tests": power_summaries},
     )
+    gm_blocked = is_gm_holdout_spec_or_block(
+        spec,
+        block_name,
+        block,
+        repo_root=repo_root,
+        linked_design=linked_design,
+    )
+    _record_check(
+        checks,
+        name="holdout_firewall",
+        ok_detail="no Greg Mortimer holdout target referenced",
+        violations=(
+            ["holdout firewall: Greg Mortimer target blocked in Tier 1 manifest gate"]
+            if gm_blocked
+            else []
+        ),
+    )
 
     return TierResult(
         tier=1,
         name="manifest_gate",
-        passed=True,
+        passed=all(chk.passed for chk in checks),
         duration_seconds=time.monotonic() - started,
         checks=tuple(checks),
     )

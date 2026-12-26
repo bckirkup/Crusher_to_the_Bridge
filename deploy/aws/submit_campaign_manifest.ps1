@@ -25,6 +25,10 @@ param(
   [switch]$IncludeDeferred
 )
 
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+Write-Error "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>"
+exit 2
+
 $ErrorActionPreference = 'Stop'
 
 $envFile = Join-Path $PSScriptRoot '.env'

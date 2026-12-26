@@ -112,7 +112,22 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+
+def _enforce_legacy_submit_guard() -> None:
+    """Fail-closed ADV-108 guard blocking direct AWS Batch submit_job bypass."""
+    # LEGACY_SUBMIT_GUARD_ADV108
+    import sys
+
+    print(
+        "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). "
+        "Use: scripts/campaign submit <campaign> --block <block>",
+        file=sys.stderr,
+    )
+    raise SystemExit(2)
+
+
 def main() -> None:
+    _enforce_legacy_submit_guard()
     args = _parse_args()
     job_name = args.job_name or (
         f"picard-ob03-{args.tier}-o{args.index_offset}"

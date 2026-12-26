@@ -34,5 +34,6 @@
       }
     }
   },
-  "readout": "tools/diag/contam_fleet_workup_reduce.py"
+  "readout": "tools/diag/contam_fleet_workup_reduce.py",
+  "campaign_class": "exploratory_diagnostic"
 }

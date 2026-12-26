@@ -1030,3 +1030,16 @@ def test_default_sop017_exempts_all_six_crew_departments_while_gm_blind_val_stay
     gm_sop17 = next(p for p in gm_cat["protocols"] if p["protocol_id"] == "SOP-017")
     assert gm_sop17["modifiers"].get("exempt_fraction_denominator") == "class_roster"
     assert gm_sop17["modifiers"] != default_sop17["modifiers"]
+def test_adv111_direct_build_fit_run_spec_binds_gm_protocols_fail_closed() -> None:
+    """ADV-111: direct build_fit_run_spec(greg_mortimer_2020) binds protocols_covid_pf_gm.json fail-closed."""
+    from picard_framework.covid_theta_fit import build_fit_run_spec
+
+    raw = build_fit_run_spec("greg_mortimer_2020", 1.0, seed=42, repo_root=str(REPO))
+    assert raw["catalog"]["protocols_path"] == "data/config/protocols_covid_pf_gm.json"
+    with pytest.raises(ValueError, match="protocols_path"):
+        build_fit_run_spec("greg_mortimer_2020", 1.0, seed=42, repo_root=str(REPO), protocols_path="")
+    with pytest.raises(ValueError, match="not found"):
+        build_fit_run_spec(
+            "greg_mortimer_2020", 1.0, seed=42, repo_root=str(REPO),
+            protocols_path="data/config/nonexistent_gm_protocols.json",
+        )

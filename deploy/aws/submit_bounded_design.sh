@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# LEGACY_SUBMIT_GUARD_ADV108: direct AWS Batch submission disabled; use scripts/campaign submit
+echo "ERROR: legacy direct AWS Batch submission is disabled (ADV-108). Use: scripts/campaign submit <campaign> --block <block>" >&2
+exit 2
 # Submit one bounded design (Morris screen or feasibility gate) as an AWS Batch
 # EC2 Spot array. The array size is the shard count: shard i evaluates the
 # design units congruent to i, and the shards pool afterwards through the

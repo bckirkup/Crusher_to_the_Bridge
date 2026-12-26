@@ -7,7 +7,7 @@ import json
 import re
 import sys
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -19,8 +19,25 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MIN_STATISTICAL_POWER = 0.80
 CREW_EXEMPT_SHARE_RANGE = (0.20, 0.30)
 SATURATION_PRE_DAY16_AR_CEILING = 0.25
+MULTI_DAY_CANARY_MIN_DAYS = 16
 REQUIRED_EXPEDITION_HULL = "expedition_cruise_450"
+CANONICAL_FIVE_CRUISE_HULLS = (
+    "classic_cruise_1900",
+    "mega_cruise_5000",
+    "explorer_seas_06",
+    "isakbaeva_c1",
+    "expedition_cruise_450",
+)
 REQUIRED_STRATA_WITH_HULL_PARITY = ("food_only_parity", "pathogen_free_null")
+CLOSED_NONESSENTIAL_ZONE_FUNCTIONS = frozenset({
+    "public_entertainment",
+    "outdoor_recreation",
+    "public_atrium",
+    "fitness",
+    "dining_buffet",
+    "dining_mdr",
+    "dining_specialty",
+})
 CONTAM_DEFAULT_TOLERANCE = 0.05
 DEFAULT_CONTAM_PLATFORMS = ("destroyer_baseline", "expedition_cruise_450")
 TIER2_BUDGET_SECONDS = 15.0
@@ -137,6 +154,94 @@ def is_gm_holdout_target(*values: Any) -> bool:
         if any(marker in lowered for marker in GM_HOLD_MARKERS):
             return True
     return False
+
+
+def _collect_nested_strings(obj: Any, *, depth: int = 0) -> list[str]:
+    if depth > 4 or obj is None:
+        return []
+    if isinstance(obj, str):
+        return [obj]
+    if isinstance(obj, Mapping):
+        out: list[str] = []
+        for val in obj.values():
+            out.extend(_collect_nested_strings(val, depth=depth + 1))
+        return out
+    if isinstance(obj, (list, tuple)):
+        out = []
+        for item in obj:
+            out.extend(_collect_nested_strings(item, depth=depth + 1))
+        return out
+    return []
+
+
+def _design_doc_is_gm_holdout(design: Mapping[str, Any] | None) -> bool:
+    if not isinstance(design, Mapping):
+        return False
+    if is_gm_holdout_target(
+        design.get("scenario_id"),
+        design.get("platform"),
+        design.get("platform_id"),
+        design.get("design_id"),
+    ):
+        return True
+    if str(design.get("split_role") or "").strip().lower() == "held_out":
+        return True
+    return design.get("held_out") is True
+
+
+def _load_design_for_holdout_check(raw_path: Any, repo_root: Path) -> Mapping[str, Any] | None:
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        return None
+    try:
+        resolved = resolve_repo_path_strict(raw_path.strip(), repo_root)
+    except ValueError:
+        return None
+    if not resolved.is_file():
+        return None
+    try:
+        parsed = read_confined_json(resolved, allowed_roots=(str(repo_root.resolve()),))
+    except (OSError, ValueError):
+        return None
+    return parsed if isinstance(parsed, Mapping) else None
+
+
+def is_gm_holdout_spec_or_block(
+    spec: Mapping[str, Any] | None,
+    block_name: str = "",
+    block: Mapping[str, Any] | None = None,
+    *,
+    repo_root: Path = REPO_ROOT,
+    linked_design: Mapping[str, Any] | None = None,
+) -> bool:
+    """Detect Greg Mortimer holdout targeting across spec, block args, and linked design JSON (ADV-111)."""
+    spec_map = spec if isinstance(spec, Mapping) else {}
+    block_map = block if isinstance(block, Mapping) else {}
+    block_args = block_map.get("args") if isinstance(block_map.get("args"), Mapping) else {}
+
+    direct_values: list[Any] = [
+        spec_map.get("name"),
+        spec_map.get("scenario_id"),
+        spec_map.get("design"),
+        spec_map.get("platform"),
+        spec_map.get("platform_id"),
+        block_name,
+        block_map.get("worker"),
+        block_map.get("arm_id"),
+        block_map.get("scenario_id"),
+        *_collect_nested_strings(block_args),
+    ]
+    if is_gm_holdout_target(*direct_values):
+        return True
+    if _design_doc_is_gm_holdout(linked_design):
+        return True
+    for raw_design in (block_args.get("design"), spec_map.get("design")):
+        loaded = _load_design_for_holdout_check(raw_design, repo_root)
+        if _design_doc_is_gm_holdout(loaded):
+            return True
+    return False
+
+
+_is_gm_holdout_spec_or_block = is_gm_holdout_spec_or_block
 
 
 def has_cli_flag(source_text: str, flag: str) -> bool:
