@@ -10,6 +10,7 @@ import csv
 import json
 import math
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -967,6 +968,23 @@ def test_adv020_v4_requires_trajectory_sbc_gates() -> None:
     assert adv020.verification_checks(bad)["trajectory_sbc_zero_divergences"] is False
 
 
+def _stub_cmdstanpy_utils(
+    monkeypatch: pytest.MonkeyPatch,
+    cmdstan_path_fn: Any,
+) -> Any:
+    """Install a clean in-memory cmdstanpy.utils stub without requiring cmdstanpy (ADV-115)."""
+    from types import ModuleType
+
+    pkg = ModuleType("cmdstanpy")
+    utils_mod = ModuleType("cmdstanpy.utils")
+    utils_mod.EXTENSION = ""  # type: ignore[attr-defined]
+    utils_mod.cmdstan_path = cmdstan_path_fn  # type: ignore[attr-defined]
+    pkg.utils = utils_mod  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "cmdstanpy", pkg)
+    monkeypatch.setitem(sys.modules, "cmdstanpy.utils", utils_mod)
+    return utils_mod
+
+
 def test_cmdstan_active_summary_restricts_stansummary_to_truth_parameters(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """ADV-020 v5: active-only stansummary preserves diagnostics without generated-quantity cost."""
     from types import SimpleNamespace
@@ -984,9 +1002,8 @@ def test_cmdstan_active_summary_restricts_stansummary_to_truth_parameters(monkey
         )
         return SimpleNamespace(returncode=0, stderr="", stdout="")
 
-    import cmdstanpy.utils as cmdstanpy_utils
-
-    monkeypatch.setattr(cmdstanpy_utils, "cmdstan_path", lambda: "/cmdstan")
+    cmdstanpy_utils = _stub_cmdstanpy_utils(monkeypatch, lambda: "/cmdstan")
+    assert cmdstanpy_utils.cmdstan_path() == "/cmdstan"
     monkeypatch.setattr(sbc_harness.subprocess, "run", _fake_run)
     fit = SimpleNamespace(runset=SimpleNamespace(csv_files=[str(tmp_path / "chain.csv")]))
     active = {"alpha_platform[1]", "beta_d"}
@@ -1055,18 +1072,16 @@ def test_cmdstan_active_summary_fallback_and_stansummary_failure(monkeypatch: py
     """ADV-020 v5: diagnostic fallback is explicit and stansummary failure raises fail-closed."""
     from types import SimpleNamespace
 
-    import cmdstanpy.utils as cmdstanpy_utils
     import pandas as pd
 
+    cmdstanpy_utils = _stub_cmdstanpy_utils(
+        monkeypatch,
+        lambda: (_ for _ in ()).throw(ValueError("no CmdStan")),
+    )
     expected = pd.DataFrame({"R_hat": [1.0], "ESS_bulk": [500.0]}, index=["beta_d"])
     fit = SimpleNamespace(
         runset=SimpleNamespace(csv_files=[str(tmp_path / "chain.csv")]),
         summary=lambda: expected,
-    )
-    monkeypatch.setattr(
-        cmdstanpy_utils,
-        "cmdstan_path",
-        lambda: (_ for _ in ()).throw(ValueError("no CmdStan")),
     )
     assert sbc_harness._cmdstan_active_summary(fit, active_params={"beta_d"}) is expected
 

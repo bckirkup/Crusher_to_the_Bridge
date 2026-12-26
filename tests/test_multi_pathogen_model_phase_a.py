@@ -291,5 +291,9 @@ class TestInnateNonsusceptibility:
             (REPO_ROOT / "data/pathogens/edison_10pathogen_profiles.json").read_text(),
         )
         noro = next(p for p in data["pathogens"] if p["pathogen_id"] == "norovirus_gii4")
-        assert noro["innate_nonsusceptible_fraction"] == pytest.approx(0.20)
-        assert noro["nonsusceptible_mechanism"] == "FUT2_nonsecretor"
+        assert "innate_nonsusceptible_fraction" not in noro
+        assert "illness_probability" not in noro
+        assert noro["symptomatic_fraction"] == pytest.approx(0.75)
+        assert noro["secretor_negative_fraction"] == pytest.approx(0.20)
+        assert noro["secretor_negative_relative_susceptibility"] == pytest.approx(0.20)
+        assert noro["nonsusceptible_mechanism"] == "fut2_partial"

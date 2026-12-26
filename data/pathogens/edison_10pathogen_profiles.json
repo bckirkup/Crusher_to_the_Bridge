@@ -60,10 +60,6 @@
         "alpha": 0.111,
         "beta": 32.81
       },
-      "illness_probability": {
-        "eta": 0.508,
-        "gamma": 0.095
-      },
       "recovery_day": 3,
       "shedding_duration_days": 15,
       "shedding_duration_notes": "Internal-consistency repair, not a new literature claim: 15 is the extent of this profile's own authored shedding_curve_log10 (and asymptomatic_shedding_log10), which were unreachable past day 3 while shedding fell back to recovery_day = 3. The value is the curve's own length and is not transferred from the GI.1 norwalk_gi evidence \u2014 it asserts that the authored curve is the shedding period the profile intends to emit, nothing about the literature.",
@@ -143,8 +139,7 @@
           }
         ]
       },
-      "innate_nonsusceptible_fraction": 0.2,
-      "nonsusceptible_mechanism": "FUT2_nonsecretor",
+      "nonsusceptible_mechanism": "fut2_partial",
       "strain_evolution": {
         "mutation_rate": 0.02,
         "phenotype_mutation_fraction": 0.05,
@@ -235,7 +230,11 @@
         "food_contamination": 1.0,
         "environmental_source": 0.0
       },
-      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer efficiencies replacing the retired unsourced Grade-C sum-to-1 vector (ADV-013 / NORO-FOMITE-FLUSH-PARK-01). Oral/GI routes (direct_contact, fomite, food_contamination) sit at reference 1.0 because ingestion transfers delivered dose directly to the GI dose-response portal (hand-to-mouth transfer is already accounted for upstream in the fomite chain). Inhaled aerosol/droplet routes (droplet, hvac_airborne, emesis_aerosol, flush_aerosol) use 0.20, the midpoint of the 10-30% probability that inhaled sub-micron/airborne norovirus particles deposit in the upper/conducting airways and are cleared by mucociliary transport to the swallowed GI portal (Alsved et al. 2019, Clin Infect Dis 70(10):2023-2028, DOI 10.1093/cid/ciz584; corroborated in Tan et al. 2024, Viruses 16(1):151, DOI 10.3390/v16010151; Grade B, Origin R). environmental_source is 0.0 (no environmental saprophytic growth portal for norovirus). Zero tuning to Park 2015, VSP, or Explorer."
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer efficiencies replacing the retired unsourced Grade-C sum-to-1 vector (ADV-013 / NORO-FOMITE-FLUSH-PARK-01). Oral/GI routes (direct_contact, fomite, food_contamination) sit at reference 1.0 because ingestion transfers delivered dose directly to the GI dose-response portal (hand-to-mouth transfer is already accounted for upstream in the fomite chain). Inhaled aerosol/droplet routes (droplet, hvac_airborne, emesis_aerosol, flush_aerosol) use 0.20, the midpoint of the 10-30% probability that inhaled sub-micron/airborne norovirus particles deposit in the upper/conducting airways and are cleared by mucociliary transport to the swallowed GI portal (Alsved et al. 2019, Clin Infect Dis 70(10):2023-2028, DOI 10.1093/cid/ciz584; corroborated in Tan et al. 2024, Viruses 16(1):151, DOI 10.3390/v16010151; Grade B, Origin R). environmental_source is 0.0 (no environmental saprophytic growth portal for norovirus). Zero tuning to Park 2015, VSP, or Explorer.",
+      "symptomatic_fraction": 0.75,
+      "symptomatic_fraction_notes": "GII.4 human volunteer challenge symptomatic fraction among infected hosts: Frenck et al. 2012 (J Infect Dis 206(9):1386-1393, DOI 10.1093/infdis/jis514; 12/16 = 75.0%) and Rouphael et al. 2022 (J Infect Dis, DOI 10.1093/infdis/jiac045; 18/24 = 75.0%), synchronized with active_profiles.json:norwalk_gi replacing legacy GI.1 Hill illness_probability eta/gamma (ADV-112).",
+      "secretor_negative_fraction": 0.2,
+      "secretor_negative_relative_susceptibility": 0.2
     },
     {
       "pathogen_id": "sars_cov2_resp",
@@ -1045,11 +1044,11 @@
         "environmental_source": 0.0
       },
       "airborne_emission_mode": "continuous_fraction",
-      "airborne_emission_fraction": 1e-05,
+      "airborne_emission_fraction": 0.76,
       "shedding_multiplier_cap_sigma": 2.5,
       "shedding_duration_days": 10,
       "shedding_duration_notes": "Literature-grounded upper-respiratory infectious/shedding window of up to 10 days from fever onset (Czumbel et al. 2018, BMC Infect Dis, DOI 10.1186/s12879-018-3095-8; clinical prodrome + rash course ~9 days in Yevtushenko et al. 2019, DOI 10.14739/2310-1210.2019.6.186607; ADV-095).",
-      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite) are set to unity 1.0 so no unsourced fractional attenuation stacks onto upstream transport; food_contamination and environmental_source are explicitly 0.0 (respiratory_viral non-foodborne invariant)."
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active respiratory and contact portals (direct_contact, droplet, hvac_airborne, fomite) are set to unity 1.0 so no unsourced fractional attenuation stacks onto upstream transport; food_contamination and environmental_source are explicitly 0.0 (respiratory_viral non-foodborne invariant). airborne_emission_fraction=0.76 (sourced respiratory fine-aerosol <=5 um span [0.76, 0.92], Grade C cross-pathogen proxy; ADV-112): Azimi et al. 2020 (DOI 10.21203/rs.3.rs-16529/v1) reports no direct human measles indoor bio-aerosol size-distribution measurement and adopts influenza bio-aerosol size distribution by comparable virion size (80-120 nm vs 100-200 nm), anchored to Yan et al. 2018 (PNAS 115:1081, DOI 10.1073/pnas.1716561115; fine share 0.76), bounded above by Coleman et al. 2021 (Clin Infect Dis, DOI 10.1093/cid/ciab691; 0.85), Milton et al. 2013 (PLoS Pathog, DOI 10.1371/journal.ppat.1003205; 8.8/9.8=0.898), Chow et al. 2023 (Viruses, DOI 10.3390/v15102033; 12/13=0.923), and Kriegel et al. 2021 (IJERPH, DOI 10.3390/ijerph19010220; >=99% emitted respiratory particles <3.0 um)."
     },
     {
       "pathogen_id": "legionella_pneumophila",
@@ -1380,7 +1379,21 @@
         5.0,
         4.5,
         4.0,
-        3.5
+        3.5,
+        3.25,
+        3.0,
+        2.75,
+        2.5,
+        2.25,
+        2.0,
+        1.75,
+        1.5,
+        1.25,
+        1.0,
+        0.75,
+        0.5,
+        0.25,
+        0.0
       ],
       "asymptomatic_shedding_log10": [
         1.5,
@@ -1397,7 +1410,21 @@
         2.4,
         1.8,
         1.2,
-        0.6
+        0.6,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
       ],
       "dose_adjustment": 1.0,
       "dose_response": {
@@ -1499,8 +1526,9 @@
       "airborne_emission_fraction": 0.0005,
       "shedding_multiplier_cap_sigma": 2.5,
       "shedding_duration_days": 29,
-      "shedding_duration_notes": "Literature-grounded culture-positive stool shedding median of 29 days (McCartney et al. 2025, Microbiol Spectr, DOI 10.1128/spectrum.00227-25: median 29 days by stool culture, 42 days by CIDT, n=19; >= recovery_day=7; ADV-095).",
-      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active oral/GI portals (direct_contact, fomite, food_contamination, environmental_source) sit at unity 1.0 (Teunis et al. 2005, Epidemiol Infect, DOI 10.1017/s0950268805003912); non-enteric droplet and hvac_airborne portals are explicitly 0.0."
+      "shedding_duration_notes": "Literature-grounded 29-day culture-positive stool shedding curve (days 0-28, eliminating post-Day-14 flat 3.5 log10 plateau; ADV-095 / ADV-112): McCartney et al. 2025 (Microbiol Spectr, DOI 10.1128/spectrum.00227-25: n=19, median 29 days by stool culture, 42 days by CIDT, late discordant specimens high-Ct >29, mean 32.2, approaching culture clearance by day 30) and Kim et al. 2025 (Microbiol Spectr, DOI 10.1128/spectrum.01907-24: low-load persistence 10^1-10^3 CFU/mL below routine culture limit); monotone -0.25 log10/day convalescent decline from day 14 (3.5) to day 28 (0.0).",
+      "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active oral/GI portals (direct_contact, fomite, food_contamination, environmental_source) sit at unity 1.0 (Teunis et al. 2005, Epidemiol Infect, DOI 10.1017/s0950268805003912); non-enteric droplet and hvac_airborne portals are explicitly 0.0.",
+      "asymptomatic_shedding_notes": "Extended to 29 days (days 0-28) matching shedding_duration_days=29 so asymptomatic shedding declines smoothly (-0.6 log10/day through day 14) to 0.0 from day 15 onward with no post-Day-14 flat clamp (ADV-112)."
     },
     {
       "pathogen_id": "clostridioides_difficile",
@@ -1833,9 +1861,19 @@
         6.6,
         5.8,
         5.0,
-        4.2
+        4.2,
+        3.4,
+        2.6,
+        1.8,
+        1.0,
+        0.2
       ],
       "asymptomatic_shedding_log10": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
         0.0,
         0.0,
         0.0,
@@ -1963,7 +2001,7 @@
       "airborne_emission_fraction": 0.01,
       "shedding_multiplier_cap_sigma": 2.5,
       "shedding_duration_days": 20,
-      "shedding_duration_notes": "Literature-grounded acute viremic/body-fluid shedding window of 20 days (Brainard et al. 2016, PLoS Negl Trop Dis, DOI 10.1371/journal.pntd.0004475: latest blood detection at Ct<=36 on day 20 of illness; Chughtai et al. 2016, Epidemiol Infect, DOI 10.1017/s0950268816000054: acute blood/saliva/fecal shedding with conjunctival/fecal clearance by days 25-33; >= recovery_day=12; ADV-095).",
+      "shedding_duration_notes": "Literature-grounded 20-day acute-to-convalescent viremic/body-fluid shedding curve (days 0-19, eliminating post-Day-14 flat 4.2 log10 plateau; ADV-095 / ADV-112): Brainard et al. 2016 (PLoS Negl Trop Dis, DOI 10.1371/journal.pntd.0004475: latest blood detection Ct<=36 on day 20), Chughtai et al. 2016 (Epidemiol Infect, DOI 10.1017/s0950268816000054), Colavita et al. 2019 (Viruses, DOI 10.3390/v11040373: survivor plasma drops from 7.6+/-0.7 log10 copies/mL <7 DSO to 4.4+/-1.0 >8 DSO), Skrable et al. 2017 (PLoS Negl Trop Dis, DOI 10.1371/journal.pntd.0005700: peak days 3-5 followed by monotone survivor clearance), Matson et al. 2022 (Lancet Microbe, DOI 10.1016/s2666-5247(22)00065-9: survivor admission mean 5.61 log10, median ETU stay 11 d), and Palyi et al. 2018 (Emerg Microbes Infect, DOI 10.1038/s41426-018-0043-z: convalescent clearance to two consecutive PCR-negative blood samples); continues -0.8 log10/day clearance slope from day 14 (4.2) to day 19 (0.2).",
       "route_efficiency_multipliers_notes": "Physical portal-to-target transfer multipliers replacing the retired legacy sum-to-1 allocation vector (ADV-095). Active direct-contact, mucosal droplet-splash, and fomite body-fluid portals (direct_contact, droplet, fomite) sit at unity 1.0 (Blattner et al. 2015, DOI 10.5070/d3213025964); hvac_airborne, food_contamination, and environmental_source are explicitly 0.0."
     }
   ]

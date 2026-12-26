@@ -59,6 +59,10 @@ MAX_SHEDDING_MULTIPLIER_CAP_SIGMA: float = 3.5
 VALID_AIRBORNE_MODES: frozenset[str] = frozenset(
     {"continuous_fraction", "emesis_conditioned"},
 )
+PRIMARY_AIRBORNE_RESPIRATORY_PATHOGENS: frozenset[str] = frozenset(
+    {"sars_cov2_resp", "influenza_a", "measles_virus"},
+)
+MIN_PRIMARY_RESPIRATORY_AIRBORNE_FRACTION: float = 0.1
 
 
 def _load_bundle(path: Path) -> dict[str, dict[str, Any]]:
@@ -170,6 +174,15 @@ def _check_profile_shedding_controls(
             errors.append(
                 f"{label} shedding_duration_days={dur} < recovery_day={recovery} (ADV-095)",
             )
+        else:
+            required_days = int(math.ceil(dur))
+            for curve_key in ("shedding_curve_log10", "asymptomatic_shedding_log10"):
+                curve = prof.get(curve_key)
+                if isinstance(curve, list) and len(curve) < required_days:
+                    errors.append(
+                        f"{label} len({curve_key})={len(curve)} < "
+                        f"shedding_duration_days={required_days} (ADV-112)",
+                    )
 
     variance = float(prof.get("shedding_variance_log10") or 0.0)
     if variance > 0.0:
@@ -218,6 +231,15 @@ def _check_profile_airborne_schema(
     if math.isclose(frac, UNSOURCED_AIRBORNE_EMISSION_FRACTION, rel_tol=1e-9, abs_tol=1e-12):
         errors.append(
             f"{label} inherits unsourced airborne fallback ({UNSOURCED_AIRBORNE_EMISSION_FRACTION})",
+        )
+    pid = str(prof.get("pathogen_id") or "")
+    if (
+        pid in PRIMARY_AIRBORNE_RESPIRATORY_PATHOGENS
+        and frac < MIN_PRIMARY_RESPIRATORY_AIRBORNE_FRACTION
+    ):
+        errors.append(
+            f"{label} primary airborne respiratory profile airborne_emission_fraction="
+            f"{frac!r} < {MIN_PRIMARY_RESPIRATORY_AIRBORNE_FRACTION} (ADV-112)",
         )
 
 
@@ -291,6 +313,46 @@ def _check_profile_invariants(
     return errs
 
 
+def _check_overlap_clinical_schema(
+    active_id: str,
+    edison_id: str,
+    ap: dict[str, Any],
+    ep: dict[str, Any],
+    errors: list[str],
+) -> None:
+    """Enforce clinical presentation and FUT2 secretor schema parity across overlapping bundles (ADV-112)."""
+    if "symptomatic_fraction" in ap:
+        if "illness_probability" in ep:
+            errors.append(
+                f"overlap {active_id}/{edison_id} Edison retains legacy illness_probability "
+                "while active uses symptomatic_fraction (ADV-112)",
+            )
+        e_sf = ep.get("symptomatic_fraction")
+        a_sf = float(ap["symptomatic_fraction"])
+        if e_sf is None or not math.isclose(a_sf, float(e_sf), rel_tol=1e-6, abs_tol=1e-6):
+            errors.append(
+                f"overlap {active_id}/{edison_id} symptomatic_fraction mismatch: {a_sf} vs {e_sf} (ADV-112)",
+            )
+    if "secretor_negative_fraction" in ap:
+        if "innate_nonsusceptible_fraction" in ep:
+            errors.append(
+                f"overlap {active_id}/{edison_id} Edison retains deprecated "
+                "innate_nonsusceptible_fraction while active uses secretor_negative_fraction (ADV-112)",
+            )
+        for key in ("secretor_negative_fraction", "secretor_negative_relative_susceptibility"):
+            a_val = float(ap[key])
+            e_val = ep.get(key)
+            if e_val is None or not math.isclose(a_val, float(e_val), rel_tol=1e-6, abs_tol=1e-6):
+                errors.append(
+                    f"overlap {active_id}/{edison_id} {key} mismatch: {a_val} vs {e_val} (ADV-112)",
+                )
+        if ap.get("nonsusceptible_mechanism") != ep.get("nonsusceptible_mechanism"):
+            errors.append(
+                f"overlap {active_id}/{edison_id} nonsusceptible_mechanism mismatch: "
+                f"{ap.get('nonsusceptible_mechanism')!r} vs {ep.get('nonsusceptible_mechanism')!r} (ADV-112)",
+            )
+
+
 def _check_overlap_pair(
     active: dict[str, dict[str, Any]],
     edison: dict[str, dict[str, Any]],
@@ -331,6 +393,7 @@ def _check_overlap_pair(
             errors.append(
                 f"overlap {active_id}/{edison_id} min_latent_days mismatch: {a_lat} vs {e_lat}",
             )
+    _check_overlap_clinical_schema(active_id, edison_id, ap, ep, errors)
     return {
         "n50_ratio": n50_ratio,
         "peak_release_ratio": rel_ratio,

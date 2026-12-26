@@ -522,9 +522,17 @@ def build_flat_row(
         "dining_rotation_probability": witness["dining_rotation_probability"],
         "emesis_detectable_min_episodes": witness["emesis_detectable_min_episodes"],
         "prevalence_scale": witness["prevalence_scale"],
-        "outbreak_occurred": epidemic_took_off(series),
+        "outbreak_occurred": epidemic_took_off(
+            series,
+            clock=sim.engine.clock,
+            pax_reported_ar=pax_rate if pax_rate is not None else 0.0,
+        ),
         "vsp_posted": posted,
-        "epidemic_took_off": epidemic_took_off(series),
+        "epidemic_took_off": epidemic_took_off(
+            series,
+            clock=sim.engine.clock,
+            pax_reported_ar=pax_rate if pax_rate is not None else 0.0,
+        ),
         "first_vsp_epoch": (
             int(series[first_vsp_index(series)]["epoch"])
             if first_vsp_index(series) is not None else None

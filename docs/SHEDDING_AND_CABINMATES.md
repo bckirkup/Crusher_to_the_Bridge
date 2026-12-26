@@ -18,7 +18,7 @@ The active COVID arm replaces persistent lognormal host multipliers with
 per-positive-day mean-normalized `emission_shape.episodic_burst` under
 COVID-LATENT-BURST-01 (the earlier persistent two-class host-emitter mixture
 was deleted with no legacy toggle).
-A multiplier of 1.0 (the median) gives the baseline curve value. A multiplier of 10
+A multiplier of 1.0 (the arithmetic mean `E[M] = 1.0000`, **not** the median; under `ADV-044` mean normalization with `cap_sigma = 2.5`, the median multiplier is `1 / _clipped_lognormal_mean(sigma, 2.5)`, i.e., `0.0985` at `sigma = 1.0` and `0.0099` at `sigma = 1.5`) gives the baseline curve value. A multiplier of 10
 means 10x higher shedding. A multiplier of 0.1 means 10x lower.
 
 The shedding function becomes:
@@ -33,7 +33,7 @@ Based on published QMRA and epidemiological data:
 
 | Pathogen | shedding_variance_log10 | Source / Rationale |
 |---|---|---|
-| norovirus_gii4 | 1.5 | Teunis et al 2015: fecal shedding ranges 10^4 to 10^11 copies/g across individuals. Atmar et al 2008 volunteer study: ~3 log10 IQR. Asymptomatic shedders at lower end. |
+| norovirus_gii4 / norwalk_gi | 1.0 (`cap_sigma = 2.5`) | Shipped in both `active_profiles.json` (`norwalk_gi`) and `edison_10pathogen_profiles.json` (`norovirus_gii4`); Teunis et al. 2015 & Atmar et al. 2008 heterogeneity with `ADV-044` mean normalization (`E[M] = 1.0000`). |
 | sars_cov2_resp | — (`emission_shape.episodic_burst`) | Zhou et al. 2023 direct emitted-RNA overdispersion via per-positive-day episodic bursts; see COVID-LATENT-BURST-01. In post-shape theta-normalized campaigns this is an owner-declared viable-source heterogeneity proxy under COVID-SOURCE-PROXY-01, not a measured viable-virus persistence law. |
 | influenza_a | 1.0 | Ip et al 2017 (JID): heterogeneity in shedding, ~2 log10 range in peak viral load. Leung et al 2020: aerosol shedding varies ~2 log10 between individuals. |
 | measles_virus | 0.8 | Less documented. Moderate variation expected. |

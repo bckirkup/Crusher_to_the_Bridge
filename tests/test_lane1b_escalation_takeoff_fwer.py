@@ -71,10 +71,15 @@ from picard_framework.runs.mega_cruise_campaign.campaign_execution import (
 )
 from simulation_utils.epidemic_labels import (
     DEFAULT_TAKEOFF_WINDOW_EPOCHS,
+    VSP_PASSENGER_POSTING_THRESHOLD,
     daily_incidence_growth,
     epidemic_took_off,
+    first_vsp_index,
+    first_vsp_posting_index,
     incidence_second_difference,
     resolve_takeoff_window_epochs,
+    rolling_window_incidence,
+    sustained_transmission_at_onset,
 )
 from simulation_utils.platform_complement import declared_complement, declared_total
 
@@ -151,7 +156,7 @@ def _series_from_incidence(
     incidence: list[int],
     onset: int | None,
     *,
-    trigger_token: str = STATUS_SUSPECTED,
+    trigger_token: str = STATUS_CONFIRMED,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     cum = 0
@@ -959,19 +964,17 @@ class TestDevinReviewRegressions:
             assert epidemic_took_off(ts_d, clock=clock_2h) is False
             assert epidemic_took_off(ts_d, epoch_duration_hours=2.0) is False
 
-        # Verify forwarding through campaign_execution & analysis metrics & build_run_summary_row
-        # Pick Day-2 active epoch 18 (hour 36 on 2-h grid): with 12-epoch window it uses
-        # matched Day-2 vs Day-1 comparison; with default 24-epoch window it would fall
-        # into sub-daily half-window logic and depend on terminal step inc[18] vs inc[17].
-        # Construct an evening-trough epoch on a growing 2-h wave where inc[18] < inc[17].
-        trough_onset = next(
-            ep for ep in range(15, 23)
-            if inc_grow_2h[ep] < inc_grow_2h[ep - 1]
-        )
-        ts_trough = _series_from_incidence(inc_grow_2h, trough_onset)
-        # Under hourly default (W=24), sub-daily check rejects inc[onset] < inc[onset - 1]
+        # Verify forwarding through campaign_execution & analysis metrics & build_run_summary_row.
+        # Construct a 2-h grid (W=12) Day-2 morning onset (epoch 15 = 06:00 on Day 2) where
+        # Day-2 morning incidence doubles Day-1 morning (matched_curr > matched_prev on W=12),
+        # while the wrong hourly default (W=24) treats epoch 15 as sub-daily Day 1 and mixes
+        # Day-1 evening peak into prev_half vs Day-2 overnight lull into curr_half -> False.
+        inc_clock_contrast = [
+            0, 0, 0, 2, 10, 12, 8, 6, 4, 14, 10, 4,  # Day 1 (epochs 0..11)
+            0, 0, 0, 5, 20, 24, 16, 12, 8, 28, 20, 8,  # Day 2 (epochs 12..23)
+        ]
+        ts_trough = _series_from_incidence(inc_clock_contrast, onset=15)
         assert epidemic_took_off(ts_trough) is False
-        # Under 2-h clock (W=12), Day-2 matched-phase daily comparison detects takeoff
         assert epidemic_took_off(ts_trough, clock=clock_2h) is True
 
         d_campaign = campaign_compute_derived_metrics(ts_trough, 1000, clock=clock_2h)
@@ -1006,3 +1009,335 @@ class TestDevinReviewRegressions:
         }
         row_default = build_run_summary_row(payload_default)
         assert row_default["outbreak_occurred"] is False
+
+
+class TestADV109GateC3TakeoffCounterexamples:
+    """Cycle 7 ADV-109 / C7-VSP-01 / RT-C7-04 Gate C3 takeoff label counterexamples."""
+
+    def test_counterexample_1_non_posted_271pct_suspected_only_rejected(self) -> None:
+        """Non-posted 2.71% AR SUSPECTED-only voyages (matching N20 s8120/s8105) -> False."""
+        # Growing incidence trajectory reaching 120/4428 = 2.7119% pax AR, SUSPECTED only
+        n_pax = 4428
+        rows: list[dict[str, Any]] = []
+        cum_pax = 0
+        for ep in range(72):
+            new_inf = 2 if ep < 40 else 3
+            if ep >= 20 and cum_pax < 120:
+                cum_pax = min(120, cum_pax + 3)
+            pax_ar = cum_pax / n_pax
+            rows.append(
+                {
+                    "epoch": ep,
+                    "new_infections": new_inf,
+                    "infected": new_inf,
+                    "recovered": ep * 2,
+                    "trigger_status": STATUS_SUSPECTED if pax_ar >= 0.02 else STATUS_BASELINE,
+                    "summary": {
+                        "reported_case_rate_passenger": pax_ar,
+                        "reported_case_rate_crew": 0.005,
+                    },
+                }
+            )
+        assert rows[-1]["summary"]["reported_case_rate_passenger"] == pytest.approx(120 / 4428)
+        assert rows[-1]["trigger_status"] == STATUS_SUSPECTED
+        assert first_vsp_index(rows) is not None
+        assert first_vsp_posting_index(rows) is None
+        assert epidemic_took_off(rows) is False
+        assert epidemic_took_off(rows, pax_reported_ar=0.027119) is False
+
+        # Incidence-only SUSPECTED-only trajectory (no passenger rate columns) also rejected
+        inc_only = _series_from_incidence([2] * 72, onset=48, trigger_token=STATUS_SUSPECTED)
+        assert first_vsp_posting_index(inc_only) is None
+        assert epidemic_took_off(inc_only) is False
+
+    def test_counterexample_2_crew_only_clusters_rejected_on_expedition_450(self) -> None:
+        """Crew-only 3/150 (2%) SUSPECTED or 5/150 (3.33%) CONFIRMED with 0% pax AR -> False."""
+        for crew_cases, status in ((3, STATUS_SUSPECTED), (5, STATUS_CONFIRMED)):
+            crew_ar = crew_cases / 150.0
+            rows = [
+                {
+                    "epoch": ep,
+                    "new_infections": 1 if ep >= 20 else 0,
+                    "infected": 1,
+                    "recovered": ep,
+                    "trigger_status": status if ep >= 48 else STATUS_BASELINE,
+                    "reported_case_rate_passenger": 0.0,
+                    "reported_case_rate_crew": crew_ar if ep >= 48 else 0.0,
+                }
+                for ep in range(72)
+            ]
+            assert first_vsp_posting_index(rows) is None
+            assert epidemic_took_off(rows) is False
+            assert epidemic_took_off(rows, pax_reported_ar=0.0) is False
+
+        # Count/complement telemetry fallback (0/300 pax, 5/150 crew) also rejects crew-only
+        count_rows = [
+            {
+                "epoch": ep,
+                "new_infections": 2,
+                "trigger_status": STATUS_CONFIRMED if ep >= 48 else STATUS_BASELINE,
+                "cumulative_reported_cases_passenger": 0,
+                "passenger_complement": 300,
+            }
+            for ep in range(72)
+        ]
+        assert epidemic_took_off(count_rows) is False
+
+    def test_counterexample_3_fast_lagged_5pct_confirmed_outbreak_retained(self) -> None:
+        """Fast 5.0%-AR CONFIRMED outbreak with 36-h latent-to-reported lag -> True (0% drops)."""
+        # Latent wave peaks sharply over h=0..35, then declines to 0 by h=72;
+        # 36 h incubation + reporting lag pushes passenger reported AR to 3.0%..5.0% at h=60..84.
+        latent_inc = [0] * 6 + [14] * 30 + [2] * 12 + [0] * 48
+        rows: list[dict[str, Any]] = []
+        for ep, new_inf in enumerate(latent_inc):
+            if ep < 54:
+                pax_ar, status = 0.005, STATUS_BASELINE
+            elif ep < 66:
+                pax_ar, status = 0.025, STATUS_SUSPECTED
+            elif ep < 78:
+                pax_ar, status = 0.036, STATUS_CONFIRMED
+            else:
+                pax_ar, status = 0.050, STATUS_CONFIRMED
+            rows.append(
+                {
+                    "epoch": ep,
+                    "new_infections": new_inf,
+                    "infected": new_inf,
+                    "recovered": sum(latent_inc[: ep + 1]),
+                    "trigger_status": status,
+                    "summary": {
+                        "reported_case_rate_passenger": pax_ar,
+                        "reported_case_rate_crew": 0.02,
+                    },
+                }
+            )
+        # Verify the old lagged-incidence diagnostic would have dropped this outbreak at h=66
+        assert sustained_transmission_at_onset(rows, onset=66) is False
+        # Primary Gate C3 takeoff aligns to passenger-channel VSP posting -> True (0% false drop)
+        assert first_vsp_posting_index(rows) == 66
+        assert epidemic_took_off(rows) is True
+        assert epidemic_took_off(rows, pax_reported_ar=0.050) is True
+        assert epidemic_took_off([], pax_reported_ar=VSP_PASSENGER_POSTING_THRESHOLD) is True
+        assert epidemic_took_off([], pax_reported_ar=float("nan")) is False
+
+    def test_counterexample_4_day1_h12_lunch_dip_and_deceleration(self) -> None:
+        """Day-1 h=12 growing wave with 5 -> 2 lunch-hour dip -> True; decelerating wave -> False."""
+        # Growing wave with single-hour 5 -> 2 lunch dip right at onset=12
+        inc_lunch_dip = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 2, 3, 4]
+        ts_dip = _series_from_incidence(inc_lunch_dip, onset=12)
+        assert inc_lunch_dip[12] < inc_lunch_dip[11]
+        assert sustained_transmission_at_onset(ts_dip, onset=12) is True
+        assert epidemic_took_off(ts_dip) is True
+
+        # Decelerating Day-1 wave triggering at h=12 -> False
+        inc_decel = [0, 0, 8, 7, 6, 5, 4, 3, 2, 1, 1, 1, 1, 0, 0]
+        ts_decel = _series_from_incidence(inc_decel, onset=12)
+        assert sustained_transmission_at_onset(ts_decel, onset=12) is False
+        assert epidemic_took_off(ts_decel) is False
+
+    def test_counterexample_5_day2_h25_overnight_boundary_no_inversion(self) -> None:
+        """Day-2 h=25: growing diurnal wave overnight -> True; 100 -> 1 collapse -> False."""
+        # 5a. Growing diurnal wave with overnight zeros at h=0..5 and h=24..25
+        inc_grow_overnight = [0] * 6 + list(range(1, 19)) + [0, 0] + [10] * 22
+        ts_grow = _series_from_incidence(inc_grow_overnight, onset=25)
+        assert daily_incidence_growth(inc_grow_overnight, 25) == (0, 0)
+        assert sustained_transmission_at_onset(ts_grow, onset=25) is True
+        assert epidemic_took_off(ts_grow) is True
+
+        # Also verify exponential diurnal wave with 36-h doubling at h=25 overnight
+        r_grow = math.log(2.0) / 36.0
+        inc_exp_grow = [
+            int(round(5.0 * math.exp(r_grow * t) * _DIURNAL_24H_WEIGHTS[t % DEFAULT_TAKEOFF_WINDOW_EPOCHS]))
+            for t in range(48)
+        ]
+        assert daily_incidence_growth(inc_exp_grow, 25) == (0, 0)
+        assert epidemic_took_off(_series_from_incidence(inc_exp_grow, onset=25)) is True
+
+        # 5b. 100 -> 1 Day-1 peak collapse with stray single case at h=25 -> False
+        inc_collapse = [0] * 6 + [100] + [0] * 17 + [0, 1] + [0] * 22
+        ts_collapse = _series_from_incidence(inc_collapse, onset=25)
+        assert daily_incidence_growth(inc_collapse, 25) == (1, 0)
+        assert sustained_transmission_at_onset(ts_collapse, onset=25) is False
+        assert epidemic_took_off(ts_collapse) is False
+
+    def test_noro_cell_workers_forward_sim_engine_clock_and_helpers_cover_edge_cases(self) -> None:
+        """Both Noro cell.py workers forward clock=sim.engine.clock; edge helpers stay fail-closed."""
+        import ast
+
+        for rel in (
+            "campaigns/noro/c5_confirmatory_n20/cell.py",
+            "campaigns/noro/p2_4_single_operating_point_reverify/cell.py",
+        ):
+            tree = ast.parse((REPO_ROOT / rel).read_text(encoding="utf-8"), filename=rel)
+            calls = [
+                node
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "epidemic_took_off"
+            ]
+            assert len(calls) >= 2, f"Expected epidemic_took_off calls in {rel}"
+            for call in calls:
+                kw_map = {kw.arg: kw.value for kw in call.keywords}
+                assert "clock" in kw_map, f"Missing clock= forwarding in {rel}:{call.lineno}"
+                assert ast.unparse(kw_map["clock"]) == "sim.engine.clock"
+                assert "pax_reported_ar" in kw_map, (
+                    f"Missing pax_reported_ar= forwarding in {rel}:{call.lineno}"
+                )
+
+        # Edge-case guards in epidemic_labels helpers
+        clock_2h = SimClock(epoch_duration_hours=2.0, mode=HOURS)
+        with pytest.raises(ValueError, match="disagrees"):
+            resolve_takeoff_window_epochs(clock=clock_2h, epoch_duration_hours=1.0)
+        assert rolling_window_incidence([1, 2, 3], 2, window_epochs=3) == 6
+        assert rolling_window_incidence([1, 2, 3], 1, window_epochs=3) is None
+        assert epidemic_took_off([]) is False
+        assert epidemic_took_off([{"epoch": 0, "new_infections": 1, "trigger_status": STATUS_CONFIRMED}]) is False
+        assert sustained_transmission_at_onset([], onset=0) is False
+        # Zero-incidence and single-positive active span edge cases
+        ts_zero = _series_from_incidence([0, 0, 0, 0, 0], onset=4)
+        assert epidemic_took_off(ts_zero) is False
+        ts_single = _series_from_incidence([0, 0, 0, 0, 5], onset=4)
+        assert epidemic_took_off(ts_single) is False
+        # Fallback delta-(I+R) incidence extraction when new_infections is absent
+        ts_ir = [
+            {"epoch": 0, "infected": 1, "recovered": 0, "trigger_status": STATUS_BASELINE},
+            {"epoch": 1, "infected": 3, "recovered": 0, "trigger_status": STATUS_BASELINE},
+            {"epoch": 2, "infected": 7, "recovered": 0, "trigger_status": STATUS_BASELINE},
+            {"epoch": 3, "infected": 15, "recovered": 0, "trigger_status": STATUS_CONFIRMED},
+        ]
+        assert epidemic_took_off(ts_ir) is True
+
+    def test_non_numeric_passenger_ar_falls_back_cleanly(self) -> None:
+        """Non-numeric or boolean pax_reported_ar entries are ignored rather than crashing."""
+        series = [
+            {
+                "epoch": h,
+                "new_infections": 2 if h < 12 else 5,
+                "trigger_status": STATUS_CONFIRMED if h >= 24 else STATUS_BASELINE,
+                "reported_case_rate_passenger": "not-a-number",
+            }
+            for h in range(48)
+        ]
+        assert epidemic_took_off(series) is True
+        assert epidemic_took_off(series, pax_reported_ar=float("nan")) is False
+
+    def test_noro_cell_workers_build_flat_row_forwards_clock_and_pax_ar(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Runtime check: both Norovirus cell.py build_flat_row workers forward clock & pax_reported_ar."""
+        import importlib.util
+        import sys
+        from types import SimpleNamespace
+
+        repo_root = Path(__file__).resolve().parent.parent
+        worker_paths = (
+            ("c5_cell_adv109", repo_root / "campaigns" / "noro" / "c5_confirmatory_n20" / "cell.py"),
+            ("p24_cell_adv109", repo_root / "campaigns" / "noro" / "p2_4_single_operating_point_reverify" / "cell.py"),
+        )
+        for mod_name, cell_path in worker_paths:
+            with monkeypatch.context() as mp:
+                mp.delitem(sys.modules, "design", raising=False)
+                mp.syspath_prepend(str(cell_path.parent))
+                spec = importlib.util.spec_from_file_location(mod_name, cell_path)
+                assert spec is not None
+                assert spec.loader is not None
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+            cohort_type = "norovirus_seeded"
+            recorded_calls: list[dict[str, Any]] = []
+            orig_takeoff = mod.epidemic_took_off
+
+            def _spy_takeoff(series: Any, **kwargs: Any) -> bool:
+                recorded_calls.append(dict(kwargs))
+                return orig_takeoff(series, **kwargs)
+
+            monkeypatch.setattr(mod, "epidemic_took_off", _spy_takeoff)
+            monkeypatch.setattr(
+                mod,
+                "_metrics_context",
+                lambda *a, **kw: {
+                    "onset_provenance": {"cases": []},
+                    "censor_epoch": 168,
+                    "cabin_clustering": {
+                        "sar_and_multiplicity": {
+                            "cabinmate_sar_strict_temporal": 0.0,
+                            "cabinmate_sar_any_additional": 0.0,
+                        },
+                    },
+                    "route_summary": {},
+                    "dose_audit": {},
+                    "emesis_summary": {},
+                    "stoplight_summary": {},
+                    "rdt_summary": {},
+                },
+            )
+            monkeypatch.setattr(mod, "_gi_onset_counts", lambda cases: (0, 0))
+            monkeypatch.setattr(mod, "_clinical_case_counts", lambda *a, **kw: (0, 0))
+            monkeypatch.setattr(mod, "_reconciliation", lambda *a, **kw: {"reconciled": True})
+            monkeypatch.setattr(mod, "_sukhrie_row", lambda *a, **kw: {})
+            monkeypatch.setattr(mod, "_core_count_row", lambda *a, **kw: {})
+            monkeypatch.setattr(mod, "_route_counts", lambda *a, **kw: {})
+            monkeypatch.setattr(
+                mod,
+                "_resolved_config_witness",
+                lambda *a, **kw: {
+                    "surveillance_strategy": "standard_vsp",
+                    "dose_adjustment": 1.0,
+                    "vsp_lockdown_threshold": 0.03,
+                    "sanitary_visit_mode": "none",
+                    "dining_rotation_probability": 0.0,
+                    "emesis_detectable_min_episodes": 1,
+                    "prevalence_scale": 1.0,
+                },
+            )
+
+            clock = SimClock(epoch_duration_hours=1.0)
+            sim = SimpleNamespace(
+                engine=SimpleNamespace(clock=clock, agents=[]),
+                config={},
+            )
+            cell_dict = {
+                "arm": {"arm_id": "arm_test"},
+                "cohort_type": cohort_type,
+                "hull": {
+                    "hull_label": "mega_5000",
+                    "platform_id": "mega_cruise_5000",
+                    "provenance_badge": "test",
+                    "passengers": 1000,
+                    "crew": 150,
+                },
+                "seed": 8120,
+            }
+            # Counterexample #1: 27/1000 = 2.7% pax reported AR, SUSPECTED only -> takeoff must be False
+            series = [
+                {"epoch": h, "new_infections": 1, "trigger_status": STATUS_SUSPECTED if h >= 72 else STATUS_BASELINE}
+                for h in range(96)
+            ]
+            payload = {
+                "summary": {
+                    "passenger_complement": 1000,
+                    "crew_complement": 150,
+                    "cumulative_ever_infected": 40,
+                    "cumulative_ever_infected_passenger": 40,
+                    "cumulative_ever_infected_crew": 0,
+                    "cumulative_ever_ill": 30,
+                    "cumulative_ever_ill_passenger": 30,
+                    "cumulative_ever_ill_crew": 0,
+                    "cumulative_reported_cases": 27,
+                    "cumulative_reported_cases_passenger": 27,
+                    "cumulative_reported_cases_crew": 0,
+                },
+                "timeseries": series,
+            }
+            result = SimpleNamespace(final_trigger_status="SUSPECTED", num_epochs=96)
+            watch = mod.StoplightWatch()
+            row, _ = mod.build_flat_row(
+                cell_dict, {}, result, payload, sim, {}, set(), watch, 0.1,
+            )
+            assert row["epidemic_took_off"] is False
+            assert row["outbreak_occurred"] is False
+            assert len(recorded_calls) == 2
+            for call_kw in recorded_calls:
+                assert call_kw["clock"] is clock
+                assert call_kw["pax_reported_ar"] == pytest.approx(0.027)

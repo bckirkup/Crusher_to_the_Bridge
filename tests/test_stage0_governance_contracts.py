@@ -507,3 +507,123 @@ def test_zero_mid_pipeline_decimal_round_in_chemical_sensor_and_wearable_scorer(
     assert matched == []
     assert score == pytest.approx(expected_score, rel=1e-15, abs=0.0)
     assert abs(score - round(score, 3)) > 0.0
+
+
+def test_adv112_edison_controls_curve_length_airborne_clinical_parity_and_doc_sync() -> None:
+    """ADV-112: Edison measles airborne bound, >=duration curve lengths, noro clinical parity, and doc sync."""
+    import copy
+    from scripts import pathogen_bundle_parity as parity
+
+    active = parity._load_bundle(REPO / "data/pathogens/active_profiles.json")
+    edison = parity._load_bundle(REPO / "data/pathogens/edison_10pathogen_profiles.json")
+
+    # 1. Shipped measles airborne_emission_fraction is literature-grounded (0.76 >= 0.1)
+    assert edison["measles_virus"]["airborne_emission_fraction"] == pytest.approx(0.76)
+    bad_measles = copy.deepcopy(edison["measles_virus"])
+    bad_measles["airborne_emission_fraction"] = 1e-5
+    errs_measles = parity._check_profile_invariants("test", "measles_virus", bad_measles, strict_schema=True)
+    assert any("primary airborne respiratory" in e for e in errs_measles), errs_measles
+
+    # 2. Curve length >= shedding_duration_days on Campylobacter (29 d) & Ebola (20 d), fail-closed if shorter
+    assert len(edison["campylobacter_jejuni"]["shedding_curve_log10"]) == 29
+    assert len(edison["campylobacter_jejuni"]["asymptomatic_shedding_log10"]) == 29
+    assert len(edison["ebola_virus"]["shedding_curve_log10"]) == 20
+    assert len(edison["ebola_virus"]["asymptomatic_shedding_log10"]) == 20
+
+    short_curve = copy.deepcopy(edison["campylobacter_jejuni"])
+    short_curve["shedding_curve_log10"] = short_curve["shedding_curve_log10"][:15]
+    errs_curve = parity._check_profile_invariants("test", "campylobacter_jejuni", short_curve, strict_schema=True)
+    assert any("len(shedding_curve_log10)" in e for e in errs_curve), errs_curve
+
+    # 3. Edison norovirus_gii4 clinical & FUT2 secretor schema parity fails closed on legacy Hill/innate drift
+    bad_edison = copy.deepcopy(edison)
+    bad_edison["norovirus_gii4"].pop("symptomatic_fraction")
+    bad_edison["norovirus_gii4"]["illness_probability"] = {"eta": 0.508, "gamma": 0.095}
+    bad_edison["norovirus_gii4"]["innate_nonsusceptible_fraction"] = 0.2
+    bad_edison["norovirus_gii4"]["nonsusceptible_mechanism"] = "FUT2_nonsecretor"
+    bad_edison["norovirus_gii4"].pop("secretor_negative_fraction")
+    overlap_errs: list[str] = []
+    parity._check_overlap_pair(active, bad_edison, "norwalk_gi", "norovirus_gii4", overlap_errs)
+    assert any("illness_probability" in e for e in overlap_errs), overlap_errs
+    assert any("symptomatic_fraction" in e for e in overlap_errs), overlap_errs
+    assert any("innate_nonsusceptible_fraction" in e for e in overlap_errs), overlap_errs
+    assert any("secretor_negative_fraction" in e for e in overlap_errs), overlap_errs
+    assert any("nonsusceptible_mechanism" in e for e in overlap_errs), overlap_errs
+
+    # 4. docs/SHEDDING_AND_CABINMATES.md matches ADV-044 arithmetic-mean semantics and noro sigma=1.0
+    shed_doc = (REPO / "docs/SHEDDING_AND_CABINMATES.md").read_text(encoding="utf-8")
+    assert "A multiplier of 1.0 (the median)" not in shed_doc
+    assert "arithmetic mean" in shed_doc
+    assert "| norovirus_gii4 | 1.5 |" not in shed_doc
+    assert "| norovirus_gii4 / norwalk_gi | 1.0" in shed_doc
+
+    # 5. Provenance register records all ADV-112 primary literature citations
+    ppr = (REPO / "docs/parameter_provenance_register.md").read_text(encoding="utf-8")
+    for token in (
+        "ADV-112",
+        "10.21203/rs.3.rs-16529/v1",
+        "10.1073/pnas.1716561115",
+        "10.1128/spectrum.00227-25",
+        "10.1371/journal.pntd.0004475",
+        "10.3390/v11040373",
+        "10.1093/infdis/jis514",
+    ):
+        assert token in ppr, f"Missing ADV-112 provenance citation {token!r}"
+
+
+def test_adv115_agents_and_ledger_prose_synchronized_to_decomp_02b_v4_and_cycle7() -> None:
+    """ADV-115: AGENTS.md, docs/ledger/README.md, and NORO-ADV041-AXIS-SCREEN-01.md have no stale Cycle 3-5/v3 prose."""
+    agents_md = (REPO / "AGENTS.md").read_text(encoding="utf-8")
+    assert "DECOMP-02b-v4" in agents_md
+    assert "e1aea01a" in agents_md
+    assert "Advisory Board Cycle 3–5" not in agents_md
+    assert "until Cycle 5 prerequisites close" not in agents_md
+
+    ledger_readme = (REPO / "docs/ledger/README.md").read_text(encoding="utf-8")
+    assert "DECOMP-02b-v4" in ledger_readme
+    assert "e1aea01a" in ledger_readme
+
+    adv041 = (REPO / "docs/ledger/NORO-ADV041-AXIS-SCREEN-01.md").read_text(encoding="utf-8")
+    assert "The entry remains `Status: declared`" not in adv041
+    assert "Status: closed" in adv041
+
+
+def test_adv112_pathogen_bundle_parity_rejects_short_curves_low_airborne_and_hill_asymmetry() -> None:
+    """ADV-112 negative contract: parity linter rejects truncated curves, 1e-5 measles, and Hill schema drift."""
+    import copy
+
+    import scripts.pathogen_bundle_parity as parity
+
+    edison = parity._load_bundle(REPO / "data" / "pathogens" / "edison_10pathogen_profiles.json")
+    active = parity._load_bundle(REPO / "data" / "pathogens" / "active_profiles.json")
+
+    # 1. Truncated shedding curve (< shedding_duration_days)
+    bad_campy = copy.deepcopy(edison["campylobacter_jejuni"])
+    bad_campy["shedding_curve_log10"] = bad_campy["shedding_curve_log10"][:15]
+    errs_curve: list[str] = []
+    parity._check_profile_shedding_controls("test:campy", bad_campy, errs_curve)
+    assert any("shedding_curve_log10" in e for e in errs_curve)
+    assert any("ADV-112" in e for e in errs_curve)
+
+    # 2. Placeholder airborne_emission_fraction on primary airborne respiratory pathogen
+    bad_measles = copy.deepcopy(edison["measles_virus"])
+    bad_measles["airborne_emission_fraction"] = 1e-5
+    errs_air: list[str] = []
+    parity._check_profile_airborne_schema("test:measles", bad_measles, errs_air)
+    assert any("primary airborne respiratory" in e for e in errs_air)
+    assert any("ADV-112" in e for e in errs_air)
+
+    # 3. Clinical schema / FUT2 secretor asymmetry between active norwalk_gi and Edison norovirus_gii4
+    bad_noro = copy.deepcopy(edison["norovirus_gii4"])
+    bad_noro.pop("symptomatic_fraction", None)
+    bad_noro["illness_probability"] = {"eta": 0.508, "gamma": 0.095}
+    bad_noro["innate_nonsusceptible_fraction"] = 0.2
+    bad_noro["nonsusceptible_mechanism"] = "FUT2_nonsecretor"
+    errs_clin: list[str] = []
+    parity._check_overlap_clinical_schema(
+        "norwalk_gi", "norovirus_gii4", active["norwalk_gi"], bad_noro, errs_clin,
+    )
+    assert any("illness_probability" in e for e in errs_clin)
+    assert any("symptomatic_fraction" in e for e in errs_clin)
+    assert any("innate_nonsusceptible_fraction" in e for e in errs_clin)
+    assert any("nonsusceptible_mechanism" in e for e in errs_clin)
