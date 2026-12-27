@@ -364,7 +364,7 @@ def test_arm2_ct_coupled_probit_marginal_expectation_and_low_peak_fn_lock() -> N
     assert fn_lock_share < 0.001
 
     # SyndromicParams default retains legacy 0.825 for backward compatibility
-    assert SyndromicParams().serial_swab_icc == 0.825
+    assert SyndromicParams().serial_swab_icc == pytest.approx(0.825)
     syn = SyndromicSurveillance(
         pcr_sensitivity_mode="ct_coupled_probit",
         pcr_ct_coupled=True,
@@ -382,8 +382,8 @@ def test_arm2_post_day21_rna_clearance_tail_smooth_cevik_fontana() -> None:
         "sensitivity_by_day": [0.80 if d == 8 else 0.34 for d in range(22)],
     }
     # Legacy sharp cliff at Day 22
-    assert assay_sensitivity_at_age(model, {"time_infected": 21 * clock.epochs_per_day}, clock) == 0.34
-    assert assay_sensitivity_at_age(model, {"time_infected": 22 * clock.epochs_per_day}, clock) == 0.0
+    assert assay_sensitivity_at_age(model, {"time_infected": 21 * clock.epochs_per_day}, clock) == pytest.approx(0.34)
+    assert assay_sensitivity_at_age(model, {"time_infected": 22 * clock.epochs_per_day}, clock) == pytest.approx(0.0)
 
     # Arm 2 smooth tail: monotonic decay, no >0.15 cliff, <0.02 by Day 35, 0 after Day 35
     s21 = evaluate_assay_sensitivity(model, 21, post_day21_rna_clearance_tail=True)
@@ -395,7 +395,7 @@ def test_arm2_post_day21_rna_clearance_tail_smooth_cevik_fontana() -> None:
     assert s21 > s22 > s25 > s35 > 0.0
     assert (s21 - s22) < 0.15
     assert s35 < 0.02
-    assert s36 == 0.0
+    assert s36 == pytest.approx(0.0)
 
 
 # ── Arm 3: Puhach 2022 gamma=0.2403 + within_host_correlation=0.5 ─────────
@@ -613,7 +613,6 @@ def test_sensitivity_exponential_ar_gate_and_v6_readout() -> None:
 
 def test_v6_entry_and_tier1_tier15_launch_gate_ready_for_merge(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     spec_path = REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_v6/campaign.json"
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
@@ -646,14 +645,13 @@ def test_v6_entry_and_tier1_tier15_launch_gate_ready_for_merge(
         )
         assert t1.passed is True, [(c.name, c.detail) for c in t1.checks if not c.passed]
 
-    # Tier 1.5 anti-cheat gate: simulate Child 2A-1 registering the 8 shared tokens
-    base_tokens = t15_mod.load_registered_parameter_tokens(REPO_ROOT)
-    merged_tokens = base_tokens | frozenset(tok.lower() for tok in SHARED_PARAMETER_TOKENS)
-    monkeypatch.setattr(
-        t15_mod,
-        "load_registered_parameter_tokens",
-        lambda repo_root=REPO_ROOT: merged_tokens,
+    # Tier 1.5 anti-cheat gate: run UNMOCKED against merged docs/parameter_provenance_register.md
+    registered_tokens = t15_mod.load_registered_parameter_tokens(REPO_ROOT)
+    missing_shared = sorted(
+        tok for tok in SHARED_PARAMETER_TOKENS if tok.lower() not in registered_tokens
     )
+    assert missing_shared == [], f"Unregistered shared tokens: {missing_shared}"
+    assert len(spec["blocks"]) == 30
     for block_name in spec["blocks"]:
         t15 = run_tier15_anticheat_gate(
             spec,
@@ -912,8 +910,8 @@ def test_review6_paired_crn_cli_resolves_preregistered_cohort_seeding_and_flags_
 
 
 def test_coverage_syndromic_ct_probit_tails_and_host_latent_coupling() -> None:
-    assert ct_coupled_probit_host_probability(0.0, 0.5) == 0.0
-    assert ct_coupled_probit_host_probability(1.0, -0.5) == 1.0
+    assert ct_coupled_probit_host_probability(0.0, 0.5) == pytest.approx(0.0)
+    assert ct_coupled_probit_host_probability(1.0, -0.5) == pytest.approx(1.0)
     assert math.isclose(
         ct_coupled_probit_host_probability(0.65, 1.2, rho_ct=0.0), 0.65, abs_tol=1e-9,
     )
@@ -930,8 +928,8 @@ def test_coverage_syndromic_ct_probit_tails_and_host_latent_coupling() -> None:
         dp_pass1_never_swabbed_only=True,
     )
     syn = SyndromicSurveillance(params, rng=np.random.default_rng(123))
-    assert syn._ct_coupled_host_probability(0.0, {}, None) == 0.0
-    assert syn._ct_coupled_host_probability(1.0, {}, None) == 1.0
+    assert syn._ct_coupled_host_probability(0.0, {}, None) == pytest.approx(0.0)
+    assert syn._ct_coupled_host_probability(1.0, {}, None) == pytest.approx(1.0)
     p_occ = syn._ct_coupled_host_probability(
         0.8, {"emission_shape_occurrence": [0.15]}, ("sars_cov2_resp", 1),
     )
@@ -1131,3 +1129,116 @@ def test_coverage_dp_union_04_controls_and_schedule_and_policy_branches() -> Non
         subclinical_predicate_mode="clinical_only",
     ) is False
     assert _is_symptomatic({}, subclinical_predicate_mode="clinical_only") is False
+
+
+def test_dp_union_04_readout_handles_v6_live_runner_service_to_host_cell_shape() -> None:
+    """PR #1600 readout + PR #1602 runner interoperability for dict & scalar service_to_host."""
+    from campaigns.covid.dp_union_04.readout import (
+        _extract_service_to_host_events,
+        aggregate_operational_network_telemetry,
+        evaluate_rung,
+    )
+    from campaigns.covid.dp_union_04.runner import _attach_adv123_telemetry
+
+    # Scalar and dict extraction cases
+    assert _extract_service_to_host_events({"service_to_host": 4}) == 4
+    assert _extract_service_to_host_events({"service_to_host": {"acquisitions": 6}}) == 6
+    assert (
+        _extract_service_to_host_events(
+            {"service_to_host": {"during_quarantine_acquisitions": 3}},
+        )
+        == 3
+    )
+    assert _extract_service_to_host_events({"service_to_host": {"events": 2}}) == 2
+    assert (
+        _extract_service_to_host_events({"service_to_host": {"total_acquisitions": 5}})
+        == 5
+    )
+    assert _extract_service_to_host_events({"service_to_host": {}}) is None
+    assert (
+        _extract_service_to_host_events(
+            {
+                "during_quarantine_by_route": {"service_to_host": 9},
+                "service_to_host": {"acquisitions": 1},
+            },
+        )
+        == 9
+    )
+
+    # Live runner payload produced by _attach_adv123_telemetry
+    sim_stub = SimpleNamespace(
+        tx_core=SimpleNamespace(
+            caregiver_telemetry={
+                "galley_crew_cabin_deliveries": 0,
+                "galley_crew_emesis_cleanups": 0,
+                "service_deliveries": 14,
+                "service_dose_to_host_delivered": 2.5,
+                "service_dose_to_host_credited": 1.25,
+            },
+            passive_transmission_tree=[
+                {"source_agent_id": "A1", "target_agent_id": "A2", "day": 17.0, "route": "service_to_host"},
+            ],
+            cabin_roster=lambda: [
+                {"agent_id": "S1", "cabin_id": "C1", "role": "crew"},
+                {"agent_id": "P1", "cabin_id": "P101", "role": "passenger"},
+            ],
+        ),
+        engine=SimpleNamespace(
+            agents=[
+                SimpleNamespace(agent_id="S1", agent_class="Hotel_Steward", cabin_id="C1", role="crew"),
+                SimpleNamespace(agent_id="P1", agent_class="Passenger", cabin_id="P101", role="passenger"),
+            ],
+            zones={},
+        ),
+    )
+    ledger_stub = SimpleNamespace(crew_window_snapshot=lambda: {})
+    live_cell: dict[str, Any] = {
+        "seed": 20200401,
+        "theta_bio": 3160.0,
+        "index_seeding_mode": "ashore",
+        "index_seeding_stratum": "ashore",
+        "attack_rate": 0.19,
+        "cumulative_ever_infected": 712,
+        "aboard_total": 3711,
+        "infections_total": 712,
+        "during_quarantine_by_route": {"service_to_host": 4, "cabin_air": 12},
+        "seed_ring": {
+            "aboard_window_acquisitions": 80,
+            "during": {"passengers": 240, "crew": 60},
+        },
+        "before_share_lag_0d": 0.18,
+        "funnel_hosts": {
+            "serial_icc_capture": 0.72,
+            "capture_serial_icc": 0.72,
+        },
+        "crew_exemption_window_share": 0.25,
+        "mizumoto_day31_t4": {"asymptomatic_share": 0.47, "through_day": 31},
+    }
+    _attach_adv123_telemetry(sim_stub, live_cell, ledger_stub)
+    assert isinstance(live_cell["service_to_host"], dict)
+    assert live_cell["service_to_host"]["acquisitions"] == 4
+
+    # Also include a second cell with no top-level route dict so readout extracts from dict service_to_host
+    dict_only_cell = dict(live_cell)
+    dict_only_cell.pop("during_quarantine_by_route")
+    dict_only_cell["seed"] = 20200402
+    dict_only_cell["service_to_host"] = {
+        "acquisitions": 3,
+        "service_deliveries": 10,
+        "service_dose_to_host_delivered": 1.5,
+        "service_dose_to_host_credited": 0.75,
+    }
+
+    agg = aggregate_operational_network_telemetry([live_cell, dict_only_cell])
+    assert agg["n_cells"] == 2
+    assert agg["service_to_host"] == 7
+    assert agg["closed_deck_workers"] == 0
+    assert agg["adv078_steward_galley"]["service_deliveries_total"] == 24
+    assert agg["adv078_steward_galley"]["zero_galley_incursion"] is True
+    assert agg["adv060_confinement_service"]["service_to_host_total"] == 7
+    assert agg["adv060_confinement_service"]["service_dose_to_host_delivered_total"] == pytest.approx(4.0)
+    assert agg["adv060_confinement_service"]["service_dose_to_host_credited_total"] == pytest.approx(2.0)
+    assert agg["adv036_network_roster"]["complete"] is True
+
+    rung_eval = evaluate_rung(3160.0, [live_cell, dict_only_cell])
+    assert rung_eval["operational_network_telemetry"]["service_to_host"] == 7
