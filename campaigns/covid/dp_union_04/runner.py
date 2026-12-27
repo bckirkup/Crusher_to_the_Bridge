@@ -26,6 +26,7 @@ import argparse
 import copy
 import inspect
 import json
+import math
 import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -40,7 +41,10 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     REPORTING_LAG_DAYS,
     compute_reporting_lag_sensitivity,
     evaluate_kagoshima_balance,
+    extract_assigned_exempt_crew_count,
+    extract_assigned_exempt_share,
 )
+from simulation_utils.execution_provenance import execution_provenance  # noqa: E402
 from engines.voyage_itinerary import LOCATION_ASHORE  # noqa: E402
 from picard_framework.covid_boarding_screen import (  # noqa: E402
     QuarantineAttributionLedger,
@@ -117,7 +121,33 @@ def _sensitivity_pathogen_override(
             profile, theta, puhach_viable_exponent=0.2403, within_host_correlation=0.5,
         )
     if arm_id == "sens_exponential_dose_response":
-        return exponential_dose_response_overrides(profile, theta, physical_units=True)
+        sig = inspect.signature(exponential_dose_response_overrides)
+        if "match_mode" in sig.parameters:
+            return exponential_dose_response_overrides(
+                profile, theta, physical_units=True, match_mode="n50",
+            )
+        # Standalone fallback before Wave 2A merges: exact analytical N50 match
+        # satisfying p_bp(N50_eff) == p_exp(N50_eff) == 0.5 (ADV-099).
+        ov = exponential_dose_response_overrides(profile, theta, physical_units=True)
+        base_dr = profile.get("dose_response") or {}
+        alpha = float(base_dr.get("alpha", 0.18))
+        beta = float(base_dr.get("beta", 58.0))
+        peak_log10 = float(
+            (profile.get("emission_shape") or {}).get(
+                "peak_positive_log10_copies_per_day", 7.0755,
+            )
+        )
+        e_peak = math.pow(10.0, peak_log10)
+        per_copy = float(theta) / e_peak
+        s_bp = per_copy * (alpha + beta) / alpha
+        n50_eff = (beta / s_bp) * (math.pow(2.0, 1.0 / alpha) - 1.0)
+        k_n50 = math.log(2.0) / n50_eff
+        dr = ov.setdefault("dose_response", {})
+        dr["k"] = k_n50
+        dr["susceptibility_scale"] = k_n50
+        dr["match_mode"] = "n50"
+        dr["n50_effective_copies"] = n50_eff
+        return ov
     if arm_id == "sens_day7_viable_cutoff":
         return day7_viable_cutoff_overrides(profile, theta)
     if arm_id == "sens_zhou_mask_rna":
@@ -510,6 +540,60 @@ def _resolve_kagoshima_stratum(
     return None
 
 
+def _serialize_resolved_pathogen_fields(
+    raw: Mapping[str, Any],
+    sim: Any,
+    base_profile: Mapping[str, Any],
+    theta: float,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Extract artifact-level emission_shape and dose_response_resolved (ADV-066 / ADV-099)."""
+    tx_profiles = getattr(getattr(sim, "tx_core", None), "pathogen_profiles", None) or {}
+    runtime_prof = tx_profiles.get(PATHOGEN_ID) or {}
+    override_prof = (raw.get("pathogen_overrides") or {}).get(PATHOGEN_ID) or {}
+
+    base_es = base_profile.get("emission_shape") or {}
+    runtime_es = runtime_prof.get("emission_shape") or {}
+    override_es = override_prof.get("emission_shape") or {}
+    merged_es = {**base_es, **runtime_es, **override_es}
+    emission_shape = {
+        "model": merged_es.get("model"),
+        "axis": merged_es.get("axis"),
+        "source_family": merged_es.get("source_family"),
+        "peak_positive_log10_copies_per_day": merged_es.get(
+            "peak_positive_log10_copies_per_day",
+        ),
+        "daily": copy.deepcopy(merged_es.get("daily")),
+        "episodic_burst": copy.deepcopy(merged_es.get("episodic_burst")),
+        "within_host_correlation": merged_es.get("within_host_correlation"),
+    }
+
+    base_dr = base_profile.get("dose_response") or {}
+    runtime_dr = runtime_prof.get("dose_response") or {}
+    override_dr = override_prof.get("dose_response") or {}
+    merged_dr = {**base_dr, **runtime_dr, **override_dr}
+    peak_log10 = emission_shape.get("peak_positive_log10_copies_per_day")
+    e_peak = (
+        math.pow(10.0, float(peak_log10))
+        if peak_log10 is not None
+        else None
+    )
+    dose_response_resolved = {
+        "model": merged_dr.get("model"),
+        "alpha": merged_dr.get("alpha"),
+        "beta": merged_dr.get("beta"),
+        "k": merged_dr.get("k"),
+        "susceptibility_scale": merged_dr.get("susceptibility_scale"),
+        "match_mode": merged_dr.get("match_mode"),
+        "n50_effective_copies": merged_dr.get("n50_effective_copies"),
+        "e_peak_copies_per_day": e_peak,
+        "theta": float(theta),
+        "susceptibility_by_age_band": copy.deepcopy(
+            merged_dr.get("susceptibility_by_age_band"),
+        ),
+    }
+    return emission_shape, dose_response_resolved
+
+
 def run_single_cell(
     theta: float,
     seed: int,
@@ -606,6 +690,15 @@ def run_single_cell(
         out["reporting_lag_sensitivity"] = compute_reporting_lag_sensitivity(
             [out], lags=REPORTING_LAG_DAYS,
         )
+        emission_shape, dose_response_resolved = _serialize_resolved_pathogen_fields(
+            raw, sim, profile, float(theta),
+        )
+        out["emission_shape"] = emission_shape
+        out["dose_response_resolved"] = dose_response_resolved
+        out["assigned_exempt_crew_count"] = extract_assigned_exempt_crew_count(out)
+        out["assigned_exempt_share"] = extract_assigned_exempt_share(out)
+        if not isinstance(out.get("execution_provenance"), Mapping):
+            out["execution_provenance"] = execution_provenance()
         return out
 
     payload = run_cell(design, cell, runner=_runner)
