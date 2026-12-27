@@ -1,0 +1,487 @@
+{
+  "batch_execution": {
+    "jobs": [
+      {
+        "artifact_s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv021_parity_096bd503/amd_c7a/primary_t3160/cell_union_niid_t3160_20200205.json",
+        "family": "amd_c7a",
+        "job_definition_revision": "16",
+        "job_id": "6e857db8-bad4-4b71-ba82-f1c1e3ac2c6e",
+        "job_name": "adv021-parity-096bd503-c7a-s20200205",
+        "log_stream_name": "covid-dp-route-decomp-02b-v5/default/51ab644909704ab99d5be7786466e429",
+        "queue": "picard-parity-c7a-queue",
+        "seed": "20200205",
+        "started_at_epoch_ms": 1798404504140,
+        "status": "SUCCEEDED",
+        "stopped_at_epoch_ms": 1798404900487
+      },
+      {
+        "artifact_s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv021_parity_096bd503/amd_c7a/primary_t3160/cell_union_niid_t3160_20200206.json",
+        "family": "amd_c7a",
+        "job_definition_revision": "17",
+        "job_id": "0fccaac5-5445-40c8-b47d-4a4365323ac1",
+        "job_name": "adv021-parity-096bd503-c7a-s20200206",
+        "log_stream_name": "covid-dp-route-decomp-02b-v5/default/2c564d2722294f46ae1990b48d07cfd2",
+        "queue": "picard-parity-c7a-queue",
+        "seed": "20200206",
+        "started_at_epoch_ms": 1798404504136,
+        "status": "SUCCEEDED",
+        "stopped_at_epoch_ms": 1798404803080
+      },
+      {
+        "artifact_s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv021_parity_096bd503/intel_c7i/primary_t3160/cell_union_niid_t3160_20200205.json",
+        "family": "intel_c7i",
+        "job_definition_revision": "14",
+        "job_id": "51a3065c-c185-4e4b-b2c4-926fc42b9e74",
+        "job_name": "adv021-parity-096bd503-c7i-s20200205",
+        "log_stream_name": "covid-dp-route-decomp-02b-v5/default/f0827cd40a4b4325a827c518633d23cf",
+        "queue": "picard-parity-c7i-queue",
+        "seed": "20200205",
+        "started_at_epoch_ms": 1798404509698,
+        "status": "SUCCEEDED",
+        "stopped_at_epoch_ms": 1798404910871
+      },
+      {
+        "artifact_s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/adv021_parity_096bd503/intel_c7i/primary_t3160/cell_union_niid_t3160_20200206.json",
+        "family": "intel_c7i",
+        "job_definition_revision": "15",
+        "job_id": "1eb29ba7-92c4-4a94-b0e1-347635a24bf2",
+        "job_name": "adv021-parity-096bd503-c7i-s20200206",
+        "log_stream_name": "covid-dp-route-decomp-02b-v5/default/bf28eacfc37049f8903143d2e2292f21",
+        "queue": "picard-parity-c7i-queue",
+        "seed": "20200206",
+        "started_at_epoch_ms": 1798404509697,
+        "status": "SUCCEEDED",
+        "stopped_at_epoch_ms": 1798404814010
+      }
+    ],
+    "shape": "2 seeds x 2 CPU families; each submitted as a single-cell --canary job through scripts/campaign submit",
+    "temporary_infrastructure_final_state": {
+      "cleanup_note": "Both queues and both compute environments were disabled and scaled to desiredvCpus=0. Deletion was attempted but denied by the picard-deploy-role IAM policy, so final deletion requires the account holder commands reported in the session.",
+      "compute_environments": [
+        {
+          "delete_attempt": "AccessDeniedException: picard-deploy-role lacks batch:DeleteComputeEnvironment",
+          "desiredvCpus": 0,
+          "name": "picard-parity-c7a-ce",
+          "state": "DISABLED",
+          "status": "VALID"
+        },
+        {
+          "delete_attempt": "AccessDeniedException: picard-deploy-role lacks batch:DeleteComputeEnvironment",
+          "desiredvCpus": 0,
+          "name": "picard-parity-c7i-ce",
+          "state": "DISABLED",
+          "status": "VALID"
+        }
+      ],
+      "queues": [
+        {
+          "delete_attempt": "AccessDeniedException: picard-deploy-role lacks batch:DeleteJobQueue",
+          "name": "picard-parity-c7i-queue",
+          "state": "DISABLED",
+          "status": "VALID"
+        },
+        {
+          "delete_attempt": "AccessDeniedException: picard-deploy-role lacks batch:DeleteJobQueue",
+          "name": "picard-parity-c7a-queue",
+          "state": "DISABLED",
+          "status": "VALID"
+        }
+      ]
+    },
+    "workload": "covid/dp_route_decomp_02b_v5 block primary_t3160"
+  },
+  "canonicalization_contract": {
+    "canonicalization": "JSON object with execution_provenance removed, sorted keys, compact separators, UTF-8, SHA-256",
+    "scientific_time_fields_retained": "epoch/day simulation content was retained; only wrapper execution provenance was stripped",
+    "stripped_keys": [
+      "execution_provenance"
+    ],
+    "wall_clock_timing_keys_stripped_outside_execution_provenance": []
+  },
+  "created_at_utc": "2026-12-27T21:07:37.877928+00:00",
+  "decision_branch": "case_a_zero_numeric_and_payload_diff_docs_only",
+  "image_build": {
+    "base_digest_note": "The clean build at the required HEAD measured 07c32f0d; the requester explicitly directed continuation with that freshly measured hash.",
+    "base_image_tag": "picard-campaign-base:step1-parity-096bd503",
+    "base_tree_sha256_measured": "07c32f0d28905633950fdec3c1690ba2503329556a847a4fa788fcbe405cee52",
+    "campaign_image_digest": "sha256:e944d7c333e9e379c6b3e3be3e4476ef45f8b5687b666c5ffc46540da48d87db",
+    "campaign_image_tag": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:step1-parity-py313-096bd503",
+    "ecr_image_tag_mutability": "IMMUTABLE",
+    "environment_pins": {
+      "NPY_DISABLE_CPU_FEATURES": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+      "OPENBLAS_CORETYPE": "NEHALEM",
+      "OPENBLAS_NUM_THREADS": "1",
+      "PYTHONHASHSEED": "1"
+    },
+    "negative_overlay_gate": {
+      "error": "ERROR: overlay tree SHA mismatch base=07c32f0d28905633950fdec3c1690ba2503329556a847a4fa788fcbe405cee52 overlay=0000000000000000000000000000000000000000000000000000000000000000",
+      "exit_code": 1,
+      "overlay_tree_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "overlay_tree_sha256_measured": "faf44d462683c48aa206fe421386a9407cf96dbcad1ece1dbf696963dd270c9a",
+    "overlay_tree_sha256_prompt_expected": "fb0bebf25469e8cd9970f969d379ad36de82045b5e90cc32c430b5160583e9cb",
+    "prompt_expected_base_tree_sha256": "0824705a6a0a18de822239007252f352b6739b5336661e6aa20415f481597610"
+  },
+  "provenance_audit": {
+    "all_required_fields_present_and_matching": true,
+    "cpu_family_summary": {
+      "amd_c7a": {
+        "cpu_flags_sha256": [
+          "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb"
+        ],
+        "cpu_models": [
+          "AMD EPYC 9R14"
+        ]
+      },
+      "intel_c7i": {
+        "cpu_flags_sha256": [
+          "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53"
+        ],
+        "cpu_models": [
+          "Intel(R) Xeon(R) Platinum 8488C"
+        ]
+      }
+    },
+    "distinct_hardware_confirmed": true,
+    "rows": [
+      {
+        "campaign_image_digest": "sha256:e944d7c333e9e379c6b3e3be3e4476ef45f8b5687b666c5ffc46540da48d87db",
+        "checks": {
+          "campaign_image_digest": true,
+          "engine_git_sha": true,
+          "engine_tree_sha256": true,
+          "host.npy_disable_cpu_features": true,
+          "host.openblas_coretype": true,
+          "host.openblas_num_threads": true,
+          "host.pythonhashseed": true,
+          "instance_type_source": true
+        },
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "engine_git_sha": "096bd5035354185f5298f40acd4bef89eefa460d",
+        "engine_tree_sha256": "faf44d462683c48aa206fe421386a9407cf96dbcad1ece1dbf696963dd270c9a",
+        "family": "intel_c7i",
+        "host_numerics": {
+          "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+          "openblas_coretype": "NEHALEM",
+          "openblas_num_threads": "1",
+          "pythonhashseed": "1"
+        },
+        "instance_type": "c7i.4xlarge",
+        "instance_type_source": "imds",
+        "seed": "20200205"
+      },
+      {
+        "campaign_image_digest": "sha256:e944d7c333e9e379c6b3e3be3e4476ef45f8b5687b666c5ffc46540da48d87db",
+        "checks": {
+          "campaign_image_digest": true,
+          "engine_git_sha": true,
+          "engine_tree_sha256": true,
+          "host.npy_disable_cpu_features": true,
+          "host.openblas_coretype": true,
+          "host.openblas_num_threads": true,
+          "host.pythonhashseed": true,
+          "instance_type_source": true
+        },
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "cpu_model": "AMD EPYC 9R14",
+        "engine_git_sha": "096bd5035354185f5298f40acd4bef89eefa460d",
+        "engine_tree_sha256": "faf44d462683c48aa206fe421386a9407cf96dbcad1ece1dbf696963dd270c9a",
+        "family": "amd_c7a",
+        "host_numerics": {
+          "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+          "openblas_coretype": "NEHALEM",
+          "openblas_num_threads": "1",
+          "pythonhashseed": "1"
+        },
+        "instance_type": "c7a.4xlarge",
+        "instance_type_source": "imds",
+        "seed": "20200205"
+      },
+      {
+        "campaign_image_digest": "sha256:e944d7c333e9e379c6b3e3be3e4476ef45f8b5687b666c5ffc46540da48d87db",
+        "checks": {
+          "campaign_image_digest": true,
+          "engine_git_sha": true,
+          "engine_tree_sha256": true,
+          "host.npy_disable_cpu_features": true,
+          "host.openblas_coretype": true,
+          "host.openblas_num_threads": true,
+          "host.pythonhashseed": true,
+          "instance_type_source": true
+        },
+        "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+        "engine_git_sha": "096bd5035354185f5298f40acd4bef89eefa460d",
+        "engine_tree_sha256": "faf44d462683c48aa206fe421386a9407cf96dbcad1ece1dbf696963dd270c9a",
+        "family": "intel_c7i",
+        "host_numerics": {
+          "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+          "openblas_coretype": "NEHALEM",
+          "openblas_num_threads": "1",
+          "pythonhashseed": "1"
+        },
+        "instance_type": "c7i.4xlarge",
+        "instance_type_source": "imds",
+        "seed": "20200206"
+      },
+      {
+        "campaign_image_digest": "sha256:e944d7c333e9e379c6b3e3be3e4476ef45f8b5687b666c5ffc46540da48d87db",
+        "checks": {
+          "campaign_image_digest": true,
+          "engine_git_sha": true,
+          "engine_tree_sha256": true,
+          "host.npy_disable_cpu_features": true,
+          "host.openblas_coretype": true,
+          "host.openblas_num_threads": true,
+          "host.pythonhashseed": true,
+          "instance_type_source": true
+        },
+        "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+        "cpu_model": "AMD EPYC 9R14",
+        "engine_git_sha": "096bd5035354185f5298f40acd4bef89eefa460d",
+        "engine_tree_sha256": "faf44d462683c48aa206fe421386a9407cf96dbcad1ece1dbf696963dd270c9a",
+        "family": "amd_c7a",
+        "host_numerics": {
+          "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+          "openblas_coretype": "NEHALEM",
+          "openblas_num_threads": "1",
+          "pythonhashseed": "1"
+        },
+        "instance_type": "c7a.4xlarge",
+        "instance_type_source": "imds",
+        "seed": "20200206"
+      }
+    ]
+  },
+  "receipt_id": "ADV021-ADV124-C7I-C7A-PARITY-WITNESS-096BD503",
+  "seed_comparisons": {
+    "20200205": {
+      "canonical_payload_sha256": {
+        "c7a": "3419bea46229539eedfc1f424b58a673f3db69d4ef005e37181da24b5f4f32e5",
+        "c7i": "3419bea46229539eedfc1f424b58a673f3db69d4ef005e37181da24b5f4f32e5",
+        "match": true
+      },
+      "full_horizon_evidence": {
+        "c7a": {
+          "infections_total": 458,
+          "max_campaign_specimen_day": 34,
+          "max_voyage_day_in_aboard_census": 34
+        },
+        "c7i": {
+          "infections_total": 458,
+          "max_campaign_specimen_day": 34,
+          "max_voyage_day_in_aboard_census": 34
+        }
+      },
+      "numeric_metrics": {
+        "T4": {
+          "c7a": {
+            "currently_asymptomatic_positive_specimens_through_day31": 110,
+            "currently_asymptomatic_share": 0.45267489711934156,
+            "positive_specimens_through_day31": 243
+          },
+          "c7a_minus_c7i": {
+            "currently_asymptomatic_positive_specimens_through_day31": 0,
+            "currently_asymptomatic_share": 0.0,
+            "positive_specimens_through_day31": 0
+          },
+          "c7i": {
+            "currently_asymptomatic_positive_specimens_through_day31": 110,
+            "currently_asymptomatic_share": 0.45267489711934156,
+            "positive_specimens_through_day31": 243
+          },
+          "definition": "per-cell specimen-time currently-asymptomatic positive share through day 31, using the DP-UNION-04 readout fallback extraction"
+        },
+        "attack_rate": {
+          "c7a": 0.123416868768526,
+          "c7a_minus_c7i": 0.0,
+          "c7i": 0.123416868768526
+        },
+        "capture_serial_icc": {
+          "c7a": {
+            "capture_serial_icc": 0.6822429906542056,
+            "confirmed_ex_index": 292,
+            "eligible_ex_index": 428
+          },
+          "c7a_minus_c7i": {
+            "capture_serial_icc": 0.0,
+            "confirmed_ex_index": 0,
+            "eligible_ex_index": 0
+          },
+          "c7i": {
+            "capture_serial_icc": 0.6822429906542056,
+            "confirmed_ex_index": 292,
+            "eligible_ex_index": 428
+          },
+          "definition": "per-cell ex-index confirmed/eligible capture among infections on days 0..29, using the DP-UNION-04 readout fallback extraction"
+        },
+        "first_onset_day": {
+          "c7a": 14,
+          "c7a_minus_c7i": 0,
+          "c7i": 14
+        },
+        "infections_by_route": {
+          "c7a": {
+            "caregiver:sars_cov2_resp": 10,
+            "droplet:sars_cov2_resp": 286,
+            "hvac_airborne:sars_cov2_resp": 146,
+            "service_to_host:sars_cov2_resp": 16
+          },
+          "c7a_minus_c7i": {
+            "caregiver:sars_cov2_resp": 0,
+            "droplet:sars_cov2_resp": 0,
+            "hvac_airborne:sars_cov2_resp": 0,
+            "service_to_host:sars_cov2_resp": 0
+          },
+          "c7i": {
+            "caregiver:sars_cov2_resp": 10,
+            "droplet:sars_cov2_resp": 286,
+            "hvac_airborne:sars_cov2_resp": 146,
+            "service_to_host:sars_cov2_resp": 16
+          },
+          "definition": "count of passive_transmission_tree acquisition events by dominant_pathway"
+        },
+        "infections_total": {
+          "c7a": 458,
+          "c7a_minus_c7i": 0,
+          "c7i": 458
+        },
+        "realized_d0_15_gt": {
+          "audit_recomputed_from_frozen_profile_inputs": {
+            "intrinsic_gt_mean_days": 6.793923690155606,
+            "intrinsic_gt_sd_days": 3.2878018099019597,
+            "lotka_euler_r_per_day_r0_2_5": 0.14992980221393482,
+            "lotka_euler_r_per_day_r0_3_0": 0.18351871582058626
+          },
+          "c7a": 6.793923690155606,
+          "c7a_minus_c7i": 0.0,
+          "c7i": 6.793923690155606,
+          "note": "The cell artifact has no named realized D0-15 GT field. Values shown are the deterministic audit-time recomputation from the frozen COVID profile inputs; they are not independent per-host serializations. Host parity evidence is the identical canonical payload SHA-256.",
+          "status": "not_serialized_as_a_named_per-host field_in_cell_artifact"
+        }
+      },
+      "raw_artifact_file_sha256": {
+        "amd_c7a": "9d98e57ca1779b65478138b17000ec71a07bcf4a70b6a4e7dc5574ed1ecf000c",
+        "intel_c7i": "0661b3c7b77d494083d2dc28aba9ebe0a40cfdc56f01240423a1682faa781f9e"
+      },
+      "stripped_keys": [
+        "execution_provenance"
+      ],
+      "wall_clock_timing_keys_stripped_outside_execution_provenance": []
+    },
+    "20200206": {
+      "canonical_payload_sha256": {
+        "c7a": "76f7680f5667d66fdb611814f9ab06999d0bb9b542c39669ddc2867f0fdfc15f",
+        "c7i": "76f7680f5667d66fdb611814f9ab06999d0bb9b542c39669ddc2867f0fdfc15f",
+        "match": true
+      },
+      "full_horizon_evidence": {
+        "c7a": {
+          "infections_total": 2,
+          "max_campaign_specimen_day": 34,
+          "max_voyage_day_in_aboard_census": 34
+        },
+        "c7i": {
+          "infections_total": 2,
+          "max_campaign_specimen_day": 34,
+          "max_voyage_day_in_aboard_census": 34
+        }
+      },
+      "numeric_metrics": {
+        "T4": {
+          "c7a": {
+            "currently_asymptomatic_positive_specimens_through_day31": 0,
+            "currently_asymptomatic_share": 0.0,
+            "positive_specimens_through_day31": 2
+          },
+          "c7a_minus_c7i": {
+            "currently_asymptomatic_positive_specimens_through_day31": 0,
+            "currently_asymptomatic_share": 0.0,
+            "positive_specimens_through_day31": 0
+          },
+          "c7i": {
+            "currently_asymptomatic_positive_specimens_through_day31": 0,
+            "currently_asymptomatic_share": 0.0,
+            "positive_specimens_through_day31": 2
+          },
+          "definition": "per-cell specimen-time currently-asymptomatic positive share through day 31, using the DP-UNION-04 readout fallback extraction"
+        },
+        "attack_rate": {
+          "c7a": 0.0005389382915656157,
+          "c7a_minus_c7i": 0.0,
+          "c7i": 0.0005389382915656157
+        },
+        "capture_serial_icc": {
+          "c7a": {
+            "capture_serial_icc": 1.0,
+            "confirmed_ex_index": 2,
+            "eligible_ex_index": 2
+          },
+          "c7a_minus_c7i": {
+            "capture_serial_icc": 0.0,
+            "confirmed_ex_index": 0,
+            "eligible_ex_index": 0
+          },
+          "c7i": {
+            "capture_serial_icc": 1.0,
+            "confirmed_ex_index": 2,
+            "eligible_ex_index": 2
+          },
+          "definition": "per-cell ex-index confirmed/eligible capture among infections on days 0..29, using the DP-UNION-04 readout fallback extraction"
+        },
+        "first_onset_day": {
+          "c7a": 17,
+          "c7a_minus_c7i": 0,
+          "c7i": 17
+        },
+        "infections_by_route": {
+          "c7a": {
+            "droplet:sars_cov2_resp": 2
+          },
+          "c7a_minus_c7i": {
+            "droplet:sars_cov2_resp": 0
+          },
+          "c7i": {
+            "droplet:sars_cov2_resp": 2
+          },
+          "definition": "count of passive_transmission_tree acquisition events by dominant_pathway"
+        },
+        "infections_total": {
+          "c7a": 2,
+          "c7a_minus_c7i": 0,
+          "c7i": 2
+        },
+        "realized_d0_15_gt": {
+          "audit_recomputed_from_frozen_profile_inputs": {
+            "intrinsic_gt_mean_days": 6.793923690155606,
+            "intrinsic_gt_sd_days": 3.2878018099019597,
+            "lotka_euler_r_per_day_r0_2_5": 0.14992980221393482,
+            "lotka_euler_r_per_day_r0_3_0": 0.18351871582058626
+          },
+          "c7a": 6.793923690155606,
+          "c7a_minus_c7i": 0.0,
+          "c7i": 6.793923690155606,
+          "note": "The cell artifact has no named realized D0-15 GT field. Values shown are the deterministic audit-time recomputation from the frozen COVID profile inputs; they are not independent per-host serializations. Host parity evidence is the identical canonical payload SHA-256.",
+          "status": "not_serialized_as_a_named_per-host field_in_cell_artifact"
+        }
+      },
+      "raw_artifact_file_sha256": {
+        "amd_c7a": "5083feb267c0e84f0cca0ed0fbd1c144fd496a535b817142989f6aef8a69907e",
+        "intel_c7i": "975ecd78976654469dbc07d4412410280f0e1c5c598600e6c2c4141d08396fb5"
+      },
+      "stripped_keys": [
+        "execution_provenance"
+      ],
+      "wall_clock_timing_keys_stripped_outside_execution_provenance": []
+    }
+  },
+  "source": {
+    "branch": "step1/adv021-adv124-c7i-c7a-parity-096bd503",
+    "observed_origin_main": "096bd5035354185f5298f40acd4bef89eefa460d",
+    "pre_branch_worktree_clean": true,
+    "repository": "bckirkup/Crusher_to_the_Bridge",
+    "required_origin_main": "096bd5035354185f5298f40acd4bef89eefa460d"
+  },
+  "verdict": "PASS"
+}
