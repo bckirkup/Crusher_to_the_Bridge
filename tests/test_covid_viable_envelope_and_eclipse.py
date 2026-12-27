@@ -145,9 +145,13 @@ def test_shipped_incubation_floor_and_exponential_comparator() -> None:
     assert float(np.mean(draws < min_latent)) == pytest.approx(0.0)
     assert float(np.mean(draws < 2.0)) < 0.025
 
-    # Exponential sensitivity comparator defaults to physical_units=True (E_peak * k == theta, ADV-093)
+    # Exponential sensitivity comparator defaults to physical_units=True, match_mode="n50" (ADV-099 / ADV-123)
     e_peak = 10.0 ** float(profile["emission_shape"]["peak_positive_log10_copies_per_day"])
-    exp_ov = exponential_dose_response_overrides(profile, 3.16e6)
+    exp_n50 = exponential_dose_response_overrides(profile, 3.16e6)
+    assert exp_n50["dose_response"]["model"] == "exponential"
+    assert exp_n50["dose_response"]["match_mode"] == "n50"
+    assert exp_n50["dose_response"]["susceptibility_scale"] == pytest.approx(exp_n50["dose_response"]["k"], rel=1e-9)
+    exp_ov = exponential_dose_response_overrides(profile, 3.16e6, match_mode="initial_slope")
     assert exp_ov["dose_response"]["model"] == "exponential"
     assert exp_ov["dose_response"]["susceptibility_scale"] == pytest.approx(exp_ov["dose_response"]["k"], rel=1e-9)
     assert e_peak * exp_ov["dose_response"]["k"] == pytest.approx(3.16e6, rel=1e-9)

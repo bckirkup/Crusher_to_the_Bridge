@@ -299,18 +299,18 @@ def exponential_dose_response_overrides(
     theta: float,
     *,
     physical_units: bool = True,
-    match_mode: str = "initial_slope",
+    match_mode: str = "n50",
 ) -> dict[str, Any]:
-    """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005 / ADV-093 / ADV-099).
+    """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005 / ADV-093 / ADV-099 / ADV-123).
 
     With ``physical_units=True``:
-      - ``match_mode="initial_slope"`` (legacy default): sets ``k = theta / E_peak`` so
-        ``E_peak * k == theta`` within ``1e-9`` (matching dP/dd at d=0).
-      - ``match_mode="n50"`` (ADV-099): matches the exact median infectious dose
+      - ``match_mode="n50"`` (default, ADV-099 / ADV-123): matches the exact median infectious dose
         ``N50_eff = (beta / s) * (2**(1/alpha) - 1)`` of the Beta-Poisson primary arm
         where ``s = (theta / E_peak) * (alpha + beta) / alpha``, giving ``k = ln(2) / N50_eff``.
         Eliminates the 11.92x high-dose burnout artifact caused by Beta-Poisson concavity
         (alpha = 0.18) while remaining strictly zero-tuning and analytical.
+      - ``match_mode="initial_slope"`` (explicit diagnostic opt-in): sets ``k = theta / E_peak`` so
+        ``E_peak * k == theta`` within ``1e-9`` (matching dP/dd at d=0).
     Pass ``physical_units=False`` only for explicit legacy dimensionless diagnostic comparison.
     """
     mode = str(match_mode).strip().lower()
