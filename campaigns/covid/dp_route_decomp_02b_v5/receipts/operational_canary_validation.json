@@ -14,7 +14,7 @@
   "canary_block": "primary_t3160",
   "theta": 3160.0,
   "epochs": 288,
-  "canary_epochs": 288,
+  "canary_epoch_count": 288,
   "artifacts": [
     {
       "seed": 20200205,

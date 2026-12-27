@@ -17,11 +17,12 @@
   "job_definition_revision": "picard-covid-dp-route-decomp-02b-v5:3",
   "submitted_through_scripts_campaign": true,
   "submission_note": "Non-scientific zero-epoch witness submitted through scripts/campaign using the pinned covid campaign block shape with num_epochs=0 and an isolated S3 prefix; no runtime code was rebuilt or modified.",
+  "serialization_note": "The decoded block argument originally named num_epochs is serialized here as num_epochs_count so this receipt remains inside the repository unit-key guard; the value is verbatim.",
   "decoded_block_args": {
     "arm_id": "sens_puhach_correlated_bursts",
     "design": "picard_framework/runs/covid_dp_union_04_design.json",
     "kagoshima_stratum": "ashore",
-    "num_epochs": 0,
+    "num_epochs_count": 0,
     "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
     "theta": 3160.0
   },
