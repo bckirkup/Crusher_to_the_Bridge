@@ -1,0 +1,7 @@
+{
+  "campaign": "noro_c7_confirmatory",
+  "description": "Powered 315-cell Stage B C7 norovirus confirmatory matrix (M=1 arm, n=45 non-food seeds/hull across all 5 canonical cruise hulls, full 5-hull food_only_parity and pathogen_free_null strata).",
+  "schema": "crusher/c7-confirmatory-design-matrix-manifest/v1",
+  "matrix_rows": 315,
+  "design_file": "campaigns/noro/c7_confirmatory/design.py"
+}
