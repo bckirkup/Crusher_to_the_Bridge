@@ -262,6 +262,29 @@ def expected_syndromic_noise_per_epoch(
     return float(population_size) * (1.0 - p_no_hit)
 
 
+def _category_daily_prob(
+    cat: Any,
+    target_syndrome: str | None,
+) -> float | None:
+    if not isinstance(cat, Mapping):
+        return None
+    if target_syndrome is not None:
+        cat_syn = str(cat.get("syndrome") or "").strip().lower()
+        if cat_syn != target_syndrome:
+            return None
+    raw_p = cat.get("probability_per_day", cat.get("probability", 0.0))
+    if raw_p is None or isinstance(raw_p, bool):
+        return None
+    return max(0.0, min(1.0, float(raw_p)))
+
+
+def _background_noise_disabled(syn_cfg: Mapping[str, Any]) -> bool:
+    if "background_noise_rate" not in syn_cfg:
+        return False
+    bg_raw = syn_cfg.get("background_noise_rate")
+    return bg_raw is None or isinstance(bg_raw, bool) or float(bg_raw) <= 0.0
+
+
 def combined_healthy_noise_rate_per_day(
     cfg: Mapping[str, Any] | None = None,
     *,
@@ -275,28 +298,18 @@ def combined_healthy_noise_rate_per_day(
     or when ``healthy_noise_categories`` is explicitly empty.
     """
     cfg_map = cfg or {}
-    syn_cfg = cfg_map.get("syndromic") or {}
-    if "background_noise_rate" in syn_cfg:
-        bg_raw = syn_cfg.get("background_noise_rate")
-        if bg_raw is None or isinstance(bg_raw, bool) or float(bg_raw) <= 0.0:
-            return 0.0
+    if _background_noise_disabled(cfg_map.get("syndromic") or {}):
+        return 0.0
     fred_cfg = cfg_map.get("fred_behavior") or {}
     raw_cats = fred_cfg.get("healthy_noise_categories")
     cats = DEFAULT_HEALTHY_NOISE_CATEGORIES if raw_cats is None else raw_cats
-    target_syndrome = syndrome.strip().lower() if isinstance(syndrome, str) and syndrome.strip() else None
+    target = syndrome.strip().lower() if isinstance(syndrome, str) else ""
+    target_syndrome = target or None
     p_no_hit = 1.0
     for cat in cats:
-        if not isinstance(cat, Mapping):
-            continue
-        if target_syndrome is not None:
-            cat_syn = str(cat.get("syndrome") or "").strip().lower()
-            if cat_syn != target_syndrome:
-                continue
-        raw_p = cat.get("probability_per_day", cat.get("probability", 0.0))
-        if raw_p is None or isinstance(raw_p, bool):
-            continue
-        p_day = max(0.0, min(1.0, float(raw_p)))
-        p_no_hit *= 1.0 - p_day
+        p_day = _category_daily_prob(cat, target_syndrome)
+        if p_day is not None:
+            p_no_hit *= 1.0 - p_day
     return 1.0 - p_no_hit
 
 

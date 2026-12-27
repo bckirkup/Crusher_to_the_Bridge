@@ -127,8 +127,8 @@ MEGA_HULL_LABEL = "mega_cruise_5000"
 
 FULL_ARM_SEEDS: tuple[int, ...] = tuple(range(9201, 9221))  # 20 CRN seeds/hull
 BRACKET_ENDPOINT_SEEDS: tuple[int, ...] = tuple(range(9201, 9211))  # 10 CRN seeds/hull/endpoint (20/hull in N2)
-CANARY_SEED = 9201
-CANARY_SIZE = len(ARMS) * len(HULLS)  # 10 cells (all 5 arm specs x 2 hulls)
+CANARY_SEEDS: tuple[int, ...] = (9201, 9202)
+CANARY_SIZE = len(CANARY_SEEDS) * len(ARMS) * len(HULLS)  # 20 cells (2 CRN seeds x 5 arm specs x 2 hulls)
 PRERECEIPT_CANARY_SIZES = (CANARY_SIZE,)
 
 SEEDS_BY_ARM_ID: dict[str, tuple[int, ...]] = {
@@ -230,17 +230,26 @@ def _ablation_cell(seed: int, arm: dict[str, Any], hull: dict[str, Any]) -> dict
     }
 
 
+def _arm_non_canary_cells(arm: dict[str, Any], canary_seeds: set[int]) -> list[dict[str, Any]]:
+    return [
+        _ablation_cell(seed, arm, hull)
+        for seed in SEEDS_BY_ARM_ID[arm["arm_id"]]
+        if seed not in canary_seeds
+        for hull in HULLS
+    ]
+
+
 def _build_matrix() -> list[dict[str, Any]]:
-    canary: list[dict[str, Any]] = []
+    canary = [
+        _ablation_cell(seed, arm, hull)
+        for seed in CANARY_SEEDS
+        for arm in ARMS
+        for hull in HULLS
+    ]
+    canary_seed_set = set(CANARY_SEEDS)
     rest: list[dict[str, Any]] = []
     for arm in ARMS:
-        for seed in SEEDS_BY_ARM_ID[arm["arm_id"]]:
-            for hull in HULLS:
-                entry = _ablation_cell(seed, arm, hull)
-                if seed == CANARY_SEED:
-                    canary.append(entry)
-                else:
-                    rest.append(entry)
+        rest.extend(_arm_non_canary_cells(arm, canary_seed_set))
     return canary + rest
 
 
@@ -248,6 +257,7 @@ MATRIX: list[dict[str, Any]] = _build_matrix()
 MATRIX_TOKENS: tuple[int, ...] = tuple(range(len(MATRIX)))
 
 assert len(MATRIX) == 160
+assert CANARY_SIZE == 20
 assert len([c for c in MATRIX if c["arm"]["group"] == "N0"]) == 40
 assert len([c for c in MATRIX if c["arm"]["group"] == "N1"]) == 40
 assert len([c for c in MATRIX if c["arm"]["group"] == "N2"]) == 40

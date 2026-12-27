@@ -7,7 +7,8 @@ Enforces fail-closed estimator hygiene across all arms and hulls:
   - A3_runtime in [0.35, 0.45] on >= 90% of posted voyages (with median in band).
   - food_only_parity posting & route hard gates (when parity rows are present).
   - Orthogonal contrasts (N1 vs N0, N2_low vs N0, N2_high vs N0, N2_high vs N2_low,
-    N3 vs N0) via both independent-seed and paired-CRN permutation tests.
+    N3 vs N0) via paired-CRN sign-flip tests when seeds overlap and
+    independent-seed permutation tests only when seed sets are disjoint.
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ from design import (  # noqa: E402
     CELL_SCHEMA,
     CSV_SCHEMA_COLUMNS,
     HOLDOUT_PROTECTIONS,
+    HULL_BY_LABEL,
     HULLS,
     MATRIX,
     cell_for_index,
@@ -47,6 +49,9 @@ from design import (  # noqa: E402
 )
 
 from simulation_utils.paths import prepare_output_directory, resolve_child_path  # noqa: E402
+from telemetry_buffer.observation_model.score_anchors import (  # noqa: E402
+    passes_vsp_passenger_posting_rule,
+)
 
 GATE_SCHEMA = "crusher/c9-orthogonal-ablation-gate-evaluation/v1"
 REDUCTION_SCHEMA = "crusher/c9-orthogonal-ablation-reduction/v1"
@@ -150,9 +155,21 @@ def _has_valid_vsp_731_audit_witness(
     return audit_epochs == expected_epochs and audit_violations == reported_violations
 
 
-def _row_a5_value(row: dict[str, Any]) -> float | None:
-    """Return per-voyage A5_posted, preserving +inf when pax AR > 0 and crew AR == 0."""
+def _pax_driven(row: dict[str, Any]) -> bool:
+    """Shared VSP passenger-posting eligibility rule (excludes crew-only postings)."""
     if not _is_true(row.get("vsp_posted")):
+        return False
+    pax_ar = _parse_float(row.get("pax_reported_ar"))
+    if pax_ar is None or not math.isfinite(pax_ar):
+        return False
+    return passes_vsp_passenger_posting_rule(
+        {"reported_case_attack_rate_passenger": pax_ar},
+    )
+
+
+def _row_a5_value(row: dict[str, Any]) -> float | None:
+    """Return per-voyage passenger-posted A5, retaining +inf when crew AR == 0."""
+    if not _pax_driven(row):
         return None
     raw_a5 = _parse_float(row.get("a5_posted"))
     if raw_a5 is not None:
@@ -186,29 +203,35 @@ def _median_with_inf(values: list[float]) -> float | None:
     return 0.5 * (lo + hi)
 
 
-def _complement_weighted_pooled_a5_ratio(rows: list[dict[str, Any]]) -> float | None:
-    """Compute person-weighted pooled A5 = (sum rep_pax / sum n_pax) / (sum rep_crew / sum n_crew)."""
-    posted = [r for r in rows if _is_true(r.get("vsp_posted"))]
-    if not posted:
-        return None
+def _sum_complement_counts(
+    posted: list[dict[str, Any]],
+) -> tuple[float, float, float, float] | None:
     sum_rep_pax = 0.0
     sum_n_pax = 0.0
     sum_rep_crew = 0.0
     sum_n_crew = 0.0
-    has_counts = True
     for r in posted:
         rp = _parse_float(r.get("reported_pax"))
         npax = _parse_float(r.get("n_pax"))
         rc = _parse_float(r.get("reported_crew"))
         ncrew = _parse_float(r.get("n_crew"))
         if None in (rp, npax, rc, ncrew) or npax <= 0.0 or ncrew <= 0.0:
-            has_counts = False
-            break
+            return None
         sum_rep_pax += float(rp)
         sum_n_pax += float(npax)
         sum_rep_crew += float(rc)
         sum_n_crew += float(ncrew)
-    if has_counts and sum_n_pax > 0.0 and sum_n_crew > 0.0:
+    return (sum_rep_pax, sum_n_pax, sum_rep_crew, sum_n_crew)
+
+
+def _complement_weighted_pooled_a5_ratio(rows: list[dict[str, Any]]) -> float | None:
+    """Compute person-weighted pooled A5 over passenger-posted voyages only."""
+    posted = [r for r in rows if _pax_driven(r)]
+    if not posted:
+        return None
+    counts = _sum_complement_counts(posted)
+    if counts is not None:
+        sum_rep_pax, sum_n_pax, sum_rep_crew, sum_n_crew = counts
         pax_rate = sum_rep_pax / sum_n_pax
         crew_rate = sum_rep_crew / sum_n_crew
         if crew_rate > 0.0:
@@ -234,6 +257,9 @@ def _in_a5_band(value: float | None) -> bool:
 
 
 def _a5_subset_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    crew_only_excluded = sum(
+        1 for r in rows if _is_true(r.get("vsp_posted")) and not _pax_driven(r)
+    )
     vals = [v for r in rows if (v := _row_a5_value(r)) is not None]
     zero_crew = sum(1 for v in vals if math.isinf(v) and v > 0.0)
     median_val = _median_with_inf(vals)
@@ -242,6 +268,7 @@ def _a5_subset_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "posted_rows": len(vals),
         "zero_crew_posted_rows": zero_crew,
+        "crew_only_excluded": crew_only_excluded,
         "median_a5_posted": median_val,
         "complement_weighted_pooled_a5": cw_pooled,
         "band": [A5_LOW, A5_HIGH],
@@ -268,8 +295,8 @@ def _a5_gate(rows: list[dict[str, Any]], target_hulls: set[str]) -> dict[str, An
 
 
 def evaluate_a3_runtime_gate(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Hard-gate a3_runtime in [0.35, 0.45] on >= 90% of posted voyages and median in band."""
-    posted = [r for r in rows if _is_true(r.get("vsp_posted"))]
+    """Hard-gate a3_runtime in [0.35, 0.45] on >= 90% of passenger-posted voyages."""
+    posted = [r for r in rows if _pax_driven(r)]
     vals = [
         v for r in posted
         if (v := _parse_float(r.get("a3_runtime"))) is not None and math.isfinite(v)
@@ -490,10 +517,69 @@ def _extract_metric_value(row: dict[str, Any], metric: str) -> float | None:
     if metric == "vsp_posted":
         return 1.0 if _is_true(row.get("vsp_posted")) else 0.0
     if metric == "a3_runtime":
-        if not _is_true(row.get("vsp_posted")):
+        if not _pax_driven(row):
             return None
         return _parse_float(row.get("a3_runtime"))
     return _parse_float(row.get(metric))
+
+
+def _evaluate_contrast_metric(
+    map_a: dict[int, dict[str, Any]],
+    map_b: dict[int, dict[str, Any]],
+    shared_seeds: list[int],
+    metric: str,
+    *,
+    n_permutations: int,
+    perm_seed: int,
+) -> dict[str, Any]:
+    vals_a = [
+        v for s in sorted(map_a)
+        if (v := _extract_metric_value(map_a[s], metric)) is not None
+    ]
+    vals_b = [
+        v for s in sorted(map_b)
+        if (v := _extract_metric_value(map_b[s], metric)) is not None
+    ]
+    if shared_seeds:
+        pairs = [
+            (va, vb)
+            for s in shared_seeds
+            if (va := _extract_metric_value(map_a[s], metric)) is not None
+            and (vb := _extract_metric_value(map_b[s], metric)) is not None
+        ]
+        return {
+            "primary_test": "paired_crn_permutation",
+            "paired_crn_permutation": {
+                "status": "evaluated",
+                **paired_crn_permutation_test(
+                    pairs, n_permutations=n_permutations, seed=perm_seed + 50,
+                ),
+            },
+            "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": len(vals_a),
+                "n_b": len(vals_b),
+                "n_shared_crn_seeds": len(shared_seeds),
+                "p_value": None,
+            },
+        }
+    return {
+        "primary_test": "independent_seed_permutation",
+        "independent_seed_permutation": {
+            "status": "evaluated",
+            **independent_seed_permutation_test(
+                vals_a, vals_b, n_permutations=n_permutations, seed=perm_seed,
+            ),
+        },
+        "paired_crn_permutation": {
+            "status": "unavailable_no_shared_seeds",
+            "n_pairs": 0,
+            "statistic_mode": "empty",
+            "observed_stat": None,
+            "p_value": None,
+            "n_permutations": int(n_permutations),
+        },
+    }
 
 
 def evaluate_orthogonal_contrasts(
@@ -501,7 +587,7 @@ def evaluate_orthogonal_contrasts(
     *,
     n_permutations: int = DEFAULT_PERMUTATIONS,
 ) -> dict[str, Any]:
-    """Compute independent-seed and paired-CRN permutation tests for all C9 contrasts."""
+    """Compute paired-CRN (shared seeds) or independent-seed (disjoint seeds) permutation tests."""
     by_arm_hull: dict[tuple[str, str], dict[int, dict[str, Any]]] = {}
     for row in rows:
         arm_id = str(row.get("arm_id"))
@@ -519,37 +605,24 @@ def evaluate_orthogonal_contrasts(
             map_a = by_arm_hull.get((arm_a, hull), {})
             map_b = by_arm_hull.get((arm_b, hull), {})
             shared_seeds = sorted(set(map_a) & set(map_b))
-            metrics_out: dict[str, Any] = {}
-            for m_idx, metric in enumerate(CONTRAST_METRICS):
-                vals_a = [
-                    v for s in sorted(map_a)
-                    if (v := _extract_metric_value(map_a[s], metric)) is not None
-                ]
-                vals_b = [
-                    v for s in sorted(map_b)
-                    if (v := _extract_metric_value(map_b[s], metric)) is not None
-                ]
-                pairs: list[tuple[float, float]] = []
-                for s in shared_seeds:
-                    va = _extract_metric_value(map_a[s], metric)
-                    vb = _extract_metric_value(map_b[s], metric)
-                    if va is not None and vb is not None:
-                        pairs.append((va, vb))
-                perm_seed = 10000 + c_idx * 1000 + h_idx * 100 + m_idx
-                metrics_out[metric] = {
-                    "independent_seed_permutation": independent_seed_permutation_test(
-                        vals_a, vals_b, n_permutations=n_permutations, seed=perm_seed,
-                    ),
-                    "paired_crn_permutation": paired_crn_permutation_test(
-                        pairs, n_permutations=n_permutations, seed=perm_seed + 50,
-                    ),
-                }
+            metrics_out = {
+                metric: _evaluate_contrast_metric(
+                    map_a,
+                    map_b,
+                    shared_seeds,
+                    metric,
+                    n_permutations=n_permutations,
+                    perm_seed=10000 + c_idx * 1000 + h_idx * 100 + m_idx,
+                )
+                for m_idx, metric in enumerate(CONTRAST_METRICS)
+            }
             per_hull[hull] = {
                 "arm_a": arm_a,
                 "arm_b": arm_b,
                 "n_seeds_a": len(map_a),
                 "n_seeds_b": len(map_b),
                 "n_shared_crn_seeds": len(shared_seeds),
+                "seed_overlap_mode": "shared_crn" if shared_seeds else "disjoint_independent",
                 "metrics": metrics_out,
             }
         contrasts[cname] = per_hull
@@ -595,6 +668,14 @@ def _check_c5_immutability() -> dict[str, Any]:
     }
 
 
+def _row_matches_designed_epochs(row: dict[str, Any]) -> bool:
+    hull_spec = HULL_BY_LABEL.get(str(row.get("hull_label")))
+    if hull_spec is None:
+        return False
+    actual = _parse_nonneg_int(row.get("num_epochs"))
+    return actual == int(hull_spec["epochs"])
+
+
 def evaluate_ablation(
     rows: list[dict[str, Any]],
     *,
@@ -605,13 +686,17 @@ def evaluate_ablation(
     contrasts = evaluate_orthogonal_contrasts(rows, n_permutations=n_permutations)
     food_overall = evaluate_food_only_parity_gate(rows)
     c5_check = _check_c5_immutability()
-    complete = len(rows) == len(MATRIX)
+    short_epoch_rows = sum(1 for r in rows if not _row_matches_designed_epochs(r))
+    designed_epochs_valid = bool(rows) and short_epoch_rows == 0
+    complete = (len(rows) == len(MATRIX)) and designed_epochs_valid
     return {
         "schema": GATE_SCHEMA,
         "campaign_id": CAMPAIGN_ID,
         "campaign_class": CAMPAIGN_CLASS,
         "expected_cells": len(MATRIX),
         "observed_cells": len(rows),
+        "short_epoch_rows": short_epoch_rows,
+        "designed_epochs_valid": designed_epochs_valid,
         "matrix_complete": complete,
         "holdout_protections": HOLDOUT_PROTECTIONS,
         "c5_summary_immutability": c5_check,
@@ -653,36 +738,56 @@ def _write_summary_csv(rows: list[dict[str, Any]], csv_path: Path) -> None:
             writer.writerow(clean)
 
 
+def _validate_and_extract_row(
+    idx: int,
+    payload: dict[str, Any],
+    *,
+    allow_short_epochs: bool,
+) -> dict[str, Any]:
+    if payload.get("schema") != CELL_SCHEMA:
+        raise RuntimeError(f"index {idx}: unexpected schema {payload.get('schema')!r}")
+    design = cell_for_index(idx)
+    expected_coord = matrix_coordinate(design)
+    row = dict(payload["row"])
+    actual_coord = (
+        str(row.get("cohort_type")),
+        str(row.get("arm_id")),
+        str(row.get("hull_label")),
+        int(row["seed"]),
+    )
+    if actual_coord != expected_coord:
+        raise RuntimeError(f"index {idx}: coordinate mismatch {actual_coord} != {expected_coord}")
+    expected_epochs = int(design["hull"]["epochs"])
+    actual_epochs = _parse_nonneg_int(row.get("num_epochs"))
+    if not allow_short_epochs and actual_epochs != expected_epochs:
+        hull_label = design["hull"]["hull_label"]
+        raise RuntimeError(
+            f"index {idx}: num_epochs {actual_epochs} != designed "
+            f"{expected_epochs} for {hull_label}",
+        )
+    return row
+
+
 def reduce_directory(
     input_dir: Path,
     out_dir: Path,
     *,
     allow_partial: bool = False,
+    allow_short_epochs: bool = False,
     n_permutations: int = DEFAULT_PERMUTATIONS,
 ) -> dict[str, Any]:
+    if allow_short_epochs and not allow_partial:
+        raise ValueError("allow_short_epochs=True is permitted only with allow_partial=True")
     cells = load_artifacts(input_dir)
     expected = set(range(len(MATRIX)))
     missing = sorted(expected - set(cells))
     if missing and not allow_partial:
         raise RuntimeError(f"missing {len(missing)} C9 cell artifacts (first 5: {missing[:5]})")
 
-    rows: list[dict[str, Any]] = []
-    for idx in sorted(cells):
-        payload = cells[idx]
-        if payload.get("schema") != CELL_SCHEMA:
-            raise RuntimeError(f"index {idx}: unexpected schema {payload.get('schema')!r}")
-        design = cell_for_index(idx)
-        expected_coord = matrix_coordinate(design)
-        row = dict(payload["row"])
-        actual_coord = (
-            str(row.get("cohort_type")),
-            str(row.get("arm_id")),
-            str(row.get("hull_label")),
-            int(row["seed"]),
-        )
-        if actual_coord != expected_coord:
-            raise RuntimeError(f"index {idx}: coordinate mismatch {actual_coord} != {expected_coord}")
-        rows.append(row)
+    rows = [
+        _validate_and_extract_row(idx, cells[idx], allow_short_epochs=allow_short_epochs)
+        for idx in sorted(cells)
+    ]
 
     out_path = Path(prepare_output_directory(str(out_dir), allowed_roots=(str(_REPO_ROOT), tempfile.gettempdir())))
     csv_path = Path(resolve_child_path(str(out_path), "c9_orthogonal_ablation_run_summary.csv"))

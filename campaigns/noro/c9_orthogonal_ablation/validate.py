@@ -14,7 +14,7 @@ _CAMPAIGN_DIR = str(Path(__file__).resolve().parent)
 if _CAMPAIGN_DIR not in sys.path:
     sys.path.insert(0, _CAMPAIGN_DIR)
 
-from design import CELL_SCHEMA, SCHEMA_COLUMNS, cell_for_index  # noqa: E402
+from design import CANARY_SIZE, CELL_SCHEMA, SCHEMA_COLUMNS, cell_for_index  # noqa: E402
 from reduce import _has_valid_vsp_731_audit_witness, _parse_nonneg_int, load_artifacts  # noqa: E402
 
 
@@ -53,12 +53,33 @@ def _validate_cell_provenance(
     return errors
 
 
+def _validate_designed_epochs(
+    index: int,
+    row: dict[str, Any],
+    design: dict[str, Any],
+    *,
+    allow_short_epochs: bool,
+) -> list[str]:
+    expected_epochs = int(design["hull"]["epochs"])
+    actual_epochs = _parse_nonneg_int(row.get("num_epochs"))
+    if allow_short_epochs:
+        return []
+    if actual_epochs != expected_epochs:
+        hull_label = design["hull"]["hull_label"]
+        return [
+            f"index {index}: num_epochs {actual_epochs} != designed "
+            f"{expected_epochs} for {hull_label}",
+        ]
+    return []
+
+
 def _validate_single_cell(
     index: int,
     payload: dict[str, Any],
     *,
     expected_image_digest: str | None,
     expected_engine_git_sha: str | None,
+    allow_short_epochs: bool = False,
 ) -> list[str]:
     if payload.get("schema") != CELL_SCHEMA:
         return [f"index {index}: wrong schema {payload.get('schema')!r}"]
@@ -82,6 +103,14 @@ def _validate_single_cell(
     absent = [col for col in SCHEMA_COLUMNS if col not in row]
     if absent:
         errors.append(f"index {index}: missing row columns {absent}")
+    errors.extend(
+        _validate_designed_epochs(
+            index,
+            row,
+            design,
+            allow_short_epochs=allow_short_epochs,
+        ),
+    )
     if row.get("recon_ok") is not True:
         errors.append(f"index {index}: line-list reconciliation failed")
     if row.get("day5_cabinmate_or_scored") is not False:
@@ -98,9 +127,15 @@ def validate_cells(
     *,
     expected_image_digest: str | None = None,
     expected_engine_git_sha: str | None = None,
+    allow_short_epochs: bool = False,
+    allow_smoke_count: bool = False,
 ) -> tuple[list[str], list[str], bool]:
     errors: list[str] = []
     warnings: list[str] = []
+    if not allow_smoke_count and expected_count < CANARY_SIZE:
+        errors.append(
+            f"expected_count {expected_count} is below minimum canary size {CANARY_SIZE}",
+        )
     expected_indexes = set(range(expected_count))
     missing = sorted(expected_indexes - set(cells))
     extra = sorted(set(cells) - expected_indexes)
@@ -120,6 +155,7 @@ def validate_cells(
                 payload,
                 expected_image_digest=expected_image_digest,
                 expected_engine_git_sha=expected_engine_git_sha,
+                allow_short_epochs=allow_short_epochs,
             ),
         )
         raw_hashes.add(_raw_artifact_sha256(payload))

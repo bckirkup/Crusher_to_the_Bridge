@@ -316,15 +316,82 @@ def test_adv114_adv117_audit_doc_present_and_well_formed() -> None:
 # ---------------------------------------------------------------------------
 
 
+def test_c7_main_serializes_inf_as_rfc8259_json(tmp_path: Path) -> None:
+    """PRRT_kwDOSl6Rac7JY5o2: C7 JSON output must use allow_nan=False with '+inf' strings."""
+    c7_design = _load_isolated(C7_DIR / "design.py", "_test_c7_design_json_2a2")
+    c7_red = _load_isolated(C7_DIR / "reduce.py", "_test_c7_reduce_json_2a2")
+    in_dir = tmp_path / "in"
+    out_dir = tmp_path / "out"
+    in_dir.mkdir()
+
+    cell = c7_design.cell_for_index(0)
+    row = {col: 0 for col in c7_design.SCHEMA_COLUMNS}
+    row.update({
+        "run_id": c7_design.run_id_for_cell(cell),
+        "arm_id": cell["arm"]["arm_id"],
+        "cohort_type": cell["cohort_type"],
+        "hull_label": cell["hull"]["hull_label"],
+        "platform_id": cell["hull"]["platform_id"],
+        "provenance_badge": cell["hull"]["provenance_badge"],
+        "seed": int(cell["seed"]),
+        "num_epochs": int(cell["hull"]["epochs"]),
+        "n_pax": int(cell["hull"]["passengers"]),
+        "n_crew": int(cell["hull"]["crew"]),
+        "vsp_posted": True,
+        "pax_reported_ar": 0.06,
+        "crew_reported_ar": 0.0,
+        "reported_pax": 60,
+        "reported_crew": 0,
+        "a5_posted": None,
+        "a5_raw": None,
+        "a3_runtime": 0.40,
+        "vsp_731_violations": 0,
+    })
+    payload = {
+        "schema": c7_design.CELL_SCHEMA,
+        "matrix_index": 0,
+        "row": row,
+        "diagnostics": {
+            "vsp_731_audit": {"audit_epochs": int(cell["hull"]["epochs"]), "violations": 0},
+        },
+    }
+    (in_dir / "c7_cell_000.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    # In-memory evaluate_gates preserves numeric +inf for gate math
+    mem_gates = c7_red.evaluate_gates({0: payload})
+    arm_id = cell["arm"]["arm_id"]
+    mem_a5 = mem_gates["arms"][arm_id]["C2_a5_fleet"]["per_hull"][cell["hull"]["hull_label"]]
+    assert math.isinf(mem_a5["median_a5_posted"])
+    assert math.isinf(mem_a5["complement_weighted_pooled_a5_posted"])
+
+    # CLI JSON output is strictly RFC-8259 compliant (no bare Infinity token)
+    assert c7_red.main(["--input-dir", str(in_dir), "--output-dir", str(out_dir)]) == 0
+    raw_text = (out_dir / "c7_confirmatory_gates.json").read_text(encoding="utf-8")
+    assert "Infinity" not in raw_text
+    assert "NaN" not in raw_text
+    parsed = json.loads(raw_text)
+    json_a5 = parsed["arms"][arm_id]["C2_a5_fleet"]["per_hull"][cell["hull"]["hull_label"]]
+    assert json_a5["median_a5_posted"] == "+inf"
+    assert json_a5["complement_weighted_pooled_a5_posted"] == "+inf"
+
+
 def test_c9_design_layout_and_coordinated_parameter_keys() -> None:
     design = _load_isolated(C9_DIR / "design.py", "_test_c9_design_2a2")
     spec = json.loads((C9_DIR / "campaign.json").read_text(encoding="utf-8"))
 
     assert spec["campaign_class"] == "exploratory_diagnostic"
     assert "confirmatory" not in spec["name"].lower()
+    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["image_digest"] is None
+    assert spec["engine_git_sha"] is None
+    assert spec["engine_tree_sha256"] is None
+    assert spec["require_image_digest"] is True
+    assert spec["execution_lock"]["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
     assert len(design.MATRIX) == 160
     assert len(spec["blocks"]["matrix"]["seeds"]) == 160
-    assert spec["canary"]["seeds"] == 10
+    assert design.CANARY_SIZE == 20
+    assert spec["canary"]["seeds"] == 20
+    assert spec["blocks"]["matrix"]["prereceipt_canary_sizes"] == [20]
 
     counts_by_group: dict[str, int] = {}
     for cell in design.MATRIX:
@@ -349,13 +416,17 @@ def test_c9_design_layout_and_coordinated_parameter_keys() -> None:
         assert a["sanitary_exit_hand_wash"] is (a["group"] == "N1")
         assert a["dining_rotation_probability"] == (0.0 if a["group"] == "N3" else 0.3)
 
-    # Canary indices 0..9 span all 5 arm specs x 2 hulls on seed 9201
-    canary_pairs = {
-        (design.MATRIX[i]["arm"]["arm_id"], design.MATRIX[i]["hull"]["hull_label"])
-        for i in range(10)
+    # Canary indices 0..19 span 2 CRN seeds (9201, 9202) x 5 arm specs x 2 hulls = 20 cells
+    canary_triples = {
+        (
+            design.MATRIX[i]["seed"],
+            design.MATRIX[i]["arm"]["arm_id"],
+            design.MATRIX[i]["hull"]["hull_label"],
+        )
+        for i in range(20)
     }
-    assert len(canary_pairs) == 10
-    assert {design.MATRIX[i]["seed"] for i in range(10)} == {9201}
+    assert len(canary_triples) == 20
+    assert {design.MATRIX[i]["seed"] for i in range(20)} == {9201, 9202}
 
 
 def test_c9_tier1_and_tier15_launch_gate_checks(tmp_path: Path) -> None:
@@ -368,11 +439,24 @@ def test_c9_tier1_and_tier15_launch_gate_checks(tmp_path: Path) -> None:
 
     spec = json.loads((C9_DIR / "campaign.json").read_text(encoding="utf-8"))
 
-    t1 = run_tier1_manifest_gate(spec, "matrix", campaign_dir=C9_DIR, repo_root=REPO_ROOT)
-    assert t1.passed, [(c.name, c.detail) for c in t1.checks if not c.passed]
+    # Pre-execution manifest fails closed on Tier 1 until post-merge pins are populated
+    t1_locked = run_tier1_manifest_gate(spec, "matrix", campaign_dir=C9_DIR, repo_root=REPO_ROOT)
+    assert t1_locked.passed is False
+
+    # Once pinned post-merge, Tier 1 passes completely (including >= 20-cell canary minimum)
+    pinned_spec = dict(spec)
+    pinned_spec["image_digest"] = "sha256:" + "a" * 64
+    pinned_spec["engine_git_sha"] = "b" * 40
+    pinned_spec["engine_tree_sha256"] = "c" * 64
+    pinned_spec.pop("lifecycle_status", None)
+    pinned_spec.pop("execution_lock", None)
+    t1_pinned = run_tier1_manifest_gate(
+        pinned_spec, "matrix", campaign_dir=C9_DIR, repo_root=REPO_ROOT,
+    )
+    assert t1_pinned.passed, [(c.name, c.detail) for c in t1_pinned.checks if not c.passed]
 
     t15c = validate_ratio_reducer_zero_denominator_guard(
-        spec, "matrix", campaign_dir=C9_DIR, repo_root=REPO_ROOT,
+        pinned_spec, "matrix", campaign_dir=C9_DIR, repo_root=REPO_ROOT,
     )
     assert t15c.passed, t15c.detail
 
@@ -387,7 +471,7 @@ def test_c9_tier1_and_tier15_launch_gate_checks(tmp_path: Path) -> None:
     )
     shutil.copytree(C9_DIR, tmp_path / "campaigns/noro/c9_orthogonal_ablation")
     t15a_post = validate_parameter_provenance_and_frozen_sweeps(
-        spec,
+        pinned_spec,
         "matrix",
         campaign_dir=tmp_path / "campaigns/noro/c9_orthogonal_ablation",
         repo_root=tmp_path,
@@ -395,7 +479,7 @@ def test_c9_tier1_and_tier15_launch_gate_checks(tmp_path: Path) -> None:
     assert t15a_post.passed, t15a_post.detail
 
     t15b_post = validate_enteric_cross_pathogen_isolation(
-        spec,
+        pinned_spec,
         "matrix",
         campaign_dir=C9_DIR,
         repo_root=REPO_ROOT,
@@ -405,7 +489,7 @@ def test_c9_tier1_and_tier15_launch_gate_checks(tmp_path: Path) -> None:
     assert "sanitary_exit_hand_wash" in t15b_post.metrics["active_interventions"]
 
 
-def test_c9_reducer_permutation_tests_and_inf_retention() -> None:
+def test_c9_reducer_permutation_tests_shared_crn_and_passenger_a5() -> None:
     c9_red = _load_isolated(C9_DIR / "reduce.py", "_test_c9_reduce_2a2")
 
     # Finite strong separation -> small p-value
@@ -437,6 +521,91 @@ def test_c9_reducer_permutation_tests_and_inf_retention() -> None:
     assert paired_inf["n_pairs"] == 10
     assert paired_inf["p_value"] < 0.01
 
+    # PRRT_kwDOSl6Rac7JY5pV: crew-only postings must be excluded from A5 & pooled A5,
+    # while passenger-posted zero-crew voyages still retain +inf.
+    mixed_rows = [
+        # Qualifying passenger-posted row (A5 = 3.0)
+        {
+            "hull_label": "explorer_seas_06",
+            "vsp_posted": True,
+            "pax_reported_ar": 0.06,
+            "crew_reported_ar": 0.02,
+            "reported_pax": 180,
+            "n_pax": 3000,
+            "reported_crew": 20,
+            "n_crew": 1000,
+            "a5_posted": 3.0,
+            "a3_runtime": 0.40,
+        },
+        # Crew-only posting (pax_reported_ar < 0.03) -> must be excluded!
+        {
+            "hull_label": "explorer_seas_06",
+            "vsp_posted": True,
+            "pax_reported_ar": 0.01,
+            "crew_reported_ar": 0.05,
+            "reported_pax": 30,
+            "n_pax": 3000,
+            "reported_crew": 50,
+            "n_crew": 1000,
+            "a5_posted": 0.2,
+            "a3_runtime": 0.90,
+        },
+    ]
+    assert c9_red._row_a5_value(mixed_rows[1]) is None
+    a5_res = c9_red._a5_gate(mixed_rows, {"explorer_seas_06"})
+    assert a5_res["posted_rows"] == 1
+    assert a5_res["crew_only_excluded"] == 1
+    assert a5_res["median_a5_posted"] == pytest.approx(3.0)
+    assert a5_res["complement_weighted_pooled_a5"] == pytest.approx(3.0)
+    assert a5_res["pass"] is True
+    a3_res = c9_red.evaluate_a3_runtime_gate(mixed_rows)
+    assert a3_res["posted_rows"] == 1
+    assert a3_res["pass"] is True
+
+    # Passenger-posted zero-crew row still yields +inf
+    zero_crew_pax_posted = dict(
+        mixed_rows[0], crew_reported_ar=0.0, reported_crew=0, a5_posted=None,
+    )
+    assert math.isinf(c9_red._row_a5_value(zero_crew_pax_posted))
+
+    # PRRT_kwDOSl6Rac7JY5oN: shared CRN seeds suppress independent_seed_permutation p-value
+    shared_rows = []
+    for s in range(9201, 9207):
+        shared_rows.append({
+            "arm_id": "N0_baseline", "hull_label": "explorer_seas_06", "seed": s,
+            "vsp_posted": True, "pax_reported_ar": 0.06, "crew_reported_ar": 0.02,
+            "a5_posted": 3.0, "a3_runtime": 0.40, "num_epochs": 176,
+        })
+        shared_rows.append({
+            "arm_id": "N1_hand_wash", "hull_label": "explorer_seas_06", "seed": s,
+            "vsp_posted": True, "pax_reported_ar": 0.05, "crew_reported_ar": 0.015,
+            "a5_posted": 3.33, "a3_runtime": 0.41, "num_epochs": 176,
+        })
+    shared_contrasts = c9_red.evaluate_orthogonal_contrasts(shared_rows, n_permutations=200)
+    c_shared = shared_contrasts["N1_vs_N0"]["explorer_seas_06"]
+    assert c_shared["seed_overlap_mode"] == "shared_crn"
+    m_shared = c_shared["metrics"]["a5_posted"]
+    assert m_shared["primary_test"] == "paired_crn_permutation"
+    assert m_shared["paired_crn_permutation"]["status"] == "evaluated"
+    assert m_shared["paired_crn_permutation"]["p_value"] is not None
+    assert m_shared["independent_seed_permutation"]["status"] == "unavailable_shared_crn_seeds"
+    assert m_shared["independent_seed_permutation"]["p_value"] is None
+
+    # Disjoint seeds allow independent_seed_permutation evaluation
+    disjoint_rows = [
+        dict(r, seed=r["seed"] + 100) if r["arm_id"] == "N1_hand_wash" else r
+        for r in shared_rows
+    ]
+    disjoint_contrasts = c9_red.evaluate_orthogonal_contrasts(disjoint_rows, n_permutations=200)
+    c_disj = disjoint_contrasts["N1_vs_N0"]["explorer_seas_06"]
+    assert c_disj["seed_overlap_mode"] == "disjoint_independent"
+    m_disj = c_disj["metrics"]["a5_posted"]
+    assert m_disj["primary_test"] == "independent_seed_permutation"
+    assert m_disj["independent_seed_permutation"]["status"] == "evaluated"
+    assert m_disj["independent_seed_permutation"]["p_value"] is not None
+    assert m_disj["paired_crn_permutation"]["status"] == "unavailable_no_shared_seeds"
+    assert m_disj["paired_crn_permutation"]["p_value"] is None
+
 
 def test_c9_entry_cell_validator_and_reducer_smoke(tmp_path: Path) -> None:
     entry = _load_isolated(C9_DIR / "entry.py", "_test_c9_entry_2a2")
@@ -455,14 +624,42 @@ def test_c9_entry_cell_validator_and_reducer_smoke(tmp_path: Path) -> None:
         cell_mod.run_cell(idx, tmp_path, epochs_override=2)
 
     cells = red_mod.load_artifacts(tmp_path)
-    errors, _warnings, nondegenerate = val_mod.validate_cells(cells, expected_count=2)
-    assert errors == []
+
+    # PRRT_kwDOSl6Rac7JY5p5 & PRRT_kwDOSl6Rac7JY5nV: production defaults MUST reject
+    # both shortened --epochs-override runs and <20-cell receipts!
+    prod_errors, _warnings, _nondeg = val_mod.validate_cells(cells, expected_count=2)
+    assert any("below minimum canary size 20" in e for e in prod_errors)
+    assert any("num_epochs 2 != designed 176" in e for e in prod_errors)
+    assert any("num_epochs 2 != designed 168" in e for e in prod_errors)
+
+    with pytest.raises(RuntimeError, match="num_epochs 2 != designed 176"):
+        red_mod.reduce_directory(
+            tmp_path, tmp_path / "reduced_prod", allow_partial=True, n_permutations=50,
+        )
+
+    with pytest.raises(ValueError, match="allow_short_epochs=True is permitted only"):
+        red_mod.reduce_directory(
+            tmp_path, tmp_path / "reduced_bad", allow_partial=False, allow_short_epochs=True,
+        )
+
+    # Explicit smoke opt-in passes smoke structural check, while marking designed_epochs_valid=False
+    smoke_errors, _warnings, nondegenerate = val_mod.validate_cells(
+        cells, expected_count=2, allow_short_epochs=True, allow_smoke_count=True,
+    )
+    assert smoke_errors == []
     assert nondegenerate is True
 
     report = red_mod.reduce_directory(
-        tmp_path, tmp_path / "reduced", allow_partial=True, n_permutations=100,
+        tmp_path,
+        tmp_path / "reduced",
+        allow_partial=True,
+        allow_short_epochs=True,
+        n_permutations=100,
     )
     assert report["evaluation"]["observed_cells"] == 2
+    assert report["evaluation"]["short_epoch_rows"] == 2
+    assert report["evaluation"]["designed_epochs_valid"] is False
+    assert report["evaluation"]["matrix_complete"] is False
     assert report["evaluation"]["c5_summary_immutability"]["matches"] is True
 
 
@@ -470,3 +667,136 @@ def test_c5_confirmatory_summary_bit_identical() -> None:
     assert C5_CSV.is_file()
     digest = hashlib.sha256(C5_CSV.read_bytes()).hexdigest()
     assert digest == C5_EXPECTED_SHA256
+
+
+def test_c9_validator_and_reducer_cli_and_error_branches(tmp_path: Path) -> None:
+    design = _load_isolated(C9_DIR / "design.py", "_test_c9_design_cov_2a2")
+    val_mod = _load_isolated(C9_DIR / "validate.py", "_test_c9_val_cov_2a2")
+    red_mod = _load_isolated(C9_DIR / "reduce.py", "_test_c9_red_cov_2a2")
+
+    def _synth_cell(idx: int) -> dict[str, Any]:
+        c = design.cell_for_index(idx)
+        epochs = int(c["hull"]["epochs"])
+        row = {col: 0 for col in design.CSV_SCHEMA_COLUMNS}
+        row.update({
+            "run_id": design.run_id_for_cell(c),
+            "arm_id": c["arm"]["arm_id"],
+            "arm_group": c["arm"]["group"],
+            "cohort_type": "nonfood_primary",
+            "hull_label": c["hull"]["hull_label"],
+            "platform_id": c["hull"]["platform_id"],
+            "provenance_badge": c["hull"]["provenance_badge"],
+            "pathogen": "norovirus",
+            "pathogen_id": "norwalk_gi",
+            "seed": int(c["seed"]),
+            "num_epochs": epochs,
+            "n_pax": int(c["hull"]["passengers"]),
+            "n_crew": int(c["hull"]["crew"]),
+            "vsp_posted": True,
+            "pax_reported_ar": 0.05 + 0.0002 * idx,
+            "crew_reported_ar": 0.015,
+            "reported_pax": 150 + idx,
+            "reported_crew": 20,
+            "a3_runtime": 0.40,
+            "a5_posted": (0.05 + 0.0002 * idx) / 0.015,
+            "recon_ok": True,
+            "day5_cabinmate_or_scored": False,
+            "vsp_731_violations": 0,
+            "wall_clock_s": 1.0,
+        })
+        return {
+            "schema": design.CELL_SCHEMA,
+            "matrix_index": idx,
+            "cell": {
+                "cohort_type": "nonfood_primary",
+                "seed": int(c["seed"]),
+                "arm_id": c["arm"]["arm_id"],
+                "arm_group": c["arm"]["group"],
+                "hull_label": c["hull"]["hull_label"],
+            },
+            "row": row,
+            "config_witness": {"expected": {}, "arm": c["arm"]["arm_id"], "idx": idx},
+            "execution_provenance": {
+                "instance_type_source": "unit_test",
+                "campaign_image_digest": "sha256:" + "a" * 64,
+                "engine_git_sha": "b" * 40,
+            },
+            "diagnostics": {
+                "vsp_731_audit": {"audit_epochs": epochs, "violations": 0},
+            },
+        }
+
+    # Build all 20 canary cells and run validate.main() for a full 20-cell production receipt
+    canary_dir = tmp_path / "canary20"
+    canary_dir.mkdir()
+    for idx in range(20):
+        (canary_dir / f"c9_cell_{idx:03d}.json").write_text(
+            json.dumps(_synth_cell(idx)), encoding="utf-8",
+        )
+    receipt_path = tmp_path / "canary_receipt.json"
+    rc = val_mod.main([
+        "--input-dir", str(canary_dir),
+        "--expected-count", "20",
+        "--output", str(receipt_path),
+        "--campaign-queue", "picard-campaign-queue",
+        "--campaign-s3-prefix", "campaign/noro_c9_orthogonal_ablation/",
+        "--campaign-image-digest", "sha256:" + "a" * 64,
+        "--campaign-engine-git-sha", "b" * 40,
+    ])
+    assert rc == 0
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert receipt["valid"] is True
+    assert receipt["canary_cells_validated"] == 20
+
+    # Exercise validator fail-closed error branches
+    bad_cells = {0: _synth_cell(0), 1: _synth_cell(1)}
+    bad_cells[0]["execution_provenance"] = {"campaign_image_digest": "sha256:wrong", "engine_git_sha": "bad"}
+    bad_cells[0]["row"]["recon_ok"] = False
+    bad_cells[0]["row"]["day5_cabinmate_or_scored"] = True
+    bad_cells[0]["diagnostics"]["vsp_731_audit"]["violations"] = 2
+    bad_cells[1]["schema"] = "wrong/schema"
+    errs, _warns, _nd = val_mod.validate_cells(
+        bad_cells,
+        expected_count=2,
+        expected_image_digest="sha256:" + "a" * 64,
+        expected_engine_git_sha="b" * 40,
+        allow_smoke_count=True,
+    )
+    assert any("instance_type_source" in e for e in errs)
+    assert any("image digest" in e for e in errs)
+    assert any("engine git sha" in e for e in errs)
+    assert any("reconciliation failed" in e for e in errs)
+    assert any("day5_cabinmate_or_scored" in e for e in errs)
+    assert any("vsp_731_audit" in e for e in errs)
+    assert any("wrong schema" in e for e in errs)
+
+    # Exercise C9 reduce.main() CLI and evaluate_food_only_parity_gate
+    out_dir = tmp_path / "c9_cli_out"
+    assert red_mod.main([
+        "--input-dir", str(canary_dir),
+        "--out", str(out_dir),
+        "--allow-partial",
+        "--permutations", "50",
+    ]) == 0
+    ev = json.loads((out_dir / "c9_orthogonal_ablation_evaluation.json").read_text(encoding="utf-8"))
+    assert ev["evaluation"]["observed_cells"] == 20
+    assert ev["evaluation"]["designed_epochs_valid"] is True
+    assert ev["evaluation"]["matrix_complete"] is False
+
+    food_rows = [
+        {
+            "cohort_type": "food_only_parity",
+            "hull_label": "explorer_seas_06",
+            "vsp_posted": i % 2 == 0,
+            "pax_reported_ar": 0.04 if i % 2 == 0 else 0.01,
+            "route_count_food": 40,
+            "route_count_fomite": 10,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0,
+            "route_count_direct_contact": 10,
+        }
+        for i in range(4)
+    ]
+    food_gate = red_mod.evaluate_food_only_parity_gate(food_rows)
+    assert food_gate["evaluated"] is True
+    assert food_gate["pass"] is True

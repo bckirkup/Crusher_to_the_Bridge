@@ -1252,6 +1252,30 @@ def audit_background_noise_config(
     )
 
 
+def _apply_gi_noise_misclassification(
+    *,
+    syn_result: dict[str, Any],
+    aboard_ids: set[int],
+    ever_reported_ids: set[int],
+    gi_noise_misclassification_ids: set[int] | None,
+    gi_noise_reasons: frozenset[str],
+    fp_prob: float,
+    rng: np.random.Generator | None,
+) -> None:
+    if fp_prob < 1.0 and rng is None:
+        raise ValueError("rng must be supplied when 0.0 < gi_specificity < 1.0")
+    gi_candidates = sorted(
+        extract_gi_noise_ids(syn_result, gi_noise_reasons=gi_noise_reasons)
+        & aboard_ids
+        - ever_reported_ids,
+    )
+    for aid in gi_candidates:
+        if fp_prob >= 1.0 or rng.random() < fp_prob:  # type: ignore[union-attr]
+            ever_reported_ids.add(aid)
+            if gi_noise_misclassification_ids is not None:
+                gi_noise_misclassification_ids.add(aid)
+
+
 def update_ever_reported_ids(
     agents: list[dict[str, Any]],
     syn_result: dict[str, Any],
@@ -1300,20 +1324,15 @@ def update_ever_reported_ids(
     noise_ids = {int(aid) for aid in syn_result.get("noise_ids", [])}
     ever_reported_noise_ids.update(noise_ids)
     if spec < 1.0:
-        fp_prob = 1.0 - spec
-        if fp_prob < 1.0 and rng is None:
-            raise ValueError("rng must be supplied when 0.0 < gi_specificity < 1.0")
-        gi_candidates = sorted(
-            extract_gi_noise_ids(syn_result, gi_noise_reasons=gi_noise_reasons)
-            & aboard_ids
-            - ever_reported_ids,
+        _apply_gi_noise_misclassification(
+            syn_result=syn_result,
+            aboard_ids=aboard_ids,
+            ever_reported_ids=ever_reported_ids,
+            gi_noise_misclassification_ids=gi_noise_misclassification_ids,
+            gi_noise_reasons=gi_noise_reasons,
+            fp_prob=1.0 - spec,
+            rng=rng,
         )
-        for aid in gi_candidates:
-            misclassified = True if fp_prob >= 1.0 else bool(rng.random() < fp_prob)  # type: ignore[union-attr]
-            if misclassified:
-                ever_reported_ids.add(aid)
-                if gi_noise_misclassification_ids is not None:
-                    gi_noise_misclassification_ids.add(aid)
 
 
 def _tally_role_group_hits(

@@ -11,6 +11,7 @@ denominators that make a hazard a rate rather than a share (spec §2).
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -23,23 +24,13 @@ from telemetry_buffer.agent_axes import agent_has_symptomatic_presentation
 CHANNEL_PRIORITY: tuple[str, ...] = ("sick_call", "screening", "cascade", "wearable")
 UNREPORTED = "unreported"
 # Universal non-reporting tier (ADV-118): pathogen-specific non-reporting tiers
-# are derived from ``data/pathogens/active_profiles.json`` sick-call reporting
-# probabilities so ``norwalk_gi`` subclinical sick-call reporters (0.45/0.50
-# reporting probability, 0.55 case eligibility) are preserved while respiratory
-# profiles with zero subclinical reporting still exclude ``"subclinical"``.
+# are derived purely from ``data/pathogens/active_profiles.json`` sick-call
+# reporting probabilities and case eligibility without hardcoded pathogen names.
 NON_REPORTING_TIERS: frozenset[str] = frozenset({"asymptomatic"})
 _ACTIVE_PROFILES_PATH = (
     Path(__file__).resolve().parents[3] / "data" / "pathogens" / "active_profiles.json"
 )
-_PATHOGEN_ALIASES: Mapping[str, str] = {
-    "norovirus": "norwalk_gi",
-    "norwalk": "norwalk_gi",
-    "covid": "sars_cov2_resp",
-    "covid19": "sars_cov2_resp",
-    "sars_cov2": "sars_cov2_resp",
-    "influenza": "influenza_a",
-    "flu": "influenza_a",
-}
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
 ROLES: tuple[str, ...] = ("passenger", "crew")
 
 
@@ -192,45 +183,91 @@ def _case_role(case: Mapping[str, Any]) -> str:
     return "crew" if bool(case.get("crew")) else "passenger"
 
 
+def _seq_float(seq: Sequence[Any], idx: int, default: float) -> float:
+    return float(seq[idx]) if idx < len(seq) else default
+
+
 def _tiers_from_pathogen_profile(profile: Mapping[str, Any]) -> frozenset[str]:
     """Derive non-reporting severity tiers from a single pathogen profile."""
     severity = profile.get("severity_model") or {}
     obs = profile.get("observation_model") or {}
     states = severity.get("states") or ()
+    if not states:
+        return NON_REPORTING_TIERS
     elig = obs.get("syndrome_case_eligibility_by_severity") or ()
     rep_pre = obs.get("reporting_probability_by_severity_pre_recognition") or ()
     rep_post = obs.get("reporting_probability_by_severity_post_recognition") or ()
-    if not states:
-        return NON_REPORTING_TIERS
     tiers: set[str] = set(NON_REPORTING_TIERS)
     for idx, raw_state in enumerate(states):
         state = str(raw_state).strip().lower()
         if not state:
             continue
-        e_val = float(elig[idx]) if idx < len(elig) else 1.0
-        pre_val = float(rep_pre[idx]) if idx < len(rep_pre) else 0.0
-        post_val = float(rep_post[idx]) if idx < len(rep_post) else 0.0
-        if e_val <= 0.0 or max(pre_val, post_val) <= 0.0:
+        e_val = _seq_float(elig, idx, 1.0)
+        rep_max = max(_seq_float(rep_pre, idx, 0.0), _seq_float(rep_post, idx, 0.0))
+        if e_val <= 0.0 or rep_max <= 0.0:
             tiers.add(state)
     return frozenset(tiers)
 
 
+def _norm_nonempty(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip().lower()
+    return text or None
+
+
+def _long_tokens(text: str) -> set[str]:
+    return {tok for tok in _TOKEN_RE.findall(text) if len(tok) >= 4}
+
+
+def _config_keys_for_profile(
+    entry: Mapping[str, Any],
+    fallback_pid: str | None = None,
+) -> tuple[set[str], set[str]]:
+    """Extract primary IDs and secondary config-derived name tokens for a profile."""
+    raw_primary = [entry.get("pathogen_id"), entry.get("id"), fallback_pid]
+    aliases = entry.get("aliases")
+    if isinstance(aliases, (list, tuple)):
+        raw_primary.extend(aliases)
+    primary = {norm for raw in raw_primary if (norm := _norm_nonempty(raw)) is not None}
+    secondary: set[str] = set()
+    norm_name = _norm_nonempty(entry.get("name"))
+    if norm_name is not None:
+        secondary.add(norm_name)
+        secondary.update(_long_tokens(norm_name))
+    for pid in primary:
+        secondary.update(_long_tokens(pid))
+    return primary, secondary
+
+
+def _iter_profile_entries(raw_doc: Any) -> list[tuple[str | None, Mapping[str, Any]]]:
+    if not isinstance(raw_doc, Mapping):
+        return []
+    entries = raw_doc.get("pathogens")
+    if isinstance(entries, list):
+        return [(None, entry) for entry in entries if isinstance(entry, Mapping)]
+    return [
+        (str(pid), entry)
+        for pid, entry in raw_doc.items()
+        if isinstance(entry, Mapping)
+    ]
+
+
 def _index_pathogen_profiles(raw_doc: Any) -> dict[str, frozenset[str]]:
-    """Map normalized pathogen IDs to their config-derived non-reporting tiers."""
-    out: dict[str, frozenset[str]] = {}
-    if isinstance(raw_doc, Mapping):
-        entries = raw_doc.get("pathogens")
-        if isinstance(entries, list):
-            for entry in entries:
-                if isinstance(entry, Mapping):
-                    raw_pid = entry.get("pathogen_id") or entry.get("id")
-                    if raw_pid:
-                        pid = str(raw_pid).strip().lower()
-                        out[pid] = _tiers_from_pathogen_profile(entry)
-        else:
-            for pid, entry in raw_doc.items():
-                if isinstance(entry, Mapping):
-                    out[str(pid).strip().lower()] = _tiers_from_pathogen_profile(entry)
+    """Map config-derived pathogen keys to their non-reporting severity tiers."""
+    primary_map: dict[str, frozenset[str]] = {}
+    secondary_candidates: dict[str, list[frozenset[str]]] = {}
+    for fallback_pid, entry in _iter_profile_entries(raw_doc):
+        tiers = _tiers_from_pathogen_profile(entry)
+        primary_keys, secondary_keys = _config_keys_for_profile(entry, fallback_pid)
+        for key in primary_keys:
+            primary_map[key] = tiers
+        for key in secondary_keys:
+            secondary_candidates.setdefault(key, []).append(tiers)
+    out = dict(primary_map)
+    for key, tier_list in secondary_candidates.items():
+        if key not in out and len(tier_list) == 1:
+            out[key] = tier_list[0]
     return out
 
 
@@ -249,22 +286,19 @@ def non_reporting_tiers_for_pathogen(
 ) -> frozenset[str]:
     """Return non-reporting severity tiers derived from pathogen sick-call config.
 
-    For ``norwalk_gi`` (which assigns 0.45 pre / 0.50 post sick-call reporting
-    probability and 0.55 case eligibility to ``"subclinical"``), only
-    ``"asymptomatic"`` is non-reporting. For ``sars_cov2_resp`` and
-    ``influenza_a`` (0.0 subclinical reporting), both ``"asymptomatic"`` and
-    ``"subclinical"`` are non-reporting.
+    Severity states with zero case eligibility or zero pre/post sick-call
+    reporting probability in ``active_profiles.json`` are marked non-reporting;
+    states with positive sick-call reporting probability remain reportable.
     """
     if pathogen is None or not str(pathogen).strip():
         return NON_REPORTING_TIERS
     norm = str(pathogen).strip().lower()
-    canonical = _PATHOGEN_ALIASES.get(norm, norm)
     tier_map = (
         _index_pathogen_profiles(pathogen_profiles)
         if pathogen_profiles is not None
         else _cached_active_profile_non_reporting_tiers()
     )
-    return tier_map.get(canonical, NON_REPORTING_TIERS)
+    return tier_map.get(norm, NON_REPORTING_TIERS)
 
 
 def _case_is_non_reporting_tier(
@@ -289,6 +323,39 @@ def _case_is_non_reporting_tier(
     return tier in tiers
 
 
+def _case_exceeds_max_epoch(raw: Mapping[str, Any], max_epoch: int | None) -> bool:
+    if max_epoch is None:
+        return False
+    if int(raw["onset_epoch"]) > max_epoch:
+        return True
+    rep = raw.get("report_epoch")
+    return rep is not None and int(rep) > max_epoch
+
+
+def _case_passes_infirmary_filter(
+    raw: Mapping[str, Any],
+    *,
+    exclude_unreported: bool,
+    exclude_subclinical: bool,
+    require_sick_call: bool,
+    max_epoch: int | None,
+    pathogen: str | None,
+    pathogen_profiles: Mapping[str, Any] | None,
+) -> bool:
+    channel = str(raw.get("reported_via") or UNREPORTED)
+    if exclude_unreported and channel == UNREPORTED:
+        return False
+    if require_sick_call and channel != "sick_call":
+        return False
+    if exclude_subclinical and _case_is_non_reporting_tier(
+        raw,
+        pathogen=pathogen,
+        pathogen_profiles=pathogen_profiles,
+    ):
+        return False
+    return not _case_exceeds_max_epoch(raw, max_epoch)
+
+
 def filter_infirmary_cases(
     cases: Sequence[Mapping[str, Any]],
     *,
@@ -311,26 +378,19 @@ def filter_infirmary_cases(
     - applies optional right-censoring at ``max_epoch`` (e.g., Day-7 morning
       disembarkation at ~175 epochs).
     """
-    kept: list[dict[str, Any]] = []
-    for raw in cases:
-        channel = str(raw.get("reported_via") or UNREPORTED)
-        if exclude_unreported and channel == UNREPORTED:
-            continue
-        if require_sick_call and channel != "sick_call":
-            continue
-        if exclude_subclinical and _case_is_non_reporting_tier(
+    return [
+        dict(raw)
+        for raw in cases
+        if _case_passes_infirmary_filter(
             raw,
+            exclude_unreported=exclude_unreported,
+            exclude_subclinical=exclude_subclinical,
+            require_sick_call=require_sick_call,
+            max_epoch=max_epoch,
             pathogen=pathogen,
             pathogen_profiles=pathogen_profiles,
-        ):
-            continue
-        if max_epoch is not None:
-            onset = int(raw["onset_epoch"])
-            rep = raw.get("report_epoch")
-            if onset > max_epoch or (rep is not None and int(rep) > max_epoch):
-                continue
-        kept.append(dict(raw))
-    return kept
+        )
+    ]
 
 
 def channel_breakdown_from_cases(

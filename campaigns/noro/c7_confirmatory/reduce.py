@@ -793,6 +793,21 @@ def write_csv(cells: dict[int, dict[str, Any]], output: Path) -> str:
     return hashlib.sha256(output.read_bytes()).hexdigest()
 
 
+def _sanitize_json_value(obj: Any) -> Any:
+    """Convert non-finite floats into documented RFC-8259 JSON-safe values."""
+    if isinstance(obj, float):
+        if math.isinf(obj):
+            return "+inf" if obj > 0.0 else "-inf"
+        if math.isnan(obj):
+            return None
+        return obj
+    if isinstance(obj, dict):
+        return {k: _sanitize_json_value(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_json_value(v) for v in obj]
+    return obj
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True)
@@ -804,7 +819,10 @@ def main(argv: list[str] | None = None) -> int:
     gates = evaluate_gates(cells)
     gates["summary_csv_sha256"] = csv_sha
     out_json = args.output_dir / "c7_confirmatory_gates.json"
-    out_json.write_text(json.dumps(gates, indent=2) + "\n", encoding="utf-8")
+    out_json.write_text(
+        json.dumps(_sanitize_json_value(gates), indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
     print(f"WROTE {out_json} ({len(cells)} cells, csv_sha256={csv_sha[:12]})")
     return 0
 
