@@ -30,10 +30,6 @@ from simulation_utils.execution_provenance import detect_instance_type_with_sour
 from simulation_utils.launch_gate import (  # noqa: E402
     CANONICAL_FIVE_CRUISE_HULLS,
     LaunchGateError,
-    run_tier15_anticheat_gate,
-    validate_enteric_cross_pathogen_isolation,
-    validate_parameter_provenance_and_frozen_sweeps,
-    validate_ratio_reducer_zero_denominator_guard,
     check_crew_exemption_from_protocols,
     compute_live_covid_constants,
     enumerate_campaign_arms,
@@ -42,12 +38,16 @@ from simulation_utils.launch_gate import (  # noqa: E402
     run_tier1_manifest_gate,
     run_tier2_preflight_gate,
     run_tier3_dryrun_gate,
+    run_tier15_anticheat_gate,
     validate_cell_provenance_and_telemetry,
     validate_cruise_hull_strata,
+    validate_enteric_cross_pathogen_isolation,
     validate_manifest_pins,
     validate_no_inline_bootstrap,
+    validate_parameter_provenance_and_frozen_sweeps,
     validate_preregistered_power,
     validate_protocols_path_binding,
+    validate_ratio_reducer_zero_denominator_guard,
     validate_reducer_receipt,
     validate_saturation_burnout,
     verify_contam_commissioning,
@@ -2146,3 +2146,226 @@ def test_tier15_orchestrator_fails_closed_between_tier1_and_tier2(
         repo_root=REPO_ROOT,
     )
     assert t15_ok.passed is True
+
+
+def test_devin_vsp_short_horizon_fails_fixed_168h_window() -> None:
+    """PRRT_kwDOSl6Rac7JX6OG: short calibration horizon passes own window but fails fixed 168-h null FWER."""
+    from crusher_labs import stoplight as sl
+    from orchestrator_init import _effective_alert_sick_call_threshold
+
+    short_horizon_override = {
+        "escalation": {
+            "voyage_fwer_hours": 1.0,
+            "detection_modes": {"syndromic": {"voyage_fwer_hours": 1.0}},
+        },
+        "clinical_rdt": {"stoplight": {"voyage_fwer_hours": 1.0}},
+    }
+    base_cfg = t2_mod._load_default_crusher_config(REPO_ROOT)
+    merged_cfg = t2_mod._deep_merge_config(base_cfg, short_horizon_override)
+    pop_size = 450
+    mu_sick = sl.expected_syndromic_noise_per_epoch(merged_cfg, pop_size) or 0.0
+    p_sick = min(1.0, mu_sick / float(pop_size))
+    alert_k = _effective_alert_sick_call_threshold(merged_cfg["escalation"], merged_cfg, pop_size)
+    p_alert_ep = sl.binomial_upper_tail_probability(alert_k, pop_size, p_sick)
+    short_fwer = p_alert_ep
+    assert short_fwer < 0.01
+
+    res = t2_mod.verify_vsp_escalation_and_null_fwer(
+        repo_root=REPO_ROOT,
+        cfg_override=short_horizon_override,
+    )
+    assert res.passed is False
+    assert res.metrics["evaluation_window_epochs"] == 168
+    assert res.metrics["per_hull"]["expedition_cruise_450"]["alert_fwer"] >= 0.01
+    assert "168-h window" in res.detail
+
+
+def test_devin_vsp_selected_design_arm_overrides_merged_and_validated(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PRRT_kwDOSl6Rac7JX6Ow: selected design arm VSP overrides must be merged, not iterated over keys."""
+    design_path = tmp_path / "arm_vsp_design.json"
+    design_path.write_text(
+        json.dumps(
+            {
+                "arms": [
+                    {"arm_id": "clean_arm", "overrides": {}},
+                    {
+                        "arm_id": "deadlock_arm",
+                        "overrides": {
+                            "escalation": {
+                                "suspect_attack_rate": 0.20,
+                                "confirm_attack_rate": 0.25,
+                            },
+                        },
+                    },
+                ],
+            },
+        ),
+        encoding="utf-8",
+    )
+    spec = {
+        "name": "arm_vsp_override_test",
+        "design": "arm_vsp_design.json",
+        "blocks": {
+            "b_clean": {"worker": "w.py", "args": {"arm_id": "clean_arm"}, "seeds": [1]},
+            "b_deadlock": {"worker": "w.py", "args": {"arm_id": "deadlock_arm"}, "seeds": [1]},
+        },
+    }
+    base_cfg = t2_mod._load_default_crusher_config(REPO_ROOT)
+    monkeypatch.setattr(t2_mod, "_load_default_crusher_config", lambda _root=REPO_ROOT: copy.deepcopy(base_cfg))
+
+    res_clean = t2_mod.verify_vsp_escalation_and_null_fwer(
+        repo_root=tmp_path,
+        spec=spec,
+        block_name="b_clean",
+    )
+    assert res_clean.passed is True
+
+    res_deadlock = t2_mod.verify_vsp_escalation_and_null_fwer(
+        repo_root=tmp_path,
+        spec=spec,
+        block_name="b_deadlock",
+    )
+    assert res_deadlock.passed is False
+    assert res_deadlock.metrics["overrides_applied"] is True
+    assert "ADV-098 deadlock" in res_deadlock.detail
+
+
+def test_devin_tier1_effective_protocols_path_rejects_overridden_base_only_sop(tmp_path: Path) -> None:
+    """PRRT_kwDOSl6Rac7JX6PP: required SOP only in base catalog overridden by selected arm must fail."""
+    (tmp_path / "base_protocols.json").write_text(
+        json.dumps({"protocols": [{"protocol_id": "SOP-017-BASE", "modifiers": {}}]}),
+        encoding="utf-8",
+    )
+    (tmp_path / "arm_protocols.json").write_text(
+        json.dumps({"protocols": [{"protocol_id": "SOP-017-ARM-ONLY", "modifiers": {}}]}),
+        encoding="utf-8",
+    )
+    linked_design = {
+        "arms": [
+            {"arm_id": "inherit_arm", "overrides": {}},
+            {"arm_id": "override_arm", "overrides": {"protocols_path": "arm_protocols.json"}},
+        ],
+    }
+    spec = {
+        "name": "effective_proto_precedence",
+        "protocols_path": "base_protocols.json",
+        "scheduled_protocol_id": "SOP-017-BASE",
+    }
+
+    # Inheriting arm uses base_protocols.json (contains SOP-017-BASE) -> passes
+    ok_errs = validate_protocols_path_binding(
+        spec,
+        {"args": {"arm_id": "inherit_arm"}},
+        repo_root=tmp_path,
+        linked_design=linked_design,
+    )
+    assert ok_errs == []
+
+    # Overriding arm replaces catalog with arm_protocols.json (missing SOP-017-BASE) -> fails
+    bad_errs = validate_protocols_path_binding(
+        spec,
+        {"args": {"arm_id": "override_arm"}},
+        repo_root=tmp_path,
+        linked_design=linked_design,
+    )
+    sop_missing = [e for e in bad_errs if "SOP-017-BASE" in e]
+    assert sop_missing
+    assert "arm_protocols.json" in sop_missing[0]
+
+
+def test_devin_tier15_manifest_tier_overrides_checked_via_generate_tier_runs(tmp_path: Path) -> None:
+    """PRRT_kwDOSl6Rac7JX6QD: manifest-driven tier overrides undergo Tier 1.5 provenance checks."""
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    (docs_dir / "parameter_provenance_register.md").write_text(
+        "# Register\n- `sanitary_visit_mode`\n- `dose_adjustment`\n- `illness_duration`\n",
+        encoding="utf-8",
+    )
+    manifest_payload = {
+        "campaign": "manifest_tier_t15_test",
+        "platform": "expedition_cruise_450",
+        "default_epochs": 168,
+        "default_num_agents": 450,
+        "pathogen_configs": {
+            "norovirus": {
+                "bundle": "active_profiles",
+                "pathogen_id": "norwalk_gi",
+                "overrides": {"remove": ["sars_cov2_resp"]},
+            },
+        },
+        "surveillance_configs": {
+            "base": {"diagnostic_cascade": {"enabled": False}},
+        },
+        "tiers": {
+            "fl_exp_clean": {
+                "platform": "expedition_cruise_450",
+                "pathogen": "norovirus",
+                "dose_adjustments": [4.0],
+                "surveillance_strategies": ["base"],
+                "epoch_durations": [168],
+                "num_agents": 450,
+                "seeds": [8000],
+                "config_overrides": {
+                    "transmission": {
+                        "sanitary_visit_mode": "dwell_weighted",
+                        "flush_aerosol_fraction": 0.0,
+                    },
+                },
+            },
+            "fl_exp_unreg": {
+                "platform": "expedition_cruise_450",
+                "pathogen": "norovirus",
+                "dose_adjustments": [4.0],
+                "surveillance_strategies": ["base"],
+                "epoch_durations": [168],
+                "num_agents": 450,
+                "seeds": [8000],
+                "config_overrides": {
+                    "transmission": {
+                        "sanitary_visit_mode": "dwell_weighted",
+                        "unregistered_manifest_knob": 0.77,
+                    },
+                },
+            },
+            "fl_exp_frozen_pt": {
+                "platform": "expedition_cruise_450",
+                "pathogen": "norovirus",
+                "dose_adjustments": [4.0],
+                "surveillance_strategies": ["base"],
+                "epoch_durations": [168],
+                "num_agents": 450,
+                "seeds": [8000],
+                "config_overrides": {
+                    "transmission": {
+                        "sanitary_visit_mode": "dwell_weighted",
+                        "flush_aerosol_fraction": 1e-5,
+                    },
+                },
+            },
+        },
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest_payload), encoding="utf-8")
+
+    spec = {
+        "name": "manifest_backed_t15_campaign",
+        "manifest": "manifest.json",
+        "blocks": {
+            "clean_blk": {"worker": "w.py", "tier": "fl_exp_clean", "seeds": [8000]},
+            "unreg_blk": {"worker": "w.py", "tier": "fl_exp_unreg", "seeds": [8000]},
+            "frozen_blk": {"worker": "w.py", "tier": "fl_exp_frozen_pt", "seeds": [8000]},
+        },
+    }
+
+    r_clean = validate_parameter_provenance_and_frozen_sweeps(spec, "clean_blk", repo_root=tmp_path)
+    assert r_clean.passed is True
+
+    r_unreg = validate_parameter_provenance_and_frozen_sweeps(spec, "unreg_blk", repo_root=tmp_path)
+    assert r_unreg.passed is False
+    assert "unregistered_manifest_knob" in r_unreg.detail
+
+    r_frozen = validate_parameter_provenance_and_frozen_sweeps(spec, "frozen_blk", repo_root=tmp_path)
+    assert r_frozen.passed is False
+    assert "flush_aerosol_fraction" in r_frozen.detail

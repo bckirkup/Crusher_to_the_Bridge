@@ -258,25 +258,49 @@ def _is_quarantine_campaign(
     return False
 
 
+def _nonempty_str(value: Any) -> str | None:
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped:
+            return stripped
+    return None
+
+
+def _extract_entry_protocol_id(entry: Any) -> str | None:
+    if not isinstance(entry, Mapping):
+        return None
+    return _nonempty_str(entry.get("protocol_id") or entry.get("id"))
+
+
+def _extract_ids_from_protocol_list(protocols: Sequence[Any]) -> set[str]:
+    ids: set[str] = set()
+    for entry in protocols:
+        pid = _extract_entry_protocol_id(entry)
+        if pid is not None:
+            ids.add(pid)
+    return ids
+
+
+def _extract_ids_from_protocol_mapping(protocols: Mapping[Any, Any]) -> set[str]:
+    ids: set[str] = set()
+    for key, entry in protocols.items():
+        key_str = _nonempty_str(key)
+        if key_str is not None:
+            ids.add(key_str)
+        pid = _extract_entry_protocol_id(entry)
+        if pid is not None:
+            ids.add(pid)
+    return ids
+
+
 def _extract_protocol_ids_from_payload(payload: Any) -> set[str]:
     """Return all protocol_id strings present in a parsed protocols JSON payload."""
     protocols = payload.get("protocols") if isinstance(payload, Mapping) else payload
-    ids: set[str] = set()
     if isinstance(protocols, list):
-        for entry in protocols:
-            if isinstance(entry, Mapping):
-                pid = entry.get("protocol_id") or entry.get("id")
-                if isinstance(pid, str) and pid.strip():
-                    ids.add(pid.strip())
-    elif isinstance(protocols, Mapping):
-        for key, entry in protocols.items():
-            if isinstance(key, str) and key.strip():
-                ids.add(key.strip())
-            if isinstance(entry, Mapping):
-                pid = entry.get("protocol_id") or entry.get("id")
-                if isinstance(pid, str) and pid.strip():
-                    ids.add(pid.strip())
-    return ids
+        return _extract_ids_from_protocol_list(protocols)
+    if isinstance(protocols, Mapping):
+        return _extract_ids_from_protocol_mapping(protocols)
+    return set()
 
 
 def _read_protocol_ids(raw_path: str, repo_root: Path) -> set[str]:
@@ -285,18 +309,20 @@ def _read_protocol_ids(raw_path: str, repo_root: Path) -> set[str]:
     return _extract_protocol_ids_from_payload(payload)
 
 
+def _extract_nonempty_str_seq(raw: Any) -> list[str]:
+    if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes)):
+        return []
+    return [val for item in raw if (val := _nonempty_str(item)) is not None]
+
+
 def _extract_sop_ids_from_mapping(doc: Mapping[str, Any]) -> list[str]:
     found: list[str] = []
     for key in ("scheduled_protocol_id", "protocol_id"):
-        val = doc.get(key)
-        if isinstance(val, str) and val.strip():
-            found.append(val.strip())
+        val = _nonempty_str(doc.get(key))
+        if val is not None:
+            found.append(val)
     for key in ("protocol_ids", "required_protocol_ids"):
-        raw = doc.get(key)
-        if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
-            for item in raw:
-                if isinstance(item, str) and item.strip():
-                    found.append(item.strip())
+        found.extend(_extract_nonempty_str_seq(doc.get(key)))
     return found
 
 
@@ -316,6 +342,61 @@ def _extract_sop_ids_from_cli(seq: Sequence[Any]) -> list[str]:
     return found
 
 
+def _extract_sop_ids_from_doc(doc: Mapping[str, Any] | None) -> list[str]:
+    if not isinstance(doc, Mapping):
+        return []
+    found = _extract_sop_ids_from_mapping(doc)
+    for nested in ("args", "overrides", "base_overrides"):
+        sub = doc.get(nested)
+        if isinstance(sub, Mapping):
+            found.extend(_extract_sop_ids_from_mapping(sub))
+        elif isinstance(sub, (list, tuple)):
+            found.extend(_extract_sop_ids_from_cli(sub))
+    cmd = doc.get("command")
+    if isinstance(cmd, (list, tuple)):
+        found.extend(_extract_sop_ids_from_cli(cmd))
+    return found
+
+
+def _extract_target_arm_id(block: Mapping[str, Any] | None) -> str:
+    if not isinstance(block, Mapping):
+        return ""
+    bargs = block.get("args") if isinstance(block.get("args"), Mapping) else {}
+    return str(bargs.get("arm_id") or block.get("arm_id") or "").strip()
+
+
+def _select_design_arms(
+    block: Mapping[str, Any] | None,
+    linked_design: Mapping[str, Any] | None,
+) -> list[Mapping[str, Any]]:
+    if not isinstance(linked_design, Mapping):
+        return []
+    arms = linked_design.get("arms")
+    if not isinstance(arms, Sequence) or isinstance(arms, (str, bytes)):
+        return []
+    target_arm = _extract_target_arm_id(block)
+    selected: list[Mapping[str, Any]] = []
+    for arm in arms:
+        if not isinstance(arm, Mapping):
+            continue
+        if target_arm and str(arm.get("arm_id") or "") != target_arm:
+            continue
+        selected.append(arm)
+    return selected
+
+
+def _collect_shared_required_protocol_ids(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+) -> list[str]:
+    found: list[str] = []
+    for doc in (spec, block, linked_design, linked_manifest):
+        found.extend(_extract_sop_ids_from_doc(doc))
+    return list(dict.fromkeys(found))
+
+
 def _collect_required_protocol_ids(
     spec: Mapping[str, Any],
     block: Mapping[str, Any] | None,
@@ -323,34 +404,89 @@ def _collect_required_protocol_ids(
     linked_manifest: Mapping[str, Any] | None,
 ) -> list[str]:
     """Collect required/scheduled SOP protocol IDs referenced across spec, block, and linked docs."""
-    found: list[str] = []
-    for doc in (spec, block, linked_design, linked_manifest):
-        if not isinstance(doc, Mapping):
-            continue
-        found.extend(_extract_sop_ids_from_mapping(doc))
-        for nested in ("args", "overrides", "base_overrides"):
-            sub = doc.get(nested)
-            if isinstance(sub, Mapping):
-                found.extend(_extract_sop_ids_from_mapping(sub))
-            elif isinstance(sub, (list, tuple)):
-                found.extend(_extract_sop_ids_from_cli(sub))
-        cmd = doc.get("command")
-        if isinstance(cmd, (list, tuple)):
-            found.extend(_extract_sop_ids_from_cli(cmd))
-    if isinstance(linked_design, Mapping):
-        arms = linked_design.get("arms")
-        bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
-        target_arm = str(bargs.get("arm_id") or (block or {}).get("arm_id") or "")
-        if isinstance(arms, Sequence) and not isinstance(arms, (str, bytes)):
-            for arm in arms:
-                if not isinstance(arm, Mapping):
-                    continue
-                if target_arm and str(arm.get("arm_id") or "") != target_arm:
-                    continue
-                ov = arm.get("overrides")
-                if isinstance(ov, Mapping):
-                    found.extend(_extract_sop_ids_from_mapping(ov))
+    found = _collect_shared_required_protocol_ids(spec, block, linked_design, linked_manifest)
+    for arm in _select_design_arms(block, linked_design):
+        ov = arm.get("overrides")
+        if isinstance(ov, Mapping):
+            found.extend(_extract_sop_ids_from_mapping(ov))
     return list(dict.fromkeys(found))
+
+
+def _resolve_doc_protocols_path(doc: Mapping[str, Any] | None) -> str | None:
+    """Return the highest-precedence protocols_path declared within a single mapping."""
+    if not isinstance(doc, Mapping):
+        return None
+    for nested in ("args", "overrides", "base_overrides", "catalog"):
+        sub = doc.get(nested)
+        if isinstance(sub, Mapping):
+            val = _nonempty_str(sub.get("protocols_path"))
+            if val is not None:
+                return val
+    return _nonempty_str(doc.get("protocols_path"))
+
+
+def _resolve_base_effective_protocols_path(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+    valid_scenario_proto: str | None,
+    valid_paths: set[str],
+) -> str | None:
+    """Resolve effective protocols_path by run-spec precedence: block > spec > design > manifest > scenario."""
+    for doc in (block, spec, linked_design, linked_manifest):
+        cand = _resolve_doc_protocols_path(doc)
+        if cand is not None and cand in valid_paths:
+            return cand
+    if valid_scenario_proto and valid_scenario_proto in valid_paths:
+        return valid_scenario_proto
+    return None
+
+
+def _build_effective_protocol_scopes(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+    base_effective_path: str | None,
+    valid_paths: set[str],
+) -> list[tuple[str, str, list[str]]]:
+    """Build (scope_label, effective_protocols_path, required_sop_ids) tuples per selected arm or base scope."""
+    shared_ids = _collect_shared_required_protocol_ids(spec, block, linked_design, linked_manifest)
+    selected_arms = _select_design_arms(block, linked_design)
+    if not selected_arms:
+        if base_effective_path and shared_ids:
+            return [("campaign", base_effective_path, shared_ids)]
+        return []
+    scopes: list[tuple[str, str, list[str]]] = []
+    for arm in selected_arms:
+        arm_id = str(arm.get("arm_id") or "unnamed")
+        ov = arm.get("overrides") if isinstance(arm.get("overrides"), Mapping) else {}
+        arm_proto = _nonempty_str(ov.get("protocols_path"))
+        effective_path = arm_proto if (arm_proto and arm_proto in valid_paths) else base_effective_path
+        arm_ids = list(dict.fromkeys([*shared_ids, *_extract_sop_ids_from_mapping(ov)]))
+        if effective_path and arm_ids:
+            scopes.append((f"design.arms[{arm_id}]", effective_path, arm_ids))
+    return scopes
+
+
+def _validate_effective_scope_sops(
+    scopes: Sequence[tuple[str, str, list[str]]],
+    repo_root: Path,
+) -> list[str]:
+    violations: list[str] = []
+    catalog_cache: dict[str, set[str]] = {}
+    for scope_label, effective_path, required_ids in scopes:
+        if effective_path not in catalog_cache:
+            catalog_cache[effective_path] = _read_protocol_ids(effective_path, repo_root)
+        available_ids = catalog_cache[effective_path]
+        for sop_id in required_ids:
+            if sop_id not in available_ids:
+                violations.append(
+                    f"required protocol_id {sop_id!r} not found in effective protocols_path "
+                    f"{effective_path!r} for {scope_label}",
+                )
+    return violations
 
 
 def _validate_protocol_file(raw_path: str, label: str, repo_root: Path) -> list[str]:
@@ -394,6 +530,66 @@ def _scenario_declared_protocols(
     return None
 
 
+def _collect_all_protocol_declarations(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+) -> list[tuple[str, Any]]:
+    declarations = _collect_protocol_declarations(spec, "campaign")
+    if block is not None:
+        declarations.extend(_collect_protocol_declarations(block, "block"))
+    if linked_design is not None:
+        declarations.extend(_collect_protocol_declarations(linked_design, "design"))
+        declarations.extend(_collect_design_arm_protocol_declarations(block, linked_design))
+    if linked_manifest is not None:
+        declarations.extend(_collect_protocol_declarations(linked_manifest, "manifest"))
+    return declarations
+
+
+def _validate_protocol_declarations(
+    declarations: Sequence[tuple[str, Any]],
+    repo_root: Path,
+) -> tuple[list[str], list[str]]:
+    violations: list[str] = []
+    bound_paths: list[str] = []
+    for label, value in declarations:
+        cleaned = _nonempty_str(value)
+        if cleaned is None:
+            violations.append(
+                f"unbound protocols_path at {label}: must be a non-empty repo-relative path "
+                f"(got {value!r})",
+            )
+            continue
+        file_errors = _validate_protocol_file(cleaned, label, repo_root)
+        violations.extend(file_errors)
+        if not file_errors:
+            bound_paths.append(cleaned)
+    return violations, bound_paths
+
+
+def _validate_scenario_protocols_fallback(
+    spec: Mapping[str, Any],
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+    repo_root: Path,
+) -> tuple[str | None, str | None, list[str]]:
+    scenario_id = (
+        (linked_design or {}).get("scenario_id")
+        or spec.get("scenario_id")
+        or (linked_manifest or {}).get("scenario_id")
+    )
+    scenario_proto = _scenario_declared_protocols(str(scenario_id) if scenario_id else None, repo_root)
+    if not scenario_proto:
+        return None, None, []
+    scen_errors = _validate_protocol_file(
+        scenario_proto,
+        f"scenario({scenario_id}).protocols_path",
+        repo_root,
+    )
+    return scenario_proto, (None if scen_errors else scenario_proto), scen_errors
+
+
 def validate_protocols_path_binding(
     spec: Mapping[str, Any],
     block: Mapping[str, Any] | None,
@@ -403,48 +599,12 @@ def validate_protocols_path_binding(
     linked_manifest: Mapping[str, Any] | None = None,
 ) -> list[str]:
     """Reject null, missing-file, or unbound protocols_path declarations (mandatory on quarantine)."""
-    violations: list[str] = []
-    declarations = _collect_protocol_declarations(spec, "campaign")
-    if block is not None:
-        declarations.extend(_collect_protocol_declarations(block, "block"))
-    if linked_design is not None:
-        declarations.extend(_collect_protocol_declarations(linked_design, "design"))
-        declarations.extend(_collect_design_arm_protocol_declarations(block, linked_design))
-    if linked_manifest is not None:
-        declarations.extend(_collect_protocol_declarations(linked_manifest, "manifest"))
-
-    bound_paths: list[str] = []
-    for label, value in declarations:
-        if not isinstance(value, str) or not value.strip():
-            violations.append(
-                f"unbound protocols_path at {label}: must be a non-empty repo-relative path "
-                f"(got {value!r})",
-            )
-            continue
-        file_errors = _validate_protocol_file(value.strip(), label, repo_root)
-        violations.extend(file_errors)
-        if not file_errors:
-            bound_paths.append(value.strip())
-
-    scenario_id = (
-        (linked_design or {}).get("scenario_id")
-        or spec.get("scenario_id")
-        or (linked_manifest or {}).get("scenario_id")
+    declarations = _collect_all_protocol_declarations(spec, block, linked_design, linked_manifest)
+    violations, bound_paths = _validate_protocol_declarations(declarations, repo_root)
+    scenario_proto, valid_scenario_proto, scen_errors = _validate_scenario_protocols_fallback(
+        spec, linked_design, linked_manifest, repo_root,
     )
-    scenario_proto = _scenario_declared_protocols(
-        str(scenario_id) if scenario_id else None,
-        repo_root,
-    )
-    valid_scenario_proto: str | None = None
-    if scenario_proto:
-        scen_errors = _validate_protocol_file(
-            scenario_proto,
-            f"scenario({scenario_id}).protocols_path",
-            repo_root,
-        )
-        violations.extend(scen_errors)
-        if not scen_errors:
-            valid_scenario_proto = scenario_proto
+    violations.extend(scen_errors)
 
     if spec.get("require_protocols_path") is True and not bound_paths:
         violations.append(
@@ -457,18 +617,16 @@ def validate_protocols_path_binding(
             "(none declared in campaign, block, arm overrides, design, or scenario)",
         )
 
-    required_sop_ids = _collect_required_protocol_ids(spec, block, linked_design, linked_manifest)
-    checked_paths = list(dict.fromkeys([*bound_paths, *([valid_scenario_proto] if valid_scenario_proto else [])]))
-    if required_sop_ids and checked_paths:
-        available_ids: set[str] = set()
-        for pth in checked_paths:
-            available_ids.update(_read_protocol_ids(pth, repo_root))
-        for sop_id in required_sop_ids:
-            if sop_id not in available_ids:
-                violations.append(
-                    f"required protocol_id {sop_id!r} not found in bound protocols_path "
-                    f"({', '.join(checked_paths)})",
-                )
+    valid_paths = set(bound_paths)
+    if valid_scenario_proto:
+        valid_paths.add(valid_scenario_proto)
+    base_effective = _resolve_base_effective_protocols_path(
+        spec, block, linked_design, linked_manifest, valid_scenario_proto, valid_paths,
+    )
+    scopes = _build_effective_protocol_scopes(
+        spec, block, linked_design, linked_manifest, base_effective, valid_paths,
+    )
+    violations.extend(_validate_effective_scope_sops(scopes, repo_root))
     return violations
 
 

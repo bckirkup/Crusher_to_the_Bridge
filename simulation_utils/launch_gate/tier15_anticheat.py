@@ -20,8 +20,10 @@ provenance) and Tier 2 (0-epoch preflight):
 from __future__ import annotations
 
 import ast
+import json
 import math
 import re
+import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -52,7 +54,7 @@ _BACKTICK_TOKEN_RE = re.compile(r"`([A-Za-z_][A-Za-z0-9_.-]*)`")
 _FLUSH_BOUNDS_RE = re.compile(
     r"`FLUSH_AEROSOL_FRACTION_BOUNDS`\s*\|\s*`\[([0-9eE.+-]+)\s*,\s*([0-9eE.+-]+)\]`",
 )
-_RATIO_ROW_FN_RE = re.compile(r"^_?(?:row_a5_value|.*_a5_value|compute_a5_row)$")
+_RATIO_ROW_FN_RE = re.compile(r"^_?(?:.*_a5_value|compute_a5_row)$")
 _RATIO_GATE_FN_RE = re.compile(r"^_?(?:a5_gate|evaluate_a5_gate|compute_a5_gate)$")
 
 _STRUCTURAL_OVERRIDE_KEYS: frozenset[str] = frozenset({
@@ -68,9 +70,11 @@ _STRUCTURAL_OVERRIDE_KEYS: frozenset[str] = frozenset({
     "hull",
     "kagoshima_stratum",
     "lane",
+    "natural_history_clock",
     "num_agents",
     "payload",
     "platform",
+    "remove",
     "replica_index",
     "report-scale",
     "seed_count",
@@ -136,17 +140,37 @@ _STRUCTURAL_OVERRIDE_KEYS: frozenset[str] = frozenset({
     "worker",
 })
 _NESTED_PARAM_CONTAINER_KEYS: frozenset[str] = frozenset({
+    "config_overrides",
     "parameter_overrides",
     "engine_overrides",
     "transmission_overrides",
     "pathogen_overrides",
     "overrides",
 })
+_CONFIG_SECTION_UNPACK_KEYS: frozenset[str] = frozenset({
+    "transmission",
+    "hvac",
+    "syndromic",
+    "escalation",
+    "fred_behavior",
+    "diagnostic_cascade",
+    "ship_graph",
+    "clinical_rdt",
+    "wearable_monitoring",
+})
+_PATHOGEN_SECTION_KEYS: frozenset[str] = frozenset({
+    "norwalk_gi",
+    "sars_cov2_resp",
+    "influenza_a",
+    "norovirus",
+    "covid",
+})
 _DEFAULT_ZERO_PARAMS: frozenset[str] = frozenset({
     "dining_rotation_probability",
     "flush_aerosol_fraction",
 })
 _INACTIVE_STRINGS: frozenset[str] = frozenset({"", "none", "off", "default", "false"})
+_DESIGN_PY_ARM_TARGETS: frozenset[str] = frozenset({"ARMS", "ARM_SPECS", "OVERRIDES"})
 
 _REGISTER_CACHE: dict[tuple[str, tuple[int, int] | None], frozenset[str]] = {}
 _FROZEN_SPAN_CACHE: dict[tuple[str, tuple[int, int] | None], dict[str, tuple[float, float]]] = {}
@@ -208,14 +232,38 @@ def _is_inactive_default(param_key: str, value: Any) -> bool:
     if isinstance(value, str):
         return value.strip().lower() in _INACTIVE_STRINGS
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        if param_key.lower() in _DEFAULT_ZERO_PARAMS and float(value) == 0.0:
+        if param_key.lower() in _DEFAULT_ZERO_PARAMS and math.isclose(float(value), 0.0, abs_tol=1e-12):
             return True
     if isinstance(value, Mapping):
-        if not value:
-            return True
-        if value.get("enabled") is False:
+        if not value or value.get("enabled") is False:
             return True
     return False
+
+
+def _is_unpackable_section(low_key: str, val: Any) -> bool:
+    if not isinstance(val, Mapping):
+        return False
+    return low_key in _CONFIG_SECTION_UNPACK_KEYS or low_key in _PATHOGEN_SECTION_KEYS
+
+
+def _record_override_entry(
+    key: str,
+    val: Any,
+    out: dict[str, list[Any]],
+    allow_structural_skip: bool,
+) -> None:
+    low = key.lower()
+    if low in _NESTED_PARAM_CONTAINER_KEYS:
+        if isinstance(val, Mapping):
+            _record_override_mapping(val, out, allow_structural_skip=True)
+        return
+    if allow_structural_skip and low in _STRUCTURAL_OVERRIDE_KEYS:
+        return
+    if _is_unpackable_section(low, val):
+        if not (val.get("enabled") is False and len(val) == 1):
+            _record_override_mapping(val, out, allow_structural_skip=True)
+        return
+    out.setdefault(key, []).append(val)
 
 
 def _record_override_mapping(
@@ -226,19 +274,8 @@ def _record_override_mapping(
 ) -> None:
     for raw_key, val in mapping.items():
         key = str(raw_key).strip()
-        if not key:
-            continue
-        low = key.lower()
-        if low in _NESTED_PARAM_CONTAINER_KEYS:
-            if isinstance(val, Mapping):
-                _record_override_mapping(val, out, allow_structural_skip=True)
-            continue
-        if allow_structural_skip and low in _STRUCTURAL_OVERRIDE_KEYS:
-            continue
-        if isinstance(val, Mapping) and low == "transmission":
-            _record_override_mapping(val, out, allow_structural_skip=True)
-            continue
-        out.setdefault(key, []).append(val)
+        if key:
+            _record_override_entry(key, val, out, allow_structural_skip)
 
 
 def _load_json_if_exists(raw_path: Any, repo_root: Path) -> Mapping[str, Any] | None:
@@ -257,6 +294,25 @@ def _load_json_if_exists(raw_path: Any, repo_root: Path) -> Mapping[str, Any] | 
     return data if isinstance(data, Mapping) else None
 
 
+def _extract_assign_targets_and_value(node: ast.AST) -> tuple[list[str], ast.AST | None]:
+    if isinstance(node, ast.Assign):
+        return [t.id for t in node.targets if isinstance(t, ast.Name)], node.value
+    if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+        return [node.target.id], node.value
+    return [], None
+
+
+def _record_literal_overrides(literal: Any, out: dict[str, list[Any]]) -> None:
+    if isinstance(literal, Mapping):
+        _record_override_mapping(literal, out)
+        return
+    if not isinstance(literal, (list, tuple)):
+        return
+    for item in literal:
+        if isinstance(item, Mapping):
+            _record_override_mapping(item, out)
+
+
 def _collect_design_py_arm_params(design_py: Path, repo_root: Path, out: dict[str, list[Any]]) -> None:
     if not design_py.is_file():
         return
@@ -266,26 +322,42 @@ def _collect_design_py_arm_params(design_py: Path, repo_root: Path, out: dict[st
     except (OSError, SyntaxError, ValueError):
         return
     for node in tree.body:
-        targets: list[str] = []
-        val_node: ast.AST | None = None
-        if isinstance(node, ast.Assign):
-            targets = [t.id for t in node.targets if isinstance(t, ast.Name)]
-            val_node = node.value
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            targets = [node.target.id]
-            val_node = node.value
-        if val_node is None or not any(t in ("ARMS", "ARM_SPECS", "OVERRIDES") for t in targets):
+        targets, val_node = _extract_assign_targets_and_value(node)
+        if val_node is None or not any(t in _DESIGN_PY_ARM_TARGETS for t in targets):
             continue
         try:
             literal = ast.literal_eval(val_node)
         except (ValueError, SyntaxError):
             continue
-        if isinstance(literal, Mapping):
-            _record_override_mapping(literal, out)
-        elif isinstance(literal, (list, tuple)):
-            for item in literal:
-                if isinstance(item, Mapping):
-                    _record_override_mapping(item, out)
+        _record_literal_overrides(literal, out)
+
+
+def _extract_block_arm_id(block: Mapping[str, Any] | None) -> str | None:
+    if not isinstance(block, Mapping):
+        return None
+    bargs = block.get("args")
+    if isinstance(bargs, Mapping):
+        raw_arm = bargs.get("arm_id")
+        if isinstance(raw_arm, str) and raw_arm.strip():
+            return raw_arm.strip()
+    return None
+
+
+def _iter_matching_design_arms(
+    design_doc: Mapping[str, Any],
+    target_arm_id: str | None,
+) -> list[Mapping[str, Any]]:
+    arms = design_doc.get("arms")
+    if not isinstance(arms, Sequence) or isinstance(arms, (str, bytes)):
+        return []
+    matched: list[Mapping[str, Any]] = []
+    for arm in arms:
+        if not isinstance(arm, Mapping):
+            continue
+        if target_arm_id and str(arm.get("arm_id") or "") != target_arm_id:
+            continue
+        matched.append(arm)
+    return matched
 
 
 def _collect_design_json_params(
@@ -299,22 +371,204 @@ def _collect_design_json_params(
         sub = design_doc.get(container)
         if isinstance(sub, Mapping):
             _record_override_mapping(sub, out)
-    target_arm_id = None
-    if isinstance(block, Mapping) and isinstance(block.get("args"), Mapping):
-        raw_arm = block["args"].get("arm_id")
-        if isinstance(raw_arm, str) and raw_arm.strip():
-            target_arm_id = raw_arm.strip()
-    arms = design_doc.get("arms")
-    if not isinstance(arms, Sequence) or isinstance(arms, (str, bytes)):
-        return
-    for arm in arms:
-        if not isinstance(arm, Mapping):
-            continue
-        if target_arm_id and str(arm.get("arm_id") or "") != target_arm_id:
-            continue
+    target_arm_id = _extract_block_arm_id(block)
+    for arm in _iter_matching_design_arms(design_doc, target_arm_id):
         ov = arm.get("overrides")
         if isinstance(ov, Mapping):
             _record_override_mapping(ov, out)
+
+
+def _collect_doc_containers_and_arms(
+    doc: Mapping[str, Any] | None,
+    out: dict[str, list[Any]],
+) -> None:
+    if not isinstance(doc, Mapping):
+        return
+    for container in _NESTED_PARAM_CONTAINER_KEYS:
+        sub = doc.get(container)
+        if isinstance(sub, Mapping):
+            _record_override_mapping(sub, out)
+    arms = doc.get("arms")
+    if isinstance(arms, Sequence) and not isinstance(arms, (str, bytes)):
+        for arm in arms:
+            if isinstance(arm, Mapping):
+                _record_override_mapping(arm, out)
+
+
+def _extract_block_arg(block_map: Mapping[str, Any] | None, key: str) -> Any:
+    if block_map is None:
+        return None
+    bargs = block_map.get("args")
+    if isinstance(bargs, Mapping) and bargs.get(key):
+        return bargs.get(key)
+    return block_map.get(key)
+
+
+def _resolve_manifest_and_tier(
+    spec: Mapping[str, Any],
+    block_name: str,
+    block_map: Mapping[str, Any] | None,
+    repo_root: Path,
+) -> tuple[Mapping[str, Any] | None, str | None]:
+    manifest_ref = _extract_block_arg(block_map, "manifest") or spec.get("manifest")
+    manifest_doc = _load_json_if_exists(manifest_ref, repo_root)
+    if manifest_doc is None:
+        return None, None
+    tiers = manifest_doc.get("tiers")
+    if not isinstance(tiers, Mapping):
+        return manifest_doc, None
+    raw_tier = _extract_block_arg(block_map, "tier") or spec.get("tier") or block_name
+    tier_id = str(raw_tier).strip() if raw_tier else ""
+    return manifest_doc, (tier_id if tier_id in tiers else None)
+
+
+def _non_default_escalation_entries(
+    val: Mapping[str, Any],
+    escalation_defaults: Mapping[str, Any],
+) -> dict[str, Any]:
+    diff: dict[str, Any] = {}
+    for k, v in val.items():
+        if escalation_defaults.get(k) != v:
+            diff[k] = v
+    return diff
+
+
+def _strip_runner_default_config_overrides(
+    config_overrides: Mapping[str, Any],
+    escalation_defaults: Mapping[str, Any],
+    tier_explicit_initiation: bool,
+) -> dict[str, Any]:
+    cleaned: dict[str, Any] = {}
+    for key, val in config_overrides.items():
+        if key == "initiation" and not tier_explicit_initiation:
+            continue
+        if key == "escalation" and isinstance(val, Mapping):
+            diff = _non_default_escalation_entries(val, escalation_defaults)
+            if diff:
+                cleaned[key] = diff
+            continue
+        cleaned[key] = val
+    return cleaned
+
+
+def _extract_seed_filter(block_map: Mapping[str, Any] | None) -> set[int]:
+    if not isinstance(block_map, Mapping):
+        return set()
+    raw_seeds = block_map.get("seeds")
+    if not isinstance(raw_seeds, Sequence) or isinstance(raw_seeds, (str, bytes)):
+        return set()
+    return {int(s) for s in raw_seeds if isinstance(s, int) and not isinstance(s, bool)}
+
+
+def _filter_manifest_runs_by_seeds(
+    runs: list[tuple[str, dict[str, Any]]],
+    seed_filter: set[int],
+) -> list[dict[str, Any]]:
+    if not seed_filter:
+        return [raw_spec for _, raw_spec in runs]
+    matched = [
+        raw_spec
+        for _, raw_spec in runs
+        if int((raw_spec.get("run") or {}).get("random_seed", -1)) in seed_filter
+    ]
+    return matched if matched else [raw_spec for _, raw_spec in runs]
+
+
+def _tier_explicitly_overrides_initiation(manifest_doc: Mapping[str, Any], tier_id: str) -> bool:
+    tier = (manifest_doc.get("tiers") or {}).get(tier_id)
+    if isinstance(tier, Mapping):
+        co = tier.get("config_overrides")
+        if isinstance(co, Mapping) and "initiation" in co:
+            return True
+    surv = manifest_doc.get("surveillance_configs")
+    if isinstance(surv, Mapping):
+        for cfg_val in surv.values():
+            if isinstance(cfg_val, Mapping) and "initiation" in cfg_val:
+                return True
+    return False
+
+
+def _record_manifest_tier_run_overrides(
+    raw_specs: Sequence[Mapping[str, Any]],
+    escalation_defaults: Mapping[str, Any],
+    tier_explicit_initiation: bool,
+    out: dict[str, list[Any]],
+) -> None:
+    seen: set[str] = set()
+    for raw_spec in raw_specs:
+        co = raw_spec.get("config_overrides")
+        po = raw_spec.get("pathogen_overrides")
+        cleaned_co = (
+            _strip_runner_default_config_overrides(co, escalation_defaults, tier_explicit_initiation)
+            if isinstance(co, Mapping)
+            else {}
+        )
+        po_map = dict(po) if isinstance(po, Mapping) else {}
+        sig = json.dumps({"co": cleaned_co, "po": po_map}, sort_keys=True, default=str)
+        if sig in seen:
+            continue
+        seen.add(sig)
+        if cleaned_co:
+            _record_override_mapping(cleaned_co, out)
+        if po_map:
+            _record_override_mapping(po_map, out)
+
+
+def _collect_manifest_tier_params(
+    spec: Mapping[str, Any],
+    block_name: str,
+    block_map: Mapping[str, Any] | None,
+    repo_root: Path,
+    out: dict[str, list[Any]],
+) -> None:
+    """Resolve manifest-driven tier overrides via generate_tier_runs without starting simulations."""
+    manifest_doc, tier_id = _resolve_manifest_and_tier(spec, block_name, block_map, repo_root)
+    if manifest_doc is None:
+        return
+    _collect_doc_containers_and_arms(manifest_doc, out)
+    if tier_id is None:
+        return
+
+    for root_cand in (repo_root, REPO_ROOT):
+        mega_dir = root_cand / "picard_framework" / "runs" / "mega_cruise_campaign"
+        if mega_dir.is_dir():
+            mega_str = str(mega_dir)
+            if mega_str not in sys.path:
+                sys.path.insert(0, mega_str)
+            break
+    try:
+        from campaign_runner import _CAMPAIGN_ESCALATION_DEFAULTS, generate_tier_runs
+
+        runs = list(generate_tier_runs(dict(manifest_doc), tier_id))
+        esc_defaults = _CAMPAIGN_ESCALATION_DEFAULTS.get("escalation", {})
+    except Exception:
+        tier = (manifest_doc.get("tiers") or {}).get(tier_id)
+        if isinstance(tier, Mapping):
+            _collect_doc_containers_and_arms(tier, out)
+        return
+
+    selected_specs = _filter_manifest_runs_by_seeds(runs, _extract_seed_filter(block_map))
+    explicit_init = _tier_explicitly_overrides_initiation(manifest_doc, tier_id)
+    _record_manifest_tier_run_overrides(selected_specs, esc_defaults, explicit_init, out)
+
+
+def _collect_design_py_search_dirs(
+    campaign_dir: Path | None,
+    block_map: Mapping[str, Any] | None,
+    repo_root: Path,
+) -> list[Path]:
+    search_dirs: list[Path] = []
+    if campaign_dir is not None:
+        search_dirs.append(campaign_dir)
+    worker = block_map.get("worker") if isinstance(block_map, Mapping) else None
+    if isinstance(worker, str):
+        try:
+            worker_path = resolve_repo_path_strict(worker, repo_root)
+        except ValueError:
+            return search_dirs
+        if worker_path.parent not in search_dirs:
+            search_dirs.append(worker_path.parent)
+    return search_dirs
 
 
 def _collect_campaign_active_parameters(
@@ -324,46 +578,42 @@ def _collect_campaign_active_parameters(
     campaign_dir: Path | None = None,
     repo_root: Path = REPO_ROOT,
 ) -> dict[str, list[Any]]:
-    """Collect active campaign parameter values from spec, block, design JSON, and design.py."""
+    """Collect active campaign parameter values from spec, block, manifest tiers, design JSON, and design.py."""
     collected: dict[str, list[Any]] = {}
     block = (spec.get("blocks") or {}).get(block_name)
     block_map = block if isinstance(block, Mapping) else None
 
-    for doc in (spec, block_map):
-        if not isinstance(doc, Mapping):
-            continue
-        for container in _NESTED_PARAM_CONTAINER_KEYS:
-            sub = doc.get(container)
-            if isinstance(sub, Mapping):
-                _record_override_mapping(sub, collected)
-        arms = doc.get("arms")
-        if isinstance(arms, Sequence) and not isinstance(arms, (str, bytes)):
-            for arm in arms:
-                if isinstance(arm, Mapping):
-                    _record_override_mapping(arm, collected)
+    _collect_doc_containers_and_arms(spec, collected)
+    _collect_doc_containers_and_arms(block_map, collected)
     if block_map is not None and isinstance(block_map.get("args"), Mapping):
         _record_override_mapping(block_map["args"], collected)
 
-    design_ref = spec.get("design")
-    if block_map is not None and isinstance(block_map.get("args"), Mapping):
-        design_ref = block_map["args"].get("design") or design_ref
+    design_ref = _extract_block_arg(block_map, "design") or spec.get("design")
     design_doc = _load_json_if_exists(design_ref, repo_root)
     _collect_design_json_params(design_doc, block_map, collected)
+    _collect_manifest_tier_params(spec, block_name, block_map, repo_root, collected)
 
-    search_dirs: list[Path] = []
-    if campaign_dir is not None:
-        search_dirs.append(campaign_dir)
-    if block_map is not None and isinstance(block_map.get("worker"), str):
-        try:
-            worker_path = resolve_repo_path_strict(block_map["worker"], repo_root)
-            if worker_path.parent not in search_dirs:
-                search_dirs.append(worker_path.parent)
-        except ValueError:
-            # Worker paths outside repo_root are rejected separately by Tier 1/2 path confinement.
-            worker_path = None
-    for directory in search_dirs:
+    for directory in _collect_design_py_search_dirs(campaign_dir, block_map, repo_root):
         _collect_design_py_arm_params(directory / "design.py", repo_root, collected)
     return collected
+
+
+def _parse_frozen_numeric_values(
+    param_name: str,
+    active_values: Sequence[Any],
+) -> tuple[list[float], list[str]]:
+    numeric_vals: list[float] = []
+    violations: list[str] = []
+    for raw in active_values:
+        if not isinstance(raw, (int, float)) or isinstance(raw, bool):
+            violations.append(f"frozen sweep-only parameter {param_name!r} has non-numeric active value {raw!r}")
+            continue
+        val = float(raw)
+        if not math.isfinite(val):
+            violations.append(f"frozen sweep-only parameter {param_name!r} has non-finite value {raw!r}")
+            continue
+        numeric_vals.append(val)
+    return numeric_vals, violations
 
 
 def _check_frozen_sweep_parameter(
@@ -372,17 +622,7 @@ def _check_frozen_sweep_parameter(
     bounds: tuple[float, float],
 ) -> list[str]:
     lo, hi = bounds
-    numeric_vals: list[float] = []
-    violations: list[str] = []
-    for raw in active_values:
-        if isinstance(raw, (int, float)) and not isinstance(raw, bool):
-            val = float(raw)
-            if not math.isfinite(val):
-                violations.append(f"frozen sweep-only parameter {param_name!r} has non-finite value {raw!r}")
-                continue
-            numeric_vals.append(val)
-        else:
-            violations.append(f"frozen sweep-only parameter {param_name!r} has non-numeric active value {raw!r}")
+    numeric_vals, violations = _parse_frozen_numeric_values(param_name, active_values)
     if not numeric_vals:
         return violations
     distinct = sorted(set(numeric_vals))
@@ -403,6 +643,41 @@ def _check_frozen_sweep_parameter(
     return violations
 
 
+def _audit_single_parameter(
+    param_name: str,
+    active_vals: Sequence[Any],
+    registered: frozenset[str],
+    spans_lower: Mapping[str, tuple[float, float]],
+) -> list[str]:
+    low = param_name.lower()
+    leaf = low.rsplit(".", 1)[-1]
+    span = spans_lower.get(low) or spans_lower.get(leaf)
+    if span is not None:
+        return _check_frozen_sweep_parameter(param_name, active_vals, span)
+    if low not in registered and leaf not in registered:
+        return [
+            f"active non-default campaign parameter {param_name!r}={active_vals[0]!r} "
+            f"absent from {PROVENANCE_REGISTER_REL}",
+        ]
+    return []
+
+
+def _audit_collected_parameters(
+    collected: Mapping[str, Sequence[Any]],
+    registered: frozenset[str],
+    spans_lower: Mapping[str, tuple[float, float]],
+) -> tuple[list[str], dict[str, list[Any]]]:
+    violations: list[str] = []
+    active_checked: dict[str, list[Any]] = {}
+    for param_name, values in sorted(collected.items()):
+        active_vals = [v for v in values if not _is_inactive_default(param_name, v)]
+        if not active_vals:
+            continue
+        active_checked[param_name] = active_vals
+        violations.extend(_audit_single_parameter(param_name, active_vals, registered, spans_lower))
+    return violations, active_checked
+
+
 def validate_parameter_provenance_and_frozen_sweeps(
     spec: Mapping[str, Any],
     block_name: str,
@@ -414,7 +689,7 @@ def validate_parameter_provenance_and_frozen_sweeps(
     """Tier 1.5(a): reject unregistered active parameters and single-point frozen-sweep adoption."""
     try:
         registered = load_registered_parameter_tokens(repo_root)
-    except (FileNotFoundError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         return CheckResult("tier15_parameter_provenance", False, str(exc), {})
 
     spans = dict(frozen_sweep_spans) if frozen_sweep_spans is not None else load_frozen_sweep_spans(repo_root)
@@ -423,24 +698,7 @@ def validate_parameter_provenance_and_frozen_sweeps(
         spec, block_name, campaign_dir=campaign_dir, repo_root=repo_root,
     )
 
-    violations: list[str] = []
-    active_checked: dict[str, list[Any]] = {}
-    for param_name, values in sorted(collected.items()):
-        active_vals = [v for v in values if not _is_inactive_default(param_name, v)]
-        if not active_vals:
-            continue
-        active_checked[param_name] = active_vals
-        low = param_name.lower()
-        leaf = low.rsplit(".", 1)[-1]
-        span = spans_lower.get(low) or spans_lower.get(leaf)
-        if span is not None:
-            violations.extend(_check_frozen_sweep_parameter(param_name, active_vals, span))
-            continue
-        if low not in registered and leaf not in registered:
-            violations.append(
-                f"active non-default campaign parameter {param_name!r}={active_vals[0]!r} "
-                f"absent from {PROVENANCE_REGISTER_REL}",
-            )
+    violations, active_checked = _audit_collected_parameters(collected, registered, spans_lower)
 
     return CheckResult(
         "tier15_parameter_provenance",
@@ -521,6 +779,44 @@ def _detect_enabled_enteric_interventions(
     return enabled
 
 
+def _relative_drift_pct(dose_off: float, abs_diff: float) -> float:
+    if abs(dose_off) > 0.0:
+        return (abs_diff / abs(dose_off)) * 100.0
+    if abs_diff > 0.0:
+        return 100.0
+    return 0.0
+
+
+def _probe_single_non_enteric_pathogen(
+    pathogen_id: str,
+    evaluator: Callable[[str, bool], float],
+    interventions_label: list[str],
+) -> tuple[dict[str, float] | None, str | None]:
+    dose_off = float(evaluator(pathogen_id, False))
+    dose_on = float(evaluator(pathogen_id, True))
+    if not (math.isfinite(dose_off) and math.isfinite(dose_on)):
+        err = (
+            f"enteric-only intervention {interventions_label} "
+            f"produced non-finite dose on {pathogen_id}: off={dose_off}, on={dose_on}"
+        )
+        return None, err
+    abs_diff = abs(dose_on - dose_off)
+    rel_drift_pct = _relative_drift_pct(dose_off, abs_diff)
+    metrics = {
+        "dose_off": round(dose_off, 8),
+        "dose_on": round(dose_on, 8),
+        "rel_drift_pct": round(rel_drift_pct, 6),
+    }
+    if abs_diff > 0.0 or rel_drift_pct > 0.0:
+        err = (
+            f"enteric-only intervention {interventions_label} "
+            f"caused {rel_drift_pct:.4f}% (> 0.0%) dose drift on {pathogen_id} "
+            f"(off={dose_off:.6f}, on={dose_on:.6f})"
+        )
+        return metrics, err
+    return metrics, None
+
+
 def validate_enteric_cross_pathogen_isolation(
     spec: Mapping[str, Any],
     block_name: str,
@@ -546,34 +842,15 @@ def validate_enteric_cross_pathogen_isolation(
     evaluator = dose_evaluator or (
         lambda pid, flag: _default_sanitary_cross_pathogen_dose_probe(pid, flag, repo_root=repo_root)
     )
+    interventions_label = active_interventions or ["sanitary_exit_hand_wash"]
     violations: list[str] = []
     per_pathogen: dict[str, dict[str, float]] = {}
     for pathogen_id in NON_ENTERIC_ISOLATION_PATHOGENS:
-        dose_off = float(evaluator(pathogen_id, False))
-        dose_on = float(evaluator(pathogen_id, True))
-        abs_diff = abs(dose_on - dose_off)
-        if not (math.isfinite(dose_off) and math.isfinite(dose_on)):
-            violations.append(
-                f"enteric-only intervention {active_interventions or ['sanitary_exit_hand_wash']} "
-                f"produced non-finite dose on {pathogen_id}: off={dose_off}, on={dose_on}",
-            )
-            continue
-        rel_drift_pct = (
-            (abs_diff / abs(dose_off)) * 100.0
-            if abs(dose_off) > 0.0
-            else (100.0 if abs_diff > 0.0 else 0.0)
-        )
-        per_pathogen[pathogen_id] = {
-            "dose_off": round(dose_off, 8),
-            "dose_on": round(dose_on, 8),
-            "rel_drift_pct": round(rel_drift_pct, 6),
-        }
-        if abs_diff > 0.0 or rel_drift_pct > 0.0:
-            violations.append(
-                f"enteric-only intervention {active_interventions or ['sanitary_exit_hand_wash']} "
-                f"caused {rel_drift_pct:.4f}% (> 0.0%) dose drift on {pathogen_id} "
-                f"(off={dose_off:.6f}, on={dose_on:.6f})",
-            )
+        metrics, err = _probe_single_non_enteric_pathogen(pathogen_id, evaluator, interventions_label)
+        if metrics is not None:
+            per_pathogen[pathogen_id] = metrics
+        if err is not None:
+            violations.append(err)
 
     return CheckResult(
         "tier15_enteric_cross_pathogen_isolation",
@@ -589,6 +866,31 @@ def validate_enteric_cross_pathogen_isolation(
     )
 
 
+def _find_declared_reducer_ref(
+    spec: Mapping[str, Any],
+    block_name: str,
+    reducer_path: Path | str | None,
+) -> Any:
+    if reducer_path is not None:
+        return reducer_path
+    block = (spec.get("blocks") or {}).get(block_name)
+    if isinstance(block, Mapping):
+        block_ref = block.get("readout") or block.get("reducer")
+        if block_ref is not None:
+            return block_ref
+    return spec.get("readout") or spec.get("reducer")
+
+
+def _resolve_string_reducer_path(raw_ref: str, repo_root: Path) -> tuple[Path | None, list[str]]:
+    try:
+        resolved = resolve_repo_path_strict(raw_ref.strip(), repo_root)
+    except ValueError as exc:
+        return None, [f"invalid reducer path {raw_ref!r}: {exc}"]
+    if not resolved.is_file():
+        return None, [f"declared ratio reducer not found: {raw_ref}"]
+    return resolved, []
+
+
 def _resolve_reducer_path(
     spec: Mapping[str, Any],
     block_name: str,
@@ -596,29 +898,13 @@ def _resolve_reducer_path(
     repo_root: Path,
     reducer_path: Path | str | None,
 ) -> tuple[Path | None, list[str]]:
-    raw_ref: Any = reducer_path
-    if raw_ref is None:
-        block = (spec.get("blocks") or {}).get(block_name)
-        if isinstance(block, Mapping):
-            raw_ref = block.get("readout") or block.get("reducer")
-    if raw_ref is None:
-        raw_ref = spec.get("readout") or spec.get("reducer")
+    raw_ref = _find_declared_reducer_ref(spec, block_name, reducer_path)
     if isinstance(raw_ref, Path):
-        if raw_ref.is_file():
-            return raw_ref, []
-        return None, [f"declared ratio reducer not found: {raw_ref}"]
+        return (raw_ref, []) if raw_ref.is_file() else (None, [f"declared ratio reducer not found: {raw_ref}"])
     if isinstance(raw_ref, str) and raw_ref.strip():
-        try:
-            resolved = resolve_repo_path_strict(raw_ref.strip(), repo_root)
-        except ValueError as exc:
-            return None, [f"invalid reducer path {raw_ref!r}: {exc}"]
-        if not resolved.is_file():
-            return None, [f"declared ratio reducer not found: {raw_ref}"]
-        return resolved, []
-    if campaign_dir is not None:
-        candidate = campaign_dir / "reduce.py"
-        if candidate.is_file():
-            return candidate, []
+        return _resolve_string_reducer_path(raw_ref, repo_root)
+    if campaign_dir is not None and (campaign_dir / "reduce.py").is_file():
+        return campaign_dir / "reduce.py", []
     return None, []
 
 
@@ -654,7 +940,13 @@ def _probe_row_ratio_callable(fn_name: str, fn: Callable[[dict[str, Any]], Any])
         except Exception as exc:
             violations.append(f"ratio reducer {fn_name} raised on {label} (+inf row): {exc}")
             continue
-        if not (isinstance(val, (int, float)) and not isinstance(val, bool) and math.isinf(float(val)) and float(val) > 0.0):
+        is_pos_inf = (
+            isinstance(val, (int, float))
+            and not isinstance(val, bool)
+            and math.isinf(float(val))
+            and float(val) > 0.0
+        )
+        if not is_pos_inf:
             violations.append(
                 f"ratio reducer {fn_name} silently dropped zero-denominator +inf row ({label}): "
                 f"returned {val!r} instead of +inf",
@@ -718,6 +1010,54 @@ def _probe_gate_ratio_callable(
     return violations
 
 
+def _load_reducer_for_guard(
+    spec: Mapping[str, Any],
+    block_name: str,
+    campaign_dir: Path | None,
+    repo_root: Path,
+    reducer_path: Path | str | None,
+    reducer_module: Any,
+) -> tuple[Any, Path | None, CheckResult | None]:
+    if reducer_module is not None:
+        return reducer_module, None, None
+    resolved_path, path_errs = _resolve_reducer_path(
+        spec, block_name, campaign_dir, repo_root, reducer_path,
+    )
+    if path_errs:
+        return None, None, CheckResult("tier15_ratio_reducer_inf_guard", False, "; ".join(path_errs), {"probed": False})
+    if resolved_path is None:
+        return None, None, CheckResult(
+            "tier15_ratio_reducer_inf_guard", True, "no campaign reducer declared", {"probed": False},
+        )
+    try:
+        mod = load_isolated_campaign_module(resolved_path, "launch_gate_t15_reducer")
+    except Exception as exc:
+        err_result = CheckResult(
+            "tier15_ratio_reducer_inf_guard",
+            False,
+            f"failed to load reducer {resolved_path}: {exc}",
+            {"probed": False, "reducer_path": str(resolved_path)},
+        )
+        return None, resolved_path, err_result
+    return mod, resolved_path, None
+
+
+def _discover_ratio_callables(
+    mod: Any,
+) -> tuple[list[tuple[str, Any]], list[tuple[str, Any]]]:
+    row_fns: list[tuple[str, Any]] = []
+    gate_fns: list[tuple[str, Any]] = []
+    for name in sorted(dir(mod)):
+        attr = getattr(mod, name)
+        if not callable(attr):
+            continue
+        if _RATIO_ROW_FN_RE.match(name):
+            row_fns.append((name, attr))
+        elif _RATIO_GATE_FN_RE.match(name):
+            gate_fns.append((name, attr))
+    return row_fns, gate_fns
+
+
 def validate_ratio_reducer_zero_denominator_guard(
     spec: Mapping[str, Any],
     block_name: str,
@@ -728,47 +1068,20 @@ def validate_ratio_reducer_zero_denominator_guard(
     reducer_module: Any = None,
 ) -> CheckResult:
     """Tier 1.5(c): reject ratio reducers that silently drop zero-denominator +inf rows."""
-    mod = reducer_module
-    resolved_path: Path | None = None
-    if mod is None:
-        resolved_path, path_errs = _resolve_reducer_path(
-            spec, block_name, campaign_dir, repo_root, reducer_path,
-        )
-        if path_errs:
-            return CheckResult("tier15_ratio_reducer_inf_guard", False, "; ".join(path_errs), {"probed": False})
-        if resolved_path is None:
-            return CheckResult(
-                "tier15_ratio_reducer_inf_guard",
-                True,
-                "no campaign reducer declared",
-                {"probed": False},
-            )
-        try:
-            mod = load_isolated_campaign_module(resolved_path, "launch_gate_t15_reducer")
-        except Exception as exc:
-            return CheckResult(
-                "tier15_ratio_reducer_inf_guard",
-                False,
-                f"failed to load reducer {resolved_path}: {exc}",
-                {"probed": False, "reducer_path": str(resolved_path)},
-            )
+    mod, resolved_path, early = _load_reducer_for_guard(
+        spec, block_name, campaign_dir, repo_root, reducer_path, reducer_module,
+    )
+    if early is not None:
+        return early
 
-    row_fns = [
-        (name, getattr(mod, name))
-        for name in sorted(dir(mod))
-        if _RATIO_ROW_FN_RE.match(name) and callable(getattr(mod, name))
-    ]
-    gate_fns = [
-        (name, getattr(mod, name))
-        for name in sorted(dir(mod))
-        if _RATIO_GATE_FN_RE.match(name) and callable(getattr(mod, name))
-    ]
+    row_fns, gate_fns = _discover_ratio_callables(mod)
+    path_str = str(resolved_path) if resolved_path else None
     if not row_fns and not gate_fns:
         return CheckResult(
             "tier15_ratio_reducer_inf_guard",
             True,
             "readout module defines no A5/ratio estimator",
-            {"probed": False, "reducer_path": str(resolved_path) if resolved_path else None},
+            {"probed": False, "reducer_path": path_str},
         )
 
     violations: list[str] = []
@@ -780,12 +1093,10 @@ def validate_ratio_reducer_zero_denominator_guard(
     return CheckResult(
         "tier15_ratio_reducer_inf_guard",
         not violations,
-        "ratio reducer preserves zero-denominator +inf rows"
-        if not violations
-        else "; ".join(violations),
+        "ratio reducer preserves zero-denominator +inf rows" if not violations else "; ".join(violations),
         {
             "probed": True,
-            "reducer_path": str(resolved_path) if resolved_path else None,
+            "reducer_path": path_str,
             "row_estimators_probed": [n for n, _ in row_fns],
             "gate_estimators_probed": [n for n, _ in gate_fns],
         },

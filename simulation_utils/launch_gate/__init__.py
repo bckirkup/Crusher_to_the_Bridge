@@ -28,17 +28,6 @@ from simulation_utils.launch_gate.tier1_manifest import (
     validate_preregistered_power,
     validate_protocols_path_binding,
 )
-from simulation_utils.launch_gate.tier15_anticheat import (
-    DEFAULT_FROZEN_SWEEP_SPANS,
-    ENTERIC_ONLY_INTERVENTIONS,
-    NON_ENTERIC_ISOLATION_PATHOGENS,
-    load_frozen_sweep_spans,
-    load_registered_parameter_tokens,
-    run_tier15_anticheat_gate,
-    validate_enteric_cross_pathogen_isolation,
-    validate_parameter_provenance_and_frozen_sweeps,
-    validate_ratio_reducer_zero_denominator_guard,
-)
 from simulation_utils.launch_gate.tier2_preflight import (
     check_crew_exemption_from_protocols,
     clear_tier2_caches,
@@ -62,6 +51,17 @@ from simulation_utils.launch_gate.tier3_dryrun import (
     validate_multiday_canary_saturation_contract,
     validate_reducer_receipt,
     validate_saturation_burnout,
+)
+from simulation_utils.launch_gate.tier15_anticheat import (
+    DEFAULT_FROZEN_SWEEP_SPANS,
+    ENTERIC_ONLY_INTERVENTIONS,
+    NON_ENTERIC_ISOLATION_PATHOGENS,
+    load_frozen_sweep_spans,
+    load_registered_parameter_tokens,
+    run_tier15_anticheat_gate,
+    validate_enteric_cross_pathogen_isolation,
+    validate_parameter_provenance_and_frozen_sweeps,
+    validate_ratio_reducer_zero_denominator_guard,
 )
 
 __all__ = [

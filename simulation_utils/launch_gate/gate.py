@@ -12,12 +12,12 @@ from simulation_utils.launch_gate.models import (
     TierResult,
 )
 from simulation_utils.launch_gate.tier1_manifest import run_tier1_manifest_gate
-from simulation_utils.launch_gate.tier15_anticheat import run_tier15_anticheat_gate
 from simulation_utils.launch_gate.tier2_preflight import run_tier2_preflight_gate
 from simulation_utils.launch_gate.tier3_dryrun import (
     _pinned_provenance_env,
     run_tier3_dryrun_gate,
 )
+from simulation_utils.launch_gate.tier15_anticheat import run_tier15_anticheat_gate
 
 
 def _first_failure(tier_result: TierResult) -> tuple[str, list[str]]:

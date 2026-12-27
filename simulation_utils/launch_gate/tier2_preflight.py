@@ -85,6 +85,7 @@ _ZERO_EPOCH_CREW_CACHE: dict[
 _LIVE_COVID_CONSTANTS_CACHE: dict[tuple[str, tuple[int, int] | None], dict[str, float]] = {}
 _DEFAULT_CRUSHER_CFG_CACHE: dict[tuple[str, tuple[int, int] | None], dict[str, Any]] = {}
 _CONTAM_COMMISSIONING_CACHE: dict[tuple[Any, ...], tuple[str, ...]] = {}
+_CONTAM_PATH_MAP_FILENAME = "path_map.json"
 _VSP_OVERRIDE_CONTAINER_KEYS = (
     "config_overrides",
     "cfg_overrides",
@@ -1301,7 +1302,7 @@ def _verify_native_hvac_calibration_parity(repo_root: Path) -> list[str]:
     roots = (str(repo_root.resolve()),)
     spatial = read_confined_json(plat_dir / "spatial_layout.json", allowed_roots=roots)
     airflow = read_confined_json(plat_dir / "air_flow_paths.json", allowed_roots=roots)
-    path_map = read_confined_json(plat_dir / "contam" / "path_map.json", allowed_roots=roots)
+    path_map = read_confined_json(plat_dir / "contam" / _CONTAM_PATH_MAP_FILENAME, allowed_roots=roots)
 
     errors: list[str] = []
     if not math.isclose(float(airflow.get("oa_fraction", -1.0)), 0.2, rel_tol=1e-6):
@@ -1388,9 +1389,9 @@ def verify_contam_commissioning(
     file_sigs = (
         _file_stat_sig(dest_dir / "spatial_layout.json"),
         _file_stat_sig(dest_dir / "air_flow_paths.json"),
-        _file_stat_sig(dest_dir / "contam" / "path_map.json"),
+        _file_stat_sig(dest_dir / "contam" / _CONTAM_PATH_MAP_FILENAME),
         tuple(
-            _file_stat_sig(repo_root / "data" / "platforms" / p / "contam" / "path_map.json")
+            _file_stat_sig(repo_root / "data" / "platforms" / p / "contam" / _CONTAM_PATH_MAP_FILENAME)
             for p in plat_tuple
         ),
     )
@@ -1498,10 +1499,9 @@ def _collect_campaign_vsp_overrides(
         args_layer = _extract_vsp_override_layer(block["args"])
         if args_layer:
             merged = _deep_merge_config(merged, args_layer)
-    for arm_ov in _matching_design_arm_overrides(block, design):
-        arm_layer = _extract_vsp_override_layer(arm_ov)
-        if arm_layer:
-            merged = _deep_merge_config(merged, arm_layer)
+    arm_layer = _extract_vsp_override_layer(_matching_design_arm_overrides(block, design))
+    if arm_layer:
+        merged = _deep_merge_config(merged, arm_layer)
     return merged
 
 
@@ -1552,6 +1552,7 @@ def verify_vsp_escalation_and_null_fwer(
 ) -> CheckResult:
     """Fast (<1 s) check of ADV-098 smooth 5%-AR VSP escalation and 5-hull <1% 168-h null FWER."""
     from crusher_labs import stoplight as sl
+    from engines.sim_clock import SimClock
     from orchestrator_init import _effective_alert_sick_call_threshold, propose_escalation_level
 
     cfg = _load_default_crusher_config(repo_root)
@@ -1562,7 +1563,8 @@ def verify_vsp_escalation_and_null_fwer(
         cfg = _deep_merge_config(cfg, cfg_override)
 
     esc_cfg = cfg.get("escalation") or {}
-    alert_voyage = sl.resolve_voyage_fwer_epochs(esc_cfg, cfg=cfg)
+    sim_clock = SimClock.from_config(cfg)
+    seven_day_epochs = max(1, int(sim_clock.epochs_for_hours(sl.DEFAULT_VOYAGE_FWER_HOURS)))
     violations: list[str] = []
     per_hull: dict[str, dict[str, Any]] = {}
     rdt_spec = sl.resolve_rdt_specificity(cfg)
@@ -1583,20 +1585,34 @@ def verify_vsp_escalation_and_null_fwer(
         p_sick = min(1.0, mu_sick / float(pop_size))
         alert_k = _effective_alert_sick_call_threshold(esc_cfg, cfg, pop_size)
         p_alert_ep = sl.binomial_upper_tail_probability(alert_k, pop_size, p_sick)
-        alert_fwer = -math.expm1(alert_voyage * math.log1p(-p_alert_ep)) if 0.0 < p_alert_ep < 1.0 else p_alert_ep
+        alert_fwer = (
+            -math.expm1(seven_day_epochs * math.log1p(-p_alert_ep))
+            if 0.0 < p_alert_ep < 1.0
+            else p_alert_ep
+        )
 
-        (syn_a, syn_r), (rdt_a, rdt_r), stoplight_voyage = _resolve_stoplight_thresholds_for_hull(
+        (syn_a, syn_r), (rdt_a, rdt_r), _ = _resolve_stoplight_thresholds_for_hull(
             cfg, pop_size, mu_sick, rdt_spec,
         )
         amber_fwer = sl.joint_syndromic_rdt_voyage_fwer(
-            pop_size, p_sick, rdt_spec, syndromic_threshold=syn_a, rdt_threshold=rdt_a, voyage_epochs=stoplight_voyage,
+            pop_size,
+            p_sick,
+            rdt_spec,
+            syndromic_threshold=syn_a,
+            rdt_threshold=rdt_a,
+            voyage_epochs=seven_day_epochs,
         )
         red_fwer = sl.joint_syndromic_rdt_voyage_fwer(
-            pop_size, p_sick, rdt_spec, syndromic_threshold=syn_r, rdt_threshold=rdt_r, voyage_epochs=stoplight_voyage,
+            pop_size,
+            p_sick,
+            rdt_spec,
+            syndromic_threshold=syn_r,
+            rdt_threshold=rdt_r,
+            voyage_epochs=seven_day_epochs,
         )
         if max(alert_fwer, amber_fwer, red_fwer) >= 0.01:
             violations.append(
-                f"ADV-088 null FWER >= 1% on {hull_label}: "
+                f"ADV-088 null FWER >= 1% on {hull_label} (168-h window, {seven_day_epochs} epochs): "
                 f"alert={alert_fwer:.5f}, amber={amber_fwer:.5f}, red={red_fwer:.5f}",
             )
         per_hull[hull_label] = {
@@ -1614,6 +1630,7 @@ def verify_vsp_escalation_and_null_fwer(
         else "; ".join(violations),
         {
             "hulls_checked": len(per_hull),
+            "evaluation_window_epochs": seven_day_epochs,
             "overrides_applied": bool(campaign_overrides or cfg_override),
             "per_hull": per_hull,
         },
