@@ -14,6 +14,7 @@ import pytest
 from campaigns.covid.dp_route_decomp_02b_v5.readout import evaluate_decomp_02b_v5
 from campaigns.covid.dp_union_04.readout import (
     PRIMARY_ARM_ID,
+    _is_extinct_cell,
     aggregate_operational_network_telemetry,
     audit_sensitivity_arm_evidence,
     evaluate_dp_union_04,
@@ -360,8 +361,8 @@ def test_adv099_clause1_fails_on_saturated_burnout_or_extinction() -> None:
         arm_id="sens_exponential_dose_response",
         theta=3160.0,
         seed=2,
-        infections_total=1,
-        pre_day16_attack_rate=1.0 / 3711.0,
+        infections_total=0,
+        pre_day16_attack_rate=0.0,
     )
     ext_audit = audit_sensitivity_arm_evidence([extinct], arm_id="sens_exponential_dose_response")
     assert ext_audit["adv099_clause1_check"]["pre_day16_ar_lt_25pct"] is True
@@ -472,3 +473,125 @@ def test_real_engine_1epoch_sensitivity_cells_flow_into_v5_and_dp_union_04_reado
     empty = summarize_epidemic_outcomes([])
     assert empty["n_cells"] == 0
     assert empty["adv099_clause1_check"]["pass"] is False
+
+
+def test_is_extinct_cell_nested_seed_ring_and_ex_seed_infections_total() -> None:
+    """PR #1600 review (PRRT_kwDOSl6Rac7JYsuH): handle nested seed_ring and ex-seed infections_total."""
+    # Exact worker serialized payload shape: nested seed_ring.aboard_window_acquisitions == 1,
+    # ex-seed infections_total == 1, and NO top-level aboard_window_acquisitions.
+    worker_one_secondary = {
+        "cell": {"theta": 3160.0, "seed": 20200303, "arm_id": "sens_exponential_dose_response"},
+        "dp_union_04_arm_id": "sens_exponential_dose_response",
+        "aboard_total": 3711,
+        "infections_total": 1,
+        "attack_rate": 1.0 / 3711.0,
+        "pre_day16_attack_rate": 1.0 / 3711.0,
+        "seed_ring": {"aboard_window_acquisitions": 1},
+    }
+    assert _is_extinct_cell(worker_one_secondary) is False
+    audit_one = audit_sensitivity_arm_evidence(
+        [worker_one_secondary], arm_id="sens_exponential_dose_response",
+    )
+    assert audit_one["epidemic_outcomes"]["n_extinct"] == 0
+    assert audit_one["adv099_clause1_check"]["non_extinct"] is True
+    assert audit_one["adv099_clause1_check"]["pass"] is True
+
+    # Zero secondary acquisitions in nested seed_ring is extinct
+    worker_zero_secondary = {
+        **worker_one_secondary,
+        "infections_total": 0,
+        "attack_rate": 0.0,
+        "pre_day16_attack_rate": 0.0,
+        "seed_ring": {"aboard_window_acquisitions": 0},
+    }
+    assert _is_extinct_cell(worker_zero_secondary) is True
+    audit_zero = audit_sensitivity_arm_evidence(
+        [worker_zero_secondary], arm_id="sens_exponential_dose_response",
+    )
+    assert audit_zero["epidemic_outcomes"]["n_extinct"] == 1
+    assert audit_zero["adv099_clause1_check"]["non_extinct"] is False
+    assert audit_zero["adv099_clause1_check"]["pass"] is False
+
+    # Fallback without seed_ring / aboard_window_acquisitions uses ex-seed infections_total <= 0
+    assert _is_extinct_cell({"infections_total": 1}) is False
+    assert _is_extinct_cell({"infections_total": 0}) is True
+
+
+def test_adv122_verify_erratum_rejects_tampered_values_even_with_valid_occurrences(
+    tmp_path: Path,
+) -> None:
+    """PR #1600 review (PRRT_kwDOSl6Rac7JYsuf): tampered thresholds/p-values fail even alongside valid ones."""
+    mod = _load_verify_erratum_module()
+    base_report = (ERRATUM_DIR / "covid_v5_root_cause_report.md").read_text(encoding="utf-8")
+    base_readme = (ERRATUM_DIR / "README.md").read_text(encoding="utf-8")
+
+    # Sanity check: untampered copies pass
+    rep_ok = tmp_path / "report_ok.md"
+    rdm_ok = tmp_path / "readme_ok.md"
+    rep_ok.write_text(base_report, encoding="utf-8")
+    rdm_ok.write_text(base_readme, encoding="utf-8")
+    assert mod.verify_erratum_documents(report_path=rep_ok, readme_path=rdm_ok)["passed"] is True
+
+    # 1. Tampered before_share band appended alongside valid [0.073, 0.273] in report
+    rep_bad_band = tmp_path / "report_bad_band.md"
+    rep_bad_band.write_text(
+        base_report + "\nNote: stale `before_share` band `[0.073, 0.299]` slipped in.\n",
+        encoding="utf-8",
+    )
+    res_band = mod.verify_erratum_documents(report_path=rep_bad_band, readme_path=rdm_ok)
+    assert res_band["passed"] is False
+    assert any("before_share band" in err for err in res_band["errors"])
+
+    # 2. Tampered Fisher exact p-value appended alongside valid Fisher exact p = 1.0000 in report
+    rep_bad_fisher = tmp_path / "report_bad_fisher.md"
+    rep_bad_fisher.write_text(
+        base_report + "\nNote: erroneous unique-seed Fisher exact `p = 0.0420`.\n",
+        encoding="utf-8",
+    )
+    res_fisher = mod.verify_erratum_documents(report_path=rep_bad_fisher, readme_path=rdm_ok)
+    assert res_fisher["passed"] is False
+    assert any("unique-seed Fisher" in err for err in res_fisher["errors"])
+
+    # 3. Tampered Fisher exact p-value appended alongside valid p = 1.0000 in README
+    rdm_bad_fisher = tmp_path / "readme_bad_fisher.md"
+    rdm_bad_fisher.write_text(
+        base_readme + "\nNote: erroneous Fisher exact `p = 0.850`.\n",
+        encoding="utf-8",
+    )
+    res_rdm_fisher = mod.verify_erratum_documents(report_path=rep_ok, readme_path=rdm_bad_fisher)
+    assert res_rdm_fisher["passed"] is False
+    assert any("README.md" in err and "Fisher" in err for err in res_rdm_fisher["errors"])
+
+    # 4. Tampered permutation p-value appended alongside valid p = 0.2189
+    rep_bad_perm = tmp_path / "report_bad_perm.md"
+    rep_bad_perm.write_text(
+        base_report + "\nNote: stale permutation test two-sided `p = 0.0123`.\n",
+        encoding="utf-8",
+    )
+    res_perm = mod.verify_erratum_documents(report_path=rep_bad_perm, readme_path=rdm_ok)
+    assert res_perm["passed"] is False
+    assert any("permutation p=" in err for err in res_perm["errors"])
+
+    # 5. Tampered capture floor alongside valid 67% floor in README
+    rdm_bad_floor = tmp_path / "readme_bad_floor.md"
+    rdm_bad_floor.write_text(
+        base_readme + "\nNote: stale capture floor = 75% in summary.\n",
+        encoding="utf-8",
+    )
+    res_floor = mod.verify_erratum_documents(report_path=rep_ok, readme_path=rdm_bad_floor)
+    assert res_floor["passed"] is False
+    assert any("capture floor" in err for err in res_floor["errors"])
+
+
+def test_adv122_regenerate_fig1_svg_is_byte_deterministic(tmp_path: Path) -> None:
+    """PR #1600 review (PRRT_kwDOSl6Rac7JYsvH): repeated SVG exports are byte-identical without timestamps."""
+    mod = _load_verify_erratum_module()
+    png1, svg1 = mod.regenerate_fig1(assets_dir=tmp_path / "run1")
+    png2, svg2 = mod.regenerate_fig1(assets_dir=tmp_path / "run2")
+    svg1_bytes = svg1.read_bytes()
+    svg2_bytes = svg2.read_bytes()
+    assert png1.is_file() and png2.is_file()
+    assert svg1_bytes == svg2_bytes
+    assert b"<dc:date>" not in svg1_bytes
+    assert b"67%" in svg1_bytes
+    assert b"75%" not in svg1_bytes

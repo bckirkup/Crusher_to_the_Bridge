@@ -1324,10 +1324,15 @@ def _extract_attack_rate(cell: Mapping[str, Any]) -> float | None:
 
 
 def _is_extinct_cell(cell: Mapping[str, Any]) -> bool:
+    seed_ring = cell.get("seed_ring")
+    if isinstance(seed_ring, Mapping) and seed_ring.get("aboard_window_acquisitions") is not None:
+        return int(seed_ring["aboard_window_acquisitions"]) <= 0
     if cell.get("aboard_window_acquisitions") is not None:
         return int(cell["aboard_window_acquisitions"]) <= 0
+    if cell.get("non_index_acquisitions") is not None:
+        return int(cell["non_index_acquisitions"]) <= 0
     if cell.get("infections_total") is not None:
-        return int(cell["infections_total"]) <= 1
+        return int(cell["infections_total"]) <= 0
     return False
 
 

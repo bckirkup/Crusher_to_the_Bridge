@@ -16,6 +16,7 @@ import itertools
 import json
 import math
 import re
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -413,9 +414,141 @@ def regenerate_fig1(
     png_path = assets_dir / "fig1_capture_decomposition.png"
     svg_path = assets_dir / "fig1_capture_decomposition.svg"
     fig.savefig(png_path, dpi=220)
-    fig.savefig(svg_path)
+    with matplotlib.rc_context({"svg.hashsalt": "covid-v5-root-cause-fig1"}):
+        fig.savefig(svg_path, metadata={"Date": None})
     plt.close(fig)
     return png_path, svg_path
+
+
+def _check_before_share_bands(
+    text: str,
+    label: str,
+    expected_band: Sequence[float],
+    *,
+    require_present: bool,
+) -> list[str]:
+    """Verify every quoted before_share [lo, hi] band matches the frozen design JSON."""
+    exp_lo, exp_hi = float(expected_band[0]), float(expected_band[1])
+    errors: list[str] = []
+    matched = 0
+    for line_no, line in enumerate(text.splitlines(), 1):
+        if not re.search(r"before[_ -]share|×\s*\[150", line, re.I):
+            continue
+        for m in re.finditer(r"\[\s*(0\.\d+)\s*,\s*(0\.\d+)\s*\]", line):
+            lo, hi = float(m.group(1)), float(m.group(2))
+            prefix = line[max(0, m.start() - 32):m.start()].lower()
+            if "t4" in prefix or "kagoshima" in prefix or "ashore" in prefix:
+                continue
+            matched += 1
+            if not (math.isclose(lo, exp_lo, abs_tol=1e-9) and math.isclose(hi, exp_hi, abs_tol=1e-9)):
+                errors.append(
+                    f"{label} L{line_no}: before_share band [{lo}, {hi}] != frozen [{exp_lo}, {exp_hi}]",
+                )
+    if require_present and matched == 0:
+        errors.append(f"{label}: missing frozen before_share band [{exp_lo}, {exp_hi}]")
+    return errors
+
+
+def _check_capture_floors(
+    text: str,
+    label: str,
+    expected_pct: float,
+) -> list[str]:
+    """Verify every quoted capture floor percentage matches the frozen design floor."""
+    errors: list[str] = []
+    matched = 0
+    patterns = (
+        r"(?:frozen\s+)?floor\s*(?:=|:)?\s*`?(\d+(?:\.\d+)?)%`?",
+        r"`?(\d+(?:\.\d+)?)%`?\s*(?:capture\s+|admissibility\s+)?floor",
+        r"<\s*`?(\d+(?:\.\d+)?)%`?\s*(?:frozen-floor|ceiling)",
+    )
+    for line_no, line in enumerate(text.splitlines(), 1):
+        for pat in patterns:
+            for m in re.finditer(pat, line, re.I):
+                val = float(m.group(1))
+                matched += 1
+                if not math.isclose(val, expected_pct, abs_tol=1e-6):
+                    errors.append(
+                        f"{label} L{line_no}: capture floor {val}% != frozen {expected_pct:.0f}%",
+                    )
+    if matched == 0:
+        errors.append(f"{label}: missing frozen capture floor {expected_pct:.0f}%")
+    return errors
+
+
+def _check_fisher_p_values(
+    text: str,
+    label: str,
+    kag: dict[str, Any],
+) -> list[str]:
+    """Verify every Fisher exact p-value matches recomputed unique-seed or naive 100-cell Fisher p."""
+    errors: list[str] = []
+    n_unique = 0
+    exp_unique = float(kag["ever_founder_fisher_p"])
+    exp_naive = float(kag["naive_100cell_fisher_p"])
+    pat = re.compile(
+        r"(naive(?:\s+100-cell)?\s+)?Fisher(?:\s+exact)?\s*(?:\(\s*)?`?p\s*=\s*([0-9]+(?:\.[0-9]+)?)`?",
+        re.I,
+    )
+    for line_no, line in enumerate(text.splitlines(), 1):
+        for m in pat.finditer(line):
+            is_naive = bool(m.group(1))
+            val = float(m.group(2))
+            if is_naive:
+                if not math.isclose(val, exp_naive, abs_tol=5e-4):
+                    errors.append(
+                        f"{label} L{line_no}: naive Fisher p={val} != recomputed {exp_naive:.4f}",
+                    )
+            else:
+                n_unique += 1
+                if not math.isclose(val, exp_unique, abs_tol=5e-4):
+                    errors.append(
+                        f"{label} L{line_no}: unique-seed Fisher p={val} != recomputed {exp_unique:.4f}",
+                    )
+    if n_unique == 0:
+        errors.append(f"{label}: missing unique-seed Fisher exact p={exp_unique:.3f}")
+    return errors
+
+
+def _check_permutation_p_values(
+    text: str,
+    label: str,
+    kag: dict[str, Any],
+) -> list[str]:
+    """Verify every Kagoshima permutation p-value matches recomputed exact permutation p."""
+    errors: list[str] = []
+    n_two_sided = 0
+    exp_two = float(kag["exact_permutation_two_sided_p"])
+    exp_one = float(kag["exact_permutation_one_sided_p"])
+    two_pats = (
+        re.compile(
+            r"permutation(?:\s+test)?[^\n.;]{0,140}?(?:two-sided\s+)?`?p\s*=\s*([0-9]+(?:\.[0-9]+)?)`?",
+            re.I,
+        ),
+        re.compile(
+            r"CRN\s+(?:Seed-)?Parity\s+(?:Pseudoreplication|Confounding)\s*\(`?p\s*=\s*([0-9]+(?:\.[0-9]+)?)`?",
+            re.I,
+        ),
+    )
+    one_pat = re.compile(r"one-sided\s+`?p\s*=\s*([0-9]+(?:\.[0-9]+)?)`?", re.I)
+    for line_no, line in enumerate(text.splitlines(), 1):
+        for pat in two_pats:
+            for m in pat.finditer(line):
+                val = float(m.group(1))
+                n_two_sided += 1
+                if not math.isclose(val, exp_two, abs_tol=5e-4):
+                    errors.append(
+                        f"{label} L{line_no}: permutation p={val} != recomputed {exp_two:.4f}",
+                    )
+        for m in one_pat.finditer(line):
+            val = float(m.group(1))
+            if not math.isclose(val, exp_one, abs_tol=5e-4):
+                errors.append(
+                    f"{label} L{line_no}: one-sided permutation p={val} != recomputed {exp_one:.4f}",
+                )
+    if n_two_sided == 0:
+        errors.append(f"{label}: missing exact Kagoshima permutation p={exp_two:.4f}")
+    return errors
 
 
 def verify_erratum_documents(
@@ -423,51 +556,64 @@ def verify_erratum_documents(
     readme_path: Path = README_PATH,
     design_path: Path = DESIGN_PATH,
     wave1_csv: Path = DATA_DIR / "wave1_100cells_founder_formation.csv",
+    svg_path: Path = ASSETS_DIR / "fig1_capture_decomposition.svg",
 ) -> dict[str, Any]:
-    """Audit report & README against frozen design thresholds and computed Kagoshima stats."""
+    """Audit report, README, and fig1 SVG against frozen design thresholds and computed Kagoshima stats."""
     thresholds = load_frozen_thresholds(design_path)
     kag = compute_kagoshima_seed_statistics(wave1_csv)
     report_text = report_path.read_text(encoding="utf-8")
     readme_text = readme_path.read_text(encoding="utf-8")
-    svg_text = (ASSETS_DIR / "fig1_capture_decomposition.svg").read_text(encoding="utf-8")
+    svg_text = svg_path.read_text(encoding="utf-8")
 
     errors: list[str] = []
     if not math.isclose(thresholds["capture_floor"], 0.67, abs_tol=1e-9):
         errors.append(f"Unexpected frozen capture floor: {thresholds['capture_floor']}")
 
-    # 1. Zero stale 75% capture-floor references
-    stale_75 = re.findall(r"(?:floor\s*=?\s*75|75(?:\.00)?%\s*(?:floor|ceiling)|<\s*75%\s*ceiling)", report_text, re.I)
-    if stale_75:
-        errors.append(f"Stale 75% capture floor found in report: {stale_75}")
-    if "67%" not in report_text and "67.00%" not in report_text:
-        errors.append("Report missing corrected 67% capture floor")
+    # 1. Exhaustive capture-floor and SVG checks
+    errors.extend(_check_capture_floors(report_text, "report", thresholds["capture_floor_pct"]))
+    errors.extend(_check_capture_floors(readme_text, "README.md", thresholds["capture_floor_pct"]))
     if "67%" not in svg_text:
         errors.append("fig1_capture_decomposition.svg missing 67% floor label")
     if "75%" in svg_text:
         errors.append("fig1_capture_decomposition.svg still contains stale 75% label")
 
-    # 2. Pass-1 attribution (no blaming Pass-2 for starving other_passengers)
-    stale_pass2 = re.findall(r"Step-1\s+Pass-2\s+Retests|Pass-2\s+retests\s+of\s+prior\s+negatives|before\s+burning\s+450", report_text, re.I)
+    # 2. Exhaustive before_share band checks against frozen design JSON
+    errors.extend(
+        _check_before_share_bands(
+            report_text, "report", thresholds["before_share_band"], require_present=True,
+        ),
+    )
+    errors.extend(
+        _check_before_share_bands(
+            readme_text, "README.md", thresholds["before_share_band"], require_present=False,
+        ),
+    )
+
+    # 3. Pass-1 attribution (no blaming Pass-2 for starving other_passengers)
+    stale_pass2 = re.findall(
+        r"Step-1\s+Pass-2\s+Retests|Pass-2\s+retests\s+of\s+prior\s+negatives|before\s+burning\s+450",
+        report_text,
+        re.I,
+    )
     if stale_pass2:
         errors.append(f"Stale Pass-2 starvation attribution in report: {stale_pass2}")
     if "Pass-1" not in report_text or "retest_on_new_indication" not in report_text:
         errors.append("Report missing Pass-1 retest_on_new_indication attribution")
 
-    # 3. Kagoshima independent-seed permutation p=0.2189 and 5/10 vs 5/10 Fisher p=1.000
-    perm_str = f"{kag['exact_permutation_two_sided_p']:.4f}"
-    if perm_str not in report_text:
-        errors.append(f"Report missing exact Kagoshima permutation p={perm_str}")
-    if "5/10" not in report_text or "1.000" not in report_text:
-        errors.append("Report missing 5/10 vs 5/10 unique-seed Fisher p=1.000")
+    # 4. Exhaustive Kagoshima Fisher & permutation p-value checks in both report and README
+    errors.extend(_check_fisher_p_values(report_text, "report", kag))
+    errors.extend(_check_fisher_p_values(readme_text, "README.md", kag))
+    errors.extend(_check_permutation_p_values(report_text, "report", kag))
+    errors.extend(_check_permutation_p_values(readme_text, "README.md", kag))
+    if "5/10" not in report_text or "5/10" not in readme_text:
+        errors.append("Report or README missing 5/10 vs 5/10 unique-seed count")
 
-    # 4. DP -> GM transfer matrix & anti-tuning guardrails
-    if "Greg Mortimer" not in report_text:
-        errors.append("Report missing DP -> GM (Greg Mortimer) transfer matrix")
+    # 5. DP -> GM transfer matrix & anti-tuning guardrails
+    if "Greg Mortimer" not in report_text or "Greg Mortimer" not in readme_text:
+        errors.append("Report or README missing DP -> GM (Greg Mortimer) transfer matrix")
     for required_token in ("lag_0d", "index_onset_day", "Mizumoto"):
         if required_token not in report_text:
             errors.append(f"Report missing anti-tuning guardrail token {required_token!r}")
-    if "67%" not in readme_text or "0.2189" not in readme_text or "Greg Mortimer" not in readme_text:
-        errors.append("README.md missing erratum summary (67% floor, p=0.2189, or DP->GM transfer)")
 
     return {
         "passed": len(errors) == 0,
