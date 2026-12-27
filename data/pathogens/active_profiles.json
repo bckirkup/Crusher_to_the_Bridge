@@ -668,7 +668,7 @@
           "notes": "Per-positive-day episodic airborne burst transfer from Zhou et al. 2023 (Lancet Microbe, DOI 10.1016/S2666-5247(23)00101-5) as digitized in COVID-SHED-SHAPELIB-01: across 63 positive room-air samples from 18 human-challenge participants, 86% of total airborne viral RNA occurred on 3 individual timepoints (burst_probability = 3/63 = 0.047619, burst_to_baseline_ratio = 122.857143; E[B] = 1.0000). ADV-085 / ADV-029 / ADV-059: max_viable_day = 8 strictly gates episodic super-bursts to the primary-culture viable window (days <= +8, 0.0% super-bursts past day +8). Optional puhach_viable_exponent (default 1.0; Puhach 2022 r = +0.7597 sensitivity arm gamma = 0.2403) and emission_shape.within_host_correlation (default 0.0) support correlated viable-burst sensitivity analysis while preserving E[B] = 1.0000.",
           "max_viable_day": 8
         },
-        "notes": "Primary-culture viable-virus-decoupled zero-inflated daily respiratory emission shape (ADV-085 / ADV-029 / ADV-005 / ADV-030 / ADV-059). Transparently digitized from primary infectiousness and viral-culture literature: He et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0869-5 & Author Correction DOI 10.1038/s41591-020-1016-z; presymptomatic share 0.44 [0.30-0.57]), Ferretti et al. 2020 (presymptomatic 0.41 [0.31-0.50], onset/day+1 0.35 [0.26-0.45]), Hakki et al. 2022 (Lancet Respir Med, DOI 10.1016/S2213-2600(22)00226-0; ATACCC unvaccinated PFU culture growth +2.17 log10/d and decline -1.13 log10/d), Killingley et al. 2022 (Nat Med 28:1031-1041, DOI 10.1038/s41591-022-01780-9; throat qPCR eclipse floor 1.7 d, FFA peak near onset), W\u00f6lfel et al. 2020 (no viable isolates past day +8), and Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 0 viable isolates past day +9 across 43 studies, n=3,229). Expected-mass shares: presymptomatic (days < 0) = 48.73% (in [0.35, 0.55]), day 0 = 26.17%, days >= +1 = 25.10% (>= 10%), days >= +8 = 0.022% (<= 3%), max_viable_day = 8 (in {7, 8, 9}). Paired with Lauer et al. 2020 ancestral incubation (median 5.2 d, GSD 1.43, min_days = 1.7 d), intrinsic generation time = 5.885 d (Lotka-Euler r = 0.1688 /d at R0 = 2.5) and growth-weighted realized unsaturated GT = 4.52-5.10 d across r = 0.15-0.30 /d (all inside [4.5, 6.0] d). Zhou et al. 2023 exhaled mask-RNA (9.54 d intrinsic GT) is retained as sensitivity comparator sens_zhou_mask_rna. Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020). Zero fitting to Diamond Princess or Greg Mortimer targets."
+        "notes": "Primary-culture viable-virus-decoupled zero-inflated daily respiratory emission shape (ADV-085 / ADV-029 / ADV-005 / ADV-030 / ADV-059 / ADV-121). Transparently digitized from primary infectiousness and viral-culture literature: He et al. 2020 (Nat Med, DOI 10.1038/s41591-020-0869-5 & Author Correction DOI 10.1038/s41591-020-1016-z; presymptomatic share 0.44 [0.30-0.57]), Ferretti et al. 2020 (presymptomatic 0.41 [0.31-0.50], onset/day+1 0.35 [0.26-0.45]), Hakki et al. 2022 (Lancet Respir Med, DOI 10.1016/S2213-2600(22)00226-0; ATACCC unvaccinated PFU culture growth +2.17 log10/d and decline -1.13 log10/d), Killingley et al. 2022 (Nat Med 28:1031-1041, DOI 10.1038/s41591-022-01780-9; throat qPCR eclipse floor 1.7 d, FFA peak near onset), W\u00f6lfel et al. 2020 (no viable isolates past day +8), and Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 0 viable isolates past day +9 across 43 studies, n=3,229). Expected-mass shares: presymptomatic (days < 0) = 48.73% (in [0.35, 0.55]), day 0 = 26.17%, days >= +1 = 25.10% (>= 10%), days >= +8 = 0.022% (<= 3%), max_viable_day = 8 (in {7, 8, 9}). Paired with the unified Wei et al. 2021 catalog incubation (median 5.8 d, GSD 1.57, min_days = 1.7 d), intrinsic generation time = 6.7939 d (SD 3.2878 d; Lotka-Euler r = 0.1499 /d at R0 = 2.5). Optional Puhach et al. 2022 viable-burst scaling (puhach_viable_exponent = 0.2403, within_host_correlation = 0.5) compresses Zhou 2023 122.86x RNA bursts to 3.18x viable bursts (raising non-burst baseline from 0.1470x to 0.9061x mean while preserving E[B] = 1.0000). Zhou et al. 2023 exhaled mask-RNA (9.54 d intrinsic GT) is retained as sensitivity comparator sens_zhou_mask_rna. Upper-respiratory RT-PCR detectability remains decoupled on observation_model.detectable_duration_days = 21 (Kucirka et al. 2020), with opt-in Cevik/Fontana post-Day-21 RNA clearance tail (post_day21_rna_clearance_tail). Zero fitting to Diamond Princess or Greg Mortimer targets."
       },
       "airborne_emission_mode": "continuous_fraction",
       "airborne_emission_notes": "Fine (<=5 um) share of this arm's measured exhaled emission (COVID-EMIT-FINE-01): 0.85, Coleman 2021 (Clin Infect Dis, DOI 10.1093/cid/ciab691) - 85.4% of detected exhaled SARS-CoV-2 RNA in the <=5 um fraction, paired size-resolved exhaled-aerosol sampling of COVID-19 patients over 30-60-min activities, n=59 as tabulated in tranche 54. Setting: clinical patients, analogous to a vessel rather than measured on one, hence Grade B. Origin: R (Results chunk, docs/literature/consensus_tranche_54_covid_emission_level.md; the abstract-only read in tranche 27 gave 85%). Interval: [0.76, 0.92], Grade B, frozen 2026-09-05 in docs/literature/consensus_tranche_27_airborne_fraction_and_drying_axis.md sections 2 and 6 - floor Yan 2018 influenza 0.76, ceiling Chow 2023 influenza ~0.92 implied by fine load ~12x coarse; 0.85 is this virus's own published point estimate inside it, declared and selected against no anchor (not VSP, Park, the DP record or any attack rate), and the span is the declared sweep axis. Dimensionless because the arm's level is a measured exhaled rate (emission_shape.peak_positive_log10_copies_per_day 7.0755, COVID-EMIT-LEVEL-01), which is the condition tranche 27 section 6 set for adoption: numerator and denominator are both exhaled RNA copies. Replaces 5e-5, a unit-bearing titre-to-emission conversion (norovirus's 1e-4 halved, no stated reason) that deposited ~25 copies/epoch at the shipped peak, ~170x under the measured bracket floor [4.2e3, 5.8e7] copies/epoch; at 0.85 the peak deposit is 4.9e5 x 0.85 = 4.2e5 copies/epoch, in-bracket. Scope of the move: this field is read at one site only, the zone airborne reservoir deposit (orchestrator_epoch._accumulate_pathogen_zone_mass), which rises x1.7e4 (0.85 / 5e-5); the droplet/near-field route still uses the uniform engine DROPLET_AEROSOL_FRACTION and does not read this share (a separate open item), and direct and fomite do not read it either - so the route mix shifts toward the room-pool airborne route and every Theta measured before this change is in the old units and is not convertible by a single factor. The coarse remainder (0.15) is not separately deposited by this field.",
@@ -729,128 +729,128 @@
         ],
         "base_probabilities": [
           0.31,
-          0.0,
-          0.669,
+          0.35305818,
+          0.31594182,
           0.0164,
           0.0046
         ],
         "base_probabilities_by_age_band": {
           "0-4": [
             0.31,
-            0.0,
-            0.68897,
+            0.40413423,
+            0.28483577,
             0.000942,
             8.8e-05
           ],
           "5-17": [
             0.31,
-            0.0,
-            0.6878,
+            0.43049508,
+            0.25730492,
             0.00196,
             0.00024
           ],
           "child": [
             0.31,
-            0.0,
-            0.6878,
+            0.41582891,
+            0.27197109,
             0.00196,
             0.00024
           ],
           "18-24": [
             0.31,
-            0.0,
-            0.6853,
+            0.4334246,
+            0.2518754,
             0.00407,
             0.00063
           ],
           "18-34": [
             0.31,
-            0.0,
-            0.6853,
+            0.41336808,
+            0.27193192,
             0.00407,
             0.00063
           ],
           "young_adult": [
             0.31,
-            0.0,
-            0.6853,
+            0.41336808,
+            0.27193192,
             0.00407,
             0.00063
           ],
           "25-34": [
             0.31,
-            0.0,
-            0.6853,
+            0.40628568,
+            0.27901432,
             0.00407,
             0.00063
           ],
           "35-44": [
             0.31,
-            0.0,
-            0.6801,
+            0.35813824,
+            0.32196176,
             0.0082,
             0.0017
           ],
           "35-49": [
             0.31,
-            0.0,
-            0.669,
+            0.34699283,
+            0.32200717,
             0.0164,
             0.0046
           ],
           "adult": [
             0.31,
-            0.0,
-            0.669,
+            0.35305818,
+            0.31594182,
             0.0164,
             0.0046
           ],
           "45-54": [
             0.31,
-            0.0,
-            0.669,
+            0.29028705,
+            0.37871295,
             0.0164,
             0.0046
           ],
           "50-64": [
             0.31,
-            0.0,
-            0.646,
+            0.21934557,
+            0.42665443,
             0.032,
             0.012
           ],
           "middle_aged": [
             0.31,
-            0.0,
-            0.646,
+            0.24896112,
+            0.39703888,
             0.032,
             0.012
           ],
           "55+": [
             0.31,
-            0.0,
-            0.601,
+            0.13803558,
+            0.46296442,
             0.056,
             0.033
           ],
           "65-74": [
             0.31,
-            0.0,
-            0.601,
+            0.13788124,
+            0.46311876,
             0.056,
             0.033
           ],
           "senior": [
             0.31,
-            0.0,
-            0.519,
+            0.13376288,
+            0.38523712,
             0.088,
             0.083
           ],
           "75+": [
             0.31,
-            0.0,
-            0.387,
+            0.12743501,
+            0.25956499,
             0.109,
             0.194
           ]
@@ -960,8 +960,8 @@
           ]
         },
         "fatality_probability_by_severity": null,
-        "evidence_grade": "B for the age ladder (Herrera-Esposito 2022) and the asymptomatic share (Buitrago-Garcia 2020); C for the band-to-decade mapping and the declared subclinical null",
-        "notes": "Age-conditioned, and the age dependence is the sourced part. Herrera-Esposito & de los Campos 2022 (BMC Infect Dis 22:311, DOI 10.1186/s12879-022-07262-0) estimate infection-severe (ISR) and infection-critical (ICR) rates by age decade from multi-country seroprevalence studies, Grade B: ISR 0.103% (0-9) to 30.3% (80+), ICR 0.0088% to 19.4%, age-logistic slopes 0.076 and 0.099 per year. Those rates are denominated in INFECTIONS, which is the denominator these five states use, so moderate = ISR - ICR (severe, not critical) and severe_critical = ICR read straight off that table. Wiersinga 2020's 81%/14%/5% mild/severe/critical ladder is NOT used numerically: its denominator is diagnosed cases, and its hospitalised shares exceed the infection-denominated rates by more than an order, so importing it would silently change the denominator. Tabata and every other Diamond Princess severity report is BARRED here - Diamond Princess is Track D's training hull, and severity read off it would make the held-out score circular. asymptomatic 0.31 is the screened denominator of Buitrago-Garcia 2020 (PLoS Med 17(9):e1003346), matching symptomatic_fraction 0.69; Sah 2021's 35.1% is the alternative denominator and is the declared axis for it, not an average taken with it. Declared, not measured, and marked as such: (1) subclinical is 0.0 because no source separates a subclinical rung from mild on this arm, and a null is the honest entry rather than an invented split - mild therefore carries the whole non-hospitalised symptomatic mass; (2) each band reads the decade containing its midpoint, an open-ended band taking its lower bound plus five years, because no population config in this repository states a numeric span for its named bands or an age distribution inside any band; (3) child, young_adult, adult, middle_aged and senior are read as 5-17, 18-34, 35-49, 50-64 and 65+, which the picard population config leaves unstated; (4) base_probabilities is a fallback for a band this block does not name, set to the adult vector so an unnamed band reads a mid-range case mix rather than either tail - it is not a population average and carries no evidential claim. Cruise passengers are not a general population (Pavli's measured mean passenger age is 72.6), which is why the ladder reads the agent's age instead of one vector. No entry was chosen against Diamond Princess, Greg Mortimer, Willebrand or any attack rate Track D scores. ADV-003 provenance reconciliation: symptomatic presentation is governed by symptomatic_fraction_by_age_band (Wang et al. 2022, DOI 10.1097/inf.0000000000003791, 0.64-0.88 any-symptom presentation, implying 0.12-0.36 never-symptomatic across bands), whereas severity_model.base_probabilities_by_age_band retains the validator-enforced 0.31 reference asymptomatic slot (Buitrago-Garcia 2020) while ADV-079 replaces the flat 0.31/0.69 renormalization with native per-band conditional_symptomatic_probabilities_by_age_band (P(state | symp, band) = P_inf(state, band) / symptomatic_fraction_by_age_band[band], 0.0% ISR/ICR inflation across all age bands) (Herrera-Esposito & de los Campos 2022 infection-denominated ISR/ICR). Under observation_model.onset_recording (symptomatic_at_confirmation_required=true, report_probability=0.56), dated-onset completeness spans 0.3584-0.4928 across age bands while non-moderate/non-severe share 1 - (moderate + severe_critical) spans 0.697-0.999 (0.829-0.956 for ages 50-74), separating any-symptom presentation (Wang 2022) from febrile/medevac/ventilation clinical ascertainment (Ing 2020). Zero fitting to covid.T4 or covid.H2. Native age-stratified conditional symptomatic severity partition [subclinical, mild, moderate, severe_critical] given Wang et al. 2022 (DOI 10.1097/inf.0000000000003791) any-symptom status (ADV-079 / ADV-003 / ADV-073). Moderate (ISR) and severe_critical (ICR) conditional entries equal base_vec[3]/p_symp_wang and base_vec[4]/p_symp_wang (Herrera-Esposito & de los Campos 2022, DOI 10.1186/s12879-022-07262-0) for exact 0% ISR/ICR inflation across all 17 age bands. The non-hospitalized symptomatic mass is partitioned into subclinical (syndrome-ineligible, pauci-symptomatic) vs clinical mild using Davies et al. 2020 (Nat Med 26:1205-1211, DOI 10.1038/s41591-020-0962-9) age-dependent clinical fraction P_clin(age): P(subclinical | symp) = 1 - P_clin_Davies / P_any_Wang, P(mild | symp) = 1 - P(subclinical | symp) - P(moderate | symp) - P(severe_critical | symp). Zero fitting to Diamond Princess or Greg Mortimer targets."
+        "evidence_grade": "B for the age ladder (Herrera-Esposito 2022), the asymptomatic share (Buitrago-Garcia 2020), and the Wang 2022 / Davies 2020 subclinical-vs-mild partition; C for the band-to-decade mapping",
+        "notes": "Age-conditioned, and the age dependence is the sourced part. Herrera-Esposito & de los Campos 2022 (BMC Infect Dis 22:311, DOI 10.1186/s12879-022-07262-0) estimate infection-severe (ISR) and infection-critical (ICR) rates by age decade from multi-country seroprevalence studies, Grade B: ISR 0.103% (0-9) to 30.3% (80+), ICR 0.0088% to 19.4%, age-logistic slopes 0.076 and 0.099 per year. Those rates are denominated in INFECTIONS, so moderate = ISR - ICR and severe_critical = ICR read straight off that table. Tabata and every other Diamond Princess severity report are BARRED here. asymptomatic 0.31 is the screened reference slot of Buitrago-Garcia 2020 (PLoS Med 17(9):e1003346), matching symptomatic_fraction 0.69 across all bands in base_probabilities_by_age_band (sanity_checker reference invariant). ADV-003 / ADV-079 / ADV-120 unified subclinical reconciliation: both base_probabilities_by_age_band (slots [1]=subclinical, [2]=mild) and conditional_symptomatic_probabilities_by_age_band partition the non-hospitalized symptomatic mass using Wang et al. 2022 (DOI 10.1097/inf.0000000000003791; any-symptom P_any = 0.64-0.88) and Davies et al. 2020 (Nat Med 26:1205-1211, DOI 10.1038/s41591-020-0962-9; clinical fraction P_clin), setting P(subclinical | symp) = 1 - P_clin_Davies / P_any_Wang while preserving exact 0% ISR/ICR inflation (moderate * P_any == base[3], severe_critical * P_any == base[4]) across all 17 age bands. Fallback base_probabilities matches the adult (35-49) band. A single coherent subclinical_predicate_mode governs both Step-1 triage (crusher_labs/testing_campaign.py) and specimen-time T4 classification (crusher_labs/modalities/syndromic.py) when Arm 1a (clinical_only) is armed. Zero fitting to Diamond Princess or Greg Mortimer targets."
       },
       "observation_model": {
         "system": "SYMPTOM_ONSET_AND_PCR",
@@ -1025,7 +1025,7 @@
           0.34
         ],
         "detectable_duration_days": 21,
-        "detectable_duration_notes": "ADV-050 PCR tail cutoff: upper-respiratory RT-PCR detectability truncates to 0.0 past day 21 post-infection (day > 21 -> 0.0), matching the day-0..21 support ceiling of Kucirka et al. 2020 (Ann Intern Med 173(4):262, DOI 10.7326/M20-1495; day 21 sensitivity 0.34), corroborated by Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 43 studies, n=3,229, mean URT RNA shedding 17.0 d [95% CI 15.5-18.6] post-onset, ~22.8 d post-infection), Fontana et al. 2020 (Infect Control Hosp Epidemiol, DOI 10.1017/ice.2020.1273; 28 studies, median 18.4 d [15.5-21.3] post-onset), and Mallett et al. 2020 (BMC Medicine, DOI 10.1186/s12916-020-01810-8; 32 studies, n=1,023, NP positivity waning from 89% at days 0-4 to 54% at days 10-14). Replaces indefinite holding of the day-21 0.34 tail. Zero fitting to Diamond Princess or Greg Mortimer targets.",
+        "detectable_duration_notes": "ADV-050 / ADV-119 PCR detectability tail: baseline (post_day21_rna_clearance_tail=false) truncates upper-respiratory RT-PCR detectability to 0.0 past day 21 post-infection (day > 21 -> 0.0), matching the day-0..21 support ceiling of Kucirka et al. 2020 (Ann Intern Med 173(4):262, DOI 10.7326/M20-1495; day 21 sensitivity 0.34). When opt-in post_day21_rna_clearance_tail=true (Arm 2), sensitivity decays smoothly past day 21 from s(21)=0.34 using the Cevik et al. 2020 (Lancet Microbe, DOI 10.1016/S2666-5247(20)30172-5; 43 studies, n=3,229, mean URT RNA 17.0 d post-onset ~22.8 d post-infection) and Fontana et al. 2020 (Infect Control Hosp Epidemiol, DOI 10.1017/ice.2020.1273; 28 studies, median 18.4 d post-onset ~24.2 d post-infection) midpoint half-life (2.5 d past day 21, tau = 3.6067 d), reaching 0.0070 (<0.02) at day 35 and truncating cleanly to 0.0 past day 35 (zero step drop >=0.15, zero infinite tail), corroborated by Mallett et al. 2020 (BMC Medicine, DOI 10.1186/s12916-020-01810-8). Zero fitting to Diamond Princess or Greg Mortimer targets.",
         "episode_reporting_window_days": 12.0,
         "evidence_grade": "B for the PCR sensitivity anchors (Kucirka 2020); C for the declared reporting and sampling vectors and for the interpolation between anchors",
         "onset_recording": {
@@ -1046,7 +1046,7 @@
         "dose_reference_log10": 3.43,
         "dose_log10_shortening": 0.0,
         "dose_floor": 0.3,
-        "notes": "SARS-CoV-2 ancestral baseline catalog projection: mu 1.758, sigma 0.450 (median 5.8 d, GSD 1.57, 95% 2.3-14.6 d) from Wei et al. 2021 via docs/ctb_incubation_spec.md (kept synchronized with picard_framework/analysis/sentinel/data/incubation_distributions.json). Scenario-specific ancestral Wuhan DP-UNION-04 / covid_theta_fit runs apply Lauer et al. 2020 (Ann Intern Med 172(9):577-582; median 5.2 d, GSD 1.43, min_days 1.7 d, max_days 14.0 d) via theta_profile_overrides so intrinsic GT lands in [4.5, 6.0] d (5.885 d, Lotka-Euler r = 0.1688/d at R0 = 2.5) with PRIMARY_CULTURE_VIABLE_DAILY (ADV-085 / ADV-029). ADV-005 / ADV-059 fix: dose_log10_shortening = 0.0 and min_days = 1.7 d (Killingley 2022 eclipse floor)."
+        "notes": "SARS-CoV-2 ancestral baseline catalog projection: mu 1.758, sigma 0.450 (median 5.8 d, GSD 1.57, 95% 2.3-14.6 d) from Wei et al. 2021 via docs/ctb_incubation_spec.md (kept synchronized with picard_framework/analysis/sentinel/data/incubation_distributions.json). Runtime DP-UNION-04 / DECOMP-02b-v5/v6 runs use this unified Wei 2021 incubation directly (intrinsic GT = 6.7939 d, SD = 3.2878 d, Lotka-Euler r = 0.1499/d at R0 = 2.5 with PRIMARY_CULTURE_VIABLE_DAILY; Cycle 6 Lauer 5.2 d override retired per ADV-079 / ADV-100 / ADV-121). ADV-005 / ADV-059 fix: dose_log10_shortening = 0.0 and min_days = 1.7 d (Killingley 2022 eclipse floor)."
       },
       "airborne_emission_fraction": 0.85,
       "base_susceptibility": 1.0,

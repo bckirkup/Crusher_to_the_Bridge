@@ -1097,6 +1097,16 @@ def _extract_int_from_containers(
     return None
 
 
+def _extract_float_from_containers(
+    containers: Sequence[Mapping[str, Any] | None],
+    key: str,
+) -> float | None:
+    for container in containers:
+        if isinstance(container, Mapping) and container.get(key) is not None:
+            return float(container[key])
+    return None
+
+
 def _extract_closed_deck_workers(cell: Mapping[str, Any]) -> int | None:
     """Resolve runtime closed-deck working crew count (ADV-060) without fabricating zeros."""
     cw = cell.get("crew_window")
@@ -1134,8 +1144,19 @@ def _extract_service_to_host_events(cell: Mapping[str, Any]) -> int | None:
         routes = cell.get(route_key)
         if isinstance(routes, Mapping) and routes.get("service_to_host") is not None:
             return int(routes["service_to_host"])
-    if cell.get("service_to_host") is not None:
-        return int(cell["service_to_host"])
+    raw = cell.get("service_to_host")
+    if isinstance(raw, Mapping):
+        for field in (
+            "acquisitions",
+            "during_quarantine_acquisitions",
+            "events",
+            "total_acquisitions",
+        ):
+            if raw.get(field) is not None:
+                return int(raw[field])
+        return None
+    if raw is not None:
+        return int(raw)
     return None
 
 
@@ -1159,7 +1180,9 @@ def _summarize_adv078_steward_galley(
         gc = _extract_int_from_containers((cell, cw_map), "galley_crew_emesis_cleanups")
         if gc is not None:
             galley_cleanups.append(gc)
-        sd = _extract_int_from_containers((cw_map, cell), "service_deliveries")
+        sth_raw = cell.get("service_to_host")
+        sth_map = sth_raw if isinstance(sth_raw, Mapping) else {}
+        sd = _extract_int_from_containers((cw_map, cell, sth_map), "service_deliveries")
         if sd is not None:
             service_deliveries.append(sd)
     has_full = bool(stewards and galley_deliveries and galley_cleanups)
@@ -1203,15 +1226,25 @@ def _summarize_adv060_confinement_service(
         if sth is not None:
             svc_events.append(sth)
         cw = cell.get("crew_window")
-        if isinstance(cw, Mapping):
-            if cw.get("service_dose_to_host_delivered") is not None:
-                dose_delivered.append(float(cw["service_dose_to_host_delivered"]))
-            if cw.get("service_dose_to_host_credited") is not None:
-                dose_credited.append(float(cw["service_dose_to_host_credited"]))
-            if cw.get("service_direction"):
-                directions.add(str(cw["service_direction"]))
-            if cw.get("service_responder_mode"):
-                modes.add(str(cw["service_responder_mode"]))
+        cw_map = cw if isinstance(cw, Mapping) else {}
+        sth_raw = cell.get("service_to_host")
+        sth_map = sth_raw if isinstance(sth_raw, Mapping) else {}
+        delivered = _extract_float_from_containers(
+            (cw_map, sth_map),
+            "service_dose_to_host_delivered",
+        )
+        if delivered is not None:
+            dose_delivered.append(delivered)
+        credited = _extract_float_from_containers(
+            (cw_map, sth_map),
+            "service_dose_to_host_credited",
+        )
+        if credited is not None:
+            dose_credited.append(credited)
+        if cw_map.get("service_direction"):
+            directions.add(str(cw_map["service_direction"]))
+        if cw_map.get("service_responder_mode"):
+            modes.add(str(cw_map["service_responder_mode"]))
     return {
         "n_cells": len(cells),
         "n_cells_with_closed_deck_audit": len(closed_workers),

@@ -101,9 +101,59 @@ def days_since_infection(infection: Mapping[str, Any], clock: Any) -> int | None
     return int(math.floor(clock.days_elapsed(int(infection["time_infected"]))))
 
 
+# ADV-119 / Arm 2: Smooth post-Day-21 URT RNA clearance tail anchored to
+# Cevik et al. 2020 (mean 17.0 d post-onset -> ~22.8 d post-infection) and
+# Fontana et al. 2020 (median 18.4 d post-onset -> ~24.2 d post-infection).
+# Half-life post-Day-21 is midpoint(22.8, 24.2) - 21.0 = 2.5 d (tau = 3.6067 d),
+# yielding max single-day step drop 0.0823 (<0.15) and s(35) = 0.0070 (<0.02).
+CEVIK_MEAN_URT_RNA_DAYS: float = 22.8
+FONTANA_MEDIAN_URT_RNA_DAYS: float = 24.2
+POST_DAY21_RNA_HALF_LIFE_DAYS: float = (
+    0.5 * (CEVIK_MEAN_URT_RNA_DAYS + FONTANA_MEDIAN_URT_RNA_DAYS) - 21.0
+)
+POST_DAY21_RNA_TAU_DAYS: float = POST_DAY21_RNA_HALF_LIFE_DAYS / math.log(2.0)
+POST_DAY21_RNA_CUTOFF_DAYS: int = 35
+
+
+def evaluate_assay_sensitivity(
+    model: Mapping[str, Any],
+    age_days: int,
+    *,
+    post_day21_rna_clearance_tail: bool | None = None,
+) -> float:
+    """Evaluate assay sensitivity at whole *age_days* with optional post-Day-21 tail."""
+    curve = [float(value) for value in model.get("sensitivity_by_day") or []]
+    if not curve:
+        return float(model.get("sensitivity", 1.0))
+    day = int(age_days)
+    max_days = model.get("detectable_duration_days")
+    tail_enabled = (
+        bool(model.get("post_day21_rna_clearance_tail", False))
+        if post_day21_rna_clearance_tail is None
+        else bool(post_day21_rna_clearance_tail)
+    )
+    if tail_enabled:
+        anchor = (
+            int(round(float(max_days)))
+            if max_days is not None
+            else (len(curve) - 1)
+        )
+        if day <= anchor:
+            return float(curve[min(max(day, 0), len(curve) - 1)])
+        if day > POST_DAY21_RNA_CUTOFF_DAYS:
+            return 0.0
+        anchor_val = float(curve[min(max(anchor, 0), len(curve) - 1)])
+        return anchor_val * math.exp(-float(day - anchor) / POST_DAY21_RNA_TAU_DAYS)
+    if max_days is not None and day > float(max_days):
+        return 0.0
+    return float(curve[min(max(day, 0), len(curve) - 1)])
+
+
 def assay_sensitivity_at_age(
     model: Mapping[str, Any], infection: Mapping[str, Any], clock: Any,
     age_days: int | None = None,
+    *,
+    post_day21_rna_clearance_tail: bool | None = None,
 ) -> float:
     """Declared assay sensitivity at infection age, without an assay draw."""
     curve = [float(value) for value in model.get("sensitivity_by_day") or []]
@@ -111,10 +161,11 @@ def assay_sensitivity_at_age(
         return float(model.get("sensitivity", 1.0))
     if age_days is None:
         age_days = days_since_infection(infection, clock) or 0
-    max_days = model.get("detectable_duration_days")
-    if max_days is not None and int(age_days) > float(max_days):
-        return 0.0
-    return float(curve[min(max(int(age_days), 0), len(curve) - 1)])
+    return evaluate_assay_sensitivity(
+        model,
+        int(age_days),
+        post_day21_rna_clearance_tail=post_day21_rna_clearance_tail,
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

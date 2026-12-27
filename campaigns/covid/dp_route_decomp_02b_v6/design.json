@@ -1,0 +1,347 @@
+{
+  "design_id": "covid-dp-route-decomp-02b-v6",
+  "task_id": "DECOMP-02b-v6",
+  "schema_version": "1.0.0",
+  "parent_design": "picard_framework/runs/covid_dp_union_04_design.json",
+  "status": "pre_registered_unexecuted",
+  "campaign_class": "exploratory_diagnostic",
+  "scenario_id": "diamond_princess_2020",
+  "platform_id": "diamond_princess",
+  "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+  "scheduled_protocol_id": "SOP-017-DEDDEPT",
+  "split_role": "training",
+  "thetas": [
+    3160.0,
+    5620.0
+  ],
+  "shared_parameter_tokens": [
+    "subclinical_predicate_mode",
+    "dp_pass1_never_swabbed_only",
+    "dp_feb19_21_disembarkation",
+    "pcr_sensitivity_mode",
+    "pcr_ct_coupled",
+    "post_day21_rna_clearance_tail",
+    "puhach_viable_exponent",
+    "within_host_correlation"
+  ],
+  "crn_pairing": {
+    "enabled": true,
+    "pairs_per_arm_per_theta": 24,
+    "cells_per_arm_per_theta": 48,
+    "cells_per_arm_total": 96,
+    "primary_factorial_cells": 480,
+    "sensitivity_pairs_per_arm": 5,
+    "sensitivity_cells_per_arm": 10,
+    "sensitivity_total_cells": 50,
+    "total_cells": 530,
+    "target_min_founders_per_arm_theta": 20,
+    "biology_seeds_by_theta": {
+      "3160": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424
+      ],
+      "5620": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524
+      ]
+    },
+    "sensitivity_biology_seeds": [
+      20200601,
+      20200602,
+      20200603,
+      20200604,
+      20200605
+    ],
+    "disjoint_seed_ranges_enforced": true,
+    "max_seeds_per_block": 24
+  },
+  "anti_tuning_bans": {
+    "ban_day34_crew_wave_in_t4": true,
+    "ban_lag_1d_primary_shift": true,
+    "primary_reporting_lag_days": 0,
+    "ban_index_onset_day_shift": true,
+    "index_onset_day_locked": 3.0,
+    "ban_serial_swab_icc_tuning": true,
+    "legacy_serial_swab_icc_unregistered_value": 0.825
+  },
+  "zero_goalpost_shift_thresholds": {
+    "reference_design": "picard_framework/runs/covid_dp_union_04_design.json",
+    "scored_legs": [
+      "timing_ignition",
+      "timing_before_share",
+      "during_passenger",
+      "capture_serial_icc"
+    ],
+    "capture_serial_icc_floor": 0.67,
+    "during_passenger_window_days": [
+      16,
+      30
+    ],
+    "during_passenger_band": [
+      150,
+      350
+    ],
+    "before_share_record": 0.173,
+    "before_share_tolerance": 0.1,
+    "before_share_band": [
+      0.073,
+      0.273
+    ],
+    "ignition_mass": 50,
+    "ignition_day_max": 9,
+    "crew_exemption_window": [
+      0.2,
+      0.3
+    ],
+    "founder_min_cells": 20,
+    "founder_min_aboard_window_acquisitions": 10,
+    "kagoshima_ashore_share_range": [
+      0.4,
+      0.6
+    ],
+    "t4_mizumoto_day31_band": [
+      0.44,
+      0.5
+    ],
+    "t4_through_day_max": 31,
+    "sens_exponential_pre_day16_ar_max": 0.25,
+    "sens_exponential_min_founders": 1,
+    "arm2_peak_day_permanent_fn_lock_max": 0.1
+  },
+  "preregistered_tests": [
+    {
+      "name": "founder_threshold_two_sided_sign_test",
+      "test_type": "two_sided_sign_test",
+      "n": 20,
+      "p0": 0.5,
+      "p1": 0.8,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 1
+    },
+    {
+      "name": "orthogonal_arm_vs_control_crn_holm_single_theta",
+      "test_type": "two_sided_sign_test",
+      "n": 24,
+      "p0": 0.5,
+      "p1": 0.85,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 4
+    },
+    {
+      "name": "orthogonal_arm_vs_control_crn_holm_two_theta_pooled",
+      "test_type": "two_sided_sign_test",
+      "n": 48,
+      "p0": 0.5,
+      "p1": 0.8,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 4
+    }
+  ],
+  "multiple_testing": {
+    "method": "holm_bonferroni",
+    "family_wise_alpha": 0.05,
+    "primary_contrast_family_size": 4,
+    "control_arm_id": "arm_0_control",
+    "mechanistic_arm_ids": [
+      "arm_1a_subclinical",
+      "arm_1b_dp_seam",
+      "arm_2_ct_pcr_tail",
+      "arm_3_puhach_corr"
+    ],
+    "permutation_tests": {
+      "within_arm_kagoshima_paired_crn": "Exact/MC sign-flip permutation on shared-seed (ashore - aboard) differences",
+      "arm_vs_control_paired_crn": "Exact/MC sign-flip permutation on shared-seed (Arm k - Arm 0) differences",
+      "independent_seed_permutation": "Two-sample label permutation strictly across disjoint biology seeds"
+    }
+  },
+  "dp_to_gm_transfer_matrix": {
+    "arm_0_control": {
+      "transfer_class": "baseline_reference",
+      "transfers_to_external_validation": false,
+      "rationale": "Clean v5 reference arm carrying live ADV-123 telemetry and paired CRN seeding."
+    },
+    "arm_1a_subclinical": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "rationale": "Wang 2022 / Davies 2020 subclinical vs mild clinical severity definition is pathogen-intrinsic and ship-agnostic."
+    },
+    "arm_1b_dp_seam": {
+      "transfer_class": "dp_specific_seam",
+      "transfers_to_external_validation": false,
+      "rationale": "Diamond Princess Pass-1 sweep rules, Feb 19-21 passenger disembarkations, and Day-34 SOP continuity are DP-specific seams."
+    },
+    "arm_2_ct_pcr_tail": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "rationale": "Ct-coupled probit repeat PCR sensitivity and Cevik/Fontana post-Day-21 RNA clearance tail are assay/virology-intrinsic."
+    },
+    "arm_3_puhach_corr": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "rationale": "Puhach 2022 viable-burst scaling (gamma=0.2403) and within-host shedding correlation (0.5) are pathogen-intrinsic."
+    }
+  },
+  "arms": [
+    {
+      "arm_id": "arm_0_control",
+      "label": "Arm 0 (Control \u2014 clean v5 baseline + ADV-123 telemetry + paired CRN)",
+      "transfer_class": "baseline_reference",
+      "transfers_to_external_validation": false,
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT"
+      }
+    },
+    {
+      "arm_id": "arm_1a_subclinical",
+      "label": "Arm 1a (Ship-Agnostic \u2014 unified clinical-only subclinical predicate + Day-31 Mizumoto T4)",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "subclinical_predicate_mode": "clinical_only"
+      }
+    },
+    {
+      "arm_id": "arm_1b_dp_seam",
+      "label": "Arm 1b (DP-Specific Seam \u2014 Pass-1 never-swabbed + Feb 19-21 disembarkation + Day-34 SOP continuity)",
+      "transfer_class": "dp_specific_seam",
+      "transfers_to_external_validation": false,
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "dp_pass1_never_swabbed_only": true,
+        "dp_feb19_21_disembarkation": true
+      }
+    },
+    {
+      "arm_id": "arm_2_ct_pcr_tail",
+      "label": "Arm 2 (Ship-Agnostic \u2014 Ct-coupled probit repeat PCR + Cevik/Fontana post-Day-21 RNA tail)",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true
+      }
+    },
+    {
+      "arm_id": "arm_3_puhach_corr",
+      "label": "Arm 3 (Ship-Agnostic \u2014 Puhach 2022 gamma=0.2403 viable bursts + within_host_correlation=0.5)",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      }
+    }
+  ],
+  "sensitivity_arms": [
+    {
+      "arm_id": "sens_puhach_correlated_bursts",
+      "theta": 3160.0,
+      "theta_tag": "3160",
+      "rationale": "Puhach 2022 viable burst scaling (gamma=0.2403) + Gaussian-copula within-host correlation (0.5).",
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      }
+    },
+    {
+      "arm_id": "sens_exponential_dose_response",
+      "theta": 3160.0,
+      "theta_tag": "3160",
+      "rationale": "Exact N50-matched exponential dose-response comparator (ADV-099; <25% pre-D16 AR & non-extinction gate).",
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT"
+      },
+      "pre_day16_ar_ceiling": 0.25,
+      "min_founders": 1
+    },
+    {
+      "arm_id": "sens_day7_viable_cutoff",
+      "theta": 3160.0,
+      "theta_tag": "3160",
+      "rationale": "Strict Day-+7 viable infectiousness cutoff (PCR detectability unchanged).",
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT"
+      }
+    },
+    {
+      "arm_id": "sens_zhou_mask_rna",
+      "theta": 100000.0,
+      "theta_tag": "100000",
+      "rationale": "Zhou 2023 exhaled mask-RNA comparator (intrinsic GT ~9.54 d) at high-theta operating point.",
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT"
+      }
+    },
+    {
+      "arm_id": "sens_davies_flat_adult_susceptibility",
+      "theta": 3160.0,
+      "theta_tag": "3160",
+      "rationale": "Davies 2020 flat adult susceptibility comparator (0.50 under-20, 1.0 all 18+ bands).",
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT"
+      }
+    }
+  ]
+}

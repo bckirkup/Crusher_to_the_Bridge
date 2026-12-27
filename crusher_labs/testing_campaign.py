@@ -85,6 +85,15 @@ CAMPAIGN_DAY_TUPLE_SCHEMA = [
 ]
 INTERVENTION_SCHEMA_VERSION = "dp_union_02_elig_expand_01_v1"
 
+SUBCLINICAL_PREDICATE_LEGACY = "legacy"
+SUBCLINICAL_PREDICATE_CLINICAL_ONLY = "clinical_only"
+SUBCLINICAL_PREDICATE_INCLUDE_SUBCLINICAL = "include_subclinical"
+SUBCLINICAL_PREDICATE_MODES = (
+    SUBCLINICAL_PREDICATE_LEGACY,
+    SUBCLINICAL_PREDICATE_CLINICAL_ONLY,
+    SUBCLINICAL_PREDICATE_INCLUDE_SUBCLINICAL,
+)
+
 
 def _load_campaign_payload(path: str | Path) -> dict[str, Any]:
     """Read a campaign data file confined to the repository and schema-checked."""
@@ -161,15 +170,59 @@ def _is_crew(agent: Mapping[str, Any]) -> bool:
     return str(agent.get("agent_class") or "").lower().startswith("crew")
 
 
-def _is_symptomatic(agent: Mapping[str, Any]) -> bool:
+def _record_is_clinical_symptomatic(rec: Mapping[str, Any]) -> bool:
+    """Return True if an infection record is active SYMPTOMATIC and clinically eligible."""
+    if str(rec.get("illness") or "").upper() != "SYMPTOMATIC":
+        return False
+    sev = str(
+        rec.get("symptom_severity") or rec.get("symptom_severity_peak") or "",
+    ).strip().lower()
+    return sev not in ("subclinical", "asymptomatic")
+
+
+def _target_infection_records(
+    infections: Mapping[str, Any],
+    pathogen_id: str | None,
+) -> list[Any]:
+    if pathogen_id and pathogen_id in infections:
+        return [infections[pathogen_id]]
+    return list(infections.values())
+
+
+def _is_clinical_symptomatic_agent(
+    agent: Mapping[str, Any],
+    pathogen_id: str | None,
+) -> bool:
+    """Clinical-only predicate excluding subclinical/asymptomatic records (Arm 1a)."""
+    infections = agent.get("pathogen_infections") or {}
+    if isinstance(infections, Mapping) and infections:
+        target = _target_infection_records(infections, pathogen_id)
+        return any(
+            isinstance(rec, Mapping) and _record_is_clinical_symptomatic(rec)
+            for rec in target
+        )
+    if "symptom_presentation" in agent:
+        return agent_has_symptomatic_presentation(dict(agent))
+    return False
+
+
+def _is_symptomatic(
+    agent: Mapping[str, Any],
+    *,
+    subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
+    pathogen_id: str | None = None,
+) -> bool:
     """Whether active shipboard symptom triage sees this host as unwell.
 
-    Reads the presentation axis when present (covering both clinical and
-    pauci-symptomatic/subclinical hosts flagged on daily cabin health-check
-    questionnaires), falling back to active ``SYMPTOMATIC`` infection records.
-    Clinical onset dating and T4 symptomatic-case classification remain gated
-    on ``syndrome_case_eligibility_by_severity`` inside ``SyndromicModality``.
+    Under ``subclinical_predicate_mode == 'clinical_only'`` (Arm 1a / ADV-120),
+    pauci-symptomatic ``subclinical`` hosts are excluded from Step-1 symptom
+    triage so triage matches ``syndrome_case_eligibility_by_severity``
+    (``[0, 0, 1, 1, 1]``) and Day-31 Mizumoto T4 scoring identically.
+    Under ``'legacy'`` or ``'include_subclinical'``, preserves historical
+    presentation-axis / active-SYMPTOMATIC triage behavior.
     """
+    if subclinical_predicate_mode == SUBCLINICAL_PREDICATE_CLINICAL_ONLY:
+        return _is_clinical_symptomatic_agent(agent, pathogen_id)
     if "symptom_presentation" in agent:
         return agent_has_symptomatic_presentation(dict(agent))
     return any(
@@ -218,6 +271,14 @@ class _RosterSelection:
             self.remaining -= len(positions)
 
 
+@dataclass(frozen=True)
+class TestingCampaignPolicy:
+    """Opt-in Cycle 9 triage and Pass-1 sweep policies (Arm 1a / Arm 1b)."""
+
+    subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY
+    dp_pass1_never_swabbed_only: bool = False
+
+
 class TestingCampaign:
     """A finite, ranked, day-indexed specimen schedule.
 
@@ -241,6 +302,7 @@ class TestingCampaign:
         eligibility_mode: str = ELIGIBILITY_MODE_PUBLISHED,
         capacity_mode: str = CAPACITY_MODE_PUBLISHED,
         source_path: str = "",
+        policy: TestingCampaignPolicy | None = None,
     ) -> None:
         if not campaign_id or not pathogen_id:
             raise ValueError("campaign_id and pathogen_id are required")
@@ -265,6 +327,13 @@ class TestingCampaign:
         self.capacity_mode = self._validated_mode(
             capacity_mode, CAPACITY_MODES, "capacity_mode",
         )
+        resolved_policy = policy if policy is not None else TestingCampaignPolicy()
+        self.subclinical_predicate_mode = self._validated_mode(
+            resolved_policy.subclinical_predicate_mode,
+            SUBCLINICAL_PREDICATE_MODES,
+            "subclinical_predicate_mode",
+        )
+        self.dp_pass1_never_swabbed_only = bool(resolved_policy.dp_pass1_never_swabbed_only)
         self.source_path = str(source_path)
         resolved_days = self._resolve_intervention_days(days)
         self._days: dict[int, CampaignDay] = {}
@@ -346,6 +415,8 @@ class TestingCampaign:
         eligibility_mode: str = ELIGIBILITY_MODE_PUBLISHED,
         capacity_mode: str = CAPACITY_MODE_PUBLISHED,
         source_path: str = "",
+        subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
+        dp_pass1_never_swabbed_only: bool = False,
     ) -> "TestingCampaign":
         """Build one campaign from its entry in the campaign data file."""
         tiers = {
@@ -383,6 +454,10 @@ class TestingCampaign:
             eligibility_mode=eligibility_mode,
             capacity_mode=capacity_mode,
             source_path=source_path,
+            policy=TestingCampaignPolicy(
+                subclinical_predicate_mode=subclinical_predicate_mode,
+                dp_pass1_never_swabbed_only=dp_pass1_never_swabbed_only,
+            ),
         )
 
     @classmethod
@@ -395,6 +470,8 @@ class TestingCampaign:
         waves: Iterable[str] = (),
         eligibility_mode: str = ELIGIBILITY_MODE_PUBLISHED,
         capacity_mode: str = CAPACITY_MODE_PUBLISHED,
+        subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
+        dp_pass1_never_swabbed_only: bool = False,
     ) -> "TestingCampaign":
         """Load one named campaign from a campaign data file."""
         payload = _load_campaign_payload(path)
@@ -407,6 +484,8 @@ class TestingCampaign:
                     eligibility_mode=eligibility_mode,
                     capacity_mode=capacity_mode,
                     source_path=str(path),
+                    subclinical_predicate_mode=subclinical_predicate_mode,
+                    dp_pass1_never_swabbed_only=dp_pass1_never_swabbed_only,
                 )
         raise KeyError(f"campaign {campaign_id!r} not found in {path}")
 
@@ -471,7 +550,7 @@ class TestingCampaign:
 
     def _resolved_campaign_object(self) -> dict[str, Any]:
         """The canonical post-arm campaign object whose hash is witnessed."""
-        return {
+        obj: dict[str, Any] = {
             "campaign_id": self.campaign_id,
             "pathogen_id": self.pathogen_id,
             "start_day": self.start_day,
@@ -498,6 +577,11 @@ class TestingCampaign:
                 for day in self.days
             ],
         }
+        if self.subclinical_predicate_mode != SUBCLINICAL_PREDICATE_LEGACY:
+            obj["subclinical_predicate_mode"] = self.subclinical_predicate_mode
+        if self.dp_pass1_never_swabbed_only:
+            obj["dp_pass1_never_swabbed_only"] = True
+        return obj
 
     def intervention_provenance(self, arm_id: str) -> dict[str, Any]:
         """The frozen intervention audit block for one resolved arm."""
@@ -537,7 +621,15 @@ class TestingCampaign:
             if agent_is_departed(agent):
                 # A host who left the ship is not swabbable.
                 continue
-            if self._matches(tier, agent, confirmed_ids, reported):
+            if self._matches(
+                tier,
+                agent,
+                confirmed_ids,
+                reported,
+                subclinical_predicate_mode=self.subclinical_predicate_mode,
+                dp_pass1_never_swabbed_only=self.dp_pass1_never_swabbed_only,
+                pathogen_id=self.pathogen_id,
+            ):
                 members.append(int(agent["agent_id"]))
         return members
 
@@ -547,15 +639,27 @@ class TestingCampaign:
         agent: Mapping[str, Any],
         confirmed_ids: set[int],
         reported_symptomatic_ids: set[int] | None = None,
+        *,
+        subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
+        dp_pass1_never_swabbed_only: bool = False,
+        pathogen_id: str | None = None,
     ) -> bool:
         if tier.rule == RULE_EVERYONE:
             return True
         if tier.rule == RULE_CREW:
             return _is_crew(agent)
+        if dp_pass1_never_swabbed_only and _is_crew(agent):
+            # Arm 1b (ADV-120): keep crew strictly in crew / crew_wave tiers
+            # rather than leaking into pre-wave passenger Step-1 indication queue.
+            return False
         if tier.rule == RULE_SYMPTOMATIC_OR_CONTACT:
             reported = reported_symptomatic_ids or set()
             return (
-                _is_symptomatic(agent)
+                _is_symptomatic(
+                    agent,
+                    subclinical_predicate_mode=subclinical_predicate_mode,
+                    pathogen_id=pathogen_id,
+                )
                 or int(agent["agent_id"]) in reported
                 or _is_cabin_contact(agent, confirmed_ids)
             )
@@ -679,36 +783,84 @@ class TestingCampaign:
             sweep_retests,
             reported_symptomatic=reported_symptomatic,
         )
-        # Pass 1: never-sampled hosts across the full active ladder, plus
-        # genuinely new post-swab indications on indication tiers.
+        self._run_two_pass_selection(
+            day,
+            selection,
+            tier_members,
+            reopened_sets,
+            new_indication,
+            rng,
+        )
+        if trace is not None:
+            self._populate_roster_trace(
+                trace,
+                day=day,
+                confirmed=confirmed,
+                initially_taken=initially_taken,
+                tier_members=tier_members,
+                reopened_by_tier=reopened_by_tier,
+                indication_reopened_by_tier=indication_reopened_by_tier,
+                sweep_reopened_by_tier=sweep_reopened_by_tier,
+                selected_tiers=selection.selected_tiers,
+                nonbinding=nonbinding,
+            )
+        return selection.roster
+
+    def _pass1_reopened_for_tier(self, tier_id: str, new_indication: set[int]) -> set[int]:
+        """Return Pass-1 reopened hosts for one tier (empty under Arm 1b)."""
+        if self.dp_pass1_never_swabbed_only:
+            return set()
+        if self.tiers[tier_id].rule in INDICATION_RULES:
+            return new_indication
+        return set()
+
+    def _run_two_pass_selection(
+        self,
+        day: CampaignDay,
+        selection: _RosterSelection,
+        tier_members: Mapping[str, list[int]],
+        reopened_sets: Mapping[str, set[int]],
+        new_indication: set[int],
+        rng: np.random.Generator,
+    ) -> None:
+        # Pass 1: never-sampled hosts across the full active ladder.
         for tier_id in day.tiers:
             if selection.remaining == 0:
                 break
-            pass1_reopened = (
-                new_indication
-                if self.tiers[tier_id].rule in INDICATION_RULES
-                else set()
-            )
+            pass1_reopened = self._pass1_reopened_for_tier(tier_id, new_indication)
             selection.select(tier_id, tier_members[tier_id], pass1_reopened, rng)
         # Pass 2: spend only leftover capacity on reopened prior-negatives.
         for tier_id in day.tiers:
             if selection.remaining == 0:
                 break
             selection.select(tier_id, tier_members[tier_id], reopened_sets[tier_id], rng)
-        if trace is not None:
-            trace.update({
-                "capacity": day.capacity,
-                "confirmed_ids": sorted(confirmed),
-                "already_sampled": sorted(initially_taken),
-                "tier_members": tier_members,
-                "reopened_by_tier": reopened_by_tier,
-                "indication_reopened_by_tier": indication_reopened_by_tier,
-                "sweep_reopened_by_tier": sweep_reopened_by_tier,
-                "selected_tiers": selection.selected_tiers,
-            })
-            if nonbinding:
-                trace["capacity_nonbinding"] = True
-        return selection.roster
+
+    @staticmethod
+    def _populate_roster_trace(
+        trace: dict[str, Any],
+        *,
+        day: CampaignDay,
+        confirmed: set[int],
+        initially_taken: set[int],
+        tier_members: dict[str, list[int]],
+        reopened_by_tier: dict[str, list[int]],
+        indication_reopened_by_tier: dict[str, list[int]],
+        sweep_reopened_by_tier: dict[str, list[int]],
+        selected_tiers: dict[int, str],
+        nonbinding: bool,
+    ) -> None:
+        trace.update({
+            "capacity": day.capacity,
+            "confirmed_ids": sorted(confirmed),
+            "already_sampled": sorted(initially_taken),
+            "tier_members": tier_members,
+            "reopened_by_tier": reopened_by_tier,
+            "indication_reopened_by_tier": indication_reopened_by_tier,
+            "sweep_reopened_by_tier": sweep_reopened_by_tier,
+            "selected_tiers": selected_tiers,
+        })
+        if nonbinding:
+            trace["capacity_nonbinding"] = True
 
 
 def load_campaigns(
@@ -719,6 +871,8 @@ def load_campaigns(
     waves: Iterable[str] | None = None,
     eligibility_mode: str = ELIGIBILITY_MODE_PUBLISHED,
     capacity_mode: str = CAPACITY_MODE_PUBLISHED,
+    subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
+    dp_pass1_never_swabbed_only: bool = False,
 ) -> dict[str, TestingCampaign]:
     """Load campaigns from *path*, keyed by ``campaign_id``.
 
@@ -743,6 +897,8 @@ def load_campaigns(
             eligibility_mode=eligibility_mode,
             capacity_mode=capacity_mode,
             source_path=str(path),
+            subclinical_predicate_mode=subclinical_predicate_mode,
+            dp_pass1_never_swabbed_only=dp_pass1_never_swabbed_only,
         )
     if wanted is not None:
         missing = sorted(wanted - set(campaigns))
