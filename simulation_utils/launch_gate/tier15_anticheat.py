@@ -721,6 +721,7 @@ def _default_sanitary_cross_pathogen_dose_probe(
     repo_root: Path = REPO_ROOT,
 ) -> float:
     """Run deterministic paired TransmissionCore sanitary-pickup probe for one pathogen."""
+    from engines.sim_clock import HOURS_PER_DAY
     from engines.transmission_core import ContactTracingMatrix, KorkinAgent, TransmissionCore
 
     del repo_root  # probe uses pure in-memory TransmissionCore without external I/O
@@ -736,6 +737,7 @@ def _default_sanitary_cross_pathogen_dose_probe(
         zone_types={"Head_1": "public"},
         cfg=cfg,
     )
+    daily_slots = int(HOURS_PER_DAY)
     agents = [
         KorkinAgent(
             agent_id=i,
@@ -745,7 +747,7 @@ def _default_sanitary_cross_pathogen_dose_probe(
             dining_zone="Cab_1",
             work_zone="Cab_1",
             free_zone="Cab_1",
-            schedule=["Free"] * 24,
+            schedule=["Free"] * daily_slots,
         )
         for i in range(1, 21)
     ]
