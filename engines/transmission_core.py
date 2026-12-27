@@ -221,6 +221,11 @@ HAND_WASH_EFFICACY_SOAP_LOG10 = (2.03, 0.5, 0.5, 3.5)
 # Per-act log10 removal, water-only virus arm: summary LRV 1.55,
 # 95% CI [0.74, 2.35] over five studies. Hilton 2025. Grade B. Origin: R/T2.
 HAND_WASH_EFFICACY_WATER_LOG10 = (1.55, 0.6, 0.2, 3.0)
+# Field-observed per-act viral log10 removal on hands: 0.45-0.55 log10 from
+# Hilton et al. 2025 (BMJ Global Health 10.1136/bmjgh-2025-018925) field-study
+# virus arm. Used by opt-in ``sanitary_exit_hand_wash`` for susceptible
+# post-restroom hand hygiene (ADV-089). Grade B. Origin: R/T2.
+HAND_WASH_FIELD_EFFICACY_LOG10_RANGE = (0.45, 0.55)
 # Non-bathroom routine washes per day. Measured totals 5-10/day (Machida
 # 2020 median 5 IQR 3-8; Machida 2021 mean 10.2; Glabska 2020 3-10
 # pre-pandemic); the stool-event stream already carries 1.0-5.63/day, so the
@@ -2447,6 +2452,43 @@ def _parse_high_touch_area_scale_by_zone_class(
 def _parse_flush_cabin_emission(tx: dict[str, Any]) -> bool:
     """Whether a flush at a host's own fittings emits (corner sweep)."""
     return bool(tx.get("flush_cabin_emission", True))
+
+
+def _parse_flush_aerosol_exhaust_overboard(tx: dict[str, Any]) -> bool:
+    """Whether sanitary toilet flush aerosol exhausts 100% overboard (ADV-007).
+
+    Per USPH VSP / ISO 7547 / ASHRAE 170, marine head exhaust vents directly
+    overboard rather than recirculating through cabin-corridor HVAC supply
+    branches. Defaults to False so legacy configurations and unit tests stay
+    bit-identical; when True, ``drain_flush_aerosol`` returns {} while local
+    in-restroom flush aerosol exposure stays intact.
+    """
+    raw = tx.get("flush_aerosol_exhaust_overboard", False)
+    if not isinstance(raw, bool):
+        raise ValueError(
+            "transmission.flush_aerosol_exhaust_overboard must be a boolean, "
+            f"got {raw!r}",
+        )
+    return raw
+
+
+def _parse_sanitary_exit_hand_wash(tx: dict[str, Any]) -> bool:
+    """Whether susceptible restroom visitors apply post-visit exit hand wash (ADV-089).
+
+    Defaults to False so legacy configurations stay bit-identical (zero RNG
+    consumption when off). When True, susceptible pickups in
+    ``_deliver_one_sanitary_pickup`` apply per-agent compliance
+    (``HAND_WASH_COMPLIANCE_RANGE``) and Hilton et al. (2025) field-study
+    viral log10 removal (``HAND_WASH_FIELD_EFFICACY_LOG10_RANGE``), booking
+    removed mass to ``sink_wash_epoch`` for exact EXTERNAL-SEQUESTER conservation.
+    """
+    raw = tx.get("sanitary_exit_hand_wash", False)
+    if not isinstance(raw, bool):
+        raise ValueError(
+            "transmission.sanitary_exit_hand_wash must be a boolean, "
+            f"got {raw!r}",
+        )
+    return raw
 
 
 def _parse_blackwater_plumbing(tx: dict[str, Any]) -> BlackwaterHoldingTank:
@@ -4944,6 +4986,16 @@ class TransmissionCore:
             _parse_flush_surface_deposition_fraction(tx)
         )
         self.flush_cabin_emission = _parse_flush_cabin_emission(tx)
+        self.flush_aerosol_exhaust_overboard = (
+            _parse_flush_aerosol_exhaust_overboard(tx)
+        )
+        self.sanitary_exit_hand_wash = _parse_sanitary_exit_hand_wash(tx)
+        self._sanitary_exit_wash_rng = (
+            np.random.default_rng(self.rng.bit_generator.seed_seq.spawn(1)[0])
+            if self.sanitary_exit_hand_wash
+            else None
+        )
+        self._sanitary_exit_wash_compliance: dict[int, float] = {}
         self.high_touch_area_scale = _parse_high_touch_area_scale(tx)
         self.high_touch_area_scale_by_zone_class = (
             _parse_high_touch_area_scale_by_zone_class(tx)
@@ -5005,6 +5057,9 @@ class TransmissionCore:
             "flush_dose_delivered": 0.0,
             "flush_surface_events": 0,
             "flush_surface_deposited": 0.0,
+            "flush_aerosol_exhausted_overboard": 0.0,
+            "exit_wash_events": 0,
+            "exit_wash_mass_removed": 0.0,
         }
 
     def _init_cleaning_config(self, tx: dict[str, Any]) -> None:
@@ -13869,12 +13924,21 @@ class TransmissionCore:
     def drain_flush_aerosol(self, pathogen_id: str) -> dict[str, float]:
         """Per-zone airborne mass from this epoch's flush events, once.
 
-        Same drain-once contract as ``drain_emesis_aerosol``. Sanitary
-        HVAC is exhaust-only, so a head venue normally has nothing
-        downstream to transport to; the drain exists for parity and for
-        cabin-corridor venues that share a branch with cabins.
+        Same drain-once contract as ``drain_emesis_aerosol``. When
+        ``flush_aerosol_exhaust_overboard`` is True (USPH VSP / ISO 7547 /
+        ASHRAE 170 100% overboard head exhaust, ADV-007), the pending
+        aerosol is exhausted overboard and ``{}`` is returned so zero flush
+        aerosol enters downstream cabin-corridor HVAC branches while local
+        in-restroom exposure stays intact.
         """
-        return self.flush_aerosol_pending_by_pathogen.pop(pathogen_id, {})
+        pending = self.flush_aerosol_pending_by_pathogen.pop(pathogen_id, {})
+        if self.flush_aerosol_exhaust_overboard:
+            if pending:
+                self.sanitary_telemetry["flush_aerosol_exhausted_overboard"] += (
+                    sum(pending.values())
+                )
+            return {}
+        return pending
 
     @staticmethod
     def _emesis_event_epoch_fraction(event_fraction: float | None) -> float:
@@ -17142,16 +17206,38 @@ class TransmissionCore:
             agent, ctx.pathogen_id, surf_mix,
             overwrite_source=delivered >= hand,
         )
+        post_wash_hand = hand + delivered
+        if self.sanitary_exit_hand_wash and post_wash_hand > 0.0:
+            wash_rng = self._sanitary_exit_wash_rng
+            assert wash_rng is not None
+            compliance = self._sanitary_exit_wash_compliance.get(agent.agent_id)
+            if compliance is None:
+                compliance = float(
+                    wash_rng.uniform(*HAND_WASH_COMPLIANCE_RANGE),
+                )
+                self._sanitary_exit_wash_compliance[agent.agent_id] = compliance
+            if wash_rng.random() < compliance:
+                lrv = float(
+                    wash_rng.uniform(*HAND_WASH_FIELD_EFFICACY_LOG10_RANGE),
+                )
+                retained = post_wash_hand * math.pow(10.0, -lrv)
+                washed_mass = post_wash_hand - retained
+                post_wash_hand = retained
+                self._hand_partition_add(
+                    ctx.pathogen_id, "sink_wash_epoch", washed_mass,
+                )
+                self.sanitary_telemetry["exit_wash_events"] += 1
+                self.sanitary_telemetry["exit_wash_mass_removed"] += washed_mass
         rng = self._fomite_rng(agent, ctx.venue) if ctx.use_zone_rng else None
         dose = self._hand_to_mouth_dose(
             agent,
             ctx.epoch,
-            hand + delivered,
+            post_wash_hand,
             rng,
             contact_scale=share,
             allow_eating_rate=False,
         )
-        agent.hand_load_by_pathogen[ctx.pathogen_id] = hand + delivered - dose
+        agent.hand_load_by_pathogen[ctx.pathogen_id] = post_wash_hand - dose
         self._hand_partition_add(ctx.pathogen_id, "source_delivered", delivered)
         self._hand_partition_add(ctx.pathogen_id, "sink_mouth_pickup", dose)
         self._record_fomite_pickup(
