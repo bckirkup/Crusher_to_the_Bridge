@@ -30,6 +30,7 @@ from simulation_utils.launch_gate.tier1_manifest import (
 )
 from simulation_utils.launch_gate.tier2_preflight import (
     check_crew_exemption_from_protocols,
+    clear_tier2_caches,
     compute_live_covid_constants,
     run_crew_exemption_probes_a_to_f,
     run_tier2_preflight_gate,
@@ -51,6 +52,17 @@ from simulation_utils.launch_gate.tier3_dryrun import (
     validate_reducer_receipt,
     validate_saturation_burnout,
 )
+from simulation_utils.launch_gate.tier15_anticheat import (
+    DEFAULT_FROZEN_SWEEP_SPANS,
+    ENTERIC_ONLY_INTERVENTIONS,
+    NON_ENTERIC_ISOLATION_PATHOGENS,
+    load_frozen_sweep_spans,
+    load_registered_parameter_tokens,
+    run_tier15_anticheat_gate,
+    validate_enteric_cross_pathogen_isolation,
+    validate_parameter_provenance_and_frozen_sweeps,
+    validate_ratio_reducer_zero_denominator_guard,
+)
 
 __all__ = [
     "CANONICAL_FIVE_CRUISE_HULLS",
@@ -67,7 +79,17 @@ __all__ = [
     "LaunchGateReport",
     "TierResult",
     "_is_gm_holdout_spec_or_block",
+    "DEFAULT_FROZEN_SWEEP_SPANS",
+    "ENTERIC_ONLY_INTERVENTIONS",
+    "NON_ENTERIC_ISOLATION_PATHOGENS",
     "check_crew_exemption_from_protocols",
+    "clear_tier2_caches",
+    "load_frozen_sweep_spans",
+    "load_registered_parameter_tokens",
+    "run_tier15_anticheat_gate",
+    "validate_enteric_cross_pathogen_isolation",
+    "validate_parameter_provenance_and_frozen_sweeps",
+    "validate_ratio_reducer_zero_denominator_guard",
     "compute_live_covid_constants",
     "enumerate_campaign_arms",
     "exact_binomial_power",

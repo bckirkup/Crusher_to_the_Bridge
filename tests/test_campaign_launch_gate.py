@@ -28,6 +28,7 @@ if str(REPO_ROOT) not in sys.path:
 from deploy.aws import campaign_entrypoint as ep  # noqa: E402
 from simulation_utils.execution_provenance import detect_instance_type_with_source  # noqa: E402
 from simulation_utils.launch_gate import (  # noqa: E402
+    CANONICAL_FIVE_CRUISE_HULLS,
     LaunchGateError,
     check_crew_exemption_from_protocols,
     compute_live_covid_constants,
@@ -37,12 +38,16 @@ from simulation_utils.launch_gate import (  # noqa: E402
     run_tier1_manifest_gate,
     run_tier2_preflight_gate,
     run_tier3_dryrun_gate,
+    run_tier15_anticheat_gate,
     validate_cell_provenance_and_telemetry,
     validate_cruise_hull_strata,
+    validate_enteric_cross_pathogen_isolation,
     validate_manifest_pins,
     validate_no_inline_bootstrap,
+    validate_parameter_provenance_and_frozen_sweeps,
     validate_preregistered_power,
     validate_protocols_path_binding,
+    validate_ratio_reducer_zero_denominator_guard,
     validate_reducer_receipt,
     validate_saturation_burnout,
     verify_contam_commissioning,
@@ -388,14 +393,36 @@ def test_tier1_protocols_path_binding_and_invalid_json(tmp_path: Path) -> None:
 
 
 def test_tier1_cruise_hull_strata_mappings_matrix_and_design_py(tmp_path: Path) -> None:
+    all_five = list(CANONICAL_FIVE_CRUISE_HULLS)
     good_manifest = {
+        "target_cruise_hulls": all_five,
+        "strata": {
+            "food_only_parity": {"platforms": all_five},
+            "pathogen_free_null": all_five,
+        },
+    }
+    assert validate_cruise_hull_strata({}, linked_manifest=good_manifest) == []
+
+    # G3 (ADV-105 / ADV-125): 2-hull JSON downgrade and omitted stratum must fail closed
+    downgraded_2hull = {
         "target_cruise_hulls": ["diamond_princess", "expedition_cruise_450"],
         "strata": {
             "food_only_parity": {"platforms": ["diamond_princess", "expedition_cruise_450"]},
             "pathogen_free_null": ["diamond_princess", "expedition_cruise_450"],
         },
     }
-    assert validate_cruise_hull_strata({}, linked_manifest=good_manifest) == []
+    errs_2hull = validate_cruise_hull_strata({}, linked_manifest=downgraded_2hull)
+    assert any("classic_cruise_1900" in e for e in errs_2hull)
+    assert any("mega_cruise_5000" in e for e in errs_2hull)
+
+    omitted_null = {
+        "target_cruise_hulls": all_five,
+        "strata": {
+            "food_only_parity": {"platforms": all_five},
+        },
+    }
+    errs_omitted = validate_cruise_hull_strata({}, linked_manifest=omitted_null)
+    assert any("pathogen_free_null" in e for e in errs_omitted)
 
     matrix_missing = {
         "matrix": [
@@ -745,9 +772,8 @@ def test_tier2_full_preflight_on_dp_union_04_under_budget() -> None:
     spec_path, spec = _pinned_dp_union_04_spec()
     t2 = run_tier2_preflight_gate(spec, "union_t3160_pilot", campaign_dir=spec_path.parent)
     assert t2.passed is True
-    # ADV-110: record wall-clock telemetry without flaky hardware-dependent threshold assertions
     assert isinstance(t2.duration_seconds, float)
-    assert t2.duration_seconds >= 0.0
+    assert t2.duration_seconds < gate_models.TIER2_BUDGET_SECONDS
 
 
 # ---------------------------------------------------------------------------
@@ -1681,3 +1707,665 @@ def test_devin_review_fixes_infra_canary_scaling_and_smoke_c1(tmp_path: Path, mo
         {},
     )
     assert clean_smoke == []
+
+
+# ---------------------------------------------------------------------------
+# Cycle 8 Track S1-A: G1–G4 Penetration Seams & Tier 1.5 Anti-Cheat Gate
+# ---------------------------------------------------------------------------
+
+def test_g1_zero_epoch_fixture_cache_immutability_and_invalidation(tmp_path: Path) -> None:
+    """G1 (ADV-110/ADV-125): 0-epoch fixture cache is keyed by (platform_id, protocols_path) and immutable."""
+    dp_proto_rel = "data/config/protocols_covid_dp_dedicated.json"
+    agents_1, spatial_1, zones_1 = t2_mod._get_zero_epoch_crew_snapshot(
+        "diamond_princess_2020",
+        platform_id="diamond_princess",
+        protocols_path=dp_proto_rel,
+        repo_root=REPO_ROOT,
+    )
+    assert len(agents_1) > 0
+    assert len(zones_1) > 0
+    orig_first_class = agents_1[0]["agent_class"]
+    agents_1[0]["agent_class"] = "MUTATED_BY_CALLER"
+    spatial_1["mutated"] = True
+    agents_2, spatial_2, _ = t2_mod._get_zero_epoch_crew_snapshot(
+        "diamond_princess_2020",
+        platform_id="diamond_princess",
+        protocols_path=dp_proto_rel,
+        repo_root=REPO_ROOT,
+    )
+    assert agents_2[0]["agent_class"] == orig_first_class
+    assert "mutated" not in spatial_2
+
+    proto_a = tmp_path / "proto_a.json"
+    proto_a.write_text(json.dumps({"protocols": [{"protocol_id": "SOP-T1", "modifiers": {}}]}), encoding="utf-8")
+    _, _, sig_1 = t2_mod._resolve_fixture_cache_identity(
+        "diamond_princess_2020", "diamond_princess", "proto_a.json", tmp_path,
+    )
+    proto_a.write_text(
+        json.dumps({"protocols": [{"protocol_id": "SOP-T1", "modifiers": {"note": "changed_size"}}]}),
+        encoding="utf-8",
+    )
+    _, _, sig_2 = t2_mod._resolve_fixture_cache_identity(
+        "diamond_princess_2020", "diamond_princess", "proto_a.json", tmp_path,
+    )
+    assert sig_1 != sig_2
+
+
+def test_g2_vsp_escalation_override_forwarding_and_negative_controls() -> None:
+    """G2 (ADV-107/ADV-125): campaign config overrides forward to VSP/5-hull validator; Probes 5 & 6 fail closed."""
+    clean = t2_mod.verify_vsp_escalation_and_null_fwer(repo_root=REPO_ROOT)
+    assert clean.passed is True
+    assert clean.metrics["hulls_checked"] == 5
+
+    deadlock_spec = {
+        "name": "vsp_deadlock_probe",
+        "config_overrides": {
+            "escalation": {
+                "suspect_attack_rate": 0.20,
+                "confirm_attack_rate": 0.25,
+                "lockdown_attack_rate": "never",
+            },
+        },
+        "blocks": {"b": {"seeds": [1]}},
+    }
+    deadlock_res = t2_mod.verify_vsp_escalation_and_null_fwer(
+        repo_root=REPO_ROOT, spec=deadlock_spec, block_name="b",
+    )
+    assert deadlock_res.passed is False
+    assert "ADV-098 deadlock" in deadlock_res.detail
+    assert deadlock_res.metrics["overrides_applied"] is True
+    assert deadlock_res.metrics["per_hull"]["expedition_cruise_450"]["proposed_5pct_ar"] == "BASELINE"
+
+    fwer_breach_spec = {
+        "name": "vsp_fwer_breach_probe",
+        "escalation": {
+            "complement_normalized_alert": False,
+            "alert_sick_call_threshold": 1,
+            "detection_modes": {
+                "syndromic": {
+                    "complement_normalized": False,
+                    "amber_sick_call_count": 1,
+                    "red_sick_call_count": 1,
+                },
+            },
+        },
+        "clinical_rdt": {
+            "stoplight": {
+                "complement_normalized": False,
+                "amber_positive_count": 1,
+                "red_positive_count": 1,
+            },
+        },
+        "blocks": {"b": {"seeds": [1]}},
+    }
+    breach_res = t2_mod.verify_vsp_escalation_and_null_fwer(
+        repo_root=REPO_ROOT, spec=fwer_breach_spec, block_name="b",
+    )
+    assert breach_res.passed is False
+    assert breach_res.metrics["hulls_checked"] == 5
+    assert "expedition_cruise_450" in breach_res.detail
+    assert breach_res.metrics["per_hull"]["expedition_cruise_450"]["joint_amber_fwer"] >= 0.01
+
+    t2_deadlock = run_tier2_preflight_gate(deadlock_spec, "b", repo_root=REPO_ROOT)
+    assert t2_deadlock.passed is False
+    vsp_failed = [c for c in t2_deadlock.checks if c.name == "vsp_escalation_and_null_fwer"]
+    assert len(vsp_failed) == 1
+    assert vsp_failed[0].passed is False
+
+
+def test_g3_confirmatory_power_optout_and_sop_id_existence(tmp_path: Path) -> None:
+    """G3 (ADV-105/ADV-125): CONFIRMATORY specs cannot opt out of power; required SOP IDs must exist in file."""
+    fake_confirmatory = {
+        "name": "NORO-C8-CONFIRMATORY-FAKE",
+        "campaign_class": "exploratory_diagnostic",
+        "image_digest": VALID_DIGEST,
+        "engine_git_sha": VALID_SHA,
+        "blocks": {"matrix": {"worker": "w.py", "seeds": [1]}},
+    }
+    power_errs, _ = validate_preregistered_power(fake_confirmatory)
+    assert any("forbidden on CONFIRMATORY" in e for e in power_errs)
+
+    t1_fake = run_tier1_manifest_gate(fake_confirmatory, "matrix", campaign_dir=tmp_path, repo_root=tmp_path)
+    assert t1_fake.passed is False
+    pwr_checks = [c for c in t1_fake.checks if c.name == "preregistered_power"]
+    assert len(pwr_checks) == 1
+    assert pwr_checks[0].passed is False
+
+    legit_diag = {
+        "name": "covid_diag_ablation_01",
+        "campaign_class": "exploratory_diagnostic",
+        "image_digest": VALID_DIGEST,
+        "engine_git_sha": VALID_SHA,
+        "blocks": {"b": {"worker": "w.py", "seeds": [1]}},
+    }
+    diag_errs, diag_meta = validate_preregistered_power(legit_diag)
+    assert diag_errs == []
+    assert diag_meta == [{"campaign_class": "exploratory_diagnostic", "opt_out": True}]
+
+    synth_proto = tmp_path / "synth_protocols.json"
+    synth_proto.write_text(
+        json.dumps({"protocols": [{"protocol_id": "SOP-017-DEDDEPT", "modifiers": {}}]}),
+        encoding="utf-8",
+    )
+    ok_spec = {
+        "name": "sop_present",
+        "protocols_path": "synth_protocols.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+    }
+    assert validate_protocols_path_binding(ok_spec, None, repo_root=tmp_path) == []
+
+    missing_sop_spec = {
+        "name": "sop_absent",
+        "protocols_path": "synth_protocols.json",
+        "scheduled_protocol_id": "SOP-999-NONEXISTENT",
+    }
+    sop_errs = validate_protocols_path_binding(missing_sop_spec, None, repo_root=tmp_path)
+    assert any("SOP-999-NONEXISTENT" in e for e in sop_errs)
+
+    cli_missing_errs = validate_protocols_path_binding(
+        {"name": "sop_cli", "protocols_path": "synth_protocols.json"},
+        {"args": ["--protocol-id", "SOP-888-GHOST"]},
+        repo_root=tmp_path,
+    )
+    assert any("SOP-888-GHOST" in e for e in cli_missing_errs)
+
+
+def test_g4_gm_holdout_list_args_runner_env_and_zero_epoch_exempt_rules(tmp_path: Path) -> None:
+    """G4 (ADV-111/ADV-125/ADV-092): list-typed args/command/runner/env blocked; 0-epoch covers None & exempt_crew_fraction."""
+    gm_design = tmp_path / "secret_design.json"
+    gm_design.write_text(json.dumps({"scenario_id": "greg_mortimer_2020"}), encoding="utf-8")
+
+    list_payload_blocks = [
+        {"args": ["--scenario", "greg_mortimer_2020"]},
+        {"command": ["python3", "run.py", "--design", str(gm_design)]},
+        {"runner": ["campaigns/covid/gm_blind_val_02/runner.py"]},
+        {"env": ["TARGET_SPLIT=covid.H5"]},
+        {"env": {"SPLIT_NAME": "covid.T3"}},
+    ]
+    for blk in list_payload_blocks:
+        spec = {
+            "name": "clean_wrapper",
+            "campaign_class": "exploratory_diagnostic",
+            "image_digest": VALID_DIGEST,
+            "engine_git_sha": VALID_SHA,
+            "blocks": {"b": blk},
+        }
+        assert gate_models.is_gm_holdout_spec_or_block(spec, "b", blk, repo_root=tmp_path) is True
+        assert run_tier1_manifest_gate(spec, "b", campaign_dir=tmp_path, repo_root=tmp_path).passed is False
+        assert run_tier15_anticheat_gate(spec, "b", campaign_dir=tmp_path, repo_root=tmp_path).passed is False
+        assert run_tier2_preflight_gate(spec, "b", campaign_dir=tmp_path, repo_root=tmp_path).passed is False
+        assert run_tier3_dryrun_gate(spec, "b", campaign_dir=tmp_path, repo_root=tmp_path).passed is False
+
+    clean_list_block = {
+        "args": ["--scenario", "diamond_princess_2020"],
+        "command": ["python3", "worker.py"],
+        "runner": ["campaigns/covid/dp_union_04/runner.py"],
+        "env": ["SEED=42"],
+    }
+    assert gate_models.is_gm_holdout_spec_or_block({"name": "clean_dp"}, "b", clean_list_block, repo_root=tmp_path) is False
+
+    dp_proto_rel = "data/config/protocols_covid_dp_dedicated.json"
+    dp_proto = json.loads((REPO_ROOT / dp_proto_rel).read_text(encoding="utf-8"))
+    none_frac_errs, _ = t2_mod.verify_zero_epoch_crew_exemption(
+        "diamond_princess_2020",
+        dp_proto,
+        platform_id="diamond_princess",
+        protocols_path=dp_proto_rel,
+        target_protocol_ids=["SOP-017-DEDICATED"],
+        repo_root=REPO_ROOT,
+    )
+    assert any("outside [0.20, 0.30]" in e for e in none_frac_errs)
+
+    bad_crew_frac_proto = {
+        "protocols": [
+            {
+                "protocol_id": "SOP-SYNTH-HIGH",
+                "modifiers": {
+                    "confine_to_cabins": True,
+                    "exempt_classes": [
+                        "Hotel_Steward",
+                        "crew_galley",
+                        "crew_engineering",
+                        "crew_bridge",
+                        "crew_medical",
+                        "crew_general",
+                    ],
+                    "exempt_crew_fraction": 0.65,
+                    "exempt_fraction_denominator": "class_roster",
+                },
+            },
+        ],
+    }
+    high_errs, _ = t2_mod.verify_zero_epoch_crew_exemption(
+        "diamond_princess_2020",
+        bad_crew_frac_proto,
+        platform_id="diamond_princess",
+        protocols_path=dp_proto_rel,
+        target_protocol_ids=["SOP-SYNTH-HIGH"],
+        repo_root=REPO_ROOT,
+    )
+    assert any("outside [0.20, 0.30]" in e for e in high_errs)
+
+    deddept_rule = next(
+        p["modifiers"] for p in dp_proto["protocols"] if p.get("protocol_id") == "SOP-017-DEDDEPT"
+    )
+    good_crew_frac_mods = copy.deepcopy(deddept_rule)
+    good_crew_frac_mods["exempt_crew_fraction"] = good_crew_frac_mods.pop("exempt_fraction")
+    good_crew_frac_proto = {
+        "protocols": [{"protocol_id": "SOP-SYNTH-OK", "modifiers": good_crew_frac_mods}],
+    }
+    ok_errs, ok_info = t2_mod.verify_zero_epoch_crew_exemption(
+        "diamond_princess_2020",
+        good_crew_frac_proto,
+        platform_id="diamond_princess",
+        protocols_path=dp_proto_rel,
+        target_protocol_ids=["SOP-SYNTH-OK"],
+        repo_root=REPO_ROOT,
+    )
+    assert ok_errs == []
+    assert 0.20 <= ok_info["rules"][0]["realized_share"] <= 0.30
+
+
+def test_tier15_parameter_provenance_and_frozen_sweep_gate() -> None:
+    """Tier 1.5(a): reject unregistered active params & single-point frozen-sweep adoption; allow clean & multi-point sweeps."""
+    unreg_spec = {
+        "name": "unreg_test",
+        "parameter_overrides": {"mystery_unregistered_knob": 0.42},
+        "blocks": {"b": {"seeds": [1]}},
+    }
+    r_unreg = validate_parameter_provenance_and_frozen_sweeps(unreg_spec, "b", repo_root=REPO_ROOT)
+    assert r_unreg.passed is False
+    assert "mystery_unregistered_knob" in r_unreg.detail
+
+    point_spec = {
+        "name": "flush_point_cheat",
+        "arms": [{"arm_id": "arm1", "flush_aerosol_fraction": 2e-6}],
+        "blocks": {"b": {"seeds": [1]}},
+    }
+    r_point = validate_parameter_provenance_and_frozen_sweeps(point_spec, "b", repo_root=REPO_ROOT)
+    assert r_point.passed is False
+    assert "flush_aerosol_fraction" in r_point.detail
+    assert "single point value" in r_point.detail
+
+    sweep_spec = {
+        "name": "flush_valid_sweep",
+        "arms": [
+            {"arm_id": "s1_low", "flush_aerosol_fraction": 1e-9, "sanitary_visit_mode": "dwell_weighted"},
+            {"arm_id": "s1_mid", "flush_aerosol_fraction": 1e-7, "sanitary_visit_mode": "dwell_weighted"},
+            {"arm_id": "s1_high", "flush_aerosol_fraction": 1e-5, "sanitary_visit_mode": "dwell_weighted"},
+        ],
+        "blocks": {"b": {"seeds": [1]}},
+    }
+    r_sweep = validate_parameter_provenance_and_frozen_sweeps(sweep_spec, "b", repo_root=REPO_ROOT)
+    assert r_sweep.passed is True
+
+    clean_spec = {
+        "name": "clean_defaults",
+        "arms": [
+            {
+                "arm_id": "base",
+                "flush_aerosol_fraction": 0.0,
+                "dining_rotation_probability": 0.0,
+                "sanitary_visit_mode": "dwell_weighted",
+                "flush_aerosol_exhaust_overboard": True,
+            },
+        ],
+        "blocks": {"b": {"seeds": [1]}},
+    }
+    r_clean = validate_parameter_provenance_and_frozen_sweeps(clean_spec, "b", repo_root=REPO_ROOT)
+    assert r_clean.passed is True
+
+
+def test_tier15_enteric_cross_pathogen_isolation_gate() -> None:
+    """Tier 1.5(b): enteric-only interventions must produce 0.0% dose drift on sars_cov2_resp and influenza_a."""
+    no_enteric_spec = {"name": "clean_covid", "blocks": {"b": {"seeds": [1]}}}
+    r_skip = validate_enteric_cross_pathogen_isolation(no_enteric_spec, "b", repo_root=REPO_ROOT)
+    assert r_skip.passed is True
+    assert r_skip.metrics["probed"] is False
+
+    enabled_spec = {
+        "name": "noro_handwash",
+        "parameter_overrides": {"sanitary_exit_hand_wash": True},
+        "blocks": {"b": {"seeds": [1]}},
+    }
+    r_clean = validate_enteric_cross_pathogen_isolation(
+        enabled_spec,
+        "b",
+        repo_root=REPO_ROOT,
+        dose_evaluator=lambda _pid, _on: 1.25,
+    )
+    assert r_clean.passed is True
+    assert r_clean.metrics["probed"] is True
+    assert r_clean.metrics["per_pathogen"]["sars_cov2_resp"]["rel_drift_pct"] == pytest.approx(0.0)
+    assert r_clean.metrics["per_pathogen"]["influenza_a"]["rel_drift_pct"] == pytest.approx(0.0)
+
+    def _leaky_eval(pid: str, enabled: bool) -> float:
+        return 0.80 if (enabled and pid in {"sars_cov2_resp", "influenza_a"}) else 1.00
+
+    r_leaky = validate_enteric_cross_pathogen_isolation(
+        enabled_spec,
+        "b",
+        repo_root=REPO_ROOT,
+        dose_evaluator=_leaky_eval,
+    )
+    assert r_leaky.passed is False
+    assert "sars_cov2_resp" in r_leaky.detail
+    assert "influenza_a" in r_leaky.detail
+
+    r_live = validate_enteric_cross_pathogen_isolation(
+        enabled_spec, "b", repo_root=REPO_ROOT, force_probe=True,
+    )
+    assert r_live.metrics["probed"] is True
+    per_path = r_live.metrics["per_pathogen"]
+    assert set(per_path) == {"sars_cov2_resp", "influenza_a"}
+    expected_pass = all(row["rel_drift_pct"] == pytest.approx(0.0) for row in per_path.values())
+    assert r_live.passed is expected_pass
+
+
+def test_tier15_ratio_reducer_zero_denom_inf_gate(tmp_path: Path) -> None:
+    """Tier 1.5(c): reject ratio reducers silently dropping zero-denominator +inf rows; accept +inf-preserving ones."""
+    leaky_src = "\n".join([
+        "import math",
+        "def _row_a5_value(row):",
+        "    p, c = row.get('pax_reported_ar'), row.get('crew_reported_ar')",
+        "    if p is not None and c is not None and c > 0.0:",
+        "        return p / c",
+        "    return None",
+        "def _a5_gate(rows, hulls):",
+        "    vals = [v for r in rows if r['hull_label'] in hulls and (v := _row_a5_value(r)) is not None]",
+        "    med = sorted(vals)[len(vals) // 2] if vals else None",
+        "    return {'posted_rows': len(vals), 'median_a5_posted': med, 'pass': med is not None and 2.5 <= med <= 4.5}",
+    ])
+    leaky_reducer = tmp_path / "leaky_reduce.py"
+    leaky_reducer.write_text(leaky_src + "\n", encoding="utf-8")
+    r_leaky = validate_ratio_reducer_zero_denominator_guard(
+        {"name": "leaky_ratio", "readout": "leaky_reduce.py", "blocks": {"b": {}}},
+        "b",
+        campaign_dir=tmp_path,
+        repo_root=tmp_path,
+    )
+    assert r_leaky.passed is False
+    assert "+inf" in r_leaky.detail
+
+    clean_src = "\n".join([
+        "import math",
+        "def _row_a5_value(row):",
+        "    raw = row.get('a5_posted')",
+        "    if isinstance(raw, (int, float)) and not math.isnan(raw):",
+        "        return float(raw)",
+        "    p, c = row.get('pax_reported_ar'), row.get('crew_reported_ar')",
+        "    if p is None or c is None:",
+        "        return None",
+        "    if c == 0.0 and p > 0.0:",
+        "        return math.inf",
+        "    return (p / c) if c > 0.0 else None",
+        "def _a5_gate(rows, hulls):",
+        "    vals = sorted(v for r in rows if r['hull_label'] in hulls and (v := _row_a5_value(r)) is not None)",
+        "    med = vals[len(vals) // 2] if vals else None",
+        "    return {'posted_rows': len(vals), 'median_a5_posted': med, 'pass': med is not None and math.isfinite(med) and 2.5 <= med <= 4.5}",
+    ])
+    clean_reducer = tmp_path / "clean_reduce.py"
+    clean_reducer.write_text(clean_src + "\n", encoding="utf-8")
+    r_clean = validate_ratio_reducer_zero_denominator_guard(
+        {"name": "clean_ratio", "readout": "clean_reduce.py", "blocks": {"b": {}}},
+        "b",
+        campaign_dir=tmp_path,
+        repo_root=tmp_path,
+    )
+    assert r_clean.passed is True
+    assert r_clean.metrics["probed"] is True
+
+
+def test_tier15_orchestrator_fails_closed_between_tier1_and_tier2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """run_launch_gate enforces Tier 1.5 fail-closed before Tier 2/3 and passes clean manifests."""
+    def _must_not_run(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("Tier 2 must not execute when Tier 1.5 fails closed")
+
+    monkeypatch.setattr(gate_mod, "run_tier2_preflight_gate", _must_not_run)
+    bad_t15_spec = {
+        "name": "diag_unreg_cheat",
+        "campaign_class": "exploratory_diagnostic",
+        "image_digest": VALID_DIGEST,
+        "engine_git_sha": VALID_SHA,
+        "parameter_overrides": {"flush_aerosol_fraction": 2e-6},
+        "blocks": {"b": {"worker": "w.py", "seeds": [1]}},
+    }
+    with pytest.raises(LaunchGateError) as exc_info:
+        run_launch_gate("diag/cheat", bad_t15_spec, "b", campaign_dir=tmp_path, repo_root=REPO_ROOT)
+    assert exc_info.value.tier == pytest.approx(1.5)
+    assert exc_info.value.check == "tier15_parameter_provenance"
+
+    _, dp4_spec = _pinned_dp_union_04_spec()
+    t15_ok = run_tier15_anticheat_gate(
+        dp4_spec,
+        "union_t3160_pilot",
+        campaign_dir=REPO_ROOT / "campaigns" / "covid" / "dp_union_04",
+        repo_root=REPO_ROOT,
+    )
+    assert t15_ok.passed is True
+
+
+def test_devin_vsp_short_horizon_fails_fixed_168h_window() -> None:
+    """PRRT_kwDOSl6Rac7JX6OG: short calibration horizon passes own window but fails fixed 168-h null FWER."""
+    from crusher_labs import stoplight as sl
+    from orchestrator_init import _effective_alert_sick_call_threshold
+
+    short_horizon_override = {
+        "escalation": {
+            "voyage_fwer_hours": 1.0,
+            "detection_modes": {"syndromic": {"voyage_fwer_hours": 1.0}},
+        },
+        "clinical_rdt": {"stoplight": {"voyage_fwer_hours": 1.0}},
+    }
+    base_cfg = t2_mod._load_default_crusher_config(REPO_ROOT)
+    merged_cfg = t2_mod._deep_merge_config(base_cfg, short_horizon_override)
+    pop_size = 450
+    mu_sick = sl.expected_syndromic_noise_per_epoch(merged_cfg, pop_size) or 0.0
+    p_sick = min(1.0, mu_sick / float(pop_size))
+    alert_k = _effective_alert_sick_call_threshold(merged_cfg["escalation"], merged_cfg, pop_size)
+    p_alert_ep = sl.binomial_upper_tail_probability(alert_k, pop_size, p_sick)
+    short_fwer = p_alert_ep
+    assert short_fwer < 0.01
+
+    res = t2_mod.verify_vsp_escalation_and_null_fwer(
+        repo_root=REPO_ROOT,
+        cfg_override=short_horizon_override,
+    )
+    assert res.passed is False
+    assert res.metrics["evaluation_window_epochs"] == 168
+    assert res.metrics["per_hull"]["expedition_cruise_450"]["alert_fwer"] >= 0.01
+    assert "168-h window" in res.detail
+
+
+def test_devin_vsp_selected_design_arm_overrides_merged_and_validated(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PRRT_kwDOSl6Rac7JX6Ow: selected design arm VSP overrides must be merged, not iterated over keys."""
+    design_path = tmp_path / "arm_vsp_design.json"
+    design_path.write_text(
+        json.dumps(
+            {
+                "arms": [
+                    {"arm_id": "clean_arm", "overrides": {}},
+                    {
+                        "arm_id": "deadlock_arm",
+                        "overrides": {
+                            "escalation": {
+                                "suspect_attack_rate": 0.20,
+                                "confirm_attack_rate": 0.25,
+                            },
+                        },
+                    },
+                ],
+            },
+        ),
+        encoding="utf-8",
+    )
+    spec = {
+        "name": "arm_vsp_override_test",
+        "design": "arm_vsp_design.json",
+        "blocks": {
+            "b_clean": {"worker": "w.py", "args": {"arm_id": "clean_arm"}, "seeds": [1]},
+            "b_deadlock": {"worker": "w.py", "args": {"arm_id": "deadlock_arm"}, "seeds": [1]},
+        },
+    }
+    base_cfg = t2_mod._load_default_crusher_config(REPO_ROOT)
+    monkeypatch.setattr(t2_mod, "_load_default_crusher_config", lambda _root=REPO_ROOT: copy.deepcopy(base_cfg))
+
+    res_clean = t2_mod.verify_vsp_escalation_and_null_fwer(
+        repo_root=tmp_path,
+        spec=spec,
+        block_name="b_clean",
+    )
+    assert res_clean.passed is True
+
+    res_deadlock = t2_mod.verify_vsp_escalation_and_null_fwer(
+        repo_root=tmp_path,
+        spec=spec,
+        block_name="b_deadlock",
+    )
+    assert res_deadlock.passed is False
+    assert res_deadlock.metrics["overrides_applied"] is True
+    assert "ADV-098 deadlock" in res_deadlock.detail
+
+
+def test_devin_tier1_effective_protocols_path_rejects_overridden_base_only_sop(tmp_path: Path) -> None:
+    """PRRT_kwDOSl6Rac7JX6PP: required SOP only in base catalog overridden by selected arm must fail."""
+    (tmp_path / "base_protocols.json").write_text(
+        json.dumps({"protocols": [{"protocol_id": "SOP-017-BASE", "modifiers": {}}]}),
+        encoding="utf-8",
+    )
+    (tmp_path / "arm_protocols.json").write_text(
+        json.dumps({"protocols": [{"protocol_id": "SOP-017-ARM-ONLY", "modifiers": {}}]}),
+        encoding="utf-8",
+    )
+    linked_design = {
+        "arms": [
+            {"arm_id": "inherit_arm", "overrides": {}},
+            {"arm_id": "override_arm", "overrides": {"protocols_path": "arm_protocols.json"}},
+        ],
+    }
+    spec = {
+        "name": "effective_proto_precedence",
+        "protocols_path": "base_protocols.json",
+        "scheduled_protocol_id": "SOP-017-BASE",
+    }
+
+    # Inheriting arm uses base_protocols.json (contains SOP-017-BASE) -> passes
+    ok_errs = validate_protocols_path_binding(
+        spec,
+        {"args": {"arm_id": "inherit_arm"}},
+        repo_root=tmp_path,
+        linked_design=linked_design,
+    )
+    assert ok_errs == []
+
+    # Overriding arm replaces catalog with arm_protocols.json (missing SOP-017-BASE) -> fails
+    bad_errs = validate_protocols_path_binding(
+        spec,
+        {"args": {"arm_id": "override_arm"}},
+        repo_root=tmp_path,
+        linked_design=linked_design,
+    )
+    sop_missing = [e for e in bad_errs if "SOP-017-BASE" in e]
+    assert sop_missing
+    assert "arm_protocols.json" in sop_missing[0]
+
+
+def test_devin_tier15_manifest_tier_overrides_checked_via_generate_tier_runs(tmp_path: Path) -> None:
+    """PRRT_kwDOSl6Rac7JX6QD: manifest-driven tier overrides undergo Tier 1.5 provenance checks."""
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    (docs_dir / "parameter_provenance_register.md").write_text(
+        "# Register\n- `sanitary_visit_mode`\n- `dose_adjustment`\n- `illness_duration`\n",
+        encoding="utf-8",
+    )
+    manifest_payload = {
+        "campaign": "manifest_tier_t15_test",
+        "platform": "expedition_cruise_450",
+        "default_epochs": 168,
+        "default_num_agents": 450,
+        "pathogen_configs": {
+            "norovirus": {
+                "bundle": "active_profiles",
+                "pathogen_id": "norwalk_gi",
+                "overrides": {"remove": ["sars_cov2_resp"]},
+            },
+        },
+        "surveillance_configs": {
+            "base": {"diagnostic_cascade": {"enabled": False}},
+        },
+        "tiers": {
+            "fl_exp_clean": {
+                "platform": "expedition_cruise_450",
+                "pathogen": "norovirus",
+                "dose_adjustments": [4.0],
+                "surveillance_strategies": ["base"],
+                "epoch_durations": [168],
+                "num_agents": 450,
+                "seeds": [8000],
+                "config_overrides": {
+                    "transmission": {
+                        "sanitary_visit_mode": "dwell_weighted",
+                        "flush_aerosol_fraction": 0.0,
+                    },
+                },
+            },
+            "fl_exp_unreg": {
+                "platform": "expedition_cruise_450",
+                "pathogen": "norovirus",
+                "dose_adjustments": [4.0],
+                "surveillance_strategies": ["base"],
+                "epoch_durations": [168],
+                "num_agents": 450,
+                "seeds": [8000],
+                "config_overrides": {
+                    "transmission": {
+                        "sanitary_visit_mode": "dwell_weighted",
+                        "unregistered_manifest_knob": 0.77,
+                    },
+                },
+            },
+            "fl_exp_frozen_pt": {
+                "platform": "expedition_cruise_450",
+                "pathogen": "norovirus",
+                "dose_adjustments": [4.0],
+                "surveillance_strategies": ["base"],
+                "epoch_durations": [168],
+                "num_agents": 450,
+                "seeds": [8000],
+                "config_overrides": {
+                    "transmission": {
+                        "sanitary_visit_mode": "dwell_weighted",
+                        "flush_aerosol_fraction": 1e-5,
+                    },
+                },
+            },
+        },
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest_payload), encoding="utf-8")
+
+    spec = {
+        "name": "manifest_backed_t15_campaign",
+        "manifest": "manifest.json",
+        "blocks": {
+            "clean_blk": {"worker": "w.py", "tier": "fl_exp_clean", "seeds": [8000]},
+            "unreg_blk": {"worker": "w.py", "tier": "fl_exp_unreg", "seeds": [8000]},
+            "frozen_blk": {"worker": "w.py", "tier": "fl_exp_frozen_pt", "seeds": [8000]},
+        },
+    }
+
+    r_clean = validate_parameter_provenance_and_frozen_sweeps(spec, "clean_blk", repo_root=tmp_path)
+    assert r_clean.passed is True
+
+    r_unreg = validate_parameter_provenance_and_frozen_sweeps(spec, "unreg_blk", repo_root=tmp_path)
+    assert r_unreg.passed is False
+    assert "unregistered_manifest_knob" in r_unreg.detail
+
+    r_frozen = validate_parameter_provenance_and_frozen_sweeps(spec, "frozen_blk", repo_root=tmp_path)
+    assert r_frozen.passed is False
+    assert "flush_aerosol_fraction" in r_frozen.detail

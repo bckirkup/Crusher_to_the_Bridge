@@ -71,9 +71,9 @@ class CheckResult:
 
 @dataclass(frozen=True)
 class TierResult:
-    """Aggregated outcome of one launch-gate tier (Tier 1, 2, or 3)."""
+    """Aggregated outcome of one launch-gate tier (Tier 1, 1.5, 2, or 3)."""
 
-    tier: int
+    tier: int | float
     name: str
     passed: bool
     duration_seconds: float
@@ -108,17 +108,18 @@ class LaunchGateReport:
 
 
 class LaunchGateError(RuntimeError):
-    """Fail-closed exception raised when any Tier 1, Tier 2, or Tier 3 check fails."""
+    """Fail-closed exception raised when any Tier 1, Tier 1.5, Tier 2, or Tier 3 check fails."""
 
     def __init__(
         self,
         *,
-        tier: int,
+        tier: int | float,
         check: str,
         violations: list[str],
         report: LaunchGateReport | None = None,
     ) -> None:
-        self.tier = int(tier)
+        tier_float = float(tier)
+        self.tier: int | float = int(tier_float) if tier_float.is_integer() else tier_float
         self.check = str(check)
         self.violations = list(violations)
         self.report = report
@@ -157,13 +158,16 @@ def is_gm_holdout_target(*values: Any) -> bool:
 
 
 def _collect_nested_strings(obj: Any, *, depth: int = 0) -> list[str]:
-    if depth > 4 or obj is None:
+    """Recursively gather string leaves and mapping keys from nested lists/dicts."""
+    if depth > 8 or obj is None:
         return []
     if isinstance(obj, str):
         return [obj]
     if isinstance(obj, Mapping):
         out: list[str] = []
-        for val in obj.values():
+        for key, val in obj.items():
+            if isinstance(key, str):
+                out.append(key)
             out.extend(_collect_nested_strings(val, depth=depth + 1))
         return out
     if isinstance(obj, (list, tuple)):
@@ -172,6 +176,45 @@ def _collect_nested_strings(obj: Any, *, depth: int = 0) -> list[str]:
             out.extend(_collect_nested_strings(item, depth=depth + 1))
         return out
     return []
+
+
+def _extract_design_paths_from_cli(seq: Sequence[Any]) -> list[str]:
+    """Extract JSON design paths from list-typed args/command sequences."""
+    found: list[str] = []
+    tokens = [item for item in seq if isinstance(item, str)]
+    for idx, tok in enumerate(tokens):
+        stripped = tok.strip()
+        if stripped in ("--design", "--design-path") and idx + 1 < len(tokens):
+            found.append(tokens[idx + 1].strip())
+        elif stripped.startswith("--design="):
+            found.append(stripped.split("=", 1)[1].strip())
+        elif stripped.endswith(".json"):
+            found.append(stripped)
+    return found
+
+
+def _collect_design_path_candidates(
+    spec_map: Mapping[str, Any],
+    block_map: Mapping[str, Any],
+) -> list[str]:
+    """Collect candidate design JSON paths from mappings and list-typed args/command."""
+    candidates: list[str] = []
+    for raw in (spec_map.get("design"), block_map.get("design")):
+        if isinstance(raw, str) and raw.strip():
+            candidates.append(raw.strip())
+    for container in (
+        block_map.get("args"),
+        block_map.get("command"),
+        spec_map.get("args"),
+        spec_map.get("command"),
+    ):
+        if isinstance(container, Mapping):
+            raw = container.get("design")
+            if isinstance(raw, str) and raw.strip():
+                candidates.append(raw.strip())
+        elif isinstance(container, (list, tuple)):
+            candidates.extend(_extract_design_paths_from_cli(container))
+    return list(dict.fromkeys(candidates))
 
 
 def _design_doc_is_gm_holdout(design: Mapping[str, Any] | None) -> bool:
@@ -213,10 +256,9 @@ def is_gm_holdout_spec_or_block(
     repo_root: Path = REPO_ROOT,
     linked_design: Mapping[str, Any] | None = None,
 ) -> bool:
-    """Detect Greg Mortimer holdout targeting across spec, block args, and linked design JSON (ADV-111)."""
+    """Detect Greg Mortimer holdout targeting across spec, block args/command/runner/env, and linked design JSON (ADV-111/ADV-125)."""
     spec_map = spec if isinstance(spec, Mapping) else {}
     block_map = block if isinstance(block, Mapping) else {}
-    block_args = block_map.get("args") if isinstance(block_map.get("args"), Mapping) else {}
 
     direct_values: list[Any] = [
         spec_map.get("name"),
@@ -228,13 +270,23 @@ def is_gm_holdout_spec_or_block(
         block_map.get("worker"),
         block_map.get("arm_id"),
         block_map.get("scenario_id"),
-        *_collect_nested_strings(block_args),
+        block_map.get("design"),
+        block_map.get("platform"),
+        block_map.get("platform_id"),
     ]
+    exec_values: list[str] = []
+    for field_name in ("args", "command", "runner", "env"):
+        exec_values.extend(_collect_nested_strings(spec_map.get(field_name)))
+        exec_values.extend(_collect_nested_strings(block_map.get(field_name)))
+    direct_values.extend(exec_values)
+    if any("covid.h5" in v.lower() or "covid.t3" in v.lower() for v in exec_values):
+        return True
+
     if is_gm_holdout_target(*direct_values):
         return True
     if _design_doc_is_gm_holdout(linked_design):
         return True
-    for raw_design in (block_args.get("design"), spec_map.get("design")):
+    for raw_design in _collect_design_path_candidates(spec_map, block_map):
         loaded = _load_design_for_holdout_check(raw_design, repo_root)
         if _design_doc_is_gm_holdout(loaded):
             return True

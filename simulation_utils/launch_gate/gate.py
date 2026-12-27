@@ -17,6 +17,7 @@ from simulation_utils.launch_gate.tier3_dryrun import (
     _pinned_provenance_env,
     run_tier3_dryrun_gate,
 )
+from simulation_utils.launch_gate.tier15_anticheat import run_tier15_anticheat_gate
 
 
 def _first_failure(tier_result: TierResult) -> tuple[str, list[str]]:
@@ -51,6 +52,15 @@ def run_launch_gate(
         check_name, violations = _first_failure(t1)
         report = LaunchGateReport(campaign_name, block_name, False, tuple(tiers))
         raise LaunchGateError(tier=1, check=check_name, violations=violations, report=report)
+
+    t15 = run_tier15_anticheat_gate(
+        spec, block_name, campaign_dir=campaign_dir, repo_root=repo_root,
+    )
+    tiers.append(t15)
+    if not t15.passed:
+        check_name, violations = _first_failure(t15)
+        report = LaunchGateReport(campaign_name, block_name, False, tuple(tiers))
+        raise LaunchGateError(tier=1.5, check=check_name, violations=violations, report=report)
 
     with _pinned_provenance_env(spec):
         t2 = run_tier2_preflight_gate(
