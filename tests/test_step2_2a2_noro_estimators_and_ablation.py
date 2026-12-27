@@ -800,3 +800,44 @@ def test_c9_validator_and_reducer_cli_and_error_branches(tmp_path: Path) -> None
     food_gate = red_mod.evaluate_food_only_parity_gate(food_rows)
     assert food_gate["evaluated"] is True
     assert food_gate["pass"] is True
+
+
+def test_c9_reducer_cli_supports_tier3_output_dir_and_smoke_sample_flag(tmp_path: Path) -> None:
+    """Launch Gate Tier 3 binds --input-dir + --output-dir + --smoke-sample on C9 reduce.py."""
+    from campaigns.noro.c9_orthogonal_ablation import cell as c9_cell
+    from campaigns.noro.c9_orthogonal_ablation import reduce as c9_reduce
+    from simulation_utils.launch_gate.tier3_dryrun import _build_reducer_argv
+
+    reduce_src = (
+        Path("campaigns/noro/c9_orthogonal_ablation/reduce.py").read_text(encoding="utf-8")
+    )
+    argv, uses_smoke = _build_reducer_argv(
+        reduce_src,
+        tmp_path / "cells",
+        tmp_path / "receipt" / "receipt.json",
+        design_rel=None,
+    )
+    assert argv is not None
+    assert uses_smoke is True
+    assert "--input-dir" in argv
+    assert "--output-dir" in argv
+    assert "--smoke-sample" in argv
+
+    # Produce one 1-epoch smoke cell and verify --output-dir --smoke-sample succeeds and tags smoke_sample=True
+    cells_dir = tmp_path / "cells"
+    cells_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = tmp_path / "out"
+    c9_cell.run_cell(0, cells_dir, epochs_override=1)
+
+    rc = c9_reduce.main(
+        ["--input-dir", str(cells_dir), "--output-dir", str(out_dir), "--smoke-sample", "--permutations", "50"]
+    )
+    assert rc == 0
+    report = json.loads((out_dir / "c9_orthogonal_ablation_evaluation.json").read_text(encoding="utf-8"))
+    assert report["smoke_sample"] is True
+    assert report["evaluation"]["observed_cells"] == 1
+    assert report["evaluation"]["matrix_complete"] is False
+
+    # Production CLI without --smoke-sample must still reject short-epoch cells
+    with pytest.raises(RuntimeError, match="!= designed 176"):
+        c9_reduce.main(["--input-dir", str(cells_dir), "--output-dir", str(tmp_path / "prod_out"), "--allow-partial"])
