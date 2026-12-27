@@ -48,6 +48,7 @@ from campaigns.covid.dp_route_decomp_02b_v6.validator import (  # noqa: E402
 )
 from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     FORBIDDEN_TARGETS,
+    _extract_capture_serial,
     audit_sensitivity_arm_evidence,
     evaluate_rung,
     extract_arm_id,
@@ -279,7 +280,8 @@ def _cell_is_founder(cell: Mapping[str, Any], *, min_acquisitions: int = 10) -> 
 
 
 def _cell_capture_value(cell: Mapping[str, Any]) -> float | None:
-    val = cell.get("capture_serial_icc")
+    """Extract cell capture_serial_icc via DP-UNION-04's canonical extractor (supporting funnel_hosts)."""
+    val = _extract_capture_serial(cell)
     if val is not None:
         return float(val)
     obs = cell.get("observables") if isinstance(cell.get("observables"), Mapping) else {}
@@ -387,22 +389,50 @@ def evaluate_sensitivity_arm_outcomes(
     return result
 
 
-def _paired_arm_vs_control_deltas(
+def _paired_seed_deltas_map(
     arm_cells: Sequence[Mapping[str, Any]],
     ctrl_cells: Sequence[Mapping[str, Any]],
-) -> list[float]:
+) -> dict[int, float]:
+    """Aggregate matched (biology_seed, stratum) contrasts to one contrast per independent biology seed."""
     ctrl_map = {
         (_cell_biology_seed(c), _cell_stratum(c)): _cell_capture_value(c)
         for c in ctrl_cells
     }
-    deltas: list[float] = []
+    by_seed: dict[int, list[float]] = defaultdict(list)
     for cell in arm_cells:
-        key = (_cell_biology_seed(cell), _cell_stratum(cell))
+        bio_seed = _cell_biology_seed(cell)
+        key = (bio_seed, _cell_stratum(cell))
         v_arm = _cell_capture_value(cell)
         v_ctrl = ctrl_map.get(key)
         if v_arm is not None and v_ctrl is not None:
-            deltas.append(v_arm - v_ctrl)
-    return deltas
+            by_seed[bio_seed].append(v_arm - v_ctrl)
+    return {
+        bio_seed: float(sum(vals) / len(vals))
+        for bio_seed, vals in sorted(by_seed.items())
+        if vals
+    }
+
+
+def _paired_arm_vs_control_deltas(
+    arm_cells: Sequence[Mapping[str, Any]],
+    ctrl_cells: Sequence[Mapping[str, Any]],
+) -> list[float]:
+    """Return one aggregated paired contrast per independent biology seed (no aboard/ashore double-counting)."""
+    return list(_paired_seed_deltas_map(arm_cells, ctrl_cells).values())
+
+
+def _seed_level_capture_map(cells: Sequence[Mapping[str, Any]]) -> dict[int, float]:
+    """Aggregate cell capture values to one observation per independent biology seed."""
+    by_seed: dict[int, list[float]] = defaultdict(list)
+    for cell in cells:
+        val = _cell_capture_value(cell)
+        if val is not None and math.isfinite(val):
+            by_seed[_cell_biology_seed(cell)].append(val)
+    return {
+        bio_seed: float(sum(vals) / len(vals))
+        for bio_seed, vals in sorted(by_seed.items())
+        if vals
+    }
 
 
 def _within_arm_kagoshima_deltas(arm_cells: Sequence[Mapping[str, Any]]) -> list[float]:
@@ -436,14 +466,95 @@ def _audit_provenance(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _theta_label(theta: float) -> str:
+    return str(int(theta)) if theta == int(theta) else str(theta)
+
+
+def _evaluate_pooled_arm_contrasts(
+    factorial_by_arm_theta: Mapping[tuple[str, float], list[Mapping[str, Any]]],
+    thetas: Sequence[float],
+) -> dict[str, Any]:
+    """Pool seed-level paired arm-vs-control contrasts across disjoint-seed thetas with Holm-Bonferroni."""
+    raw_p_map: dict[str, float | None] = {}
+    raw_tests: dict[str, dict[str, Any]] = {}
+    seed_counts: dict[str, int] = {}
+    thetas_used: dict[str, list[str]] = {}
+    for arm_id in MECHANISTIC_ARMS:
+        pooled_deltas: list[float] = []
+        seen_seeds: set[int] = set()
+        used: list[str] = []
+        for theta in thetas:
+            ctrl_cells = factorial_by_arm_theta.get((CONTROL_ARM_ID, theta), [])
+            arm_cells = factorial_by_arm_theta.get((arm_id, theta), [])
+            seed_map = _paired_seed_deltas_map(arm_cells, ctrl_cells)
+            if not seed_map:
+                continue
+            overlap = sorted(seen_seeds & set(seed_map))
+            if overlap:
+                raise ValueError(
+                    f"Pooled across-theta contrast for {arm_id!r} requires disjoint biology seeds "
+                    f"across thetas; overlap={overlap[:5]}",
+                )
+            seen_seeds.update(seed_map)
+            pooled_deltas.extend(seed_map.values())
+            used.append(_theta_label(theta))
+        perm = paired_sign_flip_permutation_test(pooled_deltas)
+        raw_tests[arm_id] = perm
+        raw_p_map[arm_id] = perm["p_value"]
+        seed_counts[arm_id] = len(pooled_deltas)
+        thetas_used[arm_id] = used
+    holm = holm_bonferroni_adjust(raw_p_map, alpha=0.05)
+    return {
+        arm_id: {
+            "thetas_pooled": thetas_used[arm_id],
+            "n_independent_seeds": seed_counts[arm_id],
+            "paired_crn_permutation": raw_tests[arm_id],
+            "holm_bonferroni": holm[arm_id],
+        }
+        for arm_id in MECHANISTIC_ARMS
+    }
+
+
+def _evaluate_independent_seed_theta_contrasts(
+    factorial_by_arm_theta: Mapping[tuple[str, float], list[Mapping[str, Any]]],
+    thetas: Sequence[float],
+) -> dict[str, Any]:
+    """Run independent-seed label permutation tests across explicitly disjoint-seed theta cohorts."""
+    results: dict[str, Any] = {}
+    for theta_a, theta_b in itertools.combinations(thetas, 2):
+        pair_key = f"t{_theta_label(theta_a)}_vs_t{_theta_label(theta_b)}"
+        raw_p: dict[str, float | None] = {}
+        perm_by_arm: dict[str, dict[str, Any]] = {}
+        for arm_id in FACTORIAL_ARMS:
+            map_a = _seed_level_capture_map(factorial_by_arm_theta.get((arm_id, theta_a), []))
+            map_b = _seed_level_capture_map(factorial_by_arm_theta.get((arm_id, theta_b), []))
+            perm = independent_seed_permutation_test(
+                list(map_a.values()),
+                list(map_b.values()),
+                seeds_a=list(map_a.keys()),
+                seeds_b=list(map_b.keys()),
+            )
+            perm_by_arm[arm_id] = perm
+            raw_p[arm_id] = perm["p_value"]
+        holm = holm_bonferroni_adjust(raw_p, alpha=0.05)
+        results[pair_key] = {
+            arm_id: {
+                "independent_seed_permutation": perm_by_arm[arm_id],
+                "holm_bonferroni": holm[arm_id],
+            }
+            for arm_id in FACTORIAL_ARMS
+        }
+    return results
+
+
 def _evaluate_factorial_contrasts(
     factorial_by_arm_theta: Mapping[tuple[str, float], list[Mapping[str, Any]]],
     thetas: Sequence[float],
-) -> tuple[dict[str, Any], dict[str, Any]]:
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
     contrasts_by_theta: dict[str, Any] = {}
     kagoshima_tests: dict[str, Any] = {}
     for theta in thetas:
-        t_key = str(int(theta)) if theta == int(theta) else str(theta)
+        t_key = _theta_label(theta)
         ctrl_cells = factorial_by_arm_theta.get((CONTROL_ARM_ID, theta), [])
         raw_p_map: dict[str, float | None] = {}
         raw_tests: dict[str, dict[str, Any]] = {}
@@ -465,7 +576,11 @@ def _evaluate_factorial_contrasts(
             arm_cells = factorial_by_arm_theta.get((arm_id, theta), [])
             k_deltas = _within_arm_kagoshima_deltas(arm_cells)
             kagoshima_tests[f"{arm_id}_t{t_key}"] = paired_sign_flip_permutation_test(k_deltas)
-    return contrasts_by_theta, kagoshima_tests
+    pooled_contrasts = _evaluate_pooled_arm_contrasts(factorial_by_arm_theta, thetas)
+    disjoint_theta_contrasts = _evaluate_independent_seed_theta_contrasts(
+        factorial_by_arm_theta, thetas,
+    )
+    return contrasts_by_theta, pooled_contrasts, kagoshima_tests, disjoint_theta_contrasts
 
 
 def _eval_cells_with_crn_keys(
@@ -535,9 +650,12 @@ def evaluate_decomp_02b_v6(
         )
         factorial_rungs.append(cleaned)
 
-    contrasts_by_theta, kagoshima_tests = _evaluate_factorial_contrasts(
-        factorial_by_arm_theta, thetas,
-    )
+    (
+        contrasts_by_theta,
+        pooled_contrasts,
+        kagoshima_tests,
+        disjoint_theta_contrasts,
+    ) = _evaluate_factorial_contrasts(factorial_by_arm_theta, thetas)
     sensitivity_outcomes = {
         arm_id: evaluate_sensitivity_arm_outcomes(arm_id, arm_cells)
         for arm_id, arm_cells in sorted(sens_by_arm.items())
@@ -568,7 +686,9 @@ def evaluate_decomp_02b_v6(
         "n_sensitivity_cells": sum(len(v) for v in sens_by_arm.values()),
         "factorial_rungs": factorial_rungs,
         "arm_vs_control_contrasts": contrasts_by_theta,
+        "pooled_arm_vs_control_contrasts": pooled_contrasts,
         "kagoshima_paired_crn_tests": kagoshima_tests,
+        "independent_seed_theta_contrasts": disjoint_theta_contrasts,
         "sensitivity_arms": sensitivity_outcomes,
         "dp_to_gm_transfer_matrix": transfer_table,
     }

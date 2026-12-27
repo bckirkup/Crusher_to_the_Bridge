@@ -26,14 +26,14 @@
   ],
   "crn_pairing": {
     "enabled": true,
-    "pairs_per_arm_per_theta": 25,
-    "cells_per_arm_per_theta": 50,
-    "cells_per_arm_total": 100,
-    "primary_factorial_cells": 500,
+    "pairs_per_arm_per_theta": 24,
+    "cells_per_arm_per_theta": 48,
+    "cells_per_arm_total": 96,
+    "primary_factorial_cells": 480,
     "sensitivity_pairs_per_arm": 5,
     "sensitivity_cells_per_arm": 10,
     "sensitivity_total_cells": 50,
-    "total_cells": 550,
+    "total_cells": 530,
     "target_min_founders_per_arm_theta": 20,
     "biology_seeds_by_theta": {
       "3160": [
@@ -60,8 +60,7 @@
         20200421,
         20200422,
         20200423,
-        20200424,
-        20200425
+        20200424
       ],
       "5620": [
         20200501,
@@ -87,8 +86,7 @@
         20200521,
         20200522,
         20200523,
-        20200524,
-        20200525
+        20200524
       ]
     },
     "sensitivity_biology_seeds": [
@@ -98,7 +96,8 @@
       20200604,
       20200605
     ],
-    "disjoint_seed_ranges_enforced": true
+    "disjoint_seed_ranges_enforced": true,
+    "max_seeds_per_block": 24
   },
   "anti_tuning_bans": {
     "ban_day34_crew_wave_in_t4": true,
@@ -167,7 +166,7 @@
     {
       "name": "orthogonal_arm_vs_control_crn_holm_single_theta",
       "test_type": "two_sided_sign_test",
-      "n": 25,
+      "n": 24,
       "p0": 0.5,
       "p1": 0.85,
       "alpha": 0.05,
@@ -177,7 +176,7 @@
     {
       "name": "orthogonal_arm_vs_control_crn_holm_two_theta_pooled",
       "test_type": "two_sided_sign_test",
-      "n": 50,
+      "n": 48,
       "p0": 0.5,
       "p1": 0.8,
       "alpha": 0.05,

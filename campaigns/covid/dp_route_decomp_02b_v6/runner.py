@@ -163,6 +163,68 @@ def _controls_from_args(args: argparse.Namespace) -> dict[str, Any]:
     return out
 
 
+def load_v6_design(
+    design_path: Path | str | None = None,
+    *,
+    repo_root: Path = _REPO_ROOT,
+) -> dict[str, Any]:
+    """Load DECOMP-02b-v6 design.json from an explicit or default repo-relative path."""
+    path = Path(design_path) if design_path is not None else repo_root / DEFAULT_V6_DESIGN_REL
+    if not path.is_absolute():
+        path = repo_root / path
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def resolve_preregistered_cohort_seeding(
+    design: Mapping[str, Any],
+    *,
+    arm_id: str,
+    theta: float,
+    seed_base: int | None = None,
+    n_pairs: int | None = None,
+) -> dict[str, Any]:
+    """Resolve paired-CRN seed_base and n_pairs from design.json, flagging custom overrides."""
+    crn = design.get("crn_pairing") or {}
+    theta_tag = format_theta_tag(theta)
+    if arm_id in SENSITIVITY_ARMS:
+        pool = [int(s) for s in (crn.get("sensitivity_biology_seeds") or ())]
+    else:
+        by_theta = crn.get("biology_seeds_by_theta") or {}
+        pool = [int(s) for s in (by_theta.get(theta_tag) or ())]
+
+    prereg_base = pool[0] if pool else None
+    prereg_n = len(pool) if pool else None
+
+    override_fields: list[str] = []
+    if prereg_base is None or prereg_n is None:
+        if seed_base is None or n_pairs is None:
+            raise ValueError(
+                f"No pre-registered biology seed pool in design.json for arm={arm_id!r}, "
+                f"theta={theta_tag!r}; pass explicit --seed-base and --n-pairs for custom runs",
+            )
+        resolved_base = int(seed_base)
+        resolved_n = int(n_pairs)
+        override_fields.extend(["unregistered_cohort", "seed_base", "n_pairs"])
+    else:
+        resolved_base = prereg_base if seed_base is None else int(seed_base)
+        resolved_n = prereg_n if n_pairs is None else int(n_pairs)
+        if resolved_base != prereg_base:
+            override_fields.append("seed_base")
+        if resolved_n != prereg_n:
+            override_fields.append("n_pairs")
+
+    is_custom = len(override_fields) > 0
+    return {
+        "seed_base": resolved_base,
+        "n_pairs": resolved_n,
+        "preregistered_seed_base": prereg_base,
+        "preregistered_n_pairs": prereg_n,
+        "preregistered_cohort_seeding": not is_custom,
+        "custom_seeding_override": is_custom,
+        "custom_override_fields": override_fields,
+    }
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("single", "paired_crn"), default="single")
@@ -171,8 +233,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--theta", required=True, type=float)
     parser.add_argument("--arm", default="arm_0_control", choices=ALL_V6_ARMS)
     parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--seed-base", type=int, default=20200401)
-    parser.add_argument("--n-pairs", type=int, default=25)
+    parser.add_argument("--seed-base", type=int, default=None)
+    parser.add_argument("--n-pairs", type=int, default=None)
     parser.add_argument(
         "--kagoshima-stratum",
         choices=("ashore", "aboard"),
@@ -227,6 +289,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"WROTE {target}")
         return 0
 
+    design_data = load_v6_design(v6_design)
+    seeding_cfg = resolve_preregistered_cohort_seeding(
+        design_data,
+        arm_id=args.arm,
+        theta=args.theta,
+        seed_base=args.seed_base,
+        n_pairs=args.n_pairs,
+    )
     cohort = run_paired_crn_seeding(
         theta=args.theta,
         cell_runner=lambda th, sd, arm, kagoshima_stratum="ashore": run_v6_single_cell(
@@ -240,8 +310,8 @@ def main(argv: list[str] | None = None) -> int:
             num_epochs=args.num_epochs,
         ),
         arm_id=args.arm,
-        n_pairs=args.n_pairs,
-        seed_base=args.seed_base,
+        n_pairs=seeding_cfg["n_pairs"],
+        seed_base=seeding_cfg["seed_base"],
     )
     for cell_data in cohort["cells"]:
         seed = int(cell_data["cell"]["seed"])
@@ -251,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         target.write_text(json.dumps(cell_data, indent=2) + "\n", encoding="utf-8")
     summary = {k: v for k, v in cohort.items() if k != "cells"}
+    summary["seeding_resolution"] = seeding_cfg
     summary_path = out_dir / f"cohort_{args.arm}_t{format_theta_tag(args.theta)}.json"
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"WROTE {summary_path} ({cohort['n_seeds_run']} cells, {cohort['n_founder']} founders)")

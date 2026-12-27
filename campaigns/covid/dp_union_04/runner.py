@@ -777,8 +777,10 @@ def _compute_closed_deck_workers(
     """Count active working crew at quarantine activation posted to closed nonessential zones (ADV-060)."""
     activation = getattr(ledger, "crew_window_activation", None)
     if not isinstance(activation, Mapping):
-        seed_ring = out.get("seed_ring")
-        crew_win = seed_ring.get("crew_window") if isinstance(seed_ring, Mapping) else None
+        crew_win = out.get("crew_window") if isinstance(out.get("crew_window"), Mapping) else None
+        if crew_win is None:
+            seed_ring = out.get("seed_ring")
+            crew_win = seed_ring.get("crew_window") if isinstance(seed_ring, Mapping) else None
         activation = crew_win.get("at_activation") if isinstance(crew_win, Mapping) else None
     if not isinstance(activation, Mapping):
         return 0
@@ -795,8 +797,14 @@ def _extract_service_to_host_telemetry(sim: Any, out: Mapping[str, Any]) -> dict
     """Extract live service-to-host transmission and dose telemetry (ADV-060)."""
     seed_ring = out.get("seed_ring") if isinstance(out.get("seed_ring"), Mapping) else {}
     during = seed_ring.get("during") if isinstance(seed_ring.get("during"), Mapping) else {}
-    by_route = during.get("by_route") if isinstance(during.get("by_route"), Mapping) else {}
-    crew_win = seed_ring.get("crew_window") if isinstance(seed_ring.get("crew_window"), Mapping) else {}
+    by_route = out.get("during_quarantine_by_route")
+    if not isinstance(by_route, Mapping):
+        by_route = out.get("during_window_by_route")
+    if not isinstance(by_route, Mapping):
+        by_route = during.get("by_route") if isinstance(during.get("by_route"), Mapping) else {}
+    crew_win = out.get("crew_window")
+    if not isinstance(crew_win, Mapping):
+        crew_win = seed_ring.get("crew_window") if isinstance(seed_ring.get("crew_window"), Mapping) else {}
     tx = getattr(sim, "tx_core", None)
     cg = getattr(tx, "caregiver_telemetry", None) or {}
     return {

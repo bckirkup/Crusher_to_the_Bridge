@@ -4,10 +4,10 @@
 
 - **Campaign ID:** `COVID-DP-ROUTE-DECOMP-02b-v6` (`status: pre_registered_unexecuted`, `campaign_class: exploratory_diagnostic`).
 - **Objective:** Unbundle and orthogonally test the Cycle 8 root-cause remediation mechanisms (`ADV-119`, `ADV-120`, `ADV-121`, `ADV-122`, `ADV-123`, `ADV-032`, `ADV-035`, `ADV-059`) against a clean `v5` baseline (`Arm 0`) with zero goalpost shifts from `DP-UNION-04` and strict holdout sealing (`campaigns/covid/gm_blind_val_02/` sealed, `covid.H5` and `covid.T3` excluded).
-- **Total Cell Budget:** **550 cells** across **30 paired CRN blocks**:
-  - **Primary Orthogonal Factorial:** `5` arms × `2` thetas (`3160`, `5620`) × `25` paired Common Random Numbers (CRN) `aboard`/`ashore` biology seeds (`50` cells/arm/theta; `100` cells/arm) = **500 primary cells**, targeting `n_f >= 20` founder cells per arm-theta cell.
-    - `theta = 3160` biology seeds: `20200401..20200425` (shared across all 5 arms and paired across `ashore` / `aboard`).
-    - `theta = 5620` biology seeds: `20200501..20200525` (disjoint from `theta = 3160`, shared across all 5 arms and paired across `ashore` / `aboard`).
+- **Total Cell Budget:** **530 cells** across **30 paired CRN blocks**:
+  - **Primary Orthogonal Factorial:** `5` arms × `2` thetas (`3160`, `5620`) × `24` paired Common Random Numbers (CRN) `aboard`/`ashore` biology seeds (`48` cells/arm/theta; `96` cells/arm; respecting the `<= 24` seeds/block ceiling) = **480 primary cells**, targeting `n_f >= 20` founder cells per arm-theta cell.
+    - `theta = 3160` biology seeds: `20200401..20200424` (shared across all 5 arms and paired across `ashore` / `aboard`).
+    - `theta = 5620` biology seeds: `20200501..20200524` (disjoint from `theta = 3160`, shared across all 5 arms and paired across `ashore` / `aboard`).
   - **Sensitivity Arms (5/5 with epidemic-outcome evaluation):** `5` arms (`sens_puhach_correlated_bursts`, `sens_exponential_dose_response`, `sens_day7_viable_cutoff`, `sens_zhou_mask_rna`, `sens_davies_flat_adult_susceptibility`) × `5` paired CRN `aboard`/`ashore` biology seeds (`20200601..20200605`, `10` cells/arm) = **50 sensitivity cells**.
 
 ## Orthogonal Arms & Pre-Registered `DP -> GM` Transfer Matrix

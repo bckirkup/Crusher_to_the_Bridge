@@ -214,6 +214,51 @@ def _feb19_21_continuity_enabled(cfg: Mapping[str, Any] | None) -> bool:
     return False
 
 
+def _ensure_dict_child(parent: dict[str, Any], key: str) -> dict[str, Any]:
+    child = parent.get(key)
+    if not isinstance(child, dict):
+        child = {}
+        parent[key] = child
+    return child
+
+
+def _merge_feb19_21_milestones(voyage: dict[str, Any]) -> None:
+    voyage["dp_feb19_21_disembarkation"] = True
+    schedule = _ensure_dict_child(voyage, "disembarkation_schedule")
+    schedule["dp_feb19_21_disembarkation"] = True
+    by_day = {
+        int(item["voyage_day"]): dict(item)
+        for item in (schedule.get("milestones") or ())
+        if isinstance(item, Mapping) and "voyage_day" in item
+    }
+    for milestone in DP_FEB19_21_DISEMBARKATION_MILESTONES:
+        by_day.setdefault(int(milestone["voyage_day"]), dict(milestone))
+    schedule["milestones"] = [by_day[day] for day in sorted(by_day)]
+
+
+def _extend_scheduled_protocol_window(
+    sched_block: Any,
+    protocol_id: str,
+    end_day: int,
+) -> None:
+    if not isinstance(sched_block, dict):
+        return
+    sched_block["dp_feb19_21_disembarkation"] = True
+    entries = sched_block.get("protocols")
+    if not isinstance(entries, list):
+        return
+    target_id = str(protocol_id)
+    target_end = int(end_day)
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if str(entry.get("protocol_id") or "") != target_id:
+            continue
+        cur_end = entry.get("end_day")
+        if cur_end is not None and int(cur_end) < target_end:
+            entry["end_day"] = target_end
+
+
 def apply_dp_feb19_21_disembarkation_schedule(
     cfg: Mapping[str, Any],
     *,
@@ -233,42 +278,8 @@ def apply_dp_feb19_21_disembarkation_schedule(
     out = copy.deepcopy(dict(cfg))
     if not enabled:
         return out
-
-    voyage = out.setdefault("voyage", {})
-    if not isinstance(voyage, dict):
-        voyage = {}
-        out["voyage"] = voyage
-    voyage["dp_feb19_21_disembarkation"] = True
-    schedule = voyage.setdefault("disembarkation_schedule", {})
-    if not isinstance(schedule, dict):
-        schedule = {}
-        voyage["disembarkation_schedule"] = schedule
-    schedule["dp_feb19_21_disembarkation"] = True
-    existing = list(schedule.get("milestones") or [])
-    by_day = {
-        int(item["voyage_day"]): dict(item)
-        for item in existing
-        if isinstance(item, Mapping) and "voyage_day" in item
-    }
-    for milestone in DP_FEB19_21_DISEMBARKATION_MILESTONES:
-        day = int(milestone["voyage_day"])
-        if day not in by_day:
-            by_day[day] = dict(milestone)
-    schedule["milestones"] = [by_day[day] for day in sorted(by_day)]
-
-    sched_block = out.get(CONFIG_KEY)
-    if isinstance(sched_block, dict):
-        sched_block["dp_feb19_21_disembarkation"] = True
-        entries = sched_block.get("protocols")
-        if isinstance(entries, list):
-            for entry in entries:
-                if (
-                    isinstance(entry, dict)
-                    and str(entry.get("protocol_id") or "") == str(protocol_id)
-                    and entry.get("end_day") is not None
-                    and int(entry["end_day"]) < int(end_day)
-                ):
-                    entry["end_day"] = int(end_day)
+    _merge_feb19_21_milestones(_ensure_dict_child(out, "voyage"))
+    _extend_scheduled_protocol_window(out.get(CONFIG_KEY), protocol_id, end_day)
     return out
 
 

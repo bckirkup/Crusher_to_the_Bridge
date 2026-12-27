@@ -30,6 +30,8 @@ from simulation_utils.launch_gate.models import (  # noqa: E402
 DEFAULT_V6_DESIGN_REL = "campaigns/covid/dp_route_decomp_02b_v6/design.json"
 DEFAULT_V6_CAMPAIGN_REL = "campaigns/covid/dp_route_decomp_02b_v6/campaign.json"
 DEFAULT_DP_UNION_04_DESIGN_REL = "picard_framework/runs/covid_dp_union_04_design.json"
+MIN_PRIMARY_SEEDS_PER_BLOCK = 20
+MAX_SEEDS_PER_BLOCK = 24
 
 
 def _float_list_close(lhs: Sequence[Any], rhs: Sequence[Any], tol: float = 1e-9) -> bool:
@@ -253,8 +255,15 @@ def _verify_paired_blocks(
                 continue
             s_ash = tuple(int(s) for s in ash.get("seeds") or ())
             s_abo = tuple(int(s) for s in abo.get("seeds") or ())
-            if s_ash != s_abo or len(s_ash) < 20:
-                failures.append(f"CRN seed mismatch or <20 pairs in {arm_id} t{theta_tag}")
+            if s_ash != s_abo or len(s_ash) < MIN_PRIMARY_SEEDS_PER_BLOCK:
+                failures.append(
+                    f"CRN seed mismatch or <{MIN_PRIMARY_SEEDS_PER_BLOCK} pairs in {arm_id} t{theta_tag}",
+                )
+            if len(s_ash) > MAX_SEEDS_PER_BLOCK or len(s_abo) > MAX_SEEDS_PER_BLOCK:
+                failures.append(
+                    f"Block exceeds {MAX_SEEDS_PER_BLOCK}-seed ceiling in {arm_id} t{theta_tag} "
+                    f"(ashore={len(s_ash)}, aboard={len(s_abo)})",
+                )
             if (ash.get("args") or {}).get("kagoshima_stratum") != "ashore":
                 failures.append(f"{arm_id}_t{theta_tag}_ashore has wrong kagoshima_stratum")
             if (abo.get("args") or {}).get("kagoshima_stratum") != "aboard":
@@ -276,6 +285,10 @@ def _verify_paired_blocks(
         s_abo = tuple(int(s) for s in abo.get("seeds") or ())
         if s_ash != s_abo or len(s_ash) < 1:
             failures.append(f"CRN seed mismatch in sensitivity arm {sarm_id}")
+        if len(s_ash) > MAX_SEEDS_PER_BLOCK or len(s_abo) > MAX_SEEDS_PER_BLOCK:
+            failures.append(
+                f"Sensitivity block exceeds {MAX_SEEDS_PER_BLOCK}-seed ceiling in {sarm_id}",
+            )
         sens_cells += len(s_ash) + len(s_abo)
         sens_seed_sets.append(s_ash)
 

@@ -44,6 +44,8 @@ from campaigns.covid.dp_route_decomp_02b_v6 import (  # noqa: E402
 )
 from campaigns.covid.dp_route_decomp_02b_v6.entry import build_argv  # noqa: E402
 from campaigns.covid.dp_route_decomp_02b_v6.readout import (  # noqa: E402
+    _cell_capture_value,
+    _paired_arm_vs_control_deltas,
     audit_adv123_cell_telemetry,
     audit_mizumoto_day31_t4,
     evaluate_decomp_02b_v6,
@@ -53,7 +55,10 @@ from campaigns.covid.dp_route_decomp_02b_v6.readout import (  # noqa: E402
     paired_sign_flip_permutation_test,
 )
 from campaigns.covid.dp_route_decomp_02b_v6.runner import (  # noqa: E402
+    _build_parser,
     build_v6_run_spec,
+    load_v6_design,
+    resolve_preregistered_cohort_seeding,
     resolve_v6_arm_controls,
     run_v6_single_cell,
 )
@@ -63,6 +68,8 @@ from campaigns.covid.dp_route_decomp_02b_v6.validator import (  # noqa: E402
     verify_design_thresholds_against_dp_union_04,
 )
 from campaigns.covid.dp_union_04.runner import (  # noqa: E402
+    _compute_closed_deck_workers,
+    _extract_service_to_host_telemetry,
     build_paired_crn_seed_plan,
     cell_artifact_name,
     run_paired_crn_seeding,
@@ -469,7 +476,7 @@ def test_arm0_real_zero_epoch_cell_emits_adv123_telemetry() -> None:
 # ── DECOMP-02b-v6 Validator, Readout, Holm-Bonferroni & Permutation Tests ─
 
 
-def test_v6_validator_zero_goalpost_shifts_and_550_cell_manifest() -> None:
+def test_v6_validator_zero_goalpost_shifts_and_530_cell_manifest() -> None:
     report = verify_all()
     assert report["verified"] is True, report["failures"]
     th = verify_design_thresholds_against_dp_union_04()
@@ -479,9 +486,9 @@ def test_v6_validator_zero_goalpost_shifts_and_550_cell_manifest() -> None:
     assert mf["manifest_verified"] is True
     assert mf["counts"] == {
         "n_blocks": 30,
-        "primary_cells": 500,
+        "primary_cells": 480,
         "sensitivity_cells": 50,
-        "total_cells": 550,
+        "total_cells": 530,
     }
     assert DP_TO_GM_TRANSFER_MATRIX["arm_1a_subclinical"] == "ship_agnostic"
     assert DP_TO_GM_TRANSFER_MATRIX["arm_1b_dp_seam"] == "dp_specific_seam"
@@ -665,3 +672,462 @@ def test_v6_entry_and_tier1_tier15_launch_gate_ready_for_merge(
     assert PRIMARY_THETAS == (3160.0, 5620.0)
     assert len(SENSITIVITY_ARMS) == 5
     assert shutil.which("python3") is not None
+
+
+# ── PR #1602 Review Findings Regression Tests (1-6) ───────────────────────
+
+
+def _make_worker_funnel_cell(
+    *,
+    arm_id: str,
+    theta: float,
+    seed: int,
+    stratum: str,
+    confirmed_ex_index: int,
+    eligible_ex_index: int,
+) -> dict[str, Any]:
+    """Build a worker-shaped cell with funnel_hosts and NO precomputed capture_serial_icc."""
+    hosts: dict[str, dict[str, Any]] = {
+        "0": {"is_seed": True, "infection_day": 0, "confirmed_day": 16},
+    }
+    for i in range(1, eligible_ex_index + 1):
+        hosts[str(i)] = {
+            "is_seed": False,
+            "infection_day": 10 + (i % 15),
+            "confirmed_day": 18 if i <= confirmed_ex_index else None,
+        }
+    # Late post-Day-29 infection must be excluded from reachable_day_max=29 denominator
+    hosts["999"] = {"is_seed": False, "infection_day": 31, "confirmed_day": None}
+    return {
+        "arm_id": arm_id,
+        "decomp_02b_v6_arm_id": arm_id,
+        "cell": {
+            "theta": theta,
+            "seed": seed,
+            "biology_seed": seed,
+            "arm_id": arm_id,
+            "prestratified_kagoshima_stratum": stratum,
+        },
+        "biology_seed": seed,
+        "prestratified_kagoshima_stratum": stratum,
+        "kagoshima_index_ashore": stratum == "ashore",
+        "is_founder": True,
+        "funnel_hosts": hosts,
+        "assigned_exempt_share": 0.256,
+        "n_hotel_stewards": 140,
+        "galley_crew_cabin_deliveries": 0,
+        "galley_crew_emesis_cleanups": 0,
+        "closed_deck_workers": 0,
+        "service_to_host": {"acquisitions": 0},
+        "transmission_tree": [],
+        "cabin_roster": [],
+        "mizumoto_day31_t4": {
+            "through_day": 31,
+            "crew_wave_excluded": True,
+            "t4_asymptomatic_share": 0.47,
+        },
+        "execution_provenance": {"instance_type_source": "local_host"},
+    }
+
+
+def test_review1_worker_funnel_hosts_capture_extraction() -> None:
+    cell = _make_worker_funnel_cell(
+        arm_id="arm_1a_subclinical",
+        theta=3160.0,
+        seed=20200401,
+        stratum="ashore",
+        confirmed_ex_index=3,
+        eligible_ex_index=4,
+    )
+    assert "capture_serial_icc" not in cell
+    assert "cumulative_ever_infected" not in cell
+    assert math.isclose(_cell_capture_value(cell) or 0.0, 0.75, abs_tol=1e-9)
+
+
+def test_review2_paired_arm_vs_control_does_not_double_count_strata() -> None:
+    seeds = list(range(20200401, 20200407))  # 6 independent biology seeds -> 12 cells/arm
+    ctrl_cells = [
+        _make_worker_funnel_cell(
+            arm_id="arm_0_control",
+            theta=3160.0,
+            seed=s,
+            stratum=st,
+            confirmed_ex_index=6,
+            eligible_ex_index=10,
+        )
+        for s in seeds
+        for st in ("ashore", "aboard")
+    ]
+    arm_cells = [
+        _make_worker_funnel_cell(
+            arm_id="arm_2_ct_pcr_tail",
+            theta=3160.0,
+            seed=s,
+            stratum=st,
+            confirmed_ex_index=8 if st == "ashore" else 9,
+            eligible_ex_index=10,
+        )
+        for s in seeds
+        for st in ("ashore", "aboard")
+    ]
+    deltas = _paired_arm_vs_control_deltas(arm_cells, ctrl_cells)
+    assert len(deltas) == len(seeds) == 6
+    assert all(math.isclose(d, 0.25, abs_tol=1e-9) for d in deltas)
+    perm = paired_sign_flip_permutation_test(deltas)
+    assert perm["n_pairs"] == 6
+    assert perm["mode"] == "exact"
+    assert perm["n_permutations"] == 64
+
+
+def test_review3_pooled_across_theta_and_independent_seed_permutation_wired() -> None:
+    cells: list[dict[str, Any]] = []
+    for theta, seed_start in ((3160.0, 20200401), (5620.0, 20200501)):
+        for arm_id in FACTORIAL_ARMS:
+            for offset in range(4):
+                seed = seed_start + offset
+                for stratum in ("ashore", "aboard"):
+                    if arm_id == "arm_0_control":
+                        conf = 5 if theta == 3160.0 else 6
+                    elif arm_id == "arm_2_ct_pcr_tail":
+                        conf = 8 if theta == 3160.0 else 9
+                    else:
+                        conf = 7 if theta == 3160.0 else 8
+                    cells.append(
+                        _make_worker_funnel_cell(
+                            arm_id=arm_id,
+                            theta=theta,
+                            seed=seed,
+                            stratum=stratum,
+                            confirmed_ex_index=conf,
+                            eligible_ex_index=10,
+                        ),
+                    )
+    readout = evaluate_decomp_02b_v6(cells, founder_min_cells=2)
+    for t_key in ("3160", "5620"):
+        c_arm2 = readout["arm_vs_control_contrasts"][t_key]["arm_2_ct_pcr_tail"]
+        assert c_arm2["paired_crn_permutation"]["n_pairs"] == 4
+        assert c_arm2["holm_bonferroni"]["family_size"] == 4
+
+    pooled_arm2 = readout["pooled_arm_vs_control_contrasts"]["arm_2_ct_pcr_tail"]
+    assert pooled_arm2["thetas_pooled"] == ["3160", "5620"]
+    assert pooled_arm2["n_independent_seeds"] == 8
+    assert pooled_arm2["paired_crn_permutation"]["n_pairs"] == 8
+    assert pooled_arm2["paired_crn_permutation"]["p_value"] < 0.01
+    assert pooled_arm2["holm_bonferroni"]["family_size"] == 4
+    assert pooled_arm2["holm_bonferroni"]["rejected"] is True
+
+    disjoint = readout["independent_seed_theta_contrasts"]["t3160_vs_t5620"]
+    assert set(disjoint) == set(FACTORIAL_ARMS)
+    perm_ctrl = disjoint["arm_0_control"]["independent_seed_permutation"]
+    assert perm_ctrl["seeds_disjoint_verified"] is True
+    assert perm_ctrl["n_a"] == 4
+    assert perm_ctrl["n_b"] == 4
+    assert perm_ctrl["p_value"] is not None
+
+
+def test_review4_validator_enforces_24_seed_block_ceiling(tmp_path: Path) -> None:
+    camp = json.loads(
+        (REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_v6/campaign.json").read_text(encoding="utf-8"),
+    )
+    bad_camp = copy.deepcopy(camp)
+    bad_camp["blocks"]["arm_0_control_t3160_ashore"]["seeds"].append(20200425)
+    bad_camp["blocks"]["arm_0_control_t3160_aboard"]["seeds"].append(20200425)
+    bad_path = tmp_path / "campaign_25seeds.json"
+    bad_path.write_text(json.dumps(bad_camp), encoding="utf-8")
+    res = verify_campaign_manifest(campaign_path=bad_path)
+    assert res["manifest_verified"] is False
+    assert any("24-seed ceiling" in msg for msg in res["failures"]), res["failures"]
+
+
+def test_review5_service_to_host_telemetry_reads_top_level_route_and_crew_window() -> None:
+    sim_stub = SimpleNamespace(
+        tx_core=SimpleNamespace(caregiver_telemetry={}),
+        engine=SimpleNamespace(
+            zones=[SimpleNamespace(zone_id="Z_REST", function="dining_buffet")],
+        ),
+    )
+    worker_out = {
+        "during_quarantine_by_route": {"service_to_host": 7, "cabin_air": 3},
+        "crew_window": {
+            "service_deliveries": 14,
+            "service_dose_to_host_delivered": 3.5,
+            "service_dose_to_host_credited": 1.25,
+            "at_activation": {"working_crew_by_posted_zone": {"Z_REST": 4}},
+        },
+        "seed_ring": {"aboard_window_acquisitions": 25},
+    }
+    s2h = _extract_service_to_host_telemetry(sim_stub, worker_out)
+    assert s2h["acquisitions"] == 7
+    assert s2h["service_deliveries"] == 14
+    assert math.isclose(s2h["service_dose_to_host_delivered"], 3.5, abs_tol=1e-9)
+    assert math.isclose(s2h["service_dose_to_host_credited"], 1.25, abs_tol=1e-9)
+
+    ledger_stub = SimpleNamespace(crew_window_activation=None)
+    assert _compute_closed_deck_workers(sim_stub, worker_out, ledger_stub) == 4
+
+
+def test_review6_paired_crn_cli_resolves_preregistered_cohort_seeding_and_flags_overrides() -> None:
+    design = load_v6_design()
+    parser = _build_parser()
+    parsed = parser.parse_args(
+        ["--mode", "paired_crn", "--theta", "5620", "--arm", "arm_1a_subclinical", "--out", "/tmp/out"],
+    )
+    assert parsed.seed_base is None
+    assert parsed.n_pairs is None
+
+    r3160 = resolve_preregistered_cohort_seeding(design, arm_id="arm_0_control", theta=3160.0)
+    assert r3160["seed_base"] == 20200401
+    assert r3160["n_pairs"] == 24
+    assert r3160["preregistered_cohort_seeding"] is True
+    assert r3160["custom_seeding_override"] is False
+
+    r5620 = resolve_preregistered_cohort_seeding(design, arm_id="arm_1a_subclinical", theta=5620.0)
+    assert r5620["seed_base"] == 20200501
+    assert r5620["n_pairs"] == 24
+    assert r5620["preregistered_cohort_seeding"] is True
+    assert r5620["custom_seeding_override"] is False
+
+    rsens = resolve_preregistered_cohort_seeding(
+        design, arm_id="sens_exponential_dose_response", theta=3160.0,
+    )
+    assert rsens["seed_base"] == 20200601
+    assert rsens["n_pairs"] == 5
+    assert rsens["preregistered_cohort_seeding"] is True
+    assert rsens["custom_seeding_override"] is False
+
+    rcustom = resolve_preregistered_cohort_seeding(
+        design, arm_id="arm_0_control", theta=3160.0, seed_base=999001, n_pairs=3,
+    )
+    assert rcustom["seed_base"] == 999001
+    assert rcustom["n_pairs"] == 3
+    assert rcustom["preregistered_cohort_seeding"] is False
+    assert rcustom["custom_seeding_override"] is True
+    assert rcustom["custom_override_fields"] == ["seed_base", "n_pairs"]
+
+    with pytest.raises(ValueError, match="No pre-registered biology seed pool"):
+        resolve_preregistered_cohort_seeding(design, arm_id="arm_0_control", theta=9999.0)
+
+
+# ── SonarCloud Quality Gate Branch & CLI Coverage Tests ───────────────────
+
+
+def test_coverage_syndromic_ct_probit_tails_and_host_latent_coupling() -> None:
+    assert ct_coupled_probit_host_probability(0.0, 0.5) == 0.0
+    assert ct_coupled_probit_host_probability(1.0, -0.5) == 1.0
+    assert math.isclose(
+        ct_coupled_probit_host_probability(0.65, 1.2, rho_ct=0.0), 0.65, abs_tol=1e-9,
+    )
+    p_low = ct_coupled_probit_host_probability(0.01, 0.0)
+    p_high = ct_coupled_probit_host_probability(0.99, 0.0)
+    assert 0.0 < p_low < 0.05
+    assert 0.95 < p_high < 1.0
+
+    params = SyndromicParams(
+        pcr_sensitivity_mode="ct_coupled_probit",
+        pcr_ct_coupled=True,
+        post_day21_rna_clearance_tail=True,
+        subclinical_predicate_mode="clinical_only",
+        dp_pass1_never_swabbed_only=True,
+    )
+    syn = SyndromicSurveillance(params, rng=np.random.default_rng(123))
+    assert syn._ct_coupled_host_probability(0.0, {}, None) == 0.0
+    assert syn._ct_coupled_host_probability(1.0, {}, None) == 1.0
+    p_occ = syn._ct_coupled_host_probability(
+        0.8, {"emission_shape_occurrence": [0.15]}, ("sars_cov2_resp", 1),
+    )
+    assert 0.0 < p_occ < 1.0
+    p_anon = syn._ct_coupled_host_probability(0.8, {}, None)
+    assert 0.0 < p_anon < 1.0
+    p_cached_1 = syn._ct_coupled_host_probability(0.8, {}, ("sars_cov2_resp", 99))
+    p_cached_2 = syn._ct_coupled_host_probability(0.8, {}, ("sars_cov2_resp", 99))
+    assert math.isclose(p_cached_1, p_cached_2, abs_tol=1e-12)
+
+    t4 = mizumoto_day31_t4_summary(
+        [
+            {"day": 18, "wave": None, "positive": False, "currently_symptomatic_at_specimen": False},
+            {"day": 25, "wave": None, "positive": True, "currently_symptomatic_at_specimen": False, "subclinical_at_specimen": True},
+            {"day": 32, "wave": None, "positive": True, "currently_symptomatic_at_specimen": True},
+        ],
+        through_day=31,
+    )
+    assert t4["positive_specimens"] == 1
+    assert t4["excluded_post_day31_positives"] == 1
+
+
+def test_coverage_v6_runner_readout_validator_clis_and_edge_branches(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from campaigns.covid.dp_route_decomp_02b_v6 import readout as v6_readout
+    from campaigns.covid.dp_route_decomp_02b_v6 import runner as v6_runner
+    from campaigns.covid.dp_route_decomp_02b_v6 import validator as v6_validator
+
+    # resolve_v6_arm_controls on sensitivity arm + explicit controls
+    base_arm, ctrl = resolve_v6_arm_controls(
+        "sens_day7_viable_cutoff", {"subclinical_predicate_mode": "clinical_only"},
+    )
+    assert base_arm == "sens_day7_viable_cutoff"
+    assert ctrl["subclinical_predicate_mode"] == "clinical_only"
+
+    # Mock run_v6_single_cell so runner CLI single + paired_crn execute fast
+    def _fake_single(
+        theta: float,
+        seed: int,
+        *,
+        arm_id: str = "arm_0_control",
+        kagoshima_stratum: str = "ashore",
+        **_kwargs: Any,
+    ) -> dict[str, Any]:
+        return _make_worker_funnel_cell(
+            arm_id=arm_id,
+            theta=theta,
+            seed=seed,
+            stratum=kagoshima_stratum,
+            confirmed_ex_index=7,
+            eligible_ex_index=10,
+        )
+
+    monkeypatch.setattr(v6_runner, "run_v6_single_cell", _fake_single)
+    single_out = tmp_path / "single"
+    rc_single = v6_runner.main([
+        "--mode", "single",
+        "--theta", "3160",
+        "--arm", "arm_2_ct_pcr_tail",
+        "--seed", "20200401",
+        "--kagoshima-stratum", "aboard",
+        "--subclinical-predicate-mode", "clinical_only",
+        "--dp-pass1-never-swabbed-only",
+        "--dp-feb19-21-disembarkation",
+        "--pcr-sensitivity-mode", "ct_coupled_probit",
+        "--pcr-ct-coupled",
+        "--post-day21-rna-clearance-tail",
+        "--puhach-viable-exponent", "0.2403",
+        "--within-host-correlation", "0.5",
+        "--out", str(single_out),
+    ])
+    assert rc_single == 0
+    assert list(single_out.glob("cell_*.json"))
+
+    paired_out = tmp_path / "paired"
+    rc_paired = v6_runner.main([
+        "--mode", "paired_crn",
+        "--theta", "5620",
+        "--arm", "arm_0_control",
+        "--n-pairs", "2",
+        "--out", str(paired_out),
+    ])
+    assert rc_paired == 0
+    summary = json.loads((paired_out / "cohort_arm_0_control_t5620.json").read_text(encoding="utf-8"))
+    assert summary["seeding_resolution"]["seed_base"] == 20200501
+    assert summary["seeding_resolution"]["custom_seeding_override"] is True
+
+    # Readout CLI + MC & empty branches
+    ro_out = tmp_path / "readout.json"
+    rc_ro = v6_readout.main(["--cells-dir", str(paired_out), "--out", str(ro_out), "--founder-min-cells", "2"])
+    assert rc_ro == 0
+    assert ro_out.exists()
+
+    with pytest.raises(ValueError, match="alpha"):
+        holm_bonferroni_adjust({"a": 0.01}, alpha=1.5)
+    adj_none = holm_bonferroni_adjust({"a": 0.01, "b": None}, alpha=0.05)
+    assert adj_none["b"]["holm_adjusted_p"] is None
+    assert paired_sign_flip_permutation_test([])["mode"] == "empty"
+    mc_paired = paired_sign_flip_permutation_test([0.1] * 16, n_permutations=200)
+    assert mc_paired["mode"] == "monte_carlo"
+    assert independent_seed_permutation_test([], [1.0])["mode"] == "empty"
+    mc_ind = independent_seed_permutation_test(
+        [0.8] * 8, [0.5] * 8, seeds_a=list(range(8)), seeds_b=list(range(8, 16)), n_permutations=100,
+    )
+    assert mc_ind["mode"] == "monte_carlo"
+    assert math.isclose(
+        v6_readout._cell_pre_day16_ar({"infections_before_quarantine": 100, "aboard_total": 1000}) or 0.0,
+        0.1,
+        abs_tol=1e-9,
+    )
+    assert v6_readout._cell_pre_day16_ar({}) is None
+    assert v6_readout._cell_is_founder({"seed_ring": {"aboard_window_acquisitions": 12}}) is True
+    assert v6_readout._cell_is_founder({"cumulative_ever_infected": 15}) is True
+    assert v6_readout._cell_is_founder({}) is False
+
+    # Validator CLI + negative-branch checks
+    assert v6_validator.main([]) == 0
+    bad_design = json.loads(
+        (REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_v6/design.json").read_text(encoding="utf-8"),
+    )
+    bad_design["zero_goalpost_shift_thresholds"]["capture_serial_icc_floor"] = 0.50
+    bad_design["zero_goalpost_shift_thresholds"]["t4_through_day_max"] = 34
+    bad_design["zero_goalpost_shift_thresholds"]["sens_exponential_pre_day16_ar_max"] = 0.50
+    bad_design["anti_tuning_bans"]["ban_day34_crew_wave_in_t4"] = False
+    bad_design["anti_tuning_bans"]["primary_reporting_lag_days"] = 1
+    bad_design["anti_tuning_bans"]["index_onset_day_locked"] = 5.0
+    bad_design["thetas"] = [3160.0]
+    bad_design["shared_parameter_tokens"] = ["only_one"]
+    bad_design["dp_to_gm_transfer_matrix"]["arm_1b_dp_seam"]["transfers_to_external_validation"] = True
+    bad_d_path = tmp_path / "bad_design.json"
+    bad_d_path.write_text(json.dumps(bad_design), encoding="utf-8")
+    th_bad = verify_design_thresholds_against_dp_union_04(bad_d_path)
+    assert th_bad["zero_goalpost_shifts_verified"] is False
+    assert len(th_bad["failures"]) >= 5
+
+    bad_camp = json.loads(
+        (REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_v6/campaign.json").read_text(encoding="utf-8"),
+    )
+    bad_camp["firewall"]["gm_blind_val_02_sealed"] = False
+    bad_camp["firewall"]["theta_selection_performed"] = True
+    bad_camp["firewall"]["forbidden_targets"] = ["covid.H5"]
+    bad_camp["blocks"]["arm_0_control_t5620_ashore"]["seeds"][0] = 20200401
+    bad_camp["blocks"]["arm_0_control_t5620_aboard"]["seeds"][0] = 20200401
+    bad_c_path = tmp_path / "bad_camp.json"
+    bad_c_path.write_text(json.dumps(bad_camp), encoding="utf-8")
+    mf_bad = verify_campaign_manifest(bad_c_path, bad_d_path)
+    assert mf_bad["manifest_verified"] is False
+    assert len(mf_bad["failures"]) >= 6
+
+
+def test_coverage_dp_union_04_controls_and_schedule_and_policy_branches() -> None:
+    from campaigns.covid.dp_union_04 import runner as u4_runner
+    from crusher_labs.testing_campaign import TestingCampaignPolicy, _is_symptomatic
+    from engines.scenario_schedule import _feb19_21_continuity_enabled
+
+    ns = SimpleNamespace(
+        subclinical_predicate_mode="clinical_only",
+        dp_pass1_never_swabbed_only=True,
+        dp_feb19_21_disembarkation=True,
+        pcr_sensitivity_mode="ct_coupled_probit",
+        pcr_ct_coupled=True,
+        post_day21_rna_clearance_tail=True,
+        puhach_viable_exponent=0.2403,
+        within_host_correlation=0.5,
+    )
+    ctrl = u4_runner._arm_controls_from_args(ns)
+    assert set(ctrl) == set(SHARED_PARAMETER_TOKENS)
+    with pytest.raises(ValueError, match="Unknown arm_controls"):
+        u4_runner.apply_arm_controls_to_run_spec({}, {}, 3160.0, {"bogus_key": 1})
+    with pytest.raises(ValueError, match="n_pairs"):
+        build_paired_crn_seed_plan(n_pairs=0)
+
+    # scenario_schedule continuity branches + enabled=False
+    assert _feb19_21_continuity_enabled(None) is False
+    assert _feb19_21_continuity_enabled({"dp_feb19_21_disembarkation": True}) is True
+    assert _feb19_21_continuity_enabled({"voyage": {"dp_feb19_21_disembarkation": True}}) is True
+    assert _feb19_21_continuity_enabled(
+        {"voyage": {"disembarkation_schedule": {"dp_feb19_21_disembarkation": True}}},
+    ) is True
+    raw_cfg = {"voyage": "not-a-dict"}
+    assert apply_dp_feb19_21_disembarkation_schedule(raw_cfg, enabled=False) == raw_cfg
+    repaired = apply_dp_feb19_21_disembarkation_schedule({"voyage": "bad"}, enabled=True)
+    assert repaired["voyage"]["dp_feb19_21_disembarkation"] is True
+
+    # TestingCampaignPolicy + _is_symptomatic clinical_only edge branches
+    pol = TestingCampaignPolicy(subclinical_predicate_mode="clinical_only", dp_pass1_never_swabbed_only=True)
+    assert pol.dp_pass1_never_swabbed_only is True
+    assert _is_symptomatic(
+        {"pathogen_infections": {"sars_cov2_resp": {"illness": "ASYMPTOMATIC"}}},
+        subclinical_predicate_mode="clinical_only",
+        pathogen_id="sars_cov2_resp",
+    ) is False
+    assert _is_symptomatic(
+        {"symptom_presentation": {"symptomatic": False}},
+        subclinical_predicate_mode="clinical_only",
+    ) is False
+    assert _is_symptomatic({}, subclinical_predicate_mode="clinical_only") is False
