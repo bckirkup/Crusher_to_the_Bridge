@@ -864,7 +864,9 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
             assert spec.get("engine_tree_sha256") is None, str(manifest_path)
             assert spec.get("require_image_digest") is True, str(manifest_path)
             lock = spec.get("execution_lock") or {}
-            assert lock.get("submission_blocked_until_image_digest_and_engine_git_sha_are_pinned") is True, str(manifest_path)
+            assert lock.get(
+                "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"
+            ) is True, str(manifest_path)
             with pytest.raises(SystemExit, match="image_digest is required"):
                 campaign_cli._render_jobdef(spec, "123456789012", "us-east-1")
         elif is_archived:
@@ -881,9 +883,9 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
                 f"Invalid image_digest in {manifest_path}: {digest!r}"
             )
 
-    assert active_count == 24
+    assert active_count == 25
     assert archived_count == 17
-    assert declared_pre_execution_count == 1
+    assert declared_pre_execution_count == 0
     assert len(non_covid) == active_count + archived_count + declared_pre_execution_count
 
 

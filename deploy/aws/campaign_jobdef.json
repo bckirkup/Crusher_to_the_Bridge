@@ -86,6 +86,10 @@
       {
         "name": "MKL_NUM_THREADS",
         "value": "1"
+      },
+      {
+        "name": "NPY_DISABLE_CPU_FEATURES",
+        "value": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"
       }
     ],
     "logConfiguration": {

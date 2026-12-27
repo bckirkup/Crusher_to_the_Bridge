@@ -8,7 +8,7 @@ Does frozen `arm_c7_dw_rot0_k1_multiroute` clear all seven pre-registered C1–C
 
 ## 2. Current hypothesis
 
-The measured acting position is that this arm passes the frozen C1–C7 machinery gates as executed. That is a necessary confirmatory result, not automatic production promotion; the next decision is governance/scientific scope for Cycle 6, not retroactive gate editing.
+The measured acting position is that this arm passes the frozen C1–C7 machinery gates as executed. That is a necessary confirmatory result, not automatic production promotion; the next decision is governance/scientific scope for Cycle 8 / post-Wave-3 governance, not retroactive gate editing.
 
 ## 3. Evidence for
 
@@ -40,7 +40,7 @@ No prior numerical measurement is withdrawn by this handoff. The C5 two-arm fail
 
 ## 8. The single open decision
 
-Choose the next Cycle-6 action now that `arm_c7_dw_rot0_k1_multiroute` has passed the frozen C1–C7 machinery gates: design the next pre-registered validation/promotion gate, commission a bounded mechanism attribution study, or stop without promotion. The evidence that would settle it is a new frozen design naming the decision endpoint; this C7 pass alone does not authorize constant tuning or production promotion.
+Choose the next post-Wave-3 (Cycle 8+) action now that `arm_c7_dw_rot0_k1_multiroute` has passed the frozen C1–C7 machinery gates: design the next pre-registered validation/promotion gate, commission a bounded mechanism attribution study, or stop without promotion. The evidence that would settle it is a new frozen design naming the decision endpoint; this C7 pass alone does not authorize constant tuning or production promotion.
 
 ## 9. Do not reopen
 

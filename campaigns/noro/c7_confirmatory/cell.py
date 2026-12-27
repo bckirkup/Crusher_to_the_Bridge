@@ -27,6 +27,11 @@ if str(_CAMPAIGN_DIR) not in sys.path:
 from campaign_runner import engine_git_sha, make_picard_spec  # noqa: E402
 from design import BUNDLE_ID, CELL_SCHEMA, PATHOGEN_ID, cell_for_index, run_id_for_cell  # noqa: E402
 
+from engines.crew_duty_exclusion import (  # noqa: E402
+    ACTION_EXCLUDED,
+    ACTION_REFUSED,
+    ACTION_RELEASED,
+)
 from picard_framework.simulation.ship_simulation import ShipSimulation  # noqa: E402
 from simulation_utils.execution_provenance import execution_provenance  # noqa: E402
 from simulation_utils.paths import prepare_output_directory, resolve_child_path  # noqa: E402
@@ -125,6 +130,108 @@ def _resolved_config_witness(sim: Any, cell: dict[str, Any]) -> dict[str, Any]:
     return witness
 
 
+# MLC 2006 steward duty-load budget constants (Maritime Ops Director Cycle 8 memo):
+# 10 min per cabin meal/service delivery + 30 min per emesis/cabin cleanup vs 14 h/day cap.
+MLC_DELIVERY_MINUTES = 10.0
+MLC_CLEANUP_MINUTES = 30.0
+MLC_MAX_WORK_HOURS_PER_DAY = 14.0
+
+
+def _validate_c7_initial_state(sim: Any, cell: dict[str, Any]) -> set[int]:
+    prevalent_ids = _C5._validate_initial_state(sim, cell)
+    bridge_count = sum(
+        str(getattr(agent, "agent_class", "")) == "crew_bridge"
+        for agent in sim.engine.agents
+    )
+    if bridge_count <= 0:
+        raise RuntimeError("no crew_bridge agents initialized")
+    return prevalent_ids
+
+
+def _record_excluded_host(
+    entry: dict[str, Any],
+    excluded_all: set[int],
+    excluded_food: set[int],
+    excluded_nonfood: set[int],
+) -> None:
+    aid = entry.get("agent_id")
+    if aid is None:
+        return
+    agent_id = int(aid)
+    excluded_all.add(agent_id)
+    if bool(entry.get("food_employee")):
+        excluded_food.add(agent_id)
+    else:
+        excluded_nonfood.add(agent_id)
+
+
+def _crew_duty_exclusion_telemetry(sim: Any) -> dict[str, Any]:
+    tracker = getattr(sim, "crew_exclusion", None)
+    policy = getattr(tracker, "policy", None)
+    log = getattr(getattr(sim, "state", None), "compliance_log", ()) or ()
+    excluded_all: set[int] = set()
+    excluded_food: set[int] = set()
+    excluded_nonfood: set[int] = set()
+    for entry in log:
+        if entry.get("action") == ACTION_EXCLUDED:
+            _record_excluded_host(entry, excluded_all, excluded_food, excluded_nonfood)
+    refused = sum(1 for entry in log if entry.get("action") == ACTION_REFUSED)
+    released = sum(1 for entry in log if entry.get("action") == ACTION_RELEASED)
+    off_duty_end = len(getattr(tracker, "excluded_ids", ()) or ())
+    return {
+        "crew_duty_exclusion_enabled": bool(getattr(policy, "enabled", False)),
+        "crew_duty_exclusion_excluded_hosts": len(excluded_all),
+        "crew_duty_exclusion_food_hosts": len(excluded_food),
+        "crew_duty_exclusion_nonfood_hosts": len(excluded_nonfood),
+        "crew_duty_exclusion_refused_events": refused,
+        "crew_duty_exclusion_released_events": released,
+        "crew_duty_exclusion_off_duty_at_end": int(off_duty_end),
+    }
+
+
+def _steward_mlc_load_telemetry(row: dict[str, Any], n_days: float) -> dict[str, Any]:
+    n_stewards = int(row.get("n_hotel_stewards") or 0)
+    steward_days = float(n_stewards) * float(n_days)
+    if steward_days <= 0.0:
+        return {
+            "steward_deliveries_per_steward_day": None,
+            "steward_cleanups_per_steward_day": None,
+            "steward_mlc_load_hours_per_steward_day": None,
+            "steward_mlc_14h_utilization": None,
+            "steward_mlc_14h_exceeded": False,
+        }
+    deliveries = float(row.get("service_deliveries") or 0.0)
+    cleanups = float(row.get("cleanup_steward_responses") or 0.0)
+    deliv_per_day = deliveries / steward_days
+    clean_per_day = cleanups / steward_days
+    load_hours = (
+        deliv_per_day * MLC_DELIVERY_MINUTES + clean_per_day * MLC_CLEANUP_MINUTES
+    ) / 60.0
+    utilization = load_hours / MLC_MAX_WORK_HOURS_PER_DAY
+    return {
+        "steward_deliveries_per_steward_day": deliv_per_day,
+        "steward_cleanups_per_steward_day": clean_per_day,
+        "steward_mlc_load_hours_per_steward_day": load_hours,
+        "steward_mlc_14h_utilization": utilization,
+        "steward_mlc_14h_exceeded": bool(load_hours > MLC_MAX_WORK_HOURS_PER_DAY),
+    }
+
+
+def enrich_operational_telemetry(
+    row: dict[str, Any], sim: Any, n_days: float,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    agents = getattr(getattr(sim, "engine", None), "agents", ()) or ()
+    row["n_crew_bridge"] = sum(
+        str(getattr(agent, "agent_class", "")) == "crew_bridge"
+        for agent in agents
+    )
+    excl = _crew_duty_exclusion_telemetry(sim)
+    mlc = _steward_mlc_load_telemetry(row, n_days)
+    row.update(excl)
+    row.update(mlc)
+    return excl, mlc
+
+
 def run_cell(
     index: int,
     out_dir: Path,
@@ -141,7 +248,7 @@ def run_cell(
     with materialized_picard_spec(spec, _REPO_ROOT) as picard_spec:
         sim = ShipSimulation(picard_spec, display=False)
         sim.initialize()
-        prevalent_ids = _C5._validate_initial_state(sim, cell)
+        prevalent_ids = _validate_c7_initial_state(sim, cell)
         witness = _resolved_config_witness(sim, cell)
         _C5._validate_witness(witness)
         sim.epoch_observer = watch.observe
@@ -160,6 +267,9 @@ def run_cell(
     row["flush_aerosol_exhaust_overboard"] = bool(cell["arm"]["flush_aerosol_exhaust_overboard"])
     row["sanitary_exit_hand_wash"] = bool(cell["arm"]["sanitary_exit_hand_wash"])
     row["day5_cabinmate_or_scored"] = False
+    excl_telemetry, mlc_telemetry = enrich_operational_telemetry(
+        row, sim, float(context["n_days"]),
+    )
 
     exec_prov = execution_provenance()
     exec_prov["engine_git_sha"] = engine_git_sha()
@@ -191,6 +301,8 @@ def run_cell(
             "cabin_clustering": context["cabin_clustering"]["sar_and_multiplicity"],
             "common_source_telemetry": sim.tx_core.common_source_telemetry,
             "caregiver_telemetry": sim.tx_core.caregiver_telemetry,
+            "crew_duty_exclusion_telemetry": excl_telemetry,
+            "steward_mlc_load_telemetry": mlc_telemetry,
             "sanitary_telemetry": dict(getattr(sim.tx_core, "sanitary_telemetry", {}) or {}),
             "sukhrie_summary": sim.tx_core.sukhrie_transmission_summary(
                 PATHOGEN_ID, sim.engine.agents,

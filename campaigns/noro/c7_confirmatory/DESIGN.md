@@ -7,7 +7,7 @@
   - `flush_aerosol_fraction = 2e-6` (Boles et al. 2021)
   - `flush_aerosol_exhaust_overboard = True` (USPH VSP / ISO 7547 / ASHRAE 170; `ADV-007`)
   - `sanitary_exit_hand_wash = True` (Hilton et al. 2025 field-study virus arm `0.45–0.55 log10`; `ADV-089`)
-- **Matrix (`320` cells across all 5 canonical cruise hulls including `expedition_cruise_450`):**
+- **Matrix (`315` cells across all 5 canonical cruise hulls including `expedition_cruise_450`):**
   - `nonfood_primary`: `45` seeds × `5` hulls = `225` cells (`86.98%` exact binomial power at `p1 = 0.45`, `96.38%` at `p1 = 0.50` vs `p0 = 0.25`, `alpha = 0.05` one-sided, `ADV-102`).
   - `food_only_parity`: `8` seeds × `5` hulls = `40` cells (`ADV-103`).
   - `pathogen_free_null`: `10` seeds × `5` hulls = `50` cells (`ADV-103`).

@@ -34,7 +34,7 @@ from picard_framework.analysis.sentinel.line_list import (  # noqa: E402
     reconcile_line_list_channels,
 )
 from picard_framework.simulation.ship_simulation import ShipSimulation  # noqa: E402
-from simulation_utils.epidemic_labels import epidemic_took_off, first_vsp_index  # noqa: E402
+from simulation_utils.epidemic_labels import epidemic_took_off, first_vsp_posting_index  # noqa: E402
 from simulation_utils.paths import prepare_output_directory, resolve_child_path  # noqa: E402
 from simulation_utils.platform_complement import allocate_nominal_agent_classes  # noqa: E402
 from telemetry_buffer.observation_model.score_anchors import (  # noqa: E402
@@ -534,8 +534,9 @@ def build_flat_row(
             pax_reported_ar=pax_rate if pax_rate is not None else 0.0,
         ),
         "first_vsp_epoch": (
-            int(series[first_vsp_index(series)]["epoch"])
-            if first_vsp_index(series) is not None else None
+            int(series[posting_idx]["epoch"])
+            if pax_posted and (posting_idx := first_vsp_posting_index(series)) is not None
+            else None
         ),
         "max_trigger_status": _max_trigger_status(series, final_status),
         "final_trigger_status": final_status,

@@ -12,6 +12,7 @@
     "Steward/delivery pool is role==crew \u2229 _responder_available (aboard, unconfined) \u2014 not schedule-gated; shift-split cannot starve service_deliveries; section partition builds lazily post-re-deal on current compartment keys"
   ],
   "scenario_id": "diamond_princess_2020",
+  "protocols_path": "data/config/protocols_covid_crew_berth_01.json",
   "voyage_mode": "declared",
   "thetas": [
     7900000.0

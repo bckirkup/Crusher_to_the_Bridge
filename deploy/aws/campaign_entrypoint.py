@@ -172,6 +172,9 @@ _WORKER_PRESERVED_HARDWARE_KEYS = frozenset({
 })
 
 
+EXPECTED_NPY_DISABLE_CPU_FEATURES = "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"
+
+
 def _engine_tree_sha256() -> str | None:
     """Build-stamped runtime-tree digest, with env fallback for older images."""
     stamped = Path("/etc/crusher_engine_tree_sha256")
@@ -199,6 +202,7 @@ def runtime_host_provenance(
         "cpu_model": None if cpu_model == "unknown" else cpu_model,
         "openblas_coretype": os.environ.get("OPENBLAS_CORETYPE"),
         "openblas_num_threads": os.environ.get("OPENBLAS_NUM_THREADS"),
+        "npy_disable_cpu_features": os.environ.get("NPY_DISABLE_CPU_FEATURES"),
         "pythonhashseed": os.environ.get("PYTHONHASHSEED"),
         "engine_tree_sha256": _engine_tree_sha256(),
     }

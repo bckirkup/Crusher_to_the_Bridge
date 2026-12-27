@@ -150,6 +150,26 @@ SCHEMA_COLUMNS = [
     "stoplight_red_fired", "vsp_731_violations", "wall_clock_s",
 ]
 
+# Step 1 S1-B (ADV-113 / ADV-127 / ADV-015): Additive operational telemetry
+# columns emitted by C7 cell runs and exported in run_summary.csv while keeping
+# SCHEMA_COLUMNS backward-compatible with completed Wave 3 receipts.
+EXTENDED_OPERATIONAL_TELEMETRY_COLUMNS = [
+    "n_crew_bridge",
+    "crew_duty_exclusion_enabled",
+    "crew_duty_exclusion_excluded_hosts",
+    "crew_duty_exclusion_food_hosts",
+    "crew_duty_exclusion_nonfood_hosts",
+    "crew_duty_exclusion_refused_events",
+    "crew_duty_exclusion_released_events",
+    "crew_duty_exclusion_off_duty_at_end",
+    "steward_deliveries_per_steward_day",
+    "steward_cleanups_per_steward_day",
+    "steward_mlc_load_hours_per_steward_day",
+    "steward_mlc_14h_utilization",
+    "steward_mlc_14h_exceeded",
+]
+CSV_SCHEMA_COLUMNS = [*SCHEMA_COLUMNS, *EXTENDED_OPERATIONAL_TELEMETRY_COLUMNS]
+
 HOLDOUT_PROTECTIONS: dict[str, Any] = {
     "covid_h5_read_or_scored": False,
     "covid_t3_read_or_scored": False,
