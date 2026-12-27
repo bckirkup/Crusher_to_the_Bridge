@@ -1,0 +1,73 @@
+{
+  "schema": "crusher/adv021-zero-epoch-container-reproducibility-witness/v1",
+  "generated_at_utc": "2026-12-27T11:48:47.204730+00:00",
+  "valid": true,
+  "checks": {
+    "engine_tree_sha256_matches": true,
+    "base_tree_sha256_matches": true,
+    "openblas_coretype_nehalem": true,
+    "openblas_num_threads_one": true,
+    "pythonhashseed_one": true,
+    "instance_type_source_imds": true,
+    "image_digest_matches": true,
+    "zero_epoch_command_argument": true,
+    "zero_epoch_output_witness": true
+  },
+  "batch_job_id": "b444e3e6-e5f2-4b32-a291-15c6fe3b014f",
+  "job_definition_revision": "picard-covid-dp-route-decomp-02b-v5:3",
+  "submitted_through_scripts_campaign": true,
+  "submission_note": "Non-scientific zero-epoch witness submitted through scripts/campaign using the pinned covid campaign block shape with num_epochs=0 and an isolated S3 prefix; no runtime code was rebuilt or modified.",
+  "decoded_block_args": {
+    "arm_id": "sens_puhach_correlated_bursts",
+    "design": "picard_framework/runs/covid_dp_union_04_design.json",
+    "kagoshima_stratum": "ashore",
+    "num_epochs": 0,
+    "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+    "theta": 3160.0
+  },
+  "artifact": {
+    "s3_key": "campaign/adv021_zero_epoch_container_witness/sens_puhach_correlated_bursts_t3160/cell_sens_puhach_correlated_bursts_t3160_20200323.json",
+    "sha256": "b56e138594c6990c33dc987d6a1f23ebd61bb36042bb1c8dfa3939fa8233b93e",
+    "infections_total": 0,
+    "attack_rate": 0.0,
+    "first_onset_day": null
+  },
+  "execution_provenance": {
+    "replica_index": null,
+    "cpu_architecture": "x86_64",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu_flags_normalized_sorted_sha256": "408f3a52927c9c0474cdde5cd16d32ca0b53b84c8c74e7547eb954ef0af025cb",
+    "batch": {
+      "compute_environment": "picard-abm-campaign-spot",
+      "job_id": "b444e3e6-e5f2-4b32-a291-15c6fe3b014f",
+      "job_name": null,
+      "job_queue": "picard-campaign-queue",
+      "job_attempt": "1",
+      "array_index": null,
+      "array_size": null
+    },
+    "instance_type": "c7a.4xlarge",
+    "instance_type_source": "imds",
+    "engine_git_sha": "61ff3c219ba09dafb3ec43b3e30dd5cb0aa921b4",
+    "engine_tree_sha256": "823a8f485509d337d6761b16ed67975768c86ab272b4d455b6abf9380acbc4f2",
+    "overlay_tree_sha256": "9a144f6a9a4fad8535cd12c40f784b5f6fc66c5c3935e3bdc923e0f8cd74e9bf",
+    "overlay_unpinned": false,
+    "campaign_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:bfbf70aa0ff8c1945cc4a5ff0426e5aee0350f49286916c9f2e419fc06d4b739",
+    "campaign_image_digest": "sha256:bfbf70aa0ff8c1945cc4a5ff0426e5aee0350f49286916c9f2e419fc06d4b739",
+    "completed_at_utc": "2026-12-27T11:25:30.397165+00:00",
+    "host": {
+      "ec2_instance_type": "c7a.4xlarge",
+      "instance_type_source": "imds",
+      "cpu_architecture": "x86_64",
+      "cpu_model": "AMD EPYC 9R14",
+      "openblas_coretype": "NEHALEM",
+      "openblas_num_threads": "1",
+      "pythonhashseed": "1",
+      "engine_tree_sha256": "823a8f485509d337d6761b16ed67975768c86ab272b4d455b6abf9380acbc4f2"
+    },
+    "entrypoint": {
+      "path": "deploy/aws/campaign_entrypoint.py",
+      "block_args_sha256": "9577a5342c04f4ebf6cb45bbd80199988b29bb303cd5e8749bb9976111869bc4"
+    }
+  }
+}
