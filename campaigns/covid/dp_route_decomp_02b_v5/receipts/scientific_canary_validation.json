@@ -1,0 +1,180 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 20,
+  "canary_cells_validated": 20,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/covid_dp_route_decomp_02b_v5/",
+  "campaign_image_digest": "sha256:bfbf70aa0ff8c1945cc4a5ff0426e5aee0350f49286916c9f2e419fc06d4b739",
+  "campaign_engine_git_sha": "61ff3c219ba09dafb3ec43b3e30dd5cb0aa921b4",
+  "campaign_engine_tree_sha256": "823a8f485509d337d6761b16ed67975768c86ab272b4d455b6abf9380acbc4f2",
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02b-v5",
+  "canary_block": "primary_t3160",
+  "theta": 3160.0,
+  "epochs": 288,
+  "canary_epoch_count": 288,
+  "artifacts": [
+    {
+      "seed": 20200205,
+      "artifact": "cell_union_niid_t3160_20200205.json",
+      "sha256": "8a2d80a4f64c9b3f3a2f4f63f9e7798b904600d506a46943e464b488f203f20f",
+      "scientific_payload_sha256": "3419bea46229539eedfc1f424b58a673f3db69d4ef005e37181da24b5f4f32e5",
+      "instance_type": "c7a.4xlarge",
+      "batch_job_id": "dfc7d882-4866-4200-87dc-d5474d8b95e3"
+    },
+    {
+      "seed": 20200206,
+      "artifact": "cell_union_niid_t3160_20200206.json",
+      "sha256": "c644c2c141eddd1bdabc4e6564fade1f34130a41fc007eaa3670c5a9ce576570",
+      "scientific_payload_sha256": "76f7680f5667d66fdb611814f9ab06999d0bb9b542c39669ddc2867f0fdfc15f",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:1"
+    },
+    {
+      "seed": 20200207,
+      "artifact": "cell_union_niid_t3160_20200207.json",
+      "sha256": "e082026daf39c32a940acae088459297424b7785c60655ef6629945da06ad754",
+      "scientific_payload_sha256": "8c0b3fa0bfe2e157c085563e6781aa223d65a13a59fcfb3f507593346576dd66",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:2"
+    },
+    {
+      "seed": 20200208,
+      "artifact": "cell_union_niid_t3160_20200208.json",
+      "sha256": "2454f4d2d96a43183e2b3e3cc60a144451e41701b028b0decc2056a0749e8665",
+      "scientific_payload_sha256": "aee81ac958b9a9c1f82e86bdf1699e732823bcf7c0d8e9b9b66288009a89d228",
+      "instance_type": "c7a.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:3"
+    },
+    {
+      "seed": 20200209,
+      "artifact": "cell_union_niid_t3160_20200209.json",
+      "sha256": "dfb0c661fecc9d5e5344da6b5b9ac7050a4aafd4cc4d073dd8db94465dc6992d",
+      "scientific_payload_sha256": "18b6621d94b0db622d75211d3ebb0a511502ce2012e57402e8b98a99d76f05d0",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:4"
+    },
+    {
+      "seed": 20200210,
+      "artifact": "cell_union_niid_t3160_20200210.json",
+      "sha256": "1fef81f7a3834973db48f23f31ae2b789782bffe08ed8412cda2866f5ae55b37",
+      "scientific_payload_sha256": "bbc831e45f095a522aac09d1f9fb36d6bf8c27083086ef663caf545eb260c7ed",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:5"
+    },
+    {
+      "seed": 20200211,
+      "artifact": "cell_union_niid_t3160_20200211.json",
+      "sha256": "b8e5c6cac6e74f830d8d1a8c864747c04aa51d4c2ec1202df652bb4aba2ab0fa",
+      "scientific_payload_sha256": "22f74f56509902abc64a48e82cc5b1fc144b1255bbf63a76cfa962506a469881",
+      "instance_type": "c7a.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:6"
+    },
+    {
+      "seed": 20200212,
+      "artifact": "cell_union_niid_t3160_20200212.json",
+      "sha256": "fbc9fc8c7c2677a8476484712dfc6d80f3c2e37089d7f0011a6b3169392b3522",
+      "scientific_payload_sha256": "078b561845e24484ca23636abbc818107c38fbda96d2f52a55a8500dff8cc85f",
+      "instance_type": "c7a.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:7"
+    },
+    {
+      "seed": 20200213,
+      "artifact": "cell_union_niid_t3160_20200213.json",
+      "sha256": "c415643cb586560cf860aa8d7d71e80b77909e8d8b2056df68a529288ba2eac9",
+      "scientific_payload_sha256": "ea15466c6144b90ad5e54484a3116c5955d1dc0517a738aaf6bde0d894f72470",
+      "instance_type": "c7a.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:8"
+    },
+    {
+      "seed": 20200214,
+      "artifact": "cell_union_niid_t3160_20200214.json",
+      "sha256": "aee45ebde4f376080f726030fa1fffa90c8181a882f884d63348e366e904068c",
+      "scientific_payload_sha256": "a56ce1b52843ef1ae183ab948f370bdcb1a1c68436b69b0a33e53c4ecd39e8d2",
+      "instance_type": "c7a.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:9"
+    },
+    {
+      "seed": 20200215,
+      "artifact": "cell_union_niid_t3160_20200215.json",
+      "sha256": "99c7bd7edaa064a7a23e614813215469b414604e8e7646671db77bb634cd26e5",
+      "scientific_payload_sha256": "f3f18191dfc650a96198e5a08425a9b3f19a65c9ffa7d80142cd78fbced6d22d",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:10"
+    },
+    {
+      "seed": 20200216,
+      "artifact": "cell_union_niid_t3160_20200216.json",
+      "sha256": "56a809140011f90820575449b577644af595462a2b224ee6452d82ed5962d6d7",
+      "scientific_payload_sha256": "61c629f8a24c2a4cd221250394ec49d3a5f29ed0fa46b292c12ed679473a1148",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:11"
+    },
+    {
+      "seed": 20200217,
+      "artifact": "cell_union_niid_t3160_20200217.json",
+      "sha256": "e41fb3ef3fbae4719539a084e543b60540b302453f97887d7d5fbb60bf57fe9d",
+      "scientific_payload_sha256": "aab03dea831e1de32de96e6d285d927a9f5a635d612456182fba39832304b158",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:12"
+    },
+    {
+      "seed": 20200218,
+      "artifact": "cell_union_niid_t3160_20200218.json",
+      "sha256": "50fb3fcd50819b653c2f8b6437e30ca6f38b843040ffd59c48524f5f8e600420",
+      "scientific_payload_sha256": "697b8cfe3e8b6989e74962ef09452db6341dd55ddc5d2a3f3ba0289026314f82",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:13"
+    },
+    {
+      "seed": 20200219,
+      "artifact": "cell_union_niid_t3160_20200219.json",
+      "sha256": "b209a3023aec6881d5a33ae7ff74f2e81700bb627f052cf0c5a66c20420900c7",
+      "scientific_payload_sha256": "247d7628e53c61028a5da32017767b84ae8a7b6058472f211c68dc2c3e3f04a6",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:14"
+    },
+    {
+      "seed": 20200220,
+      "artifact": "cell_union_niid_t3160_20200220.json",
+      "sha256": "25e21487336002e93c4cdb813648e0a4b601559b07d4998ad8470e5af557f65f",
+      "scientific_payload_sha256": "84e94c26c8487fcd0f112067e7f6dfd0f707d25e89fbc0c0b37f3317a690ce55",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:15"
+    },
+    {
+      "seed": 20200221,
+      "artifact": "cell_union_niid_t3160_20200221.json",
+      "sha256": "de67fef6fcc9cd94bc8f09e2562f2fe6186debc6cb206996fb9ad4564402ff25",
+      "scientific_payload_sha256": "282e68cc235c7de6e10e05387e95b59eff25d7d0672db89977c838048068ed15",
+      "instance_type": "c7a.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:16"
+    },
+    {
+      "seed": 20200222,
+      "artifact": "cell_union_niid_t3160_20200222.json",
+      "sha256": "27957e648b5cd7ea9f146c53209e53db3313b46f31eb6dd3bd05fc6249c61144",
+      "scientific_payload_sha256": "fed67404a675e0674eea187d9fb305e747897ae921a72a694762416184b8978a",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:17"
+    },
+    {
+      "seed": 20200223,
+      "artifact": "cell_union_niid_t3160_20200223.json",
+      "sha256": "d95ba0799d1b457d35258813962ff5cc107f9d756e57bf939ca2745671e0162b",
+      "scientific_payload_sha256": "9ff5bcda81a1789c1bbcc93f09205db7efa730c6131c844051c5493074c59526",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:18"
+    },
+    {
+      "seed": 20200224,
+      "artifact": "cell_union_niid_t3160_20200224.json",
+      "sha256": "9712b1e41124daba1a97977f68412d242fe8232d19202f41b7b6ece03b074d8e",
+      "scientific_payload_sha256": "1006af278800a6e844410fe42ed3b3fedb8e56ee0fb3ab3d995c21736555e6d1",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "f61106bc-0747-4953-beb1-23692a522794:19"
+    }
+  ]
+}

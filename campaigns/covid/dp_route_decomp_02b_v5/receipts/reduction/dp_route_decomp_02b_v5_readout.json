@@ -1,0 +1,1069 @@
+{
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02b-v5",
+  "campaign_class": "exploratory_diagnostic",
+  "theta_selection_performed": false,
+  "firewall": {
+    "held_out_targets_read": false,
+    "blocked_targets_scored": [],
+    "forbidden_targets": [
+      "covid.H5",
+      "covid.T3"
+    ]
+  },
+  "constants_evidence": {
+    "intrinsic_gt_mean_days": 6.793923690155606,
+    "intrinsic_gt_sd_days": 3.2878018099019597,
+    "lotka_euler_r_per_day_r0_2_5": 0.14992980221393482,
+    "lotka_euler_r_per_day_r0_3_0": 0.18351871582058626,
+    "senior_non_moderate_severe_isr": 0.829
+  },
+  "provenance_audit": {
+    "n_cells": 105,
+    "n_with_instance_type_source": 105,
+    "instance_type_sources": [
+      "imds"
+    ],
+    "instance_types": [
+      "c7a.4xlarge",
+      "c7a.8xlarge",
+      "c7i.12xlarge",
+      "c7i.4xlarge",
+      "c7i.8xlarge"
+    ],
+    "complete": true
+  },
+  "n_total_cells": 105,
+  "n_primary_cells": 100,
+  "n_sensitivity_cells": 5,
+  "primary_rungs": [
+    {
+      "theta": 1000.0,
+      "arm_id": "union_niid",
+      "n_cells": 20,
+      "n_founder": 0,
+      "founder_quota_met": false,
+      "legs": {
+        "timing_ignition": false,
+        "timing_before_share": false,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "capture_gating_rule": "founder_median_and_pooled_ex_index_both_ge_0.67_unweighted_banned",
+      "admissible": false,
+      "medians": {
+        "ignition_day": null,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 0,
+        "n_non_igniting_founders": 0,
+        "before_share": null,
+        "during_passenger": null,
+        "during_crew_diagnostic": null,
+        "capture_serial_icc": null,
+        "capture_serial_icc_pooled_ex_index": null,
+        "capture_serial_icc_pooled_source": "founder_median_fallback_no_host_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.6617692974826522
+      },
+      "kagoshima_balance": {
+        "n_founders": 0,
+        "n_labeled_founders": 0,
+        "n_unlabeled_founders": 0,
+        "ashore_share": null,
+        "target_range": [
+          0.4,
+          0.6
+        ],
+        "balanced": false
+      },
+      "crew_exemption_window": {
+        "target_range": [
+          0.2,
+          0.3
+        ],
+        "n_cells": 20,
+        "n_reported": 20,
+        "n_missing": 0,
+        "min_share": 0.2535885167464115,
+        "median_share": 0.25645933014354066,
+        "max_share": 0.25645933014354066,
+        "out_of_range_count": 0,
+        "out_of_range_seeds": [],
+        "regime": "unsaturated",
+        "pre_day16_attack_rate_median": 0.0005389382915656157,
+        "n_missing_pre_day16_attack_rate": 0,
+        "regime_evidence_missing": false,
+        "assignment_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "crew_berthing_unconserved_count": 0,
+          "crew_berthing_unconserved_seeds": [],
+          "mixed_status_cabins_total": 0,
+          "mixed_status_cabin_cell_count": 0,
+          "mixed_status_cabin_seeds": [],
+          "violation_count": 0,
+          "ok": true
+        },
+        "activation_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "regime": "unsaturated",
+          "evaluated": true,
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "below_range_count": 0,
+          "below_range_seeds": [],
+          "ok": true
+        },
+        "saturated_depletion_diagnostic": {
+          "active": false,
+          "meaning": "surviving healthy working crew at quarantine activation; depletion is not a departmental-assignment failure",
+          "pre_day16_attack_rate_median": 0.0005389382915656157,
+          "n_reported": 20,
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "below_range_count": 0,
+          "below_range_seeds": []
+        },
+        "ok": true
+      },
+      "reporting_lag_sensitivity": {
+        "lag_0d": {
+          "lag_days": 0,
+          "n_cells_evaluated": 0,
+          "before_share_median": null,
+          "before_share_in_band": false,
+          "during_passenger_median": null,
+          "during_passenger_in_band": false,
+          "during_crew_median": null
+        },
+        "lag_1d": {
+          "lag_days": 1,
+          "n_cells_evaluated": 0,
+          "before_share_median": null,
+          "before_share_in_band": false,
+          "during_passenger_median": null,
+          "during_passenger_in_band": false,
+          "during_crew_median": null
+        },
+        "lag_2d": {
+          "lag_days": 2,
+          "n_cells_evaluated": 0,
+          "before_share_median": null,
+          "before_share_in_band": false,
+          "during_passenger_median": null,
+          "during_passenger_in_band": false,
+          "during_crew_median": null
+        },
+        "lag_3d": {
+          "lag_days": 3,
+          "n_cells_evaluated": 0,
+          "before_share_median": null,
+          "before_share_in_band": false,
+          "during_passenger_median": null,
+          "during_passenger_in_band": false,
+          "during_crew_median": null
+        }
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": false,
+        "founder_class_median": null,
+        "founder_class_pooled_specimen_weighted": null,
+        "n_founder": 0,
+        "n_founder_with_positive_specimens": 0,
+        "positive_specimens": 0,
+        "positive_specimens_through_day31": 0,
+        "all_cell_mean_diagnostic": 0.30983200691078877,
+        "all_cell_median_diagnostic": 0.4807692307692308,
+        "n_all_cells_with_positive_specimens": 12,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.0005389382915656157
+      },
+      "t4_diagnostics": {
+        "n_founders_with_specimen_log": 0,
+        "asymptomatic_ever_by_specimen_median": null,
+        "asymptomatic_currently_at_specimen_median": null,
+        "subclinical_at_specimen_median": null
+      },
+      "provenance_audit": {
+        "n_cells": 20,
+        "n_with_observation_provenance": 20,
+        "n_with_reach_provenance": 20,
+        "n_with_exposure_cap_status": 20,
+        "all_provenance_present": true
+      },
+      "grandplaza_hvac_enforcement_audit": {
+        "enforcement_boundary_semantics": "post_enforcement_strictly_gt_activation_epoch",
+        "cells_with_audit": 20,
+        "total_pre_enforcement_events": 0,
+        "total_post_enforcement_events": 0,
+        "cells_with_post_enforcement_events": 0
+      }
+    },
+    {
+      "theta": 1780.0,
+      "arm_id": "union_niid",
+      "n_cells": 20,
+      "n_founder": 1,
+      "founder_quota_met": true,
+      "legs": {
+        "timing_ignition": true,
+        "timing_before_share": true,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "capture_gating_rule": "founder_median_and_pooled_ex_index_both_ge_0.67_unweighted_banned",
+      "admissible": false,
+      "medians": {
+        "ignition_day": 8.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 1,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.21739130434782608,
+        "during_passenger": 22.0,
+        "during_crew_diagnostic": 12.0,
+        "capture_serial_icc": 0.6487455197132617,
+        "capture_serial_icc_pooled_ex_index": 0.6487455197132617,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.7005677904826605
+      },
+      "kagoshima_balance": {
+        "n_founders": 1,
+        "n_labeled_founders": 1,
+        "n_unlabeled_founders": 0,
+        "ashore_share": 0.0,
+        "target_range": [
+          0.4,
+          0.6
+        ],
+        "balanced": false
+      },
+      "crew_exemption_window": {
+        "target_range": [
+          0.2,
+          0.3
+        ],
+        "n_cells": 20,
+        "n_reported": 20,
+        "n_missing": 0,
+        "min_share": 0.2535885167464115,
+        "median_share": 0.25645933014354066,
+        "max_share": 0.25645933014354066,
+        "out_of_range_count": 0,
+        "out_of_range_seeds": [],
+        "regime": "unsaturated",
+        "pre_day16_attack_rate_median": 0.0014820803018054433,
+        "n_missing_pre_day16_attack_rate": 0,
+        "regime_evidence_missing": false,
+        "assignment_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "crew_berthing_unconserved_count": 0,
+          "crew_berthing_unconserved_seeds": [],
+          "mixed_status_cabins_total": 0,
+          "mixed_status_cabin_cell_count": 0,
+          "mixed_status_cabin_seeds": [],
+          "violation_count": 0,
+          "ok": true
+        },
+        "activation_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "regime": "unsaturated",
+          "evaluated": true,
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "below_range_count": 0,
+          "below_range_seeds": [],
+          "ok": true
+        },
+        "saturated_depletion_diagnostic": {
+          "active": false,
+          "meaning": "surviving healthy working crew at quarantine activation; depletion is not a departmental-assignment failure",
+          "pre_day16_attack_rate_median": 0.0014820803018054433,
+          "n_reported": 20,
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "below_range_count": 0,
+          "below_range_seeds": []
+        },
+        "ok": true
+      },
+      "reporting_lag_sensitivity": {
+        "lag_0d": {
+          "lag_days": 0,
+          "n_cells_evaluated": 1,
+          "before_share_median": 0.21739130434782608,
+          "before_share_in_band": true,
+          "during_passenger_median": 22.0,
+          "during_passenger_in_band": false,
+          "during_crew_median": 12.0
+        },
+        "lag_1d": {
+          "lag_days": 1,
+          "n_cells_evaluated": 1,
+          "before_share_median": 0.1956521739130435,
+          "before_share_in_band": true,
+          "during_passenger_median": 23.0,
+          "during_passenger_in_band": false,
+          "during_crew_median": 14.0
+        },
+        "lag_2d": {
+          "lag_days": 2,
+          "n_cells_evaluated": 1,
+          "before_share_median": 0.13043478260869565,
+          "before_share_in_band": true,
+          "during_passenger_median": 23.0,
+          "during_passenger_in_band": false,
+          "during_crew_median": 15.0
+        },
+        "lag_3d": {
+          "lag_days": 3,
+          "n_cells_evaluated": 1,
+          "before_share_median": 0.10869565217391304,
+          "before_share_in_band": true,
+          "during_passenger_median": 22.0,
+          "during_passenger_in_band": false,
+          "during_crew_median": 14.0
+        }
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": true,
+        "founder_class_median": 0.5333333333333333,
+        "founder_class_pooled_specimen_weighted": 0.5333333333333333,
+        "n_founder": 1,
+        "n_founder_with_positive_specimens": 1,
+        "positive_specimens": 165,
+        "positive_specimens_through_day31": 165,
+        "all_cell_mean_diagnostic": 0.35975336729773694,
+        "all_cell_median_diagnostic": 0.40789473684210525,
+        "n_all_cells_with_positive_specimens": 15,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.0014820803018054433
+      },
+      "t4_diagnostics": {
+        "n_founders_with_specimen_log": 1,
+        "asymptomatic_ever_by_specimen_median": 0.5414364640883977,
+        "asymptomatic_currently_at_specimen_median": 0.5414364640883977,
+        "subclinical_at_specimen_median": 0.3314917127071823
+      },
+      "provenance_audit": {
+        "n_cells": 20,
+        "n_with_observation_provenance": 20,
+        "n_with_reach_provenance": 20,
+        "n_with_exposure_cap_status": 20,
+        "all_provenance_present": true
+      },
+      "grandplaza_hvac_enforcement_audit": {
+        "enforcement_boundary_semantics": "post_enforcement_strictly_gt_activation_epoch",
+        "cells_with_audit": 20,
+        "total_pre_enforcement_events": 0,
+        "total_post_enforcement_events": 0,
+        "cells_with_post_enforcement_events": 0
+      }
+    },
+    {
+      "theta": 3160.0,
+      "arm_id": "union_niid",
+      "n_cells": 20,
+      "n_founder": 3,
+      "founder_quota_met": true,
+      "legs": {
+        "timing_ignition": true,
+        "timing_before_share": true,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "capture_gating_rule": "founder_median_and_pooled_ex_index_both_ge_0.67_unweighted_banned",
+      "admissible": false,
+      "medians": {
+        "ignition_day": 9.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 3,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.24752475247524752,
+        "during_passenger": 72.0,
+        "during_crew_diagnostic": 28.0,
+        "capture_serial_icc": 0.6690017513134852,
+        "capture_serial_icc_pooled_ex_index": 0.6749512670565302,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.5980045267792342
+      },
+      "kagoshima_balance": {
+        "n_founders": 3,
+        "n_labeled_founders": 3,
+        "n_unlabeled_founders": 0,
+        "ashore_share": 0.0,
+        "target_range": [
+          0.4,
+          0.6
+        ],
+        "balanced": false
+      },
+      "crew_exemption_window": {
+        "target_range": [
+          0.2,
+          0.3
+        ],
+        "n_cells": 20,
+        "n_reported": 20,
+        "n_missing": 0,
+        "min_share": 0.24880382775119617,
+        "median_share": 0.25645933014354066,
+        "max_share": 0.25645933014354066,
+        "out_of_range_count": 0,
+        "out_of_range_seeds": [],
+        "regime": "unsaturated",
+        "pre_day16_attack_rate_median": 0.0025599568849366747,
+        "n_missing_pre_day16_attack_rate": 0,
+        "regime_evidence_missing": false,
+        "assignment_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "crew_berthing_unconserved_count": 0,
+          "crew_berthing_unconserved_seeds": [],
+          "mixed_status_cabins_total": 0,
+          "mixed_status_cabin_cell_count": 0,
+          "mixed_status_cabin_seeds": [],
+          "violation_count": 0,
+          "ok": true
+        },
+        "activation_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "regime": "unsaturated",
+          "evaluated": true,
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.24880382775119617,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "below_range_count": 0,
+          "below_range_seeds": [],
+          "ok": true
+        },
+        "saturated_depletion_diagnostic": {
+          "active": false,
+          "meaning": "surviving healthy working crew at quarantine activation; depletion is not a departmental-assignment failure",
+          "pre_day16_attack_rate_median": 0.0025599568849366747,
+          "n_reported": 20,
+          "min_share": 0.24880382775119617,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "below_range_count": 0,
+          "below_range_seeds": []
+        },
+        "ok": true
+      },
+      "reporting_lag_sensitivity": {
+        "lag_0d": {
+          "lag_days": 0,
+          "n_cells_evaluated": 3,
+          "before_share_median": 0.24752475247524752,
+          "before_share_in_band": true,
+          "during_passenger_median": 72.0,
+          "during_passenger_in_band": false,
+          "during_crew_median": 28.0
+        },
+        "lag_1d": {
+          "lag_days": 1,
+          "n_cells_evaluated": 3,
+          "before_share_median": 0.18584070796460178,
+          "before_share_in_band": true,
+          "during_passenger_median": 76.0,
+          "during_passenger_in_band": false,
+          "during_crew_median": 28.0
+        },
+        "lag_2d": {
+          "lag_days": 2,
+          "n_cells_evaluated": 3,
+          "before_share_median": 0.13861386138613863,
+          "before_share_in_band": true,
+          "during_passenger_median": 79.0,
+          "during_passenger_in_band": false,
+          "during_crew_median": 26.0
+        },
+        "lag_3d": {
+          "lag_days": 3,
+          "n_cells_evaluated": 3,
+          "before_share_median": 0.09405940594059406,
+          "before_share_in_band": true,
+          "during_passenger_median": 79.0,
+          "during_passenger_in_band": false,
+          "during_crew_median": 25.0
+        }
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": true,
+        "founder_class_median": 0.4397590361445783,
+        "founder_class_pooled_specimen_weighted": 0.44610542879622345,
+        "n_founder": 3,
+        "n_founder_with_positive_specimens": 3,
+        "positive_specimens": 1271,
+        "positive_specimens_through_day31": 1271,
+        "all_cell_mean_diagnostic": 0.3721698937873724,
+        "all_cell_median_diagnostic": 0.4444444444444444,
+        "n_all_cells_with_positive_specimens": 15,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.0025599568849366747
+      },
+      "t4_diagnostics": {
+        "n_founders_with_specimen_log": 3,
+        "asymptomatic_ever_by_specimen_median": 0.4883116883116883,
+        "asymptomatic_currently_at_specimen_median": 0.4883116883116883,
+        "subclinical_at_specimen_median": 0.25287356321839083
+      },
+      "provenance_audit": {
+        "n_cells": 20,
+        "n_with_observation_provenance": 20,
+        "n_with_reach_provenance": 20,
+        "n_with_exposure_cap_status": 20,
+        "all_provenance_present": true
+      },
+      "grandplaza_hvac_enforcement_audit": {
+        "enforcement_boundary_semantics": "post_enforcement_strictly_gt_activation_epoch",
+        "cells_with_audit": 20,
+        "total_pre_enforcement_events": 0,
+        "total_post_enforcement_events": 0,
+        "cells_with_post_enforcement_events": 0
+      }
+    },
+    {
+      "theta": 5620.0,
+      "arm_id": "union_niid",
+      "n_cells": 20,
+      "n_founder": 7,
+      "founder_quota_met": true,
+      "legs": {
+        "timing_ignition": true,
+        "timing_before_share": false,
+        "during_passenger": true,
+        "capture_serial_icc": false
+      },
+      "capture_gating_rule": "founder_median_and_pooled_ex_index_both_ge_0.67_unweighted_banned",
+      "admissible": false,
+      "medians": {
+        "ignition_day": 6.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 7,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.2835249042145594,
+        "during_passenger": 153.0,
+        "during_crew_diagnostic": 44.0,
+        "capture_serial_icc": 0.6466552315608919,
+        "capture_serial_icc_pooled_ex_index": 0.6438805245264692,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.6064859399631142
+      },
+      "kagoshima_balance": {
+        "n_founders": 7,
+        "n_labeled_founders": 7,
+        "n_unlabeled_founders": 0,
+        "ashore_share": 0.2857142857142857,
+        "target_range": [
+          0.4,
+          0.6
+        ],
+        "balanced": false
+      },
+      "crew_exemption_window": {
+        "target_range": [
+          0.2,
+          0.3
+        ],
+        "n_cells": 20,
+        "n_reported": 20,
+        "n_missing": 0,
+        "min_share": 0.24593301435406698,
+        "median_share": 0.25645933014354066,
+        "max_share": 0.25645933014354066,
+        "out_of_range_count": 0,
+        "out_of_range_seeds": [],
+        "regime": "unsaturated",
+        "pre_day16_attack_rate_median": 0.049447588251145244,
+        "n_missing_pre_day16_attack_rate": 0,
+        "regime_evidence_missing": false,
+        "assignment_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "crew_berthing_unconserved_count": 0,
+          "crew_berthing_unconserved_seeds": [],
+          "mixed_status_cabins_total": 0,
+          "mixed_status_cabin_cell_count": 0,
+          "mixed_status_cabin_seeds": [],
+          "violation_count": 0,
+          "ok": true
+        },
+        "activation_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "regime": "unsaturated",
+          "evaluated": true,
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.24593301435406698,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "below_range_count": 0,
+          "below_range_seeds": [],
+          "ok": true
+        },
+        "saturated_depletion_diagnostic": {
+          "active": false,
+          "meaning": "surviving healthy working crew at quarantine activation; depletion is not a departmental-assignment failure",
+          "pre_day16_attack_rate_median": 0.049447588251145244,
+          "n_reported": 20,
+          "min_share": 0.24593301435406698,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "below_range_count": 0,
+          "below_range_seeds": []
+        },
+        "ok": true
+      },
+      "reporting_lag_sensitivity": {
+        "lag_0d": {
+          "lag_days": 0,
+          "n_cells_evaluated": 7,
+          "before_share_median": 0.2835249042145594,
+          "before_share_in_band": false,
+          "during_passenger_median": 153.0,
+          "during_passenger_in_band": true,
+          "during_crew_median": 44.0
+        },
+        "lag_1d": {
+          "lag_days": 1,
+          "n_cells_evaluated": 7,
+          "before_share_median": 0.18007662835249041,
+          "before_share_in_band": true,
+          "during_passenger_median": 182.0,
+          "during_passenger_in_band": true,
+          "during_crew_median": 43.0
+        },
+        "lag_2d": {
+          "lag_days": 2,
+          "n_cells_evaluated": 7,
+          "before_share_median": 0.13592233009708737,
+          "before_share_in_band": true,
+          "during_passenger_median": 197.0,
+          "during_passenger_in_band": true,
+          "during_crew_median": 41.0
+        },
+        "lag_3d": {
+          "lag_days": 3,
+          "n_cells_evaluated": 7,
+          "before_share_median": 0.08737864077669903,
+          "before_share_in_band": true,
+          "during_passenger_median": 205.0,
+          "during_passenger_in_band": true,
+          "during_crew_median": 42.0
+        }
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": true,
+        "founder_class_median": 0.42420681551116335,
+        "founder_class_pooled_specimen_weighted": 0.4268243785084202,
+        "n_founder": 7,
+        "n_founder_with_positive_specimens": 7,
+        "positive_specimens": 4988,
+        "positive_specimens_through_day31": 4988,
+        "all_cell_mean_diagnostic": 0.44419813215058046,
+        "all_cell_median_diagnostic": 0.45098039215686275,
+        "n_all_cells_with_positive_specimens": 17,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.049447588251145244
+      },
+      "t4_diagnostics": {
+        "n_founders_with_specimen_log": 7,
+        "asymptomatic_ever_by_specimen_median": 0.43867403314917125,
+        "asymptomatic_currently_at_specimen_median": 0.4486187845303867,
+        "subclinical_at_specimen_median": 0.2836801752464403
+      },
+      "provenance_audit": {
+        "n_cells": 20,
+        "n_with_observation_provenance": 20,
+        "n_with_reach_provenance": 20,
+        "n_with_exposure_cap_status": 20,
+        "all_provenance_present": true
+      },
+      "grandplaza_hvac_enforcement_audit": {
+        "enforcement_boundary_semantics": "post_enforcement_strictly_gt_activation_epoch",
+        "cells_with_audit": 20,
+        "total_pre_enforcement_events": 0,
+        "total_post_enforcement_events": 0,
+        "cells_with_post_enforcement_events": 0
+      }
+    },
+    {
+      "theta": 10000.0,
+      "arm_id": "union_niid",
+      "n_cells": 20,
+      "n_founder": 9,
+      "founder_quota_met": true,
+      "legs": {
+        "timing_ignition": true,
+        "timing_before_share": false,
+        "during_passenger": true,
+        "capture_serial_icc": false
+      },
+      "capture_gating_rule": "founder_median_and_pooled_ex_index_both_ge_0.67_unweighted_banned",
+      "admissible": false,
+      "medians": {
+        "ignition_day": 6.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 9,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.3002832861189802,
+        "during_passenger": 203.0,
+        "during_crew_diagnostic": 56.0,
+        "capture_serial_icc": 0.6115702479338843,
+        "capture_serial_icc_pooled_ex_index": 0.6020699263583892,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.6322262226311673
+      },
+      "kagoshima_balance": {
+        "n_founders": 9,
+        "n_labeled_founders": 9,
+        "n_unlabeled_founders": 0,
+        "ashore_share": 0.4444444444444444,
+        "target_range": [
+          0.4,
+          0.6
+        ],
+        "balanced": true
+      },
+      "crew_exemption_window": {
+        "target_range": [
+          0.2,
+          0.3
+        ],
+        "n_cells": 20,
+        "n_reported": 20,
+        "n_missing": 0,
+        "min_share": 0.20956937799043063,
+        "median_share": 0.2545454545454545,
+        "max_share": 0.25645933014354066,
+        "out_of_range_count": 0,
+        "out_of_range_seeds": [],
+        "regime": "unsaturated",
+        "pre_day16_attack_rate_median": 0.2326866073834546,
+        "n_missing_pre_day16_attack_rate": 0,
+        "regime_evidence_missing": false,
+        "assignment_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.2535885167464115,
+          "median_share": 0.25645933014354066,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "crew_berthing_unconserved_count": 0,
+          "crew_berthing_unconserved_seeds": [],
+          "mixed_status_cabins_total": 0,
+          "mixed_status_cabin_cell_count": 0,
+          "mixed_status_cabin_seeds": [],
+          "violation_count": 0,
+          "ok": true
+        },
+        "activation_gate": {
+          "target_range": [
+            0.2,
+            0.3
+          ],
+          "regime": "unsaturated",
+          "evaluated": true,
+          "n_cells": 20,
+          "n_reported": 20,
+          "n_missing": 0,
+          "n_in_range": 20,
+          "missing_seeds": [],
+          "min_share": 0.20956937799043063,
+          "median_share": 0.2545454545454545,
+          "max_share": 0.25645933014354066,
+          "out_of_range_count": 0,
+          "out_of_range_seeds": [],
+          "below_range_count": 0,
+          "below_range_seeds": [],
+          "ok": true
+        },
+        "saturated_depletion_diagnostic": {
+          "active": false,
+          "meaning": "surviving healthy working crew at quarantine activation; depletion is not a departmental-assignment failure",
+          "pre_day16_attack_rate_median": 0.2326866073834546,
+          "n_reported": 20,
+          "min_share": 0.20956937799043063,
+          "median_share": 0.2545454545454545,
+          "max_share": 0.25645933014354066,
+          "below_range_count": 0,
+          "below_range_seeds": []
+        },
+        "ok": true
+      },
+      "reporting_lag_sensitivity": {
+        "lag_0d": {
+          "lag_days": 0,
+          "n_cells_evaluated": 9,
+          "before_share_median": 0.3002832861189802,
+          "before_share_in_band": false,
+          "during_passenger_median": 203.0,
+          "during_passenger_in_band": true,
+          "during_crew_median": 56.0
+        },
+        "lag_1d": {
+          "lag_days": 1,
+          "n_cells_evaluated": 9,
+          "before_share_median": 0.20679886685552407,
+          "before_share_in_band": true,
+          "during_passenger_median": 221.0,
+          "during_passenger_in_band": true,
+          "during_crew_median": 58.0
+        },
+        "lag_2d": {
+          "lag_days": 2,
+          "n_cells_evaluated": 9,
+          "before_share_median": 0.14540059347181009,
+          "before_share_in_band": true,
+          "during_passenger_median": 235.0,
+          "during_passenger_in_band": true,
+          "during_crew_median": 61.0
+        },
+        "lag_3d": {
+          "lag_days": 3,
+          "n_cells_evaluated": 9,
+          "before_share_median": 0.09198813056379822,
+          "before_share_in_band": true,
+          "during_passenger_median": 240.0,
+          "during_passenger_in_band": true,
+          "during_crew_median": 61.0
+        }
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": true,
+        "founder_class_median": 0.43363844393592677,
+        "founder_class_pooled_specimen_weighted": 0.4329967875172097,
+        "n_founder": 9,
+        "n_founder_with_positive_specimens": 9,
+        "positive_specimens": 8716,
+        "positive_specimens_through_day31": 8716,
+        "all_cell_mean_diagnostic": 0.44021234575443624,
+        "all_cell_median_diagnostic": 0.4340770791075051,
+        "n_all_cells_with_positive_specimens": 19,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.2326866073834546
+      },
+      "t4_diagnostics": {
+        "n_founders_with_specimen_log": 9,
+        "asymptomatic_ever_by_specimen_median": 0.4305694305694306,
+        "asymptomatic_currently_at_specimen_median": 0.4463054187192118,
+        "subclinical_at_specimen_median": 0.2846153846153846
+      },
+      "provenance_audit": {
+        "n_cells": 20,
+        "n_with_observation_provenance": 20,
+        "n_with_reach_provenance": 20,
+        "n_with_exposure_cap_status": 20,
+        "all_provenance_present": true
+      },
+      "grandplaza_hvac_enforcement_audit": {
+        "enforcement_boundary_semantics": "post_enforcement_strictly_gt_activation_epoch",
+        "cells_with_audit": 20,
+        "total_pre_enforcement_events": 0,
+        "total_post_enforcement_events": 0,
+        "cells_with_post_enforcement_events": 0
+      }
+    }
+  ],
+  "sensitivity_evidence_audit": {
+    "sens_davies_flat_adult_susceptibility": {
+      "n_cells": 1,
+      "n_with_emission_shape": 1,
+      "n_with_dose_response_resolved": 1,
+      "source_families": [
+        "primary_culture_viable_he2020_ferretti2020_hakki2022_killingley2022"
+      ],
+      "dose_models": [
+        "beta_poisson"
+      ],
+      "match_modes": [],
+      "evidence_class": "artifact_level_emission_and_dose_serialization"
+    },
+    "sens_day7_viable_cutoff": {
+      "n_cells": 1,
+      "n_with_emission_shape": 1,
+      "n_with_dose_response_resolved": 1,
+      "source_families": [
+        "primary_culture_day7_viable_cutoff_adv005"
+      ],
+      "dose_models": [
+        "beta_poisson"
+      ],
+      "match_modes": [],
+      "evidence_class": "artifact_level_emission_and_dose_serialization"
+    },
+    "sens_exponential_dose_response": {
+      "n_cells": 1,
+      "n_with_emission_shape": 1,
+      "n_with_dose_response_resolved": 1,
+      "source_families": [
+        "primary_culture_viable_he2020_ferretti2020_hakki2022_killingley2022"
+      ],
+      "dose_models": [
+        "exponential"
+      ],
+      "match_modes": [
+        "n50"
+      ],
+      "evidence_class": "artifact_level_emission_and_dose_serialization"
+    },
+    "sens_puhach_correlated_bursts": {
+      "n_cells": 1,
+      "n_with_emission_shape": 1,
+      "n_with_dose_response_resolved": 1,
+      "source_families": [
+        "primary_culture_viable_he2020_ferretti2020_hakki2022_killingley2022"
+      ],
+      "dose_models": [
+        "beta_poisson"
+      ],
+      "match_modes": [],
+      "evidence_class": "artifact_level_emission_and_dose_serialization"
+    },
+    "sens_zhou_mask_rna": {
+      "n_cells": 1,
+      "n_with_emission_shape": 1,
+      "n_with_dose_response_resolved": 1,
+      "source_families": [
+        "zhou2023_mask_rna_hakki2022_cevik2020_viable_envelope"
+      ],
+      "dose_models": [
+        "beta_poisson"
+      ],
+      "match_modes": [],
+      "evidence_class": "artifact_level_emission_and_dose_serialization"
+    }
+  }
+}

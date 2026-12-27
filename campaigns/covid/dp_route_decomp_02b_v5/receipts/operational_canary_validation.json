@@ -1,0 +1,28 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/covid_dp_route_decomp_02b_v5/",
+  "campaign_image_digest": "sha256:bfbf70aa0ff8c1945cc4a5ff0426e5aee0350f49286916c9f2e419fc06d4b739",
+  "campaign_engine_git_sha": "61ff3c219ba09dafb3ec43b3e30dd5cb0aa921b4",
+  "campaign_engine_tree_sha256": "823a8f485509d337d6761b16ed67975768c86ab272b4d455b6abf9380acbc4f2",
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02b-v5",
+  "canary_block": "primary_t3160",
+  "theta": 3160.0,
+  "epochs": 288,
+  "canary_epoch_count": 288,
+  "artifacts": [
+    {
+      "seed": 20200205,
+      "artifact": "cell_union_niid_t3160_20200205.json",
+      "sha256": "8a2d80a4f64c9b3f3a2f4f63f9e7798b904600d506a46943e464b488f203f20f",
+      "scientific_payload_sha256": "3419bea46229539eedfc1f424b58a673f3db69d4ef005e37181da24b5f4f32e5",
+      "instance_type": "c7a.4xlarge",
+      "batch_job_id": "dfc7d882-4866-4200-87dc-d5474d8b95e3"
+    }
+  ]
+}
