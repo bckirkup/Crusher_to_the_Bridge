@@ -258,6 +258,101 @@ def _is_quarantine_campaign(
     return False
 
 
+def _extract_protocol_ids_from_payload(payload: Any) -> set[str]:
+    """Return all protocol_id strings present in a parsed protocols JSON payload."""
+    protocols = payload.get("protocols") if isinstance(payload, Mapping) else payload
+    ids: set[str] = set()
+    if isinstance(protocols, list):
+        for entry in protocols:
+            if isinstance(entry, Mapping):
+                pid = entry.get("protocol_id") or entry.get("id")
+                if isinstance(pid, str) and pid.strip():
+                    ids.add(pid.strip())
+    elif isinstance(protocols, Mapping):
+        for key, entry in protocols.items():
+            if isinstance(key, str) and key.strip():
+                ids.add(key.strip())
+            if isinstance(entry, Mapping):
+                pid = entry.get("protocol_id") or entry.get("id")
+                if isinstance(pid, str) and pid.strip():
+                    ids.add(pid.strip())
+    return ids
+
+
+def _read_protocol_ids(raw_path: str, repo_root: Path) -> set[str]:
+    resolved = resolve_repo_path_strict(raw_path, repo_root)
+    payload = read_confined_json(resolved, allowed_roots=(str(repo_root.resolve()),))
+    return _extract_protocol_ids_from_payload(payload)
+
+
+def _extract_sop_ids_from_mapping(doc: Mapping[str, Any]) -> list[str]:
+    found: list[str] = []
+    for key in ("scheduled_protocol_id", "protocol_id"):
+        val = doc.get(key)
+        if isinstance(val, str) and val.strip():
+            found.append(val.strip())
+    for key in ("protocol_ids", "required_protocol_ids"):
+        raw = doc.get(key)
+        if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
+            for item in raw:
+                if isinstance(item, str) and item.strip():
+                    found.append(item.strip())
+    return found
+
+
+def _extract_sop_ids_from_cli(seq: Sequence[Any]) -> list[str]:
+    found: list[str] = []
+    tokens = [item for item in seq if isinstance(item, str)]
+    for idx, tok in enumerate(tokens):
+        stripped = tok.strip()
+        if stripped in ("--scheduled-protocol-id", "--protocol-id") and idx + 1 < len(tokens):
+            nxt = tokens[idx + 1].strip()
+            if nxt:
+                found.append(nxt)
+        elif stripped.startswith(("--scheduled-protocol-id=", "--protocol-id=")):
+            val = stripped.split("=", 1)[1].strip()
+            if val:
+                found.append(val)
+    return found
+
+
+def _collect_required_protocol_ids(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+) -> list[str]:
+    """Collect required/scheduled SOP protocol IDs referenced across spec, block, and linked docs."""
+    found: list[str] = []
+    for doc in (spec, block, linked_design, linked_manifest):
+        if not isinstance(doc, Mapping):
+            continue
+        found.extend(_extract_sop_ids_from_mapping(doc))
+        for nested in ("args", "overrides", "base_overrides"):
+            sub = doc.get(nested)
+            if isinstance(sub, Mapping):
+                found.extend(_extract_sop_ids_from_mapping(sub))
+            elif isinstance(sub, (list, tuple)):
+                found.extend(_extract_sop_ids_from_cli(sub))
+        cmd = doc.get("command")
+        if isinstance(cmd, (list, tuple)):
+            found.extend(_extract_sop_ids_from_cli(cmd))
+    if isinstance(linked_design, Mapping):
+        arms = linked_design.get("arms")
+        bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
+        target_arm = str(bargs.get("arm_id") or (block or {}).get("arm_id") or "")
+        if isinstance(arms, Sequence) and not isinstance(arms, (str, bytes)):
+            for arm in arms:
+                if not isinstance(arm, Mapping):
+                    continue
+                if target_arm and str(arm.get("arm_id") or "") != target_arm:
+                    continue
+                ov = arm.get("overrides")
+                if isinstance(ov, Mapping):
+                    found.extend(_extract_sop_ids_from_mapping(ov))
+    return list(dict.fromkeys(found))
+
+
 def _validate_protocol_file(raw_path: str, label: str, repo_root: Path) -> list[str]:
     """Verify a protocols_path resolves inside repo_root to valid protocol JSON."""
     try:
@@ -340,14 +435,16 @@ def validate_protocols_path_binding(
         str(scenario_id) if scenario_id else None,
         repo_root,
     )
+    valid_scenario_proto: str | None = None
     if scenario_proto:
-        violations.extend(
-            _validate_protocol_file(
-                scenario_proto,
-                f"scenario({scenario_id}).protocols_path",
-                repo_root,
-            ),
+        scen_errors = _validate_protocol_file(
+            scenario_proto,
+            f"scenario({scenario_id}).protocols_path",
+            repo_root,
         )
+        violations.extend(scen_errors)
+        if not scen_errors:
+            valid_scenario_proto = scenario_proto
 
     if spec.get("require_protocols_path") is True and not bound_paths:
         violations.append(
@@ -359,6 +456,19 @@ def validate_protocols_path_binding(
             "quarantine/confinement campaign requires explicit protocols_path binding "
             "(none declared in campaign, block, arm overrides, design, or scenario)",
         )
+
+    required_sop_ids = _collect_required_protocol_ids(spec, block, linked_design, linked_manifest)
+    checked_paths = list(dict.fromkeys([*bound_paths, *([valid_scenario_proto] if valid_scenario_proto else [])]))
+    if required_sop_ids and checked_paths:
+        available_ids: set[str] = set()
+        for pth in checked_paths:
+            available_ids.update(_read_protocol_ids(pth, repo_root))
+        for sop_id in required_sop_ids:
+            if sop_id not in available_ids:
+                violations.append(
+                    f"required protocol_id {sop_id!r} not found in bound protocols_path "
+                    f"({', '.join(checked_paths)})",
+                )
     return violations
 
 
@@ -539,24 +649,18 @@ def validate_cruise_hull_strata(
         observed_hulls.update(hulls)
     cruise_observed = {h for h in observed_hulls if _is_cruise_hull_name(h)}
 
-    if not has_parity_or_null and not (from_realized_matrix and len(cruise_observed) >= 2):
+    if not has_parity_or_null and not explicit_targets and not (from_realized_matrix and len(cruise_observed) >= 2):
         return []
 
-    if explicit_targets:
-        target_hulls = set(explicit_targets) | {REQUIRED_EXPEDITION_HULL}
-    elif from_realized_matrix or len(cruise_observed) >= 2:
-        target_hulls = cruise_observed | set(CANONICAL_FIVE_CRUISE_HULLS)
-    else:
-        target_hulls = (cruise_observed | {REQUIRED_EXPEDITION_HULL}) if cruise_observed else {REQUIRED_EXPEDITION_HULL}
+    target_hulls = set(CANONICAL_FIVE_CRUISE_HULLS) | explicit_targets | cruise_observed | {REQUIRED_EXPEDITION_HULL}
 
     violations: list[str] = []
     for stratum in REQUIRED_STRATA_WITH_HULL_PARITY:
         if stratum not in strata:
-            if from_realized_matrix:
-                violations.append(
-                    f"stratum {stratum!r} absent from realized matrix; missing required target cruise hulls: "
-                    f"{sorted(target_hulls)}",
-                )
+            violations.append(
+                f"stratum {stratum!r} absent; missing required target cruise hulls: "
+                f"{sorted(target_hulls)}",
+            )
             continue
         missing = sorted(target_hulls - strata[stratum])
         if missing:
@@ -689,6 +793,22 @@ def _resolve_campaign_class(
     return ""
 
 
+def _is_confirmatory_campaign(
+    spec: Mapping[str, Any],
+    campaign_dir: Path | None,
+    linked_design: Mapping[str, Any] | None,
+    linked_manifest: Mapping[str, Any] | None,
+) -> bool:
+    """Return True if campaign identity/name/dir marks this as a CONFIRMATORY campaign."""
+    candidates: list[Any] = [campaign_dir.name if campaign_dir is not None else None]
+    for doc in (spec, linked_design, linked_manifest):
+        if not isinstance(doc, Mapping):
+            continue
+        for key in ("name", "campaign_id", "design_id", "manifest_id", "design", "manifest"):
+            candidates.append(doc.get(key))
+    return any("confirmatory" in str(val).lower() for val in candidates if val)
+
+
 def _infer_design_py_power_tests(
     campaign_dir: Path | None,
     repo_root: Path,
@@ -766,13 +886,21 @@ def validate_preregistered_power(
             tests.extend(item for item in pa["tests"] if isinstance(item, Mapping))
 
     if not tests:
-        if _resolve_campaign_class(spec, linked_design, linked_manifest) == _EXPLORATORY_CLASS:
+        is_exploratory = _resolve_campaign_class(spec, linked_design, linked_manifest) == _EXPLORATORY_CLASS
+        is_confirmatory = _is_confirmatory_campaign(spec, campaign_dir, linked_design, linked_manifest)
+        if is_exploratory and not is_confirmatory:
             return [], [{"campaign_class": _EXPLORATORY_CLASS, "opt_out": True}]
         inferred = _infer_design_py_power_tests(campaign_dir, repo_root)
-        violations = [
-            "missing explicit preregistered_tests (declare preregistered_tests with >= 80% "
-            "exact power or set campaign_class='exploratory_diagnostic')",
-        ]
+        if is_exploratory and is_confirmatory:
+            violations = [
+                "exploratory_diagnostic power opt-out forbidden on CONFIRMATORY campaign "
+                "(declare explicit preregistered_tests with >= 80% exact power)",
+            ]
+        else:
+            violations = [
+                "missing explicit preregistered_tests (declare preregistered_tests with >= 80% "
+                "exact power or set campaign_class='exploratory_diagnostic')",
+            ]
         summaries: list[dict[str, Any]] = []
         for test in inferred:
             err, info = _evaluate_single_preregistered_test(test, min_power=min_power)
@@ -907,10 +1035,16 @@ def run_tier1_manifest_gate(
         linked_design=linked_design,
         linked_manifest=linked_manifest,
     )
+    is_opt_out = bool(power_summaries) and all(s.get("opt_out") is True for s in power_summaries)
+    power_ok_detail = (
+        "exploratory_diagnostic power opt-out explicitly declared (non-confirmatory campaign)"
+        if is_opt_out
+        else "all pre-registered tests meet >= 80% exact power"
+    )
     _record_check(
         checks,
         name="preregistered_power",
-        ok_detail="all pre-registered tests meet >= 80% exact power",
+        ok_detail=power_ok_detail,
         violations=power_errs,
         metrics={"tests": power_summaries},
     )
