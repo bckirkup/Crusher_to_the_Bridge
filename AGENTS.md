@@ -28,6 +28,9 @@ Check all three open ledgers before quoting any quantitative output:
 - **Norovirus** (`docs/norovirus/norovirus_open_ledger.md`): pre-refit dose
   figures are withdrawn; the measured Stage-2A fleet refit predates `ADV-014`
   voluntary withdrawal; Stage-2C is closed as post-review machinery evidence;
+  `NORO-C7-CONFIRMATORY-01` measured `315/315` Stage B Wave 3 cells at
+  `61ff3c21` with `arm_c7_dw_rot0_k1_multiroute` passing all seven frozen
+  C1–C7 gates, while `crusher_labs/config.yaml` remains unpromoted;
   `NORO-C5-CONFIRMATORY-N20-01` returned `0/2` arms passing all 8 frozen gates;
   `NORO-ADV041-AXIS-SCREEN-01` is formally closed (`ADV-041`/`ADV-104`) as a
   completed measured gate-failed screen (`valid: false`, not re-run verbatim);
@@ -35,15 +38,17 @@ Check all three open ledgers before quoting any quantitative output:
   `f0dccaa7-9253-4ad0-b865-9fbb982d0338`) passed `45/45` statistical-machinery
   gates across `9/9` Stan models (zero outbreak simulations).
 - **SARS-CoV-2** (`docs/covid/covid_open_ledger.md`): `DP-UNION-03` returned
-  `NO-ADMISSIBLE` with no fitted operating point; bounded Cycle-6 witness
-  `COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v4`, `e1aea01a`, `45/45` cells,
-  superseding `DECOMP-02b-v3` `d139865d`) returned `FAIL` (container/provenance
-  PASS; `ADV-084` exempt share out of `[0.20, 0.30]` on `4/45` cells, `ADV-085`/
-  `ADV-029` D0–15 GT fails at `1780`/`3160`/`5620`, `ADV-086` founder capture
-  passes only `1780`, `T4` fails across primary `theta`, and `1e3` onset share
-  fails). `GM-BLIND-VAL-01` is hard-archived and disabled (`ADV-092`);
-  `GM-BLIND-VAL-02` remains strictly SEALED (`theta_lock.theta: null`, `0`
-  epochs stepped).
+  `NO-ADMISSIBLE` with no fitted operating point; latest bounded Stage B
+  witness `COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v5`, `61ff3c21`, `105/105`
+  cells) passed completion/provenance but returned no admissible primary theta
+  rung and no theta selection. Prior `DECOMP-02b-v4` (`e1aea01a`, `45/45`
+  cells, superseding `DECOMP-02b-v3` `d139865d`) returned `FAIL`
+  (container/provenance PASS; `ADV-084` exempt share out of `[0.20, 0.30]` on
+  `4/45` cells, `ADV-085`/`ADV-029` D0–15 GT fails at `1780`/`3160`/`5620`,
+  `ADV-086` founder capture passes only `1780`, `T4` fails across primary
+  `theta`, and `1e3` onset share fails). `GM-BLIND-VAL-01` is hard-archived and
+  disabled (`ADV-092`); `GM-BLIND-VAL-02` remains strictly SEALED
+  (`theta_lock.theta: null`, `0` epochs stepped).
 - **Influenza** (`docs/flu/flu_open_ledger.md`): full multi-anchor regression
   remains unverified post-`ADV-014`; 8-seed `FLU-P5-SMOKE-01` confined SAR smoke
   check passed at `88d42c94` (merged `7e9134c5`, `PR #1531`: `12/102 = 11.76%`,
