@@ -2,6 +2,14 @@
 
 > **Status:** Measurement of record for the Stage B Wave 3 C7 norovirus confirmatory matrix at runtime source `61ff3c219ba09dafb3ec43b3e30dd5cb0aa921b4`. This is a frozen-gate machinery measurement, not authority to promote `crusher_labs/config.yaml` or tune any constant.
 
+## Provenance Tier Legend (`ADV-043`)
+
+Per `docs/norovirus/noro_external_evaluation_spec_2026_12_12.md`, every comparator and hull in this readout carries one of three explicit provenance badges:
+
+- **`[Untouched Holdout]`**: *Isakbaeva et al.* (2005) Cruise 1 (`isakbaeva_c1`; strict temporal cabinmate SAR `C4`; Day-5 cabinmate OR remains strictly unscored).
+- **`[In-Sample Diagnostic]`**: *Explorer of the Seas* (2006) (`explorer_seas_06`; `C2` Explorer A5 and `C3` Explorer non-food takeoff).
+- **`[Context-Only]`**: Generic fleet archetypes, legacy-fleet `C1`/fleet `C2`, Sukhrie `C5`, and safety/operational screens `C6`–`C7`.
+
 ## Provenance and completion
 
 - Frozen merged-main source SHA: `61ff3c219ba09dafb3ec43b3e30dd5cb0aa921b4`.
