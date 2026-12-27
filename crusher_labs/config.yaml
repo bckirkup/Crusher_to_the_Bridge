@@ -655,7 +655,7 @@ observation:
 syndromic:
   description: "Symptom-based screening (fever, GI distress, etc.)"
   sick_call_probability_per_day: 0.70 # P(symptomatic agent reports per day)
-  background_noise_rate: 0.015        # P(healthy agent reports daily – seasickness etc.)
+  background_noise_rate: 0.009173     # Reconciled with healthy_noise_categories union: 1-(1-0.0042)*(1-0.0030)*(1-0.0020)=0.009173/d (ADV-114)
   cadence: 1
   # Wall-clock hours after symptom onset before sick-call Bernoulli is allowed (0 = immediate).
   # Platform voyage_config medical_response may seed this when still at stock.

@@ -1,0 +1,17 @@
+{
+  "campaign": "noro_c9_orthogonal_ablation",
+  "campaign_class": "exploratory_diagnostic",
+  "description": "Bounded 160-cell exploratory diagnostic Norovirus orthogonal ablation (explorer_seas_06 + mega_cruise_5000; 40 cells/arm across N0 baseline, N1 enteric-scoped hand-wash, N2 wet-unit-partitioned flush aerosol sweeping the registered Johnson/Boles [1e-9, 1e-3] bracket, and N3 rot=0 contrast).",
+  "schema": "crusher/c9-orthogonal-ablation-design-matrix-manifest/v1",
+  "matrix_rows": 160,
+  "design_file": "campaigns/noro/c9_orthogonal_ablation/design.py",
+  "coordinated_parameter_keys": [
+    "sanitary_visit_mode",
+    "dining_rotation_probability",
+    "emesis_detectable_min_episodes",
+    "flush_aerosol_fraction",
+    "flush_aerosol_exhaust_overboard",
+    "flush_cabin_wet_unit_exhaust",
+    "sanitary_exit_hand_wash"
+  ]
+}

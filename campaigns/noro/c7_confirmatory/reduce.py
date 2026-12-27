@@ -42,9 +42,16 @@ from telemetry_buffer.observation_model.score_anchors import (  # noqa: E402
     passes_vsp_passenger_posting_rule,
 )
 
-GATE_SCHEMA = "crusher/c7-confirmatory-gate-evaluation/v1"
+GATE_SCHEMA = "crusher/c7-confirmatory-gate-evaluation/v2"
 A5_MIN = 2.5
 A5_MAX = 4.5
+A3_RUNTIME_MIN = 0.35
+A3_RUNTIME_MAX = 0.45
+A3_IN_BAND_MIN_SHARE = 0.90
+FOOD_ONLY_MAX_POSTING_RATE = 0.50
+FOOD_ONLY_MAX_HULL_POSTING_RATE = 0.625
+FOOD_ONLY_MIN_FOOD_ROUTE_SHARE = 0.35
+FOOD_ONLY_MAX_SECONDARY_FOMITE_FLUSH_SHARE = 0.55
 EXPLORER_TAKEOFF_P0 = 0.25
 ALPHA = 0.05
 EXPECTED_NONFOOD_N = len(NONFOOD_SEEDS)
@@ -91,7 +98,10 @@ def _format_value(column: str, value: Any) -> str:
     if isinstance(value, bool):
         return str(value)
     if column in FLOAT6_COLUMNS:
-        return f"{float(value):.6f}".rstrip("0").rstrip(".") if float(value) != 0 else "0.0"
+        parsed = float(value)
+        if not math.isfinite(parsed):
+            return str(parsed)
+        return f"{parsed:.6f}".rstrip("0").rstrip(".") if parsed != 0 else "0.0"
     if column in PLAIN_FLOAT_COLUMNS:
         return str(float(value))
     if column == "wall_clock_s":
@@ -144,6 +154,17 @@ def _finite_float(value: Any) -> float | None:
     return parsed if math.isfinite(parsed) else None
 
 
+def _numeric_float_or_inf(value: Any) -> float | None:
+    """Parse finite float or signed infinity; reject None, bool, and NaN."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(parsed) else parsed
+
+
 def _has_valid_vsp_731_audit_witness(
     payload: dict[str, Any], row: dict[str, Any], violations: int,
 ) -> bool:
@@ -174,6 +195,22 @@ def _median_finite(values: list[Any]) -> float | None:
     return statistics.median(finite) if finite else None
 
 
+def _median_with_inf(values: list[Any]) -> float | None:
+    """Order-statistic median that strictly retains ``+inf`` right-tail values (ADV-117)."""
+    numeric = [val for raw in values if (val := _numeric_float_or_inf(raw)) is not None]
+    if not numeric:
+        return None
+    ordered = sorted(numeric)
+    n = len(ordered)
+    mid = n // 2
+    if n % 2 == 1:
+        return ordered[mid]
+    lo, hi = ordered[mid - 1], ordered[mid]
+    if math.isinf(lo) or math.isinf(hi):
+        return math.inf if (lo > 0.0 or hi > 0.0) else -math.inf
+    return 0.5 * (lo + hi)
+
+
 def _mean_finite(values: list[Any]) -> float | None:
     finite = [float(v) for v in values if _finite_float(v) is not None]
     return sum(finite) / len(finite) if finite else None
@@ -191,14 +228,19 @@ def _pax_driven(row: dict[str, Any]) -> bool:
 
 
 def _row_a5_value(row: dict[str, Any]) -> float | None:
+    """Compute per-voyage A5 ratio while strictly retaining zero-crew ``+inf`` rows (ADV-117)."""
     for key in ("a5_posted", "a5_raw"):
-        val = _finite_float(row.get(key))
+        val = _numeric_float_or_inf(row.get(key))
         if val is not None:
             return val
     pax_ar = _finite_float(row.get("pax_reported_ar"))
     crew_ar = _finite_float(row.get("crew_reported_ar"))
-    if pax_ar is not None and crew_ar is not None and crew_ar > 0.0:
+    if pax_ar is None or crew_ar is None:
+        return None
+    if crew_ar > 0.0:
         return pax_ar / crew_ar
+    if pax_ar > 0.0:
+        return math.inf
     return None
 
 
@@ -211,10 +253,13 @@ def _pooled_a5_ratio(rows: list[dict[str, Any]]) -> float | None:
         if pax_ar is not None and crew_ar is not None:
             sum_pax += pax_ar
             sum_crew += crew_ar
-    return (sum_pax / sum_crew) if sum_crew > 0.0 else None
+    if sum_crew > 0.0:
+        return sum_pax / sum_crew
+    return math.inf if sum_pax > 0.0 else None
 
 
 def _complement_weighted_pooled_a5_ratio(rows: list[dict[str, Any]]) -> float | None:
+    """Person-weighted complement pooling: (sum rep_pax / sum n_pax) / (sum rep_crew / sum n_crew)."""
     sum_rep_pax = 0.0
     sum_n_pax = 0.0
     sum_rep_crew = 0.0
@@ -229,30 +274,170 @@ def _complement_weighted_pooled_a5_ratio(rows: list[dict[str, Any]]) -> float | 
             sum_n_pax += n_pax
             sum_rep_crew += rep_crew
             sum_n_crew += n_crew
-    if sum_n_pax <= 0.0 or sum_n_crew <= 0.0 or sum_rep_crew <= 0.0:
+    if sum_n_pax <= 0.0 or sum_n_crew <= 0.0:
         return None
+    if sum_rep_crew <= 0.0:
+        return math.inf if sum_rep_pax > 0.0 else None
     return (sum_rep_pax / sum_n_pax) / (sum_rep_crew / sum_n_crew)
 
 
-def _a5_gate(rows: list[dict[str, Any]], hulls: set[str]) -> dict[str, Any]:
-    hull_rows = [row for row in rows if row["hull_label"] in hulls]
+def _value_in_a5_band(value: float | None) -> bool:
+    return value is not None and math.isfinite(value) and A5_MIN <= value <= A5_MAX
+
+
+def _single_hull_a5_summary(hull_rows: list[dict[str, Any]]) -> dict[str, Any]:
     crew_only_excluded = sum(
         1 for row in hull_rows if row.get("vsp_posted") is True and not _pax_driven(row)
     )
     pax_posted_rows = [row for row in hull_rows if _pax_driven(row)]
     a5_values = [val for row in pax_posted_rows if (val := _row_a5_value(row)) is not None]
-    median_a5 = _median_finite(a5_values)
+    zero_crew_posted = sum(1 for val in a5_values if math.isinf(val) and val > 0.0)
+    median_a5 = _median_with_inf(a5_values)
+    cw_pooled = _complement_weighted_pooled_a5_ratio(pax_posted_rows)
+    cw_ok = cw_pooled is None or _value_in_a5_band(cw_pooled)
     return {
-        "estimator": "median",
         "posted_rows": len(a5_values),
+        "finite_posted_rows": len(a5_values) - zero_crew_posted,
+        "zero_crew_posted_rows": zero_crew_posted,
         "crew_only_excluded": crew_only_excluded,
         "median_a5_posted": median_a5,
         "pooled_a5_posted": _pooled_a5_ratio(pax_posted_rows),
-        "complement_weighted_pooled_a5_posted": _complement_weighted_pooled_a5_ratio(
-            pax_posted_rows,
-        ),
+        "complement_weighted_pooled_a5_posted": cw_pooled,
         "mean_a5_posted": _mean_finite(a5_values),
-        "pass": median_a5 is not None and A5_MIN <= median_a5 <= A5_MAX,
+        "pass": _value_in_a5_band(median_a5) and cw_ok,
+    }
+
+
+def _a5_gate(rows: list[dict[str, Any]], hulls: set[str]) -> dict[str, Any]:
+    """Evaluate A5_posted in [2.5, 4.5] retaining +inf rows, person-weighted pooling, and per-hull checks."""
+    hull_rows = [row for row in rows if row["hull_label"] in hulls]
+    summary = _single_hull_a5_summary(hull_rows)
+    target_hulls = sorted(hulls)
+    per_hull = {
+        hull_label: _single_hull_a5_summary(
+            [row for row in hull_rows if row["hull_label"] == hull_label],
+        )
+        for hull_label in target_hulls
+    }
+    all_hulls_pass = bool(per_hull) and all(entry["pass"] for entry in per_hull.values())
+    return {
+        "estimator": "median_retaining_inf_and_person_weighted_pooled",
+        **summary,
+        "per_hull": per_hull,
+        "all_hulls_pass": all_hulls_pass,
+        "pass": bool(summary["pass"] and all_hulls_pass),
+    }
+
+
+def _evaluate_a3_runtime_gate(
+    nonfood_rows: list[dict[str, Any]],
+    fleet_hulls: list[str],
+) -> dict[str, Any]:
+    """Hard-gate runtime reporting fraction a3_runtime in [0.35, 0.45] on >= 90% of posted voyages."""
+    posted_rows = [row for row in nonfood_rows if _pax_driven(row)]
+    a3_values = [val for row in posted_rows if (val := _finite_float(row.get("a3_runtime"))) is not None]
+    in_band = sum(1 for val in a3_values if A3_RUNTIME_MIN <= val <= A3_RUNTIME_MAX)
+    overshoot = sum(1 for val in a3_values if val > A3_RUNTIME_MAX)
+    undershoot = sum(1 for val in a3_values if val < A3_RUNTIME_MIN)
+    share = (in_band / len(posted_rows)) if posted_rows else 0.0
+    median_a3 = _median_finite(a3_values)
+
+    per_hull: dict[str, dict[str, Any]] = {}
+    for hull_label in fleet_hulls:
+        h_posted = [row for row in posted_rows if row["hull_label"] == hull_label]
+        h_vals = [val for row in h_posted if (val := _finite_float(row.get("a3_runtime"))) is not None]
+        h_in = sum(1 for val in h_vals if A3_RUNTIME_MIN <= val <= A3_RUNTIME_MAX)
+        per_hull[hull_label] = {
+            "posted_rows": len(h_posted),
+            "evaluable_rows": len(h_vals),
+            "in_band_count": h_in,
+            "in_band_share": (h_in / len(h_posted)) if h_posted else None,
+            "median_a3_runtime": _median_finite(h_vals),
+        }
+
+    gate_pass = (
+        len(posted_rows) > 0
+        and len(a3_values) == len(posted_rows)
+        and share >= A3_IN_BAND_MIN_SHARE
+        and median_a3 is not None
+        and A3_RUNTIME_MIN <= median_a3 <= A3_RUNTIME_MAX
+    )
+    return {
+        "band": [A3_RUNTIME_MIN, A3_RUNTIME_MAX],
+        "min_in_band_share": A3_IN_BAND_MIN_SHARE,
+        "posted_rows": len(posted_rows),
+        "evaluable_rows": len(a3_values),
+        "in_band_count": in_band,
+        "in_band_share": share if posted_rows else None,
+        "overshoot_count": overshoot,
+        "undershoot_count": undershoot,
+        "median_a3_runtime": median_a3,
+        "per_hull": per_hull,
+        "pass": gate_pass,
+    }
+
+
+def _evaluate_food_only_parity_gate(
+    food_rows: list[dict[str, Any]],
+    fleet_hulls: list[str],
+    c1: dict[str, Any],
+) -> dict[str, Any]:
+    """Hard-gate food_only_parity coverage, posting rate, and food vs secondary route shares."""
+    food_hulls_covered = sorted({row["hull_label"] for row in food_rows})
+    posted_rows = [row for row in food_rows if row.get("vsp_posted") is True]
+    pax_posted = [row for row in food_rows if _pax_driven(row)]
+    posting_rate = (len(posted_rows) / len(food_rows)) if food_rows else None
+    routes = _route_share_summary(food_rows)
+    food_share = routes["shares"]["route_count_food"]
+    secondary_fomite_flush_share = (
+        routes["shares"]["route_count_fomite"]
+        + routes["shares"]["route_count_flush_aerosol"]
+    )
+    per_hull_posting: dict[str, dict[str, Any]] = {}
+    max_hull_rate = 0.0
+    for hull_label in fleet_hulls:
+        h_rows = _select(food_rows, hull_label=hull_label)
+        h_posted = sum(1 for row in h_rows if row.get("vsp_posted") is True)
+        h_rate = (h_posted / len(h_rows)) if h_rows else 0.0
+        max_hull_rate = max(max_hull_rate, h_rate)
+        per_hull_posting[hull_label] = {
+            "rows": len(h_rows),
+            "posted_rows": h_posted,
+            "posting_rate": h_rate if h_rows else None,
+        }
+    gate_pass = (
+        bool(c1["food_only_parity_coverage_complete"])
+        and c1["food_only_parity_crew_only_posting_leaks"] == 0
+        and posting_rate is not None
+        and posting_rate <= FOOD_ONLY_MAX_POSTING_RATE
+        and max_hull_rate <= FOOD_ONLY_MAX_HULL_POSTING_RATE
+        and routes["total_route_infections"] > 0
+        and food_share >= FOOD_ONLY_MIN_FOOD_ROUTE_SHARE
+        and secondary_fomite_flush_share <= FOOD_ONLY_MAX_SECONDARY_FOMITE_FLUSH_SHARE
+        and routes["hvac_airborne_zero"]
+    )
+    return {
+        "rows": len(food_rows),
+        "expected_rows": EXPECTED_FOOD_CELLS,
+        "hulls_covered": food_hulls_covered,
+        "all_five_hulls_covered": len(food_hulls_covered) == len(HULL_BY_LABEL),
+        "missing_cells": c1["food_only_parity_missing_cells"],
+        "missing_coordinates": c1["food_only_parity_missing_coordinates"],
+        "coverage_complete": c1["food_only_parity_coverage_complete"],
+        "posted_rows": len(posted_rows),
+        "passenger_driven_postings": len(pax_posted),
+        "crew_only_posting_leaks": c1["food_only_parity_crew_only_posting_leaks"],
+        "posting_rate": posting_rate,
+        "max_posting_rate_bound": FOOD_ONLY_MAX_POSTING_RATE,
+        "max_hull_posting_rate": max_hull_rate if food_rows else None,
+        "max_hull_posting_rate_bound": FOOD_ONLY_MAX_HULL_POSTING_RATE,
+        "per_hull_posting": per_hull_posting,
+        "food_route_share": food_share,
+        "min_food_route_share_bound": FOOD_ONLY_MIN_FOOD_ROUTE_SHARE,
+        "secondary_fomite_flush_share": secondary_fomite_flush_share,
+        "max_secondary_fomite_flush_share_bound": FOOD_ONLY_MAX_SECONDARY_FOMITE_FLUSH_SHARE,
+        "route_shares": routes,
+        "pass": gate_pass,
     }
 
 
@@ -530,6 +715,7 @@ def _evaluate_c7_vsp_731(
 
 def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
     all_rows = _rows(cells)
+    fleet_hulls = sorted(HULL_BY_LABEL)
     rows_by_arm = {
         arm["arm_id"]: _select(all_rows, arm_id=arm["arm_id"])
         for arm in ARMS
@@ -551,41 +737,40 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
         food = _select(rows, cohort_type="food_only_parity")
         c1 = _evaluate_c1_fleet_posting(rows)
         c2_fleet = _a5_gate(nonfood, set(FLEET_A5_HULL_LABELS))
+        c2_all_five = _a5_gate(nonfood, set(fleet_hulls))
         c2_explorer = _a5_gate(nonfood, {EXPLORER_HULL_LABEL})
+        a3_gate = _evaluate_a3_runtime_gate(nonfood, fleet_hulls)
+        food_gate = _evaluate_food_only_parity_gate(food, fleet_hulls, c1)
         c4 = _evaluate_c4_isakbaeva(rows)
         c5 = _evaluate_c5_sukhrie(rows)
         c6 = _evaluate_c6_zero_event_screen(rows)
         c7 = _evaluate_c7_vsp_731(cells_by_arm[arm_id])
         routes_nonfood = _route_share_summary(nonfood)
-        food_hulls_covered = sorted({row["hull_label"] for row in food})
         arms_out[arm_id] = {
             "C1_fleet_passenger_posting": c1,
             "C2_a5_fleet": c2_fleet,
+            "C2_a5_per_hull": c2_all_five,
             "C2_a5_explorer": c2_explorer,
+            "A3_runtime_reporting": a3_gate,
             "C3_explorer_takeoff": c3[arm_id],
             "C4_isakbaeva_cabinmate_sar": c4,
             "C5_sukhrie": c5,
             "C6_pathogen_free_null": c6,
             "C7_vsp_731": c7,
-            "food_only_parity": {
-                "rows": len(food),
-                "expected_rows": EXPECTED_FOOD_CELLS,
-                "hulls_covered": food_hulls_covered,
-                "all_five_hulls_covered": len(food_hulls_covered) == len(HULL_BY_LABEL),
-                "missing_cells": c1["food_only_parity_missing_cells"],
-                "missing_coordinates": c1["food_only_parity_missing_coordinates"],
-                "coverage_complete": c1["food_only_parity_coverage_complete"],
-            },
+            "food_only_parity": food_gate,
             "route_shares_nonfood": routes_nonfood,
             "all_gates_pass": all([
                 c1["pass"],
                 c2_fleet["pass"],
+                c2_all_five["pass"],
                 c2_explorer["pass"],
+                a3_gate["pass"],
                 c3[arm_id]["pass"],
                 c4["pass"],
                 c5["pass"],
                 c6["pass"],
                 c7["pass"],
+                food_gate["pass"],
                 routes_nonfood["hvac_airborne_zero"],
             ]),
         }
@@ -608,6 +793,21 @@ def write_csv(cells: dict[int, dict[str, Any]], output: Path) -> str:
     return hashlib.sha256(output.read_bytes()).hexdigest()
 
 
+def _sanitize_json_value(obj: Any) -> Any:
+    """Convert non-finite floats into documented RFC-8259 JSON-safe values."""
+    if isinstance(obj, float):
+        if math.isinf(obj):
+            return "+inf" if obj > 0.0 else "-inf"
+        if math.isnan(obj):
+            return None
+        return obj
+    if isinstance(obj, dict):
+        return {k: _sanitize_json_value(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_json_value(v) for v in obj]
+    return obj
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True)
@@ -619,7 +819,10 @@ def main(argv: list[str] | None = None) -> int:
     gates = evaluate_gates(cells)
     gates["summary_csv_sha256"] = csv_sha
     out_json = args.output_dir / "c7_confirmatory_gates.json"
-    out_json.write_text(json.dumps(gates, indent=2) + "\n", encoding="utf-8")
+    out_json.write_text(
+        json.dumps(_sanitize_json_value(gates), indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
     print(f"WROTE {out_json} ({len(cells)} cells, csv_sha256={csv_sha[:12]})")
     return 0
 

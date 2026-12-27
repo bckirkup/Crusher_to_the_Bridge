@@ -103,14 +103,14 @@ def test_filter_infirmary_excludes_unreported_subclinical_and_post_disembarkatio
             "symptom_tier": "moderate",
             "dominant_route": "fomite",
         },
-        # Subclinical non-reporting case: excluded even if tagged sick_call
+        # Non-reporting tier (asymptomatic): excluded even if tagged sick_call (ADV-118)
         {
             "person_id": "13",
             "crew": False,
             "onset_epoch": 52,
             "report_epoch": 53,
             "reported_via": "sick_call",
-            "symptom_tier": "subclinical",
+            "symptom_tier": "asymptomatic",
             "dominant_route": "fomite",
         },
         # Wearable detection: excluded from historical CDC Appendix C infirmary
@@ -485,11 +485,12 @@ def test_shipped_config_norovirus_run_reconciles_ll_sick_call_and_emits_dominant
     for case in doc["clinical_cases"]:
         assert isinstance(case.get("dominant_route"), str)
         assert case["dominant_route"] != ""
-    # Live norovirus clinical_cases carry symptom_tier from symptom_severity,
-    # and filter_infirmary_cases excludes subclinical/unreported rows cleanly.
+    # Live norovirus clinical_cases carry symptom_tier from symptom_severity;
+    # per ADV-118, norwalk_gi subclinical sick-call reporters are retained while
+    # asymptomatic/unreported rows are excluded cleanly.
     inf_filtered = filter_infirmary_cases(doc["clinical_cases"])
     assert all(c["reported_via"] == "sick_call" for c in inf_filtered)
-    assert all((c.get("symptom_tier") or "") != "subclinical" for c in inf_filtered)
+    assert all((c.get("symptom_tier") or "") != "asymptomatic" for c in inf_filtered)
 
     # build_onset_provenance respects infirmary_only + censor_epoch
     prov_all = build_onset_provenance(
@@ -591,7 +592,7 @@ def test_worker_emitted_symptomatic_boarder_keeps_preboarding_onset(
         case
         for case in preboarding
         if case.get("reported_via") == "sick_call"
-        and (case.get("symptom_tier") or "") != "subclinical"
+        and (case.get("symptom_tier") or "") != "asymptomatic"
     ]
     infirmary_excluded = (
         infirmary["preboarding_excluded"]["all"]["passenger"]

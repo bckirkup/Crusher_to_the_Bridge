@@ -94,19 +94,30 @@ def _c7_epi_fields(
             "sukhrie_within_upper_bound": None,
             "vsp_731_violations": row_vsp_violations,
         }
-    eff_pax = 0.04 + 0.0001 * (index % 50)
-    eff_crew = 0.015
+    is_food = cell["cohort_type"] == "food_only_parity"
+    food_posted = (not is_food) or (int(cell["seed"]) in (1021, 2960, 2989, 3669))
+    eff_pax = (0.04 if food_posted else 0.015) + 0.0001 * (index % 50)
+    eff_crew = 0.015 if food_posted else 0.006
     eff_inf = 50 + index
     a5_val = eff_pax / eff_crew
+    route_fields = (
+        {
+            "route_count_food": 30 + (index % 5),
+            "route_count_fomite": 10,
+            "route_count_direct_contact": 10,
+        }
+        if is_food
+        else {}
+    )
     return {
         "pathogen": "norovirus",
         "pathogen_id": "norwalk_gi",
         "outbreak_occurred": True,
-        "vsp_posted": True,
+        "vsp_posted": food_posted,
         "epidemic_took_off": True,
-        "first_vsp_epoch": 60,
-        "max_trigger_status": "CONFIRMED",
-        "final_trigger_status": "CONFIRMED",
+        "first_vsp_epoch": 60 if food_posted else None,
+        "max_trigger_status": "CONFIRMED" if food_posted else "CLEAR",
+        "final_trigger_status": "CONFIRMED" if food_posted else "CLEAR",
         "ever_infected": eff_inf,
         "ever_infected_pax": eff_inf,
         "ever_ill": eff_inf,
@@ -117,14 +128,15 @@ def _c7_epi_fields(
         "pax_reported_ar": eff_pax,
         "crew_reported_ar": eff_crew,
         "a2_onboard_presentation": 0.80,
-        "a3_runtime": 0.70,
-        "a5_posted": a5_val,
+        "a3_runtime": 0.40,
+        "a5_posted": a5_val if food_posted else None,
         "a5_raw": a5_val,
         "cabinmate_sar_strict_temporal": 0.25,
         "cabinmate_sar_any_additional": 0.30,
         "sukhrie_r_asym_over_r_sym": 0.20,
         "sukhrie_within_upper_bound": True,
         "vsp_731_violations": row_vsp_violations,
+        **route_fields,
     }
 
 

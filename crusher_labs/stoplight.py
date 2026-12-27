@@ -38,10 +38,15 @@ DEFAULT_RDT_RED_FWER: float = 0.001
 # Mirrors SyndromicSurveillance.__init__ built-in fallback when
 # fred_behavior.healthy_noise_categories is omitted (None).
 DEFAULT_HEALTHY_NOISE_CATEGORIES: tuple[dict[str, Any], ...] = (
-    {"reason": "seasickness", "probability_per_day": 0.0042},
-    {"reason": "fatigue", "probability_per_day": 0.0030},
-    {"reason": "minor_injury", "probability_per_day": 0.0020},
+    {"reason": "seasickness", "probability_per_day": 0.0042, "syndrome": "gastrointestinal"},
+    {"reason": "fatigue", "probability_per_day": 0.0030, "syndrome": "systemic_febrile"},
+    {"reason": "minor_injury", "probability_per_day": 0.0020, "syndrome": "wound_soft_tissue"},
 )
+# Exact combined daily probability 1 - prod(1 - p_i) across DEFAULT_HEALTHY_NOISE_CATEGORIES (ADV-114).
+DEFAULT_BACKGROUND_NOISE_RATE_PER_DAY: float = (
+    1.0 - (1.0 - 0.0042) * (1.0 - 0.0030) * (1.0 - 0.0020)
+)
+DEFAULT_GI_BACKGROUND_NOISE_RATE_PER_DAY: float = 0.0042
 _POISSON_TAIL_REL_TOL: float = 1e-15
 _POISSON_TAIL_MIN_TERM: float = 1e-300
 
@@ -255,6 +260,141 @@ def expected_syndromic_noise_per_epoch(
         p_ep = sim_clock.probability_per_epoch(float(raw_p))
         p_no_hit *= 1.0 - max(0.0, min(1.0, p_ep))
     return float(population_size) * (1.0 - p_no_hit)
+
+
+def _category_daily_prob(
+    cat: Any,
+    target_syndrome: str | None,
+) -> float | None:
+    if not isinstance(cat, Mapping):
+        return None
+    if target_syndrome is not None:
+        cat_syn = str(cat.get("syndrome") or "").strip().lower()
+        if cat_syn != target_syndrome:
+            return None
+    raw_p = cat.get("probability_per_day", cat.get("probability", 0.0))
+    if raw_p is None or isinstance(raw_p, bool):
+        return None
+    return max(0.0, min(1.0, float(raw_p)))
+
+
+def _background_noise_disabled(syn_cfg: Mapping[str, Any]) -> bool:
+    if "background_noise_rate" not in syn_cfg:
+        return False
+    bg_raw = syn_cfg.get("background_noise_rate")
+    return bg_raw is None or isinstance(bg_raw, bool) or float(bg_raw) <= 0.0
+
+
+def combined_healthy_noise_rate_per_day(
+    cfg: Mapping[str, Any] | None = None,
+    *,
+    syndrome: str | None = None,
+) -> float:
+    """Single-source combined daily healthy sick-call probability from ``healthy_noise_categories``.
+
+    Computes ``1 - prod(1 - p_i)`` across active categories (optionally filtered
+    to one *syndrome*, e.g. ``"gastrointestinal"`` for ADV-114 GI-specificity
+    reconciliation). Returns ``0.0`` when ``syndromic.background_noise_rate <= 0``
+    or when ``healthy_noise_categories`` is explicitly empty.
+    """
+    cfg_map = cfg or {}
+    if _background_noise_disabled(cfg_map.get("syndromic") or {}):
+        return 0.0
+    fred_cfg = cfg_map.get("fred_behavior") or {}
+    raw_cats = fred_cfg.get("healthy_noise_categories")
+    cats = DEFAULT_HEALTHY_NOISE_CATEGORIES if raw_cats is None else raw_cats
+    target = syndrome.strip().lower() if isinstance(syndrome, str) else ""
+    target_syndrome = target or None
+    p_no_hit = 1.0
+    for cat in cats:
+        p_day = _category_daily_prob(cat, target_syndrome)
+        if p_day is not None:
+            p_no_hit *= 1.0 - p_day
+    return 1.0 - p_no_hit
+
+
+def reconcile_background_noise_rate(
+    cfg: Mapping[str, Any] | None,
+    *,
+    abs_tol: float = 1e-5,
+    population_size: int | None = None,
+    voyage_epochs: int = DEFAULT_VOYAGE_EPOCHS,
+    clock: Any | None = None,
+) -> dict[str, Any]:
+    """Audit ``syndromic.background_noise_rate`` against ``healthy_noise_categories`` (ADV-114).
+
+    Detects stale scalar rate drift (such as ``0.015`` vs the active category
+    union ``0.009173/day``) and optionally quantifies voyage-level ALERT FWER
+    drift if thresholds calibrated to the active category rate were exposed to
+    the configured scalar rate.
+    """
+    cfg_map = cfg or {}
+    syn_cfg = cfg_map.get("syndromic") or {}
+    bg_raw = syn_cfg.get("background_noise_rate")
+    disabled = bg_raw is None or isinstance(bg_raw, bool) or float(bg_raw) <= 0.0
+    configured_rate = 0.0 if disabled else float(bg_raw)
+    category_rate = combined_healthy_noise_rate_per_day(cfg_map)
+    gi_category_rate = combined_healthy_noise_rate_per_day(cfg_map, syndrome="gastrointestinal")
+    abs_diff = abs(configured_rate - category_rate)
+    reconciled = disabled or (abs_diff <= float(abs_tol))
+    out: dict[str, Any] = {
+        "disabled": disabled,
+        "configured_background_noise_rate_per_day": configured_rate,
+        "category_combined_rate_per_day": category_rate,
+        "gi_category_rate_per_day": gi_category_rate,
+        "abs_diff": abs_diff,
+        "abs_tol": float(abs_tol),
+        "reconciled": reconciled,
+    }
+    if population_size is not None and population_size > 0 and not disabled:
+        from engines.sim_clock import SimClock
+
+        sim_clock = clock if clock is not None else SimClock.from_config(cfg_map)
+        mu_cat = expected_syndromic_noise_per_epoch(cfg_map, population_size, clock=sim_clock) or 0.0
+        mu_cfg = float(population_size) * sim_clock.probability_per_epoch(configured_rate)
+        k_amber = poisson_fwer_threshold(
+            mu_cat, alpha=DEFAULT_NOISE_AMBER_FWER, voyage_epochs=int(voyage_epochs),
+        )
+        p_cat = poisson_upper_tail_probability(k_amber, mu_cat)
+        p_cfg = poisson_upper_tail_probability(k_amber, mu_cfg)
+        out["population_size"] = int(population_size)
+        out["amber_threshold_at_category_rate"] = k_amber
+        out["fwer_amber_at_category_rate"] = 1.0 - (1.0 - p_cat) ** int(voyage_epochs)
+        out["fwer_amber_at_configured_rate"] = 1.0 - (1.0 - p_cfg) ** int(voyage_epochs)
+    return out
+
+
+def sporadic_age_misclassification_sensitivity(
+    n_pax: int,
+    n_crew: int,
+    *,
+    sporadic_gi_rate_7d: float,
+    vsp_suspected_rate: float = 0.02,
+    vsp_posted_rate: float = 0.03,
+) -> dict[str, Any]:
+    """Exact binomial VSP false-trigger probabilities under sporadic non-outbreak AGE (ADV-114)."""
+    if n_pax < 0 or n_crew < 0:
+        raise ValueError(f"n_pax and n_crew must be >= 0, got {(n_pax, n_crew)!r}")
+    p7 = float(sporadic_gi_rate_7d)
+    if not (0.0 <= p7 <= 1.0):
+        raise ValueError(f"sporadic_gi_rate_7d must lie in [0, 1], got {p7!r}")
+    k_pax_sus = max(1, math.ceil(float(vsp_suspected_rate) * n_pax)) if n_pax > 0 else 0
+    k_pax_post = max(1, math.ceil(float(vsp_posted_rate) * n_pax)) if n_pax > 0 else 0
+    k_crew_sus = max(1, math.ceil(float(vsp_suspected_rate) * n_crew)) if n_crew > 0 else 0
+    k_crew_post = max(1, math.ceil(float(vsp_posted_rate) * n_crew)) if n_crew > 0 else 0
+    return {
+        "n_pax": int(n_pax),
+        "n_crew": int(n_crew),
+        "sporadic_gi_rate_7d": p7,
+        "k_pax_suspected": k_pax_sus,
+        "k_pax_posted": k_pax_post,
+        "k_crew_suspected": k_crew_sus,
+        "k_crew_posted": k_crew_post,
+        "p_pax_suspected": binomial_upper_tail_probability(k_pax_sus, n_pax, p7) if n_pax > 0 else 0.0,
+        "p_pax_posted": binomial_upper_tail_probability(k_pax_post, n_pax, p7) if n_pax > 0 else 0.0,
+        "p_crew_suspected": binomial_upper_tail_probability(k_crew_sus, n_crew, p7) if n_crew > 0 else 0.0,
+        "p_crew_posted": binomial_upper_tail_probability(k_crew_post, n_crew, p7) if n_crew > 0 else 0.0,
+    }
 
 
 def effective_sick_call_thresholds(
