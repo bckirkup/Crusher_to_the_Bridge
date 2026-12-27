@@ -146,10 +146,16 @@ def test_theta_profile_overrides_eliminates_scale_folding_and_preserves_physical
     expected_n50_log10 = math.log10(e_peak * math.log(2.0) / theta)
     assert bp["incubation"]["dose_reference_log10"] == pytest.approx(expected_n50_log10, abs=1e-9)
 
-    exp = exponential_dose_response_overrides(sc2, theta, physical_units=True)
+    exp = exponential_dose_response_overrides(
+        sc2, theta, physical_units=True, match_mode="initial_slope",
+    )
     assert exp["emission_shape"]["peak_positive_log10_copies_per_day"] == pytest.approx(shipped_peak_log10)
     assert e_peak * float(exp["dose_response"]["k"]) == pytest.approx(theta, rel=1e-9)
     assert float(exp["dose_response"]["susceptibility_scale"]) == pytest.approx(theta / e_peak, rel=1e-9)
+
+    exp_default = exponential_dose_response_overrides(sc2, theta, physical_units=True)
+    assert exp_default["dose_response"]["match_mode"] == "n50"
+    assert exp_default["emission_shape"]["peak_positive_log10_copies_per_day"] == pytest.approx(shipped_peak_log10)
 
 
 def test_intrinsic_gt_reconciliation_and_day7_sensitivity_arms() -> None:

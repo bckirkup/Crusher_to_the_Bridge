@@ -30,6 +30,7 @@ Plus:
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import sys
@@ -43,8 +44,28 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from simulation_utils.launch_gate.models import (  # noqa: E402
+    CLOSED_NONESSENTIAL_ZONE_FUNCTIONS,
+)
 from simulation_utils.launch_gate.tier2_preflight import (  # noqa: E402
     compute_live_covid_constants,
+)
+
+_DAVIES_ADULT_AGE_BANDS: tuple[str, ...] = (
+    "18-24",
+    "18-34",
+    "young_adult",
+    "25-34",
+    "35-44",
+    "35-49",
+    "adult",
+    "45-54",
+    "50-64",
+    "middle_aged",
+    "55+",
+    "65-74",
+    "senior",
+    "75+",
 )
 
 DEFAULT_DESIGN_REL = "picard_framework/runs/covid_dp_union_04_design.json"
@@ -1039,6 +1060,385 @@ def _aggregate_provenance_audit(cells: Sequence[Mapping[str, Any]]) -> dict[str,
     }
 
 
+
+@functools.lru_cache(maxsize=8)
+def _closed_nonessential_zone_ids(platform_id: str = "diamond_princess") -> frozenset[str]:
+    """Return closed nonessential passenger/recreation zone IDs for a platform hull."""
+    layout_path = _REPO_ROOT / "data" / "platforms" / platform_id / "spatial_layout.json"
+    if not layout_path.is_file():
+        return frozenset()
+    data = json.loads(layout_path.read_text(encoding="utf-8"))
+    zones = data.get("zones") or ()
+    return frozenset(
+        str(z["id"])
+        for z in zones
+        if isinstance(z, Mapping)
+        and z.get("id")
+        and str(z.get("zone_function") or z.get("function") or "").strip().lower() in CLOSED_NONESSENTIAL_ZONE_FUNCTIONS
+    )
+
+
+def _resolve_cell_platform_id(cell: Mapping[str, Any]) -> str:
+    meta = cell.get("cell")
+    if isinstance(meta, Mapping) and meta.get("platform_id"):
+        return str(meta["platform_id"])
+    if cell.get("platform_id"):
+        return str(cell["platform_id"])
+    return "diamond_princess"
+
+
+def _extract_int_from_containers(
+    containers: Sequence[Mapping[str, Any] | None],
+    key: str,
+) -> int | None:
+    for container in containers:
+        if isinstance(container, Mapping) and container.get(key) is not None:
+            return int(container[key])
+    return None
+
+
+def _extract_closed_deck_workers(cell: Mapping[str, Any]) -> int | None:
+    """Resolve runtime closed-deck working crew count (ADV-060) without fabricating zeros."""
+    cw = cell.get("crew_window")
+    cw_map = cw if isinstance(cw, Mapping) else {}
+    act = cw_map.get("at_activation")
+    act_map = act if isinstance(act, Mapping) else {}
+    end = cw_map.get("at_end")
+    end_map = end if isinstance(end, Mapping) else {}
+    berth = cell.get("crew_berthing_witness")
+    berth_map = berth if isinstance(berth, Mapping) else {}
+
+    explicit = _extract_int_from_containers(
+        (cell, cw_map, act_map, berth_map),
+        "closed_deck_workers",
+    )
+    if explicit is not None:
+        return explicit
+
+    posted = act_map.get("working_crew_by_posted_zone")
+    if not isinstance(posted, Mapping):
+        posted = end_map.get("working_crew_by_posted_zone")
+    if not isinstance(posted, Mapping):
+        return None
+    closed_ids = _closed_nonessential_zone_ids(_resolve_cell_platform_id(cell))
+    return sum(int(cnt) for zid, cnt in posted.items() if str(zid) in closed_ids)
+
+
+def _extract_service_to_host_events(cell: Mapping[str, Any]) -> int | None:
+    """Extract during-quarantine ``service_to_host`` transmission count (ADV-060)."""
+    for route_key in (
+        "during_quarantine_by_route",
+        "during_window_by_route",
+        "during_by_route",
+    ):
+        routes = cell.get(route_key)
+        if isinstance(routes, Mapping) and routes.get("service_to_host") is not None:
+            return int(routes["service_to_host"])
+    if cell.get("service_to_host") is not None:
+        return int(cell["service_to_host"])
+    return None
+
+
+def _summarize_adv078_steward_galley(
+    cells: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Summarize ADV-078 Hotel_Steward presence and galley cabin/emesis incursion counts."""
+    stewards: list[int] = []
+    galley_deliveries: list[int] = []
+    galley_cleanups: list[int] = []
+    service_deliveries: list[int] = []
+    for cell in cells:
+        cw = cell.get("crew_window")
+        cw_map = cw if isinstance(cw, Mapping) else {}
+        st = _extract_int_from_containers((cell, cw_map), "n_hotel_stewards")
+        if st is not None:
+            stewards.append(st)
+        gd = _extract_int_from_containers((cell, cw_map), "galley_crew_cabin_deliveries")
+        if gd is not None:
+            galley_deliveries.append(gd)
+        gc = _extract_int_from_containers((cell, cw_map), "galley_crew_emesis_cleanups")
+        if gc is not None:
+            galley_cleanups.append(gc)
+        sd = _extract_int_from_containers((cw_map, cell), "service_deliveries")
+        if sd is not None:
+            service_deliveries.append(sd)
+    has_full = bool(stewards and galley_deliveries and galley_cleanups)
+    zero_incursion = (
+        bool(min(stewards) > 0 and sum(galley_deliveries) == 0 and sum(galley_cleanups) == 0)
+        if has_full
+        else None
+    )
+    return {
+        "n_cells": len(cells),
+        "n_cells_with_steward_count": len(stewards),
+        "n_hotel_stewards_min": min(stewards) if stewards else None,
+        "n_hotel_stewards_median": _median([float(x) for x in stewards]),
+        "n_hotel_stewards_max": max(stewards) if stewards else None,
+        "n_cells_with_galley_deliveries": len(galley_deliveries),
+        "galley_crew_cabin_deliveries_total": sum(galley_deliveries) if galley_deliveries else None,
+        "galley_crew_cabin_deliveries_max": max(galley_deliveries) if galley_deliveries else None,
+        "n_cells_with_galley_cleanups": len(galley_cleanups),
+        "galley_crew_emesis_cleanups_total": sum(galley_cleanups) if galley_cleanups else None,
+        "galley_crew_emesis_cleanups_max": max(galley_cleanups) if galley_cleanups else None,
+        "service_deliveries_total": sum(service_deliveries) if service_deliveries else None,
+        "zero_galley_incursion": zero_incursion,
+    }
+
+
+def _summarize_adv060_confinement_service(
+    cells: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Summarize ADV-060 closed-deck crew confinement and service_to_host delivery telemetry."""
+    closed_workers: list[int] = []
+    svc_events: list[int] = []
+    dose_delivered: list[float] = []
+    dose_credited: list[float] = []
+    directions: set[str] = set()
+    modes: set[str] = set()
+    for cell in cells:
+        cdw = _extract_closed_deck_workers(cell)
+        if cdw is not None:
+            closed_workers.append(cdw)
+        sth = _extract_service_to_host_events(cell)
+        if sth is not None:
+            svc_events.append(sth)
+        cw = cell.get("crew_window")
+        if isinstance(cw, Mapping):
+            if cw.get("service_dose_to_host_delivered") is not None:
+                dose_delivered.append(float(cw["service_dose_to_host_delivered"]))
+            if cw.get("service_dose_to_host_credited") is not None:
+                dose_credited.append(float(cw["service_dose_to_host_credited"]))
+            if cw.get("service_direction"):
+                directions.add(str(cw["service_direction"]))
+            if cw.get("service_responder_mode"):
+                modes.add(str(cw["service_responder_mode"]))
+    return {
+        "n_cells": len(cells),
+        "n_cells_with_closed_deck_audit": len(closed_workers),
+        "closed_deck_workers_total": sum(closed_workers) if closed_workers else None,
+        "closed_deck_workers_max": max(closed_workers) if closed_workers else None,
+        "zero_closed_deck_workers": (sum(closed_workers) == 0) if closed_workers else None,
+        "n_cells_with_service_to_host": len(svc_events),
+        "service_to_host_total": sum(svc_events) if svc_events else None,
+        "service_to_host_median": _median([float(x) for x in svc_events]),
+        "service_to_host_max": max(svc_events) if svc_events else None,
+        "service_dose_to_host_delivered_total": sum(dose_delivered) if dose_delivered else None,
+        "service_dose_to_host_credited_total": sum(dose_credited) if dose_credited else None,
+        "service_directions": sorted(directions),
+        "service_responder_modes": sorted(modes),
+    }
+
+
+def _extract_transmission_tree(cell: Mapping[str, Any]) -> Sequence[Any] | None:
+    for key in ("passive_transmission_tree", "transmission_tree"):
+        val = cell.get(key)
+        if isinstance(val, Sequence) and not isinstance(val, (str, bytes)):
+            return val
+    return None
+
+
+def _summarize_adv036_network_roster(
+    cells: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Summarize ADV-036 passive transmission_tree and embarked cabin_roster serialization."""
+    tree_lengths: list[int] = []
+    resolved_edges = 0
+    total_edges = 0
+    roster_sizes: list[int] = []
+    roster_with_cabin = 0
+    roster_total_agents = 0
+    for cell in cells:
+        tree = _extract_transmission_tree(cell)
+        if tree is not None:
+            tree_lengths.append(len(tree))
+            total_edges += len(tree)
+            resolved_edges += sum(
+                1
+                for edge in tree
+                if isinstance(edge, Mapping) and edge.get("source_agent_id") is not None
+            )
+        roster = cell.get("cabin_roster")
+        if isinstance(roster, Sequence) and not isinstance(roster, (str, bytes)):
+            roster_sizes.append(len(roster))
+            roster_total_agents += len(roster)
+            roster_with_cabin += sum(
+                1
+                for rec in roster
+                if isinstance(rec, Mapping) and rec.get("cabin_id") is not None
+            )
+    n_cells = len(cells)
+    non_empty_rosters = sum(1 for sz in roster_sizes if sz > 0)
+    return {
+        "n_cells": n_cells,
+        "n_cells_with_transmission_tree": len(tree_lengths),
+        "transmission_tree_edges_total": total_edges if tree_lengths else None,
+        "transmission_tree_edges_median": _median([float(x) for x in tree_lengths]),
+        "transmission_tree_resolved_source_edges": resolved_edges if tree_lengths else None,
+        "transmission_tree_resolved_source_share": (
+            (resolved_edges / total_edges) if total_edges > 0 else None
+        ),
+        "n_cells_with_cabin_roster": len(roster_sizes),
+        "n_cells_with_nonempty_cabin_roster": non_empty_rosters,
+        "cabin_roster_size_min": min(roster_sizes) if roster_sizes else None,
+        "cabin_roster_size_median": _median([float(x) for x in roster_sizes]),
+        "cabin_roster_size_max": max(roster_sizes) if roster_sizes else None,
+        "cabin_roster_with_cabin_id_share": (
+            (roster_with_cabin / roster_total_agents) if roster_total_agents > 0 else None
+        ),
+        "complete": bool(
+            n_cells > 0 and len(tree_lengths) == n_cells and non_empty_rosters == n_cells
+        ),
+    }
+
+
+def aggregate_operational_network_telemetry(
+    cells: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Aggregate ADV-078, ADV-060, and ADV-036 operational/network telemetry across cells."""
+    adv078 = _summarize_adv078_steward_galley(cells)
+    adv060 = _summarize_adv060_confinement_service(cells)
+    adv036 = _summarize_adv036_network_roster(cells)
+    return {
+        "n_cells": len(cells),
+        "n_hotel_stewards": adv078["n_hotel_stewards_median"],
+        "galley_crew_cabin_deliveries": adv078["galley_crew_cabin_deliveries_total"],
+        "galley_crew_emesis_cleanups": adv078["galley_crew_emesis_cleanups_total"],
+        "closed_deck_workers": adv060["closed_deck_workers_total"],
+        "service_to_host": adv060["service_to_host_total"],
+        "transmission_tree_edges_total": adv036["transmission_tree_edges_total"],
+        "cabin_roster_size_median": adv036["cabin_roster_size_median"],
+        "adv078_steward_galley": adv078,
+        "adv060_confinement_service": adv060,
+        "adv036_network_roster": adv036,
+    }
+
+
+def _extract_attack_rate(cell: Mapping[str, Any]) -> float | None:
+    if cell.get("attack_rate") is not None:
+        return float(cell["attack_rate"])
+    inf = cell.get("infections_total")
+    aboard = cell.get("aboard_total")
+    if inf is not None and aboard is not None and float(aboard) > 0:
+        return float(inf) / float(aboard)
+    return None
+
+
+def _is_extinct_cell(cell: Mapping[str, Any]) -> bool:
+    if cell.get("aboard_window_acquisitions") is not None:
+        return int(cell["aboard_window_acquisitions"]) <= 0
+    if cell.get("infections_total") is not None:
+        return int(cell["infections_total"]) <= 1
+    return False
+
+
+def _summarize_effective_susceptibility(
+    cells: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Aggregate realized hull E[s_i] and effective_theta metrics across cells (ADV-034)."""
+    ship_vals: list[float] = []
+    pax_vals: list[float] = []
+    crew_vals: list[float] = []
+    eff_theta_ship: list[float] = []
+    for cell in cells:
+        es = cell.get("effective_susceptibility")
+        if not isinstance(es, Mapping):
+            continue
+        if es.get("mean_susceptibility_ship") is not None:
+            ship_vals.append(float(es["mean_susceptibility_ship"]))
+        if es.get("mean_susceptibility_pax") is not None:
+            pax_vals.append(float(es["mean_susceptibility_pax"]))
+        if es.get("mean_susceptibility_crew") is not None:
+            crew_vals.append(float(es["mean_susceptibility_crew"]))
+        if es.get("effective_theta_ship") is not None:
+            eff_theta_ship.append(float(es["effective_theta_ship"]))
+    return {
+        "n_cells_with_effective_susceptibility": len(ship_vals),
+        "mean_susceptibility_ship_median": _median(ship_vals),
+        "mean_susceptibility_pax_median": _median(pax_vals),
+        "mean_susceptibility_crew_median": _median(crew_vals),
+        "effective_theta_ship_median": _median(eff_theta_ship),
+    }
+
+
+def summarize_epidemic_outcomes(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    arm_id: str | None = None,
+) -> dict[str, Any]:
+    """Summarize full epidemic outcomes and ADV-099 Clause 1 status across cells (ADV-123)."""
+    n_cells = len(cells)
+    founders = [c for c in cells if _is_founder(c)]
+    n_extinct = sum(1 for c in cells if _is_extinct_cell(c))
+    non_extinct = bool(n_cells > 0 and n_extinct < n_cells)
+
+    inf_vals = [float(c["infections_total"]) for c in cells if c.get("infections_total") is not None]
+    aboard_vals = [float(c["aboard_total"]) for c in cells if c.get("aboard_total") is not None]
+    ar_vals = [ar for c in cells if (ar := _extract_attack_rate(c)) is not None]
+    pre_d16_vals = [pr for c in cells if (pr := extract_pre_day16_attack_rate(c)) is not None]
+    before_inf_vals = [
+        float(c["infections_before_quarantine"])
+        for c in cells
+        if c.get("infections_before_quarantine") is not None
+    ]
+    lab_vals = [float(c["lab_confirmed_total"]) for c in cells if c.get("lab_confirmed_total") is not None]
+    all_captures = [cap for c in cells if (cap := _extract_capture_serial(c)) is not None]
+
+    founder_metrics = _collect_founder_metrics(founders, cells)
+    crew_window = evaluate_crew_exemption_window(cells, require_present=False)
+    t4_eval = evaluate_t4_founder_class(
+        cells,
+        primary=crew_window["regime"] == "unsaturated",
+    )
+    pre_d16_med = _median(pre_d16_vals)
+    pre_d16_lt_25 = (
+        bool(pre_d16_med < SATURATED_PRE_DAY16_ATTACK_RATE)
+        if pre_d16_med is not None
+        else None
+    )
+    adv099_clause1 = {
+        "arm_id": arm_id,
+        "pre_day16_attack_rate_threshold": SATURATED_PRE_DAY16_ATTACK_RATE,
+        "pre_day16_attack_rate_median": pre_d16_med,
+        "pre_day16_ar_lt_25pct": pre_d16_lt_25,
+        "non_extinct": non_extinct,
+        "pass": bool(pre_d16_lt_25 is True and non_extinct),
+    }
+    return {
+        "arm_id": arm_id,
+        "n_cells": n_cells,
+        "n_founder": len(founders),
+        "n_extinct": n_extinct,
+        "non_extinct": non_extinct,
+        "infections_total_median": _median(inf_vals),
+        "infections_total_min": min(inf_vals) if inf_vals else None,
+        "infections_total_max": max(inf_vals) if inf_vals else None,
+        "infections_total_mean": _mean(inf_vals),
+        "aboard_total_median": _median(aboard_vals),
+        "attack_rate_median": _median(ar_vals),
+        "attack_rate_min": min(ar_vals) if ar_vals else None,
+        "attack_rate_max": max(ar_vals) if ar_vals else None,
+        "attack_rate_mean": _mean(ar_vals),
+        "pre_day16_attack_rate_median": pre_d16_med,
+        "pre_day16_attack_rate_min": min(pre_d16_vals) if pre_d16_vals else None,
+        "pre_day16_attack_rate_max": max(pre_d16_vals) if pre_d16_vals else None,
+        "infections_before_quarantine_median": _median(before_inf_vals),
+        "lab_confirmed_total_median": _median(lab_vals),
+        "capture_serial_icc_median": _median(all_captures),
+        "capture_serial_icc_founder_median": _median(founder_metrics["captures"]),
+        "capture_serial_icc_pooled_ex_index": founder_metrics["pooled_capture_ex_index"],
+        "t4_founder_class_median": t4_eval["founder_class_median"],
+        "t4_founder_class_pooled_specimen_weighted": t4_eval[
+            "founder_class_pooled_specimen_weighted"
+        ],
+        "t4_all_cell_mean_diagnostic": t4_eval["all_cell_mean_diagnostic"],
+        "crew_day16_assigned_exempt_share_median": crew_window["assignment_gate"]["median_share"],
+        "crew_day16_realized_exempt_share_median": crew_window["median_share"],
+        "crew_exemption_regime": crew_window["regime"],
+        "crew_exemption_ok": crew_window["ok"],
+        "effective_susceptibility": _summarize_effective_susceptibility(cells),
+        "adv099_clause1_check": adv099_clause1,
+    }
+
 def evaluate_rung(
     theta: float,
     cells: Sequence[Mapping[str, Any]],
@@ -1113,6 +1513,8 @@ def evaluate_rung(
         "t4_diagnostics": _aggregate_t4_diagnostics(founders),
         "provenance_audit": _aggregate_provenance_audit(cells),
         "grandplaza_hvac_enforcement_audit": _aggregate_grandplaza_hvac_audit(cells),
+        "epidemic_outcomes": summarize_epidemic_outcomes(cells, arm_id=arm_id),
+        "operational_network_telemetry": aggregate_operational_network_telemetry(cells),
         "_samples": {
             "before_share": metrics["before_shares"],
             "during_passenger": metrics["during_pax"],
@@ -1303,10 +1705,88 @@ def _check_campaign_completeness(
     return missing, incomplete, failed_quota_or_balance
 
 
-def audit_sensitivity_arm_evidence(
+def _is_adult_susceptibility_flat_unity(susc_map: Mapping[str, Any]) -> bool | None:
+    adult_vals = [
+        float(susc_map[band])
+        for band in _DAVIES_ADULT_AGE_BANDS
+        if band in susc_map and susc_map[band] is not None
+    ]
+    if not adult_vals:
+        return None
+    return all(abs(v - 1.0) <= 1e-9 for v in adult_vals)
+
+
+def _extract_puhach_exponent(es: Mapping[str, Any]) -> float | None:
+    eb = es.get("episodic_burst")
+    if isinstance(eb, Mapping) and eb.get("puhach_viable_exponent") is not None:
+        return float(eb["puhach_viable_exponent"])
+    if es.get("puhach_viable_exponent") is not None:
+        return float(es["puhach_viable_exponent"])
+    return None
+
+
+def _extract_within_host_corr(es: Mapping[str, Any]) -> float | None:
+    if es.get("within_host_correlation") is not None:
+        return float(es["within_host_correlation"])
+    eb = es.get("episodic_burst")
+    if isinstance(eb, Mapping) and eb.get("within_host_correlation") is not None:
+        return float(eb["within_host_correlation"])
+    return None
+
+
+def _collect_sensitivity_param_audit(
     cells: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Audit artifact-level emission_shape and dose_response_resolved depth (ADV-066)."""
+    """Collect Puhach/Davies/exponential parameter values across sensitivity cells (ADV-123)."""
+    wh_corrs: set[float] = set()
+    puhach_exps: set[float] = set()
+    k_vals: set[float] = set()
+    n50_vals: set[float] = set()
+    susc_profiles: dict[str, dict[str, float]] = {}
+    n_with_susc = 0
+    for cell in cells:
+        es = cell.get("emission_shape")
+        if isinstance(es, Mapping):
+            corr = _extract_within_host_corr(es)
+            if corr is not None:
+                wh_corrs.add(corr)
+            exp = _extract_puhach_exponent(es)
+            if exp is not None:
+                puhach_exps.add(exp)
+        dr = cell.get("dose_response_resolved") or cell.get("dose_response")
+        if isinstance(dr, Mapping):
+            if dr.get("k") is not None:
+                k_vals.add(float(dr["k"]))
+            if dr.get("n50_effective_copies") is not None:
+                n50_vals.add(float(dr["n50_effective_copies"]))
+            susc = dr.get("susceptibility_by_age_band")
+            if isinstance(susc, Mapping) and susc:
+                n_with_susc += 1
+                canon = {str(k): float(v) for k, v in sorted(susc.items()) if v is not None}
+                susc_profiles[json.dumps(canon, sort_keys=True)] = canon
+    profile_list = [susc_profiles[k] for k in sorted(susc_profiles)]
+    flat_flags = [
+        flag
+        for prof in profile_list
+        if (flag := _is_adult_susceptibility_flat_unity(prof)) is not None
+    ]
+    return {
+        "within_host_correlations": sorted(wh_corrs),
+        "puhach_viable_exponents": sorted(puhach_exps),
+        "k_values": sorted(k_vals),
+        "n50_effective_copies_values": sorted(n50_vals),
+        "n_with_susceptibility_by_age_band": n_with_susc,
+        "susceptibility_by_age_band_profiles": profile_list,
+        "adult_susceptibility_flat_unity": (all(flat_flags) if flat_flags else None),
+    }
+
+
+def audit_sensitivity_arm_evidence(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    arm_id: str | None = None,
+) -> dict[str, Any]:
+    """Audit emission/dose serialization, Puhach/Davies params, and epidemic outcomes (ADV-066 / ADV-123)."""
     n_cells = len(cells)
     n_with_emission = 0
     n_with_dose = 0
@@ -1331,6 +1811,8 @@ def audit_sensitivity_arm_evidence(
         evidence_class = "artifact_level_dose_only"
     else:
         evidence_class = "incomplete_artifact_serialization"
+    param_audit = _collect_sensitivity_param_audit(cells)
+    outcomes = summarize_epidemic_outcomes(cells, arm_id=arm_id)
     return {
         "n_cells": n_cells,
         "n_with_emission_shape": n_with_emission,
@@ -1339,6 +1821,10 @@ def audit_sensitivity_arm_evidence(
         "dose_models": sorted(dose_models),
         "match_modes": sorted(match_modes),
         "evidence_class": evidence_class,
+        **param_audit,
+        "epidemic_outcomes": outcomes,
+        "adv099_clause1_check": outcomes["adv099_clause1_check"],
+        "operational_network_telemetry": aggregate_operational_network_telemetry(cells),
     }
 
 
@@ -1447,9 +1933,13 @@ def evaluate_dp_union_04(
         ]
 
     public_rungs = [{k: v for k, v in r.items() if k != "_samples"} for r in rungs]
+    all_evaluated_cells = [
+        c for cells_in_rung in cells_by_theta.values() for c in cells_in_rung
+    ]
     sensitivity_evidence_audit = {
         arm_id: audit_sensitivity_arm_evidence(
-            [c for cells_in_rung in arm_rungs.values() for c in cells_in_rung]
+            [c for cells_in_rung in arm_rungs.values() for c in cells_in_rung],
+            arm_id=arm_id,
         )
         for arm_id, arm_rungs in sorted(sensitivity_by_arm.items())
     }
@@ -1458,6 +1948,9 @@ def evaluate_dp_union_04(
         "primary_arm_id": primary_arm_id,
         "scored_legs": list(SCORED_LEGS),
         "constants_evidence": compute_live_covid_constants(),
+        "operational_network_telemetry": aggregate_operational_network_telemetry(
+            all_evaluated_cells
+        ),
         "sensitivity_evidence_audit": sensitivity_evidence_audit,
         "firewall": {
             "held_out_targets_read": False,

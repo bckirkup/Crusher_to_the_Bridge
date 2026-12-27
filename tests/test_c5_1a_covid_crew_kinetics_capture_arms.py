@@ -64,7 +64,6 @@ from picard_framework.covid_boarding_screen import (
 )
 from picard_framework.covid_hull_scenarios import load_hull_scenarios
 from picard_framework.covid_theta_fit import (
-    LAUER_2020_ANCESTRAL_INCUBATION,
     PRIMARY_CULTURE_VIABLE_DAILY,
     compute_intrinsic_gt_and_growth_rate,
     exponential_dose_response_overrides,
@@ -964,7 +963,12 @@ def test_adv093_exponential_physical_units_default_and_fit_theta_single_seed_gua
     profile = load_covid_profile()
     e_peak = 10.0 ** float(profile["emission_shape"]["peak_positive_log10_copies_per_day"])
     for theta in (1e3, 3.16e3, 1e4, 1e5):
-        ov = exponential_dose_response_overrides(profile, theta)
+        ov_default = exponential_dose_response_overrides(profile, theta)
+        dr_default = ov_default["dose_response"]
+        assert dr_default["model"] == "exponential"
+        assert dr_default["match_mode"] == "n50"
+        assert float(dr_default["susceptibility_scale"]) == pytest.approx(float(dr_default["k"]), rel=1e-9)
+        ov = exponential_dose_response_overrides(profile, theta, match_mode="initial_slope")
         dr = ov["dose_response"]
         assert dr["model"] == "exponential"
         assert e_peak * float(dr["k"]) == pytest.approx(theta, rel=1e-9)
