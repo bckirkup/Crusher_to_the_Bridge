@@ -66,6 +66,7 @@ def _core(
     fraction: float | None = None,
     *,
     cabin_emission: bool | None = None,
+    cabin_wet_unit_exhaust: bool | None = None,
     mode: str = "dwell_weighted",
     seed: int = 11,
 ) -> TransmissionCore:
@@ -74,6 +75,8 @@ def _core(
         tx["flush_aerosol_fraction"] = fraction
     if cabin_emission is not None:
         tx["flush_cabin_emission"] = cabin_emission
+    if cabin_wet_unit_exhaust is not None:
+        tx["flush_cabin_wet_unit_exhaust"] = cabin_wet_unit_exhaust
     core = TransmissionCore(
         rng=np.random.default_rng(seed),
         zone_volumes={HEAD: 30.0, THEATER: 4000.0, CABIN_ZONE: 800.0},
@@ -414,7 +417,7 @@ def test_no_visits_no_sanitary_dose() -> None:
 
 
 def test_cabin_venue_doses_compartment_occupants_whole_epoch() -> None:
-    core = _core(1e-6, seed=11)
+    core = _core(1e-6, cabin_wet_unit_exhaust=False, seed=11)
     shedder = _shedder(core, aid=1, location=CABIN_ZONE)
     shedder.cabin_mate_ids = frozenset({2})
     mate = _agent(2, CABIN_ZONE)
@@ -444,7 +447,7 @@ def test_cabin_venue_doses_compartment_occupants_whole_epoch() -> None:
 def test_cabin_flush_dose_scales_linearly_with_fraction() -> None:
     doses = []
     for frac in (1e-9, 1e-6, 1e-3):
-        core = _core(frac, seed=11)
+        core = _core(frac, cabin_wet_unit_exhaust=False, seed=11)
         shedder = _shedder(core, aid=1, location=CABIN_ZONE)
         shedder.cabin_mate_ids = frozenset({2})
         mate = _agent(2, CABIN_ZONE)
@@ -463,7 +466,7 @@ def test_cabin_flush_dose_scales_linearly_with_fraction() -> None:
 def test_cabin_dose_scales_with_berth_share_of_block() -> None:
     """A 4-berth stateroom's air share is twice a 2-berth's in the same
     block, so equal emitted mass doses its occupants at exactly half."""
-    core = _core(1e-6, seed=11)
+    core = _core(1e-6, cabin_wet_unit_exhaust=False, seed=11)
     shedder = _shedder(core, aid=9, location=CABIN_ZONE)
     two = [_agent(1, CABIN_ZONE), _agent(2, CABIN_ZONE)]
     four = [_agent(i, CABIN_ZONE) for i in (3, 4, 5, 6)]
@@ -496,7 +499,7 @@ def test_cabin_dose_scales_with_berth_share_of_block() -> None:
 def test_cabin_dose_scales_inversely_with_block_volume() -> None:
     doses = []
     for volume in (800.0, 1600.0):
-        core = _core(1e-6, seed=11)
+        core = _core(1e-6, cabin_wet_unit_exhaust=False, seed=11)
         core.zone_volumes[CABIN_ZONE] = volume
         shedder = _shedder(core, aid=1, location=CABIN_ZONE)
         shedder.cabin_mate_ids = frozenset({2})
@@ -515,7 +518,7 @@ def test_cabin_dose_scales_inversely_with_block_volume() -> None:
 def test_unregistered_berthing_plan_falls_back_to_block_volume() -> None:
     """No registered berthing plan dilutes into the parent block, the
     pre-AERO-CABIN-01 treatment — not the retired 100 m3 number."""
-    core = _core(1e-6, seed=11)
+    core = _core(1e-6, cabin_wet_unit_exhaust=False, seed=11)
     shedder = _shedder(core, aid=1, location=CABIN_ZONE)
     shedder.cabin_mate_ids = frozenset({2})
     mate = _agent(2, CABIN_ZONE)

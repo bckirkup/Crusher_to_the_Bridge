@@ -30,9 +30,19 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-# Typical indoor random air speed 0.05 m/s = 180.0 m/h (Nicas 1996, AIHAJ
-# 57:542-550; Keil et al. 2009). Grade B literature anchor.
+# Typical active indoor random air speed 0.05 m/s = 180.0 m/h (Nicas 1996,
+# AIHAJ 57:542-550; Keil et al. 2009). Grade B upper-bound reference anchor.
 EMESIS_NF_RANDOM_AIR_SPEED_M_PER_H = 180.0
+
+# Quiescent seated dining/cabin near-field air speed 0.005 m/s = 18.0 m/h
+# (ADV-007; Baldwin & Maynard 1998, Ann Occup Hyg 42:303-313; Keil et al. 2009;
+# Arnold, Shao & Ramachandran 2017, Ann Work Expo Health 61(6):668-680):
+# at V_N = 2.88 m^3, yields beta = 41.96 m^3/h (~1.17 m^3/min, inside the
+# quiescent indoor NF exchange range ~0.3-1.0 m^3/min = 18-60 m^3/h) and
+# tau_NF = 148.3 s (~2.5 min), preventing the 14.83 s near-field collapse that
+# inverted flush vs emesis aerosol exposure. Grade B literature anchor.
+EMESIS_NF_QUIESCENT_AIR_SPEED_M_PER_H = 18.0
+EMESIS_NF_AIR_SPEED_BOUNDS_M_PER_H: tuple[float, float] = (7.2, 180.0)
 
 # Respirable aerosol gravitational settling rate (h^-1) for ~2-10 um droplets
 # (Alsved et al. 2020; Lai & Nazaroff 2000). Grade B literature anchor.
@@ -278,7 +288,7 @@ def solve_two_zone_emesis_plume(
     adjacent_volume_m3: float,
     ach_per_hour: float,
     settling_per_hour: float = EMESIS_RESPIRABLE_SETTLING_PER_H,
-    air_speed_m_per_hour: float = EMESIS_NF_RANDOM_AIR_SPEED_M_PER_H,
+    air_speed_m_per_hour: float = EMESIS_NF_QUIESCENT_AIR_SPEED_M_PER_H,
 ) -> TwoZoneEmesisPlume:
     """Build the exact analytical two-zone NF-FF ODE solution."""
     load = max(float(aerosol_load), 0.0)
