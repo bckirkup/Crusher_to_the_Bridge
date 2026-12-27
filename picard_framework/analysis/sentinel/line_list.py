@@ -10,7 +10,10 @@ denominators that make a hazard a rate rather than a share (spec §2).
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from telemetry_buffer.agent_axes import agent_has_symptomatic_presentation
@@ -19,7 +22,24 @@ from telemetry_buffer.agent_axes import agent_has_symptomatic_presentation
 # the one reported, since the observation model conditions on it.
 CHANNEL_PRIORITY: tuple[str, ...] = ("sick_call", "screening", "cascade", "wearable")
 UNREPORTED = "unreported"
-NON_REPORTING_TIERS: frozenset[str] = frozenset({"subclinical", "asymptomatic"})
+# Universal non-reporting tier (ADV-118): pathogen-specific non-reporting tiers
+# are derived from ``data/pathogens/active_profiles.json`` sick-call reporting
+# probabilities so ``norwalk_gi`` subclinical sick-call reporters (0.45/0.50
+# reporting probability, 0.55 case eligibility) are preserved while respiratory
+# profiles with zero subclinical reporting still exclude ``"subclinical"``.
+NON_REPORTING_TIERS: frozenset[str] = frozenset({"asymptomatic"})
+_ACTIVE_PROFILES_PATH = (
+    Path(__file__).resolve().parents[3] / "data" / "pathogens" / "active_profiles.json"
+)
+_PATHOGEN_ALIASES: Mapping[str, str] = {
+    "norovirus": "norwalk_gi",
+    "norwalk": "norwalk_gi",
+    "covid": "sars_cov2_resp",
+    "covid19": "sars_cov2_resp",
+    "sars_cov2": "sars_cov2_resp",
+    "influenza": "influenza_a",
+    "flu": "influenza_a",
+}
 ROLES: tuple[str, ...] = ("passenger", "crew")
 
 
@@ -172,9 +192,101 @@ def _case_role(case: Mapping[str, Any]) -> str:
     return "crew" if bool(case.get("crew")) else "passenger"
 
 
-def _case_is_non_reporting_tier(case: Mapping[str, Any]) -> bool:
+def _tiers_from_pathogen_profile(profile: Mapping[str, Any]) -> frozenset[str]:
+    """Derive non-reporting severity tiers from a single pathogen profile."""
+    severity = profile.get("severity_model") or {}
+    obs = profile.get("observation_model") or {}
+    states = severity.get("states") or ()
+    elig = obs.get("syndrome_case_eligibility_by_severity") or ()
+    rep_pre = obs.get("reporting_probability_by_severity_pre_recognition") or ()
+    rep_post = obs.get("reporting_probability_by_severity_post_recognition") or ()
+    if not states:
+        return NON_REPORTING_TIERS
+    tiers: set[str] = set(NON_REPORTING_TIERS)
+    for idx, raw_state in enumerate(states):
+        state = str(raw_state).strip().lower()
+        if not state:
+            continue
+        e_val = float(elig[idx]) if idx < len(elig) else 1.0
+        pre_val = float(rep_pre[idx]) if idx < len(rep_pre) else 0.0
+        post_val = float(rep_post[idx]) if idx < len(rep_post) else 0.0
+        if e_val <= 0.0 or max(pre_val, post_val) <= 0.0:
+            tiers.add(state)
+    return frozenset(tiers)
+
+
+def _index_pathogen_profiles(raw_doc: Any) -> dict[str, frozenset[str]]:
+    """Map normalized pathogen IDs to their config-derived non-reporting tiers."""
+    out: dict[str, frozenset[str]] = {}
+    if isinstance(raw_doc, Mapping):
+        entries = raw_doc.get("pathogens")
+        if isinstance(entries, list):
+            for entry in entries:
+                if isinstance(entry, Mapping):
+                    raw_pid = entry.get("pathogen_id") or entry.get("id")
+                    if raw_pid:
+                        pid = str(raw_pid).strip().lower()
+                        out[pid] = _tiers_from_pathogen_profile(entry)
+        else:
+            for pid, entry in raw_doc.items():
+                if isinstance(entry, Mapping):
+                    out[str(pid).strip().lower()] = _tiers_from_pathogen_profile(entry)
+    return out
+
+
+@lru_cache(maxsize=1)
+def _cached_active_profile_non_reporting_tiers() -> dict[str, frozenset[str]]:
+    if not _ACTIVE_PROFILES_PATH.is_file():
+        return {}
+    doc = json.loads(_ACTIVE_PROFILES_PATH.read_text(encoding="utf-8"))
+    return _index_pathogen_profiles(doc)
+
+
+def non_reporting_tiers_for_pathogen(
+    pathogen: str | None = None,
+    *,
+    pathogen_profiles: Mapping[str, Any] | None = None,
+) -> frozenset[str]:
+    """Return non-reporting severity tiers derived from pathogen sick-call config.
+
+    For ``norwalk_gi`` (which assigns 0.45 pre / 0.50 post sick-call reporting
+    probability and 0.55 case eligibility to ``"subclinical"``), only
+    ``"asymptomatic"`` is non-reporting. For ``sars_cov2_resp`` and
+    ``influenza_a`` (0.0 subclinical reporting), both ``"asymptomatic"`` and
+    ``"subclinical"`` are non-reporting.
+    """
+    if pathogen is None or not str(pathogen).strip():
+        return NON_REPORTING_TIERS
+    norm = str(pathogen).strip().lower()
+    canonical = _PATHOGEN_ALIASES.get(norm, norm)
+    tier_map = (
+        _index_pathogen_profiles(pathogen_profiles)
+        if pathogen_profiles is not None
+        else _cached_active_profile_non_reporting_tiers()
+    )
+    return tier_map.get(canonical, NON_REPORTING_TIERS)
+
+
+def _case_is_non_reporting_tier(
+    case: Mapping[str, Any],
+    *,
+    pathogen: str | None = None,
+    pathogen_profiles: Mapping[str, Any] | None = None,
+) -> bool:
     tier = str(case.get("symptom_tier") or case.get("symptom_presentation") or "").strip().lower()
-    return tier in NON_REPORTING_TIERS
+    if not tier:
+        return False
+    case_pathogen = case.get("pathogen")
+    effective_pathogen = (
+        str(case_pathogen)
+        if case_pathogen is not None and str(case_pathogen).strip()
+        else pathogen
+    )
+    tiers = non_reporting_tiers_for_pathogen(
+        effective_pathogen,
+        pathogen_profiles=pathogen_profiles,
+    )
+    return tier in tiers
 
 
 def filter_infirmary_cases(
@@ -184,13 +296,18 @@ def filter_infirmary_cases(
     exclude_subclinical: bool = True,
     require_sick_call: bool = True,
     max_epoch: int | None = None,
+    pathogen: str | None = None,
+    pathogen_profiles: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Filter line-list rows to CDC VSP / infirmary-comparable clinical cases.
 
-    Strictly separates reported infirmary cases from latent GI onsets:
+    Strictly separates reported infirmary cases from latent onsets:
     - excludes ``reported_via == "unreported"`` (and non-sick-call channels
       such as wearable/cascade when ``require_sick_call=True``);
-    - excludes ``"subclinical"`` / ``"asymptomatic"`` non-reporting cases;
+    - excludes pathogen-configured non-reporting tiers (``"asymptomatic"`` for
+      ``norwalk_gi`` so subclinical sick-call reporters are retained per
+      ADV-118; ``"asymptomatic"`` and ``"subclinical"`` for pathogens with zero
+      subclinical sick-call reporting such as ``sars_cov2_resp``/``influenza_a``);
     - applies optional right-censoring at ``max_epoch`` (e.g., Day-7 morning
       disembarkation at ~175 epochs).
     """
@@ -201,7 +318,11 @@ def filter_infirmary_cases(
             continue
         if require_sick_call and channel != "sick_call":
             continue
-        if exclude_subclinical and _case_is_non_reporting_tier(raw):
+        if exclude_subclinical and _case_is_non_reporting_tier(
+            raw,
+            pathogen=pathogen,
+            pathogen_profiles=pathogen_profiles,
+        ):
             continue
         if max_epoch is not None:
             onset = int(raw["onset_epoch"])

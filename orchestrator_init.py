@@ -1216,11 +1216,52 @@ def update_route_attribution(
         )
 
 
+DEFAULT_GI_NOISE_REASONS: frozenset[str] = frozenset({"seasickness", "gastrointestinal"})
+
+
+def extract_gi_noise_ids(
+    syn_result: dict[str, Any],
+    *,
+    gi_noise_reasons: frozenset[str] = DEFAULT_GI_NOISE_REASONS,
+) -> set[int]:
+    """Extract healthy background-noise agent IDs presenting with GI complaints (ADV-114)."""
+    gi_ids: set[int] = set()
+    for entry in syn_result.get("noise_reasons") or ():
+        if not isinstance(entry, dict) or entry.get("agent_id") is None:
+            continue
+        reason = str(entry.get("reason") or "").strip().lower()
+        syndrome = str(entry.get("syndrome") or "").strip().lower()
+        if reason in gi_noise_reasons or syndrome in gi_noise_reasons:
+            gi_ids.add(int(entry["agent_id"]))
+    return gi_ids
+
+
+def audit_background_noise_config(
+    cfg: dict[str, Any],
+    *,
+    population_size: int | None = None,
+    clock: SimClock | None = None,
+) -> dict[str, Any]:
+    """Verify single-source reconciliation of ``syndromic.background_noise_rate`` (ADV-114)."""
+    from crusher_labs.stoplight import reconcile_background_noise_rate
+
+    return reconcile_background_noise_rate(
+        cfg,
+        population_size=population_size,
+        clock=clock,
+    )
+
+
 def update_ever_reported_ids(
     agents: list[dict[str, Any]],
     syn_result: dict[str, Any],
     ever_reported_ids: set[int],
     ever_reported_noise_ids: set[int],
+    *,
+    gi_specificity: float = 1.0,
+    gi_noise_misclassification_ids: set[int] | None = None,
+    gi_noise_reasons: frozenset[str] = DEFAULT_GI_NOISE_REASONS,
+    rng: np.random.Generator | None = None,
 ) -> None:
     """Accumulate symptomatic reports and separate background-noise IDs.
 
@@ -1228,7 +1269,23 @@ def update_ever_reported_ids(
     asymptomatic agents in ``true_positive_ids``; intersecting with the
     current symptomatic roster prevents those IDs from becoming reported
     cases while preserving the modality's existing sick-call behavior.
+
+    Under the shipped default ``gi_specificity=1.0`` (ADV-114 documented
+    clinical GI case-definition specificity), non-pathogen background visits
+    (e.g., seasickness) stay segregated in ``ever_reported_noise_ids``.
+    Setting ``0.0 <= gi_specificity < 1.0`` enables sensitivity analysis of
+    imperfect clinical GI specificity by routing GI-presenting healthy noise
+    reporters (from ``syn_result["noise_reasons"]``) into ``ever_reported_ids``
+    with false-positive probability ``1.0 - gi_specificity``.
     """
+    spec = float(gi_specificity)
+    if not (0.0 <= spec <= 1.0):
+        raise ValueError(f"gi_specificity must lie in [0.0, 1.0], got {gi_specificity!r}")
+    aboard_ids = {
+        int(agent["agent_id"])
+        for agent in agents
+        if not agent_is_departed(agent)
+    }
     symptomatic_ids = {
         int(agent["agent_id"])
         for agent in agents
@@ -1240,7 +1297,23 @@ def update_ever_reported_ids(
             int(aid) for aid in syn_result.get("true_positive_ids", [])
         ),
     )
-    ever_reported_noise_ids.update(int(aid) for aid in syn_result.get("noise_ids", []))
+    noise_ids = {int(aid) for aid in syn_result.get("noise_ids", [])}
+    ever_reported_noise_ids.update(noise_ids)
+    if spec < 1.0:
+        fp_prob = 1.0 - spec
+        if fp_prob < 1.0 and rng is None:
+            raise ValueError("rng must be supplied when 0.0 < gi_specificity < 1.0")
+        gi_candidates = sorted(
+            extract_gi_noise_ids(syn_result, gi_noise_reasons=gi_noise_reasons)
+            & aboard_ids
+            - ever_reported_ids,
+        )
+        for aid in gi_candidates:
+            misclassified = True if fp_prob >= 1.0 else bool(rng.random() < fp_prob)  # type: ignore[union-attr]
+            if misclassified:
+                ever_reported_ids.add(aid)
+                if gi_noise_misclassification_ids is not None:
+                    gi_noise_misclassification_ids.add(aid)
 
 
 def _tally_role_group_hits(
