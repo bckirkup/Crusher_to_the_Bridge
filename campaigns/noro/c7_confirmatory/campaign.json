@@ -36,7 +36,7 @@
   ],
   "canary": {
     "block": "matrix",
-    "seeds": 15
+    "seeds": 20
   },
   "blocks": {
     "matrix": {
@@ -360,7 +360,7 @@
         314
       ],
       "prereceipt_canary_sizes": [
-        15
+        20
       ]
     }
   }

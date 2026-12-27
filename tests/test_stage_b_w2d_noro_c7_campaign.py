@@ -108,3 +108,41 @@ def test_w2d_firewall_c5_csv_sha256_and_config_yaml_preserved() -> None:
 
     cfg = yaml.safe_load((REPO_ROOT / "crusher_labs/config.yaml").read_text(encoding="utf-8"))
     assert cfg["transmission"]["sanitary_visit_mode"] == "none"
+
+
+def test_w2d_c7_canary_20_order_and_receipt_cli_schema(tmp_path: Path) -> None:
+    design = _load_c7_module("design")
+    val_mod = _load_c7_module("validate")
+    assert design.CANARY_SIZE == 20
+    assert design.PRERECEIPT_CANARY_SIZES == (20,)
+    first20 = design.MATRIX[:20]
+    assert len([c for c in first20 if c["cohort_type"] == "nonfood_primary"]) == 10
+    assert len([c for c in first20 if c["cohort_type"] == "food_only_parity"]) == 5
+    assert len([c for c in first20 if c["cohort_type"] == "pathogen_free_null"]) == 5
+    for cohort in ("nonfood_primary", "food_only_parity", "pathogen_free_null"):
+        assert {c["hull"]["hull_label"] for c in first20 if c["cohort_type"] == cohort} == set(
+            CANONICAL_FIVE_CRUISE_HULLS
+        )
+
+    spec = json.loads((C7_DIR / "campaign.json").read_text(encoding="utf-8"))
+    assert spec["canary"]["seeds"] == 20
+    assert spec["blocks"]["matrix"]["prereceipt_canary_sizes"] == [20]
+
+    # Verify validate.py main() writes execution-pinned receipt fields accepted by scripts/campaign
+    receipt_path = tmp_path / "validated.json"
+    rc = val_mod.main([
+        "--input-dir", str(tmp_path),
+        "--expected-count", "20",
+        "--output", str(receipt_path),
+        "--campaign-queue", "picard-campaign-queue",
+        "--campaign-s3-prefix", "campaign/noro_c7_confirmatory/",
+        "--campaign-image-digest", "sha256:" + "a" * 64,
+        "--campaign-engine-git-sha", "1" * 40,
+    ])
+    assert rc == 2  # empty dir fails closed, still writes structured receipt schema
+    out = json.loads(receipt_path.read_text(encoding="utf-8"))
+    for key in (
+        "valid", "cells_present", "canary_cells_validated", "canary_nondegenerate",
+        "campaign_queue", "campaign_s3_prefix", "campaign_image_digest", "campaign_engine_git_sha",
+    ):
+        assert key in out

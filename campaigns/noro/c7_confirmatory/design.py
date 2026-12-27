@@ -90,8 +90,9 @@ NONFOOD_SEEDS = tuple(range(8105, 8150))  # 45 seeds/hull
 FOOD_SEEDS = (1021, 1883, 2960, 2964, 2989, 3643, 3669, 4066)  # 8 seeds/hull
 PATHOGEN_FREE_SEEDS = tuple(range(9101, 9111))  # 10 seeds/hull
 
-CANARY_SIZE = 15
+CANARY_SIZE = 20
 PRERECEIPT_CANARY_SIZES = (CANARY_SIZE,)
+CANARY_NONFOOD_SEEDS = (8105, 8106)
 CANARY_NONFOOD_SEED = 8105
 CANARY_FOOD_SEED = 1021
 CANARY_PATHOGEN_FREE_SEED = 9101
@@ -209,10 +210,10 @@ def _canary_first_order(
     food: list[dict[str, Any]],
     pathogen_free: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    canary_nonfood = [c for c in nonfood if c["seed"] == CANARY_NONFOOD_SEED]
+    canary_nonfood = [c for c in nonfood if c["seed"] in CANARY_NONFOOD_SEEDS]
     canary_food = [c for c in food if c["seed"] == CANARY_FOOD_SEED]
     canary_null = [c for c in pathogen_free if c["seed"] == CANARY_PATHOGEN_FREE_SEED]
-    rest_nonfood = [c for c in nonfood if c["seed"] != CANARY_NONFOOD_SEED]
+    rest_nonfood = [c for c in nonfood if c["seed"] not in CANARY_NONFOOD_SEEDS]
     rest_food = [c for c in food if c["seed"] != CANARY_FOOD_SEED]
     rest_null = [c for c in pathogen_free if c["seed"] != CANARY_PATHOGEN_FREE_SEED]
     return (
