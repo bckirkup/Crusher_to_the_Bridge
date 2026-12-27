@@ -43,6 +43,10 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from simulation_utils.launch_gate.tier2_preflight import (  # noqa: E402
+    compute_live_covid_constants,
+)
+
 DEFAULT_DESIGN_REL = "picard_framework/runs/covid_dp_union_04_design.json"
 PRIMARY_ARM_ID = "union_niid"
 SCORED_LEGS: tuple[str, ...] = (
@@ -1299,6 +1303,45 @@ def _check_campaign_completeness(
     return missing, incomplete, failed_quota_or_balance
 
 
+def audit_sensitivity_arm_evidence(
+    cells: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Audit artifact-level emission_shape and dose_response_resolved depth (ADV-066)."""
+    n_cells = len(cells)
+    n_with_emission = 0
+    n_with_dose = 0
+    source_families: set[str] = set()
+    dose_models: set[str] = set()
+    match_modes: set[str] = set()
+    for cell in cells:
+        es = cell.get("emission_shape")
+        if isinstance(es, Mapping) and (es.get("daily") or es.get("episodic_burst")):
+            n_with_emission += 1
+            if es.get("source_family"):
+                source_families.add(str(es["source_family"]))
+        dr = cell.get("dose_response_resolved") or cell.get("dose_response")
+        if isinstance(dr, Mapping) and dr.get("model"):
+            n_with_dose += 1
+            dose_models.add(str(dr["model"]))
+            if dr.get("match_mode"):
+                match_modes.add(str(dr["match_mode"]))
+    if n_cells > 0 and n_with_emission == n_cells and n_with_dose == n_cells:
+        evidence_class = "artifact_level_emission_and_dose_serialization"
+    elif n_cells > 0 and n_with_dose == n_cells:
+        evidence_class = "artifact_level_dose_only"
+    else:
+        evidence_class = "incomplete_artifact_serialization"
+    return {
+        "n_cells": n_cells,
+        "n_with_emission_shape": n_with_emission,
+        "n_with_dose_response_resolved": n_with_dose,
+        "source_families": sorted(source_families),
+        "dose_models": sorted(dose_models),
+        "match_modes": sorted(match_modes),
+        "evidence_class": evidence_class,
+    }
+
+
 def evaluate_dp_union_04(
     cells_by_theta: Mapping[float, Sequence[Mapping[str, Any]]],
     *,
@@ -1404,10 +1447,18 @@ def evaluate_dp_union_04(
         ]
 
     public_rungs = [{k: v for k, v in r.items() if k != "_samples"} for r in rungs]
+    sensitivity_evidence_audit = {
+        arm_id: audit_sensitivity_arm_evidence(
+            [c for cells_in_rung in arm_rungs.values() for c in cells_in_rung]
+        )
+        for arm_id, arm_rungs in sorted(sensitivity_by_arm.items())
+    }
     return {
         "campaign_id": "DP-UNION-04",
         "primary_arm_id": primary_arm_id,
         "scored_legs": list(SCORED_LEGS),
+        "constants_evidence": compute_live_covid_constants(),
+        "sensitivity_evidence_audit": sensitivity_evidence_audit,
         "firewall": {
             "held_out_targets_read": False,
             "blocked_targets_scored": [],
