@@ -105,6 +105,7 @@ def _make_core(
     *,
     profiles: dict[str, dict[str, object]] | None = None,
     seed: int = 42,
+    epoch_duration_hours: float = 1.0,
 ) -> TransmissionCore:
     tx: dict[str, object] = {"sanitary_visit_mode": "dwell_weighted"}
     if tx_overrides:
@@ -116,7 +117,7 @@ def _make_core(
         zone_floor_areas={HEAD: 8.1, THEATER: 300.0},
         sanitary_zone_map={THEATER: {"male": HEAD}},
         pathogen_profiles=profiles if profiles is not None else {PATHOGEN: _noro_profile()},
-        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=1.0, mode=HOURS)),
+        runtime=TransmissionRuntime(clock=SimClock(epoch_duration_hours=epoch_duration_hours, mode=HOURS)),
         cfg={"transmission": tx},
     )
 
@@ -474,3 +475,277 @@ def test_adv089_post_wash_exit_door_recontamination_ordering_and_mass_conservati
     for bad in (-0.1, 1.1, True, float("nan")):
         with pytest.raises(ValueError, match="sanitary_exit_door_recontamination_prob"):
             _make_core({"sanitary_exit_door_recontamination_prob": bad})
+
+
+# ---------------------------------------------------------------------------
+# PR #1601 review regressions (ADV-116 & ADV-089)
+# ---------------------------------------------------------------------------
+
+
+def test_adv116_multi_epoch_wet_unit_residual_carryover_and_closure() -> None:
+    """PRRT_kwDOSl6Rac7JYzKA: wet-unit residual carries across short epochs and drains overboard with zero living-air/HVAC leak."""
+    dt_h = 0.05  # 3-min short epoch -> exp(-26.4222 * 0.05) ~= 0.2668 residual after 1 epoch
+    core = _make_core(
+        {"flush_aerosol_fraction": 1e-6},
+        seed=19,
+        epoch_duration_hours=dt_h,
+    )
+    shedder = _make_agent(1, CABIN_ZONE)
+    shedder.clock = core.clock
+    shedder.infect_with_pathogen(PATHOGEN, 1.0, 0, time_infected=0)
+    shedder.infections[PATHOGEN]["onset_time_infected"] = 0
+    shedder.infections[PATHOGEN]["illness"] = IllnessStatus.SYMPTOMATIC
+    shedder.infections[PATHOGEN]["symptom_axes"] = {DIARRHOEA_AXIS: True}
+    shedder.cabin_mate_ids = frozenset({2})
+
+    mate = _make_agent(2, CABIN_ZONE)
+    mate.cabin_mate_ids = frozenset({1})
+
+    ach = CABIN_WET_UNIT_EXHAUST_M3H / CABIN_WET_UNIT_VOLUME_M3
+    decay = math.exp(-ach * dt_h)
+
+    # Epoch 0: flush emits M0; >25% residual stays in wet-unit-only state.
+    m0 = core._emit_flush(
+        shedder, PATHOGEN, core.pathogen_profiles[PATHOGEN], COMPARTMENT,
+    )
+    assert m0 > 0.0
+    doses0: dict[int, float] = {}
+    core._pathway_flush_aerosol(
+        0, {CABIN_ZONE: [shedder, mate]}, doses0, ContactTracingMatrix(epoch=0),
+        None, pathogen_id=PATHOGEN,
+    )
+    r0 = core.cabin_wet_unit_residual_mass(PATHOGEN, COMPARTMENT)
+    assert r0 == pytest.approx(m0 * decay, rel=1e-12)
+    assert r0 > 0.25 * m0
+    assert (
+        core.sanitary_telemetry["cabin_wet_unit_aerosol_exhausted"] + r0
+    ) == pytest.approx(m0, rel=1e-12)
+    assert core.sanitary_telemetry["cabin_wet_unit_flush_events"] == 1
+    assert core.sanitary_telemetry["cabin_living_air_aerosol_dumped"] == 0.0
+    assert doses0.get(2, 0.0) == 0.0
+    assert core.drain_flush_aerosol(PATHOGEN) == {}
+
+    # Epoch 1: zero new flushes -> residual continues exhausting overboard.
+    doses1: dict[int, float] = {}
+    core._pathway_flush_aerosol(
+        1, {CABIN_ZONE: [shedder, mate]}, doses1, ContactTracingMatrix(epoch=1),
+        None, pathogen_id=PATHOGEN,
+    )
+    r1 = core.cabin_wet_unit_residual_mass(PATHOGEN, COMPARTMENT)
+    assert 0.0 < r1 < r0
+    assert r1 == pytest.approx(r0 * decay, rel=1e-12)
+    assert (
+        core.sanitary_telemetry["cabin_wet_unit_aerosol_exhausted"] + r1
+    ) == pytest.approx(m0, rel=1e-12)
+    assert core.sanitary_telemetry["cabin_wet_unit_flush_events"] == 1
+    assert core.sanitary_telemetry["cabin_living_air_aerosol_dumped"] == 0.0
+    assert doses1.get(2, 0.0) == 0.0
+    assert core.drain_flush_aerosol(PATHOGEN) == {}
+
+    # Epoch 2: second flush M2 combines with residual R1; exact closure holds.
+    m2 = core._emit_flush(
+        shedder, PATHOGEN, core.pathogen_profiles[PATHOGEN], COMPARTMENT,
+    )
+    assert m2 > 0.0
+    doses2: dict[int, float] = {}
+    core._pathway_flush_aerosol(
+        2, {CABIN_ZONE: [shedder, mate]}, doses2, ContactTracingMatrix(epoch=2),
+        None, pathogen_id=PATHOGEN,
+    )
+    r2 = core.cabin_wet_unit_residual_mass(PATHOGEN, COMPARTMENT)
+    assert r2 == pytest.approx((r1 + m2) * decay, rel=1e-12)
+    assert (
+        core.sanitary_telemetry["cabin_wet_unit_aerosol_exhausted"] + r2
+    ) == pytest.approx(m0 + m2, rel=1e-12)
+    assert core.sanitary_telemetry["cabin_wet_unit_flush_events"] == 2
+    assert core.sanitary_telemetry["cabin_living_air_aerosol_dumped"] == 0.0
+    assert doses2.get(2, 0.0) == 0.0
+    assert core.drain_flush_aerosol(PATHOGEN) == {}
+
+    # Epochs 3-7: zero new flushes -> wet-unit residual monotonically drains overboard.
+    prev_r = r2
+    for ep in range(3, 8):
+        doses_ep: dict[int, float] = {}
+        core._pathway_flush_aerosol(
+            ep, {CABIN_ZONE: [shedder, mate]}, doses_ep, ContactTracingMatrix(epoch=ep),
+            None, pathogen_id=PATHOGEN,
+        )
+        cur_r = core.cabin_wet_unit_residual_mass(PATHOGEN, COMPARTMENT)
+        assert cur_r < prev_r
+        assert (
+            core.sanitary_telemetry["cabin_wet_unit_aerosol_exhausted"] + cur_r
+        ) == pytest.approx(m0 + m2, rel=1e-12)
+        assert core.sanitary_telemetry["cabin_living_air_aerosol_dumped"] == 0.0
+        assert doses_ep.get(2, 0.0) == 0.0
+        assert core.drain_flush_aerosol(PATHOGEN) == {}
+        prev_r = cur_r
+
+
+def test_adv089_pooled_surfaces_reject_explicit_exit_door_recontamination_prob() -> None:
+    """PRRT_kwDOSl6Rac7JYzKw: explicit door-recontamination prob fails closed on pooled sanitary surfaces."""
+    for prob in (0.0, 0.5, 1.0):
+        with pytest.raises(ValueError, match="fixture-level sanitary surfaces"):
+            _make_core({
+                "fomite_representation": "pooled",
+                "sanitary_exit_hand_wash": True,
+                "sanitary_exit_door_recontamination_prob": prob,
+            })
+
+    # Pooled surfaces without explicit door-recontamination prob stay valid.
+    core_pooled = _make_core({
+        "fomite_representation": "pooled",
+        "sanitary_exit_hand_wash": True,
+    })
+    assert core_pooled.fomite_representation == "pooled"
+    assert core_pooled._per_surface is None
+    assert core_pooled.sanitary_exit_hand_wash is True
+
+    # Fixture-level representations accept explicit door-recontamination prob cleanly.
+    for rep in ("per_surface", "item_instances"):
+        core_fix = _make_core({
+            "fomite_representation": rep,
+            "sanitary_exit_hand_wash": True,
+            "sanitary_exit_door_recontamination_prob": 0.0,
+        })
+        assert core_fix.fomite_representation == rep
+        assert core_fix.sanitary_exit_door_recontamination_prob == 0.0
+
+
+@pytest.mark.parametrize("representation", ["per_surface", "item_instances"])
+def test_adv089_zero_pickup_hands_free_visit_still_washes_existing_hand_load(
+    representation: str,
+) -> None:
+    """PRRT_kwDOSl6Rac7JYzLL: hands-free exit still washes existing hand load without recording a spurious transfer."""
+    core = _make_core(
+        {
+            "fomite_representation": representation,
+            "sanitary_exit_hand_wash": True,
+            "sanitary_exit_door_recontamination_prob": 0.0,
+        },
+        seed=53,
+    )
+    assert core._per_surface is not None
+    visitor = _make_agent(10, THEATER)
+    initial_hand = 1000.0
+    visitor.hand_load_by_pathogen[PATHOGEN] = initial_hand
+    # Force deterministic compliance so wash always fires on this single visitor.
+    core._sanitary_exit_wash_compliance[visitor.agent_id] = 1.0
+
+    door_mass = 5000.0
+    core.surface_pools_by_pathogen[PATHOGEN] = {HEAD: door_mass}
+    matrix = ContactTracingMatrix(epoch=4)
+    doses: dict[int, float] = {}
+
+    if representation == "per_surface":
+        core._per_surface.mass[(HEAD, PATHOGEN, "door_lever")] = door_mass
+        requests = [(visitor, {"door_lever": 250.0}, 155.0 / 3600.0)]
+        core._deliver_sanitary_requests_by_class(
+            requests, HEAD, 4, doses, matrix, None, PATHOGEN, None,
+        )
+        rem_door = core._per_surface.mass[(HEAD, PATHOGEN, "door_lever")]
+    else:
+        door_key = (HEAD, PATHOGEN, "door_lever", 0)
+        core._per_surface.mass[door_key] = door_mass
+        requests = [(visitor, {door_key: 250.0}, 155.0 / 3600.0)]
+        core._deliver_sanitary_requests_by_instance(
+            requests, HEAD, 4, doses, matrix, None, PATHOGEN, None,
+        )
+        rem_door = core._per_surface.mass[door_key]
+
+    post_hand = visitor.hand_load_by_pathogen[PATHOGEN]
+    # Hilton 2025 field LRV [0.45, 0.55] applied to existing 1000 GEC hand load.
+    assert initial_hand * math.pow(10.0, -0.55) <= post_hand <= initial_hand * math.pow(10.0, -0.45)
+    washed = initial_hand - post_hand
+    assert core.sanitary_telemetry["exit_wash_events"] == 1
+    assert core.sanitary_telemetry["exit_wash_mass_removed"] == pytest.approx(washed, rel=1e-12)
+    assert core.hand_partition[PATHOGEN]["sink_wash_epoch"] == pytest.approx(washed, rel=1e-12)
+    # No spurious surface transfer or mouth pickup recorded, and door_lever untouched.
+    assert core.hand_partition[PATHOGEN].get("source_delivered", 0.0) == 0.0
+    assert core.hand_partition[PATHOGEN].get("sink_mouth_pickup", 0.0) == 0.0
+    assert doses == {}
+    assert matrix.environmental_exposures == []
+    assert matrix.fomite_trailing_exposures == []
+    assert core.sanitary_telemetry["recipients"] == 0
+    assert core.sanitary_telemetry["exit_door_recontamination_events"] == 0
+    assert rem_door == pytest.approx(door_mass, rel=1e-12)
+
+
+@pytest.mark.parametrize("representation", ["per_surface", "item_instances"])
+@pytest.mark.parametrize("resp_pathogen", ["sars_cov2_resp", "influenza_a"])
+def test_adv089_mixed_enteric_respiratory_zero_drift_under_fixture_hands_free_exit(
+    representation: str,
+    resp_pathogen: str,
+) -> None:
+    """PRRT_kwDOSl6Rac7JYzLo: mixed enteric + respiratory run has exact 0.0% respiratory drift across wash/hands-free arms."""
+    def _run_mixed_arm(hand_wash: bool, door_prob: float | None) -> tuple[float, dict[int, float]]:
+        tx: dict[str, object] = {
+            "fomite_representation": representation,
+            "sanitary_exit_hand_wash": hand_wash,
+        }
+        if door_prob is not None:
+            tx["sanitary_exit_door_recontamination_prob"] = door_prob
+        # Enteric profile FIRST, respiratory profile SECOND — exact order where
+        # skipped enteric draws on a shared RNG would perturb respiratory doses.
+        core = _make_core(
+            tx,
+            profiles={PATHOGEN: _noro_profile(), resp_pathogen: _resp_profile()},
+            seed=97,
+        )
+        assert core._per_surface is not None
+
+        noro_visitors = [_make_agent(i, THEATER) for i in range(1, 9)]
+        resp_visitors = [_make_agent(i, THEATER) for i in range(101, 109)]
+
+        noro_door_mass = 2.0e5
+        resp_surf_mass = 2.0e5
+        core.surface_pools_by_pathogen[PATHOGEN] = {HEAD: noro_door_mass}
+        core.surface_pools_by_pathogen[resp_pathogen] = {HEAD: resp_surf_mass}
+
+        noro_doses: dict[int, float] = {}
+        resp_doses: dict[int, float] = {}
+        matrix = ContactTracingMatrix(epoch=6)
+        share = 155.0 / 3600.0
+
+        if representation == "per_surface":
+            # Noro contaminates ONLY door_lever -> hands-free suppresses every visitor's only pickup.
+            core._per_surface.mass[(HEAD, PATHOGEN, "door_lever")] = noro_door_mass
+            core._per_surface.mass[(HEAD, resp_pathogen, "toilet_seat")] = resp_surf_mass * 0.5
+            core._per_surface.mass[(HEAD, resp_pathogen, "door_lever")] = resp_surf_mass * 0.5
+            noro_reqs = [(a, {"door_lever": 300.0}, share) for a in noro_visitors]
+            resp_reqs = [(a, {"toilet_seat": 200.0, "door_lever": 150.0}, share) for a in resp_visitors]
+            core._deliver_sanitary_requests_by_class(
+                noro_reqs, HEAD, 6, noro_doses, matrix, None, PATHOGEN, None,
+            )
+            core._deliver_sanitary_requests_by_class(
+                resp_reqs, HEAD, 6, resp_doses, matrix, None, resp_pathogen, None,
+            )
+        else:
+            noro_key = (HEAD, PATHOGEN, "door_lever", 0)
+            resp_seat_key = (HEAD, resp_pathogen, "toilet_seat", 0)
+            resp_door_key = (HEAD, resp_pathogen, "door_lever", 0)
+            core._per_surface.mass[noro_key] = noro_door_mass
+            core._per_surface.mass[resp_seat_key] = resp_surf_mass * 0.5
+            core._per_surface.mass[resp_door_key] = resp_surf_mass * 0.5
+            noro_reqs = [(a, {noro_key: 300.0}, share) for a in noro_visitors]
+            resp_reqs = [(a, {resp_seat_key: 200.0, resp_door_key: 150.0}, share) for a in resp_visitors]
+            core._deliver_sanitary_requests_by_instance(
+                noro_reqs, HEAD, 6, noro_doses, matrix, None, PATHOGEN, None,
+            )
+            core._deliver_sanitary_requests_by_instance(
+                resp_reqs, HEAD, 6, resp_doses, matrix, None, resp_pathogen, None,
+            )
+        return sum(noro_doses.values()), resp_doses
+
+    noro_off, resp_off = _run_mixed_arm(False, None)
+    noro_pull, resp_pull = _run_mixed_arm(True, 1.0)
+    noro_hf, resp_hf = _run_mixed_arm(True, 0.0)
+
+    # Enteric hands-free arm genuinely suppressed door_lever pickup/dose.
+    assert noro_off > 0.0
+    assert noro_pull > 0.0
+    assert noro_hf == 0.0
+
+    # Downstream respiratory doses must be nonzero and bit-identical (0.0% drift) across all 3 arms.
+    assert sum(resp_off.values()) > 0.0
+    assert resp_pull == resp_off
+    assert resp_hf == resp_off

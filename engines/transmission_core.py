@@ -2610,7 +2610,14 @@ def _parse_sanitary_exit_hand_wash(tx: dict[str, Any]) -> bool:
 
 
 def _parse_sanitary_exit_door_recontamination_prob(tx: dict[str, Any]) -> float:
-    """Probability an exiting restroom visitor touches the bare exit door handle post-wash (ADV-089)."""
+    """Probability an exiting restroom visitor touches the bare exit door handle post-wash (ADV-089).
+
+    Door-recontamination comparisons require fixture-level sanitary surfaces
+    (``transmission.fomite_representation`` in ``{'per_surface', 'item_instances'}``).
+    When ``transmission.sanitary_exit_hand_wash=True`` with pooled sanitary
+    surfaces (no ``door_lever`` fixture identity), explicitly configuring this
+    key fails closed with ``ValueError`` in ``_init_sanitary_state``.
+    """
     raw = tx.get(
         "sanitary_exit_door_recontamination_prob",
         DEFAULT_SANITARY_EXIT_DOOR_RECONTAMINATION_PROB,
@@ -5144,7 +5151,7 @@ class TransmissionCore:
             _parse_sanitary_exit_door_recontamination_prob(tx)
         )
         self._sanitary_exit_wash_rng = (
-            np.random.default_rng(self.rng.bit_generator.seed_seq.spawn(1)[0])
+            self._derive_sanitary_exit_wash_rng(self.rng)
             if self.sanitary_exit_hand_wash
             else None
         )
@@ -5176,6 +5183,18 @@ class TransmissionCore:
             if self.per_surface_config is not None
             else "pooled"
         )
+        if (
+            self.sanitary_exit_hand_wash
+            and "sanitary_exit_door_recontamination_prob" in tx
+            and self.fomite_representation == "pooled"
+        ):
+            raise ValueError(
+                "transmission.sanitary_exit_door_recontamination_prob requires "
+                "fixture-level sanitary surfaces "
+                "(transmission.fomite_representation in {'per_surface', "
+                "'item_instances'}) when transmission.sanitary_exit_hand_wash=True; "
+                "pooled sanitary surfaces have no door_lever fixture identity.",
+            )
         # The blackwater tank reads mass that is otherwise dropped (the
         # non-aerosolised bowl share and emesis ``non_touchable``) and
         # consumes no RNG, so the off path is bit-identical.
@@ -5188,6 +5207,9 @@ class TransmissionCore:
         self._flush_aerosol_emitted_by_pathogen: dict[
             str, dict[str, list[tuple[KorkinAgent, float]]]
         ] = {}
+        # ADV-116: per-pathogen, per-cabin wet-unit-only aerosol residual carried
+        # across consecutive epochs (never sleeping-cabin living air or HVAC).
+        self._cabin_wet_unit_residual_by_pathogen: dict[str, dict[str, float]] = {}
         self.sanitary_telemetry: dict[str, float] = {
             "visits": 0,
             "person_seconds": 0.0,
@@ -5537,6 +5559,26 @@ class TransmissionCore:
         so neither the parent stream nor its spawn counter is touched.
         """
         spawn_key = 98317
+        seed_seq = getattr(rng.bit_generator, "seed_seq", None)
+        if isinstance(seed_seq, np.random.SeedSequence):
+            child = np.random.SeedSequence(
+                seed_seq.entropy,
+                spawn_key=(*seed_seq.spawn_key, spawn_key),
+            )
+            return np.random.default_rng(child)
+        return np.random.default_rng(spawn_key)
+
+    @staticmethod
+    def _derive_sanitary_exit_wash_rng(
+        rng: np.random.Generator,
+    ) -> np.random.Generator:
+        """Isolated generator for enteric exit hand-wash & door-touch draws (ADV-089).
+
+        Reads the parent seed sequence entropy without calling ``spawn``,
+        so toggling ``sanitary_exit_hand_wash`` neither advances the shared
+        generator nor mutates its spawn counter.
+        """
+        spawn_key = 98321
         seed_seq = getattr(rng.bit_generator, "seed_seq", None)
         if isinstance(seed_seq, np.random.SeedSequence):
             child = np.random.SeedSequence(
@@ -14593,35 +14635,40 @@ class TransmissionCore:
         emitted = self._flush_aerosol_emitted_by_pathogen.pop(
             pathogen_id, {},
         )
-        if not emitted:
-            return
-        agents = {
-            a.agent_id: a
-            for occ in zone_occupants.values()
-            for a in occ
-        }
-        visits_at_venue = self._flush_visits_at_venue(pathogen_id, agents)
-        units = self._cabin_compartments(zone_occupants)
-        for venue, entries in emitted.items():
-            mass = sum(load for _, load in entries)
-            if mass <= 0.0:
-                continue
-            source_attribution = attribution(
-                ledger, self._shedder_mix(entries, pathogen_id),
+        processed_cabin_venues: set[str] = set()
+        if emitted:
+            agents = {
+                a.agent_id: a
+                for occ in zone_occupants.values()
+                for a in occ
+            }
+            visits_at_venue = self._flush_visits_at_venue(pathogen_id, agents)
+            units = self._cabin_compartments(zone_occupants)
+            for venue, entries in emitted.items():
+                mass = sum(load for _, load in entries)
+                if mass <= 0.0:
+                    continue
+                source_attribution = attribution(
+                    ledger, self._shedder_mix(entries, pathogen_id),
+                )
+                source_ids = [agent.agent_id for agent, _ in entries]
+                if self.zone_types.get(venue) == "Sanitary":
+                    self._dose_flush_sanitary(
+                        venue, mass, source_ids, source_attribution, agents,
+                        visits_at_venue.get(venue, {}), pathogen_id,
+                        agent_doses, agent_pathway_doses, matrix,
+                    )
+                else:
+                    processed_cabin_venues.add(venue)
+                    self._dose_flush_cabin(
+                        venue, mass, source_ids, source_attribution, units,
+                        pathogen_id, agent_doses, agent_pathway_doses, matrix,
+                        epoch,
+                    )
+        if self.flush_cabin_wet_unit_exhaust:
+            self._exhaust_pending_cabin_wet_units(
+                pathogen_id, exclude_venues=processed_cabin_venues,
             )
-            source_ids = [agent.agent_id for agent, _ in entries]
-            if self.zone_types.get(venue) == "Sanitary":
-                self._dose_flush_sanitary(
-                    venue, mass, source_ids, source_attribution, agents,
-                    visits_at_venue.get(venue, {}), pathogen_id,
-                    agent_doses, agent_pathway_doses, matrix,
-                )
-            else:
-                self._dose_flush_cabin(
-                    venue, mass, source_ids, source_attribution, units,
-                    pathogen_id, agent_doses, agent_pathway_doses, matrix,
-                    epoch,
-                )
 
     def _flush_visits_at_venue(
         self,
@@ -14696,6 +14743,72 @@ class TransmissionCore:
                 dose, mass, concentration, "sanitary",
             )
 
+    def cabin_wet_unit_residual_mass(
+        self,
+        pathogen_id: str,
+        venue: str | None = None,
+    ) -> float:
+        """Return remaining aerosol mass inside wet-unit-only state (ADV-116)."""
+        residual_map = self._cabin_wet_unit_residual_by_pathogen.get(pathogen_id)
+        if not residual_map:
+            return 0.0
+        if venue is not None:
+            return float(residual_map.get(venue, 0.0))
+        return float(sum(residual_map.values()))
+
+    def _exhaust_cabin_wet_unit(
+        self,
+        pathogen_id: str,
+        venue: str,
+        new_mass: float,
+    ) -> None:
+        """Advance one cabin wet unit by one epoch of overboard exhaust (ADV-116).
+
+        Combines any prior-epoch wet-unit residual with ``new_mass``, partitions
+        into overboard exhaust and end-of-epoch wet-unit residual via
+        ``cabin_wet_unit_mass_balance``, and keeps all residual mass strictly
+        inside wet-unit-only state (never sleeping-cabin living air or HVAC).
+        """
+        residual_map = self._cabin_wet_unit_residual_by_pathogen.get(pathogen_id)
+        carry = residual_map.pop(venue, 0.0) if residual_map is not None else 0.0
+        total_mass = carry + new_mass
+        if total_mass <= 0.0:
+            if residual_map is not None and not residual_map:
+                self._cabin_wet_unit_residual_by_pathogen.pop(pathogen_id, None)
+            return
+        mb = cabin_wet_unit_mass_balance(
+            total_mass, hours=self.clock.hours_per_epoch,
+        )
+        if new_mass > 0.0:
+            self.sanitary_telemetry["cabin_wet_unit_flush_events"] += 1
+        self.sanitary_telemetry["cabin_wet_unit_aerosol_exhausted"] += (
+            mb["exhausted_overboard"]
+        )
+        self.sanitary_telemetry["cabin_living_air_aerosol_dumped"] += (
+            mb["living_air_dumped"]
+        )
+        residual = mb["residual_wet_unit_end"]
+        if residual > 0.0:
+            self._cabin_wet_unit_residual_by_pathogen.setdefault(
+                pathogen_id, {},
+            )[venue] = residual
+        elif residual_map is not None and not residual_map:
+            self._cabin_wet_unit_residual_by_pathogen.pop(pathogen_id, None)
+
+    def _exhaust_pending_cabin_wet_units(
+        self,
+        pathogen_id: str,
+        *,
+        exclude_venues: set[str],
+    ) -> None:
+        """Continue exhausting prior-epoch wet-unit residuals on zero-flush epochs."""
+        residual_map = self._cabin_wet_unit_residual_by_pathogen.get(pathogen_id)
+        if not residual_map:
+            return
+        for venue in list(residual_map.keys()):
+            if venue not in exclude_venues:
+                self._exhaust_cabin_wet_unit(pathogen_id, venue, 0.0)
+
     def _dose_flush_cabin(
         self,
         venue: str,
@@ -14721,16 +14834,7 @@ class TransmissionCore:
         unpartitioned whole-cabin dilution treatment for backward comparison.
         """
         if self.flush_cabin_wet_unit_exhaust:
-            mb = cabin_wet_unit_mass_balance(
-                mass, hours=self.clock.hours_per_epoch,
-            )
-            self.sanitary_telemetry["cabin_wet_unit_flush_events"] += 1
-            self.sanitary_telemetry["cabin_wet_unit_aerosol_exhausted"] += (
-                mb["exhausted_overboard"]
-            )
-            self.sanitary_telemetry["cabin_living_air_aerosol_dumped"] += (
-                mb["living_air_dumped"]
-            )
+            self._exhaust_cabin_wet_unit(pathogen_id, venue, mass)
             return
         self.sanitary_telemetry["cabin_living_air_aerosol_dumped"] += mass
         susceptible = self._get_susceptible(
@@ -17433,6 +17537,44 @@ class TransmissionCore:
         self.sanitary_telemetry["exit_wash_mass_removed"] += washed_mass
         return retained
 
+    def _handle_suppressed_sanitary_pickup(
+        self,
+        agent: KorkinAgent,
+        venue: str,
+        epoch: int,
+        share: float,
+        pathogen_id: str,
+        *,
+        door_suppressed: bool,
+    ) -> None:
+        """Wash existing enteric hand load and keep CRN parity on suppressed door pickup (ADV-089).
+
+        When a visitor arrives with existing hand load, declines the exit door
+        handle (hands-free/towel exit), and has zero pre-wash fixture pickup:
+        1) Their existing hand load still receives exit handwashing via
+           ``_apply_sanitary_exit_hand_wash`` (exact EXTERNAL-SEQUESTER
+           conservation via ``sink_wash_epoch``, zero spurious surface transfer).
+        2) If an exit-door pickup was suppressed (``door_suppressed=True``),
+           consume the exact parity mouth-contact draws on ``_fomite_rng`` and
+           discard the dummy return value so downstream respiratory pathogens in
+           mixed multi-pathogen runs see the bit-identical RNG state.
+        """
+        existing_hand = agent.hand_load_by_pathogen.get(pathogen_id, 0.0)
+        if existing_hand > 0.0:
+            post_wash = self._apply_sanitary_exit_hand_wash(
+                agent, existing_hand, pathogen_id,
+            )
+            agent.hand_load_by_pathogen[pathogen_id] = post_wash
+        if door_suppressed:
+            self._hand_to_mouth_dose(
+                agent,
+                epoch,
+                1.0,
+                self._fomite_rng(agent, venue),
+                contact_scale=share,
+                allow_eating_rate=False,
+            )
+
     def _deliver_one_sanitary_pickup(
         self,
         agent: KorkinAgent,
@@ -17538,6 +17680,104 @@ class TransmissionCore:
             delivered_total += delivered
         return delivered_total
 
+    def _is_partially_bypassed_exit_door(
+        self,
+        surface_class: str,
+        split_exit_door: bool,
+    ) -> bool:
+        """Whether an exit-door pool may retain mass because some visitors bypass it."""
+        return (
+            split_exit_door
+            and surface_class in SANITARY_EXIT_DOOR_SURFACE_CLASSES
+            and self.sanitary_exit_door_recontamination_prob < 1.0
+        )
+
+    def _dispatch_split_sanitary_pickup(
+        self,
+        agent: KorkinAgent,
+        pre_wash: float,
+        door_taken: float,
+        share: float,
+        ctx: _SanitaryPickupContext,
+        *,
+        split_exit_door: bool,
+        door_suppressed: bool,
+    ) -> None:
+        """Deliver non-zero fixture pickup or wash existing hand load on suppressed exit."""
+        if pre_wash + door_taken <= 0.0:
+            if split_exit_door:
+                self._handle_suppressed_sanitary_pickup(
+                    agent, ctx.venue, ctx.epoch, share, ctx.pathogen_id,
+                    door_suppressed=door_suppressed,
+                )
+            return
+        self._deliver_one_sanitary_pickup(
+            agent, pre_wash, share, ctx,
+            post_wash_recontamination=door_taken,
+        )
+
+    def _partition_class_sanitary_request(
+        self,
+        request: dict[str, float],
+        classes: set[str],
+        scales: dict[str, float],
+        delivered_by_class: dict[str, float],
+        split_exit_door: bool,
+    ) -> tuple[float, float, bool]:
+        """Split one visitor's per-class sanitary request into pre-wash and post-wash door mass."""
+        pre_wash = 0.0
+        door_items: list[tuple[str, float]] = []
+        for c in classes:
+            served = request.get(c, 0.0) * scales[c]
+            if split_exit_door and c in SANITARY_EXIT_DOOR_SURFACE_CLASSES:
+                if served > 0.0:
+                    door_items.append((c, served))
+            else:
+                pre_wash += served
+                delivered_by_class[c] += served
+        if not door_items:
+            return pre_wash, 0.0, False
+        if not self._draw_exit_door_touch_occurs():
+            return pre_wash, 0.0, True
+        door_taken = 0.0
+        for c, served in door_items:
+            door_taken += served
+            delivered_by_class[c] += served
+        return pre_wash, door_taken, False
+
+    def _partition_instance_sanitary_request(
+        self,
+        agent_id: int,
+        request: dict[tuple[str, str, str, int], float],
+        keys: set[tuple[str, str, str, int]],
+        scales: dict[tuple[str, str, str, int], float],
+        delivered_by_instance: dict[tuple[str, str, str, int], float],
+        split_exit_door: bool,
+    ) -> tuple[float, float, bool]:
+        """Split one visitor's per-instance sanitary request into pre-wash and post-wash door mass."""
+        pre_wash = 0.0
+        door_keys: list[tuple[tuple[str, str, str, int], float]] = []
+        for key in keys:
+            served = request.get(key, 0.0) * scales[key]
+            if split_exit_door and key[2] in SANITARY_EXIT_DOOR_SURFACE_CLASSES:
+                if served > 0.0:
+                    door_keys.append((key, served))
+                continue
+            pre_wash += served
+            delivered_by_instance[key] += served
+            if served > 0.0:
+                self._per_surface.record_served(key, agent_id)
+        if not door_keys:
+            return pre_wash, 0.0, False
+        if not self._draw_exit_door_touch_occurs():
+            return pre_wash, 0.0, True
+        door_taken = 0.0
+        for key, served in door_keys:
+            door_taken += served
+            delivered_by_instance[key] += served
+            self._per_surface.record_served(key, agent_id)
+        return pre_wash, door_taken, False
+
     def _deliver_sanitary_requests_by_class(
         self,
         requests: list[tuple[KorkinAgent, dict[str, float], float]],
@@ -17590,38 +17830,23 @@ class TransmissionCore:
         )
         delivered_by_class = dict.fromkeys(classes, 0.0)
         for agent, request, share in requests:
-            pre_wash = 0.0
-            door_raw = 0.0
-            for c in classes:
-                served = request.get(c, 0.0) * scales[c]
-                if split_exit_door and c in SANITARY_EXIT_DOOR_SURFACE_CLASSES:
-                    door_raw += served
-                else:
-                    pre_wash += served
-                    delivered_by_class[c] += served
-            door_taken = (
-                door_raw
-                if (door_raw > 0.0 and self._draw_exit_door_touch_occurs())
-                else 0.0
+            pre_wash, door_taken, door_suppressed = (
+                self._partition_class_sanitary_request(
+                    request, classes, scales, delivered_by_class,
+                    split_exit_door,
+                )
             )
-            if door_taken > 0.0:
-                for c in classes:
-                    if c in SANITARY_EXIT_DOOR_SURFACE_CLASSES:
-                        delivered_by_class[c] += request.get(c, 0.0) * scales[c]
-            if pre_wash + door_taken <= 0.0:
-                continue
-            self._deliver_one_sanitary_pickup(
-                agent, pre_wash, share, ctx,
-                post_wash_recontamination=door_taken,
+            self._dispatch_split_sanitary_pickup(
+                agent, pre_wash, door_taken, share, ctx,
+                split_exit_door=split_exit_door,
+                door_suppressed=door_suppressed,
             )
         # A class whose demand exceeds its supply is emptied exactly, as
         # in _deliver_fomite_requests_by_class (except door_lever when some
         # visitors avoided bare-handle contact via hands-free/towel exit).
         for c in classes:
-            if scales[c] < 1.0 and not (
-                split_exit_door
-                and c in SANITARY_EXIT_DOOR_SURFACE_CLASSES
-                and self.sanitary_exit_door_recontamination_prob < 1.0
+            if scales[c] < 1.0 and not self._is_partially_bypassed_exit_door(
+                c, split_exit_door,
             ):
                 delivered_by_class[c] = self._per_surface.mass.get(
                     (venue, pathogen_id, c), 0.0,
@@ -17727,35 +17952,20 @@ class TransmissionCore:
         )
         delivered_by_instance = dict.fromkeys(keys, 0.0)
         for agent, request, share in requests:
-            pre_wash = 0.0
-            door_keys: list[tuple[tuple[str, str, str, int], float]] = []
-            for key in keys:
-                served = request.get(key, 0.0) * scales[key]
-                if split_exit_door and key[2] in SANITARY_EXIT_DOOR_SURFACE_CLASSES:
-                    if served > 0.0:
-                        door_keys.append((key, served))
-                else:
-                    pre_wash += served
-                    delivered_by_instance[key] += served
-                    if served > 0.0:
-                        self._per_surface.record_served(key, agent.agent_id)
-            door_taken = 0.0
-            if door_keys and self._draw_exit_door_touch_occurs():
-                for key, served in door_keys:
-                    door_taken += served
-                    delivered_by_instance[key] += served
-                    self._per_surface.record_served(key, agent.agent_id)
-            if pre_wash + door_taken <= 0.0:
-                continue
-            self._deliver_one_sanitary_pickup(
-                agent, pre_wash, share, ctx,
-                post_wash_recontamination=door_taken,
+            pre_wash, door_taken, door_suppressed = (
+                self._partition_instance_sanitary_request(
+                    agent.agent_id, request, keys, scales,
+                    delivered_by_instance, split_exit_door,
+                )
+            )
+            self._dispatch_split_sanitary_pickup(
+                agent, pre_wash, door_taken, share, ctx,
+                split_exit_door=split_exit_door,
+                door_suppressed=door_suppressed,
             )
         for key in keys:
-            if scales[key] < 1.0 and not (
-                split_exit_door
-                and key[2] in SANITARY_EXIT_DOOR_SURFACE_CLASSES
-                and self.sanitary_exit_door_recontamination_prob < 1.0
+            if scales[key] < 1.0 and not self._is_partially_bypassed_exit_door(
+                key[2], split_exit_door,
             ):
                 delivered_by_instance[key] = self._per_surface.mass.get(
                     key, 0.0,
