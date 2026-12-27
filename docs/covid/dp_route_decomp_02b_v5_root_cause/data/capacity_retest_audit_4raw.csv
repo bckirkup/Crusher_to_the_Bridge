@@ -1,0 +1,5 @@
+theta,seed,pre_d16_infections,total_infections,pre_wave_specimens_total,symp_contact_first_pass,symp_contact_retest,symp_contact_total,symp_contact_share_pct,age_75_plus_total,age_65_74_total,other_passengers_total,other_tier_total,crew_wave_specimens,distinct_pax_swabbed_pre,pax_ex_index_total,pax_reach_pct,inf_pax_ex_index_total,unswabbed_inf_pax_pre,recorded_before_share,true_presented_before_share
+1780,20200212,195,296,3063,330,204,534,17.43,1012,762,755,0,831,2662,2665,99.89,132,0,0.2174,0.2441
+3160,20200216,326,631,3063,590,343,933,30.46,855,697,578,0,831,2510,2665,94.18,357,2,0.2185,0.1888
+5620,20200212,1279,1500,3063,1722,506,2228,72.74,534,301,0,0,822,2075,2665,77.86,1083,58,0.3535,0.3496
+10000,20200216,1755,1938,3063,2129,454,2583,84.33,402,78,0,0,737,1958,2665,73.47,1365,108,0.4329,0.4709
