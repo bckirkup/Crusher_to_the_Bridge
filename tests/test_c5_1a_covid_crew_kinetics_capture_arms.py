@@ -393,8 +393,9 @@ def test_adv085_primary_culture_viable_curve_shares_gt_and_eclipse_floor() -> No
     assert active["min_latent_days"] == pytest.approx(1.7)
 
     ov_inc = theta_profile_overrides(active, 1e4)["incubation"]
-    assert ov_inc["median_days"] == pytest.approx(LAUER_2020_ANCESTRAL_INCUBATION["median_days"])
-    assert ov_inc["dispersion"] == pytest.approx(LAUER_2020_ANCESTRAL_INCUBATION["dispersion"])
+    # Cycle 8 unification (ADV-085 / ADV-079): theta_profile_overrides preserves catalog Wei 2021 incubation.
+    assert ov_inc["median_days"] == pytest.approx(inc["median_days"])
+    assert ov_inc["dispersion"] == pytest.approx(inc["dispersion"])
     assert ov_inc["min_days"] == pytest.approx(1.7)
 
     # Analytical intrinsic GT under ancestral Lauer 2020 incubation lands in [4.5, 6.0] d
