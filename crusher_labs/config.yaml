@@ -98,11 +98,18 @@ ship_graph:
       schedule: {template: "crew_medical", night_watch_fraction: 0.05}
     - class_id: "crew_engineering"
       role_group: "crew"
-      fraction: 0.10
+      fraction: 0.09
       home_zone_preference: "CC_"
       free_zone_preference: ""
       duty_zone: "Engine"
       schedule: {template: "crew_engineering", night_watch_fraction: 0.05}
+    - class_id: "crew_bridge"
+      role_group: "crew"
+      fraction: 0.01
+      home_zone_preference: "CC_"
+      free_zone_preference: ""
+      duty_zone: "function:bridge"
+      schedule: {template: "crew_bridge", night_watch_fraction: 0.05}
     - class_id: "crew_galley"
       role_group: "crew"
       fraction: 0.05

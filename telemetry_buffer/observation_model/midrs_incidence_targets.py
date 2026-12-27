@@ -141,7 +141,10 @@ MIDRS_CREW_OUTBREAKS_BY_VOYAGE_LENGTH: dict[str, int] = {
 }
 
 # The crew arm of the posting rule, as CDC's own products record it.  The
-# posted series carries exactly one crew-only posting in 208 (0.48%); MMWR
+# posted series carries exactly one crew-only posting in 152 strict 3-21 day
+# pure-norovirus postings (0.658%; MIDRS_PASSENGER_OUTBREAKS_POSTED_3_21_DAYS
+# = 152, with 150 passenger-posted outbreaks in MIDRS_PASSENGER_OUTBREAKS_POSTED);
+# MMWR
 # investigated 16 crew outbreaks against 156 passenger ones (9.30%), an arm
 # that is *not* disjoint from the passenger one, so it is a ceiling rather
 # than a second estimate.  Neither number is a modelling choice and neither
@@ -409,8 +412,10 @@ MIDRS_GRT_120K_140K_BRACKET: dict[str, Any] = a8_targets_by_grt_band(
 def a9_targets(era: str) -> dict[str, Any] | None:
     """Return fleet and voyage-length A9 targets for the selected era.
 
-    The fleet interval spans 156 MMWR-investigated outbreaks and 208 postings
-    in the project's series, both divided by the same 37,258 voyage reports.
+    The fleet interval spans 156 MMWR-investigated outbreaks and 150 strict
+    3-21 day passenger-posted outbreaks (152 all-channel 3-21 day postings;
+    161 across all voyage lengths) in the project's series, both divided by
+    the same 37,258 voyage reports.
     Table 3 supplies no GRT-band outbreak numerator, so per-hull targets are
     explicitly unavailable rather than inferred.
 
@@ -419,10 +424,11 @@ def a9_targets(era: str) -> dict[str, Any] | None:
     period average and no year of it is separable.  The post arm keeps no
     target because no voyage count has been published for that era at all.
 
-    Both numerators are overwhelmingly passenger-channel: 1 of the 208 postings
-    crossed 3% on crew alone, and MMWR counts 16 crew outbreaks against 156
-    passenger ones, so the observed crew contribution to a posting sits in
-    0.5-9.3% (``midrs_observed_targets.md`` section 4).  The reporting rule
+    Both numerators are overwhelmingly passenger-channel: 1 of the 152 strict
+    3-21 day postings (0.658%) crossed 3% on crew alone, and MMWR counts 16
+    crew outbreaks against 156 passenger ones, so the observed crew
+    contribution to a posting sits in 0.66-9.3%
+    (``midrs_observed_targets.md`` section 4).  The reporting rule
     itself stays passengers *or* crew; the model side reports its passenger
     channel beside the or-rule so a crew arm firing on a different scale is
     visible rather than pooled away.

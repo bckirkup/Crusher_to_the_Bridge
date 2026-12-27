@@ -23,19 +23,15 @@ if _CAMPAIGN_DIR not in sys.path:
 from design import (  # noqa: E402
     ARMS,
     CAMPAIGN_ID,
-    CELL_SCHEMA,
-    EXPEDITION_HULL_LABEL,
+    CSV_SCHEMA_COLUMNS,
     EXPLORER_HULL_LABEL,
     FLEET_A5_HULL_LABELS,
     HULL_BY_LABEL,
     ISAKBAEVA_HULL_LABEL,
-    MATRIX,
     MEGA_HULL_LABEL,
     NONFOOD_SEEDS,
     PATHOGEN_FREE_HULLS,
     PATHOGEN_FREE_SEEDS,
-    SCHEMA_COLUMNS,
-    run_id_for_cell,
 )
 from scipy.stats import beta, binom  # noqa: E402
 
@@ -210,6 +206,26 @@ def _pooled_a5_ratio(rows: list[dict[str, Any]]) -> float | None:
     return (sum_pax / sum_crew) if sum_crew > 0.0 else None
 
 
+def _complement_weighted_pooled_a5_ratio(rows: list[dict[str, Any]]) -> float | None:
+    sum_rep_pax = 0.0
+    sum_n_pax = 0.0
+    sum_rep_crew = 0.0
+    sum_n_crew = 0.0
+    for row in rows:
+        rep_pax = _finite_float(row.get("reported_pax"))
+        n_pax = _finite_float(row.get("n_pax"))
+        rep_crew = _finite_float(row.get("reported_crew"))
+        n_crew = _finite_float(row.get("n_crew"))
+        if None not in (rep_pax, n_pax, rep_crew, n_crew) and n_pax > 0.0 and n_crew > 0.0:
+            sum_rep_pax += rep_pax
+            sum_n_pax += n_pax
+            sum_rep_crew += rep_crew
+            sum_n_crew += n_crew
+    if sum_n_pax <= 0.0 or sum_n_crew <= 0.0 or sum_rep_crew <= 0.0:
+        return None
+    return (sum_rep_pax / sum_n_pax) / (sum_rep_crew / sum_n_crew)
+
+
 def _a5_gate(rows: list[dict[str, Any]], hulls: set[str]) -> dict[str, Any]:
     hull_rows = [row for row in rows if row["hull_label"] in hulls]
     crew_only_excluded = sum(
@@ -224,6 +240,9 @@ def _a5_gate(rows: list[dict[str, Any]], hulls: set[str]) -> dict[str, Any]:
         "crew_only_excluded": crew_only_excluded,
         "median_a5_posted": median_a5,
         "pooled_a5_posted": _pooled_a5_ratio(pax_posted_rows),
+        "complement_weighted_pooled_a5_posted": _complement_weighted_pooled_a5_ratio(
+            pax_posted_rows,
+        ),
         "mean_a5_posted": _mean_finite(a5_values),
         "pass": median_a5 is not None and A5_MIN <= median_a5 <= A5_MAX,
     }
@@ -257,22 +276,37 @@ def holm_adjust(p_values: dict[str, float]) -> dict[str, float]:
     return adjusted
 
 
+def _per_hull_crew_only_leaks(
+    rows: list[dict[str, Any]],
+    fleet_hulls: list[str],
+) -> dict[str, int]:
+    leaks: dict[str, int] = {}
+    for hull_label in fleet_hulls:
+        hull_posted = [
+            row for row in _select(rows, hull_label=hull_label)
+            if row.get("vsp_posted") is True
+        ]
+        hull_pax = sum(1 for row in hull_posted if _pax_driven(row))
+        leaks[hull_label] = len(hull_posted) - hull_pax
+    return leaks
+
+
 def _evaluate_c1_fleet_posting(rows: list[dict[str, Any]]) -> dict[str, Any]:
     nonfood_rows = _select(rows, cohort_type="nonfood_primary")
+    food_rows = _select(rows, cohort_type="food_only_parity")
     mega_rows = _select(nonfood_rows, hull_label=MEGA_HULL_LABEL)
     mega_posted = [row for row in mega_rows if row.get("vsp_posted") is True]
     mega_pax = sum(1 for row in mega_posted if _pax_driven(row))
     mega_leaks = len(mega_posted) - mega_pax
 
     fleet_hulls = sorted(HULL_BY_LABEL)
-    per_hull_leaks: dict[str, int] = {}
-    for hull_label in fleet_hulls:
-        hull_posted = [
-            row for row in _select(nonfood_rows, hull_label=hull_label)
-            if row.get("vsp_posted") is True
-        ]
-        hull_pax = sum(1 for row in hull_posted if _pax_driven(row))
-        per_hull_leaks[hull_label] = len(hull_posted) - hull_pax
+    nonfood_leaks = _per_hull_crew_only_leaks(nonfood_rows, fleet_hulls)
+    food_leaks = _per_hull_crew_only_leaks(food_rows, fleet_hulls)
+    per_hull_leaks = {
+        hull_label: nonfood_leaks[hull_label] + food_leaks[hull_label]
+        for hull_label in fleet_hulls
+    }
+    food_fleet_leaks = sum(food_leaks.values())
     fleet_leaks = sum(per_hull_leaks.values())
     return {
         "hull": MEGA_HULL_LABEL,
@@ -281,9 +315,18 @@ def _evaluate_c1_fleet_posting(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "passenger_driven_postings": mega_pax,
         "crew_only_posting_leaks": mega_leaks,
         "fleet_hulls_checked": fleet_hulls,
+        "cohorts_checked": ["nonfood_primary", "food_only_parity"],
         "per_hull_crew_only_posting_leaks": per_hull_leaks,
+        "per_hull_nonfood_crew_only_posting_leaks": nonfood_leaks,
+        "per_hull_food_only_parity_crew_only_posting_leaks": food_leaks,
+        "food_only_parity_crew_only_posting_leaks": food_fleet_leaks,
         "fleet_crew_only_posting_leaks": fleet_leaks,
-        "pass": mega_pax > 0 and mega_leaks == 0 and fleet_leaks == 0,
+        "pass": (
+            mega_pax > 0
+            and mega_leaks == 0
+            and food_fleet_leaks == 0
+            and fleet_leaks == 0
+        ),
     }
 
 
@@ -393,10 +436,43 @@ def _route_share_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _evaluate_c7_vsp_731(
+    arm_cells: list[tuple[int, dict[str, Any]]],
+) -> dict[str, Any]:
+    total_violations = 0
+    invalid_witness_indexes: list[int] = []
+    for index, payload in arm_cells:
+        row = payload.get("row") or {}
+        violations = _parse_nonneg_int(row.get("vsp_731_violations"))
+        if violations is None or not _has_valid_vsp_731_audit_witness(
+            payload, row, violations,
+        ):
+            invalid_witness_indexes.append(index)
+            continue
+        total_violations += violations
+    witness_valid = bool(arm_cells) and not invalid_witness_indexes
+    return {
+        "vsp_731_violations": total_violations,
+        "audit_witness_checked_cells": len(arm_cells),
+        "audit_witness_invalid_cells": len(invalid_witness_indexes),
+        "invalid_witness_indexes": invalid_witness_indexes,
+        "audit_witness_valid": witness_valid,
+        "pass": witness_valid and total_violations == 0,
+    }
+
+
 def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
     all_rows = _rows(cells)
     rows_by_arm = {
         arm["arm_id"]: _select(all_rows, arm_id=arm["arm_id"])
+        for arm in ARMS
+    }
+    cells_by_arm = {
+        arm["arm_id"]: [
+            (index, cells[index])
+            for index in sorted(cells)
+            if (cells[index].get("row") or {}).get("arm_id") == arm["arm_id"]
+        ]
         for arm in ARMS
     }
     c3 = _evaluate_c3_family(rows_by_arm)
@@ -412,7 +488,7 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
         c4 = _evaluate_c4_isakbaeva(rows)
         c5 = _evaluate_c5_sukhrie(rows)
         c6 = _evaluate_c6_zero_event_screen(rows)
-        vsp_731_total = sum(int(row.get("vsp_731_violations") or 0) for row in rows)
+        c7 = _evaluate_c7_vsp_731(cells_by_arm[arm_id])
         routes_nonfood = _route_share_summary(nonfood)
         food_hulls_covered = sorted({row["hull_label"] for row in food})
         arms_out[arm_id] = {
@@ -423,7 +499,7 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
             "C4_isakbaeva_cabinmate_sar": c4,
             "C5_sukhrie": c5,
             "C6_pathogen_free_null": c6,
-            "C7_vsp_731": {"vsp_731_violations": vsp_731_total, "pass": vsp_731_total == 0},
+            "C7_vsp_731": c7,
             "food_only_parity": {
                 "rows": len(food),
                 "hulls_covered": food_hulls_covered,
@@ -438,7 +514,7 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
                 c4["pass"],
                 c5["pass"],
                 c6["pass"],
-                vsp_731_total == 0,
+                c7["pass"],
                 routes_nonfood["hvac_airborne_zero"],
             ]),
         }
@@ -453,11 +529,11 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
 def write_csv(cells: dict[int, dict[str, Any]], output: Path) -> str:
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=SCHEMA_COLUMNS)
+        writer = csv.DictWriter(handle, fieldnames=CSV_SCHEMA_COLUMNS)
         writer.writeheader()
         for index in sorted(cells):
             row = cells[index]["row"]
-            writer.writerow({col: _format_value(col, row.get(col)) for col in SCHEMA_COLUMNS})
+            writer.writerow({col: _format_value(col, row.get(col)) for col in CSV_SCHEMA_COLUMNS})
     return hashlib.sha256(output.read_bytes()).hexdigest()
 
 

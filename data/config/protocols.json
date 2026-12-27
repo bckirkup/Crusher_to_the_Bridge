@@ -283,7 +283,8 @@
         "confine_all_to_quarters": true,
         "exempt_classes": [
           "crew_medical",
-          "crew_engineering"
+          "crew_engineering",
+          "crew_bridge"
         ],
         "direct_contact_scalar": 0.1,
         "droplet_scalar": 0.1,
@@ -292,7 +293,10 @@
         "close_zone_service_types": [
           "galley",
           "crew_mess"
-        ]
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "costs_per_epoch": {
         "financial_usd": 800.0,
@@ -368,7 +372,9 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward",
+          "crew_bridge"
         ]
       },
       "costs_per_epoch": {
@@ -575,7 +581,10 @@
           "crew_galley",
           "Hotel_Steward",
           "crew_bridge"
-        ]
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "category": "intervention",
       "required_cascade_tier": null
@@ -591,7 +600,10 @@
       "modifiers": {
         "confine_all_to_quarters": true,
         "confinement_enforced": true,
-        "exempt_classes": []
+        "exempt_classes": [],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "category": "intervention",
       "required_cascade_tier": null
@@ -610,7 +622,10 @@
         "exempt_classes": [
           "crew_engineering",
           "crew_medical"
-        ]
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "category": "intervention",
       "required_cascade_tier": null
@@ -630,7 +645,10 @@
           "crew_engineering",
           "crew_galley",
           "crew_medical"
-        ]
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "category": "intervention",
       "required_cascade_tier": null
@@ -651,7 +669,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -661,7 +680,10 @@
           "function:crew_mess",
           "function:medical",
           "function:cabin"
-        ]
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "category": "intervention",
       "required_cascade_tier": null
@@ -682,7 +704,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -693,7 +716,10 @@
           "function:medical",
           "function:cabin",
           "function:dining"
-        ]
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "category": "intervention",
       "required_cascade_tier": null
@@ -714,7 +740,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -724,10 +751,15 @@
           "function:crew_mess",
           "function:medical",
           "function:cabin"
-        ]
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "category": "intervention",
-      "required_cascade_tier": null
+      "required_cascade_tier": null,
+      "retired": true,
+      "superseded_by": "SOP-017-DEDDEPT"
     },
     {
       "protocol_id": "SOP-017-HALF",
@@ -744,14 +776,22 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_fraction": {
           "crew_general": 0.5
-        }
+        },
+        "crew_berthing": {
+          "mode": "cohort"
+        },
+        "exempt_fraction_denominator": "class_roster"
       },
       "category": "intervention",
-      "required_cascade_tier": null
+      "required_cascade_tier": null,
+      "retired": true,
+      "superseded_by": "SOP-017-DEDDEPT"
     },
     {
       "protocol_id": "SOP-017-THREEQ",
@@ -768,14 +808,22 @@
           "crew_general",
           "crew_medical",
           "crew_engineering",
-          "crew_galley"
+          "crew_galley",
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_fraction": {
           "crew_general": 0.75
-        }
+        },
+        "crew_berthing": {
+          "mode": "cohort"
+        },
+        "exempt_fraction_denominator": "class_roster"
       },
       "category": "intervention",
-      "required_cascade_tier": null
+      "required_cascade_tier": null,
+      "retired": true,
+      "superseded_by": "SOP-017-DEDDEPT"
     },
     {
       "protocol_id": "SOP-017-MESSBOX",
@@ -793,7 +841,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -806,6 +855,9 @@
         ],
         "crew_meal_service": {
           "mode": "boxed"
+        },
+        "crew_berthing": {
+          "mode": "cohort"
         }
       },
       "category": "intervention",
@@ -827,7 +879,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "crew_meal_service": {
           "mode": "boxed"
@@ -840,10 +893,15 @@
           "function:crew_mess",
           "function:medical",
           "function:cabin"
-        ]
+        ],
+        "crew_berthing": {
+          "mode": "cohort"
+        }
       },
       "category": "intervention",
-      "required_cascade_tier": null
+      "required_cascade_tier": null,
+      "retired": true,
+      "superseded_by": "SOP-017-DEDDEPT"
     },
     {
       "protocol_id": "SOP-017-MESSSTAG",
@@ -861,7 +919,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -875,6 +934,9 @@
         "crew_meal_service": {
           "mode": "staggered",
           "seatings": 4
+        },
+        "crew_berthing": {
+          "mode": "cohort"
         }
       },
       "category": "intervention",
@@ -896,7 +958,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -910,6 +973,9 @@
         "crew_meal_service": {
           "mode": "capacity",
           "occupancy_fraction": 0.1
+        },
+        "crew_berthing": {
+          "mode": "cohort"
         }
       },
       "category": "intervention",
@@ -931,7 +997,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -955,7 +1022,7 @@
     {
       "protocol_id": "SOP-017-BERTHRZ",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals + Essential-Crew Berthing Block",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode rezone berth_zones CC_D4_F/CC_D4_M/CC_D4_A \u2014 working crew re-home into the declared deck-4 essential-crew berthing block and its confined occupants swap into the vacated berths, then cabins re-deal status-pure ship-wide. Deterministic, draws no RNG. The deck-4 block is declared geometry, not a fit. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "RETIRED (superseded by SOP-017-BERTHCOH; hull-specific deck-4 berthing block replaced with hull-generalizable cohort mode). DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode rezone hull-generalizable cohort berthing \u2014 working crew re-home into the declared deck-4 essential-crew berthing block and its confined occupants swap into the vacated berths, then cabins re-deal status-pure ship-wide. Deterministic, draws no RNG. The deck-4 block is declared geometry, not a fit. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -968,7 +1035,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -983,16 +1051,13 @@
           "mode": "boxed"
         },
         "crew_berthing": {
-          "mode": "rezone",
-          "berth_zones": [
-            "CC_D4_F",
-            "CC_D4_M",
-            "CC_D4_A"
-          ]
+          "mode": "cohort"
         }
       },
       "category": "intervention",
-      "required_cascade_tier": null
+      "required_cascade_tier": null,
+      "retired": true,
+      "superseded_by": "SOP-017-BERTHCOH"
     },
     {
       "protocol_id": "SOP-017-PODSHFT",
@@ -1010,7 +1075,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -1027,6 +1093,9 @@
         "crew_work_cohorts": {
           "mode": "shift_split",
           "pods": 2
+        },
+        "crew_berthing": {
+          "mode": "cohort"
         }
       },
       "category": "intervention",
@@ -1035,7 +1104,7 @@
     {
       "protocol_id": "SOP-017-BERTHPODS",
       "name": "DIAGNOSTIC COUNTERFACTUAL: Cabin Quarantine + Boxed Crew Meals + Berthing Block + Shift Pods",
-      "description": "DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode rezone (deck-4 essential-crew block) and crew_work_cohorts shift_split pods 2 \u2014 the family-ceiling arm: status-separated berthing ship-wide and split watches at every essential posting. Deterministic, draws no RNG. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
+      "description": "RETIRED (superseded by SOP-017-BERTHCOH; hull-specific deck-4 berthing block replaced with hull-generalizable cohort mode). DIAGNOSTIC COUNTERFACTUAL for CREW-BERTH-01 (docs/covid/covid_crew_berth_01_design.md): verbatim SOP-017-MESSBOX plus crew_berthing mode rezone (deck-4 essential-crew block) and crew_work_cohorts shift_split pods 2 \u2014 the family-ceiling arm: status-separated berthing ship-wide and split watches at every essential posting. Deterministic, draws no RNG. An intervention arm, not a candidate configuration: it may never score covid.T1/T3/H3 or any other anchor. Trigger unreachable by design; activates only when a scenario schedule names it.",
       "trigger": {
         "instrument_class": "scenario_calendar",
         "stoplight_level": "RED"
@@ -1048,7 +1117,8 @@
           "crew_medical",
           "crew_engineering",
           "crew_galley",
-          "Hotel_Steward"
+          "Hotel_Steward",
+          "crew_bridge"
         ],
         "exempt_work_zones": [
           "function:galley",
@@ -1063,12 +1133,7 @@
           "mode": "boxed"
         },
         "crew_berthing": {
-          "mode": "rezone",
-          "berth_zones": [
-            "CC_D4_F",
-            "CC_D4_M",
-            "CC_D4_A"
-          ]
+          "mode": "cohort"
         },
         "crew_work_cohorts": {
           "mode": "shift_split",
@@ -1076,7 +1141,9 @@
         }
       },
       "category": "intervention",
-      "required_cascade_tier": null
+      "required_cascade_tier": null,
+      "retired": true,
+      "superseded_by": "SOP-017-BERTHCOH"
     }
   ]
 }
