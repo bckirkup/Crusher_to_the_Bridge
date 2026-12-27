@@ -36,11 +36,18 @@ from crusher_labs.specimen_provenance import (
     InfectedRosterHostDayRequest,
     SpecimenSource,
     assay_sensitivity_at_age,
+    evaluate_assay_sensitivity,
     infected_roster_host_day_rows,
     roster_day_counters,
     specimen_tuple,
 )
-from crusher_labs.testing_campaign import TestingCampaign
+from crusher_labs.testing_campaign import (
+    SUBCLINICAL_PREDICATE_CLINICAL_ONLY,
+    SUBCLINICAL_PREDICATE_INCLUDE_SUBCLINICAL,
+    SUBCLINICAL_PREDICATE_LEGACY,
+    SUBCLINICAL_PREDICATE_MODES,
+    TestingCampaign,
+)
 from engines.sim_clock import SimClock
 from engines.voyage_itinerary import (
     LOCATION_NOT_YET_BOARDED,
@@ -152,6 +159,165 @@ def _betaincinv(a: float, b: float, p: float) -> float:
             break
         z = _newton_logit_step(z, fx, x, one_minus_x, a, b, log_beta, lo_z, hi_z)
     return _logit_to_prob_pair(z)[0]
+
+PCR_SENSITIVITY_MODE_LEGACY = "legacy_beta_binomial"
+PCR_SENSITIVITY_MODE_CT_COUPLED = "ct_coupled_probit"
+PCR_SENSITIVITY_MODES = (
+    PCR_SENSITIVITY_MODE_LEGACY,
+    PCR_SENSITIVITY_MODE_CT_COUPLED,
+)
+# Externally grounded midpoint of residual swab-technique / within-host Ct
+# correlation span [0.15, 0.35] (Cevik et al. 2020; Mallett et al. 2020).
+CT_COUPLED_RESIDUAL_RHO: float = 0.25
+MIZUMOTO_DAY31_THROUGH_DAY: int = 31
+MIZUMOTO_DAY31_T4_BAND: tuple[float, float] = (0.44, 0.50)
+
+
+def _normal_cdf(x: float) -> float:
+    """Standard normal CDF Phi(x)."""
+    return 0.5 * math.erfc(-float(x) / math.sqrt(2.0))
+
+
+def _normal_ppf(p: float) -> float:
+    """Inverse standard normal CDF Phi^{-1}(p) (Acklam rational + Halley refinement)."""
+    prob = min(max(float(p), 1e-15), 1.0 - 1e-15)
+    a = (
+        -3.969683028665376e01,
+        2.209460984245205e02,
+        -2.759285104469687e02,
+        1.383577518672690e02,
+        -3.066479806614716e01,
+        2.506628277459239e00,
+    )
+    b = (
+        -5.447609879822406e01,
+        1.615858368580409e02,
+        -1.556989798598866e02,
+        6.680131188771972e01,
+        -1.328068155288572e01,
+    )
+    c = (
+        -7.784894002430293e-03,
+        -3.223964580411365e-01,
+        -2.400758277161838e00,
+        -2.549732539343734e00,
+        4.374664141464968e00,
+        2.938163982698783e00,
+    )
+    d = (
+        7.784695709041462e-03,
+        3.224671290700398e-01,
+        2.445134137142996e00,
+        3.754408661907416e00,
+    )
+    p_low = 0.02425
+    p_high = 1.0 - p_low
+    if prob < p_low:
+        q = math.sqrt(-2.0 * math.log(prob))
+        x = (
+            (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5])
+            / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1.0)
+        )
+    elif prob <= p_high:
+        q = prob - 0.5
+        r = q * q
+        x = (
+            (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5])
+            * q
+            / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1.0)
+        )
+    else:
+        q = math.sqrt(-2.0 * math.log(1.0 - prob))
+        x = -(
+            (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5])
+            / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1.0)
+        )
+    err = _normal_cdf(x) - prob
+    pdf = math.exp(-0.5 * x * x) / math.sqrt(2.0 * math.pi)
+    if pdf > 0.0:
+        u = err / pdf
+        x -= u / (1.0 + 0.5 * x * u)
+    return x
+
+
+def ct_coupled_probit_host_probability(
+    sensitivity: float,
+    z_host: float,
+    *,
+    rho_ct: float = CT_COUPLED_RESIDUAL_RHO,
+) -> float:
+    """Marginally calibrated viral-load/Ct-coupled probit swab positivity (ADV-119 / Arm 2).
+
+    Given marginal day sensitivity ``s`` and unit-variance host latent score
+    ``z_host ~ N(0, 1)``, returns ``Phi((Phi^{-1}(s) + sqrt(rho_ct) * z_host) / sqrt(1 - rho_ct))``.
+    Satisfies ``E[p_host(d)] == s`` identically on every day while keeping
+    Day-8 peak permanent false-negative lock ``P(p_host < 0.05) = 2.9e-6 << 10%``.
+    """
+    if sensitivity <= 0.0:
+        return 0.0
+    if sensitivity >= 1.0:
+        return 1.0
+    rho = min(max(float(rho_ct), 0.0), 0.95)
+    if rho <= 0.0:
+        return float(sensitivity)
+    thresh = _normal_ppf(sensitivity)
+    arg = (thresh + math.sqrt(rho) * float(z_host)) / math.sqrt(1.0 - rho)
+    return min(max(_normal_cdf(arg), 0.0), 1.0)
+
+
+def mizumoto_day31_t4_summary(
+    specimen_log: Iterable[dict[str, Any]],
+    *,
+    through_day: int = MIZUMOTO_DAY31_THROUGH_DAY,
+    strict_mizumoto_day31: bool = True,
+) -> dict[str, Any]:
+    """Compute strictly Day-31 Mizumoto T4 asymptomatic share, banning Day-34 crew_wave.
+
+    Explicitly enforces the Cycle 8 anti-tuning ban (ADV-122): Day-34
+    ``crew_wave`` swabs and any post-Day-31 specimens are excluded from the
+    Mizumoto Table 1 (5-20 Feb 2020) ``[0.44, 0.50]`` T4 target.
+    """
+    if strict_mizumoto_day31 and int(through_day) > MIZUMOTO_DAY31_THROUGH_DAY:
+        raise ValueError(
+            f"Mizumoto T4 through_day must be <= {MIZUMOTO_DAY31_THROUGH_DAY} "
+            f"(mixing Day-34 crew_wave into Mizumoto Day-31 T4 is banned), got {through_day}",
+        )
+    positive = 0
+    symptomatic = 0
+    subclinical_pos = 0
+    excluded_crew_wave = 0
+    excluded_post_day31 = 0
+    for row in specimen_log:
+        if not row.get("positive"):
+            continue
+        wave = str(row.get("wave") or "").strip().lower()
+        day = row.get("day")
+        if wave == "crew_wave":
+            excluded_crew_wave += 1
+            continue
+        if day is not None and int(day) > int(through_day):
+            excluded_post_day31 += 1
+            continue
+        positive += 1
+        symptomatic += int(bool(row.get("currently_symptomatic_at_specimen", False)))
+        subclinical_pos += int(bool(row.get("subclinical_at_specimen", False)))
+    asymptomatic = positive - symptomatic
+    share = (asymptomatic / positive) if positive > 0 else None
+    lo, hi = MIZUMOTO_DAY31_T4_BAND
+    return {
+        "through_day": int(through_day),
+        "crew_wave_excluded": True,
+        "positive_specimens": positive,
+        "currently_symptomatic": symptomatic,
+        "currently_asymptomatic": asymptomatic,
+        "subclinical_positives": subclinical_pos,
+        "t4_asymptomatic_share": share,
+        "target_band": [lo, hi],
+        "in_target_band": (share is not None and lo <= share <= hi),
+        "excluded_crew_wave_positives": excluded_crew_wave,
+        "excluded_post_day31_positives": excluded_post_day31,
+    }
+
 
 def _symptomatic_infection(agent: dict[str, Any]) -> dict[str, Any]:
     """Return the first symptomatic pathogen infection on an agent."""
@@ -285,6 +451,16 @@ class SyndromicParams:
     # ADV-053 / ADV-032: host-persistent Beta-Binomial intra-class correlation
     # across serial swabs of the same host (target rho in [0.75, 0.90], midpoint 0.825).
     serial_swab_icc: float = 0.825
+    # Arm 1a (ADV-120): unified subclinical triage/T4 predicate ('legacy' |
+    # 'clinical_only' | 'include_subclinical').
+    subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY
+    # Arm 1b (ADV-120): Pass-1 strictly never-swabbed passengers (crew routed to crew_wave).
+    dp_pass1_never_swabbed_only: bool = False
+    # Arm 2 (ADV-119): viral-load/Ct-coupled probit PCR sensitivity & smooth
+    # Cevik/Fontana post-Day-21 RNA clearance tail.
+    pcr_sensitivity_mode: str = PCR_SENSITIVITY_MODE_LEGACY
+    pcr_ct_coupled: bool = False
+    post_day21_rna_clearance_tail: bool = False
 
 
 class _SickCallRoster:
@@ -353,6 +529,7 @@ class SyndromicSurveillance:
             )
         self.serial_swab_icc = icc
         self._host_swab_latent_u: dict[tuple[str, int], float] = {}
+        self._init_arm_controls(p)
         if str(p.sick_call_severity_mode) != "own_severity":
             raise ValueError(
                 f"sick_call_severity_mode={p.sick_call_severity_mode!r} is retired "
@@ -428,6 +605,26 @@ class SyndromicSurveillance:
             ]
         else:
             self.noise_categories = list(p.noise_categories)
+
+    def _init_arm_controls(self, p: "SyndromicParams") -> None:
+        """Validate and store Cycle 9 orthogonal arm controls (Arms 1a, 1b, 2)."""
+        pred_mode = str(p.subclinical_predicate_mode or SUBCLINICAL_PREDICATE_LEGACY)
+        if pred_mode not in SUBCLINICAL_PREDICATE_MODES:
+            raise ValueError(
+                f"subclinical_predicate_mode must be one of {SUBCLINICAL_PREDICATE_MODES}, "
+                f"got {p.subclinical_predicate_mode!r}",
+            )
+        pcr_mode = str(p.pcr_sensitivity_mode or PCR_SENSITIVITY_MODE_LEGACY)
+        if pcr_mode not in PCR_SENSITIVITY_MODES:
+            raise ValueError(
+                f"pcr_sensitivity_mode must be one of {PCR_SENSITIVITY_MODES}, "
+                f"got {p.pcr_sensitivity_mode!r}",
+            )
+        self.subclinical_predicate_mode = pred_mode
+        self.dp_pass1_never_swabbed_only = bool(p.dp_pass1_never_swabbed_only)
+        self.pcr_sensitivity_mode = pcr_mode
+        self.pcr_ct_coupled = bool(p.pcr_ct_coupled)
+        self.post_day21_rna_clearance_tail = bool(p.post_day21_rna_clearance_tail)
 
     def _init_observation_profiles(
         self, profiles: dict[str, dict[str, Any]] | None, order_trigger: str,
@@ -1137,6 +1334,22 @@ class SyndromicSurveillance:
                 return True
         return False
 
+    def _active_infection_is_clinical_indication(
+        self,
+        infection: dict[str, Any],
+    ) -> bool:
+        """Whether an active infection satisfies clinical retest indication."""
+        if str(infection.get("illness") or "").upper() != "SYMPTOMATIC":
+            return False
+        if self.subclinical_predicate_mode != SUBCLINICAL_PREDICATE_CLINICAL_ONLY:
+            return True
+        sev = str(
+            infection.get("symptom_severity")
+            or infection.get("symptom_severity_peak")
+            or "",
+        ).strip().lower()
+        return sev not in ("subclinical", "asymptomatic")
+
     def _has_persistent_clinical_indication(
         self,
         agent: dict[str, Any],
@@ -1159,7 +1372,7 @@ class SyndromicSurveillance:
         if int(current_day) - self.clock.day_index(int(sampled_epoch)) < 3:
             return False
         infection = (agent.get("pathogen_infections") or {}).get(pathogen_id) or {}
-        if str(infection.get("illness") or "").upper() == "SYMPTOMATIC":
+        if self._active_infection_is_clinical_indication(infection):
             return True
         return any(
             (pathogen_id, int(mate)) in self._lab_confirmed
@@ -1285,6 +1498,44 @@ class SyndromicSurveillance:
             return sensitivity
         return min(max(p_host, 0.0), 1.0)
 
+    def _host_viral_load_z(
+        self,
+        infection: dict[str, Any],
+        host_key: tuple[str, int] | None,
+    ) -> float:
+        """Unit-variance host latent score coupled to viral-load/shedding trajectory."""
+        if self.pcr_ct_coupled:
+            occ = infection.get("emission_shape_occurrence")
+            if isinstance(occ, list) and occ:
+                u_vl = min(max(1.0 - float(occ[0]), 1e-12), 1.0 - 1e-12)
+                return _normal_ppf(u_vl)
+        if host_key is None:
+            u_host = min(max(float(self._molecular_rng.random()), 1e-12), 1.0 - 1e-12)
+            return _normal_ppf(u_host)
+        u_host = self._host_swab_latent_u.get(host_key)
+        if u_host is None:
+            u_host = min(max(float(self._molecular_rng.random()), 1e-12), 1.0 - 1e-12)
+            self._host_swab_latent_u[host_key] = u_host
+        return _normal_ppf(u_host)
+
+    def _ct_coupled_host_probability(
+        self,
+        sensitivity: float,
+        infection: dict[str, Any],
+        host_key: tuple[str, int] | None,
+    ) -> float:
+        """Return host-specific viral-load/Ct-coupled probit positivity (ADV-119 / Arm 2)."""
+        if sensitivity <= 0.0:
+            return 0.0
+        if sensitivity >= 1.0:
+            return 1.0
+        z_host = self._host_viral_load_z(infection, host_key)
+        return ct_coupled_probit_host_probability(
+            sensitivity,
+            z_host,
+            rho_ct=CT_COUPLED_RESIDUAL_RHO,
+        )
+
     def _assay_positive(
         self,
         model: dict[str, Any],
@@ -1294,21 +1545,21 @@ class SyndromicSurveillance:
         acquisition_epoch: int | None = None,
         host_key: tuple[str, int] | None = None,
     ) -> bool:
-        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002 / ADV-053).
-
-        When a pathogen declares ``assay_sensitivity_by_time_since_infection``,
-        both ``INFECTED`` and ``RECOVERED`` hosts follow that elapsed-day RNA
-        detectability clock. Repeated swabs of the same host share a persistent
-        Beta-Binomial host detectability quantile (``serial_swab_icc``).
-        Legacy scalar-sensitivity profiles without a curve remain gated to
-        active ``INFECTED`` status so recovered hosts do not test positive indefinitely.
-        """
+        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002 / ADV-053 / ADV-119)."""
         status = str(infection.get("status") or "").upper()
         if status == "INFECTED" or (status == "RECOVERED" and model["sensitivity_by_day"]):
             sensitivity = self._assay_sensitivity(
                 model, infection, epoch=epoch, acquisition_epoch=acquisition_epoch,
             )
-            p_host = self._beta_binomial_host_probability(sensitivity, host_key)
+            if (
+                self.pcr_sensitivity_mode == PCR_SENSITIVITY_MODE_CT_COUPLED
+                or self.pcr_ct_coupled
+            ):
+                p_host = self._ct_coupled_host_probability(
+                    sensitivity, infection, host_key,
+                )
+            else:
+                p_host = self._beta_binomial_host_probability(sensitivity, host_key)
             return bool(self._molecular_rng.random() < p_host)
         return False
 
@@ -1320,16 +1571,7 @@ class SyndromicSurveillance:
         epoch: int | None = None,
         acquisition_epoch: int | None = None,
     ) -> float:
-        """Detectability of this host's specimen on the day it is taken.
-
-        A profile declaring ``assay_sensitivity_by_time_since_infection``
-        reads the elapsed day since infection (using ``epoch - acquisition_epoch``
-        when available so recovered hosts advance along the RNA detectability
-        clock rather than freezing at recovery). If ``detectable_duration_days``
-        is declared, sensitivity drops to 0 past that ceiling; otherwise the
-        curve's last entry is held (profiles declaring a day-indexed curve in
-        active_profiles.json must set ``detectable_duration_days`` per ADV-050).
-        """
+        """Detectability of this host's specimen on the day it is taken."""
         curve = model["sensitivity_by_day"]
         if not curve:
             return float(model["sensitivity"])
@@ -1347,10 +1589,14 @@ class SyndromicSurveillance:
         else:
             elapsed_epochs = recorded_elapsed
         day = self.clock.day_index(elapsed_epochs)
-        max_days = model.get("detectable_duration_days")
-        if max_days is not None and day > float(max_days):
-            return 0.0
-        return float(curve[min(max(day, 0), len(curve) - 1)])
+        return evaluate_assay_sensitivity(
+            model,
+            day,
+            post_day21_rna_clearance_tail=(
+                self.post_day21_rna_clearance_tail
+                or bool(model.get("post_day21_rna_clearance_tail", False))
+            ),
+        )
 
     @staticmethod
     def _severity_index(
@@ -1366,6 +1612,8 @@ class SyndromicSurveillance:
         for pathogen_id, profile in self.symptom_severity_profiles.items():
             model = self._molecular_model(profile)
             if model is not None:
+                if self.post_day21_rna_clearance_tail:
+                    model["post_day21_rna_clearance_tail"] = True
                 models[str(pathogen_id)] = model
         return models
 
@@ -1395,6 +1643,9 @@ class SyndromicSurveillance:
             ),
             "sensitivity": float(observation.get("assay_sensitivity") or 1.0),
             "detectable_duration_days": observation.get("detectable_duration_days"),
+            "post_day21_rna_clearance_tail": bool(
+                observation.get("post_day21_rna_clearance_tail", False),
+            ),
             "sensitivity_by_day": [
                 float(value) for value in (
                     observation.get("assay_sensitivity_by_time_since_infection")
@@ -1434,6 +1685,18 @@ class SyndromicSurveillance:
             indexed[pathogen_id] = campaign
         return indexed
 
+    def _reported_symptomatic_ids_for_campaign(self, pathogen_id: str) -> set[int]:
+        """Return Step-1 reported-symptomatic backlog respecting subclinical_predicate_mode."""
+        if self.subclinical_predicate_mode != SUBCLINICAL_PREDICATE_CLINICAL_ONLY:
+            return {int(aid) for aid in self._presentation_onset_epoch}
+        out: set[int] = set()
+        for aid in self._presentation_onset_epoch:
+            rec = self._pathogen_presentations.get((str(pathogen_id), int(aid)))
+            sev = str((rec or {}).get("severity") or "").strip().lower()
+            if not sev or self._onset_eligible(pathogen_id, sev):
+                out.add(int(aid))
+        return out
+
     def _campaign_roster(
         self,
         agents: list[dict[str, Any]],
@@ -1464,9 +1727,7 @@ class SyndromicSurveillance:
             if self._specimen_provenance_enabled or self._reach_provenance_enabled
             else None
         )
-        reported_symptomatic = {
-            int(aid) for aid in self._presentation_onset_epoch
-        }
+        reported_symptomatic = self._reported_symptomatic_ids_for_campaign(pathogen_id)
         roster = campaign.specimen_roster(
             agents, day_index,
             confirmed_ids=confirmed,
@@ -2043,9 +2304,12 @@ class SyndromicSurveillance:
                 pathogen_id, int(aid), infection, int(epoch),
             )
             sev_key = str(severity or "").strip().lower()
-            eligible_sev = (
-                not sev_key or self._onset_eligible(pathogen_id, sev_key)
-            )
+            if self.subclinical_predicate_mode == SUBCLINICAL_PREDICATE_INCLUDE_SUBCLINICAL:
+                eligible_sev = sev_key != "asymptomatic"
+            else:
+                eligible_sev = (
+                    not sev_key or self._onset_eligible(pathogen_id, sev_key)
+                )
             ever_symp = (
                 onset_epoch is not None
                 and int(onset_epoch) <= int(epoch)
@@ -2096,6 +2360,19 @@ class SyndromicSurveillance:
             dict(entry) for entry in self._campaign_specimen_log
             if entry["pathogen_id"] == str(pathogen_id)
         ]
+
+    def mizumoto_day31_t4(
+        self,
+        pathogen_id: str,
+        *,
+        through_day: int = MIZUMOTO_DAY31_THROUGH_DAY,
+    ) -> dict[str, Any]:
+        """Return strictly Day-31 Mizumoto T4 summary excluding Day-34 crew_wave."""
+        return mizumoto_day31_t4_summary(
+            self.campaign_specimen_log(pathogen_id),
+            through_day=through_day,
+            strict_mizumoto_day31=True,
+        )
 
     def onset_observation_curve(
         self,

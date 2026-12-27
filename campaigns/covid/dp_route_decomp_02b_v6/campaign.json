@@ -1,0 +1,1127 @@
+{
+  "name": "covid_dp_route_decomp_02b_v6",
+  "pathogen": "covid",
+  "campaign_class": "exploratory_diagnostic",
+  "manifest": null,
+  "pathogen_id": "sars_cov2_resp",
+  "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+  "s3_prefix": "campaign/covid_dp_route_decomp_02b_v6/",
+  "queue": "picard-campaign-queue",
+  "resources": {
+    "vcpu": "1",
+    "memory": "4096"
+  },
+  "image_tag": "dp-route-decomp-02b-v6",
+  "image_digest": null,
+  "engine_git_sha": null,
+  "runtime_block_args": true,
+  "require_image_digest": true,
+  "readout": "campaigns/covid/dp_route_decomp_02b_v6/readout.py",
+  "status": "pre_registered_unexecuted",
+  "firewall": {
+    "gm_blind_val_02_sealed": true,
+    "forbidden_targets": [
+      "covid.H5",
+      "covid.T3"
+    ],
+    "theta_selection_performed": false
+  },
+  "blocks": {
+    "arm_0_control_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_0_control_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_0_control",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200401
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_0_control_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_0_control_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_0_control",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200401
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_0_control_t5620_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_0_control_t5620_ashore_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_0_control",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200501
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_0_control_t5620_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_0_control_t5620_aboard_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_0_control",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200501
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_1a_subclinical_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_1a_subclinical_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_1a_subclinical",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200401,
+        "subclinical_predicate_mode": "clinical_only"
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_1a_subclinical_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_1a_subclinical_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_1a_subclinical",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200401,
+        "subclinical_predicate_mode": "clinical_only"
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_1a_subclinical_t5620_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_1a_subclinical_t5620_ashore_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_1a_subclinical",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200501,
+        "subclinical_predicate_mode": "clinical_only"
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_1a_subclinical_t5620_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_1a_subclinical_t5620_aboard_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_1a_subclinical",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200501,
+        "subclinical_predicate_mode": "clinical_only"
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_1b_dp_seam_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_1b_dp_seam_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_1b_dp_seam",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200401,
+        "dp_pass1_never_swabbed_only": true,
+        "dp_feb19_21_disembarkation": true
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_1b_dp_seam_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_1b_dp_seam_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_1b_dp_seam",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200401,
+        "dp_pass1_never_swabbed_only": true,
+        "dp_feb19_21_disembarkation": true
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_1b_dp_seam_t5620_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_1b_dp_seam_t5620_ashore_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_1b_dp_seam",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200501,
+        "dp_pass1_never_swabbed_only": true,
+        "dp_feb19_21_disembarkation": true
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_1b_dp_seam_t5620_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_1b_dp_seam_t5620_aboard_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_1b_dp_seam",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200501,
+        "dp_pass1_never_swabbed_only": true,
+        "dp_feb19_21_disembarkation": true
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_2_ct_pcr_tail_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_2_ct_pcr_tail_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_2_ct_pcr_tail",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200401,
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_2_ct_pcr_tail_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_2_ct_pcr_tail_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_2_ct_pcr_tail",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200401,
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_2_ct_pcr_tail_t5620_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_2_ct_pcr_tail_t5620_ashore_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_2_ct_pcr_tail",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200501,
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_2_ct_pcr_tail_t5620_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_2_ct_pcr_tail_t5620_aboard_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_2_ct_pcr_tail",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200501,
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_3_puhach_corr_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_3_puhach_corr_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_3_puhach_corr",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200401,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_3_puhach_corr_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_3_puhach_corr_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "arm_3_puhach_corr",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200401,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      },
+      "seeds": [
+        20200401,
+        20200402,
+        20200403,
+        20200404,
+        20200405,
+        20200406,
+        20200407,
+        20200408,
+        20200409,
+        20200410,
+        20200411,
+        20200412,
+        20200413,
+        20200414,
+        20200415,
+        20200416,
+        20200417,
+        20200418,
+        20200419,
+        20200420,
+        20200421,
+        20200422,
+        20200423,
+        20200424,
+        20200425
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_3_puhach_corr_t5620_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_3_puhach_corr_t5620_ashore_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_3_puhach_corr",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200501,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "arm_3_puhach_corr_t5620_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_arm_3_puhach_corr_t5620_aboard_{seed}.json",
+      "args": {
+        "theta": 5620.0,
+        "arm_id": "arm_3_puhach_corr",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200501,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      },
+      "seeds": [
+        20200501,
+        20200502,
+        20200503,
+        20200504,
+        20200505,
+        20200506,
+        20200507,
+        20200508,
+        20200509,
+        20200510,
+        20200511,
+        20200512,
+        20200513,
+        20200514,
+        20200515,
+        20200516,
+        20200517,
+        20200518,
+        20200519,
+        20200520,
+        20200521,
+        20200522,
+        20200523,
+        20200524,
+        20200525
+      ],
+      "prereceipt_canary_sizes": [
+        25
+      ]
+    },
+    "sens_puhach_correlated_bursts_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_puhach_correlated_bursts_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_puhach_correlated_bursts",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200601,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_puhach_correlated_bursts_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_puhach_correlated_bursts_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_puhach_correlated_bursts",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200601,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_exponential_dose_response_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_exponential_dose_response_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_exponential_dose_response",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200601
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_exponential_dose_response_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_exponential_dose_response_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_exponential_dose_response",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200601
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_day7_viable_cutoff_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_day7_viable_cutoff_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_day7_viable_cutoff",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200601
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_day7_viable_cutoff_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_day7_viable_cutoff_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_day7_viable_cutoff",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200601
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_zhou_mask_rna_t100000_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_zhou_mask_rna_t100000_ashore_{seed}.json",
+      "args": {
+        "theta": 100000.0,
+        "arm_id": "sens_zhou_mask_rna",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200601
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_zhou_mask_rna_t100000_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_zhou_mask_rna_t100000_aboard_{seed}.json",
+      "args": {
+        "theta": 100000.0,
+        "arm_id": "sens_zhou_mask_rna",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200601
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_davies_flat_adult_susceptibility_t3160_ashore": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_davies_flat_adult_susceptibility_t3160_ashore_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_davies_flat_adult_susceptibility",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "ashore",
+        "seed_base": 20200601
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    },
+    "sens_davies_flat_adult_susceptibility_t3160_aboard": {
+      "worker": "campaigns/covid/dp_route_decomp_02b_v6/runner.py",
+      "artifact": "cell_sens_davies_flat_adult_susceptibility_t3160_aboard_{seed}.json",
+      "args": {
+        "theta": 3160.0,
+        "arm_id": "sens_davies_flat_adult_susceptibility",
+        "design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "kagoshima_stratum": "aboard",
+        "seed_base": 20200601
+      },
+      "seeds": [
+        20200601,
+        20200602,
+        20200603,
+        20200604,
+        20200605
+      ],
+      "prereceipt_canary_sizes": [
+        5
+      ]
+    }
+  }
+}

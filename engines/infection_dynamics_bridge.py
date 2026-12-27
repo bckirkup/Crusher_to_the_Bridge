@@ -787,11 +787,61 @@ def _passes_latent_floor(
     return days_infected >= min_latent_days
 
 
-def _effective_burst_ratio(burst: dict[str, Any]) -> float:
+# ADV-121 / ADV-059: Externally sourced Puhach et al. 2022 (Nature Medicine
+# 28:1491) viable-to-RNA sublinear scaling exponent (gamma = 0.2403 compresses
+# Zhou's 122.857143x exhaled-RNA burst ratio to 3.1768x viable burst with
+# non_burst_baseline = 0.9061x) and Gaussian-copula within-host correlation.
+PUHACH_2022_VIABLE_EXPONENT: float = 0.2403
+PUHACH_WITHIN_HOST_CORRELATION: float = 0.5
+
+
+def _effective_burst_ratio(burst: Mapping[str, Any]) -> float:
     """Effective burst-to-baseline ratio after optional Puhach sublinear scaling."""
     ratio = float(burst["burst_to_baseline_ratio"])
+    if not math.isfinite(ratio) or ratio <= 0.0:
+        raise ValueError(
+            f"burst_to_baseline_ratio must be finite and > 0, got {burst.get('burst_to_baseline_ratio')!r}",
+        )
     gamma = float(burst.get("puhach_viable_exponent", 1.0))
+    if not math.isfinite(gamma) or gamma < 0.0:
+        raise ValueError(
+            f"puhach_viable_exponent must be finite and >= 0, got {burst.get('puhach_viable_exponent')!r}",
+        )
     return ratio if math.isclose(gamma, 1.0, rel_tol=0.0, abs_tol=1e-12) else (ratio ** gamma)
+
+
+def resolve_viable_burst_summary(shape: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Return resolved episodic-burst and within-host-correlation parameters (ADV-121)."""
+    if not isinstance(shape, Mapping):
+        return {
+            "has_episodic_burst": False,
+            "within_host_correlation": 0.0,
+        }
+    corr = float(shape.get("within_host_correlation", 0.0) or 0.0)
+    burst = shape.get("episodic_burst")
+    if not isinstance(burst, Mapping) or not burst:
+        return {
+            "has_episodic_burst": False,
+            "within_host_correlation": corr,
+        }
+    prob = float(burst["burst_probability"])
+    raw_ratio = float(burst["burst_to_baseline_ratio"])
+    gamma = float(burst.get("puhach_viable_exponent", 1.0))
+    eff_ratio = _effective_burst_ratio(burst)
+    baseline = 1.0 / (prob * eff_ratio + (1.0 - prob))
+    peak = eff_ratio * baseline
+    return {
+        "has_episodic_burst": True,
+        "burst_probability": prob,
+        "raw_burst_to_baseline_ratio": raw_ratio,
+        "puhach_viable_exponent": gamma,
+        "effective_burst_to_baseline_ratio": eff_ratio,
+        "non_burst_baseline": baseline,
+        "burst_peak_multiplier": peak,
+        "expected_burst_multiplier": prob * peak + (1.0 - prob) * baseline,
+        "within_host_correlation": corr,
+        "max_viable_day": burst.get("max_viable_day"),
+    }
 
 
 def episodic_burst_multiplier(
@@ -906,9 +956,14 @@ def _draw_uniform_series(
     correlation: float,
 ) -> list[float]:
     """Draw ``n_rows`` Uniform(0,1) variates with optional Gaussian-copula correlation."""
-    if correlation <= 0.0:
+    corr_val = float(correlation)
+    if not math.isfinite(corr_val) or corr_val < 0.0 or corr_val > 1.0:
+        raise ValueError(
+            f"within_host_correlation must be finite and in [0.0, 1.0], got {correlation!r}",
+        )
+    if corr_val <= 0.0:
         return rng.random(n_rows).tolist()
-    rho = min(max(float(correlation), 0.0), 0.999)
+    rho = min(corr_val, 0.999)
     z_host = float(rng.standard_normal())
     eps = rng.standard_normal(n_rows)
     w_host = math.sqrt(rho)

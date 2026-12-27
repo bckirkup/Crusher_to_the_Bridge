@@ -208,6 +208,18 @@ def testing_campaigns_from_config(
         str(entry["campaign_id"]): int(entry.get("start_day", 0))
         for entry in entries
     }
+    subclinical_mode = str(
+        syn_cfg.get(
+            "subclinical_predicate_mode",
+            block.get("subclinical_predicate_mode", "legacy"),
+        ),
+    )
+    pass1_never_swabbed = bool(
+        syn_cfg.get(
+            "dp_pass1_never_swabbed_only",
+            block.get("dp_pass1_never_swabbed_only", False),
+        ),
+    )
     loaded = load_campaigns(
         path,
         start_days=start_days,
@@ -215,6 +227,8 @@ def testing_campaigns_from_config(
         waves=block.get("waves") or (),
         eligibility_mode=block.get("campaign_eligibility_mode", "published"),
         capacity_mode=block.get("campaign_capacity_mode", "published"),
+        subclinical_predicate_mode=subclinical_mode,
+        dp_pass1_never_swabbed_only=pass1_never_swabbed,
     )
     return [loaded[campaign_id] for campaign_id in start_days]
 
@@ -346,6 +360,21 @@ def build_modalities(
             ),
             serial_swab_icc=float(
                 syn_cfg.get("serial_swab_icc", 0.825),
+            ),
+            subclinical_predicate_mode=str(
+                syn_cfg.get("subclinical_predicate_mode", "legacy"),
+            ),
+            dp_pass1_never_swabbed_only=bool(
+                syn_cfg.get("dp_pass1_never_swabbed_only", False),
+            ),
+            pcr_sensitivity_mode=str(
+                syn_cfg.get("pcr_sensitivity_mode", "legacy_beta_binomial"),
+            ),
+            pcr_ct_coupled=bool(
+                syn_cfg.get("pcr_ct_coupled", False),
+            ),
+            post_day21_rna_clearance_tail=bool(
+                syn_cfg.get("post_day21_rna_clearance_tail", False),
             ),
         ),
         "clinical_rdt": ClinicalRDT(

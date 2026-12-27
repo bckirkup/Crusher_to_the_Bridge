@@ -14,13 +14,48 @@ the same schedule means the same wall-clock window at any epoch length.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
-from engines.sim_clock import SimClock
+from engines.sim_clock import HOURS_PER_DAY, SimClock
 
 CONFIG_KEY = "scenario_schedule"
+DP_DEDICATED_QUARANTINE_PROTOCOL_ID = "SOP-017-DEDDEPT"
+DP_FEB19_21_DISEMBARKATION_DAY_END = 34
+
+# ADV-120 / C8-MOD-03: Historical Feb 19-21 Diamond Princess passenger
+# disembarkation milestones (Yamahata & Shibata 2020, JMIR 22(5):e18821).
+# All ceilings stay strictly above initial crew complement (1,045) so
+# DisembarkationController removes passengers first and preserves 100% of
+# surviving crew aboard for the Day-34 (23 Feb) crew_wave testing sweep.
+DP_FEB19_21_DISEMBARKATION_MILESTONES: tuple[dict[str, Any], ...] = (
+    {
+        "calendar_date": "2020-02-19",
+        "voyage_day": 30,
+        "aboard_ex_index": 2460,
+        "cumulative_disembarked": 1250,
+        "event": "Historical Feb 19 passenger disembarkation wave (Yamahata & Shibata 2020)",
+    },
+    {
+        "calendar_date": "2020-02-20",
+        "voyage_day": 31,
+        "aboard_ex_index": 1750,
+        "cumulative_disembarked": 1960,
+        "event": "Historical Feb 20 passenger disembarkation wave (Yamahata & Shibata 2020)",
+    },
+    {
+        "calendar_date": "2020-02-21",
+        "voyage_day": 32,
+        "aboard_ex_index": 1050,
+        "cumulative_disembarked": 2660,
+        "event": (
+            "Historical Feb 21 passenger disembarkation completion leaving "
+            "crew aboard for Day-34 crew_wave (Yamahata & Shibata 2020)"
+        ),
+    },
+)
 
 
 @dataclass(frozen=True)
@@ -56,9 +91,9 @@ class ScheduledProtocol:
             ("start_hour_of_day", self.start_hour_of_day),
             ("end_hour_of_day", self.end_hour_of_day),
         ):
-            if value is not None and not 0 <= value < 24:
+            if value is not None and not 0 <= value < int(HOURS_PER_DAY):
                 raise ValueError(
-                    f"{self.protocol_id}: {name} {value} is not in [0, 24)",
+                    f"{self.protocol_id}: {name} {value} is not in [0, {int(HOURS_PER_DAY)})",
                 )
 
     def active_on(self, day_index: int, hour_of_day: int = 0) -> bool:
@@ -161,6 +196,82 @@ def _parse_entry(index: int, raw: Any) -> ScheduledProtocol:
     )
 
 
+def _feb19_21_continuity_enabled(cfg: Mapping[str, Any] | None) -> bool:
+    if not isinstance(cfg, Mapping):
+        return False
+    if bool(cfg.get("dp_feb19_21_disembarkation")):
+        return True
+    sched = cfg.get(CONFIG_KEY)
+    if isinstance(sched, Mapping) and bool(sched.get("dp_feb19_21_disembarkation")):
+        return True
+    voyage = cfg.get("voyage")
+    if isinstance(voyage, Mapping):
+        if bool(voyage.get("dp_feb19_21_disembarkation")):
+            return True
+        dis = voyage.get("disembarkation_schedule")
+        if isinstance(dis, Mapping) and bool(dis.get("dp_feb19_21_disembarkation")):
+            return True
+    return False
+
+
+def apply_dp_feb19_21_disembarkation_schedule(
+    cfg: Mapping[str, Any],
+    *,
+    enabled: bool = True,
+    protocol_id: str = DP_DEDICATED_QUARANTINE_PROTOCOL_ID,
+    end_day: int = DP_FEB19_21_DISEMBARKATION_DAY_END,
+) -> dict[str, Any]:
+    """Return a copy of *cfg* with Arm 1b Feb 19-21 disembarkation + Day-34 SOP continuity.
+
+    When ``enabled=False``, returns an unmodified deep copy of *cfg*.
+    When ``enabled=True``, appends the historical Feb 19-21 (Days 30-32)
+    passenger disembarkation milestones to ``voyage.disembarkation_schedule``
+    without duplicating existing ``voyage_day`` entries and extends any
+    scheduled ``SOP-017-DEDDEPT`` window ending before Day 34 through Day 34
+    so zero remaining passengers become unconfined before Day-34 ``crew_wave``.
+    """
+    out = copy.deepcopy(dict(cfg))
+    if not enabled:
+        return out
+
+    voyage = out.setdefault("voyage", {})
+    if not isinstance(voyage, dict):
+        voyage = {}
+        out["voyage"] = voyage
+    voyage["dp_feb19_21_disembarkation"] = True
+    schedule = voyage.setdefault("disembarkation_schedule", {})
+    if not isinstance(schedule, dict):
+        schedule = {}
+        voyage["disembarkation_schedule"] = schedule
+    schedule["dp_feb19_21_disembarkation"] = True
+    existing = list(schedule.get("milestones") or [])
+    by_day = {
+        int(item["voyage_day"]): dict(item)
+        for item in existing
+        if isinstance(item, Mapping) and "voyage_day" in item
+    }
+    for milestone in DP_FEB19_21_DISEMBARKATION_MILESTONES:
+        day = int(milestone["voyage_day"])
+        if day not in by_day:
+            by_day[day] = dict(milestone)
+    schedule["milestones"] = [by_day[day] for day in sorted(by_day)]
+
+    sched_block = out.get(CONFIG_KEY)
+    if isinstance(sched_block, dict):
+        sched_block["dp_feb19_21_disembarkation"] = True
+        entries = sched_block.get("protocols")
+        if isinstance(entries, list):
+            for entry in entries:
+                if (
+                    isinstance(entry, dict)
+                    and str(entry.get("protocol_id") or "") == str(protocol_id)
+                    and entry.get("end_day") is not None
+                    and int(entry["end_day"]) < int(end_day)
+                ):
+                    entry["end_day"] = int(end_day)
+    return out
+
+
 def resolve_scenario_schedule(cfg: Mapping[str, Any] | None) -> ScenarioSchedule:
     """Read ``cfg['scenario_schedule']``; absent means no calendar at all."""
     raw = (cfg or {}).get(CONFIG_KEY)
@@ -171,6 +282,16 @@ def resolve_scenario_schedule(cfg: Mapping[str, Any] | None) -> ScenarioSchedule
     protocols = raw.get("protocols") or ()
     if not isinstance(protocols, (list, tuple)):
         raise ValueError(f"{CONFIG_KEY}.protocols must be a list")
-    return ScenarioSchedule(
-        tuple(_parse_entry(i, entry) for i, entry in enumerate(protocols)),
-    )
+    continuity = _feb19_21_continuity_enabled(cfg)
+    parsed: list[ScheduledProtocol] = []
+    for i, entry in enumerate(protocols):
+        item = _parse_entry(i, entry)
+        if (
+            continuity
+            and item.protocol_id == DP_DEDICATED_QUARANTINE_PROTOCOL_ID
+            and item.end_day is not None
+            and item.end_day < DP_FEB19_21_DISEMBARKATION_DAY_END
+        ):
+            item = replace(item, end_day=DP_FEB19_21_DISEMBARKATION_DAY_END)
+        parsed.append(item)
+    return ScenarioSchedule(tuple(parsed))
