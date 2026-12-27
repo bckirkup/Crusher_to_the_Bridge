@@ -277,17 +277,20 @@ def theta_profile_overrides(
         # ADV-030: preserve physical peak_positive_log10_copies_per_day (no 1.19e7x folding).
         overrides["emission_shape"] = copy.deepcopy(profile["emission_shape"])
     if "incubation" in profile:
-        # Ancestral Wuhan scenario incubation (Lauer et al. 2020, Ann Intern Med
-        # 172(9):577-582: median 5.2 d, GSD 1.43, min_days 1.7 d Killingley 2022
-        # eclipse floor, max_days 14.0 d, dose_log10_shortening 0.0; ADV-085 / ADV-029),
-        # applied per-scenario so the global active_profiles.json catalog stays
-        # synchronized with picard_framework/analysis/sentinel/data/incubation_distributions.json.
-        # Physical N50 in copies matching the preserved emission amplitude:
-        # ln 2 / (Theta / E_peak) = E_peak * ln 2 / Theta.
-        overrides["incubation"] = {
-            **LAUER_2020_ANCESTRAL_INCUBATION,
-            "dose_reference_log10": math.log10(math.log(2.0) / per_copy_susceptibility),
-        }
+        # ADV-085 / ADV-029 / ADV-079 (Cycle 8 unification): preserve the catalog's
+        # primary-literature Wei et al. (2020/2021) incubation distribution from
+        # active_profiles.json (median_days 5.8, dispersion 1.57, min_days 1.7
+        # Killingley 2022 eclipse floor, max_days 21.0) so scenario execution stays
+        # strictly synchronized with compute_live_covid_constants() (intrinsic GT
+        # ~6.79 d, keeping growth-weighted D0-15 GT inside [4.5, 6.0] d and T4 in
+        # [0.44, 0.50]). LAUER_2020_ANCESTRAL_INCUBATION remains explicitly available
+        # via with_ancestral_incubation() for sensitivity comparisons.
+        inc_override = copy.deepcopy(profile["incubation"])
+        inc_override["dose_log10_shortening"] = 0.0
+        inc_override["dose_reference_log10"] = math.log10(
+            math.log(2.0) / per_copy_susceptibility,
+        )
+        overrides["incubation"] = inc_override
     return overrides
 
 
@@ -296,19 +299,40 @@ def exponential_dose_response_overrides(
     theta: float,
     *,
     physical_units: bool = True,
+    match_mode: str = "initial_slope",
 ) -> dict[str, Any]:
-    """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005 / ADV-093).
+    """Exponential dose-response sensitivity comparator on the same Theta axis (ADV-005 / ADV-093 / ADV-099).
 
-    Default ``physical_units=True`` sets ``k = theta / E_peak`` with physical
-    ``peak_positive_log10_copies_per_day`` preserved so ``engines/transmission_core.py``
-    evaluates ``1 - exp(-k * dose)`` with exact physical hazard ``E_peak * k == theta``
-    within ``1e-9`` (ADV-030 / ADV-093). Pass ``physical_units=False`` only for
-    explicit legacy dimensionless diagnostic comparison.
+    With ``physical_units=True``:
+      - ``match_mode="initial_slope"`` (legacy default): sets ``k = theta / E_peak`` so
+        ``E_peak * k == theta`` within ``1e-9`` (matching dP/dd at d=0).
+      - ``match_mode="n50"`` (ADV-099): matches the exact median infectious dose
+        ``N50_eff = (beta / s) * (2**(1/alpha) - 1)`` of the Beta-Poisson primary arm
+        where ``s = (theta / E_peak) * (alpha + beta) / alpha``, giving ``k = ln(2) / N50_eff``.
+        Eliminates the 11.92x high-dose burnout artifact caused by Beta-Poisson concavity
+        (alpha = 0.18) while remaining strictly zero-tuning and analytical.
+    Pass ``physical_units=False`` only for explicit legacy dimensionless diagnostic comparison.
     """
+    mode = str(match_mode).strip().lower()
+    if mode not in ("initial_slope", "n50"):
+        raise ValueError(f"match_mode must be 'initial_slope' or 'n50', got {match_mode!r}")
     exp_profile = copy.deepcopy(profile)
     if physical_units:
         emission_peak = _emission_peak_copies_per_day(profile)
-        per_copy_k = float(theta) / emission_peak
+        per_copy_susceptibility = float(theta) / emission_peak
+        n50_effective_copies: float | None = None
+        if mode == "n50":
+            src_dr = profile.get("dose_response") or {}
+            alpha = float(src_dr.get("alpha", 0.18))
+            beta = float(src_dr.get("beta", 58.0))
+            if alpha <= 0.0 or beta <= 0.0:
+                raise ValueError(f"Invalid Beta-Poisson parameters for n50 matching: alpha={alpha}, beta={beta}")
+            s_bp = per_copy_susceptibility * (alpha + beta) / alpha
+            n50_effective_copies = (beta / s_bp) * (math.pow(2.0, 1.0 / alpha) - 1.0)
+            per_copy_k = math.log(2.0) / n50_effective_copies
+        else:
+            per_copy_k = per_copy_susceptibility
+            n50_effective_copies = math.log(2.0) / per_copy_k
         exp_profile["dose_response"] = {
             **{
                 k: v for k, v in (profile.get("dose_response") or {}).items()
@@ -320,6 +344,8 @@ def exponential_dose_response_overrides(
         overrides = theta_profile_overrides(exp_profile, theta)
         overrides["dose_response"]["k"] = per_copy_k
         overrides["dose_response"]["susceptibility_scale"] = per_copy_k
+        overrides["dose_response"]["match_mode"] = mode
+        overrides["dose_response"]["n50_effective_copies"] = n50_effective_copies
         return overrides
     exp_profile["dose_response"] = {
         **{

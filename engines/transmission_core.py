@@ -3635,7 +3635,13 @@ class TransmissionCore:
         # Protocol-driven pathway scalars (1.0 = no modification)
         self.direct_contact_scalar: float = 1.0
         self.droplet_scalar: float = 1.0
-        self.hvac_airborne_scalar: float = 1.0
+        raw_hvac_scalar = tx.get("hvac_airborne_scalar", 1.0)
+        hvac_scalar = float(raw_hvac_scalar)
+        if not math.isfinite(hvac_scalar) or hvac_scalar < 0.0:
+            raise ValueError(
+                f"transmission.hvac_airborne_scalar must be finite and >= 0, got {raw_hvac_scalar!r}"
+            )
+        self.hvac_airborne_scalar: float = hvac_scalar
 
         # SHIP-RHYTHM-02 §4.5: per-epoch fire probability for a pending
         # emesis episode outside a post-prandial window (1.0 inside). The
@@ -11690,10 +11696,11 @@ class TransmissionCore:
         susceptible = self._get_susceptible(occupants, pathogen_id)
         if not susceptible:
             return
-        # ADV-012: Physical ducted HVAC airborne drift is decoupled from
-        # personal contact budgets and ASCII zone-name sort order.
+        # ADV-012 / ADV-100: Physical ducted HVAC airborne drift is decoupled from
+        # personal contact budgets and ASCII zone-name sort order, and integrates
+        # continuous epoch-level room air residence (matching _droplet_unit_doses).
         _ = shedder_ctx
-        residence = self._room_air_residence_factor(unit_name, continuous=False)
+        residence = self._room_air_residence_factor(unit_name, continuous=True)
 
         sorted_sources = sorted(source_zones)
         sorted_shedders = sorted(shedder_ids)
