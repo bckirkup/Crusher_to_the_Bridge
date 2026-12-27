@@ -33,13 +33,19 @@ def _canonical_scientific_payload(payload: dict[str, Any]) -> str:
 def validate_cells(
     cells: dict[int, dict[str, Any]],
     expected_count: int,
+    *,
+    expected_image_digest: str | None = None,
+    expected_engine_git_sha: str | None = None,
 ) -> tuple[list[str], list[str], bool]:
     errors: list[str] = []
     warnings: list[str] = []
     expected_indexes = set(range(expected_count))
     missing = sorted(expected_indexes - set(cells))
+    extra = sorted(set(cells) - expected_indexes)
     if missing:
         errors.append(f"missing canary indexes {missing}")
+    if extra:
+        warnings.append(f"ignoring extra indexes {extra}")
     hashes: set[str] = set()
     for index in sorted(expected_indexes & set(cells)):
         payload = cells[index]
@@ -59,6 +65,10 @@ def validate_cells(
         ep = payload.get("execution_provenance") or {}
         if not ep.get("instance_type_source"):
             errors.append(f"index {index}: missing execution_provenance.instance_type_source")
+        if expected_image_digest is not None and ep.get("campaign_image_digest") != expected_image_digest:
+            errors.append(f"index {index}: artifact image digest does not match receipt pin")
+        if expected_engine_git_sha is not None and ep.get("engine_git_sha") != expected_engine_git_sha:
+            errors.append(f"index {index}: artifact engine git sha does not match receipt pin")
         absent = [col for col in SCHEMA_COLUMNS if col not in row]
         if absent:
             errors.append(f"index {index}: missing row columns {absent}")
@@ -71,21 +81,51 @@ def validate_cells(
             errors.append(f"index {index}: invalid vsp_731_audit witness")
         hashes.add(hashlib.sha256(_canonical_scientific_payload(payload).encode("utf-8")).hexdigest())
     nondegenerate = len(hashes) == len(expected_indexes & set(cells)) and bool(hashes)
+    if hashes and not nondegenerate:
+        errors.append("scientific payload hashes are duplicated across canary cells")
     return errors, warnings, nondegenerate
 
 
-def main(argv: list[str] | None = None) -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True)
     parser.add_argument("--expected-count", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args(argv)
+    parser.add_argument("--campaign-queue", required=True)
+    parser.add_argument("--campaign-s3-prefix", required=True)
+    parser.add_argument("--campaign-image-digest", default=None)
+    parser.add_argument("--campaign-engine-git-sha", default=None)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     cells = load_artifacts(args.input_dir)
-    errors, warnings, nondegenerate = validate_cells(cells, args.expected_count)
-    out = {"valid": not errors and nondegenerate, "errors": errors, "warnings": warnings}
+    errors, warnings, nondegenerate = validate_cells(
+        cells,
+        args.expected_count,
+        expected_image_digest=args.campaign_image_digest,
+        expected_engine_git_sha=args.campaign_engine_git_sha,
+    )
+    present = len(set(range(args.expected_count)) & set(cells))
+    payload: dict[str, Any] = {
+        "valid": not errors and present == args.expected_count and nondegenerate,
+        "errors": errors,
+        "warnings": warnings,
+        "cells_present": present,
+        "canary_cells_validated": present if not errors else 0,
+        "canary_nondegenerate": nondegenerate,
+        "campaign_queue": args.campaign_queue,
+        "campaign_s3_prefix": args.campaign_s3_prefix,
+    }
+    if args.campaign_image_digest:
+        payload["campaign_image_digest"] = args.campaign_image_digest
+    if args.campaign_engine_git_sha:
+        payload["campaign_engine_git_sha"] = args.campaign_engine_git_sha
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
-    return 0 if out["valid"] else 2
+    args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"valid": payload["valid"], "cells_present": present, "errors": errors}))
+    return 0 if payload["valid"] else 2
 
 
 if __name__ == "__main__":
