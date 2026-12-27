@@ -797,6 +797,7 @@ def reduce_directory(
         "schema": REDUCTION_SCHEMA,
         "summary_csv": str(csv_path),
         "missing_indexes": missing,
+        "smoke_sample": bool(allow_short_epochs),
         "evaluation": evaluation,
     }
     eval_path = Path(resolve_child_path(str(out_path), "c9_orthogonal_ablation_evaluation.json"))
@@ -810,8 +811,13 @@ def reduce_directory(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", "--output-dir", dest="out", type=Path, required=True)
     parser.add_argument("--allow-partial", action="store_true")
+    parser.add_argument(
+        "--smoke-sample",
+        action="store_true",
+        help="Launch Gate Tier 3 smoke dry-run mode (allows partial short-epoch samples; stamps smoke_sample=true).",
+    )
     parser.add_argument("--permutations", type=int, default=DEFAULT_PERMUTATIONS)
     return parser.parse_args(argv)
 
@@ -821,7 +827,8 @@ def main(argv: list[str] | None = None) -> int:
     report = reduce_directory(
         args.input_dir,
         args.out,
-        allow_partial=args.allow_partial,
+        allow_partial=args.allow_partial or args.smoke_sample,
+        allow_short_epochs=args.smoke_sample,
         n_permutations=args.permutations,
     )
     print(
