@@ -26,6 +26,8 @@ from design import (  # noqa: E402
     CSV_SCHEMA_COLUMNS,
     EXPLORER_HULL_LABEL,
     FLEET_A5_HULL_LABELS,
+    FOOD_HULLS,
+    FOOD_SEEDS,
     HULL_BY_LABEL,
     ISAKBAEVA_HULL_LABEL,
     MEGA_HULL_LABEL,
@@ -46,6 +48,12 @@ A5_MAX = 4.5
 EXPLORER_TAKEOFF_P0 = 0.25
 ALPHA = 0.05
 EXPECTED_NONFOOD_N = len(NONFOOD_SEEDS)
+EXPECTED_FOOD_COORDINATES: tuple[tuple[str, int], ...] = tuple(
+    (hull["hull_label"], int(seed))
+    for hull in FOOD_HULLS
+    for seed in FOOD_SEEDS
+)
+EXPECTED_FOOD_CELLS = len(EXPECTED_FOOD_COORDINATES)
 EXPECTED_NULL_VOYAGES = len(PATHOGEN_FREE_SEEDS) * len(PATHOGEN_FREE_HULLS)
 ZERO_EVENT_SCREEN_NOTE = (
     f"C6 is a zero-event operational screen across all 5 canonical cruise hulls: "
@@ -291,6 +299,55 @@ def _per_hull_crew_only_leaks(
     return leaks
 
 
+def _food_only_coverage(
+    food_rows: list[dict[str, Any]],
+    fleet_hulls: list[str],
+) -> dict[str, Any]:
+    expected_set = set(EXPECTED_FOOD_COORDINATES)
+    observed_coords: list[tuple[str, int]] = []
+    invalid_coord_rows = 0
+    for row in food_rows:
+        hull_label = row.get("hull_label")
+        seed = _parse_nonneg_int(row.get("seed"))
+        if isinstance(hull_label, str) and seed is not None:
+            observed_coords.append((hull_label, seed))
+        else:
+            invalid_coord_rows += 1
+    observed_set = set(observed_coords)
+    missing = sorted(expected_set - observed_set)
+    unexpected = sorted(observed_set - expected_set)
+    valid_observed = observed_set & expected_set
+    per_hull_observed = {
+        hull_label: sum(1 for h, _ in valid_observed if h == hull_label)
+        for hull_label in fleet_hulls
+    }
+    per_hull_missing = {
+        hull_label: sum(1 for h, _ in missing if h == hull_label)
+        for hull_label in fleet_hulls
+    }
+    coverage_complete = (
+        len(food_rows) == EXPECTED_FOOD_CELLS
+        and invalid_coord_rows == 0
+        and len(observed_set) == EXPECTED_FOOD_CELLS
+        and not missing
+        and not unexpected
+    )
+    return {
+        "expected_cells": EXPECTED_FOOD_CELLS,
+        "observed_cells": len(food_rows),
+        "missing_cells": len(missing),
+        "missing_coordinates": [
+            {"hull_label": hull_label, "seed": seed} for hull_label, seed in missing
+        ],
+        "unexpected_coordinates": [
+            {"hull_label": hull_label, "seed": seed} for hull_label, seed in unexpected
+        ],
+        "per_hull_observed": per_hull_observed,
+        "per_hull_missing": per_hull_missing,
+        "coverage_complete": coverage_complete,
+    }
+
+
 def _evaluate_c1_fleet_posting(rows: list[dict[str, Any]]) -> dict[str, Any]:
     nonfood_rows = _select(rows, cohort_type="nonfood_primary")
     food_rows = _select(rows, cohort_type="food_only_parity")
@@ -302,6 +359,7 @@ def _evaluate_c1_fleet_posting(rows: list[dict[str, Any]]) -> dict[str, Any]:
     fleet_hulls = sorted(HULL_BY_LABEL)
     nonfood_leaks = _per_hull_crew_only_leaks(nonfood_rows, fleet_hulls)
     food_leaks = _per_hull_crew_only_leaks(food_rows, fleet_hulls)
+    food_cov = _food_only_coverage(food_rows, fleet_hulls)
     per_hull_leaks = {
         hull_label: nonfood_leaks[hull_label] + food_leaks[hull_label]
         for hull_label in fleet_hulls
@@ -320,10 +378,19 @@ def _evaluate_c1_fleet_posting(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "per_hull_nonfood_crew_only_posting_leaks": nonfood_leaks,
         "per_hull_food_only_parity_crew_only_posting_leaks": food_leaks,
         "food_only_parity_crew_only_posting_leaks": food_fleet_leaks,
+        "food_only_parity_expected_cells": food_cov["expected_cells"],
+        "food_only_parity_observed_cells": food_cov["observed_cells"],
+        "food_only_parity_missing_cells": food_cov["missing_cells"],
+        "food_only_parity_missing_coordinates": food_cov["missing_coordinates"],
+        "food_only_parity_unexpected_coordinates": food_cov["unexpected_coordinates"],
+        "per_hull_food_only_parity_observed_cells": food_cov["per_hull_observed"],
+        "per_hull_food_only_parity_missing_cells": food_cov["per_hull_missing"],
+        "food_only_parity_coverage_complete": food_cov["coverage_complete"],
         "fleet_crew_only_posting_leaks": fleet_leaks,
         "pass": (
             mega_pax > 0
             and mega_leaks == 0
+            and food_cov["coverage_complete"]
             and food_fleet_leaks == 0
             and fleet_leaks == 0
         ),
@@ -502,8 +569,12 @@ def evaluate_gates(cells: dict[int, dict[str, Any]]) -> dict[str, Any]:
             "C7_vsp_731": c7,
             "food_only_parity": {
                 "rows": len(food),
+                "expected_rows": EXPECTED_FOOD_CELLS,
                 "hulls_covered": food_hulls_covered,
                 "all_five_hulls_covered": len(food_hulls_covered) == len(HULL_BY_LABEL),
+                "missing_cells": c1["food_only_parity_missing_cells"],
+                "missing_coordinates": c1["food_only_parity_missing_coordinates"],
+                "coverage_complete": c1["food_only_parity_coverage_complete"],
             },
             "route_shares_nonfood": routes_nonfood,
             "all_gates_pass": all([

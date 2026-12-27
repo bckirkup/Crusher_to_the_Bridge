@@ -604,3 +604,128 @@ def test_ops_midrs_stale_208_docstrings_removed_and_c5_csv_immutable() -> None:
 
     c5_csv = REPO_ROOT / "docs/norovirus/c5_confirmatory_n20_run_summary.csv"
     assert hashlib.sha256(c5_csv.read_bytes()).hexdigest() == C5_SUMMARY_SHA256
+
+
+def test_ops_crew_berth_01_bound_to_historical_protocol_catalog() -> None:
+    import jsonschema
+
+    import picard_framework.covid_boarding_screen as cbs
+    from crusher_labs.protocol_engine import load_protocols
+
+    schema = json.loads((REPO_ROOT / "schemas/protocols.schema.json").read_text(encoding="utf-8"))
+    hist_rel = "data/config/protocols_covid_crew_berth_01.json"
+    catalog = json.loads((REPO_ROOT / hist_rel).read_text(encoding="utf-8"))
+    jsonschema.validate(catalog, schema)
+
+    design = cbs.load_design(str(REPO_ROOT / "picard_framework/runs/covid_crew_berth_01_design.json"))
+    assert design.protocols_path == hist_rel
+
+    readout_mod = _load_module(
+        REPO_ROOT / "campaigns/covid/crew_berth_01",
+        "readout",
+        "_s1b_crew_berth_01_readout",
+    )
+    first_cell_by_arm = {}
+    for cell in cbs.enumerate_cells(design):
+        first_cell_by_arm.setdefault(cell.arm_id, cell)
+
+    assert set(first_cell_by_arm) == set(readout_mod._ARM_WITNESS)
+    for arm_id, cell in first_cell_by_arm.items():
+        run_spec = cbs.prepare_cell_run_spec(design, cell, num_epochs=5)
+        assert run_spec["catalog"]["protocols_path"] == hist_rel
+        sched_pid = run_spec["config_overrides"]["scenario_schedule"]["protocols"][0]["protocol_id"]
+        by_id = {p.protocol_id: p for p in load_protocols(str(REPO_ROOT / hist_rel))}
+        mods = by_id[sched_pid].modifiers or {}
+        berth = mods.get("crew_berthing")
+        cohort = mods.get("crew_work_cohorts")
+        want_berth_mode, want_berth_params, _, want_cohort_mode, want_pods, _ = (
+            readout_mod._ARM_WITNESS[arm_id]
+        )
+        assert (berth.get("mode") if isinstance(berth, dict) else None) == want_berth_mode
+        for key, val in want_berth_params.items():
+            assert isinstance(berth, dict)
+            assert berth.get(key) == val
+        assert (cohort.get("mode") if isinstance(cohort, dict) else None) == want_cohort_mode
+        if want_pods is not None:
+            assert isinstance(cohort, dict)
+            assert cohort.get("pods") == want_pods
+
+
+def test_g6_c7_reduce_fails_c1_on_incomplete_food_only_coverage(tmp_path: Path) -> None:
+    design_mod = _load_module(C7_DIR, "design", "_s1b_c7_design_r2")
+    reduce_mod = _load_module(C7_DIR, "reduce", "_s1b_c7_reduce_r2")
+    arm_id = design_mod.ARMS[0]["arm_id"]
+
+    full_cells = {
+        idx: _make_c7_cell_artifact(design_mod, idx)
+        for idx in range(len(design_mod.MATRIX))
+    }
+    full_arm = reduce_mod.evaluate_gates(full_cells)["arms"][arm_id]
+    full_c1 = full_arm["C1_fleet_passenger_posting"]
+    assert full_c1["pass"] is True
+    assert full_c1["food_only_parity_expected_cells"] == 40
+    assert full_c1["food_only_parity_observed_cells"] == 40
+    assert full_c1["food_only_parity_missing_cells"] == 0
+    assert full_c1["food_only_parity_missing_coordinates"] == []
+    assert full_c1["food_only_parity_unexpected_coordinates"] == []
+    assert full_c1["food_only_parity_coverage_complete"] is True
+    assert full_arm["all_gates_pass"] is True
+
+    # Incomplete download: all 225 nonfood + 50 null + only 1 food-only cell
+    food_indices = [
+        idx for idx, c in enumerate(design_mod.MATRIX) if c["cohort_type"] == "food_only_parity"
+    ]
+    keep_food = food_indices[0]
+    partial_cells = {
+        idx: payload
+        for idx, payload in full_cells.items()
+        if idx not in set(food_indices[1:])
+    }
+    partial_arm = reduce_mod.evaluate_gates(partial_cells)["arms"][arm_id]
+    partial_c1 = partial_arm["C1_fleet_passenger_posting"]
+    assert partial_c1["food_only_parity_crew_only_posting_leaks"] == 0
+    assert partial_c1["food_only_parity_observed_cells"] == 1
+    assert partial_c1["food_only_parity_missing_cells"] == 39
+    assert len(partial_c1["food_only_parity_missing_coordinates"]) == 39
+    assert partial_c1["food_only_parity_coverage_complete"] is False
+    assert partial_c1["pass"] is False
+    assert partial_arm["all_gates_pass"] is False
+
+    # Partial CLI invocation still emits diagnostics cleanly without a passing verdict
+    in_dir = tmp_path / "partial_in"
+    out_dir = tmp_path / "partial_out"
+    in_dir.mkdir()
+    for idx in (0, keep_food):
+        (in_dir / f"c7_cell_{idx:03d}.json").write_text(
+            json.dumps(full_cells[idx]), encoding="utf-8",
+        )
+    assert reduce_mod.main(["--input-dir", str(in_dir), "--output-dir", str(out_dir)]) == 0
+    smoke_gates = json.loads((out_dir / "c7_confirmatory_gates.json").read_text(encoding="utf-8"))
+    assert smoke_gates["arms"][arm_id]["C1_fleet_passenger_posting"]["pass"] is False
+    assert smoke_gates["arms"][arm_id]["all_gates_pass"] is False
+
+    # Single missing food-only coordinate (39/40) must fail C1 and name the coordinate
+    drop_idx = food_indices[-1]
+    dropped_spec = design_mod.MATRIX[drop_idx]
+    missing_one = {idx: p for idx, p in full_cells.items() if idx != drop_idx}
+    m1_arm = reduce_mod.evaluate_gates(missing_one)["arms"][arm_id]
+    m1_c1 = m1_arm["C1_fleet_passenger_posting"]
+    assert m1_c1["pass"] is False
+    assert m1_arm["all_gates_pass"] is False
+    assert m1_c1["food_only_parity_crew_only_posting_leaks"] == 0
+    assert m1_c1["food_only_parity_missing_coordinates"] == [
+        {
+            "hull_label": dropped_spec["hull"]["hull_label"],
+            "seed": int(dropped_spec["seed"]),
+        },
+    ]
+
+    # Unexpected non-design seed replacing a design seed (still 40 rows) must fail C1
+    swapped = copy.deepcopy(full_cells)
+    swapped[drop_idx]["row"]["seed"] = 99999
+    sw_c1 = reduce_mod.evaluate_gates(swapped)["arms"][arm_id]["C1_fleet_passenger_posting"]
+    assert sw_c1["pass"] is False
+    assert sw_c1["food_only_parity_coverage_complete"] is False
+    assert sw_c1["food_only_parity_unexpected_coordinates"] == [
+        {"hull_label": dropped_spec["hull"]["hull_label"], "seed": 99999},
+    ]
