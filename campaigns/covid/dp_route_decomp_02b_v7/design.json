@@ -677,7 +677,9 @@
         "aboard",
         "ashore"
       ],
-      "family_size": 2
+      "family_size": 2,
+      "pooled_family_size": 2,
+      "pooled_family_rationale": "Conservative two-hypothesis Holm-Bonferroni family (m=2, alpha/2=0.025) matching preregistered_tests[kagoshima_paired_crn_two_theta_pooled].holm_family_size and the two scheduled Kagoshima contrast thetas (1780, 3160)."
     },
     "permutation_tests": {
       "role": "secondary_effect_magnitude_sensitivity_and_cross_theta_check",
@@ -694,7 +696,8 @@
       "holm_bonferroni_family_size": 6,
       "kagoshima_holm_bonferroni_family_size": 2,
       "preserve_preregistered_family_size_on_subsets": true,
-      "rationale": "Exact two-sided binomial sign test on paired CRN seed differences aligns primary readout inference 1:1 with Tier 1 validate_preregistered_power and Holm-Bonferroni FWER control (m=6 factorial attribution, m=2 Kagoshima paired contrast)."
+      "rationale": "Exact two-sided binomial sign test on paired CRN seed differences aligns primary readout inference 1:1 with Tier 1 validate_preregistered_power and Holm-Bonferroni FWER control (m=6 factorial attribution, m=2 Kagoshima paired contrast).",
+      "kagoshima_pooled_holm_bonferroni_family_size": 2
     },
     "secondary_sensitivity_inference": {
       "method": "paired_sign_flip_permutation_mean_diff",
@@ -702,7 +705,8 @@
       "holm_bonferroni_family_size": 6,
       "kagoshima_holm_bonferroni_family_size": 2,
       "preserve_preregistered_family_size_on_subsets": true,
-      "rationale": "Paired sign-flip permutation test on mean paired CRN differences is reported alongside the primary binomial sign test as secondary effect-magnitude sensitivity."
+      "rationale": "Paired sign-flip permutation test on mean paired CRN differences is reported alongside the primary binomial sign test as secondary effect-magnitude sensitivity.",
+      "kagoshima_pooled_holm_bonferroni_family_size": 2
     }
   },
   "dp_to_gm_transfer_matrix": {

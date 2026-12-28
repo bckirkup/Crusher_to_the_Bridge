@@ -42,6 +42,8 @@ from campaigns.covid.dp_union_04.runner import (  # noqa: E402
 THETA_MATCH_ABS_TOL = 1e-9
 CONTROL_FLOAT_ABS_TOL = 1e-9
 CUSTOM_OFFGRID_NAMESPACE = "custom_offgrid"
+CUSTOM_RUN_NAMESPACE = "custom_runs"
+DEFAULT_UNREGISTERED_PAIR_BUDGET_CAP = 60
 
 
 def _registered_numeric_thetas(design: Mapping[str, Any]) -> tuple[float, ...]:
@@ -79,6 +81,18 @@ def format_lossless_theta_tag(theta: float) -> str:
     return text.replace("+", "").replace("-", "m").replace(".", "p")
 
 
+def _custom_artifact_namespace(
+    registered_theta: float | None,
+    custom_run: bool,
+) -> str | None:
+    """Return isolated namespace for off-grid or custom-override runs, else None."""
+    if registered_theta is None:
+        return CUSTOM_OFFGRID_NAMESPACE
+    if custom_run:
+        return CUSTOM_RUN_NAMESPACE
+    return None
+
+
 def v7_cell_artifact_path(
     out_dir: Path,
     arm_id: str,
@@ -87,21 +101,27 @@ def v7_cell_artifact_path(
     *,
     kagoshima_stratum: str | None = None,
     registered_theta: float | None = None,
+    custom_run: bool = False,
 ) -> Path:
-    """Resolve collision-free cell artifact path; isolate off-grid custom runs from registered names."""
-    if registered_theta is not None:
+    """Resolve collision-free cell artifact path; isolate custom/off-grid runs from registered names."""
+    ns = _custom_artifact_namespace(registered_theta, custom_run)
+    if ns is None and registered_theta is not None:
         return out_dir / cell_artifact_name(
             arm_id,
             registered_theta,
             seed,
             kagoshima_stratum=kagoshima_stratum,
         )
-    theta_tag = format_lossless_theta_tag(theta)
+    theta_tag = (
+        format_theta_tag(registered_theta)
+        if registered_theta is not None
+        else format_lossless_theta_tag(theta)
+    )
     if kagoshima_stratum in ("ashore", "aboard"):
         fname = f"custom_cell_{arm_id}_t{theta_tag}_{kagoshima_stratum}_{int(seed)}.json"
     else:
         fname = f"custom_cell_{arm_id}_t{theta_tag}_{int(seed)}.json"
-    return out_dir / CUSTOM_OFFGRID_NAMESPACE / fname
+    return out_dir / (ns or CUSTOM_OFFGRID_NAMESPACE) / fname
 
 
 def v7_cohort_artifact_path(
@@ -110,12 +130,18 @@ def v7_cohort_artifact_path(
     theta: float,
     *,
     registered_theta: float | None = None,
+    custom_run: bool = False,
 ) -> Path:
-    """Resolve collision-free cohort receipt path; isolate off-grid custom runs from registered names."""
-    if registered_theta is not None:
+    """Resolve collision-free cohort receipt path; isolate custom/off-grid runs from registered names."""
+    ns = _custom_artifact_namespace(registered_theta, custom_run)
+    if ns is None and registered_theta is not None:
         return out_dir / f"cohort_{arm_id}_t{format_theta_tag(registered_theta)}.json"
-    theta_tag = format_lossless_theta_tag(theta)
-    return out_dir / CUSTOM_OFFGRID_NAMESPACE / f"custom_cohort_{arm_id}_t{theta_tag}.json"
+    theta_tag = (
+        format_theta_tag(registered_theta)
+        if registered_theta is not None
+        else format_lossless_theta_tag(theta)
+    )
+    return out_dir / (ns or CUSTOM_OFFGRID_NAMESPACE) / f"custom_cohort_{arm_id}_t{theta_tag}.json"
 
 
 def resolve_v7_arm_controls(
@@ -350,6 +376,25 @@ def _lookup_registered_seed_pool(
     return []
 
 
+def _resolve_validated_pair_budget(
+    *,
+    paired_registered: bool,
+    prereg_n: int | None,
+    resolved_n: int,
+    arm_id: str,
+    requested_theta: float,
+) -> tuple[int, int]:
+    """Return (max_pairs, validated_seed_budget_cap) and enforce resolved_n within bounds."""
+    max_pairs, validated_seed_budget_cap = _resolve_validated_pair_budget(
+        paired_registered=paired_registered,
+        prereg_n=prereg_n,
+        resolved_n=resolved_n,
+        arm_id=arm_id,
+        requested_theta=requested_theta,
+    )
+    return max_pairs, validated_seed_budget_cap
+
+
 def resolve_preregistered_cohort_seeding(
     design: Mapping[str, Any],
     *,
@@ -417,13 +462,28 @@ def resolve_preregistered_cohort_seeding(
         if resolved_n != prereg_n:
             override_fields.append("n_pairs")
 
+    max_pairs = (
+        int(prereg_n)
+        if (paired_registered and prereg_n is not None)
+        else DEFAULT_UNREGISTERED_PAIR_BUDGET_CAP
+    )
+    validated_seed_budget_cap = 2 * max_pairs
+    if resolved_n < 1:
+        raise ValueError(f"n_pairs must be >= 1, got {resolved_n}")
+    if resolved_n > max_pairs:
+        raise ValueError(
+            f"Requested n_pairs={resolved_n} exceeds validated paired execution budget cap "
+            f"({max_pairs} pairs / {validated_seed_budget_cap} cells) for "
+            f"(arm_id={arm_id!r}, theta={requested_theta!r})",
+        )
+
     is_custom = len(override_fields) > 0
     artifact_tag = (
         canonical_tag
         if canonical_tag is not None
         else f"custom_{format_lossless_theta_tag(requested_theta)}"
     )
-    artifact_ns = None if on_grid else CUSTOM_OFFGRID_NAMESPACE
+    artifact_ns = _custom_artifact_namespace(matched_theta, is_custom)
     return {
         "requested_theta": requested_theta,
         "matched_registered_theta": matched_theta,
@@ -434,6 +494,8 @@ def resolve_preregistered_cohort_seeding(
         "n_pairs": resolved_n,
         "preregistered_seed_base": prereg_base,
         "preregistered_n_pairs": prereg_n,
+        "validated_pair_budget_cap": max_pairs,
+        "validated_seed_budget_cap": validated_seed_budget_cap,
         "registered_strata": list(registered_strata),
         "paired_coordinate_registered": paired_registered,
         "preregistered": not is_custom,
@@ -539,6 +601,11 @@ def main(argv: list[str] | None = None) -> int:
         design=design_data,
     )
     matched_theta = seeding_cfg["matched_registered_theta"]
+    top_preregistered = bool(seeding_cfg["preregistered"]) and bool(
+        exec_audit["execution_controls_preregistered"],
+    )
+    top_custom_run = not top_preregistered
+    top_artifact_ns = _custom_artifact_namespace(matched_theta, top_custom_run)
     cohort = run_paired_crn_seeding(
         theta=args.theta,
         cell_runner=lambda th, sd, arm, kagoshima_stratum="ashore": run_v7_single_cell(
@@ -554,7 +621,7 @@ def main(argv: list[str] | None = None) -> int:
         arm_id=args.arm,
         n_pairs=seeding_cfg["n_pairs"],
         seed_base=seeding_cfg["seed_base"],
-        seed_budget_cap=max(120, 2 * int(seeding_cfg["n_pairs"])),
+        seed_budget_cap=int(seeding_cfg["validated_seed_budget_cap"]),
     )
     for cell_data in cohort["cells"]:
         seed = int(cell_data["cell"]["seed"])
@@ -566,19 +633,16 @@ def main(argv: list[str] | None = None) -> int:
             seed,
             kagoshima_stratum=stratum,
             registered_theta=matched_theta,
+            custom_run=top_custom_run,
         )
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(cell_data, indent=2) + "\n", encoding="utf-8")
 
-    top_preregistered = bool(seeding_cfg["preregistered"]) and bool(
-        exec_audit["execution_controls_preregistered"],
-    )
-    top_custom_run = not top_preregistered
     summary = {k: v for k, v in cohort.items() if k != "cells"}
     summary["preregistered"] = top_preregistered
     summary["custom_run"] = top_custom_run
     summary["artifact_theta_tag"] = seeding_cfg["artifact_theta_tag"]
-    summary["artifact_namespace"] = seeding_cfg["artifact_namespace"]
+    summary["artifact_namespace"] = top_artifact_ns
     summary["custom_run_reasons"] = list(
         dict.fromkeys(
             list(seeding_cfg["custom_override_fields"])
@@ -593,6 +657,7 @@ def main(argv: list[str] | None = None) -> int:
         args.arm,
         args.theta,
         registered_theta=matched_theta,
+        custom_run=top_custom_run,
     )
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
