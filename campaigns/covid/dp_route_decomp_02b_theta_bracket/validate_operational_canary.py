@@ -135,6 +135,7 @@ def validate_operational_canary(
         "image_digest": spec["image_digest"],
         "engine_git_sha": spec["engine_git_sha"],
         "engine_tree_sha256": spec["engine_tree_sha256"],
+        "overlay_tree_sha256": prov.get("overlay_tree_sha256"),
         "job_id": job_id,
         "job_name": job_name,
         "seed": int(seed),

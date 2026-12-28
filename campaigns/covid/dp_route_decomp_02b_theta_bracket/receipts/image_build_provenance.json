@@ -1,0 +1,20 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-theta-bracket/image-build-provenance/v1",
+  "recorded_at_utc": "2026-12-28T12:13:45.666823+00:00",
+  "campaign_name": "covid_dp_route_decomp_02b_theta_bracket",
+  "image_tag": "dp-route-decomp-02b-theta-bracket-4b755e59",
+  "image_digest": "sha256:4068087c46b4302bc55a653f5722dc7f8843aa76252ba0e9f97f0eb9d7bd5255",
+  "engine_git_sha": "4b755e595619c3443d061de5b629559e70097f8f",
+  "engine_tree_sha256": "59197d9ffb7647a53c1f68c69c046b2f30bd869f6f6feffbbef3dbedc90b2634",
+  "base_tree_sha256": "cbbbd2ebd48ca87dd93e90a2eb174fa24ec00f05f536ee3fe5938e96dec687c4",
+  "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+  "openblas_coretype": "NEHALEM",
+  "openblas_num_threads": "1",
+  "pythonhashseed": "1",
+  "container_layout_verified": true,
+  "build_notes": [
+    "base image content bytes were unchanged between 3025062213367ba37ce13356108fc244eaa213ef and 4b755e595619c3443d061de5b629559e70097f8f for every root-Dockerfile-copied runtime path; the base image was restamped after verifying an empty diff across those paths",
+    "the final overlay was built from the 4b755e595619c3443d061de5b629559e70097f8f checkout and pushed under an immutable sha-shortened tag because the unqualified tag was already immutable in ECR",
+    "post-build commits pin orchestration metadata/receipts only and do not alter engine, runner, or readout code used by workers"
+  ]
+}
