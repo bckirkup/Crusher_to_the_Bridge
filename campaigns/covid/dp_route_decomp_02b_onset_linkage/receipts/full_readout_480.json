@@ -28,22 +28,27 @@
       "cells_present": 160,
       "cells_expected": 160,
       "unique_seeds_present": 160,
-      "missing_seeds": []
+      "missing_seeds": [],
+      "cells_missing_onset_record_linkage": 0
     },
     "2320.0": {
       "cells_present": 160,
       "cells_expected": 160,
       "unique_seeds_present": 160,
-      "missing_seeds": []
+      "missing_seeds": [],
+      "cells_missing_onset_record_linkage": 0
     },
     "2425.0": {
       "cells_present": 160,
       "cells_expected": 160,
       "unique_seeds_present": 160,
-      "missing_seeds": []
+      "missing_seeds": [],
+      "cells_missing_onset_record_linkage": 0
     }
   },
   "complete": true,
+  "onset_record_linkage_complete": true,
+  "n_cells_missing_onset_record_linkage": 0,
   "n_total_cells": 480,
   "n_theta_points_observed": 3,
   "firewall": {
