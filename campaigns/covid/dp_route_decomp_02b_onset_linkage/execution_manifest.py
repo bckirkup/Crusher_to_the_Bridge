@@ -34,6 +34,34 @@ def _production_array_rows(progress: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _validated_production_array_rows(
+    progress: dict[str, Any],
+    campaign: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Return exactly the declared production arrays or fail closed."""
+    expected_blocks = list(campaign.get("blocks") or {})
+    rows = _production_array_rows(progress)
+    by_block: dict[str, dict[str, Any]] = {}
+    duplicate_blocks = set()
+    for row in rows:
+        block = str(row.get("block") or "")
+        if block in by_block:
+            duplicate_blocks.add(block)
+        by_block[block] = row
+    missing = sorted(set(expected_blocks) - set(by_block))
+    unknown = sorted(set(by_block) - set(expected_blocks))
+    errors = []
+    if missing:
+        errors.append("missing_blocks=" + ",".join(missing))
+    if unknown:
+        errors.append("unknown_blocks=" + ",".join(unknown))
+    if duplicate_blocks:
+        errors.append("duplicate_blocks=" + ",".join(sorted(duplicate_blocks)))
+    if errors:
+        raise ValueError("incomplete production submission receipt: " + "; ".join(errors))
+    return [by_block[block] for block in expected_blocks]
+
+
 def _iso(ms: int | None) -> str | None:
     if ms is None:
         return None
@@ -224,6 +252,7 @@ def build_manifest(*, profile: str, region: str, account: str, queue: str) -> di
         submission_role="scientific_canary20",
         size=20,
     )
+    production_rows = _validated_production_array_rows(progress, campaign)
     production = [
         _describe_array(
             batch,
@@ -231,7 +260,7 @@ def build_manifest(*, profile: str, region: str, account: str, queue: str) -> di
             array_job_id=row["array_job_id"],
             submission_role="production_remaining",
         )
-        for row in _production_array_rows(progress)
+        for row in production_rows
     ]
     entries = [scientific, *production]
     parent_counts = Counter(entry["parent"]["status"] for entry in entries)
