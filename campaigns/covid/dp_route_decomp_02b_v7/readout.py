@@ -70,6 +70,7 @@ MIZUMOTO_DAY31_T4_BAND: tuple[float, float] = (0.44, 0.50)
 MIZUMOTO_DAY31_MAX_DAY = 31
 PRIMARY_CONTRAST_FAMILY_SIZE = len(FACTORIAL_ATTRIBUTION_CONTRASTS)
 KAGOSHIMA_CONTRAST_FAMILY_SIZE = len(KAGOSHIMA_PAIRED_CONTRAST_THETAS)
+KAGOSHIMA_POOLED_FAMILY_SIZE = KAGOSHIMA_CONTRAST_FAMILY_SIZE
 PRIMARY_INFERENCE_METHOD = "exact_two_sided_binomial_sign_test"
 SECONDARY_SENSITIVITY_METHOD = "paired_sign_flip_permutation_mean_diff"
 ADV123_REQUIRED_FIELDS: tuple[str, ...] = (
@@ -756,6 +757,18 @@ def _evaluate_kagoshima_paired_contrast(
 
     pooled_sign = paired_binomial_sign_test(pooled_deltas)
     pooled_perm = paired_sign_flip_permutation_test(pooled_deltas)
+    pooled_holm = holm_bonferroni_adjust(
+        {"pooled": pooled_sign["p_value"]},
+        alpha=0.05,
+        family_size=KAGOSHIMA_POOLED_FAMILY_SIZE,
+        test_basis=PRIMARY_INFERENCE_METHOD,
+    )["pooled"]
+    pooled_perm_holm = holm_bonferroni_adjust(
+        {"pooled": pooled_perm["p_value"]},
+        alpha=0.05,
+        family_size=KAGOSHIMA_POOLED_FAMILY_SIZE,
+        test_basis=SECONDARY_SENSITIVITY_METHOD,
+    )["pooled"]
     p_mean = pooled_perm["observed_mean_delta"]
     return {
         "arm_id": KAGOSHIMA_PAIRED_CONTRAST_ARM,
@@ -766,6 +779,8 @@ def _evaluate_kagoshima_paired_contrast(
             "n_independent_seeds": len(pooled_deltas),
             "primary_sign_test": pooled_sign,
             "paired_crn_permutation": pooled_perm,
+            "holm_bonferroni": pooled_holm,
+            "holm_bonferroni_permutation_sensitivity": pooled_perm_holm,
             "observed_mean_delta_aboard_minus_ashore": p_mean,
             "observed_mean_delta_ashore_minus_aboard": (-p_mean if p_mean is not None else None),
         },
@@ -940,6 +955,7 @@ def evaluate_decomp_02b_v7(
                 "bound_to_tier1_power_validator": True,
                 "holm_bonferroni_family_size_factorial": PRIMARY_CONTRAST_FAMILY_SIZE,
                 "holm_bonferroni_family_size_kagoshima": KAGOSHIMA_CONTRAST_FAMILY_SIZE,
+                "holm_bonferroni_family_size_kagoshima_pooled": KAGOSHIMA_POOLED_FAMILY_SIZE,
                 "preserve_preregistered_family_size_on_subsets": True,
             },
             "secondary_sensitivity": {
@@ -947,6 +963,7 @@ def evaluate_decomp_02b_v7(
                 "role": "effect_magnitude_sensitivity",
                 "holm_bonferroni_family_size_factorial": PRIMARY_CONTRAST_FAMILY_SIZE,
                 "holm_bonferroni_family_size_kagoshima": KAGOSHIMA_CONTRAST_FAMILY_SIZE,
+                "holm_bonferroni_family_size_kagoshima_pooled": KAGOSHIMA_POOLED_FAMILY_SIZE,
             },
         },
         "firewall": {

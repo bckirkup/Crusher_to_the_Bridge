@@ -344,6 +344,83 @@ def _verify_transfer_matrix(v7: Mapping[str, Any], failures: list[str]) -> None:
             )
 
 
+def _numeric_theta_set(raw_values: Any) -> tuple[set[float], bool]:
+    """Parse finite positive numeric thetas and flag duplicates or invalid entries."""
+    parsed: set[float] = set()
+    if not isinstance(raw_values, (list, tuple)) or not raw_values:
+        return parsed, False
+    for val in raw_values:
+        if isinstance(val, bool):
+            return parsed, False
+        try:
+            num = float(val)
+        except (TypeError, ValueError):
+            return parsed, False
+        if not math.isfinite(num) or num <= 0.0:
+            return parsed, False
+        if any(math.isclose(num, prev, rel_tol=0.0, abs_tol=1e-9) for prev in parsed):
+            return parsed, False
+        parsed.add(num)
+    return parsed, True
+
+
+def _collect_arm_strata_coords(
+    arm_id: str,
+    by_theta: Any,
+    observed_coords: set[tuple[str, float, str]],
+) -> None:
+    if not isinstance(by_theta, Mapping):
+        return
+    for t_key, strata in by_theta.items():
+        for stratum in strata or ():
+            observed_coords.add((arm_id, float(t_key), str(stratum)))
+
+
+def _verify_single_arm_schedule(
+    arm_entry: Mapping[str, Any],
+    expected_thetas_by_arm: Mapping[str, set[float]],
+    observed_coords: set[tuple[str, float, str]],
+    failures: list[str],
+) -> None:
+    arm_id = str(arm_entry.get("arm_id", ""))
+    arm_thetas, thetas_valid = _numeric_theta_set(arm_entry.get("thetas"))
+    if not thetas_valid:
+        failures.append(f"design.arms[{arm_id!r}].thetas must be a non-empty list of unique positive numbers")
+    by_theta = arm_entry.get("strata_by_theta")
+    strata_keys = list(by_theta.keys()) if isinstance(by_theta, Mapping) else []
+    strata_thetas, strata_keys_valid = _numeric_theta_set(strata_keys)
+    if not strata_keys_valid:
+        failures.append(f"design.arms[{arm_id!r}].strata_by_theta must map unique positive thetas to strata")
+    if thetas_valid and strata_keys_valid and arm_thetas != strata_thetas:
+        failures.append(
+            f"design.arms[{arm_id!r}].thetas ({sorted(arm_thetas)}) disagrees with "
+            f"strata_by_theta keys ({sorted(strata_thetas)})",
+        )
+    expected_arm_thetas = expected_thetas_by_arm.get(arm_id, set())
+    if thetas_valid and arm_thetas != expected_arm_thetas:
+        failures.append(
+            f"design.arms[{arm_id!r}].thetas ({sorted(arm_thetas)}) does not match canonical "
+            f"ARM_SCHEDULE thetas ({sorted(expected_arm_thetas)})",
+        )
+    if strata_keys_valid:
+        _collect_arm_strata_coords(arm_id, by_theta, observed_coords)
+
+
+def _verify_arm_thetas_and_strata(v7: Mapping[str, Any], failures: list[str]) -> None:
+    expected_coords = set(ARM_SCHEDULE)
+    expected_thetas_by_arm: dict[str, set[float]] = {}
+    for arm_id, theta, _stratum in ARM_SCHEDULE:
+        expected_thetas_by_arm.setdefault(arm_id, set()).add(float(theta))
+    observed_coords: set[tuple[str, float, str]] = set()
+    for arm_entry in v7.get("arms") or ():
+        if isinstance(arm_entry, Mapping):
+            _verify_single_arm_schedule(
+                arm_entry, expected_thetas_by_arm, observed_coords, failures,
+            )
+    if observed_coords != expected_coords:
+        failures.append("design.arms strata_by_theta schedule does not match canonical ARM_SCHEDULE")
+
+
 def _verify_design_schedule_and_contrasts(v7: Mapping[str, Any], failures: list[str]) -> None:
     crn = v7.get("crn_pairing") or {}
     if int(crn.get("seeds_per_block", -1)) != SEEDS_PER_BLOCK:
@@ -355,17 +432,7 @@ def _verify_design_schedule_and_contrasts(v7: Mapping[str, Any], failures: list[
             f"design.crn_pairing.n_unique_biology_seeds must be {EXPECTED_UNIQUE_SEEDS}",
         )
 
-    expected_coords = set(ARM_SCHEDULE)
-    observed_coords: set[tuple[str, float, str]] = set()
-    for arm_entry in v7.get("arms") or ():
-        if not isinstance(arm_entry, Mapping):
-            continue
-        arm_id = str(arm_entry.get("arm_id", ""))
-        for t_key, strata in (arm_entry.get("strata_by_theta") or {}).items():
-            for stratum in strata or ():
-                observed_coords.add((arm_id, float(t_key), str(stratum)))
-    if observed_coords != expected_coords:
-        failures.append("design.arms strata_by_theta schedule does not match canonical ARM_SCHEDULE")
+    _verify_arm_thetas_and_strata(v7, failures)
 
     mt = v7.get("multiple_testing") or {}
     raw_contrasts = mt.get("factorial_attribution_contrasts") or ()
@@ -388,6 +455,14 @@ def _verify_design_schedule_and_contrasts(v7: Mapping[str, Any], failures: list[
         failures.append(
             "design.multiple_testing.factorial_attribution_contrasts does not match canonical FACTORIAL_ATTRIBUTION_CONTRASTS",
         )
+
+
+def _verify_kagoshima_pooled_family(
+    mt: Mapping[str, Any],
+    prim: Any,
+    failures: list[str],
+) -> None:
+    _verify_kagoshima_pooled_family(mt, prim, failures)
 
 
 def _verify_governance_and_inference(v7: Mapping[str, Any], failures: list[str]) -> None:
@@ -422,6 +497,13 @@ def _verify_governance_and_inference(v7: Mapping[str, Any], failures: list[str])
         failures.append("design.multiple_testing.primary_inference must designate two_sided_sign_test")
     elif int(prim.get("holm_bonferroni_family_size", -1)) != 6:
         failures.append("design.multiple_testing.primary_inference.holm_bonferroni_family_size must be 6")
+    kag_cfg = mt.get("kagoshima_paired_contrast")
+    if not isinstance(kag_cfg, Mapping) or int(kag_cfg.get("pooled_family_size", -1)) != 2:
+        failures.append("design.multiple_testing.kagoshima_paired_contrast.pooled_family_size must be 2")
+    if isinstance(prim, Mapping) and int(prim.get("kagoshima_pooled_holm_bonferroni_family_size", -1)) != 2:
+        failures.append(
+            "design.multiple_testing.primary_inference.kagoshima_pooled_holm_bonferroni_family_size must be 2",
+        )
 
 
 def _verify_scheduled_blocks(

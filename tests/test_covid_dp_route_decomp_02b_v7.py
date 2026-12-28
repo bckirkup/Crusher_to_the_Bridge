@@ -33,6 +33,8 @@ from campaigns.covid.dp_route_decomp_02b_v7 import (  # noqa: E402
 )
 from campaigns.covid.dp_route_decomp_02b_v7.entry import build_argv  # noqa: E402
 from campaigns.covid.dp_route_decomp_02b_v7.readout import (  # noqa: E402
+    KAGOSHIMA_POOLED_FAMILY_SIZE,
+    _load_all_cells,
     audit_adv123_cell_telemetry,
     audit_mizumoto_day31_t4,
     evaluate_decomp_02b_v7,
@@ -46,6 +48,7 @@ from campaigns.covid.dp_route_decomp_02b_v7.readout import (
 )
 from campaigns.covid.dp_route_decomp_02b_v7.runner import (  # noqa: E402
     CUSTOM_OFFGRID_NAMESPACE,
+    CUSTOM_RUN_NAMESPACE,
     build_v7_run_spec,
     evaluate_execution_control_overrides,
     format_lossless_theta_tag,
@@ -475,7 +478,11 @@ def test_v7_runner_cli_and_seeding_resolution(
         "--n-pairs", "2",
         "--out", str(out_paired),
     ]) == 0
-    assert (out_paired / "cohort_arm_1a_2_3_agnostic_t1780.json").is_file()
+    # Custom --n-pairs 2 paired run isolates artifacts under custom_runs/ (PR #1611 Bug 1 fix)
+    assert (
+        out_paired / CUSTOM_RUN_NAMESPACE / "custom_cohort_arm_1a_2_3_agnostic_t1780.json"
+    ).is_file()
+    assert not (out_paired / "cohort_arm_1a_2_3_agnostic_t1780.json").exists()
 
 
 # ── 5. Readout Attribution Contrasts, Kagoshima Contrast & CLI Modes ──────
@@ -1032,7 +1039,13 @@ def test_v7_paired_runner_rejects_unscheduled_coordinates_and_accepts_registered
         "--allow-custom-paired",
         "--out", str(custom_out),
     ]) == 0
-    receipt = json.loads((custom_out / "cohort_arm_0_control_t5620.json").read_text(encoding="utf-8"))
+    # Custom --allow-custom-paired isolates artifacts under custom_runs/ (PR #1611 Bug 1 fix)
+    receipt = json.loads(
+        (custom_out / CUSTOM_RUN_NAMESPACE / "custom_cohort_arm_0_control_t5620.json").read_text(
+            encoding="utf-8",
+        ),
+    )
+    assert receipt["artifact_namespace"] == CUSTOM_RUN_NAMESPACE
     assert receipt["preregistered"] is False
     assert receipt["custom_run"] is True
     assert receipt["seeding_resolution"]["preregistered"] is False
@@ -1176,13 +1189,11 @@ def test_v7_off_grid_theta_rejected_and_custom_run_isolated_from_registered_file
     monkeypatch.setattr(v7_runner, "run_v7_single_cell", _fake_single)
 
     shared_out = tmp_path / "shared_out"
-    # First write registered t1780 cohort + cell artifacts
+    # First write full registered 80-pair t1780 cohort + cell artifacts (PR #1611 Bug 1: partial --n-pairs isolates to custom_runs/)
     assert runner_main([
         "--mode", "paired_crn",
         "--theta", "1780",
         "--arm", "arm_1a_2_3_agnostic",
-        "--seed-base", "20200801",
-        "--n-pairs", "2",
         "--out", str(shared_out),
     ]) == 0
     reg_cohort = shared_out / "cohort_arm_1a_2_3_agnostic_t1780.json"
@@ -1241,7 +1252,7 @@ def test_v7_off_grid_theta_rejected_and_custom_run_isolated_from_registered_file
 
     # readout._load_all_cells ignores custom_cell_* files in custom_offgrid namespace
     loaded = v7_readout._load_all_cells(shared_out)
-    assert len(loaded) == 4
+    assert len(loaded) == 160
     assert all(math.isclose(c["cell"]["theta"], 1780.0, abs_tol=1e-9) for c in loaded)
 
 
@@ -1327,7 +1338,14 @@ def test_v7_paired_runner_marks_num_epochs_and_control_overrides_as_custom_runs(
         "--num-epochs", "0",
         "--out", str(out_trunc),
     ]) == 0
-    rec_trunc = json.loads((out_trunc / "cohort_arm_1a_2_3_agnostic_t1780.json").read_text(encoding="utf-8"))
+    # Custom --num-epochs 0 paired run isolates artifacts under custom_runs/ (PR #1611 Bug 1 fix)
+    rec_trunc = json.loads(
+        (out_trunc / CUSTOM_RUN_NAMESPACE / "custom_cohort_arm_1a_2_3_agnostic_t1780.json").read_text(
+            encoding="utf-8",
+        ),
+    )
+    assert rec_trunc["artifact_namespace"] == CUSTOM_RUN_NAMESPACE
+    assert not (out_trunc / "cohort_arm_1a_2_3_agnostic_t1780.json").exists()
     assert rec_trunc["seeding_resolution"]["preregistered"] is True
     assert rec_trunc["execution_control_audit"]["execution_controls_preregistered"] is False
     assert rec_trunc["execution_control_audit"]["num_epochs_override"] is True
@@ -1344,9 +1362,228 @@ def test_v7_paired_runner_marks_num_epochs_and_control_overrides_as_custom_runs(
         "--puhach-viable-exponent", "0.5",
         "--out", str(out_ctrl),
     ]) == 0
-    rec_ctrl = json.loads((out_ctrl / "cohort_arm_1a_2_3_agnostic_t1780.json").read_text(encoding="utf-8"))
+    # Custom arm-control override paired run isolates artifacts under custom_runs/ (PR #1611 Bug 1 fix)
+    rec_ctrl = json.loads(
+        (out_ctrl / CUSTOM_RUN_NAMESPACE / "custom_cohort_arm_1a_2_3_agnostic_t1780.json").read_text(
+            encoding="utf-8",
+        ),
+    )
+    assert rec_ctrl["artifact_namespace"] == CUSTOM_RUN_NAMESPACE
+    assert not (out_ctrl / "cohort_arm_1a_2_3_agnostic_t1780.json").exists()
     assert rec_ctrl["seeding_resolution"]["preregistered"] is True
     assert rec_ctrl["execution_control_audit"]["execution_controls_preregistered"] is False
     assert rec_ctrl["preregistered"] is False
     assert rec_ctrl["custom_run"] is True
     assert "arm_control:puhach_viable_exponent" in rec_ctrl["custom_run_reasons"]
+
+
+# ── PR #1611 Devin Review Regression Tests ────────────────────────────────
+
+
+def test_v7_custom_paired_runs_do_not_overwrite_registered_artifacts_or_pollute_readout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bug 1: Custom paired runs in a shared --out dir never overwrite registered cells or pollute readout."""
+    from campaigns.covid.dp_route_decomp_02b_v7 import runner as v7_runner
+
+    def _fake_single(
+        theta: float,
+        seed: int,
+        arm_id: str,
+        kagoshima_stratum: str = "ashore",
+        explicit_controls: dict[str, Any] | None = None,
+        num_epochs: int | None = None,
+        **_kwargs: Any,
+    ) -> dict[str, Any]:
+        cell = _make_worker_funnel_cell(
+            arm_id=arm_id,
+            theta=theta,
+            seed=seed,
+            stratum=kagoshima_stratum,
+            confirmed_ex_index=9 if num_epochs is None else 1,
+        )
+        cell["num_epochs_marker"] = num_epochs
+        return cell
+
+    monkeypatch.setattr(v7_runner, "run_v7_single_cell", _fake_single)
+    shared_out = tmp_path / "shared_campaign_out"
+
+    # 1) Write full registered 80-pair (160-cell) cohort
+    assert runner_main([
+        "--mode", "paired_crn",
+        "--theta", "1780",
+        "--arm", "arm_1a_2_3_agnostic",
+        "--out", str(shared_out),
+    ]) == 0
+    registered_cells = sorted(shared_out.glob("cell_*.json"))
+    assert len(registered_cells) == 160
+    cohort_path = shared_out / "cohort_arm_1a_2_3_agnostic_t1780.json"
+    assert cohort_path.is_file()
+    snapshot = {p.name: p.read_bytes() for p in [*registered_cells, cohort_path]}
+
+    # 2) Run truncated --num-epochs 0 and custom --n-pairs 2 runs into the SAME directory
+    assert runner_main([
+        "--mode", "paired_crn",
+        "--theta", "1780",
+        "--arm", "arm_1a_2_3_agnostic",
+        "--num-epochs", "0",
+        "--n-pairs", "2",
+        "--out", str(shared_out),
+    ]) == 0
+
+    # Registered 160 cells + cohort receipt must be byte-for-byte untouched
+    for fname, before_bytes in snapshot.items():
+        assert (shared_out / fname).read_bytes() == before_bytes
+
+    # Custom artifacts must live under custom_runs/ with custom_ prefix
+    custom_dir = shared_out / CUSTOM_RUN_NAMESPACE
+    custom_cells = sorted(custom_dir.glob("custom_cell_*.json"))
+    assert len(custom_cells) == 4
+    custom_cohort = custom_dir / "custom_cohort_arm_1a_2_3_agnostic_t1780.json"
+    assert custom_cohort.is_file()
+    custom_rec = json.loads(custom_cohort.read_text(encoding="utf-8"))
+    assert custom_rec["custom_run"] is True
+    assert custom_rec["preregistered"] is False
+    assert custom_rec["artifact_namespace"] == CUSTOM_RUN_NAMESPACE
+
+    # readout._load_all_cells must load ONLY the 160 registered cells (ignoring custom_runs/)
+    loaded = _load_all_cells(shared_out)
+    assert len(loaded) == 160
+    assert all(c.get("num_epochs_marker") is None for c in loaded)
+
+
+def test_v7_kagoshima_pooled_contrast_applies_holm_bonferroni_m2() -> None:
+    """Bug 2: Pooled Kagoshima contrast carries Holm-Bonferroni m=2 adjustment matching design.json."""
+    # Exact boundary example from PR #1611 review: raw p=0.04 fails Holm m=2 (threshold 0.025, p_adj=0.08)
+    adjusted = holm_bonferroni_adjust(
+        {"pooled": 0.04},
+        alpha=0.05,
+        family_size=KAGOSHIMA_POOLED_FAMILY_SIZE,
+    )["pooled"]
+    assert KAGOSHIMA_POOLED_FAMILY_SIZE == 2
+    assert adjusted["family_size"] == 2
+    assert adjusted["step_threshold"] == pytest.approx(0.025)
+    assert adjusted["holm_adjusted_p"] == pytest.approx(0.08)
+    assert adjusted["rejected"] is False
+
+    # End-to-end readout emits holm_bonferroni and permutation sensitivity on pooled contrast
+    cells: list[dict[str, Any]] = []
+    for theta in KAGOSHIMA_PAIRED_CONTRAST_THETAS:
+        lo, _ = SEED_RANGES_BY_THETA[str(int(theta))]
+        for offset in range(6):
+            seed = lo + offset
+            cells.append(
+                _make_worker_funnel_cell(
+                    arm_id=KAGOSHIMA_PAIRED_CONTRAST_ARM,
+                    theta=theta,
+                    seed=seed,
+                    stratum="ashore",
+                    confirmed_ex_index=9,
+                    eligible_ex_index=10,
+                ),
+            )
+            cells.append(
+                _make_worker_funnel_cell(
+                    arm_id=KAGOSHIMA_PAIRED_CONTRAST_ARM,
+                    theta=theta,
+                    seed=seed,
+                    stratum="aboard",
+                    confirmed_ex_index=6,
+                    eligible_ex_index=10,
+                ),
+            )
+    result = evaluate_decomp_02b_v7(cells, founder_min_cells=1)
+    pooled = result["kagoshima_paired_crn_contrasts"]["pooled"]
+    assert pooled["holm_bonferroni"]["family_size"] == 2
+    assert pooled["holm_bonferroni"]["step_threshold"] == pytest.approx(0.025)
+    assert pooled["holm_bonferroni"]["holm_adjusted_p"] == pytest.approx(
+        min(1.0, 2.0 * pooled["primary_sign_test"]["p_value"]),
+    )
+    assert pooled["holm_bonferroni_permutation_sensitivity"]["family_size"] == 2
+    assert result["inference_hierarchy"]["primary"]["holm_bonferroni_family_size_kagoshima_pooled"] == 2
+
+
+def test_v7_paired_runner_enforces_validated_pair_budget_cap(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bug 3: Runner rejects --n-pairs exceeding validated budget cap before launching any cells."""
+    from campaigns.covid.dp_route_decomp_02b_v7 import runner as v7_runner
+
+    calls: list[int] = []
+
+    def _should_not_run(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
+        calls.append(1)
+        raise AssertionError("cell runner must not execute when n_pairs exceeds budget cap")
+
+    monkeypatch.setattr(v7_runner, "run_v7_single_cell", _should_not_run)
+
+    design = load_v7_design()
+    # Registered 80-pair coordinate: 80 allowed (160 cells), 81 rejected
+    ok_reg = resolve_preregistered_cohort_seeding(
+        design, arm_id="arm_1a_2_3_agnostic", theta=1780.0, n_pairs=80,
+    )
+    assert ok_reg["validated_pair_budget_cap"] == 80
+    assert ok_reg["validated_seed_budget_cap"] == 160
+    with pytest.raises(ValueError, match="exceeds validated paired execution budget cap"):
+        runner_main([
+            "--mode", "paired_crn",
+            "--theta", "1780",
+            "--arm", "arm_1a_2_3_agnostic",
+            "--n-pairs", "81",
+            "--out", str(tmp_path / "over_registered"),
+        ])
+
+    # Unregistered paired coordinate: 60 allowed (120 cells), 61 rejected
+    ok_unreg = resolve_preregistered_cohort_seeding(
+        design, arm_id="arm_0_control", theta=1780.0, n_pairs=60, allow_custom_paired=True,
+    )
+    assert ok_unreg["validated_pair_budget_cap"] == 60
+    assert ok_unreg["validated_seed_budget_cap"] == 120
+    with pytest.raises(ValueError, match="exceeds validated paired execution budget cap"):
+        runner_main([
+            "--mode", "paired_crn",
+            "--theta", "1780",
+            "--arm", "arm_0_control",
+            "--allow-custom-paired",
+            "--n-pairs", "61",
+            "--out", str(tmp_path / "over_unregistered"),
+        ])
+    assert calls == []
+
+
+def test_v7_validator_rejects_arm_thetas_mismatch_with_strata_and_schedule(tmp_path: Path) -> None:
+    """Bug 4: Validator checks arm.thetas against both strata_by_theta keys and ARM_SCHEDULE."""
+    design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
+    mutated = copy.deepcopy(design)
+    for arm in mutated["arms"]:
+        if arm["arm_id"] == "arm_1a_2_3_agnostic":
+            arm["thetas"] = [t for t in arm["thetas"] if not math.isclose(float(t), 1780.0)]
+            break
+    bad_design = tmp_path / "design_missing_theta.json"
+    bad_design.write_text(json.dumps(mutated, indent=2) + "\n", encoding="utf-8")
+
+    res = verify_campaign_manifest(CAMPAIGN_PATH, bad_design)
+    assert res["manifest_verified"] is False
+    theta_failures = [f for f in res["failures"] if "arm_1a_2_3_agnostic" in f]
+    assert len(theta_failures) >= 1
+    assert any("thetas" in f for f in theta_failures)
+
+    # Also verify non-numeric strata_by_theta key produces a clean validation failure (not ValueError)
+    mutated_key = copy.deepcopy(design)
+    mutated_key["arms"][0]["strata_by_theta"]["not_a_number"] = ["ashore"]
+    bad_key_design = tmp_path / "design_bad_key.json"
+    bad_key_design.write_text(json.dumps(mutated_key, indent=2) + "\n", encoding="utf-8")
+    res_key = verify_campaign_manifest(CAMPAIGN_PATH, bad_key_design)
+    assert res_key["manifest_verified"] is False
+    assert any("strata_by_theta" in f for f in res_key["failures"])
+
+    # Also verify pooled_family_size != 2 fails validation
+    mutated_pool = copy.deepcopy(design)
+    mutated_pool["multiple_testing"]["kagoshima_paired_contrast"]["pooled_family_size"] = 1
+    bad_pool_design = tmp_path / "design_bad_pooled_m.json"
+    bad_pool_design.write_text(json.dumps(mutated_pool, indent=2) + "\n", encoding="utf-8")
+    res_pool = verify_campaign_manifest(CAMPAIGN_PATH, bad_pool_design)
+    assert res_pool["manifest_verified"] is False
+    assert any("pooled_family_size" in f for f in res_pool["failures"])
