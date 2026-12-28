@@ -1,0 +1,110 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-theta-bracket/batch-submission-progress/v1",
+  "started_at_utc": "2026-12-28T12:50:52.080372+00:00",
+  "canary_receipt": "campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/scientific_canary160_validation.json",
+  "excluded_completed_canary_block": "arm_2_3_agnostic_t2425_ashore",
+  "submissions": [
+    {
+      "block": "arm_2_3_agnostic_t1860_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t1860_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:50:58.501015+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:3",
+      "array_job_id": "851b2b11-5247-4057-876f-cdce6e5a3714",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t1860_ashore; T1=0.09s T1.5=0.11s T2=2.56s T3=1.17s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t1944_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t1944_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:04.284854+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:4",
+      "array_job_id": "9db89468-5102-46df-8d2a-888b142768b3",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t1944_ashore; T1=0.10s T1.5=0.11s T2=2.38s T3=0.96s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2032_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t2032_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:09.931850+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:5",
+      "array_job_id": "64f0bd3d-b428-44a2-a80d-86024c60985a",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t2032_ashore; T1=0.10s T1.5=0.10s T2=2.28s T3=0.98s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2124_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t2124_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:15.783980+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:6",
+      "array_job_id": "fdf1d3fb-b1f6-4269-a7b1-fc42f81029b5",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t2124_ashore; T1=0.10s T1.5=0.11s T2=2.39s T3=1.04s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2220_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t2220_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:22.106561+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:7",
+      "array_job_id": "a2d271ce-b28a-4160-9250-f2d311fd0101",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t2220_ashore; T1=0.10s T1.5=0.11s T2=2.75s T3=1.09s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2320_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t2320_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:29.238710+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:8",
+      "array_job_id": "b5e4cad3-f7a9-4e10-ae86-210ee118d00a",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t2320_ashore; T1=0.15s T1.5=0.12s T2=2.76s T3=1.52s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2534_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t2534_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:36.406713+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:9",
+      "array_job_id": "8c3329ee-7677-4150-8c08-2998fa56f2a2",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t2534_ashore; T1=0.10s T1.5=0.11s T2=2.64s T3=1.17s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2648_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t2648_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:42.573862+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:10",
+      "array_job_id": "815f6fbc-f40e-48ce-97dd-f88fd1c6553e",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t2648_ashore; T1=0.13s T1.5=0.11s T2=2.37s T3=1.22s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2768_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t2768_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:48.990609+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:11",
+      "array_job_id": "95ae6c60-12e7-4cea-90bb-2789ad2b459f",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t2768_ashore; T1=0.11s T1.5=0.12s T2=2.78s T3=1.15s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2893_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t2893_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:51:54.866291+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:12",
+      "array_job_id": "9fc47c17-a5a9-4c34-90f6-6cd6c1b4e0cd",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t2893_ashore; T1=0.10s T1.5=0.13s T2=2.49s T3=1.01s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t3024_ashore",
+      "job_name": "theta-bracket-arm_2_3_agnostic_t3024_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T12:52:00.333577+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:13",
+      "array_job_id": "69524247-4d67-4eba-b960-5bcd732e7f47",
+      "launch_gate": "covid/dp_route_decomp_02b_theta_bracket:arm_2_3_agnostic_t3024_ashore; T1=0.09s T1.5=0.10s T2=2.20s T3=0.97s"
+    }
+  ],
+  "errors": [],
+  "updated_at_utc": "2026-12-28T12:52:00.333890+00:00",
+  "completed_at_utc": "2026-12-28T12:52:00.333886+00:00"
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-theta-bracket/canary-submission-progress/v1",
+  "generated_at_utc": "2026-12-28T12:26:34.214116+00:00",
+  "submissions": [
+    {
+      "submission_role": "single_child_operational_canary",
+      "block": "arm_2_3_agnostic_t2425_ashore",
+      "job_name": "theta-bracket-opcanary-20261228",
+      "job_id": "f3f0f6f1-68f0-4bc2-901a-fa3bda9bed19",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:1",
+      "launch_gate": "PASS",
+      "status": "SUCCEEDED"
+    },
+    {
+      "submission_role": "scientific_canary160",
+      "block": "arm_2_3_agnostic_t2425_ashore",
+      "job_name": "theta-bracket-scicanary160-20261228",
+      "array_job_id": "430135d4-ac0e-41ad-9e40-b11a1915473c",
+      "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:2",
+      "launch_gate": "PASS",
+      "status": "SUCCEEDED"
+    }
+  ],
+  "operational_validation_receipt": "campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/operational_canary_validation.json",
+  "scientific_validation_receipt": "campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/scientific_canary160_validation.json",
+  "updated_at_utc": "2026-12-28T12:52:10.451487+00:00"
+}
