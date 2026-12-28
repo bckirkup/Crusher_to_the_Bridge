@@ -19,7 +19,8 @@ CAMPAIGN_DIR = _REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_theta_bracket"
 RECEIPTS_DIR = CAMPAIGN_DIR / "receipts"
 CANARY_BLOCK = "arm_2_3_agnostic_t2425_ashore"
 ARRAY_SIZE = 160
-TOTAL_CELLS = 1920
+TOTAL_ARRAYS = 12
+TOTAL_CELLS = ARRAY_SIZE * TOTAL_ARRAYS
 S3_BUCKET = "crusherbucket-994254241749-us-east-1-an"
 S3_PREFIX = "campaign/covid_dp_route_decomp_02b_theta_bracket/"
 
@@ -164,7 +165,9 @@ def main() -> int:
             return 2
         if args.once:
             return 0
-        if all(row["parent_status"] in {"SUCCEEDED", "FAILED"} for row in state["entries"]):
+        if len(state["entries"]) == TOTAL_ARRAYS and all(
+            row["parent_status"] in {"SUCCEEDED", "FAILED"} for row in state["entries"]
+        ):
             bad = [row["block"] for row in state["entries"] if row["parent_status"] != "SUCCEEDED"]
             print(f"terminal all parents bad={bad!r}", flush=True)
             return 1 if bad else 0
