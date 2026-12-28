@@ -297,3 +297,40 @@ def test_firewall_receipt_writer_fails_closed_when_lock_fails(tmp_path, monkeypa
 
     assert firewall_mod.main() == 1
     assert json.loads(out_path.read_text(encoding="utf-8"))["all_locks_clean"] is False
+
+
+def test_rejected_canary_resume_preserves_prior_batch_submissions(tmp_path, monkeypatch) -> None:
+    import campaigns.covid.dp_route_decomp_02b_onset_linkage.submit_remaining as submit_mod
+
+    repo_root = tmp_path / "repo"
+    invariance_path = repo_root / submit_mod.CANARY_INVARIANCE_RECEIPT
+    invariance_path.parent.mkdir(parents=True)
+    invariance_path.write_text(json.dumps({
+        "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/same-seed-behavioral-invariance/v1",
+        "valid": False,
+        "block_filter": "arm_2_3_agnostic_t2220_ashore",
+        "cells_expected": 20,
+        "cells_compared": 20,
+        "exact_matches": 19,
+        "mismatches": 1,
+        "missing": 0,
+    }), encoding="utf-8")
+
+    campaign_dir = tmp_path / "campaign"
+    campaign_dir.mkdir()
+    (campaign_dir / "campaign.json").write_text(json.dumps({
+        "blocks": {"block_a": {}, "block_b": {}}
+    }), encoding="utf-8")
+    receipt_path = campaign_dir / "receipts/batch_submission_progress.json"
+    receipt_path.parent.mkdir()
+    prior_row = {"block": "block_a", "array_job_id": "job-prior", "returncode": 0}
+    receipt_path.write_text(json.dumps({"submissions": [prior_row]}), encoding="utf-8")
+
+    monkeypatch.setattr(submit_mod, "_REPO_ROOT", repo_root)
+    monkeypatch.setattr(submit_mod, "CAMPAIGN_DIR", campaign_dir)
+    monkeypatch.setattr(submit_mod, "RECEIPT_PATH", receipt_path)
+
+    assert submit_mod.submit_remaining() == 1
+    rewritten = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert prior_row in rewritten["submissions"]
+    assert rewritten["errors"][0]["gate"] == "scientific_canary_behavioral_invariance"

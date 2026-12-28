@@ -130,7 +130,7 @@ def submit_remaining() -> int:
             "The theta-2220 production array includes all 160 seeds; its first 20 children are expected "
             "to succeed by deterministic same-key completion-marker reuse after the scientific canary."
         ),
-        "submissions": [],
+        "submissions": list(prior_submissions),
         "errors": [],
     }
     _write_state(state)
@@ -144,7 +144,6 @@ def submit_remaining() -> int:
     for index, block in enumerate(blocks, 1):
         job_name = f"onset-linkage-{block}-20261228"
         if block in completed:
-            state["submissions"].append(completed[block])
             _write_state(state)
             print(
                 f'[{index}/{len(blocks)}] {block} already submitted -> '
