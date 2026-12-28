@@ -25,6 +25,15 @@ RECEIPTS_DIR = CAMPAIGN_DIR / "receipts"
 CANARY_BLOCK = "arm_2_3_agnostic_t2220_ashore"
 
 
+def _production_array_rows(progress: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return receipt rows that actually name a submitted Batch array parent."""
+    return [
+        row
+        for row in progress.get("submissions", [])
+        if isinstance(row, dict) and row.get("array_job_id")
+    ]
+
+
 def _iso(ms: int | None) -> str | None:
     if ms is None:
         return None
@@ -222,7 +231,7 @@ def build_manifest(*, profile: str, region: str, account: str, queue: str) -> di
             array_job_id=row["array_job_id"],
             submission_role="production_remaining",
         )
-        for row in progress["submissions"]
+        for row in _production_array_rows(progress)
     ]
     entries = [scientific, *production]
     parent_counts = Counter(entry["parent"]["status"] for entry in entries)

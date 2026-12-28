@@ -61,6 +61,7 @@ def _entries() -> list[dict[str, Any]]:
     entries.extend(
         {**row, "submission_role": "production_remaining", "size": ARRAY_SIZE}
         for row in progress["submissions"]
+        if row.get("array_job_id")
     )
     return entries
 

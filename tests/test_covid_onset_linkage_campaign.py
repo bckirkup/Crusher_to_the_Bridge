@@ -334,3 +334,30 @@ def test_rejected_canary_resume_preserves_prior_batch_submissions(tmp_path, monk
     rewritten = json.loads(receipt_path.read_text(encoding="utf-8"))
     assert prior_row in rewritten["submissions"]
     assert rewritten["errors"][0]["gate"] == "scientific_canary_behavioral_invariance"
+
+
+def test_failed_submission_attempts_do_not_become_array_entries(tmp_path, monkeypatch) -> None:
+    import campaigns.covid.dp_route_decomp_02b_onset_linkage.execution_manifest as manifest_mod
+    import campaigns.covid.dp_route_decomp_02b_onset_linkage.monitor_batch as monitor_mod
+
+    failed = {"block": "block_a", "returncode": 1, "error_tail": "submit failed"}
+    succeeded = {"block": "block_a", "returncode": 0, "array_job_id": "job-retry"}
+    progress = {"submissions": [failed, succeeded]}
+    assert manifest_mod._production_array_rows(progress) == [succeeded]
+
+    receipts = tmp_path / "receipts"
+    receipts.mkdir()
+    (receipts / "scientific_canary20_validation.json").write_text(json.dumps({
+        "unique_batch_job_ids": ["scientific-parent:0"],
+    }), encoding="utf-8")
+    (receipts / "batch_submission_progress.json").write_text(json.dumps(progress), encoding="utf-8")
+    monkeypatch.setattr(monitor_mod, "RECEIPTS_DIR", receipts)
+
+    production_entries = [
+        row for row in monitor_mod._entries() if row["submission_role"] == "production_remaining"
+    ]
+    assert production_entries == [{
+        **succeeded,
+        "submission_role": "production_remaining",
+        "size": monitor_mod.ARRAY_SIZE,
+    }]
