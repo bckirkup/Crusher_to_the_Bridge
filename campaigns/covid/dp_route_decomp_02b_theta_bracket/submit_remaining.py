@@ -72,6 +72,15 @@ def _parse_submission_log(log: str) -> dict[str, str]:
 def submit_remaining() -> int:
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     blocks = [block for block in spec["blocks"] if block != CANARY_BLOCK]
+    prior_submissions = []
+    if RECEIPT_PATH.exists():
+        prior_state = json.loads(RECEIPT_PATH.read_text(encoding="utf-8"))
+        prior_submissions = prior_state.get("submissions", [])
+    completed = {
+        row["block"]: row
+        for row in prior_submissions
+        if row.get("array_job_id") and row.get("returncode") == 0
+    }
     state = {
         "schema": "crusher/covid-dp-route-decomp-02b-theta-bracket/batch-submission-progress/v1",
         "started_at_utc": _utc_now(),
@@ -83,6 +92,15 @@ def submit_remaining() -> int:
     _write_state(state)
     for index, block in enumerate(blocks, 1):
         job_name = f"theta-bracket-{block}-20261228"
+        if block in completed:
+            state["submissions"].append(completed[block])
+            _write_state(state)
+            print(
+                f'[{index}/{len(blocks)}] {block} already submitted -> '
+                f'{completed[block]["array_job_id"]}',
+                flush=True,
+            )
+            continue
         print(f"[{index}/{len(blocks)}] submitting {block}", flush=True)
         proc = subprocess.run(
             _submission_command(block, job_name),
