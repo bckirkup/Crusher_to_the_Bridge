@@ -79,7 +79,7 @@ def test_theta_bracket_seed_policy_is_paired_fresh_and_exact() -> None:
             seed=expected_seeds[0],
             platform="diamond_princess",
         )
-        assert block["prereceipt_canary_sizes"] == [20]
+        assert block["prereceipt_canary_sizes"] == [160]
 
 
 def test_theta_bracket_coordinate_validation_fail_closed() -> None:

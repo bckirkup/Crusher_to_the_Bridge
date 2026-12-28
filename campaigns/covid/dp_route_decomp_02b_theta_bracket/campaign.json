@@ -207,7 +207,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t1944_ashore": {
@@ -390,7 +390,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2032_ashore": {
@@ -573,7 +573,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2124_ashore": {
@@ -756,7 +756,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2220_ashore": {
@@ -939,7 +939,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2320_ashore": {
@@ -1122,7 +1122,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2425_ashore": {
@@ -1305,7 +1305,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2534_ashore": {
@@ -1488,7 +1488,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2648_ashore": {
@@ -1671,7 +1671,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2768_ashore": {
@@ -1854,7 +1854,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t2893_ashore": {
@@ -2037,7 +2037,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     },
     "arm_2_3_agnostic_t3024_ashore": {
@@ -2220,7 +2220,7 @@
         20300260
       ],
       "prereceipt_canary_sizes": [
-        20
+        160
       ]
     }
   },
