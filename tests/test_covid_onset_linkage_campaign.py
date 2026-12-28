@@ -361,3 +361,73 @@ def test_failed_submission_attempts_do_not_become_array_entries(tmp_path, monkey
         "submission_role": "production_remaining",
         "size": monitor_mod.ARRAY_SIZE,
     }]
+
+
+def test_production_gate_binds_invariance_receipt_to_current_canary_artifacts() -> None:
+    from campaigns.covid.dp_route_decomp_02b_onset_linkage.submit_remaining import (
+        validate_canary_invariance_payload,
+    )
+
+    block = "arm_2_3_agnostic_t2220_ashore"
+    rows = [
+        {"block": block, "seed": seed, "instrumented_artifact_sha256": f"{seed:064x}"}
+        for seed in range(20300101, 20300121)
+    ]
+    invariance = {
+        "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/same-seed-behavioral-invariance/v1",
+        "valid": True,
+        "block_filter": block,
+        "cells_expected": 20,
+        "cells_compared": 20,
+        "exact_matches": 20,
+        "mismatches": 0,
+        "missing": 0,
+        "cell_records": rows,
+    }
+    execution = {
+        "cell_records": [
+            {"block": block, "seed": seed, "artifact_sha256": f"{seed:064x}"}
+            for seed in range(20300101, 20300121)
+        ]
+    }
+    assert validate_canary_invariance_payload(invariance, execution) == []
+
+    stale_execution = {
+        "cell_records": [
+            {**row, "artifact_sha256": "f" * 64} if row["seed"] == 20300102 else row
+            for row in execution["cell_records"]
+        ]
+    }
+    assert "canary_invariance_execution_artifact_digest_mismatch" in validate_canary_invariance_payload(
+        invariance,
+        stale_execution,
+    )
+
+    missing_seed_execution = {"cell_records": execution["cell_records"][:-1]}
+    assert "canary_invariance_execution_seed_set_mismatch" in validate_canary_invariance_payload(
+        invariance,
+        missing_seed_execution,
+    )
+
+
+def test_execution_manifest_fails_closed_on_incomplete_production_receipt() -> None:
+    import pytest
+
+    import campaigns.covid.dp_route_decomp_02b_onset_linkage.execution_manifest as manifest_mod
+
+    campaign = {"blocks": {"block_a": {}, "block_b": {}, "block_c": {}}}
+    rows = [
+        {"block": "block_b", "array_job_id": "job-b"},
+        {"block": "block_a", "array_job_id": "job-a"},
+        {"block": "block_c", "array_job_id": "job-c"},
+    ]
+    complete = {"submissions": [{"block": "block_a", "returncode": 1}, *rows]}
+    assert [row["array_job_id"] for row in manifest_mod._validated_production_array_rows(complete, campaign)] == [
+        "job-a",
+        "job-b",
+        "job-c",
+    ]
+
+    incomplete = {"submissions": rows[:-1]}
+    with pytest.raises(ValueError, match="missing_blocks=block_c"):
+        manifest_mod._validated_production_array_rows(incomplete, campaign)
