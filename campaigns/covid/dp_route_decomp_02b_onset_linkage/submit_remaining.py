@@ -73,7 +73,24 @@ def _parse_submission_log(log: str) -> dict[str, str]:
     return parsed
 
 
-def validate_canary_invariance_payload(payload: dict) -> list[str]:
+def _artifact_digests_by_cell(rows: object, digest_key: str) -> dict[tuple[str, int], str]:
+    digests: dict[tuple[str, int], str] = {}
+    if not isinstance(rows, list):
+        return digests
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        try:
+            key = (str(row.get("block") or ""), int(row.get("seed")))
+        except (TypeError, ValueError):
+            continue
+        digest = row.get(digest_key)
+        if key[0] and isinstance(digest, str) and digest:
+            digests[key] = digest
+    return digests
+
+
+def validate_canary_invariance_payload(payload: dict, execution_payload: dict | None = None) -> list[str]:
     """Return fail-closed errors for the scientific canary behavioral-invariance receipt."""
     errors: list[str] = []
     if payload.get("schema") != (
@@ -95,16 +112,45 @@ def validate_canary_invariance_payload(payload: dict) -> list[str]:
         errors.append("canary_behavioral_drift_detected")
     if int(payload.get("mismatches") or 0) != 0 or int(payload.get("missing") or 0) != 0:
         errors.append("canary_invariance_mismatch_or_missing_cells")
+    if execution_payload is not None:
+        execution_digests = _artifact_digests_by_cell(
+            execution_payload.get("cell_records"),
+            "artifact_sha256",
+        )
+        invariance_digests = _artifact_digests_by_cell(
+            payload.get("cell_records"),
+            "instrumented_artifact_sha256",
+        )
+        if set(invariance_digests) != set(execution_digests):
+            errors.append("canary_invariance_execution_seed_set_mismatch")
+        elif any(
+            invariance_digests[key] != execution_digests[key] for key in invariance_digests
+        ):
+            errors.append("canary_invariance_execution_artifact_digest_mismatch")
     return errors
 
 
-def _load_canary_invariance_errors() -> list[str]:
-    path = _REPO_ROOT / CANARY_INVARIANCE_RECEIPT
+def _load_json_receipt(path: Path, label: str) -> tuple[dict | None, str | None]:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8")), None
     except (OSError, json.JSONDecodeError) as exc:
-        return [f"canary_invariance_receipt_unreadable:{type(exc).__name__}"]
-    return validate_canary_invariance_payload(payload)
+        return None, f"{label}_unreadable:{type(exc).__name__}"
+
+
+def _load_canary_invariance_errors() -> list[str]:
+    payload, error = _load_json_receipt(
+        _REPO_ROOT / CANARY_INVARIANCE_RECEIPT,
+        "canary_invariance_receipt",
+    )
+    if error is not None:
+        return [error]
+    execution_payload, execution_error = _load_json_receipt(
+        _REPO_ROOT / CANARY_RECEIPT,
+        "canary_execution_receipt",
+    )
+    if execution_error is not None:
+        return [execution_error]
+    return validate_canary_invariance_payload(payload or {}, execution_payload)
 
 
 def submit_remaining() -> int:
