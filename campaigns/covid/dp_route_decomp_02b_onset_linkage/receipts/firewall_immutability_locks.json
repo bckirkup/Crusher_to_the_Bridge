@@ -1,0 +1,67 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/firewall-immutability-locks/v1",
+  "generated_at_utc": "2026-12-28T20:27:40.859216+00:00",
+  "readout_path": "campaigns/covid/dp_route_decomp_02b_onset_linkage/receipts/full_readout_480.json",
+  "gm_blind_val_02": {
+    "design_path": "picard_framework/runs/covid_gm_blind_val_02_design.json",
+    "status": "pre_registered_unexecuted",
+    "theta_lock_theta": null,
+    "sealed": true
+  },
+  "held_out_target_firewall": {
+    "held_out_targets_read": false,
+    "blocked_targets_scored": [],
+    "forbidden_target_count": 2,
+    "forbidden_target_tokens_redacted": true,
+    "clean": true
+  },
+  "theta_selection_performed": false,
+  "primary_reporting_lag": "lag_0d",
+  "t4_day31_boundary": {
+    "band": [
+      0.44,
+      0.5
+    ],
+    "in_band": false,
+    "crew_wave_boundary_breaches": 0,
+    "boundary_clean": true
+  },
+  "adv123_telemetry": {
+    "complete": true,
+    "missing_counts": {
+      "n_hotel_stewards": 0,
+      "galley_crew_cabin_deliveries": 0,
+      "galley_crew_emesis_cleanups": 0,
+      "closed_deck_workers": 0,
+      "service_to_host": 0,
+      "transmission_tree": 0,
+      "cabin_roster": 0
+    },
+    "total_closed_deck_workers": 0,
+    "total_galley_crew_cabin_deliveries": 0,
+    "total_galley_crew_emesis_cleanups": 0
+  },
+  "c5_confirmatory_csv": {
+    "path": "docs/norovirus/c5_confirmatory_n20_run_summary.csv",
+    "sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "expected_sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "unchanged": true
+  },
+  "instrumentation_scope_lock": {
+    "base_sha": "d4912487b121f2587a1f47540426f231cb69a801",
+    "permitted_runtime_paths": [
+      "crusher_labs/modalities/syndromic.py",
+      "crusher_labs/onset_record_linkage.py",
+      "picard_framework/covid_boarding_screen.py"
+    ],
+    "runtime_paths_modified": [
+      "crusher_labs/modalities/syndromic.py",
+      "crusher_labs/onset_record_linkage.py",
+      "picard_framework/covid_boarding_screen.py"
+    ],
+    "unexpected_runtime_paths_modified": [],
+    "prohibited_paths_modified": [],
+    "clean": true
+  },
+  "all_locks_clean": true
+}

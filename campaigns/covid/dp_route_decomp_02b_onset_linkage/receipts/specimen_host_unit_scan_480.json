@@ -1,0 +1,14 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/specimen-host-unit-scan/v1",
+  "measurement_class": "diagnostic_unit_crosswalk_scan_not_objective_redefinition",
+  "generated_at_utc": "2026-12-28T20:31:22.226720+00:00",
+  "cells_scanned": 480,
+  "through_day": 31,
+  "crew_wave_excluded": true,
+  "positive_specimen_rows": 271766,
+  "distinct_positive_hosts": 271766,
+  "hosts_with_multiple_positive_rows": 0,
+  "cells_with_any_multi_positive_host": 0,
+  "specimen_weighted_equals_distinct_host_unit": true,
+  "scope_note": "scan of the measured 480 artifacts only; it does not make either specimen-weighted or distinct-host units canonical"
+}

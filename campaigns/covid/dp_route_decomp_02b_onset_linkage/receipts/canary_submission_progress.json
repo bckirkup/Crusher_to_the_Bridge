@@ -1,0 +1,53 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/canary-submission-progress/v1",
+  "recorded_at_utc": "2026-12-28T19:29:40.667481+00:00",
+  "operational_canary": {
+    "job_name": "onset-linkage-opcanary-20261228",
+    "job_id": "58b5502e-b9c5-44ca-b282-668543e9d91c",
+    "array_index": 1,
+    "seed": 20300102,
+    "job_definition": "picard-covid-dp-route-decomp-02b-onset-linkage:1",
+    "launch_gate_seconds": {
+      "t1": 0.09,
+      "t1_5": 0.09,
+      "t2": 2.08,
+      "t3": 0.89
+    },
+    "validation_receipt": "campaigns/covid/dp_route_decomp_02b_onset_linkage/receipts/operational_canary_validation.json"
+  },
+  "scientific_canary20": {
+    "job_name": "onset-linkage-scicanary20-20261228",
+    "array_job_id": "e235c62f-372b-4b1a-8c7f-f33450cd01e0",
+    "size": 20,
+    "seeds": [
+      20300101,
+      20300102,
+      20300103,
+      20300104,
+      20300105,
+      20300106,
+      20300107,
+      20300108,
+      20300109,
+      20300110,
+      20300111,
+      20300112,
+      20300113,
+      20300114,
+      20300115,
+      20300116,
+      20300117,
+      20300118,
+      20300119,
+      20300120
+    ],
+    "job_definition": "picard-covid-dp-route-decomp-02b-onset-linkage:2",
+    "launch_gate_seconds": {
+      "t1": 0.13,
+      "t1_5": 0.18,
+      "t2": 2.31,
+      "t3": 0.88
+    },
+    "completion_reuse_note": "array index 1 / seed 20300102 is expected to reuse the exact same-key operational-canary artifact; this is deterministic same-image same-coordinate completion-marker reuse"
+  }
+}

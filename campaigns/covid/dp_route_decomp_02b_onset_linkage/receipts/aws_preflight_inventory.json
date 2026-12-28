@@ -1,0 +1,21 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/aws-preflight-inventory/v1",
+  "verified_at_utc": "2026-12-28T19:13:28.273701+00:00",
+  "aws_account": "994254241749",
+  "region": "us-east-1",
+  "caller_identity_arn": "arn:aws:sts::994254241749:assumed-role/picard-deploy-role/botocore-session-1798482610",
+  "batch_queue": {
+    "name": "picard-campaign-queue",
+    "state": "ENABLED",
+    "status": "VALID"
+  },
+  "cloudwatch_log_group": "/aws/batch/picard-campaign",
+  "ecr_repository": {
+    "name": "picard-campaign",
+    "image_tag_mutability": "IMMUTABLE"
+  },
+  "s3_bucket": "crusherbucket-994254241749-us-east-1-an",
+  "s3_prefix": "campaign/covid_dp_route_decomp_02b_onset_linkage/",
+  "s3_prefix_object_count_before_submission": 0,
+  "prefix_clean": true
+}

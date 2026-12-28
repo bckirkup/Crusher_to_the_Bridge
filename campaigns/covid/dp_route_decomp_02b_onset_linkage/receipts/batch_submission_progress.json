@@ -1,0 +1,38 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/batch-submission-progress/v1",
+  "started_at_utc": "2026-12-28T19:46:18.271466+00:00",
+  "canary_receipt": "campaigns/covid/dp_route_decomp_02b_onset_linkage/receipts/scientific_canary20_validation.json",
+  "completion_reuse_note": "The theta-2220 production array includes all 160 seeds; its first 20 children are expected to succeed by deterministic same-key completion-marker reuse after the scientific canary.",
+  "submissions": [
+    {
+      "block": "arm_2_3_agnostic_t2220_ashore",
+      "job_name": "onset-linkage-arm_2_3_agnostic_t2220_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T19:46:23.287438+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-onset-linkage:3",
+      "array_job_id": "cea3e070-45a3-469c-9780-6fa7cc59b110",
+      "launch_gate": "covid/dp_route_decomp_02b_onset_linkage:arm_2_3_agnostic_t2220_ashore; T1=0.09s T1.5=0.09s T2=2.04s T3=0.85s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2320_ashore",
+      "job_name": "onset-linkage-arm_2_3_agnostic_t2320_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T19:46:28.403498+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-onset-linkage:4",
+      "array_job_id": "1653a152-c327-44a7-bbbc-b7a2590cb648",
+      "launch_gate": "covid/dp_route_decomp_02b_onset_linkage:arm_2_3_agnostic_t2320_ashore; T1=0.09s T1.5=0.09s T2=2.10s T3=0.89s"
+    },
+    {
+      "block": "arm_2_3_agnostic_t2425_ashore",
+      "job_name": "onset-linkage-arm_2_3_agnostic_t2425_ashore-20261228",
+      "returncode": 0,
+      "submitted_at_utc": "2026-12-28T19:46:33.837050+00:00",
+      "job_definition": "picard-covid-dp-route-decomp-02b-onset-linkage:5",
+      "array_job_id": "0efe1abe-6ee4-43dd-ba4f-f3a8ca40e8c2",
+      "launch_gate": "covid/dp_route_decomp_02b_onset_linkage:arm_2_3_agnostic_t2425_ashore; T1=0.09s T1.5=0.09s T2=2.04s T3=1.02s"
+    }
+  ],
+  "errors": [],
+  "updated_at_utc": "2026-12-28T19:46:33.837331+00:00",
+  "completed_at_utc": "2026-12-28T19:46:33.837327+00:00"
+}
