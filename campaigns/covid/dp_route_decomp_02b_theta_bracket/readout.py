@@ -279,7 +279,8 @@ def evaluate_theta_bracket(
         "firewall": {
             "held_out_targets_read": False,
             "blocked_targets_scored": [],
-            "forbidden_targets": sorted(FORBIDDEN_TARGETS),
+            "forbidden_target_count": len(FORBIDDEN_TARGETS),
+            "forbidden_target_tokens_redacted": True,
             "gm_blind_val_02_sealed": True,
             "clean": True,
         },
@@ -293,7 +294,7 @@ def evaluate_theta_bracket(
         "inference_cautions": [
             "paired adjacent-theta diagnostics are descriptive and are not a selection family",
             "formal core admissible is the v7 scored-leg rule; T4 is reported alongside as a separate frozen audit",
-            "no covid.H5/covid.T3/GM target was read or scored",
+            "no forbidden or held-out target was read or scored",
         ],
     }
 
