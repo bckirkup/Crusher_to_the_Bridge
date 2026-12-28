@@ -381,12 +381,13 @@ def test_c9_design_layout_and_coordinated_parameter_keys() -> None:
 
     assert spec["campaign_class"] == "exploratory_diagnostic"
     assert "confirmatory" not in spec["name"].lower()
-    assert spec["lifecycle_status"] == "declared_pre_execution"
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
+    assert spec["status"] == "completed_gate_failed"
+    assert spec["image_digest"] == "sha256:e06e2ead68d6d14e7d8d054e8a94f0532ff4768563c42800f3294a3b01ab8f9a"
+    assert spec["engine_git_sha"] == "7c59956665b87bf02ff6652c0c90d66381c7260c"
+    assert spec["engine_tree_sha256"] == "813aba821f60166fd68aaa411c5a2643a792d30546f70b0cfd653619a963fed3"
     assert spec["require_image_digest"] is True
-    assert spec["execution_lock"]["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
+    assert "execution_lock" not in spec
     assert len(design.MATRIX) == 160
     assert len(spec["blocks"]["matrix"]["seeds"]) == 160
     assert design.CANARY_SIZE == 20
@@ -439,17 +440,16 @@ def test_c9_tier1_and_tier15_launch_gate_checks(tmp_path: Path) -> None:
 
     spec = json.loads((C9_DIR / "campaign.json").read_text(encoding="utf-8"))
 
-    # Pre-execution manifest fails closed on Tier 1 until post-merge pins are populated
-    t1_locked = run_tier1_manifest_gate(spec, "matrix", campaign_dir=C9_DIR, repo_root=REPO_ROOT)
+    # A pre-execution copy still fails closed on Tier 1 until pins are populated.
+    locked_spec = dict(spec)
+    locked_spec["image_digest"] = None
+    locked_spec["engine_git_sha"] = None
+    locked_spec["engine_tree_sha256"] = None
+    t1_locked = run_tier1_manifest_gate(locked_spec, "matrix", campaign_dir=C9_DIR, repo_root=REPO_ROOT)
     assert t1_locked.passed is False
 
-    # Once pinned post-merge, Tier 1 passes completely (including >= 20-cell canary minimum)
-    pinned_spec = dict(spec)
-    pinned_spec["image_digest"] = "sha256:" + "a" * 64
-    pinned_spec["engine_git_sha"] = "b" * 40
-    pinned_spec["engine_tree_sha256"] = "c" * 64
-    pinned_spec.pop("lifecycle_status", None)
-    pinned_spec.pop("execution_lock", None)
+    # The executed manifest is pinned and passes completely (including >= 20-cell canary minimum).
+    pinned_spec = spec
     t1_pinned = run_tier1_manifest_gate(
         pinned_spec, "matrix", campaign_dir=C9_DIR, repo_root=REPO_ROOT,
     )
