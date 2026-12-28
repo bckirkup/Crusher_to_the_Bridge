@@ -146,3 +146,154 @@ def test_recorded_onset_aggregate_is_explicitly_diagnostic() -> None:
     strict = result["variants"]["ship_record_strict_pre_specimen_epoch"]["units"]
     assert strict["specimen_weighted"]["denominator"] == 0
     assert strict["specimen_weighted"]["founder_class_pooled_no_recorded_onset_share"] is None
+
+
+def test_production_gate_rejects_canary_behavioral_drift() -> None:
+    from campaigns.covid.dp_route_decomp_02b_onset_linkage.submit_remaining import (
+        validate_canary_invariance_payload,
+    )
+
+    payload = {
+        "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/same-seed-behavioral-invariance/v1",
+        "valid": True,
+        "block_filter": "arm_2_3_agnostic_t2220_ashore",
+        "cells_expected": 20,
+        "cells_compared": 20,
+        "exact_matches": 20,
+        "mismatches": 0,
+        "missing": 0,
+    }
+    assert validate_canary_invariance_payload(payload) == []
+
+    drifted = {**payload, "exact_matches": 19, "mismatches": 1}
+    errors = validate_canary_invariance_payload(drifted)
+    assert "canary_behavioral_drift_detected" in errors
+    assert "canary_invariance_mismatch_or_missing_cells" in errors
+
+
+def test_readout_requires_exact_onset_linkage_schema(monkeypatch) -> None:
+    import campaigns.covid.dp_route_decomp_02b_onset_linkage.readout as readout_mod
+    from crusher_labs.onset_record_linkage import ONSET_RECORD_LINKAGE_SCHEMA
+
+    monkeypatch.setattr(
+        readout_mod,
+        "evaluate_rung",
+        lambda theta, _cells, **_kwargs: {
+            "theta": theta,
+            "admissible": False,
+            "legs": {},
+            "t4_evaluation": {"pass": False},
+        },
+    )
+    monkeypatch.setattr(readout_mod, "audit_mizumoto_day31_t4", lambda _cells: {})
+    monkeypatch.setattr(readout_mod, "audit_adv123_cell_telemetry", lambda _cells: {})
+    monkeypatch.setattr(readout_mod, "compute_live_covid_constants", lambda: {})
+    monkeypatch.setattr(
+        readout_mod,
+        "verify_design_thresholds_against_dp_union_04",
+        lambda *_args, **_kwargs: {},
+    )
+
+    archived_like_cell = {
+        "cell": {"seed": 20300101, "theta": 2220.0},
+        "biology_seed": 20300101,
+    }
+    archived_result = readout_mod.evaluate_theta_bracket(
+        {2220.0: [archived_like_cell]},
+        smoke_sample=True,
+    )
+    assert archived_result["valid"] is False
+    assert archived_result["onset_record_linkage_complete"] is False
+    assert archived_result["n_cells_missing_onset_record_linkage"] == 1
+
+    linked_cell = {
+        **archived_like_cell,
+        "onset_record_linkage": {
+            "schema": ONSET_RECORD_LINKAGE_SCHEMA,
+            "positive_specimen_rows": [],
+        },
+    }
+    linked_result = readout_mod.evaluate_theta_bracket(
+        {2220.0: [linked_cell]},
+        smoke_sample=True,
+    )
+    assert linked_result["valid"] is True
+    assert linked_result["onset_record_linkage_complete"] is True
+    assert linked_result["n_cells_missing_onset_record_linkage"] == 0
+
+
+def test_local_smoke_rejects_stale_invariance_artifact_digest(tmp_path, monkeypatch) -> None:
+    import hashlib
+
+    import campaigns.covid.dp_route_decomp_02b_onset_linkage.validate_local_smoke as smoke_mod
+
+    monkeypatch.setattr(smoke_mod, "_check_coordinates", lambda *_args: [])
+    monkeypatch.setattr(smoke_mod, "_check_controls", lambda *_args: [])
+    monkeypatch.setattr(smoke_mod, "_check_onset_record_linkage", lambda *_args: [])
+    monkeypatch.setattr(smoke_mod, "REQUIRED_OUTPUT_KEYS", ())
+    monkeypatch.setattr(
+        smoke_mod,
+        "score_recorded_onset_t4_variants",
+        lambda *_args, **_kwargs: {
+            "schema": "crusher/recorded-onset-t4-contract-crosswalk-diagnostic/v1"
+        },
+    )
+
+    artifact_payload = {
+        "onset_record_linkage": {
+            "counts": {"positive_specimen_rows": 1, "dated_onset_records": 1}
+        }
+    }
+    artifact_path = tmp_path / "cell.json"
+    artifact_path.write_text(json.dumps(artifact_payload), encoding="utf-8")
+    artifact_sha256 = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+    campaign_path = tmp_path / "campaign.json"
+    campaign_path.write_text(json.dumps({"blocks": {"block": {}}}), encoding="utf-8")
+
+    def validate_with_receipt_digest(receipt_digest: str):
+        invariance_path = tmp_path / "invariance.json"
+        invariance_path.write_text(json.dumps({
+            "valid": True,
+            "seed_filter": [20300102],
+            "cell_records": [{
+                "seed": 20300102,
+                "instrumented_artifact_sha256": receipt_digest,
+            }],
+        }), encoding="utf-8")
+        return smoke_mod.validate_local_smoke(
+            campaign_path=campaign_path,
+            artifact_path=artifact_path,
+            invariance_path=invariance_path,
+            block_name="block",
+            seed=20300102,
+            out_path=tmp_path / "validation.json",
+        )
+
+    stale = validate_with_receipt_digest("0" * 64)
+    assert stale["valid"] is False
+    assert "same_seed_behavioral_invariance_artifact_digest_mismatch" in stale["errors"]
+
+    current = validate_with_receipt_digest(artifact_sha256)
+    assert current["valid"] is True
+    assert current["errors"] == []
+
+
+def test_firewall_receipt_writer_fails_closed_when_lock_fails(tmp_path, monkeypatch) -> None:
+    import sys
+
+    import campaigns.covid.dp_route_decomp_02b_onset_linkage.write_firewall_receipt as firewall_mod
+
+    out_path = tmp_path / "firewall.json"
+    monkeypatch.setattr(
+        firewall_mod,
+        "build_receipt",
+        lambda *_args, **_kwargs: {"all_locks_clean": False},
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["write_firewall_receipt.py", "--out", str(out_path)],
+    )
+
+    assert firewall_mod.main() == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["all_locks_clean"] is False
