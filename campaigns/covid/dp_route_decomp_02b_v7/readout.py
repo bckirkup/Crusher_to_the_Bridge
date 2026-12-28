@@ -1083,12 +1083,10 @@ def project_cell_for_memory(cell: dict[str, Any]) -> dict[str, Any]:
     """
     _derive_funnel_scalars(cell)
     _slim_specimen_log(cell)
-    tree = cell.get("passive_transmission_tree")
-    if not (isinstance(tree, Sequence) and not isinstance(tree, (str, bytes))):
-        tree = cell.get("transmission_tree")
-    if isinstance(tree, Sequence) and not isinstance(tree, (str, bytes)):
-        cell["transmission_tree"] = _VirtualPresenceSequence(tree, "source_agent_id")
-    cell.pop("passive_transmission_tree", None)
+    for tree_key in ("passive_transmission_tree", "transmission_tree"):
+        tree = cell.get(tree_key)
+        if isinstance(tree, Sequence) and not isinstance(tree, (str, bytes)):
+            cell[tree_key] = _VirtualPresenceSequence(tree, "source_agent_id")
     roster = cell.get("cabin_roster")
     if isinstance(roster, Sequence) and not isinstance(roster, (str, bytes)):
         cell["cabin_roster"] = _VirtualPresenceSequence(roster, "cabin_id")

@@ -701,6 +701,24 @@ def test_v7_memory_projection_preserves_evaluate_rung_output() -> None:
     assert _extract_ex_index_capture_counts(project_cell_for_memory(empty_hosts)) is None
 
 
+def test_v7_memory_projection_preserves_missing_transmission_tree_audit() -> None:
+    from campaigns.covid.dp_route_decomp_02b_v7.readout import audit_adv123_cell_telemetry, project_cell_for_memory
+
+    cell = _make_worker_funnel_cell(
+        arm_id="arm_1a_2_3_agnostic",
+        theta=1780.0,
+        seed=20200801,
+        stratum="ashore",
+        confirmed_ex_index=8,
+    )
+    cell["passive_transmission_tree"] = [{"source_agent_id": 12, "target_agent_id": 30}]
+    cell.pop("transmission_tree")
+    projected = project_cell_for_memory(cell)
+    assert "passive_transmission_tree" in projected
+    assert "transmission_tree" not in projected
+    assert audit_adv123_cell_telemetry([projected])["missing_counts"]["transmission_tree"] == 1
+
+
 def test_v7_execution_audit_truncated_artifact_is_invalid_not_fatal(tmp_path) -> None:
     from campaigns.covid.dp_route_decomp_02b_v7.execution_audit import audit_execution
 

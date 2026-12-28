@@ -45,5 +45,15 @@
     "raw_result_sha256": "d84bde6505432bd999b6ac57f672103454df38c3ffe1fed9ad4bab07ad2ae2bc",
     "projected_result_sha256": "d84bde6505432bd999b6ac57f672103454df38c3ffe1fed9ad4bab07ad2ae2bc",
     "method": "cohort-level evaluate_decomp_02b_v7 raw versus memory-projected canary80 cells, canonical JSON sha256, rerun with final projection implementation"
+  },
+  "post_review_hardening_recheck": {
+    "n_cells": 80,
+    "exact_json_equality": true,
+    "raw_result_sha256": "d84bde6505432bd999b6ac57f672103454df38c3ffe1fed9ad4bab07ad2ae2bc",
+    "projected_result_sha256": "d84bde6505432bd999b6ac57f672103454df38c3ffe1fed9ad4bab07ad2ae2bc",
+    "method": "cohort-level evaluate_decomp_02b_v7 raw versus memory-projected canary80 cells, canonical JSON sha256, rerun after review hardening preserved passive/transmission tree key presence independently",
+    "checked_at_utc": "2026-12-28T06:25:05.937262+00:00",
+    "full1600_readout_regression_sha256": "2698ba40c4a04566f64f4e989932f88e0fd5c8112ac791ba6546cc6412cfb2c3",
+    "full1600_readout_regression_exact": true
   }
 }
