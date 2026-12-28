@@ -26,6 +26,13 @@ from crusher_labs.onset_record_linkage import score_recorded_onset_t4_variants  
 DEFAULT_CAMPAIGN = _REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_onset_linkage/campaign.json"
 
 
+def _invariance_cell_record(invariance: dict, seed: int) -> dict | None:
+    for row in invariance.get("cell_records") or []:
+        if isinstance(row, dict) and int(row.get("seed") or -1) == int(seed):
+            return row
+    return None
+
+
 def validate_local_smoke(
     *,
     campaign_path: Path,
@@ -38,6 +45,7 @@ def validate_local_smoke(
     spec = json.loads(campaign_path.read_text(encoding="utf-8"))
     block = spec["blocks"][block_name]
     raw = artifact_path.read_bytes()
+    artifact_sha256 = hashlib.sha256(raw).hexdigest()
     payload = json.loads(raw.decode("utf-8"))
     invariance = json.loads(invariance_path.read_text(encoding="utf-8"))
 
@@ -66,6 +74,12 @@ def validate_local_smoke(
     expected_filter = invariance.get("seed_filter") == [int(seed)]
     if invariance.get("valid") is not True or not expected_filter:
         errors.append("same_seed_behavioral_invariance_failed")
+    invariance_cell = _invariance_cell_record(invariance, int(seed))
+    receipt_artifact_sha256 = (
+        invariance_cell.get("instrumented_artifact_sha256") if invariance_cell else None
+    )
+    if receipt_artifact_sha256 != artifact_sha256:
+        errors.append("same_seed_behavioral_invariance_artifact_digest_mismatch")
 
     result = {
         "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/local-smoke-validation/v1",
@@ -73,7 +87,7 @@ def validate_local_smoke(
         "errors": errors,
         "campaign_id": CAMPAIGN_ID,
         "artifact_path": str(artifact_path),
-        "artifact_sha256": hashlib.sha256(raw).hexdigest(),
+        "artifact_sha256": artifact_sha256,
         "artifact_bytes": len(raw),
         "block": block_name,
         "seed": int(seed),
@@ -98,6 +112,8 @@ def validate_local_smoke(
             "mismatches": invariance.get("mismatches"),
             "missing": invariance.get("missing"),
             "stripped_top_level_keys": invariance.get("stripped_top_level_keys"),
+            "matched_artifact_sha256": artifact_sha256,
+            "receipt_instrumented_artifact_sha256": receipt_artifact_sha256,
         },
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
