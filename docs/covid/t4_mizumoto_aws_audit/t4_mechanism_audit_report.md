@@ -201,6 +201,8 @@ The executed artifacts honor the frozen operational contracts exactly:
 - onboard T4 payload counts match independently reconstructed specimen-log counts in all cells;
 - no forbidden target strings occur in the raw artifacts.
 
+One latent readout robustness debt is visible but has **no numerical effect** in these artifacts: `campaigns/covid/dp_union_04/readout.py` reconstructs specimen-log T4 by the Day-31 cutoff alone, whereas `crusher_labs/modalities/syndromic.py` also excludes `crew_wave` categorically. Because the executed crew wave occurs only on Day 34 and the audit finds zero pre-Day-32 crew-wave positives, both interpretations agree exactly on every archived cell. This is not the cause of the shortfall, but the stricter wave predicate should be preserved in any future readout refactor.
+
 Two contract-level tensions remain outside runtime correctness:
 
 1. `covid.T4` is defined as “no onset had been recorded for that host by the day its specimen was taken,” not as biological absence of any symptom. The active Wang-age presentation model makes true never-symptomatic infection much rarer on the elderly hull. Therefore T4 is fundamentally an observation/case-definition endpoint, not a direct natural-history asymptomatic fraction.
