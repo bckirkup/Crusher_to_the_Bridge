@@ -471,9 +471,29 @@
       "family_size": 2
     },
     "permutation_tests": {
-      "factorial_attribution_paired_crn": "Exact/MC sign-flip permutation on shared-seed (treatment - reference) differences",
-      "within_arm_kagoshima_paired_crn": "Exact/MC sign-flip permutation on shared-seed (aboard - ashore) differences on arm_1a_2_3_agnostic",
+      "role": "secondary_effect_magnitude_sensitivity_and_cross_theta_check",
+      "factorial_attribution_paired_crn": "Secondary sensitivity: exact/MC sign-flip permutation on shared-seed (treatment - reference) mean differences",
+      "within_arm_kagoshima_paired_crn": "Secondary sensitivity: exact/MC sign-flip permutation on shared-seed (aboard - ashore) mean differences on arm_1a_2_3_agnostic",
       "independent_seed_permutation": "Two-sample label permutation strictly across disjoint theta biology seeds"
+    },
+    "primary_inference": {
+      "method": "exact_two_sided_binomial_sign_test",
+      "test_type": "two_sided_sign_test",
+      "p0": 0.5,
+      "alternative": "two-sided",
+      "bound_to_tier1_power_validator": true,
+      "holm_bonferroni_family_size": 6,
+      "kagoshima_holm_bonferroni_family_size": 2,
+      "preserve_preregistered_family_size_on_subsets": true,
+      "rationale": "Exact two-sided binomial sign test on paired CRN seed differences aligns primary readout inference 1:1 with Tier 1 validate_preregistered_power and Holm-Bonferroni FWER control (m=6 factorial attribution, m=2 Kagoshima paired contrast)."
+    },
+    "secondary_sensitivity_inference": {
+      "method": "paired_sign_flip_permutation_mean_diff",
+      "role": "effect_magnitude_sensitivity",
+      "holm_bonferroni_family_size": 6,
+      "kagoshima_holm_bonferroni_family_size": 2,
+      "preserve_preregistered_family_size_on_subsets": true,
+      "rationale": "Paired sign-flip permutation test on mean paired CRN differences is reported alongside the primary binomial sign test as secondary effect-magnitude sensitivity."
     }
   },
   "dp_to_gm_transfer_matrix": {
@@ -719,5 +739,25 @@
         "within_host_correlation": 0.5
       }
     }
-  ]
+  ],
+  "governance": {
+    "adv048_waiver": {
+      "waiver_granted": true,
+      "supersedes_policy": "ADV-048",
+      "default_seed_cap_per_block": 24,
+      "authorized_seeds_per_block": 40,
+      "authorized_n_blocks": 22,
+      "authorized_total_cells": 880,
+      "authorized_by": "bckirkup",
+      "authorizing_role": "Principal Investigator",
+      "authorized_date": "2026-12-27",
+      "purpose": "High-power AWS factorial attribution across 7 arms and 5 disjoint theta rungs with Holm-Bonferroni FWER control (m=6)",
+      "safeguards_preserved": {
+        "external_val_02_sealed": true,
+        "held_out_and_blocked_targets_enforced_in_campaign_firewall": true,
+        "parameters_strictly_grade_ab_preregistered": true,
+        "disjoint_fresh_seeds_verified": true
+      }
+    }
+  }
 }

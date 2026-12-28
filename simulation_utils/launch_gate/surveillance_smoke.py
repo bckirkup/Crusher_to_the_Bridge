@@ -55,11 +55,15 @@ _AID_MILD = 104
 _AID_MODERATE = 105
 _AID_SEVERE_CRITICAL = 106
 _AID_BACKGROUND_SICK_CALL = 107
+_AID_CLINICAL_RECOVERED = 108
 
-_CLINICAL_IDS: frozenset[int] = frozenset({
+_ACTIVE_CLINICAL_IDS: frozenset[int] = frozenset({
     _AID_MILD,
     _AID_MODERATE,
     _AID_SEVERE_CRITICAL,
+})
+_CLINICAL_IDS: frozenset[int] = _ACTIVE_CLINICAL_IDS | frozenset({
+    _AID_CLINICAL_RECOVERED,
 })
 _SUBCLINICAL_IDS: frozenset[int] = frozenset({
     _AID_SUBCLINICAL_ACTIVE,
@@ -350,7 +354,34 @@ def _build_smoke_agents() -> list[dict[str, Any]]:
             "compliance_status": "compliant",
             "pathogen_infections": {},
         },
+        {
+            "agent_id": _AID_CLINICAL_RECOVERED,
+            "role": "passenger",
+            "age_band": "50-59",
+            "symptom_presentation": "symptomatic",
+            "compliance_status": "compliant",
+            "pathogen_infections": {
+                _SMOKE_PATHOGEN_ID: {
+                    "illness": "SYMPTOMATIC",
+                    "symptom_severity": "moderate",
+                    "symptom_severity_peak": "moderate",
+                    "infection_epoch": 1,
+                    "episode": 1,
+                },
+            },
+        },
     ]
+
+
+def _transition_recovered_clinical_host(agents: Sequence[dict[str, Any]]) -> None:
+    """Transition the previously reported clinical host to recovered with no active symptoms or contacts."""
+    for agent in agents:
+        if int(agent["agent_id"]) == _AID_CLINICAL_RECOVERED:
+            agent["symptom_presentation"] = "asymptomatic"
+            infection = (agent.get("pathogen_infections") or {}).get(_SMOKE_PATHOGEN_ID)
+            if isinstance(infection, dict):
+                infection["illness"] = "RECOVERED"
+            return
 
 
 def _build_smoke_surveillance(
@@ -435,6 +466,13 @@ def _check_roster_and_backlog_invariants(
             f"mode={mode!r}: clinical hosts missing from backlog/roster "
             f"(with_agents={missing_clinical_backlog}, no_agents={missing_clinical_no_agents}, roster={missing_clinical_roster})",
         )
+    if _AID_CLINICAL_RECOVERED not in reported_with_agents or _AID_CLINICAL_RECOVERED not in roster_set:
+        violations.append(
+            f"mode={mode!r}: previously reported recovered clinical host {_AID_CLINICAL_RECOVERED} "
+            f"was dropped from Step-1 backlog/roster "
+            f"(in_backlog={_AID_CLINICAL_RECOVERED in reported_with_agents}, "
+            f"in_roster={_AID_CLINICAL_RECOVERED in roster_set})",
+        )
 
     if mode == SUBCLINICAL_PREDICATE_CLINICAL_ONLY:
         leaked_backlog = sorted(_SUBCLINICAL_IDS & reported_with_agents)
@@ -467,12 +505,15 @@ def _probe_single_mode(mode: str) -> tuple[list[str], dict[str, Any]]:
         for agent in agents:
             infection = (agent.get("pathogen_infections") or {}).get(_SMOKE_PATHOGEN_ID)
             if infection is not None:
+                aid = int(agent["agent_id"])
+                record_epoch = onset_epoch if aid == _AID_CLINICAL_RECOVERED else current_epoch
                 surveillance._record_one_pathogen_presentation(
-                    int(agent["agent_id"]),
+                    aid,
                     _SMOKE_PATHOGEN_ID,
                     infection,
-                    current_epoch,
+                    record_epoch,
                 )
+        _transition_recovered_clinical_host(agents)
         roster, _context = surveillance._campaign_roster(
             agents, current_epoch, _SMOKE_PATHOGEN_ID,
         )

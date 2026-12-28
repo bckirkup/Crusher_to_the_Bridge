@@ -31,6 +31,7 @@ import statistics
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -55,7 +56,9 @@ from campaigns.covid.dp_route_decomp_02b_v7.validator import (  # noqa: E402
 )
 from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     FORBIDDEN_TARGETS,
+    _extract_before_share,
     _extract_capture_serial,
+    _extract_during_counts,
     evaluate_rung,
     extract_arm_id,
 )
@@ -65,6 +68,10 @@ from simulation_utils.launch_gate.tier2_preflight import (  # noqa: E402
 
 MIZUMOTO_DAY31_T4_BAND: tuple[float, float] = (0.44, 0.50)
 MIZUMOTO_DAY31_MAX_DAY = 31
+PRIMARY_CONTRAST_FAMILY_SIZE = len(FACTORIAL_ATTRIBUTION_CONTRASTS)
+KAGOSHIMA_CONTRAST_FAMILY_SIZE = len(KAGOSHIMA_PAIRED_CONTRAST_THETAS)
+PRIMARY_INFERENCE_METHOD = "exact_two_sided_binomial_sign_test"
+SECONDARY_SENSITIVITY_METHOD = "paired_sign_flip_permutation_mean_diff"
 ADV123_REQUIRED_FIELDS: tuple[str, ...] = (
     "n_hotel_stewards",
     "galley_crew_cabin_deliveries",
@@ -76,20 +83,44 @@ ADV123_REQUIRED_FIELDS: tuple[str, ...] = (
 )
 
 
+def _resolve_holm_family_size(
+    p_values: Mapping[str, float | None],
+    family_size: int | None,
+) -> int:
+    if family_size is None:
+        return len(p_values)
+    if isinstance(family_size, bool) or not isinstance(family_size, int) or family_size < 1:
+        raise ValueError(f"family_size must be a positive integer, got {family_size!r}")
+    if family_size < len(p_values):
+        raise ValueError(
+            f"family_size ({family_size}) cannot be smaller than number of hypotheses ({len(p_values)})",
+        )
+    return int(family_size)
+
+
 def holm_bonferroni_adjust(
     p_values: Mapping[str, float | None],
     *,
     alpha: float = 0.05,
+    family_size: int | None = None,
+    test_basis: str | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Apply exact step-down Holm-Bonferroni FWER adjustment across named tests."""
+    """Apply exact step-down Holm-Bonferroni FWER adjustment preserving pre-registered family size.
+
+    Unscheduled or unavailable hypotheses (omitted keys when ``family_size`` exceeds
+    ``len(p_values)``, or ``None``/non-finite entries) are accounted for as non-rejections
+    in the step-down denominator without emitting invented raw p-values.
+    """
     if not (0.0 < alpha < 1.0):
         raise ValueError(f"alpha must be in (0, 1), got {alpha!r}")
+    m = _resolve_holm_family_size(p_values, family_size)
     valid = [
         (key, float(val))
         for key, val in p_values.items()
         if val is not None and math.isfinite(float(val))
     ]
-    m = len(valid)
+    n_evaluable = len(valid)
+    n_unavailable = max(0, m - n_evaluable)
     ordered = sorted(valid, key=lambda item: (item[1], item[0]))
     results: dict[str, dict[str, Any]] = {}
     running_max = 0.0
@@ -102,25 +133,93 @@ def holm_bonferroni_adjust(
         rejected = rejected_chain and (raw_p <= threshold)
         if not rejected:
             rejected_chain = False
-        results[key] = {
+        entry: dict[str, Any] = {
             "raw_p": raw_p,
             "holm_adjusted_p": adj_p,
             "rank": rank + 1,
             "family_size": m,
+            "n_evaluable": n_evaluable,
+            "n_unscheduled_or_unavailable": n_unavailable,
             "step_threshold": threshold,
             "rejected": rejected,
         }
+        if test_basis is not None:
+            entry["test_basis"] = test_basis
+        results[key] = entry
     for key, val in p_values.items():
         if key not in results:
-            results[key] = {
+            entry = {
                 "raw_p": val,
                 "holm_adjusted_p": None,
                 "rank": None,
                 "family_size": m,
+                "n_evaluable": n_evaluable,
+                "n_unscheduled_or_unavailable": n_unavailable,
                 "step_threshold": None,
                 "rejected": False,
             }
+            if test_basis is not None:
+                entry["test_basis"] = test_basis
+            results[key] = entry
     return results
+
+
+def paired_binomial_sign_test(
+    deltas: Sequence[float],
+    *,
+    zero_tol: float = 1e-12,
+) -> dict[str, Any]:
+    """Exact two-sided binomial sign test on paired CRN differences (aligned with Tier 1 power)."""
+    clean = [float(x) for x in deltas if x is not None and math.isfinite(float(x))]
+    n_pairs = len(clean)
+    if n_pairs == 0:
+        return {
+            "test_type": "two_sided_sign_test",
+            "mode": "empty",
+            "n_pairs": 0,
+            "n_nonzero": 0,
+            "n_positive": 0,
+            "n_negative": 0,
+            "n_ties": 0,
+            "positive_fraction": None,
+            "p0": 0.5,
+            "alternative": "two-sided",
+            "p_value": None,
+        }
+    n_pos = sum(1 for x in clean if x > zero_tol)
+    n_neg = sum(1 for x in clean if x < -zero_tol)
+    n_nonzero = n_pos + n_neg
+    n_ties = n_pairs - n_nonzero
+    if n_nonzero == 0:
+        return {
+            "test_type": "two_sided_sign_test",
+            "mode": "exact_binomial",
+            "n_pairs": n_pairs,
+            "n_nonzero": 0,
+            "n_positive": 0,
+            "n_negative": 0,
+            "n_ties": n_ties,
+            "positive_fraction": None,
+            "p0": 0.5,
+            "alternative": "two-sided",
+            "p_value": 1.0,
+        }
+    k = min(n_pos, n_neg)
+    tail_num = sum(math.comb(n_nonzero, i) for i in range(k + 1))
+    p_val = min(1.0, float(Fraction(2 * tail_num, 1 << n_nonzero)))
+    return {
+        "test_type": "two_sided_sign_test",
+        "mode": "exact_binomial",
+        "n_pairs": n_pairs,
+        "n_nonzero": n_nonzero,
+        "n_positive": n_pos,
+        "n_negative": n_neg,
+        "n_ties": n_ties,
+        "positive_fraction": n_pos / n_nonzero,
+        "p0": 0.5,
+        "alternative": "two-sided",
+        "p_value": p_val,
+    }
 
 
 def paired_sign_flip_permutation_test(
@@ -297,23 +396,36 @@ def _cell_t4_value(cell: Mapping[str, Any]) -> float | None:
 
 
 def _cell_during_passenger_value(cell: Mapping[str, Any]) -> float | None:
-    if cell.get("during_passenger") is not None:
-        return float(cell["during_passenger"])
+    """Extract lag-0d during_passenger from precomputed keys or real worker onset_curve payloads."""
+    direct = cell.get("during_passenger")
+    if direct is not None and math.isfinite(float(direct)):
+        return float(direct)
+    curve = cell.get("onset_curve")
+    if isinstance(curve, Mapping) and curve:
+        pax, _crew = _extract_during_counts(cell, lag_days=0)
+        return float(pax)
     sr = cell.get("seed_ring")
     if isinstance(sr, Mapping):
         during = sr.get("during")
         if isinstance(during, Mapping) and during.get("passengers") is not None:
             return float(during["passengers"])
     obs = cell.get("observables") if isinstance(cell.get("observables"), Mapping) else {}
-    if obs.get("during_passenger") is not None:
+    if obs.get("during_passenger") is not None and math.isfinite(float(obs["during_passenger"])):
         return float(obs["during_passenger"])
+    if obs.get("passenger_onsets_after") is not None:
+        pax, _crew = _extract_during_counts(cell, lag_days=0)
+        return float(pax)
     return None
 
 
 def _cell_before_share_lag0d_value(cell: Mapping[str, Any]) -> float | None:
+    """Extract lag-0d before_share from precomputed keys or real worker onset_curve payloads."""
     for key in ("before_share_lag_0d", "before_share"):
         if cell.get(key) is not None and math.isfinite(float(cell[key])):
             return float(cell[key])
+    canonical = _extract_before_share(cell, lag_days=0)
+    if canonical is not None and math.isfinite(float(canonical)):
+        return float(canonical)
     obs = cell.get("observables") if isinstance(cell.get("observables"), Mapping) else {}
     for key in ("before_share_lag_0d", "before_share"):
         if obs.get(key) is not None and math.isfinite(float(obs[key])):
@@ -418,6 +530,12 @@ def _paired_metric_deltas_by_seed(
     return dict(sorted(out.items()))
 
 
+def _paired_secondary_summary(deltas: Sequence[float]) -> dict[str, Any]:
+    perm = paired_sign_flip_permutation_test(deltas)
+    perm["primary_sign_test"] = paired_binomial_sign_test(deltas)
+    return perm
+
+
 def _secondary_metric_deltas(
     treatment_cells: Sequence[Mapping[str, Any]],
     reference_cells: Sequence[Mapping[str, Any]],
@@ -430,8 +548,51 @@ def _secondary_metric_deltas(
     summary: dict[str, dict[str, Any]] = {}
     for metric_name, fn in extractors.items():
         seed_map = _paired_metric_deltas_by_seed(treatment_cells, reference_cells, fn)
-        summary[metric_name] = paired_sign_flip_permutation_test(list(seed_map.values()))
+        summary[metric_name] = _paired_secondary_summary(list(seed_map.values()))
     return summary
+
+
+def _apply_factorial_holm_adjustments(
+    per_contrast: dict[str, dict[str, Any]],
+    pooled_primary_p: Mapping[str, float | None],
+    pooled_perm_p: Mapping[str, float | None],
+    theta_primary_p: Mapping[str, Mapping[str, float | None]],
+    theta_perm_p: Mapping[str, Mapping[str, float | None]],
+) -> None:
+    pooled_holm = holm_bonferroni_adjust(
+        pooled_primary_p,
+        alpha=0.05,
+        family_size=PRIMARY_CONTRAST_FAMILY_SIZE,
+        test_basis=PRIMARY_INFERENCE_METHOD,
+    )
+    pooled_perm_holm = holm_bonferroni_adjust(
+        pooled_perm_p,
+        alpha=0.05,
+        family_size=PRIMARY_CONTRAST_FAMILY_SIZE,
+        test_basis=SECONDARY_SENSITIVITY_METHOD,
+    )
+    for contrast_id, entry in per_contrast.items():
+        entry["pooled"]["holm_bonferroni"] = pooled_holm[contrast_id]
+        entry["pooled"]["holm_bonferroni_permutation_sensitivity"] = pooled_perm_holm[contrast_id]
+
+    for t_key, p_map in theta_primary_p.items():
+        t_holm = holm_bonferroni_adjust(
+            p_map,
+            alpha=0.05,
+            family_size=PRIMARY_CONTRAST_FAMILY_SIZE,
+            test_basis=PRIMARY_INFERENCE_METHOD,
+        )
+        t_perm_holm = holm_bonferroni_adjust(
+            theta_perm_p[t_key],
+            alpha=0.05,
+            family_size=PRIMARY_CONTRAST_FAMILY_SIZE,
+            test_basis=SECONDARY_SENSITIVITY_METHOD,
+        )
+        for contrast_id, adj in t_holm.items():
+            per_contrast[contrast_id]["by_theta"][t_key]["holm_bonferroni"] = adj
+            per_contrast[contrast_id]["by_theta"][t_key][
+                "holm_bonferroni_permutation_sensitivity"
+            ] = t_perm_holm[contrast_id]
 
 
 def _evaluate_factorial_attribution_contrasts(
@@ -439,8 +600,10 @@ def _evaluate_factorial_attribution_contrasts(
 ) -> dict[str, Any]:
     """Evaluate all 6 pre-registered paired-CRN factorial attribution contrasts (per-theta & pooled)."""
     per_contrast: dict[str, dict[str, Any]] = {}
-    pooled_raw_p: dict[str, float | None] = {}
-    theta_raw_p: dict[str, dict[str, float | None]] = defaultdict(dict)
+    pooled_primary_p: dict[str, float | None] = {}
+    pooled_perm_p: dict[str, float | None] = {}
+    theta_primary_p: dict[str, dict[str, float | None]] = defaultdict(dict)
+    theta_perm_p: dict[str, dict[str, float | None]] = defaultdict(dict)
 
     for contrast_id, treat_arm, ref_arm, thetas, stratum in FACTORIAL_ATTRIBUTION_CONTRASTS:
         by_theta: dict[str, Any] = {}
@@ -460,16 +623,20 @@ def _evaluate_factorial_attribution_contrasts(
             seed_deltas = _paired_metric_deltas_by_seed(
                 treat_cells, ref_cells, _cell_capture_value,
             )
-            perm = paired_sign_flip_permutation_test(list(seed_deltas.values()))
+            delta_vals = list(seed_deltas.values())
+            sign_test = paired_binomial_sign_test(delta_vals)
+            perm = paired_sign_flip_permutation_test(delta_vals)
             sec = _secondary_metric_deltas(treat_cells, ref_cells)
             by_theta[t_key] = {
                 "theta": float(theta),
                 "stratum": stratum,
                 "n_paired_seeds": len(seed_deltas),
+                "primary_sign_test": sign_test,
                 "paired_crn_permutation": perm,
                 "secondary_metrics": sec,
             }
-            theta_raw_p[t_key][contrast_id] = perm["p_value"]
+            theta_primary_p[t_key][contrast_id] = sign_test["p_value"]
+            theta_perm_p[t_key][contrast_id] = perm["p_value"]
 
             if seed_deltas:
                 overlap = sorted(seen_seeds & set(seed_deltas))
@@ -479,7 +646,7 @@ def _evaluate_factorial_attribution_contrasts(
                         f"overlap={overlap[:5]}",
                     )
                 seen_seeds.update(seed_deltas)
-                pooled_capture_deltas.extend(seed_deltas.values())
+                pooled_capture_deltas.extend(delta_vals)
                 thetas_observed.append(t_key)
 
             for m_name, fn in (
@@ -490,8 +657,10 @@ def _evaluate_factorial_attribution_contrasts(
                 m_deltas = _paired_metric_deltas_by_seed(treat_cells, ref_cells, fn)
                 pooled_secondary[m_name].extend(m_deltas.values())
 
+        pooled_sign = paired_binomial_sign_test(pooled_capture_deltas)
         pooled_perm = paired_sign_flip_permutation_test(pooled_capture_deltas)
-        pooled_raw_p[contrast_id] = pooled_perm["p_value"]
+        pooled_primary_p[contrast_id] = pooled_sign["p_value"]
+        pooled_perm_p[contrast_id] = pooled_perm["p_value"]
         per_contrast[contrast_id] = {
             "treatment_arm": treat_arm,
             "reference_arm": ref_arm,
@@ -501,23 +670,22 @@ def _evaluate_factorial_attribution_contrasts(
             "by_theta": by_theta,
             "pooled": {
                 "n_independent_seeds": len(pooled_capture_deltas),
+                "primary_sign_test": pooled_sign,
                 "paired_crn_permutation": pooled_perm,
                 "secondary_metrics": {
-                    m_name: paired_sign_flip_permutation_test(vals)
+                    m_name: _paired_secondary_summary(vals)
                     for m_name, vals in pooled_secondary.items()
                 },
             },
         }
 
-    pooled_holm = holm_bonferroni_adjust(pooled_raw_p, alpha=0.05)
-    for contrast_id, entry in per_contrast.items():
-        entry["pooled"]["holm_bonferroni"] = pooled_holm[contrast_id]
-
-    for t_key, p_map in theta_raw_p.items():
-        t_holm = holm_bonferroni_adjust(p_map, alpha=0.05)
-        for contrast_id, adj in t_holm.items():
-            per_contrast[contrast_id]["by_theta"][t_key]["holm_bonferroni"] = adj
-
+    _apply_factorial_holm_adjustments(
+        per_contrast,
+        pooled_primary_p,
+        pooled_perm_p,
+        theta_primary_p,
+        theta_perm_p,
+    )
     return per_contrast
 
 
@@ -526,7 +694,8 @@ def _evaluate_kagoshima_paired_contrast(
 ) -> dict[str, Any]:
     """Evaluate targeted paired Kagoshima aboard-vs-ashore CRN contrast on arm_1a_2_3_agnostic."""
     by_theta: dict[str, Any] = {}
-    raw_p: dict[str, float | None] = {}
+    primary_raw_p: dict[str, float | None] = {}
+    perm_raw_p: dict[str, float | None] = {}
     pooled_deltas: list[float] = []
     seen_seeds: set[int] = set()
     thetas_pooled: list[str] = []
@@ -543,17 +712,21 @@ def _evaluate_kagoshima_paired_contrast(
         seed_deltas = _paired_metric_deltas_by_seed(
             aboard_cells, ashore_cells, _cell_capture_value,
         )
-        perm = paired_sign_flip_permutation_test(list(seed_deltas.values()))
+        delta_vals = list(seed_deltas.values())
+        sign_test = paired_binomial_sign_test(delta_vals)
+        perm = paired_sign_flip_permutation_test(delta_vals)
         mean_d = perm["observed_mean_delta"]
         by_theta[t_key] = {
             "theta": float(theta),
             "n_paired_seeds": len(seed_deltas),
+            "primary_sign_test": sign_test,
             "paired_crn_permutation": perm,
             "observed_mean_delta_aboard_minus_ashore": mean_d,
             "observed_mean_delta_ashore_minus_aboard": (-mean_d if mean_d is not None else None),
             "secondary_metrics": _secondary_metric_deltas(aboard_cells, ashore_cells),
         }
-        raw_p[t_key] = perm["p_value"]
+        primary_raw_p[t_key] = sign_test["p_value"]
+        perm_raw_p[t_key] = perm["p_value"]
         if seed_deltas:
             overlap = sorted(seen_seeds & set(seed_deltas))
             if overlap:
@@ -562,13 +735,26 @@ def _evaluate_kagoshima_paired_contrast(
                     f"overlap={overlap[:5]}",
                 )
             seen_seeds.update(seed_deltas)
-            pooled_deltas.extend(seed_deltas.values())
+            pooled_deltas.extend(delta_vals)
             thetas_pooled.append(t_key)
 
-    holm = holm_bonferroni_adjust(raw_p, alpha=0.05)
+    holm = holm_bonferroni_adjust(
+        primary_raw_p,
+        alpha=0.05,
+        family_size=KAGOSHIMA_CONTRAST_FAMILY_SIZE,
+        test_basis=PRIMARY_INFERENCE_METHOD,
+    )
+    perm_holm = holm_bonferroni_adjust(
+        perm_raw_p,
+        alpha=0.05,
+        family_size=KAGOSHIMA_CONTRAST_FAMILY_SIZE,
+        test_basis=SECONDARY_SENSITIVITY_METHOD,
+    )
     for t_key, adj in holm.items():
         by_theta[t_key]["holm_bonferroni"] = adj
+        by_theta[t_key]["holm_bonferroni_permutation_sensitivity"] = perm_holm[t_key]
 
+    pooled_sign = paired_binomial_sign_test(pooled_deltas)
     pooled_perm = paired_sign_flip_permutation_test(pooled_deltas)
     p_mean = pooled_perm["observed_mean_delta"]
     return {
@@ -578,6 +764,7 @@ def _evaluate_kagoshima_paired_contrast(
         "by_theta": by_theta,
         "pooled": {
             "n_independent_seeds": len(pooled_deltas),
+            "primary_sign_test": pooled_sign,
             "paired_crn_permutation": pooled_perm,
             "observed_mean_delta_aboard_minus_ashore": p_mean,
             "observed_mean_delta_ashore_minus_aboard": (-p_mean if p_mean is not None else None),
@@ -746,6 +933,22 @@ def evaluate_decomp_02b_v7(
         "mode": "smoke_sample" if smoke_sample else "full",
         "theta_selection_performed": False,
         "primary_reporting_lag": "lag_0d",
+        "inference_hierarchy": {
+            "primary": {
+                "method": PRIMARY_INFERENCE_METHOD,
+                "test_type": "two_sided_sign_test",
+                "bound_to_tier1_power_validator": True,
+                "holm_bonferroni_family_size_factorial": PRIMARY_CONTRAST_FAMILY_SIZE,
+                "holm_bonferroni_family_size_kagoshima": KAGOSHIMA_CONTRAST_FAMILY_SIZE,
+                "preserve_preregistered_family_size_on_subsets": True,
+            },
+            "secondary_sensitivity": {
+                "method": SECONDARY_SENSITIVITY_METHOD,
+                "role": "effect_magnitude_sensitivity",
+                "holm_bonferroni_family_size_factorial": PRIMARY_CONTRAST_FAMILY_SIZE,
+                "holm_bonferroni_family_size_kagoshima": KAGOSHIMA_CONTRAST_FAMILY_SIZE,
+            },
+        },
         "firewall": {
             "held_out_targets_read": False,
             "blocked_targets_scored": [],

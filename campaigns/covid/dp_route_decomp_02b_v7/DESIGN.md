@@ -28,9 +28,17 @@ All parameter tokens are strictly drawn from the 8 pre-registered Grade-A/B toke
 | `arm_1a_1b_2_3_full` | Arm 1a + Arm 1b (`dp_pass1_never_swabbed_only=true`, `dp_feb19_21_disembarkation=true`) + Arm 2 + Arm 3 | `ashore`: `{1000, 1780, 3160}` | `3` / `120` | `dp_specific_seam` (`false`) |
 | **Total** | | | **22** / **880** | |
 
-## Paired-CRN Factorial Attribution Contrasts
+## Governance & `ADV-048` Seed-Cap Waiver
 
-Strict Common Random Numbers (CRN) pairing within each `theta` rung enables exact/Monte Carlo sign-flip permutation attribution with Holm-Bonferroni FWER control (`alpha = 0.05`, family size `m = 6`):
+- **Explicit PI Authorization (`ADV-048` Waiver):** `n = 40` fresh disjoint biology seeds per block (**880 cells** total across 22 blocks) was explicitly authorized by the Principal Investigator (`bckirkup`, `2026-12-27`) to supersede the default `ADV-048` 24-seed per-block cap for high-power AWS factorial attribution under Holm-Bonferroni FWER control (`m = 6`).
+- **Preserved Firewall & Provenance Invariants:** Under this waiver, `gm_blind_val_02` remains strictly sealed, `covid.H5` and `covid.T3` remain strictly blocked/unscored, `theta_selection_performed` remains `false`, and all 8 parameter tokens remain strictly Grade-A/B pre-registered (`design.json -> governance.adv048_waiver`).
+
+## Paired-CRN Factorial Attribution Contrasts & Inference Hierarchy
+
+Strict Common Random Numbers (CRN) pairing within each `theta` rung separates primary confirmatory attribution from secondary effect-magnitude sensitivity while preserving the pre-registered Holm-Bonferroni family size (`m = 6` for factorial attribution contrasts, `m = 2` for targeted Kagoshima contrasts) even on single-theta subsets or incomplete data (unscheduled/unavailable hypotheses count as non-rejections without emitting invented raw p-values):
+
+- **Primary Inference (Bound to Tier 1 Binomial Power + Holm-Bonferroni):** Exact two-sided binomial sign test (`two_sided_sign_test`, `p0 = 0.5`) on shared-seed paired CRN differences, matching Tier 1 `validate_preregistered_power` 1:1 with Holm-Bonferroni FWER control (`alpha = 0.05`, preserved family size `m = 6` for factorial contrasts and `m = 2` for Kagoshima).
+- **Secondary / Effect-Magnitude Sensitivity Inference:** Exact/Monte Carlo paired sign-flip permutation test on mean paired CRN differences (`observed_mean_delta`, `observed_median_delta`), reported alongside the primary sign test with its own Holm-Bonferroni sensitivity adjustment at the same preserved family size (`m = 6` / `m = 2`).
 
 1. `arm_1a_vs_arm_0`: `arm_1a_subclinical` vs `arm_0_control` (`ashore`) at `{3160, 5620, 10000}` (`n = 40`/theta, `n = 120` pooled).
 2. `arm_2_vs_arm_0`: `arm_2_ct_pcr_tail` vs `arm_0_control` (`ashore`) at `{5620, 10000}` (`n = 40`/theta, `n = 80` pooled).

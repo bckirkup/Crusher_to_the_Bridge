@@ -39,6 +39,7 @@ from campaigns.covid.dp_route_decomp_02b_v7.readout import (  # noqa: E402
     holm_bonferroni_adjust,
     independent_seed_permutation_test,
     main as readout_main,
+    paired_binomial_sign_test,
     paired_sign_flip_permutation_test,
 )
 from campaigns.covid.dp_route_decomp_02b_v7.runner import (  # noqa: E402
@@ -393,23 +394,32 @@ def test_v7_runner_cli_and_seeding_resolution(
     from campaigns.covid.dp_route_decomp_02b_v7 import runner as v7_runner
 
     design = load_v7_design()
-    r1000 = resolve_preregistered_cohort_seeding(design, arm_id="arm_3_puhach_corr", theta=1000.0)
-    assert r1000["seed_base"] == 20200701
-    assert r1000["n_pairs"] == 40
-    assert r1000["preregistered_cohort_seeding"] is True
+    r1780 = resolve_preregistered_cohort_seeding(design, arm_id="arm_1a_2_3_agnostic", theta=1780.0)
+    assert r1780["seed_base"] == 20200801
+    assert r1780["n_pairs"] == 40
+    assert r1780["preregistered"] is True
+    assert r1780["preregistered_cohort_seeding"] is True
+    assert r1780["registered_strata"] == ["ashore", "aboard"]
 
-    r10000 = resolve_preregistered_cohort_seeding(design, arm_id="arm_0_control", theta=10000.0)
-    assert r10000["seed_base"] == 20201101
-    assert r10000["n_pairs"] == 40
+    r3160 = resolve_preregistered_cohort_seeding(design, arm_id="arm_1a_2_3_agnostic", theta=3160.0)
+    assert r3160["seed_base"] == 20200901
+    assert r3160["n_pairs"] == 40
+    assert r3160["preregistered"] is True
+    assert r3160["preregistered_cohort_seeding"] is True
 
     rcustom = resolve_preregistered_cohort_seeding(
         design, arm_id="arm_1a_2_3_agnostic", theta=1780.0, seed_base=999001, n_pairs=3,
     )
+    assert rcustom["preregistered"] is False
     assert rcustom["custom_seeding_override"] is True
     assert rcustom["custom_override_fields"] == ["seed_base", "n_pairs"]
 
+    with pytest.raises(ValueError, match="not pre-registered for both ashore and aboard"):
+        resolve_preregistered_cohort_seeding(design, arm_id="arm_0_control", theta=3160.0)
     with pytest.raises(ValueError, match="No pre-registered biology seed pool"):
-        resolve_preregistered_cohort_seeding(design, arm_id="arm_0_control", theta=9999.0)
+        resolve_preregistered_cohort_seeding(
+            design, arm_id="arm_0_control", theta=9999.0, allow_custom_paired=True,
+        )
 
     def _fake_single(
         theta: float,
@@ -643,3 +653,302 @@ def test_v7_launch_gate_tier1_tier15_all_22_blocks_and_full_tier2_tier3_dryrun()
     assert THETA_LATTICE == (1000.0, 1780.0, 3160.0, 5620.0, 10000.0)
     assert KAGOSHIMA_PAIRED_CONTRAST_THETAS == (1780.0, 3160.0)
     assert set(ARM_DEFAULT_CONTROLS) == set(ARMS)
+# ── 7. PR #1608 Review Finding Regression Tests ──────────────────────────
+
+
+def test_v7_holm_bonferroni_preserves_preregistered_family_size_on_subsets() -> None:
+    """Review #1: smaller m=2 rejects p=0.02 (<0.025) while preserved m=6 (0.05/6=0.00833) does not."""
+    subset_p = {"arm_1a_vs_arm_0": 0.02, "arm_2_vs_arm_0": 0.40}
+
+    # Unpreserved m=2 would reject 0.02 < 0.025
+    shrunk = holm_bonferroni_adjust(subset_p, alpha=0.05, family_size=2)
+    assert shrunk["arm_1a_vs_arm_0"]["family_size"] == 2
+    assert math.isclose(shrunk["arm_1a_vs_arm_0"]["step_threshold"], 0.025, abs_tol=1e-12)
+    assert shrunk["arm_1a_vs_arm_0"]["rejected"] is True
+
+    # Preserved pre-registered m=6 (0.05 / 6 = 0.008333...) must NOT reject p=0.02
+    preserved = holm_bonferroni_adjust(subset_p, alpha=0.05, family_size=6)
+    assert preserved["arm_1a_vs_arm_0"]["family_size"] == 6
+    assert preserved["arm_1a_vs_arm_0"]["n_evaluable"] == 2
+    assert preserved["arm_1a_vs_arm_0"]["n_unscheduled_or_unavailable"] == 4
+    assert math.isclose(preserved["arm_1a_vs_arm_0"]["step_threshold"], 0.05 / 6.0, abs_tol=1e-12)
+    assert math.isclose(preserved["arm_1a_vs_arm_0"]["holm_adjusted_p"], 0.12, abs_tol=1e-12)
+    assert preserved["arm_1a_vs_arm_0"]["rejected"] is False
+    assert preserved["arm_2_vs_arm_0"]["rejected"] is False
+
+    # Missing / unavailable hypotheses in a 6-element map preserve m=6 without inventing raw_p
+    partial_six = {
+        "c1": 0.02,
+        "c2": 0.40,
+        "c3": None,
+        "c4": None,
+        "c5": None,
+        "c6": None,
+    }
+    adj_partial = holm_bonferroni_adjust(partial_six, alpha=0.05)
+    assert adj_partial["c1"]["family_size"] == 6
+    assert adj_partial["c1"]["rejected"] is False
+    assert adj_partial["c3"]["raw_p"] is None
+    assert adj_partial["c3"]["holm_adjusted_p"] is None
+    assert adj_partial["c3"]["rejected"] is False
+    assert adj_partial["c3"]["family_size"] == 6
+
+    # End-to-end subset-theta test: theta=5620 only schedules 2 of 6 contrasts.
+    # With n=7 paired positive seeds, exact two-sided binomial sign-test p = 2 / 2^7 = 0.015625:
+    # would reject under m=2 (0.015625 < 0.025), but MUST NOT reject under preserved m=6 (0.008333).
+    cells: list[dict[str, Any]] = []
+    lo = SEED_RANGES_BY_THETA["5620"][0]
+    for idx in range(7):
+        seed = lo + idx
+        cells.append(_make_worker_funnel_cell(
+            arm_id="arm_0_control", theta=5620.0, seed=seed, stratum="ashore", confirmed_ex_index=5,
+        ))
+        cells.append(_make_worker_funnel_cell(
+            arm_id="arm_1a_subclinical", theta=5620.0, seed=seed, stratum="ashore", confirmed_ex_index=8,
+        ))
+        cells.append(_make_worker_funnel_cell(
+            arm_id="arm_2_ct_pcr_tail", theta=5620.0, seed=seed, stratum="ashore", confirmed_ex_index=5,
+        ))
+    res = evaluate_decomp_02b_v7(cells, founder_min_cells=1)
+    c1a_t5620 = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["by_theta"]["5620"]
+    assert math.isclose(c1a_t5620["primary_sign_test"]["p_value"], 2.0 / 128.0, abs_tol=1e-12)
+    assert c1a_t5620["holm_bonferroni"]["family_size"] == 6
+    assert c1a_t5620["holm_bonferroni"]["n_unscheduled_or_unavailable"] == 4
+    assert math.isclose(c1a_t5620["holm_bonferroni"]["step_threshold"], 0.05 / 6.0, abs_tol=1e-12)
+    assert c1a_t5620["holm_bonferroni"]["rejected"] is False
+    # Pooled family also preserves m=6 even when 4 contrasts have no cells (raw_p stays None)
+    unavail = res["factorial_attribution_contrasts"]["arm_2_3_vs_arm_3"]["pooled"]
+    assert unavail["primary_sign_test"]["p_value"] is None
+    assert unavail["holm_bonferroni"]["raw_p"] is None
+    assert unavail["holm_bonferroni"]["family_size"] == 6
+    assert unavail["holm_bonferroni"]["rejected"] is False
+
+
+def test_v7_readout_extracts_timing_metrics_from_real_onset_curve_worker_payloads() -> None:
+    """Review #2: worker payloads with onset_curve (no precomputed timing summaries) yield exact pairs."""
+    def _make_onset_curve_worker_cell(
+        *,
+        arm_id: str,
+        seed: int,
+        confirmed_ex_index: int,
+        onset_curve: dict[str, dict[str, int]],
+    ) -> dict[str, Any]:
+        cell = _make_worker_funnel_cell(
+            arm_id=arm_id,
+            theta=3160.0,
+            seed=seed,
+            stratum="ashore",
+            confirmed_ex_index=confirmed_ex_index,
+        )
+        # Strip precomputed summary keys so only real worker onset_curve remains
+        cell.pop("before_share_lag_0d", None)
+        cell.pop("before_share", None)
+        cell.pop("during_passenger", None)
+        cell["seed_ring"].pop("during", None)
+        cell["onset_curve"] = onset_curve
+        return cell
+
+    # Reference curve:
+    #   before split (<17): day 10 (10+5=15) + day 16 (20+5=25) = 40
+    #   after/on split (>=17): day 17 (100+20=120) + day 25 (40+0=40) = 160 -> total = 200
+    #   before_share (lag 0d) = 40 / 200 = 0.20
+    #   during_passenger (days 16..30 inclusive) = 20 + 100 + 40 = 160
+    ref_curve = {
+        "10": {"passenger": 10, "crew": 5},
+        "16": {"passenger": 20, "crew": 5},
+        "17": {"passenger": 100, "crew": 20},
+        "25": {"passenger": 40, "crew": 0},
+    }
+    # Treatment curve:
+    #   before split (<17): day 10 (20+10=30) + day 16 (30+0=30) = 60
+    #   after/on split (>=17): day 17 (110+10=120) + day 25 (60+0=60) = 180 -> total = 240
+    #   before_share (lag 0d) = 60 / 240 = 0.25 -> delta = +0.05
+    #   during_passenger (days 16..30 inclusive) = 30 + 110 + 60 = 200 -> delta = +40.0
+    treat_curve = {
+        "10": {"passenger": 20, "crew": 10},
+        "16": {"passenger": 30, "crew": 0},
+        "17": {"passenger": 110, "crew": 10},
+        "25": {"passenger": 60, "crew": 0},
+    }
+
+    cells: list[dict[str, Any]] = []
+    lo = SEED_RANGES_BY_THETA["3160"][0]
+    for offset in range(5):
+        seed = lo + offset
+        cells.append(_make_onset_curve_worker_cell(
+            arm_id="arm_0_control", seed=seed, confirmed_ex_index=5, onset_curve=ref_curve,
+        ))
+        cells.append(_make_onset_curve_worker_cell(
+            arm_id="arm_1a_subclinical", seed=seed, confirmed_ex_index=8, onset_curve=treat_curve,
+        ))
+
+    res = evaluate_decomp_02b_v7(cells, founder_min_cells=1)
+    sec_3160 = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["by_theta"]["3160"]["secondary_metrics"]
+    assert sec_3160["during_passenger"]["n_pairs"] == 5
+    assert math.isclose(sec_3160["during_passenger"]["observed_mean_delta"], 40.0, abs_tol=1e-9)
+    assert sec_3160["before_share_lag_0d"]["n_pairs"] == 5
+    assert math.isclose(sec_3160["before_share_lag_0d"]["observed_mean_delta"], 0.05, abs_tol=1e-9)
+
+    sec_pooled = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["pooled"]["secondary_metrics"]
+    assert sec_pooled["during_passenger"]["n_pairs"] == 5
+    assert math.isclose(sec_pooled["during_passenger"]["observed_mean_delta"], 40.0, abs_tol=1e-9)
+    assert sec_pooled["before_share_lag_0d"]["n_pairs"] == 5
+    assert math.isclose(sec_pooled["before_share_lag_0d"]["observed_mean_delta"], 0.05, abs_tol=1e-9)
+
+
+def test_v7_paired_runner_rejects_unscheduled_coordinates_and_accepts_registered(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Review #3: paired runner rejects unscheduled paired coordinates by default and accepts registered ones."""
+    from campaigns.covid.dp_route_decomp_02b_v7 import runner as v7_runner
+
+    design = load_v7_design()
+
+    # Registered paired coordinates: arm_1a_2_3_agnostic at 1780 and 3160
+    for theta, expected_base in ((1780.0, 20200801), (3160.0, 20200901)):
+        cfg = resolve_preregistered_cohort_seeding(
+            design, arm_id="arm_1a_2_3_agnostic", theta=theta,
+        )
+        assert cfg["preregistered"] is True
+        assert cfg["preregistered_cohort_seeding"] is True
+        assert cfg["paired_coordinate_registered"] is True
+        assert cfg["custom_run"] is False
+        assert cfg["seed_base"] == expected_base
+        assert cfg["n_pairs"] == 40
+        assert cfg["registered_strata"] == ["ashore", "aboard"]
+
+    # Unscheduled paired coordinates must be rejected by default
+    for arm_id, theta in (
+        ("arm_0_control", 3160.0),
+        ("arm_3_puhach_corr", 1000.0),
+        ("arm_1a_2_3_agnostic", 1000.0),
+        ("arm_1a_1b_2_3_full", 3160.0),
+    ):
+        with pytest.raises(ValueError, match="not pre-registered for both ashore and aboard"):
+            resolve_preregistered_cohort_seeding(design, arm_id=arm_id, theta=theta)
+
+    # Explicit custom opt-in marks preregistered=False and custom_run=True in receipt
+    custom_cfg = resolve_preregistered_cohort_seeding(
+        design, arm_id="arm_0_control", theta=3160.0, n_pairs=2, allow_custom_paired=True,
+    )
+    assert custom_cfg["preregistered"] is False
+    assert custom_cfg["preregistered_cohort_seeding"] is False
+    assert custom_cfg["paired_coordinate_registered"] is False
+    assert custom_cfg["custom_run"] is True
+    assert "unscheduled_paired_coordinate" in custom_cfg["custom_override_fields"]
+
+    def _fake_single(
+        theta: float,
+        seed: int,
+        *,
+        arm_id: str = "arm_0_control",
+        kagoshima_stratum: str = "ashore",
+        **_kwargs: Any,
+    ) -> dict[str, Any]:
+        return _make_worker_funnel_cell(
+            arm_id=arm_id,
+            theta=theta,
+            seed=seed,
+            stratum=kagoshima_stratum,
+            confirmed_ex_index=8,
+        )
+
+    monkeypatch.setattr(v7_runner, "run_v7_single_cell", _fake_single)
+
+    # CLI rejects unscheduled paired coordinate by default
+    with pytest.raises(ValueError, match="not pre-registered for both ashore and aboard"):
+        runner_main([
+            "--mode", "paired_crn",
+            "--theta", "3160",
+            "--arm", "arm_0_control",
+            "--n-pairs", "2",
+            "--out", str(tmp_path / "rejected_paired"),
+        ])
+
+    # CLI succeeds with --allow-custom-paired and records preregistered=False / custom_run=True
+    custom_out = tmp_path / "custom_paired"
+    assert runner_main([
+        "--mode", "paired_crn",
+        "--theta", "3160",
+        "--arm", "arm_0_control",
+        "--n-pairs", "2",
+        "--allow-custom-paired",
+        "--out", str(custom_out),
+    ]) == 0
+    receipt = json.loads((custom_out / "cohort_arm_0_control_t3160.json").read_text(encoding="utf-8"))
+    assert receipt["preregistered"] is False
+    assert receipt["custom_run"] is True
+    assert receipt["seeding_resolution"]["preregistered"] is False
+    assert "unscheduled_paired_coordinate" in receipt["seeding_resolution"]["custom_override_fields"]
+
+
+def test_v7_primary_binomial_sign_test_alignment_and_governance_record(tmp_path: Path) -> None:
+    """Review #4 & #5: exact binomial sign test is primary alongside permutation sensitivity; ADV-048 waiver recorded."""
+    # Exact two-sided binomial sign test verification
+    # n=10, 9 positive / 1 negative -> 2 * (C(10,0) + C(10,1)) / 2^10 = 22 / 1024
+    st = paired_binomial_sign_test([0.1] * 9 + [-0.1])
+    assert st["test_type"] == "two_sided_sign_test"
+    assert st["n_pairs"] == 10
+    assert st["n_positive"] == 9
+    assert st["n_negative"] == 1
+    assert st["n_ties"] == 0
+    assert math.isclose(st["p_value"], 22.0 / 1024.0, abs_tol=1e-15)
+    assert paired_binomial_sign_test([])["p_value"] is None
+    assert paired_binomial_sign_test([0.0, 0.0, 0.0])["p_value"] == pytest.approx(1.0)
+
+    # Design metadata designates primary binomial sign test + secondary permutation sensitivity + ADV-048 waiver
+    design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
+    mt = design["multiple_testing"]
+    assert mt["primary_inference"]["method"] == "exact_two_sided_binomial_sign_test"
+    assert mt["primary_inference"]["test_type"] == "two_sided_sign_test"
+    assert mt["primary_inference"]["bound_to_tier1_power_validator"] is True
+    assert mt["primary_inference"]["holm_bonferroni_family_size"] == 6
+    assert mt["secondary_sensitivity_inference"]["method"] == "paired_sign_flip_permutation_mean_diff"
+    assert mt["secondary_sensitivity_inference"]["role"] == "effect_magnitude_sensitivity"
+
+    waiver = design["governance"]["adv048_waiver"]
+    assert waiver["waiver_granted"] is True
+    assert waiver["supersedes_policy"] == "ADV-048"
+    assert waiver["default_seed_cap_per_block"] == 24
+    assert waiver["authorized_seeds_per_block"] == 40
+    assert waiver["authorized_total_cells"] == 880
+    assert waiver["authorized_by"] == "bckirkup"
+    assert waiver["authorized_date"] == "2026-12-27"
+
+    design_md = (DESIGN_PATH.parent / "DESIGN.md").read_text(encoding="utf-8")
+    assert "ADV-048" in design_md
+    assert "bckirkup" in design_md
+    assert "2026-12-27" in design_md
+    assert "exact two-sided binomial sign test" in design_md.lower()
+
+    # Readout exposes both primary sign test and secondary permutation sensitivity clearly
+    lo = SEED_RANGES_BY_THETA["3160"][0]
+    cells = []
+    for idx in range(10):
+        seed = lo + idx
+        cells.append(_make_worker_funnel_cell(
+            arm_id="arm_0_control", theta=3160.0, seed=seed, stratum="ashore", confirmed_ex_index=5,
+        ))
+        cells.append(_make_worker_funnel_cell(
+            arm_id="arm_1a_subclinical", theta=3160.0, seed=seed, stratum="ashore", confirmed_ex_index=8,
+        ))
+    res = evaluate_decomp_02b_v7(cells, founder_min_cells=1)
+    assert res["inference_hierarchy"]["primary"]["method"] == "exact_two_sided_binomial_sign_test"
+    assert res["inference_hierarchy"]["secondary_sensitivity"]["method"] == "paired_sign_flip_permutation_mean_diff"
+    c1a = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["by_theta"]["3160"]
+    assert math.isclose(c1a["primary_sign_test"]["p_value"], 2.0 / 1024.0, abs_tol=1e-15)
+    assert c1a["holm_bonferroni"]["test_basis"] == "exact_two_sided_binomial_sign_test"
+    assert c1a["holm_bonferroni"]["family_size"] == 6
+    assert c1a["holm_bonferroni"]["rejected"] is True
+    assert c1a["holm_bonferroni_permutation_sensitivity"]["test_basis"] == "paired_sign_flip_permutation_mean_diff"
+    assert c1a["holm_bonferroni_permutation_sensitivity"]["family_size"] == 6
+
+    # Tampering with governance.adv048_waiver is caught by validator
+    bad_design = copy.deepcopy(design)
+    bad_design["governance"]["adv048_waiver"]["waiver_granted"] = False
+    bad_d_path = tmp_path / "bad_gov_design.json"
+    bad_d_path.write_text(json.dumps(bad_design), encoding="utf-8")
+    mf = verify_campaign_manifest(CAMPAIGN_PATH, bad_d_path)
+    assert mf["manifest_verified"] is False
+    assert any("adv048_waiver" in msg for msg in mf["failures"])
