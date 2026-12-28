@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
 
+import tools.diag.covid_t4_aws_audit as audit_mod
 from tools.diag.covid_t4_aws_audit import (
     aggregate_group,
     classify_specimen_state,
     contract_fidelity,
     paired_factorial_deltas,
     summarize_artifact,
+    validate_hashes,
     validate_output_path,
 )
 
@@ -279,3 +282,117 @@ def test_output_path_guard_rejects_runtime_and_campaign_receipt_scopes(tmp_path:
         validate_output_path(repo, repo / "crusher_labs" / "audit.json")
     allowed = validate_output_path(repo, repo / "docs" / "covid" / "audit.json")
     assert allowed.name == "audit.json"
+
+
+
+def test_unknown_eventual_severity_is_not_promoted_to_never_symptomatic(tmp_path: Path) -> None:
+    rows = [_specimen_row(1, 20, peak="asymptomatic")]
+    artifact = _write_fixture(tmp_path / "cell.json", rows)
+    payload = json.loads(artifact.read_text(encoding="utf-8"))
+    payload["funnel_hosts"] = {
+        "1": {"infection_day": 1, "confirmed_day": 20, "role": "passenger"},
+    }
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    summary = summarize_artifact(artifact, "theta_bracket")
+    assert summary["clinical_miz_positive"] == {"unclassified": 1}
+    assert summary["severity_miz_positive"] == {"undetermined_or_not_yet_presenting": 1}
+    assert summary["severity_unique_miz_positive"] == {"undetermined_or_not_yet_presenting": 1}
+    assert summary["true_never_symptomatic_miz_positive"] == 0
+
+
+def test_preonset_positive_retest_channel_uses_eventual_severity(tmp_path: Path) -> None:
+    rows = [_specimen_row(1, 20, peak="asymptomatic", retest=True)]
+    artifact = _write_fixture(tmp_path / "cell.json", rows)
+    payload = json.loads(artifact.read_text(encoding="utf-8"))
+    payload["funnel_hosts"] = {
+        "1": {
+            "infection_day": 1,
+            "confirmed_day": 20,
+            "symptom_severity_peak": "mild",
+            "role": "passenger",
+        },
+    }
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    summary = summarize_artifact(artifact, "theta_bracket")
+    assert summary["clinical_miz_positive_retest"] == {"preonset_clinical": 1}
+    assert summary["positive_retest_clinical_channels"] == {"unrecorded|preonset_clinical": 1}
+
+
+def test_validate_hashes_requires_exact_receipt_inventory(tmp_path: Path) -> None:
+    payload = b'{"cell": 1}\n'
+    digest = hashlib.sha256(payload).hexdigest()
+    receipt = tmp_path / "receipt.json"
+    receipt.write_text(json.dumps({
+        "valid": True,
+        "cell_records": [
+            {"artifact_name": "cell.json", "artifact_sha256": digest, "artifact_bytes": len(payload)},
+        ],
+    }), encoding="utf-8")
+    summary = {
+        "campaign": "theta_bracket",
+        "artifact_name": "cell.json",
+        "artifact_sha256": digest,
+        "artifact_bytes": len(payload),
+    }
+    result = validate_hashes([summary], {"theta_bracket": receipt})["theta_bracket"]
+    assert result["exact_inventory"] is True
+    missing = validate_hashes([], {"theta_bracket": receipt})["theta_bracket"]
+    assert missing["exact_inventory"] is False
+    assert missing["missing_local_count"] == 1
+
+
+def test_main_rejects_incomplete_mirror_and_leaves_output_untouched(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mirrors: dict[str, Path] = {}
+    receipts: dict[str, Path] = {}
+    for campaign in ("theta_bracket", "v7"):
+        root = tmp_path / campaign / "nested"
+        root.mkdir(parents=True)
+        artifact = _write_fixture(root / "cell.json", _base_rows())
+        raw = artifact.read_bytes()
+        receipt = tmp_path / f"{campaign}_receipt.json"
+        receipt.write_text(json.dumps({
+            "valid": True,
+            "cell_records": [
+                {
+                    "artifact_name": "cell.json",
+                    "artifact_sha256": hashlib.sha256(raw).hexdigest(),
+                    "artifact_bytes": len(raw),
+                },
+            ],
+        }), encoding="utf-8")
+        mirrors[campaign] = root.parent
+        receipts[campaign] = receipt
+    monkeypatch.setattr(audit_mod, "_git_sha", lambda repo: "testsha")
+    monkeypatch.setattr(
+        audit_mod,
+        "prohibited_scope_status",
+        lambda repo: {"clean": True, "uncommitted_entries": []},
+    )
+    output = tmp_path / "audit.json"
+    argv = [
+        "--repo",
+        str(tmp_path),
+        "--theta-root",
+        str(mirrors["theta_bracket"]),
+        "--v7-root",
+        str(mirrors["v7"]),
+        "--theta-receipt",
+        str(receipts["theta_bracket"]),
+        "--v7-receipt",
+        str(receipts["v7"]),
+        "--workers",
+        "1",
+        "--no-aws",
+        "--output",
+        str(output),
+    ]
+    assert audit_mod.main(argv) == 0
+    assert output.exists()
+    (mirrors["v7"] / "nested" / "cell.json").unlink()
+    output.write_text("sentinel\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="exactly match committed receipts"):
+        audit_mod.main(argv)
+    assert output.read_text(encoding="utf-8") == "sentinel\n"

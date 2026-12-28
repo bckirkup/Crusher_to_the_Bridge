@@ -323,8 +323,6 @@ def _summarize_specimen_log(
             continue
         agent_key = str(row.get("agent_id"))
         first_positive.setdefault(agent_key, row)
-        if row.get("agent_id") is not None:
-            positive_log_rows[(int(row["agent_id"]), row_day)] = row
         metrics["positive_specimens_all"] += 1
         metrics["positive_specimens_post31"] += int(row_day > MIZUMOTO_THROUGH_DAY)
         metrics["crew_wave_positive_specimens"] += int(wave.lower() == CREW_WAVE)
@@ -336,12 +334,17 @@ def _summarize_specimen_log(
         _inc(waves[wave], "positive")
         _inc(roles[role], "positive")
         funnel_row = funnel_hosts.get(agent_key) if isinstance(funnel_hosts, Mapping) else None
-        eventual_severity = (
-            str(funnel_row.get("symptom_severity_peak") or "")
-            if isinstance(funnel_row, Mapping)
-            else ""
-        )
+        if isinstance(funnel_row, Mapping):
+            eventual_severity = str(
+                funnel_row.get("symptom_severity_peak") or "undetermined_or_not_yet_presenting"
+            )
+        else:
+            eventual_severity = str(row.get("symptom_severity_peak") or "")
         state = classify_specimen_state(row, eventual_severity or None)
+        if row.get("agent_id") is not None:
+            audited_row = dict(row)
+            audited_row["_audit_clinical_state"] = state
+            positive_log_rows[(int(row["agent_id"]), row_day)] = audited_row
         _inc(counters["clinical_all_positive"], state)
         currently_symptomatic = bool(row.get("currently_symptomatic_at_specimen", False))
         metrics["all_positive_currently_asymptomatic"] += int(not currently_symptomatic)
@@ -368,7 +371,7 @@ def _summarize_specimen_log(
         metrics["t4_asymptomatic_positive_retest_true"] += int(retest and not currently_symptomatic)
         metrics["t4_asymptomatic_positive_retest_false"] += int(not retest and not currently_symptomatic)
         _inc(miz_positive_counts, agent_key)
-        severity_key = str(eventual_severity or row.get("symptom_severity_peak") or "unknown")
+        severity_key = str(eventual_severity or "undetermined_or_not_yet_presenting")
         _inc(counters["clinical_miz_positive"], state)
         _inc(counters["clinical_miz_positive_retest" if retest else "clinical_miz_positive_nonretest"], state)
         _inc(counters["severity_clinical_miz_positive"], f"{severity_key}|{state}")
@@ -378,11 +381,12 @@ def _summarize_specimen_log(
     first_asym = sum(not bool(row.get("currently_symptomatic_at_specimen", False)) for row in first_rows)
     for row in first_rows:
         funnel_row = funnel_hosts.get(str(row.get("agent_id"))) if isinstance(funnel_hosts, Mapping) else None
-        severity_key = str(
-            (funnel_row.get("symptom_severity_peak") if isinstance(funnel_row, Mapping) else None)
-            or row.get("symptom_severity_peak")
-            or "unknown"
-        )
+        if isinstance(funnel_row, Mapping):
+            severity_key = str(
+                funnel_row.get("symptom_severity_peak") or "undetermined_or_not_yet_presenting"
+            )
+        else:
+            severity_key = str(row.get("symptom_severity_peak") or "undetermined_or_not_yet_presenting")
         age_key = age_by_agent.get(int(row["agent_id"]) if row.get("agent_id") is not None else -1, "unknown")
         _inc(counters["severity_unique_miz_positive"], severity_key)
         _inc(counters["age_severity_unique_miz_positive"], f"{age_key}|{severity_key}")
@@ -445,7 +449,7 @@ def _summarize_observation(
                 channel = (selected_channels or {}).get((int(host_id), day), "unrecorded")
                 _inc(counters["positive_retest_reopen_channels"], channel)
                 if log_row is not None:
-                    state = classify_specimen_state(log_row)
+                    state = str(log_row.get("_audit_clinical_state") or classify_specimen_state(log_row))
                     _inc(counters["positive_retest_clinical_channels"], f"{channel}|{state}")
             metrics["prior_negative_positive_pre31"] += int(bool(row.get("prior_negative_specimen")))
         if pre31 and host_id is not None and int(host_id) not in first_positive_hosts:
@@ -580,7 +584,6 @@ def summarize_artifact(path: str | Path, campaign: str) -> dict[str, Any]:
     specimen = _summarize_specimen_log(cell, day, day_roles, waves, roles)
     metrics = dict(specimen["metrics"])
     counters = specimen["counters"]
-    _inc(counters["firewall_token_hits"], "_none", 0)
     counters["firewall_token_hits"].update(forbidden)
     positive_log_rows = metrics.pop("positive_log_rows")
     selected_channels = _summarize_reach(cell, counters)
@@ -932,18 +935,24 @@ def validate_hashes(
     receipt_paths: Mapping[str, str | Path],
 ) -> dict[str, Any]:
     """Compare observed local artifact hashes with already-committed execution receipts."""
-    by_name = {row["artifact_name"]: row for row in summaries}
+    rows = list(summaries)
+    by_key = {(str(row["campaign"]), str(row["artifact_name"])): row for row in rows}
     out: dict[str, Any] = {}
     for campaign, path in receipt_paths.items():
         receipt = json.loads(Path(path).read_text(encoding="utf-8"))
         records = receipt.get("cell_records") or []
+        campaign_names = [str(row["artifact_name"]) for row in rows if row.get("campaign") == campaign]
+        name_counts = Counter(campaign_names)
+        duplicate_local = sorted(name for name, count in name_counts.items() if count > 1)
+        receipt_names = {str(record.get("artifact_name")) for record in records}
+        unexpected_local = sorted(set(name_counts) - receipt_names)
         checked = 0
         matched = 0
         byte_matched = 0
         missing_local = []
         for record in records:
-            name = record.get("artifact_name")
-            row = by_name.get(str(name))
+            name = str(record.get("artifact_name"))
+            row = by_key.get((str(campaign), name))
             if row is None:
                 missing_local.append(name)
                 continue
@@ -952,12 +961,22 @@ def validate_hashes(
             byte_matched += int(row.get("artifact_bytes") == record.get("artifact_bytes"))
         observed_rows = sorted(
             (row["artifact_name"], row["artifact_sha256"], int(row["artifact_bytes"]))
-            for row in by_name.values()
+            for row in rows
             if row.get("campaign") == campaign
         )
         material = "".join(
             f"{name}\t{sha}\t{size}\n" for name, sha, size in observed_rows
         ).encode("utf-8")
+        exact_inventory = bool(
+            receipt.get("valid")
+            and records
+            and checked == len(records)
+            and matched == len(records)
+            and byte_matched == len(records)
+            and not missing_local
+            and not unexpected_local
+            and not duplicate_local
+        )
         out[campaign] = {
             "receipt_path": str(path),
             "observed_artifact_count": len(observed_rows),
@@ -969,6 +988,11 @@ def validate_hashes(
             "bytes_matched": byte_matched,
             "missing_local_count": len(missing_local),
             "missing_local_examples": missing_local[:10],
+            "unexpected_local_count": len(unexpected_local),
+            "unexpected_local_examples": unexpected_local[:10],
+            "duplicate_local_count": len(duplicate_local),
+            "duplicate_local_examples": duplicate_local[:10],
+            "exact_inventory": bool(exact_inventory),
             "campaign_image_digest": receipt.get("campaign_image_digest"),
             "campaign_engine_git_sha": receipt.get("campaign_engine_git_sha"),
             "campaign_engine_tree_sha256": receipt.get("campaign_engine_tree_sha256"),
@@ -1046,6 +1070,27 @@ def build_audit(args: argparse.Namespace) -> dict[str, Any]:
         "theta_bracket": args.theta_receipt,
         "v7": args.v7_receipt,
     }
+    hash_validation = validate_hashes(summaries, receipt_paths)
+    invalid_campaigns = sorted(
+        campaign for campaign, result in hash_validation.items() if not result["exact_inventory"]
+    )
+    if invalid_campaigns:
+        details = {
+            campaign: {
+                "receipt_cells": hash_validation[campaign]["receipt_cells"],
+                "observed_artifact_count": hash_validation[campaign]["observed_artifact_count"],
+                "missing_local_count": hash_validation[campaign]["missing_local_count"],
+                "unexpected_local_count": hash_validation[campaign]["unexpected_local_count"],
+                "duplicate_local_count": hash_validation[campaign]["duplicate_local_count"],
+                "sha256_matched": hash_validation[campaign]["sha256_matched"],
+                "bytes_matched": hash_validation[campaign]["bytes_matched"],
+            }
+            for campaign in invalid_campaigns
+        }
+        raise RuntimeError(
+            "local artifact mirrors do not exactly match committed receipts; "
+            f"refusing to write audit evidence: {details}"
+        )
     aws = {}
     if not args.no_aws:
         aws = {
@@ -1065,7 +1110,7 @@ def build_audit(args: argparse.Namespace) -> dict[str, Any]:
             "v7_receipt": str(args.v7_receipt),
         },
         "artifact_counts": dict(Counter(row["campaign"] for row in summaries)),
-        "hash_validation": validate_hashes(summaries, receipt_paths),
+        "hash_validation": hash_validation,
         "aws_inventory": aws,
         "contract_fidelity": contract_fidelity(summaries),
         "prohibited_scope_status": prohibited_scope_status(args.repo),

@@ -17,7 +17,7 @@ The frozen Day-31 T4 shortfall is **not** caused by duplicate positive specimens
 The deficit is instead a measured **observation-composition and case-definition interaction**:
 
 1. The active age-graded natural history produces few truly never-symptomatic infections on the senior-heavy Diamond Princess population. At theta 2425, only **16.29%** of eligible infections are eventual `asymptomatic`; **45.71%** of infections are age 65+, where eventual clinical illness dominates.
-2. T4 therefore depends heavily on counting `subclinical` and pre-onset infections as “no onset recorded by specimen time.” Those states supply most of the numerator. Truly never-symptomatic infections supply only **20.79%** of the numerator at theta 2425.
+2. T4 therefore depends heavily on counting `subclinical` and pre-onset infections as “no onset recorded by specimen time.” Those states supply most of the numerator. Truly never-symptomatic infections supply only **19.91%** of the numerator at theta 2425; a further **0.89%** has undetermined eventual severity and is not promoted to never-symptomatic.
 3. Symptom/contact-priority testing plus indication-driven retesting over-represents active clinical infections in the positive denominator. At theta 2425, `symptomatic_or_contact` consumes **61.0%** of capacity but yields **96.8%** of positives; active clinical infections are **57.14%** of all T4 positives. True never-symptomatic infections have only **36.6%** confirmation capture through Day 31, versus **76.6–78.3%** for subclinical/clinical severities.
 4. Positive retests are unique people after earlier negatives, not duplicates, and are measurably clinical-enriched. They explain about **0.65 percentage points** of the theta-2425 pooled deficit, but excluding them still leaves T4 at **0.4351**, below 0.44.
 5. Arm 2 is capture-positive but slightly T4-negative because its incremental detections are disproportionately active clinical cases and positive retests. Arm 1a confirms the structural dependency on subclinical detection: it removes most subclinical positives and collapses T4 by about 10 points. The Arm 1b contrast is a DP-specific combined queue/disembarkation seam, not a ship-agnostic mechanism or an isolated Pass-1 measurement.
@@ -52,7 +52,7 @@ Thus specimen-versus-unique-person alignment is **not** the explanation. At the 
 
 ## 4. Clinical-state decomposition
 
-The audit reconstructs eventual severity from `funnel_hosts` because a specimen row taken before onset can predate the runtime severity assignment. Without that join, pre-onset clinical infections are indistinguishable from true never-symptomatic infections in the row payload. This does not change the frozen T4 score; it only makes the attribution exact.
+The audit reconstructs eventual severity from `funnel_hosts` because a specimen row taken before onset can predate the runtime severity assignment. Without that join, pre-onset clinical infections are indistinguishable from true never-symptomatic infections in the row payload. Unknown final severity is preserved as undetermined rather than promoted to never-symptomatic. This does not change the frozen T4 score; it only makes the attribution exact.
 
 At theta 2425 founders, the strict Day-31 positive specimens decompose as:
 
@@ -64,9 +64,10 @@ At theta 2425 founders, the strict Day-31 positive specimens decompose as:
 | pre-onset subclinical | 1,029 | 1.48% | 3.46% |
 | post-clinical PCR tail | 725 | 1.05% | 2.44% |
 | post/cleared subclinical | 275 | 0.40% | 0.93% |
-| true never-symptomatic | 6,177 | 8.91% | 20.79% |
+| true never-symptomatic | 5,914 | 8.53% | 19.91% |
+| undetermined eventual severity | 263 | 0.38% | 0.89% |
 
-The numerator is therefore not primarily a true never-symptomatic population. Subclinical states (`active`, `pre-onset`, and post/cleared) supply **70.21%** of it. True never-symptomatic infections are only **8.91%** of positives and **20.79%** of the numerator. Post-clinical PCR-tail positives are only **1.05%** of positives, so the Arm 2 late RNA tail is not the dominant direct cause of the T4 miss.
+The numerator is therefore not primarily a true never-symptomatic population. Subclinical states (`active`, `pre-onset`, and post/cleared) supply **70.21%** of it. True never-symptomatic infections are only **8.53%** of positives and **19.91%** of the numerator. The remaining **263** numerator specimens (**0.89%**) have undetermined eventual severity and are reported separately rather than treated as known never-symptomatic outcomes. Post-clinical PCR-tail positives are only **1.05%** of positives, so the Arm 2 late RNA tail is not the dominant direct cause of the T4 miss.
 
 ## 5. Retesting is real, but not sufficient
 
@@ -130,12 +131,12 @@ Theta-2425 founder eligible ex-index infections and strict Day-31 positives. `ca
 
 | eventual severity | eligible infections | infection share | capture | T4-positive specimens | positive share |
 |---|---:|---:|---:|---:|---:|
-| asymptomatic | 16,156 | 16.29% | 36.6% | 6,177 | 8.91% |
+| asymptomatic | 16,156 | 16.29% | 36.6% | 5,914 | 8.53% |
 | subclinical | 27,114 | 27.34% | 76.9% | 20,860 | 30.09% |
 | mild | 44,936 | 45.31% | 77.3% | 34,728 | 50.10% |
 | moderate | 4,743 | 4.78% | 78.3% | 3,716 | 5.36% |
 | severe_critical | 5,007 | 5.05% | 76.6% | 3,835 | 5.53% |
-| undetermined/not yet presenting | 1,225 | 1.24% | 21.5% | 0 | 0.00% |
+| undetermined/not yet presenting | 1,225 | 1.24% | 21.5% | 263 | 0.38% |
 
 Age-resolved infection severity:
 
@@ -261,4 +262,4 @@ python3 tools/diag/covid_t4_aws_audit.py \
 python3 -m pytest tests/test_covid_t4_aws_audit.py -q
 ```
 
-The script assumes the already-synced read-only artifact mirrors at `/home/ubuntu/theta_execution/full_cells` and `/home/ubuntu/v7_execution/full_cells`, queries only S3 object metadata for inventory, scans raw artifact bytes for forbidden tokens without reading or scoring forbidden targets, and fails closed if asked to write into runtime or campaign receipt scopes.
+The script assumes the already-synced read-only artifact mirrors at `/home/ubuntu/theta_execution/full_cells` and `/home/ubuntu/v7_execution/full_cells`, queries only S3 object metadata for inventory, scans raw artifact bytes for forbidden tokens without reading or scoring forbidden targets, and fails closed if asked to write into runtime or campaign receipt scopes. It also fails nonzero before replacing the output unless each local mirror exactly matches its committed receipt inventory (artifact names, SHA256 values, and byte counts), so an incomplete sync cannot overwrite complete evidence.
