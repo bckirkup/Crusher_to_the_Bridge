@@ -15,20 +15,46 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import importlib.util
 import json
 import math
 import statistics
+import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from campaigns.noro.c9_orthogonal_ablation.reduce import (
-    A3_HIGH,
-    A3_LOW,
-    A3_MIN_IN_BAND_FRACTION,
-    evaluate_a3_runtime_gate,
-)
+
+def _load_c9_reduce_module() -> Any:
+    """Load c9_orthogonal_ablation/reduce.py without colliding with cached top-level `design` modules."""
+    c9_dir = Path(__file__).resolve().parents[1] / "campaigns/noro/c9_orthogonal_ablation"
+    reduce_path = c9_dir / "reduce.py"
+    c9_dir_str = str(c9_dir)
+    saved_design = sys.modules.pop("design", None)
+    saved_path = list(sys.path)
+    try:
+        sys.path.insert(0, c9_dir_str)
+        spec = importlib.util.spec_from_file_location(
+            "_isolated_c9_orthogonal_ablation_reduce", reduce_path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    finally:
+        sys.modules.pop("design", None)
+        if saved_design is not None:
+            sys.modules["design"] = saved_design
+        sys.path[:] = saved_path
+
+
+_C9_REDUCE = _load_c9_reduce_module()
+A3_HIGH = _C9_REDUCE.A3_HIGH
+A3_LOW = _C9_REDUCE.A3_LOW
+A3_MIN_IN_BAND_FRACTION = _C9_REDUCE.A3_MIN_IN_BAND_FRACTION
+evaluate_a3_runtime_gate = _C9_REDUCE.evaluate_a3_runtime_gate
 from engines.emesis_plume import (
     EMESIS_NF_QUIESCENT_AIR_SPEED_M_PER_H,
     EMESIS_RESPIRABLE_SETTLING_PER_H,
