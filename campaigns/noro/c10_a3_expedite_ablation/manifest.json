@@ -1,9 +1,9 @@
 {
   "campaign": "noro_c10_a3_expedite_ablation",
   "campaign_class": "exploratory_diagnostic",
-  "description": "408-cell exploratory diagnostic Norovirus Option A1-expedite ablation across 3 canonical cruise hulls (explorer_seas_06, mega_cruise_5000 [A5 diagnostic-only pending ADV-117], expedition_cruise_450): 360 nonfood_primary cells across fixed arms N0 baseline, N1 enteric-scoped hand-wash, N2 wet-unit-partitioned flush aerosol sweeping Johnson (2013) {1e-9, 8e-8} (retiring C9-falsified Boles 1e-3), and N3 rot=0 contrast, plus 48 restored food_only_parity cells on N0_baseline.",
+  "description": "336-cell exploratory diagnostic Norovirus Option A1-expedite ablation across 3 canonical cruise hulls (explorer_seas_06, mega_cruise_5000 [A5 diagnostic-only pending ADV-117], expedition_cruise_450), strictly <= 24 seeds/arm/hull per ADV-048: 288 nonfood_primary cells across fixed arms N0 baseline, N1 enteric-scoped hand-wash, N2 wet-unit-partitioned flush aerosol sweeping Johnson (2013) {1e-9, 8e-8} (retiring C9-falsified Boles 1e-3), and N3 rot=0 contrast, plus 48 restored food_only_parity cells on N0_baseline.",
   "schema": "crusher/c10-a3-expedite-ablation-design-matrix-manifest/v1",
-  "matrix_rows": 408,
+  "matrix_rows": 336,
   "design_file": "campaigns/noro/c10_a3_expedite_ablation/design.py",
   "coordinated_parameter_keys": [
     "sanitary_visit_mode",

@@ -603,6 +603,7 @@ class SyndromicSurveillance:
         )
         self._episode_report_u: dict[tuple[int, int], float] = {}
         self._episode_self_survival: dict[tuple[int, int], float] = {}
+        self._episode_self_epochs: dict[tuple[int, int], int] = {}
         self.ever_caregiver_reported_ids: set[int] = set()
         self.ever_true_positive_ids: set[int] = set()
 
@@ -747,7 +748,57 @@ class SyndromicSurveillance:
             return False, 0.0
         idx = model["states"].index(severity)
         vec = model["reporting_post" if outbreak_recognized else "reporting_pre"]
+        if idx >= len(vec):
+            obs = (
+                self.symptom_severity_profiles.get(pathogen_id, {}).get("observation_model")
+                or {}
+            )
+            vec = list(obs.get("reporting_probability_by_severity", []))
+        if idx >= len(vec):
+            return True, 0.0
         return True, float(vec[idx])
+
+    def _age_achievable_report_prob(
+        self,
+        aid: int,
+        agent: dict[str, Any],
+        epoch: int,
+        onset_epoch: int,
+        outbreak_recognized: bool,
+        p_target: float,
+    ) -> float:
+        """Exact cumulative self-report probability achievable from this epoch to recovery.
+
+        Under constant recognition phase, ``prev_s * (1 - prob_epoch)^rem == 1 - p_target``,
+        so this equals ``p_target`` identically. When recognition rises mid-illness,
+        ``prev_s`` carries the lower pre-recognition survival, matching the exact mixed-phase
+        self-report probability reached by recovery so caregiver witnessing never adds cases.
+        """
+        if self.sick_call_probability <= 0.0 or p_target <= 0.0:
+            return 0.0
+        daily_h = self._declared_reporting_hazard(
+            agent, outbreak_recognized=outbreak_recognized, epoch=epoch,
+        )
+        if daily_h is None or daily_h <= 0.0:
+            return 0.0
+        prob_epoch = self.clock.probability_per_epoch(daily_h)
+        infection = _symptomatic_infection(agent)
+        if not infection:
+            return 0.0
+        pathogen_id = self._infection_pathogen_id(agent, infection)
+        model = self._severity_model(pathogen_id)
+        if model is None:
+            return 0.0
+        window_days = self._effective_reporting_window_days(infection, model["window_days"])
+        epd = max(1.0, float(self.clock.epochs_per_day))
+        total_epochs = max(1, int(math.floor(window_days * epd + 1e-9)))
+        key = (int(aid), int(onset_epoch))
+        prev_s = self._episode_self_survival.get(key, 1.0)
+        elapsed = self._episode_self_epochs.get(key, 0)
+        eff_start = max(int(epoch), int(onset_epoch) + self.detection_delay_epochs)
+        cal_rem = max(0, int(onset_epoch) + self.detection_delay_epochs + total_epochs - eff_start)
+        rem_epochs = min(max(0, total_epochs - elapsed), cal_rem)
+        return min(p_target, 1.0 - prev_s * ((1.0 - prob_epoch) ** rem_epochs))
 
     def _draw_age_coupled_self_report(
         self,
@@ -764,6 +815,7 @@ class SyndromicSurveillance:
         prev_s = self._episode_self_survival.get(key, 1.0)
         new_s = prev_s * (1.0 - prob_epoch)
         self._episode_self_survival[key] = new_s
+        self._episode_self_epochs[key] = self._episode_self_epochs.get(key, 0) + 1
         prev_cum = min(p_target, 1.0 - prev_s)
         new_cum = min(p_target, 1.0 - new_s)
         if prev_cum <= u_ep < new_cum:
@@ -771,6 +823,13 @@ class SyndromicSurveillance:
         if u_ep < prev_cum:
             return bool(self.rng.random() < prob_epoch)
         return False
+
+    def _record_caregiver_roster_entry(self, aid: int, roster: _SickCallRoster) -> None:
+        roster.sick_call_ids.append(aid)
+        roster.true_positive_ids.append(aid)
+        roster.caregiver_report_ids.append(aid)
+        self.ever_caregiver_reported_ids.add(int(aid))
+        self.ever_true_positive_ids.add(int(aid))
 
     def _try_caregiver_report(
         self,
@@ -785,11 +844,7 @@ class SyndromicSurveillance:
         )
         if not is_age:
             # Non-AGE systems preserve the legacy attendant channel unchanged.
-            roster.sick_call_ids.append(aid)
-            roster.true_positive_ids.append(aid)
-            roster.caregiver_report_ids.append(aid)
-            self.ever_caregiver_reported_ids.add(int(aid))
-            self.ever_true_positive_ids.add(int(aid))
+            self._record_caregiver_roster_entry(aid, roster)
             return True
         eligible = self._ensure_age_eligibility(aid, agent, epoch)
         if eligible is not True:
@@ -798,14 +853,13 @@ class SyndromicSurveillance:
         onset = self._presentation_onset_epoch.get(
             int(aid), _observed_onset_epoch(agent, epoch),
         )
-        if self._episode_report_uniform(aid, onset) < p_target:
+        p_achievable = self._age_achievable_report_prob(
+            aid, agent, epoch, onset, roster.outbreak_recognized, p_target,
+        )
+        if self._episode_report_uniform(aid, onset) < p_achievable:
             # Expedite an already-reportable AGE-eligible case without adding
             # a second independent reporting probability.
-            roster.sick_call_ids.append(aid)
-            roster.true_positive_ids.append(aid)
-            roster.caregiver_report_ids.append(aid)
-            self.ever_caregiver_reported_ids.add(int(aid))
-            self.ever_true_positive_ids.add(int(aid))
+            self._record_caregiver_roster_entry(aid, roster)
             return True
         return False
 

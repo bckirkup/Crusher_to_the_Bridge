@@ -7,18 +7,18 @@ reporting fix across 3 canonical cruise hulls (``explorer_seas_06``,
 ``food_only_parity``:
 
   - nonfood_primary (360 cells = 90 cells/arm-group = 30 cells/arm-group/hull):
-      * N0_baseline (90 cells = 30 CRN seeds x 3 hulls):
+      * N0_baseline (72 cells = 24 CRN seeds x 3 hulls):
           sanitary_visit_mode="dwell_weighted", dining_rotation_probability=0.3,
           emesis_detectable_min_episodes=3, flush_aerosol_fraction=0.0,
           flush_cabin_wet_unit_exhaust=False, sanitary_exit_hand_wash=False
-      * N1_hand_wash (90 cells = 30 CRN seeds x 3 hulls):
+      * N1_hand_wash (72 cells = 24 CRN seeds x 3 hulls):
           N0 + enteric-scoped sanitary_exit_hand_wash=True only
-      * N2_wet_unit_flush_low / N2_wet_unit_flush_johnson_hi (90 cells = 15 CRN seeds x 2 endpoints x 3 hulls):
+      * N2_wet_unit_flush_low / N2_wet_unit_flush_johnson_hi (72 cells = 12 CRN seeds x 2 endpoints x 3 hulls):
           N0 + flush_cabin_wet_unit_exhaust=True + flush_aerosol_exhaust_overboard=True
           sweeping the Johnson et al. (2013) flushometer droplet-nuclei endpoints
           {1e-9, 8e-8} inside the frozen [1e-9, 1e-3] sweep-only bracket while
           retiring the C9-falsified Boles (2021) 1e-3 upper endpoint
-      * N3_rot0 (90 cells = 30 CRN seeds x 3 hulls):
+      * N3_rot0 (72 cells = 24 CRN seeds x 3 hulls):
           N0 + dining_rotation_probability=0.0 contrast vs 0.3
   - food_only_parity (48 cells = 16 fresh seeds x 3 hulls on N0_baseline):
       prevalence_scale=0.1, explicit_seeds=[]
@@ -149,8 +149,8 @@ PRIMARY_A5_HULL_LABELS: tuple[str, ...] = (EXPLORER_HULL_LABEL, EXPEDITION_HULL_
 DIAGNOSTIC_A5_HULL_LABELS: tuple[str, ...] = (MEGA_HULL_LABEL,)
 
 # Fresh seed pools strictly disjoint from C5/C7 (8105..8149, 1021..4066, 9101..9110) and C9 (9201..9220).
-NONFOOD_FULL_SEEDS: tuple[int, ...] = tuple(range(9301, 9331))        # 30 CRN seeds/hull
-NONFOOD_N2_ENDPOINT_SEEDS: tuple[int, ...] = tuple(range(9301, 9316))  # 15 CRN seeds/hull/endpoint (30/hull in N2)
+NONFOOD_FULL_SEEDS: tuple[int, ...] = tuple(range(9301, 9325))        # 24 CRN seeds/hull (ADV-048 <= 24 cap)
+NONFOOD_N2_ENDPOINT_SEEDS: tuple[int, ...] = tuple(range(9301, 9313))  # 12 CRN seeds/hull/endpoint (24/hull in N2)
 FOOD_PARITY_SEEDS: tuple[int, ...] = tuple(range(9401, 9417))          # 16 fresh seeds/hull on N0_baseline
 
 CANARY_NONFOOD_SEEDS: tuple[int, ...] = (9301, 9302)
@@ -159,7 +159,8 @@ CANARY_SIZE = (
     len(CANARY_NONFOOD_SEEDS) * len(ARMS) * len(HULLS)
     + len(CANARY_FOOD_SEEDS) * len(HULLS)
 )  # 30 nonfood + 6 food_only_parity = 36 cells
-PRERECEIPT_CANARY_SIZES = (CANARY_SIZE,)
+PER_BLOCK_CANARY_SIZE = len(CANARY_NONFOOD_SEEDS) * len(HULLS)  # 6 cells/block (2 seeds x 3 hulls)
+PRERECEIPT_CANARY_SIZES = (PER_BLOCK_CANARY_SIZE, CANARY_SIZE)
 
 SEEDS_BY_ARM_ID: dict[str, tuple[int, ...]] = {
     "N0_baseline": NONFOOD_FULL_SEEDS,
@@ -317,14 +318,24 @@ def _build_matrix() -> list[dict[str, Any]]:
 MATRIX: list[dict[str, Any]] = _build_matrix()
 MATRIX_TOKENS: tuple[int, ...] = tuple(range(len(MATRIX)))
 
-assert len(MATRIX) == 408
+assert len(MATRIX) == 336
 assert CANARY_SIZE == 36
-assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary"]) == 360
+assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary"]) == 288
 assert len([c for c in MATRIX if c["cohort_type"] == "food_only_parity"]) == 48
-assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary" and c["arm"]["group"] == "N0"]) == 90
-assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary" and c["arm"]["group"] == "N1"]) == 90
-assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary" and c["arm"]["group"] == "N2"]) == 90
-assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary" and c["arm"]["group"] == "N3"]) == 90
+assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary" and c["arm"]["group"] == "N0"]) == 72
+assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary" and c["arm"]["group"] == "N1"]) == 72
+assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary" and c["arm"]["group"] == "N2"]) == 72
+assert len([c for c in MATRIX if c["cohort_type"] == "nonfood_primary" and c["arm"]["group"] == "N3"]) == 72
+
+
+def block_indices_by_arm_stratum() -> dict[str, list[int]]:
+    """Partition MATRIX indices into 6 disjoint arm/stratum blocks (canary indices first)."""
+    blocks: dict[str, list[int]] = {arm["arm_id"]: [] for arm in ARMS}
+    blocks["food_only_parity"] = []
+    for idx, cell in enumerate(MATRIX):
+        key = "food_only_parity" if cell["cohort_type"] == "food_only_parity" else cell["arm"]["arm_id"]
+        blocks[key].append(idx)
+    return blocks
 
 
 def matrix_coordinate(cell: dict[str, Any]) -> tuple[str, str, str, int]:

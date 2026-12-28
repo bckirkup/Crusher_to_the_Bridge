@@ -6,7 +6,7 @@ Covers:
      caregiver witness rates p_cg in {0.0, 0.5, 1.0}, reduced mean reporting
      delay, pre->post recognition monotonicity, and non-AGE invariance for
      sars_cov2_resp and influenza_a).
-  2. C10 408-cell 3-hull matrix structure (explorer_seas_06, mega_cruise_5000
+  2. C10 336-cell 3-hull matrix structure (ADV-048 <= 24 seeds/arm/hull) (explorer_seas_06, mega_cruise_5000
      [A5 diagnostic-only pending ADV-117], expedition_cruise_450), fixed arms
      retiring Boles 1e-3, restored food_only_parity stratum, 36-cell canary
      coverage, strict seed disjointness vs C5/C7/C9, and governance invariants.
@@ -300,8 +300,10 @@ def test_c10_matrix_structure_seed_disjointness_and_governance() -> None:
     c9_design = _load_isolated(C9_DIR / "design.py", "_test_c9_design_for_c10")
     c10_design = _load_isolated(C10_DIR / "design.py", "_test_c10_design")
 
-    assert len(c10_design.MATRIX) == 408
+    assert len(c10_design.MATRIX) == 336
     assert c10_design.CANARY_SIZE == 36
+    assert len(c10_design.NONFOOD_FULL_SEEDS) <= 24
+    assert len(c10_design.FOOD_PARITY_SEEDS) <= 24
     assert len(c10_design.HULLS) == 3
     hull_labels = [h["hull_label"] for h in c10_design.HULLS]
     assert hull_labels == [
@@ -339,14 +341,25 @@ def test_c10_matrix_structure_seed_disjointness_and_governance() -> None:
     assert prior_seeds.isdisjoint(c10_seeds)
     assert set(c10_design.NONFOOD_FULL_SEEDS).isdisjoint(set(c10_design.FOOD_PARITY_SEEDS))
 
-    # campaign.json remains unpinned until container build
+    # campaign.json remains declared_pre_execution with execution_lock until container build
     spec = json.loads((C10_DIR / "campaign.json").read_text(encoding="utf-8"))
     assert spec["image_digest"] is None
     assert spec["engine_git_sha"] is None
     assert spec["engine_tree_sha256"] is None
     assert spec["require_image_digest"] is True
-    assert spec["canary"]["seeds"] == 36
-    assert len(spec["blocks"]["matrix"]["seeds"]) == 408
+    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["execution_lock"]["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
+    expected_blocks = {
+        "N0_baseline",
+        "N1_hand_wash",
+        "N2_wet_unit_flush_low",
+        "N2_wet_unit_flush_johnson_hi",
+        "N3_rot0",
+        "food_only_parity",
+    }
+    assert set(spec["blocks"]) == expected_blocks
+    all_block_indices = [idx for b in spec["blocks"].values() for idx in b["seeds"]]
+    assert sorted(all_block_indices) == list(range(336))
 
     # Governance invariants: config.yaml sanitary_visit_mode="none" & C5 CSV immutable
     cfg = yaml.safe_load((REPO_ROOT / "crusher_labs/config.yaml").read_text(encoding="utf-8"))
@@ -517,7 +530,7 @@ def test_c10_launch_gate_tier1_and_tier15_compliance() -> None:
     spec = json.loads((C10_DIR / "campaign.json").read_text(encoding="utf-8"))
 
     # Unpinned campaign.json must fail closed in Tier 1
-    t1_unpinned = run_tier1_manifest_gate(spec, "matrix", campaign_dir=C10_DIR, repo_root=REPO_ROOT)
+    t1_unpinned = run_tier1_manifest_gate(spec, "N0_baseline", campaign_dir=C10_DIR, repo_root=REPO_ROOT)
     assert t1_unpinned.passed is False
 
     # Simulated post-build pinned spec passes Tier 1
@@ -525,7 +538,7 @@ def test_c10_launch_gate_tier1_and_tier15_compliance() -> None:
     pinned_spec["image_digest"] = "sha256:" + "a" * 64
     pinned_spec["engine_git_sha"] = "b" * 40
     pinned_spec["engine_tree_sha256"] = "c" * 64
-    t1_pinned = run_tier1_manifest_gate(pinned_spec, "matrix", campaign_dir=C10_DIR, repo_root=REPO_ROOT)
+    t1_pinned = run_tier1_manifest_gate(pinned_spec, "N0_baseline", campaign_dir=C10_DIR, repo_root=REPO_ROOT)
     failed_t1 = [c for c in t1_pinned.checks if not c.passed]
     assert t1_pinned.passed is True, [(c.name, c.detail) for c in failed_t1]
 
@@ -543,7 +556,7 @@ def test_c10_launch_gate_tier1_and_tier15_compliance() -> None:
     # Tier 1.5(a/b/c) passes cleanly against repo provenance register & enteric isolation
     t15 = run_tier15_anticheat_gate(
         pinned_spec,
-        "matrix",
+        "N0_baseline",
         campaign_dir=C10_DIR,
         repo_root=REPO_ROOT,
     )
@@ -612,3 +625,82 @@ def test_c10_real_smoke_cells_nonfood_and_food_parity(tmp_path: Path) -> None:
     assert report["evaluation"]["matrix_complete"] is False
     assert (red_dir / "c10_a3_expedite_ablation_run_summary.csv").is_file()
     assert (red_dir / "c10_a3_expedite_ablation_evaluation.json").is_file()
+
+
+def _run_mid_illness_flip_cohort(
+    profile: dict[str, Any],
+    *,
+    n_agents: int,
+    with_witness: bool,
+    window_epochs: int = 48,
+    flip_epoch: int = 24,
+    cg_due_epoch: int = 30,
+) -> tuple[set[int], float]:
+    from crusher_labs.modalities.syndromic import SyndromicSurveillance
+    from engines.sim_clock import SimClock
+
+    syn = SyndromicSurveillance(
+        clock=SimClock(1.0, mode="hours"),
+        sick_call_probability=0.1,
+        background_noise_rate=0.0,
+        detection_delay_epochs=0,
+        symptom_severity_profiles=profile,
+        rng=np.random.default_rng(77),
+    )
+    agents = [
+        _make_noro_agent(aid, "mild", onset_day=0.0, recovery_day=2.0)
+        for aid in range(n_agents)
+    ]
+    reported_at: dict[int, int] = {}
+    for ep in range(window_epochs):
+        active = [ag for ag in agents if ag["agent_id"] not in reported_at]
+        for ag in active:
+            if with_witness and ep == cg_due_epoch:
+                ag["caregiver_report_due_epoch"] = ep
+            else:
+                ag.pop("caregiver_report_due_epoch", None)
+        res = syn.query_ground_truth(
+            {"epoch": ep, "agents": active},
+            outbreak_recognized=(ep >= flip_epoch),
+        )
+        for aid in res["true_positive_ids"]:
+            reported_at.setdefault(int(aid), ep)
+    mean_ep = float(np.mean(list(reported_at.values())))
+    return set(reported_at), mean_ep
+
+
+def test_option_a1_expedite_mid_illness_recognition_flip_parity() -> None:
+    """Mid-illness outbreak recognition flip must not let caregiver witnessing add cases."""
+    profile = _load_norwalk_profile()
+    unwitnessed_ids, mean_unwitnessed = _run_mid_illness_flip_cohort(
+        profile, n_agents=1500, with_witness=False,
+    )
+    witnessed_post_ids, mean_post = _run_mid_illness_flip_cohort(
+        profile, n_agents=1500, with_witness=True, cg_due_epoch=30,
+    )
+    witnessed_pre_ids, mean_pre = _run_mid_illness_flip_cohort(
+        profile, n_agents=1500, with_witness=True, cg_due_epoch=10,
+    )
+    assert witnessed_post_ids == unwitnessed_ids
+    assert witnessed_pre_ids == unwitnessed_ids
+    assert len(unwitnessed_ids) > 100
+    assert mean_post < mean_unwitnessed
+    assert mean_pre < mean_unwitnessed
+
+
+def test_c10_tier3_preflight_covers_all_five_arms_and_food_parity() -> None:
+    """Tier 3 preflight enumerates all 5 fixed arms plus food_only_parity (zero skipped arms)."""
+    from simulation_utils.launch_gate.tier3_dryrun import enumerate_campaign_arms
+
+    spec = json.loads((C10_DIR / "campaign.json").read_text(encoding="utf-8"))
+    arm_entries = enumerate_campaign_arms(spec, "N0_baseline")
+    arm_ids = {arm_id for arm_id, _, _ in arm_entries}
+    expected = {
+        "N0_baseline",
+        "N1_hand_wash",
+        "N2_wet_unit_flush_low",
+        "N2_wet_unit_flush_johnson_hi",
+        "N3_rot0",
+        "food_only_parity",
+    }
+    assert arm_ids == expected
