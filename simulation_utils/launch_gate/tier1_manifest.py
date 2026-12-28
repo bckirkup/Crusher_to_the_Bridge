@@ -777,18 +777,14 @@ def _is_cruise_hull_name(name: str) -> bool:
     )
 
 
-def validate_cruise_hull_strata(
-    spec: Mapping[str, Any],
-    *,
-    campaign_dir: Path | None = None,
-    repo_root: Path = REPO_ROOT,
-    linked_design: Mapping[str, Any] | None = None,
-    linked_manifest: Mapping[str, Any] | None = None,
-) -> list[str]:
-    """Require all 5 canonical cruise hulls (incl. expedition_cruise_450) in parity & null strata."""
+def _collect_cruise_strata_and_targets(
+    docs: Sequence[Mapping[str, Any] | None],
+    campaign_dir: Path | None,
+    repo_root: Path,
+) -> tuple[dict[str, set[str]], set[str], set[str], bool]:
     strata: dict[str, set[str]] = {}
     explicit_targets: set[str] = set()
-    for doc in (spec, linked_design, linked_manifest):
+    for doc in docs:
         if not isinstance(doc, Mapping):
             continue
         for stratum_name, hulls in _extract_strata_from_mapping(doc).items():
@@ -801,17 +797,17 @@ def validate_cruise_hull_strata(
     for stratum_name, hulls in py_strata.items():
         strata.setdefault(stratum_name, set()).update(hulls)
 
-    has_parity_or_null = any(s in strata for s in REQUIRED_STRATA_WITH_HULL_PARITY)
     observed_hulls: set[str] = set(py_hulls)
     for hulls in strata.values():
         observed_hulls.update(hulls)
     cruise_observed = {h for h in observed_hulls if _is_cruise_hull_name(h)}
+    return strata, explicit_targets, cruise_observed, from_realized_matrix
 
-    if not has_parity_or_null and not explicit_targets and not (from_realized_matrix and len(cruise_observed) >= 2):
-        return []
 
-    target_hulls = set(CANONICAL_FIVE_CRUISE_HULLS) | explicit_targets | cruise_observed | {REQUIRED_EXPEDITION_HULL}
-
+def _confirmatory_hull_strata_violations(
+    strata: Mapping[str, set[str]],
+    target_hulls: set[str],
+) -> list[str]:
     violations: list[str] = []
     for stratum in REQUIRED_STRATA_WITH_HULL_PARITY:
         if stratum not in strata:
@@ -824,6 +820,52 @@ def validate_cruise_hull_strata(
         if missing:
             violations.append(
                 f"stratum {stratum!r} missing required target cruise hulls: {missing}",
+            )
+    return violations
+
+
+def validate_cruise_hull_strata(
+    spec: Mapping[str, Any],
+    *,
+    campaign_dir: Path | None = None,
+    repo_root: Path = REPO_ROOT,
+    linked_design: Mapping[str, Any] | None = None,
+    linked_manifest: Mapping[str, Any] | None = None,
+) -> list[str]:
+    """Require all 5 canonical cruise hulls (incl. expedition_cruise_450) in parity & null strata."""
+    strata, explicit_targets, cruise_observed, from_realized_matrix = (
+        _collect_cruise_strata_and_targets(
+            (spec, linked_design, linked_manifest), campaign_dir, repo_root,
+        )
+    )
+    has_parity_or_null = any(s in strata for s in REQUIRED_STRATA_WITH_HULL_PARITY)
+    if not has_parity_or_null and not explicit_targets and not (from_realized_matrix and len(cruise_observed) >= 2):
+        return []
+
+    is_exploratory = (
+        _resolve_campaign_class(spec, linked_design, linked_manifest) == _EXPLORATORY_CLASS
+        and not _is_confirmatory_campaign(spec, campaign_dir, linked_design, linked_manifest)
+    )
+    if is_exploratory:
+        return _exploratory_hull_strata_violations(strata, explicit_targets | cruise_observed)
+
+    target_hulls = set(CANONICAL_FIVE_CRUISE_HULLS) | explicit_targets | cruise_observed | {REQUIRED_EXPEDITION_HULL}
+    return _confirmatory_hull_strata_violations(strata, target_hulls)
+
+
+def _exploratory_hull_strata_violations(
+    strata: Mapping[str, set[str]],
+    declared_hulls: set[str],
+) -> list[str]:
+    """For non-confirmatory exploratory_diagnostic campaigns, enforce parity across declared hulls."""
+    violations: list[str] = []
+    for stratum in REQUIRED_STRATA_WITH_HULL_PARITY:
+        if stratum not in strata:
+            continue
+        missing = sorted(declared_hulls - strata[stratum])
+        if missing:
+            violations.append(
+                f"exploratory stratum {stratum!r} missing declared campaign cruise hulls: {missing}",
             )
     return violations
 
