@@ -1,6 +1,6 @@
 # COVID Day-31 Mizumoto T4 AWS artifact audit
 
-> **Status:** Measured read-only audit. Reports no new simulations and makes no theta selection. Every figure below is computed from the archived AWS cell artifacts by `tools/diag/covid_t4_aws_audit.py`; machine-readable output is [`t4_mechanism_audit.json`](t4_mechanism_audit.json).
+> **Status:** Measured read-only audit. Reports no new simulations and makes no theta selection. Every campaign figure below is computed from the archived AWS cell artifacts by `tools/diag/covid_t4_aws_audit.py` unless explicitly labeled as external historical or contract context; machine-readable output is [`t4_mechanism_audit.json`](t4_mechanism_audit.json).
 
 ## 1. Verdict
 
@@ -250,7 +250,7 @@ The attached draft was directionally sound: it correctly demanded read-only arti
 4. **Arm 1b is a combined DP-specific seam:** it cannot be interpreted as Pass-1 queue hygiene alone.
 5. **The executed voyage ends at Day 34:** the “day 32–35” diagnostic language collapses to the Day-34 crew wave in these artifacts; no Days 32–33 specimens exist.
 
-Overall design grade: **sound audit frame, with those five factual/design corrections required before execution**.
+Overall design grade: **sound audit frame, with those five factual/design corrections required in the draft**.
 
 ## 14. Reproduction
 
