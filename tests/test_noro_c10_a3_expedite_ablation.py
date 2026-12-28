@@ -6,7 +6,7 @@ Covers:
      caregiver witness rates p_cg in {0.0, 0.5, 1.0}, reduced mean reporting
      delay, pre->post recognition monotonicity, and non-AGE invariance for
      sars_cov2_resp and influenza_a).
-  2. C10 336-cell 3-hull matrix structure (ADV-048 <= 24 seeds/arm/hull) (explorer_seas_06, mega_cruise_5000
+  2. C10 408-cell 3-hull matrix structure (PI ADV-048 primary-arm waiver) (explorer_seas_06, mega_cruise_5000
      [A5 diagnostic-only pending ADV-117], expedition_cruise_450), fixed arms
      retiring Boles 1e-3, restored food_only_parity stratum, 36-cell canary
      coverage, strict seed disjointness vs C5/C7/C9, and governance invariants.
@@ -300,10 +300,11 @@ def test_c10_matrix_structure_seed_disjointness_and_governance() -> None:
     c9_design = _load_isolated(C9_DIR / "design.py", "_test_c9_design_for_c10")
     c10_design = _load_isolated(C10_DIR / "design.py", "_test_c10_design")
 
-    assert len(c10_design.MATRIX) == 336
+    assert len(c10_design.MATRIX) == 408
     assert c10_design.CANARY_SIZE == 36
-    assert len(c10_design.NONFOOD_FULL_SEEDS) <= 24
-    assert len(c10_design.FOOD_PARITY_SEEDS) <= 24
+    assert len(c10_design.NONFOOD_FULL_SEEDS) == 30
+    assert len(c10_design.NONFOOD_N2_ENDPOINT_SEEDS) == 15
+    assert len(c10_design.FOOD_PARITY_SEEDS) == 16
     assert len(c10_design.HULLS) == 3
     hull_labels = [h["hull_label"] for h in c10_design.HULLS]
     assert hull_labels == [
@@ -359,7 +360,16 @@ def test_c10_matrix_structure_seed_disjointness_and_governance() -> None:
     }
     assert set(spec["blocks"]) == expected_blocks
     all_block_indices = [idx for b in spec["blocks"].values() for idx in b["seeds"]]
-    assert sorted(all_block_indices) == list(range(336))
+    assert sorted(all_block_indices) == list(range(408))
+    manifest = json.loads((C10_DIR / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["matrix_rows"] == 408
+    for doc in (spec, manifest):
+        waiver = doc["governance"]["adv048_waiver"]
+        assert waiver["waiver_granted"] is True
+        assert waiver["supersedes_policy"] == "ADV-048"
+        assert waiver["authorized_by"] == "bckirkup"
+        assert waiver["authorized_seeds_per_primary_arm_group_hull"] == 30
+        assert waiver["authorized_total_cells"] == 408
 
     # Governance invariants: config.yaml sanitary_visit_mode="none" & C5 CSV immutable
     cfg = yaml.safe_load((REPO_ROOT / "crusher_labs/config.yaml").read_text(encoding="utf-8"))

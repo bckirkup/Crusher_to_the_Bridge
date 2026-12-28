@@ -1,9 +1,9 @@
 {
   "campaign": "noro_c10_a3_expedite_ablation",
   "campaign_class": "exploratory_diagnostic",
-  "description": "336-cell exploratory diagnostic Norovirus Option A1-expedite ablation across 3 canonical cruise hulls (explorer_seas_06, mega_cruise_5000 [A5 diagnostic-only pending ADV-117], expedition_cruise_450), strictly <= 24 seeds/arm/hull per ADV-048: 288 nonfood_primary cells across fixed arms N0 baseline, N1 enteric-scoped hand-wash, N2 wet-unit-partitioned flush aerosol sweeping Johnson (2013) {1e-9, 8e-8} (retiring C9-falsified Boles 1e-3), and N3 rot=0 contrast, plus 48 restored food_only_parity cells on N0_baseline.",
+  "description": "408-cell exploratory diagnostic Norovirus Option A1-expedite ablation across 3 canonical cruise hulls (explorer_seas_06, mega_cruise_5000 [A5 diagnostic-only pending ADV-117], expedition_cruise_450), under retroactive PI ADV-048 primary-arm seed-cap waiver (30 CRN seeds/arm-group/hull): 360 nonfood_primary cells across fixed arms N0 baseline, N1 enteric-scoped hand-wash, N2 wet-unit-partitioned flush aerosol sweeping Johnson (2013) {1e-9, 8e-8} (retiring C9-falsified Boles 1e-3), and N3 rot=0 contrast, plus 48 restored food_only_parity cells on N0_baseline.",
   "schema": "crusher/c10-a3-expedite-ablation-design-matrix-manifest/v1",
-  "matrix_rows": 336,
+  "matrix_rows": 408,
   "design_file": "campaigns/noro/c10_a3_expedite_ablation/design.py",
   "coordinated_parameter_keys": [
     "sanitary_visit_mode",
@@ -13,5 +13,35 @@
     "flush_aerosol_exhaust_overboard",
     "flush_cabin_wet_unit_exhaust",
     "sanitary_exit_hand_wash"
-  ]
+  ],
+  "governance": {
+    "adv048_waiver": {
+      "waiver_granted": true,
+      "waiver_type": "retroactive_primary_arms",
+      "supersedes_policy": "ADV-048",
+      "default_seed_cap_per_arm_hull": 24,
+      "authorized_seeds_per_primary_arm_group_hull": 30,
+      "authorized_n2_seeds_per_endpoint_hull": 15,
+      "authorized_food_parity_seeds_per_hull": 16,
+      "authorized_primary_arms": [
+        "N0_baseline",
+        "N1_hand_wash",
+        "N2_wet_unit_flush_low",
+        "N2_wet_unit_flush_johnson_hi",
+        "N3_rot0"
+      ],
+      "authorized_total_cells": 408,
+      "authorized_by": "bckirkup",
+      "authorizing_role": "Principal Investigator",
+      "authorized_date": "2026-12-28",
+      "purpose": "Retroactive PI waiver authorizing 30 CRN seeds/arm-group/hull across the C10 nonfood_primary arms (360 primary + 48 food_only_parity = 408 cells total) across 3 canonical cruise hulls for higher-power AWS ablation of Option A1-expedite reporting and fixed-arm contrasts.",
+      "safeguards_preserved": {
+        "external_val_02_sealed": true,
+        "held_out_and_blocked_targets_unscored": true,
+        "c5_confirmatory_csv_immutable": true,
+        "sanitary_visit_mode_config_none": true,
+        "disjoint_fresh_seeds_verified": true
+      }
+    }
+  }
 }

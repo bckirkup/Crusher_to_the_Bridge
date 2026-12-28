@@ -104,23 +104,7 @@
         98,
         99,
         100,
-        101
-      ],
-      "prereceipt_canary_sizes": [
-        6
-      ]
-    },
-    "N1_hand_wash": {
-      "arm_id": "N1_hand_wash",
-      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
-      "artifact": "c10_cell_{seed:03d}.json",
-      "seeds": [
-        3,
-        4,
-        5,
-        18,
-        19,
-        20,
+        101,
         102,
         103,
         104,
@@ -138,7 +122,23 @@
         116,
         117,
         118,
-        119,
+        119
+      ],
+      "prereceipt_canary_sizes": [
+        6
+      ]
+    },
+    "N1_hand_wash": {
+      "arm_id": "N1_hand_wash",
+      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
+      "artifact": "c10_cell_{seed:03d}.json",
+      "seeds": [
+        3,
+        4,
+        5,
+        18,
+        19,
+        20,
         120,
         121,
         122,
@@ -186,23 +186,7 @@
         164,
         165,
         166,
-        167
-      ],
-      "prereceipt_canary_sizes": [
-        6
-      ]
-    },
-    "N2_wet_unit_flush_low": {
-      "arm_id": "N2_wet_unit_flush_low",
-      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
-      "artifact": "c10_cell_{seed:03d}.json",
-      "seeds": [
-        6,
-        7,
-        8,
-        21,
-        22,
-        23,
+        167,
         168,
         169,
         170,
@@ -232,29 +216,29 @@
         194,
         195,
         196,
-        197
-      ],
-      "prereceipt_canary_sizes": [
-        6
-      ]
-    },
-    "N2_wet_unit_flush_johnson_hi": {
-      "arm_id": "N2_wet_unit_flush_johnson_hi",
-      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
-      "artifact": "c10_cell_{seed:03d}.json",
-      "seeds": [
-        9,
-        10,
-        11,
-        24,
-        25,
-        26,
+        197,
         198,
         199,
         200,
         201,
         202,
-        203,
+        203
+      ],
+      "prereceipt_canary_sizes": [
+        6
+      ]
+    },
+    "N2_wet_unit_flush_low": {
+      "arm_id": "N2_wet_unit_flush_low",
+      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
+      "artifact": "c10_cell_{seed:03d}.json",
+      "seeds": [
+        6,
+        7,
+        8,
+        21,
+        22,
+        23,
         204,
         205,
         206,
@@ -278,23 +262,7 @@
         224,
         225,
         226,
-        227
-      ],
-      "prereceipt_canary_sizes": [
-        6
-      ]
-    },
-    "N3_rot0": {
-      "arm_id": "N3_rot0",
-      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
-      "artifact": "c10_cell_{seed:03d}.json",
-      "seeds": [
-        12,
-        13,
-        14,
-        27,
-        28,
-        29,
+        227,
         228,
         229,
         230,
@@ -309,7 +277,23 @@
         239,
         240,
         241,
-        242,
+        242
+      ],
+      "prereceipt_canary_sizes": [
+        6
+      ]
+    },
+    "N2_wet_unit_flush_johnson_hi": {
+      "arm_id": "N2_wet_unit_flush_johnson_hi",
+      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
+      "artifact": "c10_cell_{seed:03d}.json",
+      "seeds": [
+        9,
+        10,
+        11,
+        24,
+        25,
+        26,
         243,
         244,
         245,
@@ -348,7 +332,23 @@
         278,
         279,
         280,
-        281,
+        281
+      ],
+      "prereceipt_canary_sizes": [
+        6
+      ]
+    },
+    "N3_rot0": {
+      "arm_id": "N3_rot0",
+      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
+      "artifact": "c10_cell_{seed:03d}.json",
+      "seeds": [
+        12,
+        13,
+        14,
+        27,
+        28,
+        29,
         282,
         283,
         284,
@@ -360,23 +360,7 @@
         290,
         291,
         292,
-        293
-      ],
-      "prereceipt_canary_sizes": [
-        6
-      ]
-    },
-    "food_only_parity": {
-      "arm_id": "food_only_parity",
-      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
-      "artifact": "c10_cell_{seed:03d}.json",
-      "seeds": [
-        30,
-        31,
-        32,
-        33,
-        34,
-        35,
+        293,
         294,
         295,
         296,
@@ -418,12 +402,130 @@
         332,
         333,
         334,
-        335
+        335,
+        336,
+        337,
+        338,
+        339,
+        340,
+        341,
+        342,
+        343,
+        344,
+        345,
+        346,
+        347,
+        348,
+        349,
+        350,
+        351,
+        352,
+        353,
+        354,
+        355,
+        356,
+        357,
+        358,
+        359,
+        360,
+        361,
+        362,
+        363,
+        364,
+        365
+      ],
+      "prereceipt_canary_sizes": [
+        6
+      ]
+    },
+    "food_only_parity": {
+      "arm_id": "food_only_parity",
+      "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
+      "artifact": "c10_cell_{seed:03d}.json",
+      "seeds": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        366,
+        367,
+        368,
+        369,
+        370,
+        371,
+        372,
+        373,
+        374,
+        375,
+        376,
+        377,
+        378,
+        379,
+        380,
+        381,
+        382,
+        383,
+        384,
+        385,
+        386,
+        387,
+        388,
+        389,
+        390,
+        391,
+        392,
+        393,
+        394,
+        395,
+        396,
+        397,
+        398,
+        399,
+        400,
+        401,
+        402,
+        403,
+        404,
+        405,
+        406,
+        407
       ],
       "prereceipt_canary_sizes": [
         6
       ]
     }
   },
-  "status": "planned"
+  "status": "planned",
+  "governance": {
+    "adv048_waiver": {
+      "waiver_granted": true,
+      "waiver_type": "retroactive_primary_arms",
+      "supersedes_policy": "ADV-048",
+      "default_seed_cap_per_arm_hull": 24,
+      "authorized_seeds_per_primary_arm_group_hull": 30,
+      "authorized_n2_seeds_per_endpoint_hull": 15,
+      "authorized_food_parity_seeds_per_hull": 16,
+      "authorized_primary_arms": [
+        "N0_baseline",
+        "N1_hand_wash",
+        "N2_wet_unit_flush_low",
+        "N2_wet_unit_flush_johnson_hi",
+        "N3_rot0"
+      ],
+      "authorized_total_cells": 408,
+      "authorized_by": "bckirkup",
+      "authorizing_role": "Principal Investigator",
+      "authorized_date": "2026-12-28",
+      "purpose": "Retroactive PI waiver authorizing 30 CRN seeds/arm-group/hull across the C10 nonfood_primary arms (360 primary + 48 food_only_parity = 408 cells total) across 3 canonical cruise hulls for higher-power AWS ablation of Option A1-expedite reporting and fixed-arm contrasts.",
+      "safeguards_preserved": {
+        "external_val_02_sealed": true,
+        "held_out_and_blocked_targets_unscored": true,
+        "c5_confirmatory_csv_immutable": true,
+        "sanitary_visit_mode_config_none": true,
+        "disjoint_fresh_seeds_verified": true
+      }
+    }
+  }
 }
