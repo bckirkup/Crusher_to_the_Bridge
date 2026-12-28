@@ -701,6 +701,39 @@ def test_v7_memory_projection_preserves_evaluate_rung_output() -> None:
     assert _extract_ex_index_capture_counts(project_cell_for_memory(empty_hosts)) is None
 
 
+def test_v7_execution_audit_truncated_artifact_is_invalid_not_fatal(tmp_path) -> None:
+    from campaigns.covid.dp_route_decomp_02b_v7.execution_audit import audit_execution
+
+    spec = {
+        "name": "audit_fixture",
+        "image_digest": "digest",
+        "engine_git_sha": "sha",
+        "engine_tree_sha256": "tree",
+        "blocks": {
+            "block_x": {
+                "seeds": [1],
+                "artifact": "cell_block_x_{seed}.json",
+                "args": {},
+            },
+        },
+    }
+    (tmp_path / "cell_block_x_1.json").write_text('{"truncated":', encoding="utf-8")
+    result = audit_execution(tmp_path, spec)
+    assert result["valid"] is False
+    assert result["errors"] == ["invalid_artifacts:1"]
+    assert result["cells_present"] == 1
+    assert result["cells_validated"] == 0
+    assert result["cell_records"][0]["errors"][0].startswith("invalid_json:")
+
+
+def test_v7_execution_audit_unknown_block_filter_fails_closed(tmp_path) -> None:
+    from campaigns.covid.dp_route_decomp_02b_v7.execution_audit import audit_execution
+
+    spec = {"blocks": {"block_x": {"seeds": [], "artifact": "cell_block_x_{seed}.json", "args": {}}}}
+    with pytest.raises(ValueError, match="unknown block filter"):
+        audit_execution(tmp_path, spec, block_filter="block_typo")
+
+
 def test_v7_execution_manifest_recovers_scientific_canary_parent() -> None:
     from campaigns.covid.dp_route_decomp_02b_v7.execution_manifest import _scientific_canary_array_id
 

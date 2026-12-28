@@ -156,6 +156,26 @@ def _audit_one(path: Path, block_name: str, block: Mapping[str, Any], seed: int,
         "artifact_bytes": len(data),
         "valid": False,
         "errors": [],
+        "image_digest_match": False,
+        "engine_git_sha_match": False,
+        "engine_tree_sha256_match": False,
+        "npy_flags_match": False,
+        "job_id": None,
+        "array_index": None,
+        "job_attempt": None,
+        "instance_type": None,
+        "cpu_model": None,
+        "completed_at_utc": None,
+        "infections_total": None,
+        "attack_rate": None,
+        "recorded_onsets": None,
+        "campaign_positives": None,
+        "aboard_window_acquisitions": None,
+        "is_founder_by_readout_rule": False,
+        "transmission_tree_events": None,
+        "positive_specimen_rows": None,
+        "t4_asymptomatic_share": None,
+        "t4_through_day": None,
     }
     try:
         payload = json.loads(data)
@@ -217,6 +237,8 @@ def _scan_artifacts(cells_dir: Path, block_filter: str | None = None) -> tuple[d
 
 
 def audit_execution(cells_dir: Path, spec: Mapping[str, Any], *, block_filter: str | None = None) -> dict[str, Any]:
+    if block_filter is not None and block_filter not in spec["blocks"]:
+        raise ValueError(f"unknown block filter: {block_filter}")
     expected: dict[str, tuple[str, Mapping[str, Any], int]] = {}
     for block_name, block in spec["blocks"].items():
         if block_filter is not None and block_name != block_filter:

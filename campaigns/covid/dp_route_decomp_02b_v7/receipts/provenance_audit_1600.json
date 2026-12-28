@@ -9,7 +9,7 @@
   "campaign_engine_tree_sha256": "077a28056957c6bbde6d5d5b7547a699687988d5a1c85e5e6b772f1fe68a4215",
   "campaign_queue": "picard-campaign-queue",
   "campaign_s3_prefix": "campaign/covid_dp_route_decomp_02b_v7/",
-  "audited_at_utc": "2026-12-28T06:09:40.540328+00:00",
+  "audited_at_utc": "2026-12-28T06:23:09.413982+00:00",
   "cells_dir": "/home/ubuntu/v7_execution/full_cells",
   "block_filter": null,
   "canary_block": null,
