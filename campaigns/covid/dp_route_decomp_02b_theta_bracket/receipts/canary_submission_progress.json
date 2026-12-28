@@ -18,9 +18,10 @@
       "array_job_id": "430135d4-ac0e-41ad-9e40-b11a1915473c",
       "job_definition": "picard-covid-dp-route-decomp-02b-theta-bracket:2",
       "launch_gate": "PASS",
-      "status": "SUBMITTED"
+      "status": "SUCCEEDED"
     }
   ],
   "operational_validation_receipt": "campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/operational_canary_validation.json",
-  "scientific_validation_receipt": "campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/scientific_canary160_validation.json"
+  "scientific_validation_receipt": "campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/scientific_canary160_validation.json",
+  "updated_at_utc": "2026-12-28T12:52:10.451487+00:00"
 }
