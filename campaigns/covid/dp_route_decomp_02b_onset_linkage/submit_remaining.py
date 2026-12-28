@@ -14,6 +14,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 CAMPAIGN_DIR = _REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_onset_linkage"
 RECEIPT_PATH = CAMPAIGN_DIR / "receipts/batch_submission_progress.json"
 CANARY_RECEIPT = "campaigns/covid/dp_route_decomp_02b_onset_linkage/receipts/scientific_canary20_validation.json"
+CANARY_INVARIANCE_RECEIPT = (
+    "campaigns/covid/dp_route_decomp_02b_onset_linkage/receipts/"
+    "scientific_canary20_behavior_invariance.json"
+)
+CANARY_BLOCK = "arm_2_3_agnostic_t2220_ashore"
 REGISTERED_RE = re.compile(r"^registered\s+(\S+):(\d+)\s*$", re.MULTILINE)
 SUBMITTED_RE = re.compile(r"^submitted\s+\S+\s+->\s+([0-9a-f-]+)\s*$", re.MULTILINE)
 LAUNCH_GATE_RE = re.compile(r"^launch gate PASS \((.*?)\)\s*$", re.MULTILINE)
@@ -68,9 +73,44 @@ def _parse_submission_log(log: str) -> dict[str, str]:
     return parsed
 
 
+def validate_canary_invariance_payload(payload: dict) -> list[str]:
+    """Return fail-closed errors for the scientific canary behavioral-invariance receipt."""
+    errors: list[str] = []
+    if payload.get("schema") != (
+        "crusher/covid-dp-route-decomp-02b-onset-linkage/same-seed-behavioral-invariance/v1"
+    ):
+        errors.append("canary_invariance_schema_mismatch")
+    if payload.get("valid") is not True:
+        errors.append("canary_behavioral_invariance_not_valid")
+    if payload.get("block_filter") != CANARY_BLOCK:
+        errors.append("canary_invariance_block_mismatch")
+    expected = int(payload.get("cells_expected") or 0)
+    compared = int(payload.get("cells_compared") or 0)
+    exact = int(payload.get("exact_matches") or 0)
+    if expected < 20:
+        errors.append("canary_invariance_below_20_cells")
+    if compared != expected:
+        errors.append("canary_invariance_incomplete")
+    if exact != compared:
+        errors.append("canary_behavioral_drift_detected")
+    if int(payload.get("mismatches") or 0) != 0 or int(payload.get("missing") or 0) != 0:
+        errors.append("canary_invariance_mismatch_or_missing_cells")
+    return errors
+
+
+def _load_canary_invariance_errors() -> list[str]:
+    path = _REPO_ROOT / CANARY_INVARIANCE_RECEIPT
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"canary_invariance_receipt_unreadable:{type(exc).__name__}"]
+    return validate_canary_invariance_payload(payload)
+
+
 def submit_remaining() -> int:
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     blocks = list(spec["blocks"])
+    invariance_errors = _load_canary_invariance_errors()
     prior_submissions = []
     if RECEIPT_PATH.exists():
         prior_state = json.loads(RECEIPT_PATH.read_text(encoding="utf-8"))
@@ -84,6 +124,8 @@ def submit_remaining() -> int:
         "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/batch-submission-progress/v1",
         "started_at_utc": _utc_now(),
         "canary_receipt": CANARY_RECEIPT,
+        "canary_invariance_receipt": CANARY_INVARIANCE_RECEIPT,
+        "canary_invariance_errors": invariance_errors,
         "completion_reuse_note": (
             "The theta-2220 production array includes all 160 seeds; its first 20 children are expected "
             "to succeed by deterministic same-key completion-marker reuse after the scientific canary."
@@ -92,6 +134,13 @@ def submit_remaining() -> int:
         "errors": [],
     }
     _write_state(state)
+    if invariance_errors:
+        state["errors"].append(
+            {"gate": "scientific_canary_behavioral_invariance", "errors": invariance_errors}
+        )
+        _write_state(state)
+        print("FAILED scientific canary behavioral-invariance gate", flush=True)
+        return 1
     for index, block in enumerate(blocks, 1):
         job_name = f"onset-linkage-{block}-20261228"
         if block in completed:
