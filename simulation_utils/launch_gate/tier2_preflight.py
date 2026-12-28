@@ -13,6 +13,7 @@ expensive 0-epoch worker & CONTAM initialization):
      ADV-088 5-hull FWER, ADV-101 Stan confirmation diagnostics, ADV-104 axis screen).
   6. Real production entrypoint instantiation at 0 epochs.
   7. CONTAM commissioning via tools.contam_commissioned_check + native HVAC parity.
+  8. Fast (< 5 s) populated-backlog syndromic surveillance & campaign-roster smoke check.
 """
 from __future__ import annotations
 
@@ -50,6 +51,7 @@ from simulation_utils.launch_gate.models import (
     read_confined_text,
     resolve_repo_path_strict,
 )
+from simulation_utils.launch_gate.surveillance_smoke import verify_surveillance_backlog_smoke
 from simulation_utils.launch_gate.tier1_manifest import (
     validate_manifest_pins,
     validate_no_inline_bootstrap,
@@ -1969,6 +1971,9 @@ def run_tier2_preflight_gate(
             spec, block_name, repo_root=repo_root, live_constants=live_constants,
         ),
         verify_vsp_escalation_and_null_fwer(repo_root=repo_root, spec=spec, block_name=block_name),
+        verify_surveillance_backlog_smoke(
+            spec, block_name, campaign_dir=campaign_dir, repo_root=repo_root,
+        ),
     )
     if not all(chk.passed for chk in static_checks):
         return TierResult(
