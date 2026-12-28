@@ -1,0 +1,48 @@
+# COVID-DP-ROUTE-DECOMP-02b-v7 Ship-Agnostic Combination Factorial Design
+
+## Overview
+
+- **Campaign ID:** `COVID-DP-ROUTE-DECOMP-02b-v7` (`status: pre_registered_unexecuted`, `campaign_class: exploratory_diagnostic`).
+- **Objective:** Evolve cleanly from `DECOMP-02b-v6` to evaluate the single-mechanism and combined **ship-agnostic** candidate arms (`Arm 2+3`, `Arm 1a+2+3`) against clean `Arm 0`, individual components (`Arm 1a`, `Arm 2`, `Arm 3`), and the DP-specific seam full stack (`Arm 1a+1b+2+3`) across a shifted five-rung `theta` lattice (`{1000, 1780, 3160, 5620, 10000}`) with `n = 40` fresh disjoint biology seeds per block.
+- **Protocol Binding:** `protocols_path = "data/config/protocols_covid_dp_dedicated.json"`, `scheduled_protocol_id = "SOP-017-DEDDEPT"`.
+- **Total Cell Budget:** **880 cells** across **22 blocks** (`40` seeds/block; `200` unique fresh biology seeds total):
+  - `theta = 1000.0`: `20200701..20200740` (`n = 40`)
+  - `theta = 1780.0`: `20200801..20200840` (`n = 40`)
+  - `theta = 3160.0`: `20200901..20200940` (`n = 40`)
+  - `theta = 5620.0`: `20201001..20201040` (`n = 40`)
+  - `theta = 10000.0`: `20201101..20201140` (`n = 40`)
+- **Zero Seed Overlap:** Programmatically verified disjoint from `v5` (`20200205..20200224`, `20200323`), `v6` (`20200401..20200605`), `DP-UNION-04` reserve (`20200225..20200324`), and sealed `GM-BLIND-VAL-02` (`20200205..20200254`).
+
+## 7 Arms, Shifted Theta Lattice & Pre-Registered `DP -> GM` Transfer Matrix
+
+All parameter tokens are strictly drawn from the 8 pre-registered Grade-A/B tokens in `docs/parameter_provenance_register.md` (lines 1088–1095); zero new tuning knobs are introduced.
+
+| Arm ID | Active Pre-Registered Tokens | Scheduled Thetas & Strata | Blocks / Cells | `DP -> GM` Transfer |
+|---|---|---|---|---|
+| `arm_0_control` | *(baseline defaults)* | `ashore`: `{3160, 5620, 10000}` | `3` / `120` | `baseline_reference` (`false`) |
+| `arm_1a_subclinical` | `subclinical_predicate_mode="clinical_only"` | `ashore`: `{3160, 5620, 10000}` | `3` / `120` | `ship_agnostic` (`true`) |
+| `arm_2_ct_pcr_tail` | `pcr_sensitivity_mode="ct_coupled_probit"`, `pcr_ct_coupled=true`, `post_day21_rna_clearance_tail=true` | `ashore`: `{5620, 10000}` | `2` / `80` | `ship_agnostic` (`true`) |
+| `arm_3_puhach_corr` | `puhach_viable_exponent=0.2403`, `within_host_correlation=0.5` | `ashore`: `{1000, 1780, 3160}` | `3` / `120` | `ship_agnostic` (`true`) |
+| `arm_2_3_agnostic` | Arm 2 + Arm 3 tokens | `ashore`: `{1000, 1780, 3160}` | `3` / `120` | `ship_agnostic` (`true`) |
+| `arm_1a_2_3_agnostic` | Arm 1a + Arm 2 + Arm 3 tokens (full ship-agnostic candidate) | `ashore`: `{1000, 1780, 3160}` + paired `aboard`: `{1780, 3160}` | `5` / `200` | `ship_agnostic` (`true`) |
+| `arm_1a_1b_2_3_full` | Arm 1a + Arm 1b (`dp_pass1_never_swabbed_only=true`, `dp_feb19_21_disembarkation=true`) + Arm 2 + Arm 3 | `ashore`: `{1000, 1780, 3160}` | `3` / `120` | `dp_specific_seam` (`false`) |
+| **Total** | | | **22** / **880** | |
+
+## Paired-CRN Factorial Attribution Contrasts
+
+Strict Common Random Numbers (CRN) pairing within each `theta` rung enables exact/Monte Carlo sign-flip permutation attribution with Holm-Bonferroni FWER control (`alpha = 0.05`, family size `m = 6`):
+
+1. `arm_1a_vs_arm_0`: `arm_1a_subclinical` vs `arm_0_control` (`ashore`) at `{3160, 5620, 10000}` (`n = 40`/theta, `n = 120` pooled).
+2. `arm_2_vs_arm_0`: `arm_2_ct_pcr_tail` vs `arm_0_control` (`ashore`) at `{5620, 10000}` (`n = 40`/theta, `n = 80` pooled).
+3. `arm_2_3_vs_arm_3`: `arm_2_3_agnostic` vs `arm_3_puhach_corr` (`ashore`) at `{1000, 1780, 3160}` (`n = 40`/theta, `n = 120` pooled).
+4. `arm_1a_2_3_vs_arm_2_3`: `arm_1a_2_3_agnostic` vs `arm_2_3_agnostic` (`ashore`) at `{1000, 1780, 3160}` (`n = 40`/theta, `n = 120` pooled).
+5. `arm_1a_2_3_vs_arm_3`: `arm_1a_2_3_agnostic` vs `arm_3_puhach_corr` (`ashore`) at `{1000, 1780, 3160}` (`n = 40`/theta, `n = 120` pooled).
+6. `arm_1a_1b_2_3_vs_arm_1a_2_3`: `arm_1a_1b_2_3_full` vs `arm_1a_2_3_agnostic` (`ashore`) at `{1000, 1780, 3160}` (`n = 40`/theta, `n = 120` pooled).
+7. **Targeted Kagoshima paired contrast:** `aboard` vs `ashore` on `arm_1a_2_3_agnostic` at `{1780, 3160}` (`n = 40`/theta, `n = 80` pooled; identical seeds `20200801..20200840` and `20200901..20200940` across strata).
+
+## Frozen Thresholds (Zero Goalpost Shifts) & Cycle 8 Firewall Locks
+
+Verified programmatically by `validator.py` against `picard_framework/runs/covid_dp_union_04_design.json`:
+- `capture_serial_icc >= 0.67`, `during_passenger in [150, 350]` (Days 16–30), `before_share in [0.073, 0.273]` (`lag_0d` primary), `ignition_mass = 50` by `day_max = 9`, `crew_exemption_window in [0.20, 0.30]`, `founder_min_cells >= 20`.
+- `T4` strictly Day-31 Mizumoto `[0.44, 0.50]` (`through_day <= 31`, Day-34 `crew_wave` strictly excluded).
+- `gm_blind_val_02_sealed: true`, `covid.H5` and `covid.T3` strictly forbidden/unscored, `theta_selection_performed: false`, live `ADV-123` telemetry required on every cell.

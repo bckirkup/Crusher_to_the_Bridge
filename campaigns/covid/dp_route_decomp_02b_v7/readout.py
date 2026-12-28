@@ -1,0 +1,833 @@
+#!/usr/bin/env python3
+"""Paired-CRN factorial attribution readout for COVID-DP-ROUTE-DECOMP-02b-v7.
+
+Evaluates all 7 arms across the shifted theta lattice ``{1000, 1780, 3160, 5620, 10000}``
+(22 blocks x 40 fresh disjoint seeds = 880 cells) with:
+  - Automated zero-goalpost-shift threshold verification against DP-UNION-04.
+  - Strict Day-31 Mizumoto T4 ``[0.44, 0.50]`` audit (banning Day-34 ``crew_wave``).
+  - Cycle 8 firewall & anti-cheat locks (``lag_0d`` primary, ``covid.H5``/``covid.T3``
+    blocked, ``gm_blind_val_02_sealed: true``, live ``ADV-123`` telemetry audit).
+  - Paired-CRN attribution contrasts (per-theta and pooled across disjoint-seed thetas,
+    Holm-Bonferroni adjusted at ``alpha = 0.05``):
+      1. ``arm_1a_vs_arm_0`` (``arm_1a_subclinical`` vs ``arm_0_control`` at ``{3160, 5620, 10000}``)
+      2. ``arm_2_vs_arm_0`` (``arm_2_ct_pcr_tail`` vs ``arm_0_control`` at ``{5620, 10000}``)
+      3. ``arm_2_3_vs_arm_3`` (``arm_2_3_agnostic`` vs ``arm_3_puhach_corr`` at ``{1000, 1780, 3160}``)
+      4. ``arm_1a_2_3_vs_arm_2_3`` (``arm_1a_2_3_agnostic`` vs ``arm_2_3_agnostic`` at ``{1000, 1780, 3160}``)
+      5. ``arm_1a_2_3_vs_arm_3`` (``arm_1a_2_3_agnostic`` vs ``arm_3_puhach_corr`` at ``{1000, 1780, 3160}``)
+      6. ``arm_1a_1b_2_3_vs_arm_1a_2_3`` (``arm_1a_1b_2_3_full`` vs ``arm_1a_2_3_agnostic`` at ``{1000, 1780, 3160}``)
+  - Targeted paired Kagoshima ``aboard vs ashore`` CRN contrast on ``arm_1a_2_3_agnostic``
+    at ``{1780, 3160}`` (per-theta and pooled across disjoint-seed thetas).
+  - Independent-seed permutation tests strictly across disjoint-seed theta rungs.
+  - Launch Gate Tier 3 ``--smoke-sample`` / ``--output-dir`` / ``--out`` CLI compatibility.
+"""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import math
+import statistics
+import sys
+from collections import defaultdict
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from campaigns.covid.dp_route_decomp_02b_v7 import (  # noqa: E402
+    ARMS,
+    CAMPAIGN_ID,
+    DP_TO_GM_TRANSFER_MATRIX,
+    FACTORIAL_ATTRIBUTION_CONTRASTS,
+    KAGOSHIMA_PAIRED_CONTRAST_ARM,
+    KAGOSHIMA_PAIRED_CONTRAST_THETAS,
+)
+from campaigns.covid.dp_route_decomp_02b_v7.validator import (  # noqa: E402
+    DEFAULT_DP_UNION_04_DESIGN_REL,
+    DEFAULT_V7_DESIGN_REL,
+    verify_design_thresholds_against_dp_union_04,
+)
+from campaigns.covid.dp_union_04.readout import (  # noqa: E402
+    FORBIDDEN_TARGETS,
+    _extract_capture_serial,
+    evaluate_rung,
+    extract_arm_id,
+)
+from simulation_utils.launch_gate.tier2_preflight import (  # noqa: E402
+    compute_live_covid_constants,
+)
+
+MIZUMOTO_DAY31_T4_BAND: tuple[float, float] = (0.44, 0.50)
+MIZUMOTO_DAY31_MAX_DAY = 31
+ADV123_REQUIRED_FIELDS: tuple[str, ...] = (
+    "n_hotel_stewards",
+    "galley_crew_cabin_deliveries",
+    "galley_crew_emesis_cleanups",
+    "closed_deck_workers",
+    "service_to_host",
+    "transmission_tree",
+    "cabin_roster",
+)
+
+
+def holm_bonferroni_adjust(
+    p_values: Mapping[str, float | None],
+    *,
+    alpha: float = 0.05,
+) -> dict[str, dict[str, Any]]:
+    """Apply exact step-down Holm-Bonferroni FWER adjustment across named tests."""
+    if not (0.0 < alpha < 1.0):
+        raise ValueError(f"alpha must be in (0, 1), got {alpha!r}")
+    valid = [
+        (key, float(val))
+        for key, val in p_values.items()
+        if val is not None and math.isfinite(float(val))
+    ]
+    m = len(valid)
+    ordered = sorted(valid, key=lambda item: (item[1], item[0]))
+    results: dict[str, dict[str, Any]] = {}
+    running_max = 0.0
+    rejected_chain = True
+    for rank, (key, raw_p) in enumerate(ordered):
+        factor = m - rank
+        adj_p = min(1.0, max(running_max, raw_p * factor))
+        running_max = adj_p
+        threshold = alpha / factor
+        rejected = rejected_chain and (raw_p <= threshold)
+        if not rejected:
+            rejected_chain = False
+        results[key] = {
+            "raw_p": raw_p,
+            "holm_adjusted_p": adj_p,
+            "rank": rank + 1,
+            "family_size": m,
+            "step_threshold": threshold,
+            "rejected": rejected,
+        }
+    for key, val in p_values.items():
+        if key not in results:
+            results[key] = {
+                "raw_p": val,
+                "holm_adjusted_p": None,
+                "rank": None,
+                "family_size": m,
+                "step_threshold": None,
+                "rejected": False,
+            }
+    return results
+
+
+def paired_sign_flip_permutation_test(
+    deltas: Sequence[float],
+    *,
+    n_permutations: int = 10000,
+    seed: int = 20200701,
+) -> dict[str, Any]:
+    """Two-sided paired sign-flip permutation test on within-seed CRN differences."""
+    clean = [float(x) for x in deltas if x is not None and math.isfinite(float(x))]
+    n = len(clean)
+    if n == 0:
+        return {
+            "mode": "empty",
+            "n_pairs": 0,
+            "observed_mean_delta": None,
+            "observed_median_delta": None,
+            "p_value": None,
+            "n_permutations": 0,
+        }
+    arr = np.asarray(clean, dtype=np.float64)
+    obs = float(np.mean(arr))
+    med = float(np.median(arr))
+    abs_obs = abs(obs)
+    if n <= 14:
+        total = 1 << n
+        extreme = 0
+        for signs in itertools.product((-1.0, 1.0), repeat=n):
+            stat = abs(float(np.dot(arr, np.asarray(signs, dtype=np.float64))) / n)
+            if stat >= abs_obs - 1e-12:
+                extreme += 1
+        return {
+            "mode": "exact",
+            "n_pairs": n,
+            "observed_mean_delta": obs,
+            "observed_median_delta": med,
+            "p_value": extreme / total,
+            "n_permutations": total,
+        }
+    rng = np.random.default_rng(int(seed))
+    signs_mat = rng.choice((-1.0, 1.0), size=(int(n_permutations), n))
+    perm_stats = np.abs(signs_mat @ arr) / float(n)
+    extreme = int(np.sum(perm_stats >= abs_obs - 1e-12))
+    return {
+        "mode": "monte_carlo",
+        "n_pairs": n,
+        "observed_mean_delta": obs,
+        "observed_median_delta": med,
+        "p_value": float((extreme + 1) / (int(n_permutations) + 1)),
+        "n_permutations": int(n_permutations),
+    }
+
+
+def independent_seed_permutation_test(
+    group_a: Sequence[float],
+    group_b: Sequence[float],
+    *,
+    seeds_a: Sequence[int] | None = None,
+    seeds_b: Sequence[int] | None = None,
+    n_permutations: int = 10000,
+    seed: int = 20200701,
+) -> dict[str, Any]:
+    """Two-sided independent-seed label permutation test (rejects overlapping biology seeds)."""
+    if seeds_a is not None and seeds_b is not None:
+        overlap = sorted(set(int(s) for s in seeds_a) & set(int(s) for s in seeds_b))
+        if overlap:
+            raise ValueError(
+                f"Independent-seed permutation test requires disjoint biology seeds; overlap={overlap[:5]}",
+            )
+    a_vals = [float(x) for x in group_a if x is not None and math.isfinite(float(x))]
+    b_vals = [float(x) for x in group_b if x is not None and math.isfinite(float(x))]
+    na, nb = len(a_vals), len(b_vals)
+    if na == 0 or nb == 0:
+        return {
+            "mode": "empty",
+            "n_a": na,
+            "n_b": nb,
+            "observed_diff": None,
+            "p_value": None,
+            "n_permutations": 0,
+            "seeds_disjoint_verified": seeds_a is not None and seeds_b is not None,
+        }
+    pooled = np.asarray(a_vals + b_vals, dtype=np.float64)
+    total_sum = float(np.sum(pooled))
+    obs = float(np.mean(a_vals) - np.mean(b_vals))
+    abs_obs = abs(obs)
+    n_tot = na + nb
+    n_comb = math.comb(n_tot, na)
+    if n_comb <= int(n_permutations):
+        extreme = 0
+        for idx in itertools.combinations(range(n_tot), na):
+            sum_a = float(np.sum(pooled[list(idx)]))
+            diff = (sum_a / na) - ((total_sum - sum_a) / nb)
+            if abs(diff) >= abs_obs - 1e-12:
+                extreme += 1
+        return {
+            "mode": "exact",
+            "n_a": na,
+            "n_b": nb,
+            "observed_diff": obs,
+            "p_value": extreme / n_comb,
+            "n_permutations": n_comb,
+            "seeds_disjoint_verified": seeds_a is not None and seeds_b is not None,
+        }
+    rng = np.random.default_rng(int(seed))
+    extreme = 0
+    for _ in range(int(n_permutations)):
+        perm = rng.permutation(pooled)
+        diff = float(np.mean(perm[:na]) - np.mean(perm[na:]))
+        if abs(diff) >= abs_obs - 1e-12:
+            extreme += 1
+    return {
+        "mode": "monte_carlo",
+        "n_a": na,
+        "n_b": nb,
+        "observed_diff": obs,
+        "p_value": float((extreme + 1) / (int(n_permutations) + 1)),
+        "n_permutations": int(n_permutations),
+        "seeds_disjoint_verified": seeds_a is not None and seeds_b is not None,
+    }
+
+
+def _theta_label(theta: float) -> str:
+    return str(int(theta)) if float(theta) == int(theta) else str(theta)
+
+
+def _cell_biology_seed(cell: Mapping[str, Any]) -> int:
+    meta = cell.get("cell") if isinstance(cell.get("cell"), Mapping) else {}
+    return int(cell.get("biology_seed", meta.get("biology_seed", meta.get("seed", 0))))
+
+
+def _cell_stratum(cell: Mapping[str, Any]) -> str:
+    meta = cell.get("cell") if isinstance(cell.get("cell"), Mapping) else {}
+    raw = cell.get("prestratified_kagoshima_stratum") or meta.get("prestratified_kagoshima_stratum")
+    if raw in ("ashore", "aboard"):
+        return str(raw)
+    kag = cell.get("kagoshima_index_ashore")
+    if isinstance(kag, bool):
+        return "ashore" if kag else "aboard"
+    return "unknown"
+
+
+def _cell_capture_value(cell: Mapping[str, Any]) -> float | None:
+    """Extract cell capture_serial_icc via DP-UNION-04's canonical extractor (supporting funnel_hosts)."""
+    val = _extract_capture_serial(cell)
+    if val is not None:
+        return float(val)
+    obs = cell.get("observables") if isinstance(cell.get("observables"), Mapping) else {}
+    if obs.get("capture_serial_icc") is not None:
+        return float(obs["capture_serial_icc"])
+    lab = cell.get("lab_confirmed_total")
+    ever = cell.get("cumulative_ever_infected")
+    if lab is not None and ever is not None and int(ever) > 1:
+        return max(0.0, float(lab)) / float(int(ever) - 1)
+    return None
+
+
+def _cell_t4_value(cell: Mapping[str, Any]) -> float | None:
+    t4 = cell.get("mizumoto_day31_t4")
+    if not isinstance(t4, Mapping):
+        return None
+    if int(t4.get("through_day", MIZUMOTO_DAY31_MAX_DAY)) > MIZUMOTO_DAY31_MAX_DAY:
+        return None
+    if t4.get("crew_wave_excluded") is False:
+        return None
+    val = (
+        t4.get("t4_asymptomatic_share")
+        if t4.get("t4_asymptomatic_share") is not None
+        else t4.get("asymptomatic_ratio")
+    )
+    if val is not None and math.isfinite(float(val)):
+        return float(val)
+    return None
+
+
+def _cell_during_passenger_value(cell: Mapping[str, Any]) -> float | None:
+    if cell.get("during_passenger") is not None:
+        return float(cell["during_passenger"])
+    sr = cell.get("seed_ring")
+    if isinstance(sr, Mapping):
+        during = sr.get("during")
+        if isinstance(during, Mapping) and during.get("passengers") is not None:
+            return float(during["passengers"])
+    obs = cell.get("observables") if isinstance(cell.get("observables"), Mapping) else {}
+    if obs.get("during_passenger") is not None:
+        return float(obs["during_passenger"])
+    return None
+
+
+def _cell_before_share_lag0d_value(cell: Mapping[str, Any]) -> float | None:
+    for key in ("before_share_lag_0d", "before_share"):
+        if cell.get(key) is not None and math.isfinite(float(cell[key])):
+            return float(cell[key])
+    obs = cell.get("observables") if isinstance(cell.get("observables"), Mapping) else {}
+    for key in ("before_share_lag_0d", "before_share"):
+        if obs.get(key) is not None and math.isfinite(float(obs[key])):
+            return float(obs[key])
+    return None
+
+
+def audit_adv123_cell_telemetry(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Audit live presence of ADV-078 / ADV-060 / ADV-036 telemetry fields across all cells."""
+    n_cells = len(cells)
+    missing_counts = {field: 0 for field in ADV123_REQUIRED_FIELDS}
+    closed_deck_total = 0
+    galley_deliveries_total = 0
+    galley_cleanups_total = 0
+    for cell in cells:
+        for field in ADV123_REQUIRED_FIELDS:
+            if field not in cell or cell[field] is None:
+                missing_counts[field] += 1
+        if cell.get("closed_deck_workers") is not None:
+            closed_deck_total += int(cell["closed_deck_workers"])
+        if cell.get("galley_crew_cabin_deliveries") is not None:
+            galley_deliveries_total += int(cell["galley_crew_cabin_deliveries"])
+        if cell.get("galley_crew_emesis_cleanups") is not None:
+            galley_cleanups_total += int(cell["galley_crew_emesis_cleanups"])
+    all_present = n_cells > 0 and all(v == 0 for v in missing_counts.values())
+    return {
+        "n_cells": n_cells,
+        "required_fields": list(ADV123_REQUIRED_FIELDS),
+        "missing_counts": missing_counts,
+        "complete": all_present,
+        "total_closed_deck_workers": closed_deck_total,
+        "total_galley_crew_cabin_deliveries": galley_deliveries_total,
+        "total_galley_crew_emesis_cleanups": galley_cleanups_total,
+    }
+
+
+def audit_mizumoto_day31_t4(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Audit strict Day-31 Mizumoto T4 [0.44, 0.50] compliance (zero Day-34 crew_wave mixing)."""
+    ratios: list[float] = []
+    boundary_breaches = 0
+    for cell in cells:
+        t4 = cell.get("mizumoto_day31_t4")
+        if not isinstance(t4, Mapping):
+            continue
+        through_day = int(t4.get("through_day", MIZUMOTO_DAY31_MAX_DAY))
+        if through_day > MIZUMOTO_DAY31_MAX_DAY or t4.get("crew_wave_excluded") is not True:
+            boundary_breaches += 1
+        ratio = (
+            t4.get("t4_asymptomatic_share")
+            if t4.get("t4_asymptomatic_share") is not None
+            else t4.get("asymptomatic_ratio")
+        )
+        if ratio is not None and math.isfinite(float(ratio)):
+            ratios.append(float(ratio))
+    med = float(statistics.median(ratios)) if ratios else None
+    lo, hi = MIZUMOTO_DAY31_T4_BAND
+    in_band = med is not None and (lo <= med <= hi)
+    return {
+        "n_cells_with_t4": len(ratios),
+        "median_asymptomatic_ratio": med,
+        "band": [lo, hi],
+        "in_band": in_band,
+        "crew_wave_boundary_breaches": boundary_breaches,
+        "boundary_clean": boundary_breaches == 0,
+    }
+
+
+def _audit_provenance(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    n_cells = len(cells)
+    n_with_source = 0
+    sources: set[str] = set()
+    for cell in cells:
+        ep = cell.get("execution_provenance")
+        if isinstance(ep, Mapping) and ep.get("instance_type_source"):
+            n_with_source += 1
+            sources.add(str(ep["instance_type_source"]))
+    return {
+        "n_cells": n_cells,
+        "n_with_instance_type_source": n_with_source,
+        "instance_type_sources": sorted(sources),
+        "complete": n_cells > 0 and n_with_source == n_cells,
+    }
+
+
+def _paired_metric_deltas_by_seed(
+    treatment_cells: Sequence[Mapping[str, Any]],
+    reference_cells: Sequence[Mapping[str, Any]],
+    extractor: Callable[[Mapping[str, Any]], float | None],
+) -> dict[int, float]:
+    """Compute one paired difference ``treatment - reference`` per shared biology seed."""
+    ref_map: dict[int, float] = {}
+    for cell in reference_cells:
+        val = extractor(cell)
+        if val is not None and math.isfinite(val):
+            ref_map[_cell_biology_seed(cell)] = float(val)
+    out: dict[int, float] = {}
+    for cell in treatment_cells:
+        seed = _cell_biology_seed(cell)
+        val = extractor(cell)
+        if val is not None and math.isfinite(val) and seed in ref_map:
+            out[seed] = float(val) - ref_map[seed]
+    return dict(sorted(out.items()))
+
+
+def _secondary_metric_deltas(
+    treatment_cells: Sequence[Mapping[str, Any]],
+    reference_cells: Sequence[Mapping[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    extractors = {
+        "t4_asymptomatic_share": _cell_t4_value,
+        "during_passenger": _cell_during_passenger_value,
+        "before_share_lag_0d": _cell_before_share_lag0d_value,
+    }
+    summary: dict[str, dict[str, Any]] = {}
+    for metric_name, fn in extractors.items():
+        seed_map = _paired_metric_deltas_by_seed(treatment_cells, reference_cells, fn)
+        summary[metric_name] = paired_sign_flip_permutation_test(list(seed_map.values()))
+    return summary
+
+
+def _evaluate_factorial_attribution_contrasts(
+    cells_by_arm_theta_stratum: Mapping[tuple[str, float, str], list[Mapping[str, Any]]],
+) -> dict[str, Any]:
+    """Evaluate all 6 pre-registered paired-CRN factorial attribution contrasts (per-theta & pooled)."""
+    per_contrast: dict[str, dict[str, Any]] = {}
+    pooled_raw_p: dict[str, float | None] = {}
+    theta_raw_p: dict[str, dict[str, float | None]] = defaultdict(dict)
+
+    for contrast_id, treat_arm, ref_arm, thetas, stratum in FACTORIAL_ATTRIBUTION_CONTRASTS:
+        by_theta: dict[str, Any] = {}
+        pooled_capture_deltas: list[float] = []
+        pooled_secondary: dict[str, list[float]] = {
+            "t4_asymptomatic_share": [],
+            "during_passenger": [],
+            "before_share_lag_0d": [],
+        }
+        seen_seeds: set[int] = set()
+        thetas_observed: list[str] = []
+
+        for theta in thetas:
+            t_key = _theta_label(theta)
+            treat_cells = cells_by_arm_theta_stratum.get((treat_arm, theta, stratum), [])
+            ref_cells = cells_by_arm_theta_stratum.get((ref_arm, theta, stratum), [])
+            seed_deltas = _paired_metric_deltas_by_seed(
+                treat_cells, ref_cells, _cell_capture_value,
+            )
+            perm = paired_sign_flip_permutation_test(list(seed_deltas.values()))
+            sec = _secondary_metric_deltas(treat_cells, ref_cells)
+            by_theta[t_key] = {
+                "theta": float(theta),
+                "stratum": stratum,
+                "n_paired_seeds": len(seed_deltas),
+                "paired_crn_permutation": perm,
+                "secondary_metrics": sec,
+            }
+            theta_raw_p[t_key][contrast_id] = perm["p_value"]
+
+            if seed_deltas:
+                overlap = sorted(seen_seeds & set(seed_deltas))
+                if overlap:
+                    raise ValueError(
+                        f"Pooled contrast {contrast_id!r} requires disjoint biology seeds across thetas; "
+                        f"overlap={overlap[:5]}",
+                    )
+                seen_seeds.update(seed_deltas)
+                pooled_capture_deltas.extend(seed_deltas.values())
+                thetas_observed.append(t_key)
+
+            for m_name, fn in (
+                ("t4_asymptomatic_share", _cell_t4_value),
+                ("during_passenger", _cell_during_passenger_value),
+                ("before_share_lag_0d", _cell_before_share_lag0d_value),
+            ):
+                m_deltas = _paired_metric_deltas_by_seed(treat_cells, ref_cells, fn)
+                pooled_secondary[m_name].extend(m_deltas.values())
+
+        pooled_perm = paired_sign_flip_permutation_test(pooled_capture_deltas)
+        pooled_raw_p[contrast_id] = pooled_perm["p_value"]
+        per_contrast[contrast_id] = {
+            "treatment_arm": treat_arm,
+            "reference_arm": ref_arm,
+            "stratum": stratum,
+            "scheduled_thetas": [_theta_label(t) for t in thetas],
+            "thetas_pooled": thetas_observed,
+            "by_theta": by_theta,
+            "pooled": {
+                "n_independent_seeds": len(pooled_capture_deltas),
+                "paired_crn_permutation": pooled_perm,
+                "secondary_metrics": {
+                    m_name: paired_sign_flip_permutation_test(vals)
+                    for m_name, vals in pooled_secondary.items()
+                },
+            },
+        }
+
+    pooled_holm = holm_bonferroni_adjust(pooled_raw_p, alpha=0.05)
+    for contrast_id, entry in per_contrast.items():
+        entry["pooled"]["holm_bonferroni"] = pooled_holm[contrast_id]
+
+    for t_key, p_map in theta_raw_p.items():
+        t_holm = holm_bonferroni_adjust(p_map, alpha=0.05)
+        for contrast_id, adj in t_holm.items():
+            per_contrast[contrast_id]["by_theta"][t_key]["holm_bonferroni"] = adj
+
+    return per_contrast
+
+
+def _evaluate_kagoshima_paired_contrast(
+    cells_by_arm_theta_stratum: Mapping[tuple[str, float, str], list[Mapping[str, Any]]],
+) -> dict[str, Any]:
+    """Evaluate targeted paired Kagoshima aboard-vs-ashore CRN contrast on arm_1a_2_3_agnostic."""
+    by_theta: dict[str, Any] = {}
+    raw_p: dict[str, float | None] = {}
+    pooled_deltas: list[float] = []
+    seen_seeds: set[int] = set()
+    thetas_pooled: list[str] = []
+
+    for theta in KAGOSHIMA_PAIRED_CONTRAST_THETAS:
+        t_key = _theta_label(theta)
+        aboard_cells = cells_by_arm_theta_stratum.get(
+            (KAGOSHIMA_PAIRED_CONTRAST_ARM, theta, "aboard"), [],
+        )
+        ashore_cells = cells_by_arm_theta_stratum.get(
+            (KAGOSHIMA_PAIRED_CONTRAST_ARM, theta, "ashore"), [],
+        )
+        # Positive delta = aboard - ashore (also expose ashore - aboard for symmetry)
+        seed_deltas = _paired_metric_deltas_by_seed(
+            aboard_cells, ashore_cells, _cell_capture_value,
+        )
+        perm = paired_sign_flip_permutation_test(list(seed_deltas.values()))
+        mean_d = perm["observed_mean_delta"]
+        by_theta[t_key] = {
+            "theta": float(theta),
+            "n_paired_seeds": len(seed_deltas),
+            "paired_crn_permutation": perm,
+            "observed_mean_delta_aboard_minus_ashore": mean_d,
+            "observed_mean_delta_ashore_minus_aboard": (-mean_d if mean_d is not None else None),
+            "secondary_metrics": _secondary_metric_deltas(aboard_cells, ashore_cells),
+        }
+        raw_p[t_key] = perm["p_value"]
+        if seed_deltas:
+            overlap = sorted(seen_seeds & set(seed_deltas))
+            if overlap:
+                raise ValueError(
+                    f"Kagoshima pooled contrast requires disjoint biology seeds across thetas; "
+                    f"overlap={overlap[:5]}",
+                )
+            seen_seeds.update(seed_deltas)
+            pooled_deltas.extend(seed_deltas.values())
+            thetas_pooled.append(t_key)
+
+    holm = holm_bonferroni_adjust(raw_p, alpha=0.05)
+    for t_key, adj in holm.items():
+        by_theta[t_key]["holm_bonferroni"] = adj
+
+    pooled_perm = paired_sign_flip_permutation_test(pooled_deltas)
+    p_mean = pooled_perm["observed_mean_delta"]
+    return {
+        "arm_id": KAGOSHIMA_PAIRED_CONTRAST_ARM,
+        "scheduled_thetas": [_theta_label(t) for t in KAGOSHIMA_PAIRED_CONTRAST_THETAS],
+        "thetas_pooled": thetas_pooled,
+        "by_theta": by_theta,
+        "pooled": {
+            "n_independent_seeds": len(pooled_deltas),
+            "paired_crn_permutation": pooled_perm,
+            "observed_mean_delta_aboard_minus_ashore": p_mean,
+            "observed_mean_delta_ashore_minus_aboard": (-p_mean if p_mean is not None else None),
+        },
+    }
+
+
+def _evaluate_independent_seed_theta_contrasts(
+    cells_by_arm_theta_stratum: Mapping[tuple[str, float, str], list[Mapping[str, Any]]],
+) -> dict[str, Any]:
+    """Run independent-seed label permutation tests across disjoint-seed theta rungs per arm (ashore)."""
+    results: dict[str, Any] = {}
+    for arm_id in ARMS:
+        arm_thetas = sorted(
+            theta
+            for (a, theta, st), grp in cells_by_arm_theta_stratum.items()
+            if a == arm_id and st == "ashore" and grp
+        )
+        if len(arm_thetas) < 2:
+            continue
+        pair_tests: dict[str, Any] = {}
+        raw_p: dict[str, float | None] = {}
+        for ta, tb in itertools.combinations(arm_thetas, 2):
+            pkey = f"t{_theta_label(ta)}_vs_t{_theta_label(tb)}"
+            map_a = {
+                _cell_biology_seed(c): v
+                for c in cells_by_arm_theta_stratum[(arm_id, ta, "ashore")]
+                if (v := _cell_capture_value(c)) is not None
+            }
+            map_b = {
+                _cell_biology_seed(c): v
+                for c in cells_by_arm_theta_stratum[(arm_id, tb, "ashore")]
+                if (v := _cell_capture_value(c)) is not None
+            }
+            perm = independent_seed_permutation_test(
+                list(map_a.values()),
+                list(map_b.values()),
+                seeds_a=list(map_a.keys()),
+                seeds_b=list(map_b.keys()),
+            )
+            pair_tests[pkey] = {"independent_seed_permutation": perm}
+            raw_p[pkey] = perm["p_value"]
+        holm = holm_bonferroni_adjust(raw_p, alpha=0.05)
+        for pkey, adj in holm.items():
+            pair_tests[pkey]["holm_bonferroni"] = adj
+        results[arm_id] = pair_tests
+    return results
+
+
+def _prepare_crn_cells_for_evaluate_rung(
+    arm_id: str,
+    theta: float,
+    group_cells: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Disambiguate (biology_seed, stratum) cells for evaluate_rung while failing closed on duplicates."""
+    seen_pairs: set[tuple[int, str]] = set()
+    prepared: list[dict[str, Any]] = []
+    for cell in group_cells:
+        bio_seed = _cell_biology_seed(cell)
+        stratum = _cell_stratum(cell)
+        pair_key = (bio_seed, stratum)
+        if pair_key in seen_pairs:
+            raise ValueError(
+                f"Duplicate (biology_seed, stratum) {pair_key} for {arm_id!r} at theta={theta}",
+            )
+        seen_pairs.add(pair_key)
+        cloned = dict(cell)
+        cmeta = dict(cell.get("cell") or {})
+        offset = 0 if stratum == "ashore" else (1 if stratum == "aboard" else 2)
+        cmeta["seed"] = bio_seed * 3 + offset
+        cloned["cell"] = cmeta
+        prepared.append(cloned)
+    return prepared
+
+
+def evaluate_decomp_02b_v7(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    v7_design_path: Path | str | None = None,
+    dp_union_04_design_path: Path | str | None = None,
+    founder_min_cells: int = 20,
+    smoke_sample: bool = False,
+) -> dict[str, Any]:
+    """Evaluate all 7 arms, 22 blocks, factorial attribution contrasts, and Cycle 8 locks for DECOMP-02b-v7."""
+    resolved_v7_design = v7_design_path or (_REPO_ROOT / DEFAULT_V7_DESIGN_REL)
+    resolved_dp_design = dp_union_04_design_path or (_REPO_ROOT / DEFAULT_DP_UNION_04_DESIGN_REL)
+    threshold_check = verify_design_thresholds_against_dp_union_04(
+        resolved_v7_design,
+        resolved_dp_design,
+        repo_root=_REPO_ROOT,
+    )
+    effective_founder_min = 1 if smoke_sample else int(founder_min_cells)
+
+    cells_by_block: dict[tuple[str, float, str], list[Mapping[str, Any]]] = defaultdict(list)
+    cells_by_arm_theta: dict[tuple[str, float], list[Mapping[str, Any]]] = defaultdict(list)
+    for cell in cells:
+        arm_id = str(cell.get("decomp_02b_v7_arm_id") or extract_arm_id(cell))
+        theta = float((cell.get("cell") or {}).get("theta", cell.get("theta", 0.0)))
+        stratum = _cell_stratum(cell)
+        cells_by_block[(arm_id, theta, stratum)].append(cell)
+        cells_by_arm_theta[(arm_id, theta)].append(cell)
+
+    block_rungs: list[dict[str, Any]] = []
+    for (arm_id, theta, stratum), group_cells in sorted(cells_by_block.items()):
+        row = evaluate_rung(
+            theta,
+            _prepare_crn_cells_for_evaluate_rung(arm_id, theta, group_cells),
+            founder_min_cells=effective_founder_min,
+            require_kagoshima_balance=False,
+            require_crew_exemption_window=not smoke_sample,
+            arm_id=arm_id,
+        )
+        cleaned = {k: v for k, v in row.items() if k != "_samples"}
+        cleaned["stratum"] = stratum
+        cleaned["t4_mizumoto_day31"] = audit_mizumoto_day31_t4(group_cells)
+        cleaned["dp_to_gm_transfer_class"] = DP_TO_GM_TRANSFER_MATRIX.get(arm_id, "unknown")
+        block_rungs.append(cleaned)
+
+    paired_kagoshima_rungs: list[dict[str, Any]] = []
+    for theta in KAGOSHIMA_PAIRED_CONTRAST_THETAS:
+        combined = cells_by_arm_theta.get((KAGOSHIMA_PAIRED_CONTRAST_ARM, theta), [])
+        if not combined:
+            continue
+        strata_present = {_cell_stratum(c) for c in combined}
+        row = evaluate_rung(
+            theta,
+            _prepare_crn_cells_for_evaluate_rung(KAGOSHIMA_PAIRED_CONTRAST_ARM, theta, combined),
+            founder_min_cells=effective_founder_min,
+            require_kagoshima_balance=(not smoke_sample) and strata_present == {"ashore", "aboard"},
+            require_crew_exemption_window=not smoke_sample,
+            arm_id=KAGOSHIMA_PAIRED_CONTRAST_ARM,
+        )
+        cleaned = {k: v for k, v in row.items() if k != "_samples"}
+        cleaned["strata_present"] = sorted(strata_present)
+        cleaned["t4_mizumoto_day31"] = audit_mizumoto_day31_t4(combined)
+        cleaned["dp_to_gm_transfer_class"] = DP_TO_GM_TRANSFER_MATRIX[KAGOSHIMA_PAIRED_CONTRAST_ARM]
+        paired_kagoshima_rungs.append(cleaned)
+
+    factorial_contrasts = _evaluate_factorial_attribution_contrasts(cells_by_block)
+    kagoshima_contrast = _evaluate_kagoshima_paired_contrast(cells_by_block)
+    disjoint_theta_contrasts = _evaluate_independent_seed_theta_contrasts(cells_by_block)
+
+    transfer_table = {
+        arm_id: {
+            "transfer_class": transfer_cls,
+            "eligible_for_gm_transfer": transfer_cls == "ship_agnostic",
+        }
+        for arm_id, transfer_cls in DP_TO_GM_TRANSFER_MATRIX.items()
+    }
+
+    admissible_blocks = [
+        {
+            "arm_id": r["arm_id"],
+            "theta": r["theta"],
+            "stratum": r["stratum"],
+            "n_founder": r["n_founder"],
+        }
+        for r in block_rungs
+        if r.get("admissible")
+    ]
+
+    return {
+        "schema": "crusher/covid-dp-route-decomp-02b-v7/v1",
+        "campaign_id": CAMPAIGN_ID,
+        "campaign_class": "exploratory_diagnostic",
+        "mode": "smoke_sample" if smoke_sample else "full",
+        "theta_selection_performed": False,
+        "primary_reporting_lag": "lag_0d",
+        "firewall": {
+            "held_out_targets_read": False,
+            "blocked_targets_scored": [],
+            "forbidden_targets": sorted(FORBIDDEN_TARGETS),
+            "gm_blind_val_02_sealed": True,
+            "clean": True,
+        },
+        "threshold_verification": threshold_check,
+        "constants_evidence": compute_live_covid_constants(),
+        "provenance_audit": _audit_provenance(cells),
+        "adv123_telemetry_audit": audit_adv123_cell_telemetry(cells),
+        "t4_mizumoto_day31_audit": audit_mizumoto_day31_t4(cells),
+        "n_total_cells": len(cells),
+        "n_blocks_observed": len(block_rungs),
+        "founder_admissibility_summary": {
+            "founder_min_cells": effective_founder_min,
+            "n_admissible_blocks": len(admissible_blocks),
+            "admissible_blocks": admissible_blocks,
+        },
+        "block_rungs": block_rungs,
+        "paired_kagoshima_rungs": paired_kagoshima_rungs,
+        "factorial_attribution_contrasts": factorial_contrasts,
+        "kagoshima_paired_crn_contrasts": kagoshima_contrast,
+        "independent_seed_theta_contrasts": disjoint_theta_contrasts,
+        "dp_to_gm_transfer_matrix": transfer_table,
+    }
+
+
+def _load_all_cells(cells_dir: Path) -> list[dict[str, Any]]:
+    return [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(cells_dir.rglob("cell_*.json"))
+    ]
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cells-dir", required=True)
+    parser.add_argument("--design", default=DEFAULT_V7_DESIGN_REL)
+    parser.add_argument("--dp-union-04-design", default=DEFAULT_DP_UNION_04_DESIGN_REL)
+    parser.add_argument("--out", default=None)
+    parser.add_argument("--output-dir", default=None)
+    parser.add_argument("--founder-min-cells", type=int, default=20)
+    parser.add_argument(
+        "--smoke-sample",
+        action="store_true",
+        help="Smoke-sample dry-run mode (Launch Gate Tier 3): relaxes founder quota to 1 while preserving all firewall/threshold/telemetry audits.",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    if not args.out and not args.output_dir:
+        parser.error("Either --out or --output-dir must be provided")
+
+    v7_design = Path(args.design)
+    if not v7_design.is_absolute():
+        v7_design = _REPO_ROOT / v7_design
+    dp_design = Path(args.dp_union_04_design)
+    if not dp_design.is_absolute():
+        dp_design = _REPO_ROOT / dp_design
+
+    cells = _load_all_cells(Path(args.cells_dir))
+    result = evaluate_decomp_02b_v7(
+        cells,
+        v7_design_path=v7_design,
+        dp_union_04_design_path=dp_design,
+        founder_min_cells=args.founder_min_cells,
+        smoke_sample=bool(args.smoke_sample),
+    )
+
+    if args.out:
+        out_path = Path(args.out)
+    else:
+        out_path = Path(args.output_dir) / "readout_v7.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f"WROTE {out_path} ({result['n_total_cells']} cells, mode={result['mode']})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

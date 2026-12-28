@@ -1,0 +1,723 @@
+{
+  "design_id": "covid-dp-route-decomp-02b-v7",
+  "task_id": "DECOMP-02b-v7",
+  "schema_version": "1.0.0",
+  "parent_design": "campaigns/covid/dp_route_decomp_02b_v6/design.json",
+  "threshold_reference_design": "picard_framework/runs/covid_dp_union_04_design.json",
+  "status": "pre_registered_unexecuted",
+  "campaign_class": "exploratory_diagnostic",
+  "scenario_id": "diamond_princess_2020",
+  "platform_id": "diamond_princess",
+  "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+  "scheduled_protocol_id": "SOP-017-DEDDEPT",
+  "split_role": "training",
+  "thetas": [
+    1000.0,
+    1780.0,
+    3160.0,
+    5620.0,
+    10000.0
+  ],
+  "shared_parameter_tokens": [
+    "subclinical_predicate_mode",
+    "dp_pass1_never_swabbed_only",
+    "dp_feb19_21_disembarkation",
+    "pcr_sensitivity_mode",
+    "pcr_ct_coupled",
+    "post_day21_rna_clearance_tail",
+    "puhach_viable_exponent",
+    "within_host_correlation"
+  ],
+  "crn_pairing": {
+    "enabled": true,
+    "seeds_per_block": 40,
+    "n_blocks": 22,
+    "total_cells": 880,
+    "n_unique_biology_seeds": 200,
+    "target_min_founders_per_block": 20,
+    "biology_seeds_by_theta": {
+      "1000": [
+        20200701,
+        20200702,
+        20200703,
+        20200704,
+        20200705,
+        20200706,
+        20200707,
+        20200708,
+        20200709,
+        20200710,
+        20200711,
+        20200712,
+        20200713,
+        20200714,
+        20200715,
+        20200716,
+        20200717,
+        20200718,
+        20200719,
+        20200720,
+        20200721,
+        20200722,
+        20200723,
+        20200724,
+        20200725,
+        20200726,
+        20200727,
+        20200728,
+        20200729,
+        20200730,
+        20200731,
+        20200732,
+        20200733,
+        20200734,
+        20200735,
+        20200736,
+        20200737,
+        20200738,
+        20200739,
+        20200740
+      ],
+      "1780": [
+        20200801,
+        20200802,
+        20200803,
+        20200804,
+        20200805,
+        20200806,
+        20200807,
+        20200808,
+        20200809,
+        20200810,
+        20200811,
+        20200812,
+        20200813,
+        20200814,
+        20200815,
+        20200816,
+        20200817,
+        20200818,
+        20200819,
+        20200820,
+        20200821,
+        20200822,
+        20200823,
+        20200824,
+        20200825,
+        20200826,
+        20200827,
+        20200828,
+        20200829,
+        20200830,
+        20200831,
+        20200832,
+        20200833,
+        20200834,
+        20200835,
+        20200836,
+        20200837,
+        20200838,
+        20200839,
+        20200840
+      ],
+      "3160": [
+        20200901,
+        20200902,
+        20200903,
+        20200904,
+        20200905,
+        20200906,
+        20200907,
+        20200908,
+        20200909,
+        20200910,
+        20200911,
+        20200912,
+        20200913,
+        20200914,
+        20200915,
+        20200916,
+        20200917,
+        20200918,
+        20200919,
+        20200920,
+        20200921,
+        20200922,
+        20200923,
+        20200924,
+        20200925,
+        20200926,
+        20200927,
+        20200928,
+        20200929,
+        20200930,
+        20200931,
+        20200932,
+        20200933,
+        20200934,
+        20200935,
+        20200936,
+        20200937,
+        20200938,
+        20200939,
+        20200940
+      ],
+      "5620": [
+        20201001,
+        20201002,
+        20201003,
+        20201004,
+        20201005,
+        20201006,
+        20201007,
+        20201008,
+        20201009,
+        20201010,
+        20201011,
+        20201012,
+        20201013,
+        20201014,
+        20201015,
+        20201016,
+        20201017,
+        20201018,
+        20201019,
+        20201020,
+        20201021,
+        20201022,
+        20201023,
+        20201024,
+        20201025,
+        20201026,
+        20201027,
+        20201028,
+        20201029,
+        20201030,
+        20201031,
+        20201032,
+        20201033,
+        20201034,
+        20201035,
+        20201036,
+        20201037,
+        20201038,
+        20201039,
+        20201040
+      ],
+      "10000": [
+        20201101,
+        20201102,
+        20201103,
+        20201104,
+        20201105,
+        20201106,
+        20201107,
+        20201108,
+        20201109,
+        20201110,
+        20201111,
+        20201112,
+        20201113,
+        20201114,
+        20201115,
+        20201116,
+        20201117,
+        20201118,
+        20201119,
+        20201120,
+        20201121,
+        20201122,
+        20201123,
+        20201124,
+        20201125,
+        20201126,
+        20201127,
+        20201128,
+        20201129,
+        20201130,
+        20201131,
+        20201132,
+        20201133,
+        20201134,
+        20201135,
+        20201136,
+        20201137,
+        20201138,
+        20201139,
+        20201140
+      ]
+    },
+    "targeted_kagoshima_paired_arm": "arm_1a_2_3_agnostic",
+    "targeted_kagoshima_paired_thetas": [
+      1780.0,
+      3160.0
+    ],
+    "disjoint_seed_ranges_enforced": true,
+    "excluded_prior_seed_ranges": {
+      "v5": [
+        [
+          20200205,
+          20200224
+        ],
+        [
+          20200323,
+          20200323
+        ]
+      ],
+      "v6": [
+        [
+          20200401,
+          20200605
+        ]
+      ],
+      "dp_union_04_reserve": [
+        [
+          20200225,
+          20200324
+        ]
+      ],
+      "external_val_02_sealed": [
+        [
+          20200205,
+          20200254
+        ]
+      ]
+    }
+  },
+  "anti_tuning_bans": {
+    "ban_day34_crew_wave_in_t4": true,
+    "ban_lag_1d_primary_shift": true,
+    "primary_reporting_lag_days": 0,
+    "ban_index_onset_day_shift": true,
+    "index_onset_day_locked": 3.0,
+    "ban_serial_swab_icc_tuning": true,
+    "legacy_serial_swab_icc_unregistered_value": 0.825
+  },
+  "zero_goalpost_shift_thresholds": {
+    "reference_design": "picard_framework/runs/covid_dp_union_04_design.json",
+    "scored_legs": [
+      "timing_ignition",
+      "timing_before_share",
+      "during_passenger",
+      "capture_serial_icc"
+    ],
+    "capture_serial_icc_floor": 0.67,
+    "during_passenger_window_days": [
+      16,
+      30
+    ],
+    "during_passenger_band": [
+      150,
+      350
+    ],
+    "before_share_record": 0.173,
+    "before_share_tolerance": 0.1,
+    "before_share_band": [
+      0.073,
+      0.273
+    ],
+    "ignition_mass": 50,
+    "ignition_day_max": 9,
+    "crew_exemption_window": [
+      0.2,
+      0.3
+    ],
+    "founder_min_cells": 20,
+    "founder_min_aboard_window_acquisitions": 10,
+    "kagoshima_ashore_share_range": [
+      0.4,
+      0.6
+    ],
+    "t4_mizumoto_day31_band": [
+      0.44,
+      0.5
+    ],
+    "t4_through_day_max": 31,
+    "arm2_peak_day_permanent_fn_lock_max": 0.1
+  },
+  "preregistered_tests": [
+    {
+      "name": "founder_threshold_two_sided_sign_test",
+      "test_type": "two_sided_sign_test",
+      "n": 20,
+      "p0": 0.5,
+      "p1": 0.8,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 1
+    },
+    {
+      "name": "factorial_attribution_crn_holm_single_theta",
+      "test_type": "two_sided_sign_test",
+      "n": 40,
+      "p0": 0.5,
+      "p1": 0.8,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 6
+    },
+    {
+      "name": "factorial_attribution_crn_holm_two_theta_pooled",
+      "test_type": "two_sided_sign_test",
+      "n": 80,
+      "p0": 0.5,
+      "p1": 0.75,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 6
+    },
+    {
+      "name": "factorial_attribution_crn_holm_three_theta_pooled",
+      "test_type": "two_sided_sign_test",
+      "n": 120,
+      "p0": 0.5,
+      "p1": 0.7,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 6
+    },
+    {
+      "name": "kagoshima_paired_crn_single_theta",
+      "test_type": "two_sided_sign_test",
+      "n": 40,
+      "p0": 0.5,
+      "p1": 0.8,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 2
+    }
+  ],
+  "multiple_testing": {
+    "method": "holm_bonferroni",
+    "family_wise_alpha": 0.05,
+    "primary_contrast_family_size": 6,
+    "factorial_attribution_contrasts": [
+      {
+        "contrast_id": "arm_1a_vs_arm_0",
+        "treatment_arm": "arm_1a_subclinical",
+        "reference_arm": "arm_0_control",
+        "thetas": [
+          3160.0,
+          5620.0,
+          10000.0
+        ],
+        "stratum": "ashore"
+      },
+      {
+        "contrast_id": "arm_2_vs_arm_0",
+        "treatment_arm": "arm_2_ct_pcr_tail",
+        "reference_arm": "arm_0_control",
+        "thetas": [
+          5620.0,
+          10000.0
+        ],
+        "stratum": "ashore"
+      },
+      {
+        "contrast_id": "arm_2_3_vs_arm_3",
+        "treatment_arm": "arm_2_3_agnostic",
+        "reference_arm": "arm_3_puhach_corr",
+        "thetas": [
+          1000.0,
+          1780.0,
+          3160.0
+        ],
+        "stratum": "ashore"
+      },
+      {
+        "contrast_id": "arm_1a_2_3_vs_arm_2_3",
+        "treatment_arm": "arm_1a_2_3_agnostic",
+        "reference_arm": "arm_2_3_agnostic",
+        "thetas": [
+          1000.0,
+          1780.0,
+          3160.0
+        ],
+        "stratum": "ashore"
+      },
+      {
+        "contrast_id": "arm_1a_2_3_vs_arm_3",
+        "treatment_arm": "arm_1a_2_3_agnostic",
+        "reference_arm": "arm_3_puhach_corr",
+        "thetas": [
+          1000.0,
+          1780.0,
+          3160.0
+        ],
+        "stratum": "ashore"
+      },
+      {
+        "contrast_id": "arm_1a_1b_2_3_vs_arm_1a_2_3",
+        "treatment_arm": "arm_1a_1b_2_3_full",
+        "reference_arm": "arm_1a_2_3_agnostic",
+        "thetas": [
+          1000.0,
+          1780.0,
+          3160.0
+        ],
+        "stratum": "ashore"
+      }
+    ],
+    "kagoshima_paired_contrast": {
+      "arm_id": "arm_1a_2_3_agnostic",
+      "thetas": [
+        1780.0,
+        3160.0
+      ],
+      "strata": [
+        "aboard",
+        "ashore"
+      ],
+      "family_size": 2
+    },
+    "permutation_tests": {
+      "factorial_attribution_paired_crn": "Exact/MC sign-flip permutation on shared-seed (treatment - reference) differences",
+      "within_arm_kagoshima_paired_crn": "Exact/MC sign-flip permutation on shared-seed (aboard - ashore) differences on arm_1a_2_3_agnostic",
+      "independent_seed_permutation": "Two-sample label permutation strictly across disjoint theta biology seeds"
+    }
+  },
+  "dp_to_gm_transfer_matrix": {
+    "arm_0_control": {
+      "transfer_class": "baseline_reference",
+      "transfers_to_external_validation": false,
+      "rationale": "Clean v5/v6 baseline reference carrying live ADV-123 telemetry and CRN seeding."
+    },
+    "arm_1a_subclinical": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "rationale": "Wang 2022 / Davies 2020 clinical-only subclinical predicate is pathogen-intrinsic and ship-agnostic."
+    },
+    "arm_2_ct_pcr_tail": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "rationale": "Ct-coupled probit repeat PCR sensitivity and Cevik/Fontana post-Day-21 RNA tail are assay/virology-intrinsic."
+    },
+    "arm_3_puhach_corr": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "rationale": "Puhach 2022 viable-burst scaling (gamma=0.2403) and within-host shedding correlation (0.5) are pathogen-intrinsic."
+    },
+    "arm_2_3_agnostic": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "rationale": "Combined ship-agnostic virology & assay mechanisms (Arm 2 + Arm 3) without DP-specific seams."
+    },
+    "arm_1a_2_3_agnostic": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "rationale": "Full ship-agnostic candidate (Arm 1a + Arm 2 + Arm 3) transferring cleanly to sealed external ship validation."
+    },
+    "arm_1a_1b_2_3_full": {
+      "transfer_class": "dp_specific_seam",
+      "transfers_to_external_validation": false,
+      "rationale": "Adds DP-specific operational seams (Pass-1 never-swabbed + Feb 19-21 disembarkation) to isolate DP seam contribution."
+    }
+  },
+  "arms": [
+    {
+      "arm_id": "arm_0_control",
+      "label": "Arm 0 (Control \u2014 clean baseline + ADV-123 telemetry + CRN)",
+      "transfer_class": "baseline_reference",
+      "transfers_to_external_validation": false,
+      "thetas": [
+        3160.0,
+        5620.0,
+        10000.0
+      ],
+      "strata_by_theta": {
+        "3160": [
+          "ashore"
+        ],
+        "5620": [
+          "ashore"
+        ],
+        "10000": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT"
+      }
+    },
+    {
+      "arm_id": "arm_1a_subclinical",
+      "label": "Arm 1a (Ship-Agnostic \u2014 unified clinical-only subclinical predicate + Day-31 Mizumoto T4)",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "thetas": [
+        3160.0,
+        5620.0,
+        10000.0
+      ],
+      "strata_by_theta": {
+        "3160": [
+          "ashore"
+        ],
+        "5620": [
+          "ashore"
+        ],
+        "10000": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "subclinical_predicate_mode": "clinical_only"
+      }
+    },
+    {
+      "arm_id": "arm_2_ct_pcr_tail",
+      "label": "Arm 2 (Ship-Agnostic \u2014 Ct-coupled probit repeat PCR + Cevik/Fontana post-Day-21 RNA tail)",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "thetas": [
+        5620.0,
+        10000.0
+      ],
+      "strata_by_theta": {
+        "5620": [
+          "ashore"
+        ],
+        "10000": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true
+      }
+    },
+    {
+      "arm_id": "arm_3_puhach_corr",
+      "label": "Arm 3 (Ship-Agnostic \u2014 Puhach 2022 gamma=0.2403 viable bursts + within_host_correlation=0.5)",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "thetas": [
+        1000.0,
+        1780.0,
+        3160.0
+      ],
+      "strata_by_theta": {
+        "1000": [
+          "ashore"
+        ],
+        "1780": [
+          "ashore"
+        ],
+        "3160": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "label": "Arm 2+3 (Ship-Agnostic \u2014 Ct-coupled probit PCR + RNA tail + Puhach gamma=0.2403 + corr=0.5)",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "thetas": [
+        1000.0,
+        1780.0,
+        3160.0
+      ],
+      "strata_by_theta": {
+        "1000": [
+          "ashore"
+        ],
+        "1780": [
+          "ashore"
+        ],
+        "3160": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      }
+    },
+    {
+      "arm_id": "arm_1a_2_3_agnostic",
+      "label": "Arm 1a+2+3 (Ship-Agnostic Full Candidate \u2014 clinical-only + Ct-probit/tail + Puhach/corr + targeted Kagoshima contrast)",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "thetas": [
+        1000.0,
+        1780.0,
+        3160.0
+      ],
+      "strata_by_theta": {
+        "1000": [
+          "ashore"
+        ],
+        "1780": [
+          "ashore",
+          "aboard"
+        ],
+        "3160": [
+          "ashore",
+          "aboard"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "subclinical_predicate_mode": "clinical_only",
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      }
+    },
+    {
+      "arm_id": "arm_1a_1b_2_3_full",
+      "label": "Arm 1a+1b+2+3 (DP-Specific Seam Full \u2014 adds DP Pass-1 never-swabbed + Feb 19-21 disembarkation)",
+      "transfer_class": "dp_specific_seam",
+      "transfers_to_external_validation": false,
+      "thetas": [
+        1000.0,
+        1780.0,
+        3160.0
+      ],
+      "strata_by_theta": {
+        "1000": [
+          "ashore"
+        ],
+        "1780": [
+          "ashore"
+        ],
+        "3160": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "subclinical_predicate_mode": "clinical_only",
+        "dp_pass1_never_swabbed_only": true,
+        "dp_feb19_21_disembarkation": true,
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5
+      }
+    }
+  ]
+}
