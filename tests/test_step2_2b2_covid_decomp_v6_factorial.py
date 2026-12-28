@@ -1242,3 +1242,102 @@ def test_dp_union_04_readout_handles_v6_live_runner_service_to_host_cell_shape()
 
     rung_eval = evaluate_rung(3160.0, [live_cell, dict_only_cell])
     assert rung_eval["operational_network_telemetry"]["service_to_host"] == 7
+
+
+def test_syndromic_reported_backlog_clinical_only_excludes_subclinical_without_attribute_error() -> None:
+    """Arm 1a regression: _reported_symptomatic_ids_for_campaign uses _pathogen_presentation and filters subclinical."""
+    from crusher_labs.modalities.syndromic import SyndromicParams, SyndromicSurveillance
+    from engines.sim_clock import SimClock
+
+    profiles = {
+        "sars_cov2_resp": {
+            "severity_model": {
+                "states": ["subclinical", "mild", "moderate", "severe"],
+            },
+            "observation_model": {
+                "syndrome_case_eligibility_by_severity": [0.0, 1.0, 1.0, 1.0],
+            },
+        }
+    }
+    clock = SimClock()
+
+    syn_clin = SyndromicSurveillance(
+        SyndromicParams(
+            subclinical_predicate_mode="clinical_only",
+            symptom_severity_profiles=profiles,
+        ),
+        clock=clock,
+    )
+    agents = [
+        {
+            "agent_id": 101,
+            "symptom_presentation": "symptomatic",
+            "compliance_status": "compliant",
+            "pathogen_infections": {
+                "sars_cov2_resp": {
+                    "illness": "SYMPTOMATIC",
+                    "symptom_severity": "mild",
+                    "infection_epoch": 10,
+                    "episode": 1,
+                }
+            },
+        },
+        {
+            "agent_id": 102,
+            "symptom_presentation": "symptomatic",
+            "compliance_status": "compliant",
+            "pathogen_infections": {
+                "sars_cov2_resp": {
+                    "illness": "SYMPTOMATIC",
+                    "symptom_severity": "subclinical",
+                    "infection_epoch": 12,
+                    "episode": 1,
+                }
+            },
+        },
+        {
+            "agent_id": 103,
+            "symptom_presentation": "asymptomatic",
+            "compliance_status": "compliant",
+            "pathogen_infections": {
+                "sars_cov2_resp": {
+                    "illness": "RECOVERED",
+                    "symptom_severity": "subclinical",
+                    "infection_epoch": 5,
+                    "episode": 1,
+                }
+            },
+        },
+        {
+            "agent_id": 104,
+            "symptom_presentation": "symptomatic",
+            "compliance_status": "compliant",
+            "pathogen_infections": {},
+        },
+    ]
+    for a in agents:
+        syn_clin._presentation_onset_epoch[a["agent_id"]] = 20
+        syn_clin._record_pathogen_presentations(a["agent_id"], a, 24)
+
+    # Only clinical host 101 was memoized in _pathogen_presentation; subclinical 102/103 skipped.
+    assert ("sars_cov2_resp", 101) in syn_clin._pathogen_presentation
+    assert ("sars_cov2_resp", 102) not in syn_clin._pathogen_presentation
+
+    reported = syn_clin._reported_symptomatic_ids_for_campaign("sars_cov2_resp", agents)
+    assert reported == {101, 104}
+
+    # Calling without agents must still avoid AttributeError
+    reported_no_agents = syn_clin._reported_symptomatic_ids_for_campaign("sars_cov2_resp")
+    assert 101 in reported_no_agents
+
+    # Legacy mode preserves exact existing backlog behavior (0% drift on non-Arm-1a arms)
+    syn_legacy = SyndromicSurveillance(
+        SyndromicParams(
+            subclinical_predicate_mode="legacy",
+            symptom_severity_profiles=profiles,
+        ),
+        clock=clock,
+    )
+    for a in agents:
+        syn_legacy._presentation_onset_epoch[a["agent_id"]] = 20
+    assert syn_legacy._reported_symptomatic_ids_for_campaign("sars_cov2_resp", agents) == {101, 102, 103, 104}
