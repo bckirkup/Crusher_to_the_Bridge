@@ -1685,16 +1685,35 @@ class SyndromicSurveillance:
             indexed[pathogen_id] = campaign
         return indexed
 
-    def _reported_symptomatic_ids_for_campaign(self, pathogen_id: str) -> set[int]:
+    def _reported_symptomatic_ids_for_campaign(
+        self,
+        pathogen_id: str,
+        agents: list[dict[str, Any]] | None = None,
+    ) -> set[int]:
         """Return Step-1 reported-symptomatic backlog respecting subclinical_predicate_mode."""
         if self.subclinical_predicate_mode != SUBCLINICAL_PREDICATE_CLINICAL_ONLY:
             return {int(aid) for aid in self._presentation_onset_epoch}
+        by_id = {int(a["agent_id"]): a for a in (agents or ())}
         out: set[int] = set()
         for aid in self._presentation_onset_epoch:
-            rec = self._pathogen_presentations.get((str(pathogen_id), int(aid)))
-            sev = str((rec or {}).get("severity") or "").strip().lower()
-            if not sev or self._onset_eligible(pathogen_id, sev):
-                out.add(int(aid))
+            aid_int = int(aid)
+            rec = self._pathogen_presentation.get((str(pathogen_id), aid_int))
+            if rec is not None:
+                sev = str(rec.get("severity") or "").strip().lower()
+                if not sev or self._onset_eligible(pathogen_id, sev):
+                    out.add(aid_int)
+                continue
+            inf = ((by_id.get(aid_int) or {}).get("pathogen_infections") or {}).get(
+                pathogen_id,
+            ) or {}
+            sev = str(
+                inf.get("symptom_severity")
+                or inf.get("symptom_severity_peak")
+                or "",
+            ).strip().lower()
+            if sev and not self._onset_eligible(pathogen_id, sev):
+                continue
+            out.add(aid_int)
         return out
 
     def _campaign_roster(
@@ -1727,7 +1746,7 @@ class SyndromicSurveillance:
             if self._specimen_provenance_enabled or self._reach_provenance_enabled
             else None
         )
-        reported_symptomatic = self._reported_symptomatic_ids_for_campaign(pathogen_id)
+        reported_symptomatic = self._reported_symptomatic_ids_for_campaign(pathogen_id, agents)
         roster = campaign.specimen_roster(
             agents, day_index,
             confirmed_ids=confirmed,
