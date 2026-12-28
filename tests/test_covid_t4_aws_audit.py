@@ -132,6 +132,11 @@ def _write_fixture(path: Path, specimen_rows: list[dict[str, object]], *, token:
             "currently_symptomatic": 1,
             "currently_asymptomatic": 2,
         },
+        "recorded_onsets_by_severity": {"mild": 1},
+        "onset_recording": {
+            "symptomatic_at_confirmation_required": True,
+            "report_probability": 0.56,
+        },
         "unrelated_note": token,
     }
     path.write_text(json.dumps(cell), encoding="utf-8")
@@ -182,6 +187,27 @@ def test_summarize_artifact_strict_day31_person_and_retest_accounting(tmp_path: 
         "true_never_symptomatic": 1,
     }
     assert summary["t4_artifact_counts_match"] is True
+    assert summary["recorded_onsets_total"] == 1
+    assert summary["active_clinical_positive_without_dated_onset_lower_bound"] == 0
+    assert summary["onset_recording_channel_counts"] == {
+        '{"report_probability":0.56,"symptomatic_at_confirmation_required":true}': 1,
+    }
+
+
+def test_recorded_onset_gap_is_conservative_when_dated_mass_is_absent(tmp_path: Path) -> None:
+    artifact = _write_fixture(tmp_path / "cell.json", _base_rows())
+    payload = json.loads(artifact.read_text(encoding="utf-8"))
+    payload["recorded_onsets_by_severity"] = {}
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    summary = summarize_artifact(artifact, "theta_bracket")
+    assert summary["recorded_onsets_total"] == 0
+    assert summary["active_clinical_positive_without_dated_onset_lower_bound"] == 1
+    group = aggregate_group([summary])
+    gap = group["all_cells"]["recorded_onset_instrument_gap"]
+    assert gap["recorded_onsets_total"] == 0
+    assert gap["active_clinical_positive_pre31"] == 1
+    assert gap["min_active_clinical_positive_without_dated_onset"] == 1
+    assert gap["lower_bound_share_of_active_clinical_positive"] == pytest.approx(1.0)
 
 
 def test_duplicate_positive_specimens_do_not_inflate_unique_person_count(tmp_path: Path) -> None:

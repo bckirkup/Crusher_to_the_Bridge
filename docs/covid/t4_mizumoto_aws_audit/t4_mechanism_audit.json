@@ -291,6 +291,9 @@
             "recovered": 892,
             "uninfected": 379199
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 52,
             "1": 127,
@@ -402,6 +405,11 @@
             "subclinical_onset_by_day31": 22382,
             "true_never_symptomatic": 14622,
             "undetermined_or_not_yet_presenting": 2361
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 17316,
+            "moderate": 1712,
+            "severe_critical": 1906
           },
           "retest_specimen_reopen_channels": {
             "both": 18052,
@@ -772,6 +780,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 36199,
+          "lower_bound_share_of_active_clinical_positive": 0.4216967319539214,
+          "lower_bound_share_of_t4_positive_specimens": 0.23585853123406622,
+          "min_active_clinical_positive_without_dated_onset": 15265,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 20934
+        },
         "role_capture_rates": {
           "crew": 0.7659872362594425,
           "passenger": 0.7663218920877528
@@ -800,6 +816,12 @@
             "median": 236.0,
             "n_nonnull": 160,
             "sum": 36199.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 95.40625,
+            "median": 98.0,
+            "n_nonnull": 160,
+            "sum": 15265.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4805694633972227,
@@ -884,6 +906,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 130.8375,
+            "median": 138.5,
+            "n_nonnull": 160,
+            "sum": 20934.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -1345,6 +1373,9 @@
             "recovered": 758,
             "uninfected": 153071
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 75
+          },
           "positive_acquisition_day_hist": {
             "0": 35,
             "1": 103,
@@ -1454,6 +1485,11 @@
             "subclinical_onset_by_day31": 15793,
             "true_never_symptomatic": 10127,
             "undetermined_or_not_yet_presenting": 1124
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 12298,
+            "moderate": 1190,
+            "severe_critical": 1352
           },
           "retest_specimen_reopen_channels": {
             "both": 13002,
@@ -1824,6 +1860,14 @@
           }
         },
         "n_rows": 75,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 25746,
+          "lower_bound_share_of_active_clinical_positive": 0.42359978249048397,
+          "lower_bound_share_of_t4_positive_specimens": 0.24010920059003546,
+          "min_active_clinical_positive_without_dated_onset": 10906,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 14840
+        },
         "role_capture_rates": {
           "crew": 0.7840233706054196,
           "passenger": 0.7646364057433997
@@ -1852,6 +1896,12 @@
             "median": 349.0,
             "n_nonnull": 75,
             "sum": 25746.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 145.41333333333333,
+            "median": 151.0,
+            "n_nonnull": 75,
+            "sum": 10906.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4619356216000432,
@@ -1936,6 +1986,12 @@
             "median": 3063.0,
             "n_nonnull": 75,
             "sum": 229725.0
+          },
+          "recorded_onsets_total": {
+            "mean": 197.86666666666667,
+            "median": 200.0,
+            "n_nonnull": 75,
+            "sum": 14840.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -2397,6 +2453,9 @@
             "recovered": 1063,
             "uninfected": 368147
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 51,
             "1": 140,
@@ -2506,6 +2565,11 @@
             "subclinical_onset_by_day31": 25211,
             "true_never_symptomatic": 16520,
             "undetermined_or_not_yet_presenting": 2500
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 19031,
+            "moderate": 1977,
+            "severe_critical": 2143
           },
           "retest_specimen_reopen_channels": {
             "both": 20280,
@@ -2876,6 +2940,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 40020,
+          "lower_bound_share_of_active_clinical_positive": 0.4215142428785607,
+          "lower_bound_share_of_t4_positive_specimens": 0.2357981548783897,
+          "min_active_clinical_positive_without_dated_onset": 16869,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 23151
+        },
         "role_capture_rates": {
           "crew": 0.76918270804201,
           "passenger": 0.7618456628695537
@@ -2904,6 +2976,12 @@
             "median": 277.0,
             "n_nonnull": 160,
             "sum": 40020.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 105.43125,
+            "median": 119.5,
+            "n_nonnull": 160,
+            "sum": 16869.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47759699234483516,
@@ -2988,6 +3066,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 144.69375,
+            "median": 159.0,
+            "n_nonnull": 160,
+            "sum": 23151.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -3445,6 +3529,9 @@
             "recovered": 919,
             "uninfected": 150297
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 77
+          },
           "positive_acquisition_day_hist": {
             "0": 35,
             "1": 112,
@@ -3554,6 +3641,11 @@
             "subclinical_onset_by_day31": 18064,
             "true_never_symptomatic": 11612,
             "undetermined_or_not_yet_presenting": 1227
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 13673,
+            "moderate": 1425,
+            "severe_critical": 1559
           },
           "retest_specimen_reopen_channels": {
             "both": 14721,
@@ -3924,6 +4016,14 @@
           }
         },
         "n_rows": 77,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 28863,
+          "lower_bound_share_of_active_clinical_positive": 0.42289436302532657,
+          "lower_bound_share_of_t4_positive_specimens": 0.23990251380726824,
+          "min_active_clinical_positive_without_dated_onset": 12206,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 16657
+        },
         "role_capture_rates": {
           "crew": 0.784438947605127,
           "passenger": 0.7583961336828309
@@ -3952,6 +4052,12 @@
             "median": 383.0,
             "n_nonnull": 77,
             "sum": 28863.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 158.5194805194805,
+            "median": 161.0,
+            "n_nonnull": 77,
+            "sum": 12206.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.46121729877845613,
@@ -4036,6 +4142,12 @@
             "median": 3063.0,
             "n_nonnull": 77,
             "sum": 235851.0
+          },
+          "recorded_onsets_total": {
+            "mean": 216.32467532467533,
+            "median": 219.0,
+            "n_nonnull": 77,
+            "sum": 16657.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -4495,6 +4607,9 @@
             "recovered": 1204,
             "uninfected": 358183
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 45,
             "1": 151,
@@ -4604,6 +4719,11 @@
             "subclinical_onset_by_day31": 27218,
             "true_never_symptomatic": 17839,
             "undetermined_or_not_yet_presenting": 2414
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 21020,
+            "moderate": 2150,
+            "severe_critical": 2227
           },
           "retest_specimen_reopen_channels": {
             "both": 22160,
@@ -4974,6 +5094,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 43799,
+          "lower_bound_share_of_active_clinical_positive": 0.4201465786890112,
+          "lower_bound_share_of_t4_positive_specimens": 0.23739308796780062,
+          "min_active_clinical_positive_without_dated_onset": 18402,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 25397
+        },
         "role_capture_rates": {
           "crew": 0.7662891888876492,
           "passenger": 0.7598015964439144
@@ -5002,6 +5130,12 @@
             "median": 321.5,
             "n_nonnull": 160,
             "sum": 43799.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 115.0125,
+            "median": 137.5,
+            "n_nonnull": 160,
+            "sum": 18402.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47308870566675887,
@@ -5086,6 +5220,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 158.73125,
+            "median": 182.0,
+            "n_nonnull": 160,
+            "sum": 25397.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -5539,6 +5679,9 @@
             "recovered": 1024,
             "uninfected": 150544
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 79
+          },
           "positive_acquisition_day_hist": {
             "0": 38,
             "1": 122,
@@ -5647,6 +5790,11 @@
             "subclinical_onset_by_day31": 19411,
             "true_never_symptomatic": 12426,
             "undetermined_or_not_yet_presenting": 1171
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 14961,
+            "moderate": 1528,
+            "severe_critical": 1568
           },
           "retest_specimen_reopen_channels": {
             "both": 15898,
@@ -6017,6 +6165,14 @@
           }
         },
         "n_rows": 79,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 31127,
+          "lower_bound_share_of_active_clinical_positive": 0.4198926976579818,
+          "lower_bound_share_of_t4_positive_specimens": 0.24001909868880156,
+          "min_active_clinical_positive_without_dated_onset": 13070,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 18057
+        },
         "role_capture_rates": {
           "crew": 0.7825684600176671,
           "passenger": 0.7549158107746936
@@ -6045,6 +6201,12 @@
             "median": 411.0,
             "n_nonnull": 79,
             "sum": 31127.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 165.44303797468353,
+            "median": 171.0,
+            "n_nonnull": 79,
+            "sum": 13070.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.45523413933372975,
@@ -6129,6 +6291,12 @@
             "median": 3063.0,
             "n_nonnull": 79,
             "sum": 241977.0
+          },
+          "recorded_onsets_total": {
+            "mean": 228.56962025316454,
+            "median": 242.0,
+            "n_nonnull": 79,
+            "sum": 18057.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -6588,6 +6756,9 @@
             "recovered": 1332,
             "uninfected": 349921
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 47,
             "1": 152,
@@ -6696,6 +6867,11 @@
             "subclinical_onset_by_day31": 29208,
             "true_never_symptomatic": 19010,
             "undetermined_or_not_yet_presenting": 2518
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 22397,
+            "moderate": 2258,
+            "severe_critical": 2490
           },
           "retest_specimen_reopen_channels": {
             "both": 23739,
@@ -7066,6 +7242,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 46782,
+          "lower_bound_share_of_active_clinical_positive": 0.4197554615022872,
+          "lower_bound_share_of_t4_positive_specimens": 0.23735676642653386,
+          "min_active_clinical_positive_without_dated_onset": 19637,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 27145
+        },
         "role_capture_rates": {
           "crew": 0.7730713437953317,
           "passenger": 0.7568242910687919
@@ -7094,6 +7278,12 @@
             "median": 360.5,
             "n_nonnull": 160,
             "sum": 46782.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 122.73125,
+            "median": 147.5,
+            "n_nonnull": 160,
+            "sum": 19637.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4743990751091055,
@@ -7178,6 +7368,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 169.65625,
+            "median": 207.0,
+            "n_nonnull": 160,
+            "sum": 27145.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -7635,6 +7831,9 @@
             "recovered": 1167,
             "uninfected": 152417
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 82
+          },
           "positive_acquisition_day_hist": {
             "0": 36,
             "1": 125,
@@ -7743,6 +7942,11 @@
             "subclinical_onset_by_day31": 21142,
             "true_never_symptomatic": 13517,
             "undetermined_or_not_yet_presenting": 1179
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 16111,
+            "moderate": 1594,
+            "severe_critical": 1825
           },
           "retest_specimen_reopen_channels": {
             "both": 17174,
@@ -8113,6 +8317,14 @@
           }
         },
         "n_rows": 82,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 33675,
+          "lower_bound_share_of_active_clinical_positive": 0.4200445434298441,
+          "lower_bound_share_of_t4_positive_specimens": 0.24017318957466677,
+          "min_active_clinical_positive_without_dated_onset": 14145,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 19530
+        },
         "role_capture_rates": {
           "crew": 0.7863975734951003,
           "passenger": 0.7485939553219448
@@ -8141,6 +8353,12 @@
             "median": 410.5,
             "n_nonnull": 82,
             "sum": 33675.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 172.5,
+            "median": 174.0,
+            "n_nonnull": 82,
+            "sum": 14145.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4553837468455139,
@@ -8225,6 +8443,12 @@
             "median": 3063.0,
             "n_nonnull": 82,
             "sum": 251166.0
+          },
+          "recorded_onsets_total": {
+            "mean": 238.17073170731706,
+            "median": 236.0,
+            "n_nonnull": 82,
+            "sum": 19530.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -8679,6 +8903,9 @@
             "recovered": 1545,
             "uninfected": 344044
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 50,
             "1": 136,
@@ -8786,6 +9013,11 @@
             "subclinical_onset_by_day31": 30758,
             "true_never_symptomatic": 19960,
             "undetermined_or_not_yet_presenting": 2384
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 23216,
+            "moderate": 2524,
+            "severe_critical": 2615
           },
           "retest_specimen_reopen_channels": {
             "both": 24647,
@@ -9156,6 +9388,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 48717,
+          "lower_bound_share_of_active_clinical_positive": 0.41796498142332245,
+          "lower_bound_share_of_t4_positive_specimens": 0.23644027450388416,
+          "min_active_clinical_positive_without_dated_onset": 20362,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 28355
+        },
         "role_capture_rates": {
           "crew": 0.7726349464276646,
           "passenger": 0.7489549800605391
@@ -9184,6 +9424,12 @@
             "median": 369.5,
             "n_nonnull": 160,
             "sum": 48717.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 127.2625,
+            "median": 153.5,
+            "n_nonnull": 160,
+            "sum": 20362.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4718343589027405,
@@ -9268,6 +9514,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 177.21875,
+            "median": 213.5,
+            "n_nonnull": 160,
+            "sum": 28355.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -9721,6 +9973,9 @@
             "recovered": 1382,
             "uninfected": 148450
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 82
+          },
           "positive_acquisition_day_hist": {
             "0": 40,
             "1": 109,
@@ -9828,6 +10083,11 @@
             "subclinical_onset_by_day31": 22193,
             "true_never_symptomatic": 14163,
             "undetermined_or_not_yet_presenting": 1139
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 16699,
+            "moderate": 1831,
+            "severe_critical": 1872
           },
           "retest_specimen_reopen_channels": {
             "both": 17737,
@@ -10198,6 +10458,14 @@
           }
         },
         "n_rows": 82,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 35122,
+          "lower_bound_share_of_active_clinical_positive": 0.41911052901315415,
+          "lower_bound_share_of_t4_positive_specimens": 0.24044822685767492,
+          "min_active_clinical_positive_without_dated_onset": 14720,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 20402
+        },
         "role_capture_rates": {
           "crew": 0.7832676796098293,
           "passenger": 0.7399760423252254
@@ -10226,6 +10494,12 @@
             "median": 434.0,
             "n_nonnull": 82,
             "sum": 35122.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 179.5121951219512,
+            "median": 182.0,
+            "n_nonnull": 82,
+            "sum": 14720.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.45243949171804654,
@@ -10310,6 +10584,12 @@
             "median": 3063.0,
             "n_nonnull": 82,
             "sum": 251166.0
+          },
+          "recorded_onsets_total": {
+            "mean": 248.8048780487805,
+            "median": 252.0,
+            "n_nonnull": 82,
+            "sum": 20402.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -10769,6 +11049,9 @@
             "recovered": 1687,
             "uninfected": 337384
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 57,
             "1": 151,
@@ -10877,6 +11160,11 @@
             "subclinical_onset_by_day31": 32480,
             "true_never_symptomatic": 20640,
             "undetermined_or_not_yet_presenting": 2454
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 24382,
+            "moderate": 2665,
+            "severe_critical": 2694
           },
           "retest_specimen_reopen_channels": {
             "both": 25963,
@@ -11247,6 +11535,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 51020,
+          "lower_bound_share_of_active_clinical_positive": 0.41707173657389257,
+          "lower_bound_share_of_t4_positive_specimens": 0.23557479408378354,
+          "min_active_clinical_positive_without_dated_onset": 21279,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 29741
+        },
         "role_capture_rates": {
           "crew": 0.7762246262307038,
           "passenger": 0.7479160447332767
@@ -11275,6 +11571,12 @@
             "median": 370.0,
             "n_nonnull": 160,
             "sum": 51020.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 132.99375,
+            "median": 156.0,
+            "n_nonnull": 160,
+            "sum": 21279.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47111927035346346,
@@ -11359,6 +11661,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 185.88125,
+            "median": 212.5,
+            "n_nonnull": 160,
+            "sum": 29741.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -11819,6 +12127,9 @@
             "recovered": 1538,
             "uninfected": 151071
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 85
+          },
           "positive_acquisition_day_hist": {
             "0": 43,
             "1": 129,
@@ -11927,6 +12238,11 @@
             "subclinical_onset_by_day31": 23751,
             "true_never_symptomatic": 14843,
             "undetermined_or_not_yet_presenting": 1193
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 17899,
+            "moderate": 1970,
+            "severe_critical": 2007
           },
           "retest_specimen_reopen_channels": {
             "both": 18877,
@@ -12297,6 +12613,14 @@
           }
         },
         "n_rows": 85,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 37493,
+          "lower_bound_share_of_active_clinical_positive": 0.41653108580268317,
+          "lower_bound_share_of_t4_positive_specimens": 0.239051569746973,
+          "min_active_clinical_positive_without_dated_onset": 15617,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 21876
+        },
         "role_capture_rates": {
           "crew": 0.7871262399200742,
           "passenger": 0.7385977172140694
@@ -12325,6 +12649,12 @@
             "median": 454.0,
             "n_nonnull": 85,
             "sum": 37493.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 183.72941176470587,
+            "median": 186.0,
+            "n_nonnull": 85,
+            "sum": 15617.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4511265931067312,
@@ -12409,6 +12739,12 @@
             "median": 3063.0,
             "n_nonnull": 85,
             "sum": 260355.0
+          },
+          "recorded_onsets_total": {
+            "mean": 257.36470588235295,
+            "median": 264.0,
+            "n_nonnull": 85,
+            "sum": 21876.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -12864,6 +13200,9 @@
             "recovered": 2068,
             "uninfected": 328753
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 56,
             "1": 150,
@@ -12971,6 +13310,11 @@
             "subclinical_onset_by_day31": 34502,
             "true_never_symptomatic": 22146,
             "undetermined_or_not_yet_presenting": 2413
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 25978,
+            "moderate": 2708,
+            "severe_critical": 2781
           },
           "retest_specimen_reopen_channels": {
             "both": 27871,
@@ -13341,6 +13685,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 53879,
+          "lower_bound_share_of_active_clinical_positive": 0.41596911598210806,
+          "lower_bound_share_of_t4_positive_specimens": 0.23512626024192448,
+          "min_active_clinical_positive_without_dated_onset": 22412,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 31467
+        },
         "role_capture_rates": {
           "crew": 0.777749811225774,
           "passenger": 0.7408642550104486
@@ -13369,6 +13721,12 @@
             "median": 396.0,
             "n_nonnull": 160,
             "sum": 53879.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 140.075,
+            "median": 168.0,
+            "n_nonnull": 160,
+            "sum": 22412.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4710059086426763,
@@ -13453,6 +13811,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 196.66875,
+            "median": 228.0,
+            "n_nonnull": 160,
+            "sum": 31467.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -13909,6 +14273,9 @@
             "recovered": 1930,
             "uninfected": 152700
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 88
+          },
           "positive_acquisition_day_hist": {
             "0": 45,
             "1": 131,
@@ -14015,6 +14382,11 @@
             "subclinical_onset_by_day31": 25549,
             "true_never_symptomatic": 16156,
             "undetermined_or_not_yet_presenting": 1225
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 19101,
+            "moderate": 2008,
+            "severe_critical": 2053
           },
           "retest_specimen_reopen_channels": {
             "both": 20404,
@@ -14385,6 +14757,14 @@
           }
         },
         "n_rows": 88,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 39605,
+          "lower_bound_share_of_active_clinical_positive": 0.4151748516601439,
+          "lower_bound_share_of_t4_positive_specimens": 0.23721795833573778,
+          "min_active_clinical_positive_without_dated_onset": 16443,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 23162
+        },
         "role_capture_rates": {
           "crew": 0.781084656084656,
           "passenger": 0.7289276337738065
@@ -14413,6 +14793,12 @@
             "median": 454.0,
             "n_nonnull": 88,
             "sum": 39605.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 186.85227272727272,
+            "median": 187.5,
+            "n_nonnull": 88,
+            "sum": 16443.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.45423723286140427,
@@ -14497,6 +14883,12 @@
             "median": 3063.0,
             "n_nonnull": 88,
             "sum": 269544.0
+          },
+          "recorded_onsets_total": {
+            "mean": 263.20454545454544,
+            "median": 269.0,
+            "n_nonnull": 88,
+            "sum": 23162.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -14960,6 +15352,9 @@
             "recovered": 2137,
             "uninfected": 321855
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 58,
             "1": 144,
@@ -15070,6 +15465,11 @@
             "subclinical_onset_by_day31": 36240,
             "true_never_symptomatic": 23291,
             "undetermined_or_not_yet_presenting": 2591
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 27096,
+            "moderate": 2801,
+            "severe_critical": 2968
           },
           "retest_specimen_reopen_channels": {
             "both": 28730,
@@ -15440,6 +15840,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 56334,
+          "lower_bound_share_of_active_clinical_positive": 0.41660453722441154,
+          "lower_bound_share_of_t4_positive_specimens": 0.23582905433242562,
+          "min_active_clinical_positive_without_dated_onset": 23469,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 32865
+        },
         "role_capture_rates": {
           "crew": 0.7732926078931177,
           "passenger": 0.737112341283724
@@ -15468,6 +15876,12 @@
             "median": 414.5,
             "n_nonnull": 160,
             "sum": 56334.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 146.68125,
+            "median": 175.0,
+            "n_nonnull": 160,
+            "sum": 23469.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.46979692520554084,
@@ -15552,6 +15966,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 205.40625,
+            "median": 239.5,
+            "n_nonnull": 160,
+            "sum": 32865.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -16016,6 +16436,9 @@
             "recovered": 1958,
             "uninfected": 149885
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 88
+          },
           "positive_acquisition_day_hist": {
             "0": 48,
             "1": 125,
@@ -16125,6 +16548,11 @@
             "subclinical_onset_by_day31": 26451,
             "true_never_symptomatic": 16764,
             "undetermined_or_not_yet_presenting": 1312
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 19608,
+            "moderate": 2058,
+            "severe_critical": 2180
           },
           "retest_specimen_reopen_channels": {
             "both": 20595,
@@ -16495,6 +16923,14 @@
           }
         },
         "n_rows": 88,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 40699,
+          "lower_bound_share_of_active_clinical_positive": 0.41408879825057127,
+          "lower_bound_share_of_t4_positive_specimens": 0.2369457019936451,
+          "min_active_clinical_positive_without_dated_onset": 16853,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 23846
+        },
         "role_capture_rates": {
           "crew": 0.7781092612196452,
           "passenger": 0.7232490477462156
@@ -16523,6 +16959,12 @@
             "median": 474.0,
             "n_nonnull": 88,
             "sum": 40699.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 191.51136363636363,
+            "median": 195.0,
+            "n_nonnull": 88,
+            "sum": 16853.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4530131817360569,
@@ -16607,6 +17049,12 @@
             "median": 3063.0,
             "n_nonnull": 88,
             "sum": 269544.0
+          },
+          "recorded_onsets_total": {
+            "mean": 270.97727272727275,
+            "median": 273.0,
+            "n_nonnull": 88,
+            "sum": 23846.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -17070,6 +17518,9 @@
             "recovered": 2481,
             "uninfected": 312466
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 51,
             "1": 146,
@@ -17179,6 +17630,11 @@
             "subclinical_onset_by_day31": 38635,
             "true_never_symptomatic": 24853,
             "undetermined_or_not_yet_presenting": 2499
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 28678,
+            "moderate": 2901,
+            "severe_critical": 3178
           },
           "retest_specimen_reopen_channels": {
             "both": 30488,
@@ -17549,6 +18005,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 59532,
+          "lower_bound_share_of_active_clinical_positive": 0.41616273600752535,
+          "lower_bound_share_of_t4_positive_specimens": 0.23598609325141687,
+          "min_active_clinical_positive_without_dated_onset": 24775,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 34757
+        },
         "role_capture_rates": {
           "crew": 0.7745157196063336,
           "passenger": 0.7304020855340304
@@ -17577,6 +18041,12 @@
             "median": 447.5,
             "n_nonnull": 160,
             "sum": 59532.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 154.84375,
+            "median": 182.0,
+            "n_nonnull": 160,
+            "sum": 24775.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4685934263632991,
@@ -17661,6 +18131,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 217.23125,
+            "median": 256.0,
+            "n_nonnull": 160,
+            "sum": 34757.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -18125,6 +18601,9 @@
             "recovered": 2280,
             "uninfected": 151671
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 92
+          },
           "positive_acquisition_day_hist": {
             "0": 42,
             "1": 129,
@@ -18234,6 +18713,11 @@
             "subclinical_onset_by_day31": 28999,
             "true_never_symptomatic": 18396,
             "undetermined_or_not_yet_presenting": 1258
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 21402,
+            "moderate": 2165,
+            "severe_critical": 2414
           },
           "retest_specimen_reopen_channels": {
             "both": 22366,
@@ -18604,6 +19088,14 @@
           }
         },
         "n_rows": 92,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 44230,
+          "lower_bound_share_of_active_clinical_positive": 0.4125932624915216,
+          "lower_bound_share_of_t4_positive_specimens": 0.23638294840740404,
+          "min_active_clinical_positive_without_dated_onset": 18249,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 25981
+        },
         "role_capture_rates": {
           "crew": 0.7764047904892976,
           "passenger": 0.7170064170296111
@@ -18632,6 +19124,12 @@
             "median": 485.0,
             "n_nonnull": 92,
             "sum": 44230.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 198.3586956521739,
+            "median": 200.0,
+            "n_nonnull": 92,
+            "sum": 18249.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.45182439022621596,
@@ -18716,6 +19214,12 @@
             "median": 3063.0,
             "n_nonnull": 92,
             "sum": 281796.0
+          },
+          "recorded_onsets_total": {
+            "mean": 282.4021739130435,
+            "median": 284.5,
+            "n_nonnull": 92,
+            "sum": 25981.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -19176,6 +19680,9 @@
             "recovered": 2883,
             "uninfected": 305304
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 51,
             "1": 132,
@@ -19284,6 +19791,11 @@
             "subclinical_onset_by_day31": 40579,
             "true_never_symptomatic": 26136,
             "undetermined_or_not_yet_presenting": 2421
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 30028,
+            "moderate": 3158,
+            "severe_critical": 3273
           },
           "retest_specimen_reopen_channels": {
             "both": 31343,
@@ -19654,6 +20166,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 62164,
+          "lower_bound_share_of_active_clinical_positive": 0.4135029920854514,
+          "lower_bound_share_of_t4_positive_specimens": 0.23475529009927212,
+          "min_active_clinical_positive_without_dated_onset": 25705,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 36459
+        },
         "role_capture_rates": {
           "crew": 0.7738304182049265,
           "passenger": 0.7227540298179017
@@ -19682,6 +20202,12 @@
             "median": 467.5,
             "n_nonnull": 160,
             "sum": 62164.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 160.65625,
+            "median": 189.0,
+            "n_nonnull": 160,
+            "sum": 25705.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4667235059164467,
@@ -19766,6 +20292,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 227.86875,
+            "median": 269.0,
+            "n_nonnull": 160,
+            "sum": 36459.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -20227,6 +20759,9 @@
             "recovered": 2683,
             "uninfected": 152895
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 95
+          },
           "positive_acquisition_day_hist": {
             "0": 43,
             "1": 115,
@@ -20334,6 +20869,11 @@
             "subclinical_onset_by_day31": 31056,
             "true_never_symptomatic": 19808,
             "undetermined_or_not_yet_presenting": 1285
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 22787,
+            "moderate": 2377,
+            "severe_critical": 2486
           },
           "retest_specimen_reopen_channels": {
             "both": 23313,
@@ -20704,6 +21244,14 @@
           }
         },
         "n_rows": 95,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 46995,
+          "lower_bound_share_of_active_clinical_positive": 0.4116395361208639,
+          "lower_bound_share_of_t4_positive_specimens": 0.2354466122220464,
+          "min_active_clinical_positive_without_dated_onset": 19345,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 27650
+        },
         "role_capture_rates": {
           "crew": 0.7757317309556115,
           "passenger": 0.7093635558534191
@@ -20732,6 +21280,12 @@
             "median": 504.0,
             "n_nonnull": 95,
             "sum": 46995.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 203.6315789473684,
+            "median": 206.0,
+            "n_nonnull": 95,
+            "sum": 19345.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.45173961671120544,
@@ -20816,6 +21370,12 @@
             "median": 3063.0,
             "n_nonnull": 95,
             "sum": 290985.0
+          },
+          "recorded_onsets_total": {
+            "mean": 291.05263157894734,
+            "median": 298.0,
+            "n_nonnull": 95,
+            "sum": 27650.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -21272,6 +21832,9 @@
             "recovered": 3345,
             "uninfected": 298943
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 55,
             "1": 154,
@@ -21380,6 +21943,11 @@
             "subclinical_onset_by_day31": 42237,
             "true_never_symptomatic": 26813,
             "undetermined_or_not_yet_presenting": 2386
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 30991,
+            "moderate": 3199,
+            "severe_critical": 3505
           },
           "retest_specimen_reopen_channels": {
             "both": 32384,
@@ -21750,6 +22318,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 64069,
+          "lower_bound_share_of_active_clinical_positive": 0.4116499399085361,
+          "lower_bound_share_of_t4_positive_specimens": 0.23398422598188384,
+          "min_active_clinical_positive_without_dated_onset": 26374,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 37695
+        },
         "role_capture_rates": {
           "crew": 0.7758751532369481,
           "passenger": 0.7137047687937756
@@ -21778,6 +22354,12 @@
             "median": 485.5,
             "n_nonnull": 160,
             "sum": 64069.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 164.8375,
+            "median": 194.5,
+            "n_nonnull": 160,
+            "sum": 26374.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4654279714012142,
@@ -21862,6 +22444,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 235.59375,
+            "median": 280.0,
+            "n_nonnull": 160,
+            "sum": 37695.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -22319,6 +22907,9 @@
             "recovered": 3161,
             "uninfected": 151070
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 97
+          },
           "positive_acquisition_day_hist": {
             "0": 50,
             "1": 138,
@@ -22427,6 +23018,11 @@
             "subclinical_onset_by_day31": 33112,
             "true_never_symptomatic": 20681,
             "undetermined_or_not_yet_presenting": 1240
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 23968,
+            "moderate": 2479,
+            "severe_critical": 2753
           },
           "retest_specimen_reopen_channels": {
             "both": 24536,
@@ -22797,6 +23393,14 @@
           }
         },
         "n_rows": 97,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 49493,
+          "lower_bound_share_of_active_clinical_positive": 0.41001757824338797,
+          "lower_bound_share_of_t4_positive_specimens": 0.23506585272619862,
+          "min_active_clinical_positive_without_dated_onset": 20293,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 29200
+        },
         "role_capture_rates": {
           "crew": 0.7750549220629773,
           "passenger": 0.7003063960168517
@@ -22825,6 +23429,12 @@
             "median": 518.0,
             "n_nonnull": 97,
             "sum": 49493.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 209.20618556701032,
+            "median": 209.0,
+            "n_nonnull": 97,
+            "sum": 20293.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.45143899815444133,
@@ -22909,6 +23519,12 @@
             "median": 3063.0,
             "n_nonnull": 97,
             "sum": 297111.0
+          },
+          "recorded_onsets_total": {
+            "mean": 301.03092783505156,
+            "median": 304.0,
+            "n_nonnull": 97,
+            "sum": 29200.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -23364,6 +23980,9 @@
             "recovered": 3702,
             "uninfected": 291929
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 160
+          },
           "positive_acquisition_day_hist": {
             "0": 51,
             "1": 145,
@@ -23473,6 +24092,11 @@
             "subclinical_onset_by_day31": 44383,
             "true_never_symptomatic": 28140,
             "undetermined_or_not_yet_presenting": 2452
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 32120,
+            "moderate": 3405,
+            "severe_critical": 3530
           },
           "retest_specimen_reopen_channels": {
             "both": 33297,
@@ -23843,6 +24467,14 @@
           }
         },
         "n_rows": 160,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 66308,
+          "lower_bound_share_of_active_clinical_positive": 0.41100621342824395,
+          "lower_bound_share_of_t4_positive_specimens": 0.23392932249508588,
+          "min_active_clinical_positive_without_dated_onset": 27253,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 39055
+        },
         "role_capture_rates": {
           "crew": 0.7670803371946755,
           "passenger": 0.7088896207534264
@@ -23871,6 +24503,12 @@
             "median": 503.5,
             "n_nonnull": 160,
             "sum": 66308.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 170.33125,
+            "median": 200.5,
+            "n_nonnull": 160,
+            "sum": 27253.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4634791556001608,
@@ -23955,6 +24593,12 @@
             "median": 3063.0,
             "n_nonnull": 160,
             "sum": 490080.0
+          },
+          "recorded_onsets_total": {
+            "mean": 244.09375,
+            "median": 295.0,
+            "n_nonnull": 160,
+            "sum": 39055.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -24408,6 +25052,9 @@
             "recovered": 3486,
             "uninfected": 149861
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 98
+          },
           "positive_acquisition_day_hist": {
             "0": 48,
             "1": 127,
@@ -24517,6 +25164,11 @@
             "subclinical_onset_by_day31": 34363,
             "true_never_symptomatic": 21681,
             "undetermined_or_not_yet_presenting": 1287
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 24662,
+            "moderate": 2604,
+            "severe_critical": 2750
           },
           "retest_specimen_reopen_channels": {
             "both": 24988,
@@ -24887,6 +25539,14 @@
           }
         },
         "n_rows": 98,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 50852,
+          "lower_bound_share_of_active_clinical_positive": 0.4097380633996696,
+          "lower_bound_share_of_t4_positive_specimens": 0.23518522699054112,
+          "min_active_clinical_positive_without_dated_onset": 20836,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 30016
+        },
         "role_capture_rates": {
           "crew": 0.7653912689528849,
           "passenger": 0.6950611395369005
@@ -24915,6 +25575,12 @@
             "median": 527.5,
             "n_nonnull": 98,
             "sum": 50852.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 212.6122448979592,
+            "median": 215.0,
+            "n_nonnull": 98,
+            "sum": 20836.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4503006204837636,
@@ -24999,6 +25665,12 @@
             "median": 3063.0,
             "n_nonnull": 98,
             "sum": 300174.0
+          },
+          "recorded_onsets_total": {
+            "mean": 306.2857142857143,
+            "median": 308.5,
+            "n_nonnull": 98,
+            "sum": 30016.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -25451,6 +26123,9 @@
             "recovered": 3096,
             "uninfected": 138437
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 18,
             "1": 71,
@@ -25552,6 +26227,11 @@
             "subclinical_onset_by_day31": 24850,
             "true_never_symptomatic": 15803,
             "undetermined_or_not_yet_presenting": 1562
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 14902,
+            "moderate": 1600,
+            "severe_critical": 1601
           },
           "retest_specimen_reopen_channels": {
             "both": 16972,
@@ -25922,6 +26602,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 30381,
+          "lower_bound_share_of_active_clinical_positive": 0.40413416279911785,
+          "lower_bound_share_of_t4_positive_specimens": 0.2258022988505747,
+          "min_active_clinical_positive_without_dated_onset": 12278,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 18103
+        },
         "role_capture_rates": {
           "crew": 0.6335665740399745,
           "passenger": 0.592410944759938
@@ -25950,6 +26638,12 @@
             "median": 481.5,
             "n_nonnull": 80,
             "sum": 30381.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 153.5,
+            "median": 184.5,
+            "n_nonnull": 80,
+            "sum": 12280.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47922348086628314,
@@ -26034,6 +26728,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 226.2875,
+            "median": 275.5,
+            "n_nonnull": 80,
+            "sum": 18103.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -26487,6 +27187,9 @@
             "recovered": 2878,
             "uninfected": 48341
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 39
+          },
           "positive_acquisition_day_hist": {
             "0": 15,
             "1": 58,
@@ -26586,6 +27289,11 @@
             "subclinical_onset_by_day31": 17251,
             "true_never_symptomatic": 10817,
             "undetermined_or_not_yet_presenting": 511
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 9981,
+            "moderate": 1071,
+            "severe_critical": 1110
           },
           "retest_specimen_reopen_channels": {
             "both": 10809,
@@ -26956,6 +27664,14 @@
           }
         },
         "n_rows": 39,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 20261,
+          "lower_bound_share_of_active_clinical_positive": 0.39973347811065596,
+          "lower_bound_share_of_t4_positive_specimens": 0.22383439736893015,
+          "min_active_clinical_positive_without_dated_onset": 8099,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 12162
+        },
         "role_capture_rates": {
           "crew": 0.6175036314588089,
           "passenger": 0.5712491184767278
@@ -26984,6 +27700,12 @@
             "median": 533.0,
             "n_nonnull": 39,
             "sum": 20261.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 207.66666666666666,
+            "median": 205.0,
+            "n_nonnull": 39,
+            "sum": 8099.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.45904549016444146,
@@ -27068,6 +27790,12 @@
             "median": 3063.0,
             "n_nonnull": 39,
             "sum": 119457.0
+          },
+          "recorded_onsets_total": {
+            "mean": 311.84615384615387,
+            "median": 320.0,
+            "n_nonnull": 39,
+            "sum": 12162.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -27515,6 +28243,9 @@
             "recovered": 473,
             "uninfected": 194981
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 9,
             "1": 52,
@@ -27613,6 +28344,11 @@
             "subclinical_onset_by_day31": 10618,
             "true_never_symptomatic": 6861,
             "undetermined_or_not_yet_presenting": 1537
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 6704,
+            "moderate": 709,
+            "severe_critical": 658
           },
           "retest_specimen_reopen_channels": {
             "both": 8207,
@@ -27983,6 +28719,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 13985,
+          "lower_bound_share_of_active_clinical_positive": 0.42288165892027174,
+          "lower_bound_share_of_t4_positive_specimens": 0.23236807983969196,
+          "min_active_clinical_positive_without_dated_onset": 5914,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 8071
+        },
         "role_capture_rates": {
           "crew": 0.667075928917609,
           "passenger": 0.6495624502784407
@@ -28011,6 +28755,12 @@
             "median": 142.5,
             "n_nonnull": 80,
             "sum": 13985.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 73.9375,
+            "median": 57.0,
+            "n_nonnull": 80,
+            "sum": 5915.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.5291994027897929,
@@ -28095,6 +28845,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 100.8875,
+            "median": 81.0,
+            "n_nonnull": 80,
+            "sum": 8071.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -28535,6 +29291,9 @@
             "recovered": 348,
             "uninfected": 24042
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 13
+          },
           "positive_acquisition_day_hist": {
             "0": 2,
             "1": 25,
@@ -28632,6 +29391,11 @@
             "subclinical_onset_by_day31": 3501,
             "true_never_symptomatic": 2143,
             "undetermined_or_not_yet_presenting": 237
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 2146,
+            "moderate": 232,
+            "severe_critical": 228
           },
           "retest_specimen_reopen_channels": {
             "both": 2589,
@@ -29002,6 +29766,14 @@
           }
         },
         "n_rows": 13,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 4532,
+          "lower_bound_share_of_active_clinical_positive": 0.42497793468667255,
+          "lower_bound_share_of_t4_positive_specimens": 0.2375431672422299,
+          "min_active_clinical_positive_without_dated_onset": 1926,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 2606
+        },
         "role_capture_rates": {
           "crew": 0.6736554238833181,
           "passenger": 0.6279781420765027
@@ -29030,6 +29802,12 @@
             "median": 332.0,
             "n_nonnull": 13,
             "sum": 4532.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 148.15384615384616,
+            "median": 140.0,
+            "n_nonnull": 13,
+            "sum": 1926.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47837104030992234,
@@ -29114,6 +29892,12 @@
             "median": 3063.0,
             "n_nonnull": 13,
             "sum": 39819.0
+          },
+          "recorded_onsets_total": {
+            "mean": 200.46153846153845,
+            "median": 192.0,
+            "n_nonnull": 13,
+            "sum": 2606.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -29554,6 +30338,9 @@
             "recovered": 295,
             "uninfected": 233341
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 16,
             "1": 41,
@@ -29641,6 +30428,11 @@
             "subclinical_onset_by_day31": 3619,
             "true_never_symptomatic": 2385,
             "undetermined_or_not_yet_presenting": 716
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 1907,
+            "moderate": 191,
+            "severe_critical": 180
           },
           "retest_specimen_reopen_channels": {},
           "role_confirmed_eligible": {
@@ -29926,6 +30718,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 3309,
+          "lower_bound_share_of_active_clinical_positive": 0.31157449380477487,
+          "lower_bound_share_of_t4_positive_specimens": 0.16391096979332273,
+          "min_active_clinical_positive_without_dated_onset": 1031,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 2278
+        },
         "role_capture_rates": {
           "crew": 0.568413521731354,
           "passenger": 0.5356960993991241
@@ -29954,6 +30754,12 @@
             "median": 33.0,
             "n_nonnull": 80,
             "sum": 3309.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 12.95,
+            "median": 8.5,
+            "n_nonnull": 80,
+            "sum": 1036.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.5320724764177441,
@@ -30038,6 +30844,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 28.475,
+            "median": 23.5,
+            "n_nonnull": 80,
+            "sum": 2278.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -30473,6 +31285,9 @@
             "recovered": 181,
             "uninfected": 55340
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 20
+          },
           "positive_acquisition_day_hist": {
             "0": 8,
             "1": 25,
@@ -30558,6 +31373,11 @@
             "subclinical_onset_by_day31": 1869,
             "true_never_symptomatic": 1193,
             "undetermined_or_not_yet_presenting": 252
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 964,
+            "moderate": 98,
+            "severe_critical": 98
           },
           "retest_specimen_reopen_channels": {},
           "role_confirmed_eligible": {
@@ -30843,6 +31663,14 @@
           }
         },
         "n_rows": 20,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 1739,
+          "lower_bound_share_of_active_clinical_positive": 0.3329499712478436,
+          "lower_bound_share_of_t4_positive_specimens": 0.18009331259720063,
+          "min_active_clinical_positive_without_dated_onset": 579,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 1160
+        },
         "role_capture_rates": {
           "crew": 0.5502706883217324,
           "passenger": 0.5418152992469283
@@ -30871,6 +31699,12 @@
             "median": 84.5,
             "n_nonnull": 20,
             "sum": 1739.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 28.95,
+            "median": 27.0,
+            "n_nonnull": 20,
+            "sum": 579.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.5323269595750445,
@@ -30955,6 +31789,12 @@
             "median": 3063.0,
             "n_nonnull": 20,
             "sum": 61260.0
+          },
+          "recorded_onsets_total": {
+            "mean": 58.0,
+            "median": 55.0,
+            "n_nonnull": 20,
+            "sum": 1160.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -31401,6 +32241,9 @@
             "recovered": 696,
             "uninfected": 213595
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 9,
             "1": 66,
@@ -31489,6 +32332,11 @@
             "subclinical_onset_by_day31": 9999,
             "true_never_symptomatic": 6627,
             "undetermined_or_not_yet_presenting": 1176
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 5231,
+            "moderate": 477,
+            "severe_critical": 536
           },
           "retest_specimen_reopen_channels": {},
           "role_confirmed_eligible": {
@@ -31773,6 +32621,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 9481,
+          "lower_bound_share_of_active_clinical_positive": 0.34141968146819957,
+          "lower_bound_share_of_t4_positive_specimens": 0.18276777144147704,
+          "min_active_clinical_positive_without_dated_onset": 3237,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 6244
+        },
         "role_capture_rates": {
           "crew": 0.5697498377910749,
           "passenger": 0.5600375939849624
@@ -31801,6 +32657,12 @@
             "median": 118.5,
             "n_nonnull": 80,
             "sum": 9481.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 40.675,
+            "median": 34.0,
+            "n_nonnull": 80,
+            "sum": 3254.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.524288946741307,
@@ -31885,6 +32747,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 78.05,
+            "median": 77.5,
+            "n_nonnull": 80,
+            "sum": 6244.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -32326,6 +33194,9 @@
             "recovered": 566,
             "uninfected": 84797
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 35
+          },
           "positive_acquisition_day_hist": {
             "0": 9,
             "1": 53,
@@ -32414,6 +33285,11 @@
             "subclinical_onset_by_day31": 7066,
             "true_never_symptomatic": 4655,
             "undetermined_or_not_yet_presenting": 602
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 3805,
+            "moderate": 353,
+            "severe_critical": 409
           },
           "retest_specimen_reopen_channels": {},
           "role_confirmed_eligible": {
@@ -32698,6 +33574,14 @@
           }
         },
         "n_rows": 35,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 7079,
+          "lower_bound_share_of_active_clinical_positive": 0.3548523802797005,
+          "lower_bound_share_of_t4_positive_specimens": 0.19453264152404554,
+          "min_active_clinical_positive_without_dated_onset": 2512,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 4567
+        },
         "role_capture_rates": {
           "crew": 0.5624790993200313,
           "passenger": 0.5753732122350976
@@ -32726,6 +33610,12 @@
             "median": 201.0,
             "n_nonnull": 35,
             "sum": 7079.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 71.77142857142857,
+            "median": 74.0,
+            "n_nonnull": 35,
+            "sum": 2512.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.5158693612542492,
@@ -32810,6 +33700,12 @@
             "median": 3063.0,
             "n_nonnull": 35,
             "sum": 107205.0
+          },
+          "recorded_onsets_total": {
+            "mean": 130.4857142857143,
+            "median": 134.0,
+            "n_nonnull": 35,
+            "sum": 4567.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -33260,6 +34156,9 @@
             "recovered": 2523,
             "uninfected": 174056
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 15,
             "1": 85,
@@ -33349,6 +34248,11 @@
             "subclinical_onset_by_day31": 23039,
             "true_never_symptomatic": 14638,
             "undetermined_or_not_yet_presenting": 1291
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 12474,
+            "moderate": 1357,
+            "severe_critical": 1413
           },
           "retest_specimen_reopen_channels": {},
           "role_confirmed_eligible": {
@@ -33633,6 +34537,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 23702,
+          "lower_bound_share_of_active_clinical_positive": 0.3568475234157455,
+          "lower_bound_share_of_t4_positive_specimens": 0.20470992569644456,
+          "min_active_clinical_positive_without_dated_onset": 8458,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 15244
+        },
         "role_capture_rates": {
           "crew": 0.5122664786746564,
           "passenger": 0.5879745265073195
@@ -33661,6 +34573,12 @@
             "median": 328.0,
             "n_nonnull": 80,
             "sum": 23702.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 105.725,
+            "median": 121.0,
+            "n_nonnull": 80,
+            "sum": 8458.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4945783709263496,
@@ -33745,6 +34663,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 190.55,
+            "median": 213.0,
+            "n_nonnull": 80,
+            "sum": 15244.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -34190,6 +35114,9 @@
             "recovered": 2275,
             "uninfected": 95876
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 49
+          },
           "positive_acquisition_day_hist": {
             "0": 13,
             "1": 79,
@@ -34279,6 +35206,11 @@
             "subclinical_onset_by_day31": 17567,
             "true_never_symptomatic": 11069,
             "undetermined_or_not_yet_presenting": 610
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 9718,
+            "moderate": 1085,
+            "severe_critical": 1119
           },
           "retest_specimen_reopen_channels": {},
           "role_confirmed_eligible": {
@@ -34563,6 +35495,14 @@
           }
         },
         "n_rows": 49,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 18790,
+          "lower_bound_share_of_active_clinical_positive": 0.36551357104843,
+          "lower_bound_share_of_t4_positive_specimens": 0.2150147141694321,
+          "min_active_clinical_positive_without_dated_onset": 6868,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 11922
+        },
         "role_capture_rates": {
           "crew": 0.49103380695737386,
           "passenger": 0.5982394593547554
@@ -34591,6 +35531,12 @@
             "median": 386.0,
             "n_nonnull": 49,
             "sum": 18790.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 140.16326530612244,
+            "median": 142.0,
+            "n_nonnull": 49,
+            "sum": 6868.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47142304069804747,
@@ -34675,6 +35621,12 @@
             "median": 3063.0,
             "n_nonnull": 49,
             "sum": 150087.0
+          },
+          "recorded_onsets_total": {
+            "mean": 243.30612244897958,
+            "median": 241.0,
+            "n_nonnull": 49,
+            "sum": 11922.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -35125,6 +36077,9 @@
             "recovered": 290,
             "uninfected": 228998
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 16,
             "1": 53,
@@ -35230,6 +36185,11 @@
             "subclinical_onset_by_day31": 3424,
             "true_never_symptomatic": 2395,
             "undetermined_or_not_yet_presenting": 670
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 2697,
+            "moderate": 275,
+            "severe_critical": 283
           },
           "retest_specimen_reopen_channels": {
             "both": 1547,
@@ -35598,6 +36558,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 5617,
+          "lower_bound_share_of_active_clinical_positive": 0.4205091685953356,
+          "lower_bound_share_of_t4_positive_specimens": 0.26795235394214406,
+          "min_active_clinical_positive_without_dated_onset": 2362,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 3255
+        },
         "role_capture_rates": {
           "crew": 0.6349206349206349,
           "passenger": 0.7183660933660934
@@ -35626,6 +36594,12 @@
             "median": 56.0,
             "n_nonnull": 80,
             "sum": 5617.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 29.525,
+            "median": 22.5,
+            "n_nonnull": 80,
+            "sum": 2362.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4737095446247651,
@@ -35710,6 +36684,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 40.6875,
+            "median": 30.0,
+            "n_nonnull": 80,
+            "sum": 3255.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -36145,6 +37125,9 @@
             "recovered": 182,
             "uninfected": 53225
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 20
+          },
           "positive_acquisition_day_hist": {
             "0": 10,
             "1": 33,
@@ -36249,6 +37232,11 @@
             "subclinical_onset_by_day31": 1774,
             "true_never_symptomatic": 1167,
             "undetermined_or_not_yet_presenting": 232
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 1419,
+            "moderate": 152,
+            "severe_critical": 152
           },
           "retest_specimen_reopen_channels": {
             "both": 794,
@@ -36616,6 +37604,14 @@
           }
         },
         "n_rows": 20,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 2982,
+          "lower_bound_share_of_active_clinical_positive": 0.4221998658618377,
+          "lower_bound_share_of_t4_positive_specimens": 0.2784166298098187,
+          "min_active_clinical_positive_without_dated_onset": 1259,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 1723
+        },
         "role_capture_rates": {
           "crew": 0.6233927830775612,
           "passenger": 0.7346169114728067
@@ -36644,6 +37640,12 @@
             "median": 148.0,
             "n_nonnull": 20,
             "sum": 2982.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 62.95,
+            "median": 61.0,
+            "n_nonnull": 20,
+            "sum": 1259.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4217461925299405,
@@ -36728,6 +37730,12 @@
             "median": 3063.0,
             "n_nonnull": 20,
             "sum": 61260.0
+          },
+          "recorded_onsets_total": {
+            "mean": 86.15,
+            "median": 87.0,
+            "n_nonnull": 20,
+            "sum": 1723.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -37185,6 +38193,9 @@
             "recovered": 764,
             "uninfected": 202342
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 13,
             "1": 76,
@@ -37295,6 +38306,11 @@
             "subclinical_onset_by_day31": 9744,
             "true_never_symptomatic": 6503,
             "undetermined_or_not_yet_presenting": 1304
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 7469,
+            "moderate": 839,
+            "severe_critical": 804
           },
           "retest_specimen_reopen_channels": {
             "both": 5281,
@@ -37664,6 +38680,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 16082,
+          "lower_bound_share_of_active_clinical_positive": 0.4334038054968288,
+          "lower_bound_share_of_t4_positive_specimens": 0.28702026025366495,
+          "min_active_clinical_positive_without_dated_onset": 6970,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 9112
+        },
         "role_capture_rates": {
           "crew": 0.6331466965285555,
           "passenger": 0.7255837861653693
@@ -37692,6 +38716,12 @@
             "median": 200.5,
             "n_nonnull": 80,
             "sum": 16082.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 87.125,
+            "median": 86.5,
+            "n_nonnull": 80,
+            "sum": 6970.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4381755567420605,
@@ -37776,6 +38806,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 113.9,
+            "median": 111.5,
+            "n_nonnull": 80,
+            "sum": 9112.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -38229,6 +39265,9 @@
             "recovered": 619,
             "uninfected": 78496
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 35
+          },
           "positive_acquisition_day_hist": {
             "0": 10,
             "1": 58,
@@ -38339,6 +39378,11 @@
             "subclinical_onset_by_day31": 6677,
             "true_never_symptomatic": 4397,
             "undetermined_or_not_yet_presenting": 637
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 5179,
+            "moderate": 576,
+            "severe_critical": 583
           },
           "retest_specimen_reopen_channels": {
             "both": 3632,
@@ -38708,6 +39752,14 @@
           }
         },
         "n_rows": 35,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 11236,
+          "lower_bound_share_of_active_clinical_positive": 0.43592025631897474,
+          "lower_bound_share_of_t4_positive_specimens": 0.294705174488568,
+          "min_active_clinical_positive_without_dated_onset": 4898,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 6338
+        },
         "role_capture_rates": {
           "crew": 0.6278422835026609,
           "passenger": 0.7291821364166755
@@ -38736,6 +39788,12 @@
             "median": 325.0,
             "n_nonnull": 35,
             "sum": 11236.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 139.94285714285715,
+            "median": 143.0,
+            "n_nonnull": 35,
+            "sum": 4898.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4059985232353477,
@@ -38820,6 +39878,12 @@
             "median": 3063.0,
             "n_nonnull": 35,
             "sum": 107205.0
+          },
+          "recorded_onsets_total": {
+            "mean": 181.0857142857143,
+            "median": 180.0,
+            "n_nonnull": 35,
+            "sum": 6338.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -39276,6 +40340,9 @@
             "recovered": 691,
             "uninfected": 202765
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 10,
             "1": 74,
@@ -39385,6 +40452,11 @@
             "subclinical_onset_by_day31": 9858,
             "true_never_symptomatic": 6508,
             "undetermined_or_not_yet_presenting": 1147
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 7575,
+            "moderate": 721,
+            "severe_critical": 808
           },
           "retest_specimen_reopen_channels": {
             "both": 5331,
@@ -39754,6 +40826,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 16107,
+          "lower_bound_share_of_active_clinical_positive": 0.43477990935618055,
+          "lower_bound_share_of_t4_positive_specimens": 0.2900393456202112,
+          "min_active_clinical_positive_without_dated_onset": 7003,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 9104
+        },
         "role_capture_rates": {
           "crew": 0.6353164187809857,
           "passenger": 0.7250018809720864
@@ -39782,6 +40862,12 @@
             "median": 200.0,
             "n_nonnull": 80,
             "sum": 16107.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 87.5375,
+            "median": 90.5,
+            "n_nonnull": 80,
+            "sum": 7003.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4262444568034299,
@@ -39866,6 +40952,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 113.8,
+            "median": 110.5,
+            "n_nonnull": 80,
+            "sum": 9104.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -40318,6 +41410,9 @@
             "recovered": 567,
             "uninfected": 77547
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 35
+          },
           "positive_acquisition_day_hist": {
             "0": 8,
             "1": 61,
@@ -40426,6 +41521,11 @@
             "subclinical_onset_by_day31": 6958,
             "true_never_symptomatic": 4554,
             "undetermined_or_not_yet_presenting": 552
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 5494,
+            "moderate": 530,
+            "severe_critical": 575
           },
           "retest_specimen_reopen_channels": {
             "both": 3888,
@@ -40794,6 +41894,14 @@
           }
         },
         "n_rows": 35,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 11699,
+          "lower_bound_share_of_active_clinical_positive": 0.43593469527310025,
+          "lower_bound_share_of_t4_positive_specimens": 0.2956521739130435,
+          "min_active_clinical_positive_without_dated_onset": 5100,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 6599
+        },
         "role_capture_rates": {
           "crew": 0.6359904208005474,
           "passenger": 0.7286434773566266
@@ -40822,6 +41930,12 @@
             "median": 333.0,
             "n_nonnull": 35,
             "sum": 11699.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 145.71428571428572,
+            "median": 144.0,
+            "n_nonnull": 35,
+            "sum": 5100.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4007713890899631,
@@ -40906,6 +42020,12 @@
             "median": 3063.0,
             "n_nonnull": 35,
             "sum": 107205.0
+          },
+          "recorded_onsets_total": {
+            "mean": 188.54285714285714,
+            "median": 190.0,
+            "n_nonnull": 35,
+            "sum": 6599.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -41370,6 +42490,9 @@
             "recovered": 2780,
             "uninfected": 153837
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 19,
             "1": 66,
@@ -41478,6 +42601,11 @@
             "subclinical_onset_by_day31": 23662,
             "true_never_symptomatic": 14799,
             "undetermined_or_not_yet_presenting": 1076
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 17608,
+            "moderate": 1853,
+            "severe_critical": 1920
           },
           "retest_specimen_reopen_channels": {
             "both": 13939,
@@ -41847,6 +42975,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 37022,
+          "lower_bound_share_of_active_clinical_positive": 0.4224785262816704,
+          "lower_bound_share_of_t4_positive_specimens": 0.29435233453149406,
+          "min_active_clinical_positive_without_dated_onset": 15641,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 21381
+        },
         "role_capture_rates": {
           "crew": 0.628760378104446,
           "passenger": 0.6789877964688337
@@ -41875,6 +43011,12 @@
             "median": 549.5,
             "n_nonnull": 80,
             "sum": 37022.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 195.5125,
+            "median": 231.5,
+            "n_nonnull": 80,
+            "sum": 15641.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.37641802608735925,
@@ -41959,6 +43101,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 267.2625,
+            "median": 307.0,
+            "n_nonnull": 80,
+            "sum": 21381.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -42419,6 +43567,9 @@
             "recovered": 2549,
             "uninfected": 85010
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 51
+          },
           "positive_acquisition_day_hist": {
             "0": 17,
             "1": 56,
@@ -42526,6 +43677,11 @@
             "subclinical_onset_by_day31": 18842,
             "true_never_symptomatic": 11748,
             "undetermined_or_not_yet_presenting": 623
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 13906,
+            "moderate": 1481,
+            "severe_critical": 1505
           },
           "retest_specimen_reopen_channels": {
             "both": 10880,
@@ -42893,6 +44049,14 @@
           }
         },
         "n_rows": 51,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 29192,
+          "lower_bound_share_of_active_clinical_positive": 0.42134831460674155,
+          "lower_bound_share_of_t4_positive_specimens": 0.29619997110244184,
+          "min_active_clinical_positive_without_dated_onset": 12300,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 16892
+        },
         "role_capture_rates": {
           "crew": 0.6207603428997391,
           "passenger": 0.6675065510985688
@@ -42921,6 +44085,12 @@
             "median": 583.0,
             "n_nonnull": 51,
             "sum": 29192.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 241.1764705882353,
+            "median": 244.0,
+            "n_nonnull": 51,
+            "sum": 12300.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.3658563022310675,
@@ -43005,6 +44175,12 @@
             "median": 3063.0,
             "n_nonnull": 51,
             "sum": 156213.0
+          },
+          "recorded_onsets_total": {
+            "mean": 331.2156862745098,
+            "median": 331.0,
+            "n_nonnull": 51,
+            "sum": 16892.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -43457,6 +44633,9 @@
             "recovered": 2570,
             "uninfected": 155251
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 20,
             "1": 71,
@@ -43566,6 +44745,11 @@
             "subclinical_onset_by_day31": 22614,
             "true_never_symptomatic": 14681,
             "undetermined_or_not_yet_presenting": 1238
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 17249,
+            "moderate": 1827,
+            "severe_critical": 1847
           },
           "retest_specimen_reopen_channels": {
             "both": 13738,
@@ -43933,6 +45117,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 36354,
+          "lower_bound_share_of_active_clinical_positive": 0.4244649832205534,
+          "lower_bound_share_of_t4_positive_specimens": 0.29629985214769866,
+          "min_active_clinical_positive_without_dated_onset": 15431,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 20923
+        },
         "role_capture_rates": {
           "crew": 0.6320309145556032,
           "passenger": 0.6815367387939268
@@ -43961,6 +45153,12 @@
             "median": 538.5,
             "n_nonnull": 80,
             "sum": 36354.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 192.8875,
+            "median": 226.5,
+            "n_nonnull": 80,
+            "sum": 15431.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.3880327969351127,
@@ -44045,6 +45243,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 261.5375,
+            "median": 303.0,
+            "n_nonnull": 80,
+            "sum": 20923.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -44498,6 +45702,9 @@
             "recovered": 2334,
             "uninfected": 82606
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 49
+          },
           "positive_acquisition_day_hist": {
             "0": 18,
             "1": 64,
@@ -44607,6 +45814,11 @@
             "subclinical_onset_by_day31": 17233,
             "true_never_symptomatic": 11079,
             "undetermined_or_not_yet_presenting": 654
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 13158,
+            "moderate": 1429,
+            "severe_critical": 1425
           },
           "retest_specimen_reopen_channels": {
             "both": 10482,
@@ -44974,6 +46186,14 @@
           }
         },
         "n_rows": 49,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 27796,
+          "lower_bound_share_of_active_clinical_positive": 0.42394589149517914,
+          "lower_bound_share_of_t4_positive_specimens": 0.30031346364586253,
+          "min_active_clinical_positive_without_dated_onset": 11784,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 16012
+        },
         "role_capture_rates": {
           "crew": 0.6246592992715199,
           "passenger": 0.6718508997429306
@@ -45002,6 +46222,12 @@
             "median": 577.0,
             "n_nonnull": 49,
             "sum": 27796.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 240.48979591836735,
+            "median": 244.0,
+            "n_nonnull": 49,
+            "sum": 11784.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.36271528910709255,
@@ -45086,6 +46312,12 @@
             "median": 3063.0,
             "n_nonnull": 49,
             "sum": 150087.0
+          },
+          "recorded_onsets_total": {
+            "mean": 326.7755102040816,
+            "median": 328.0,
+            "n_nonnull": 49,
+            "sum": 16012.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -45541,6 +46773,9 @@
             "recovered": 3298,
             "uninfected": 151700
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 9,
             "1": 50,
@@ -45640,6 +46875,11 @@
             "subclinical_onset_by_day31": 24933,
             "true_never_symptomatic": 15762,
             "undetermined_or_not_yet_presenting": 1716
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 15568,
+            "moderate": 1731,
+            "severe_critical": 1671
           },
           "retest_specimen_reopen_channels": {
             "both": 13897,
@@ -46009,6 +47249,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 32485,
+          "lower_bound_share_of_active_clinical_positive": 0.4160381714637525,
+          "lower_bound_share_of_t4_positive_specimens": 0.2875348382018169,
+          "min_active_clinical_positive_without_dated_onset": 13515,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 18970
+        },
         "role_capture_rates": {
           "crew": 0.5427327881825376,
           "passenger": 0.572682257941647
@@ -46037,6 +47285,12 @@
             "median": 495.5,
             "n_nonnull": 80,
             "sum": 32485.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 169.025,
+            "median": 204.0,
+            "n_nonnull": 80,
+            "sum": 13522.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.42319334760747823,
@@ -46121,6 +47375,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 237.125,
+            "median": 282.0,
+            "n_nonnull": 80,
+            "sum": 18970.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -46577,6 +47837,9 @@
             "recovered": 2927,
             "uninfected": 57032
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 39
+          },
           "positive_acquisition_day_hist": {
             "0": 8,
             "1": 42,
@@ -46676,6 +47939,11 @@
             "subclinical_onset_by_day31": 17297,
             "true_never_symptomatic": 10734,
             "undetermined_or_not_yet_presenting": 550
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 10530,
+            "moderate": 1194,
+            "severe_critical": 1157
           },
           "retest_specimen_reopen_channels": {
             "both": 9183,
@@ -47043,6 +48311,14 @@
           }
         },
         "n_rows": 39,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 22036,
+          "lower_bound_share_of_active_clinical_positive": 0.41545652568524233,
+          "lower_bound_share_of_t4_positive_specimens": 0.2934953354919373,
+          "min_active_clinical_positive_without_dated_onset": 9155,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 12881
+        },
         "role_capture_rates": {
           "crew": 0.5164387096774193,
           "passenger": 0.5524839920512254
@@ -47071,6 +48347,12 @@
             "median": 584.0,
             "n_nonnull": 39,
             "sum": 22036.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 234.74358974358975,
+            "median": 236.0,
+            "n_nonnull": 39,
+            "sum": 9155.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.36637695467577075,
@@ -47155,6 +48437,12 @@
             "median": 3063.0,
             "n_nonnull": 39,
             "sum": 119457.0
+          },
+          "recorded_onsets_total": {
+            "mean": 330.28205128205127,
+            "median": 344.0,
+            "n_nonnull": 39,
+            "sum": 12881.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -47611,6 +48899,9 @@
             "recovered": 713,
             "uninfected": 201945
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 7,
             "1": 38,
@@ -47711,6 +49002,11 @@
             "subclinical_onset_by_day31": 10606,
             "true_never_symptomatic": 6780,
             "undetermined_or_not_yet_presenting": 1650
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 6680,
+            "moderate": 705,
+            "severe_critical": 690
           },
           "retest_specimen_reopen_channels": {
             "both": 6036,
@@ -48080,6 +49376,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 14074,
+          "lower_bound_share_of_active_clinical_positive": 0.4262469802472645,
+          "lower_bound_share_of_t4_positive_specimens": 0.2777829227634747,
+          "min_active_clinical_positive_without_dated_onset": 5999,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 8075
+        },
         "role_capture_rates": {
           "crew": 0.5866779971238071,
           "passenger": 0.621832923121471
@@ -48108,6 +49412,12 @@
             "median": 139.5,
             "n_nonnull": 80,
             "sum": 14074.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 75.025,
+            "median": 60.0,
+            "n_nonnull": 80,
+            "sum": 6002.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47754629686691186,
@@ -48192,6 +49502,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 100.9375,
+            "median": 78.5,
+            "n_nonnull": 80,
+            "sum": 8075.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -48643,6 +49959,9 @@
             "recovered": 435,
             "uninfected": 25904
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 13
+          },
           "positive_acquisition_day_hist": {
             "0": 1,
             "1": 27,
@@ -48741,6 +50060,11 @@
             "subclinical_onset_by_day31": 3584,
             "true_never_symptomatic": 2152,
             "undetermined_or_not_yet_presenting": 289
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 2198,
+            "moderate": 234,
+            "severe_critical": 227
           },
           "retest_specimen_reopen_channels": {
             "both": 2081,
@@ -49107,6 +50431,14 @@
           }
         },
         "n_rows": 13,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 4674,
+          "lower_bound_share_of_active_clinical_positive": 0.4311082584510056,
+          "lower_bound_share_of_t4_positive_specimens": 0.2905551550108147,
+          "min_active_clinical_positive_without_dated_onset": 2015,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 2659
+        },
         "role_capture_rates": {
           "crew": 0.5777093866783909,
           "passenger": 0.5981318561963723
@@ -49135,6 +50467,12 @@
             "median": 322.0,
             "n_nonnull": 13,
             "sum": 4674.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 155.0,
+            "median": 146.0,
+            "n_nonnull": 13,
+            "sum": 2015.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4290332694659156,
@@ -49219,6 +50557,12 @@
             "median": 3063.0,
             "n_nonnull": 13,
             "sum": 39819.0
+          },
+          "recorded_onsets_total": {
+            "mean": 204.53846153846155,
+            "median": 186.0,
+            "n_nonnull": 13,
+            "sum": 2659.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -49667,6 +51011,9 @@
             "recovered": 125,
             "uninfected": 227023
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 22,
             "1": 52,
@@ -49774,6 +51121,11 @@
             "subclinical_onset_by_day31": 3398,
             "true_never_symptomatic": 2267,
             "undetermined_or_not_yet_presenting": 598
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 2680,
+            "moderate": 265,
+            "severe_critical": 269
           },
           "retest_specimen_reopen_channels": {
             "both": 2077,
@@ -50142,6 +51494,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 5547,
+          "lower_bound_share_of_active_clinical_positive": 0.42058770506580134,
+          "lower_bound_share_of_t4_positive_specimens": 0.23041975308641977,
+          "min_active_clinical_positive_without_dated_onset": 2333,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 3214
+        },
         "role_capture_rates": {
           "crew": 0.7100708103855232,
           "passenger": 0.7756980351602896
@@ -50170,6 +51530,12 @@
             "median": 54.5,
             "n_nonnull": 80,
             "sum": 5547.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 29.1625,
+            "median": 23.0,
+            "n_nonnull": 80,
+            "sum": 2333.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.5020501762402113,
@@ -50254,6 +51620,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 40.175,
+            "median": 31.5,
+            "n_nonnull": 80,
+            "sum": 3214.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -50691,6 +52063,9 @@
             "recovered": 69,
             "uninfected": 52072
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 20
+          },
           "positive_acquisition_day_hist": {
             "0": 16,
             "1": 34,
@@ -50796,6 +52171,11 @@
             "subclinical_onset_by_day31": 1793,
             "true_never_symptomatic": 1118,
             "undetermined_or_not_yet_presenting": 222
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 1404,
+            "moderate": 140,
+            "severe_critical": 148
           },
           "retest_specimen_reopen_channels": {
             "both": 1104,
@@ -51164,6 +52544,14 @@
           }
         },
         "n_rows": 20,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 2935,
+          "lower_bound_share_of_active_clinical_positive": 0.42350936967632025,
+          "lower_bound_share_of_t4_positive_specimens": 0.23626686941646075,
+          "min_active_clinical_positive_without_dated_onset": 1243,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 1692
+        },
         "role_capture_rates": {
           "crew": 0.7283284944006636,
           "passenger": 0.7812375249500998
@@ -51192,6 +52580,12 @@
             "median": 139.5,
             "n_nonnull": 20,
             "sum": 2935.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 62.15,
+            "median": 58.5,
+            "n_nonnull": 20,
+            "sum": 1243.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47975981130144163,
@@ -51276,6 +52670,12 @@
             "median": 3063.0,
             "n_nonnull": 20,
             "sum": 61260.0
+          },
+          "recorded_onsets_total": {
+            "mean": 84.6,
+            "median": 81.0,
+            "n_nonnull": 20,
+            "sum": 1692.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -51737,6 +53137,9 @@
             "recovered": 365,
             "uninfected": 196278
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 16,
             "1": 67,
@@ -51843,6 +53246,11 @@
             "subclinical_onset_by_day31": 9772,
             "true_never_symptomatic": 6509,
             "undetermined_or_not_yet_presenting": 1077
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 7447,
+            "moderate": 746,
+            "severe_critical": 793
           },
           "retest_specimen_reopen_channels": {
             "both": 7823,
@@ -52213,6 +53621,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 15830,
+          "lower_bound_share_of_active_clinical_positive": 0.43234365129500946,
+          "lower_bound_share_of_t4_positive_specimens": 0.24042717628047494,
+          "min_active_clinical_positive_without_dated_onset": 6844,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 8986
+        },
         "role_capture_rates": {
           "crew": 0.7536543741188692,
           "passenger": 0.7738260836873566
@@ -52241,6 +53657,12 @@
             "median": 214.5,
             "n_nonnull": 80,
             "sum": 15830.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 85.55,
+            "median": 94.5,
+            "n_nonnull": 80,
+            "sum": 6844.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4798149234753531,
@@ -52325,6 +53747,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 112.325,
+            "median": 113.0,
+            "n_nonnull": 80,
+            "sum": 8986.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -52778,6 +54206,9 @@
             "recovered": 308,
             "uninfected": 73214
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 35
+          },
           "positive_acquisition_day_hist": {
             "0": 14,
             "1": 49,
@@ -52883,6 +54314,11 @@
             "subclinical_onset_by_day31": 6967,
             "true_never_symptomatic": 4520,
             "undetermined_or_not_yet_presenting": 536
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 5364,
+            "moderate": 542,
+            "severe_critical": 556
           },
           "retest_specimen_reopen_channels": {
             "both": 5701,
@@ -53253,6 +54689,14 @@
           }
         },
         "n_rows": 35,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 11370,
+          "lower_bound_share_of_active_clinical_positive": 0.4316622691292876,
+          "lower_bound_share_of_t4_positive_specimens": 0.24275398160055398,
+          "min_active_clinical_positive_without_dated_onset": 4908,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 6462
+        },
         "role_capture_rates": {
           "crew": 0.774182364497862,
           "passenger": 0.7762361777592323
@@ -53281,6 +54725,12 @@
             "median": 323.0,
             "n_nonnull": 35,
             "sum": 11370.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 140.22857142857143,
+            "median": 141.0,
+            "n_nonnull": 35,
+            "sum": 4908.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.46655286067367124,
@@ -53365,6 +54815,12 @@
             "median": 3063.0,
             "n_nonnull": 35,
             "sum": 107205.0
+          },
+          "recorded_onsets_total": {
+            "mean": 184.62857142857143,
+            "median": 188.0,
+            "n_nonnull": 35,
+            "sum": 6462.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -53818,6 +55274,9 @@
             "recovered": 2119,
             "uninfected": 142934
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 19,
             "1": 83,
@@ -53928,6 +55387,11 @@
             "subclinical_onset_by_day31": 22745,
             "true_never_symptomatic": 14558,
             "undetermined_or_not_yet_presenting": 1195
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 16479,
+            "moderate": 1694,
+            "severe_critical": 1833
           },
           "retest_specimen_reopen_channels": {
             "both": 17103,
@@ -54298,6 +55762,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 33971,
+          "lower_bound_share_of_active_clinical_positive": 0.4110859262311972,
+          "lower_bound_share_of_t4_positive_specimens": 0.23320085498630685,
+          "min_active_clinical_positive_without_dated_onset": 13965,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 20006
+        },
         "role_capture_rates": {
           "crew": 0.7639367816091954,
           "passenger": 0.7049944798721308
@@ -54326,6 +55798,12 @@
             "median": 509.0,
             "n_nonnull": 80,
             "sum": 33971.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 174.5625,
+            "median": 204.5,
+            "n_nonnull": 80,
+            "sum": 13965.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4622555483184403,
@@ -54410,6 +55888,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 250.075,
+            "median": 290.0,
+            "n_nonnull": 80,
+            "sum": 20006.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -54864,6 +56348,9 @@
             "recovered": 1996,
             "uninfected": 73556
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 49
+          },
           "positive_acquisition_day_hist": {
             "0": 16,
             "1": 75,
@@ -54972,6 +56459,11 @@
             "subclinical_onset_by_day31": 17398,
             "true_never_symptomatic": 11001,
             "undetermined_or_not_yet_presenting": 603
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 12470,
+            "moderate": 1325,
+            "severe_critical": 1407
           },
           "retest_specimen_reopen_channels": {
             "both": 12695,
@@ -55342,6 +56834,14 @@
           }
         },
         "n_rows": 49,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 25747,
+          "lower_bound_share_of_active_clinical_positive": 0.4095622791004777,
+          "lower_bound_share_of_t4_positive_specimens": 0.23524818739542666,
+          "min_active_clinical_positive_without_dated_onset": 10545,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 15202
+        },
         "role_capture_rates": {
           "crew": 0.7590016770247607,
           "passenger": 0.690000428798079
@@ -55370,6 +56870,12 @@
             "median": 534.0,
             "n_nonnull": 49,
             "sum": 25747.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 215.20408163265307,
+            "median": 215.0,
+            "n_nonnull": 49,
+            "sum": 10545.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4499625520618676,
@@ -55454,6 +56960,12 @@
             "median": 3063.0,
             "n_nonnull": 49,
             "sum": 150087.0
+          },
+          "recorded_onsets_total": {
+            "mean": 310.2448979591837,
+            "median": 307.0,
+            "n_nonnull": 49,
+            "sum": 15202.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -55918,6 +57430,9 @@
             "recovered": 3101,
             "uninfected": 138607
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 21,
             "1": 81,
@@ -56026,6 +57541,11 @@
             "subclinical_onset_by_day31": 24896,
             "true_never_symptomatic": 15656,
             "undetermined_or_not_yet_presenting": 1648
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 17207,
+            "moderate": 1769,
+            "severe_critical": 1845
           },
           "retest_specimen_reopen_channels": {
             "both": 17024,
@@ -56396,6 +57916,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 34309,
+          "lower_bound_share_of_active_clinical_positive": 0.3931329971727535,
+          "lower_bound_share_of_t4_positive_specimens": 0.22060843964671245,
+          "min_active_clinical_positive_without_dated_onset": 13488,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 20821
+        },
         "role_capture_rates": {
           "crew": 0.7449395417195538,
           "passenger": 0.665517607933061
@@ -56424,6 +57952,12 @@
             "median": 538.0,
             "n_nonnull": 80,
             "sum": 34309.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 168.6,
+            "median": 202.5,
+            "n_nonnull": 80,
+            "sum": 13488.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.482680607481044,
@@ -56508,6 +58042,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 260.2625,
+            "median": 317.5,
+            "n_nonnull": 80,
+            "sum": 20821.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -56969,6 +58509,9 @@
             "recovered": 2886,
             "uninfected": 48371
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 39
+          },
           "positive_acquisition_day_hist": {
             "0": 20,
             "1": 67,
@@ -57076,6 +58619,11 @@
             "subclinical_onset_by_day31": 17308,
             "true_never_symptomatic": 10695,
             "undetermined_or_not_yet_presenting": 547
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 11570,
+            "moderate": 1194,
+            "severe_critical": 1251
           },
           "retest_specimen_reopen_channels": {
             "both": 10991,
@@ -57446,6 +58994,14 @@
           }
         },
         "n_rows": 39,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 22859,
+          "lower_bound_share_of_active_clinical_positive": 0.38689356489785204,
+          "lower_bound_share_of_t4_positive_specimens": 0.2173934418170198,
+          "min_active_clinical_positive_without_dated_onset": 8844,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 14015
+        },
         "role_capture_rates": {
           "crew": 0.7382567714537263,
           "passenger": 0.6403131547028338
@@ -57474,6 +59030,12 @@
             "median": 602.0,
             "n_nonnull": 39,
             "sum": 22859.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 226.76923076923077,
+            "median": 228.0,
+            "n_nonnull": 39,
+            "sum": 8844.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4628887082683839,
@@ -57558,6 +59120,12 @@
             "median": 3063.0,
             "n_nonnull": 39,
             "sum": 119457.0
+          },
+          "recorded_onsets_total": {
+            "mean": 359.35897435897436,
+            "median": 370.0,
+            "n_nonnull": 39,
+            "sum": 14015.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -58021,6 +59589,9 @@
             "recovered": 459,
             "uninfected": 195536
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 10,
             "1": 62,
@@ -58129,6 +59700,11 @@
             "subclinical_onset_by_day31": 10401,
             "true_never_symptomatic": 6771,
             "undetermined_or_not_yet_presenting": 1582
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 7675,
+            "moderate": 741,
+            "severe_critical": 812
           },
           "retest_specimen_reopen_channels": {
             "both": 8074,
@@ -58499,6 +60075,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 15837,
+          "lower_bound_share_of_active_clinical_positive": 0.41731388520553137,
+          "lower_bound_share_of_t4_positive_specimens": 0.23189473684210526,
+          "min_active_clinical_positive_without_dated_onset": 6609,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 9228
+        },
         "role_capture_rates": {
           "crew": 0.7423811727374893,
           "passenger": 0.7386918320859095
@@ -58527,6 +60111,12 @@
             "median": 151.5,
             "n_nonnull": 80,
             "sum": 15837.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 82.625,
+            "median": 64.5,
+            "n_nonnull": 80,
+            "sum": 6610.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.5034057881159067,
@@ -58611,6 +60201,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 115.35,
+            "median": 85.5,
+            "n_nonnull": 80,
+            "sum": 9228.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -59068,6 +60664,9 @@
             "recovered": 330,
             "uninfected": 24166
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 13
+          },
           "positive_acquisition_day_hist": {
             "0": 3,
             "1": 33,
@@ -59174,6 +60773,11 @@
             "subclinical_onset_by_day31": 3451,
             "true_never_symptomatic": 2207,
             "undetermined_or_not_yet_presenting": 253
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 2456,
+            "moderate": 258,
+            "severe_critical": 262
           },
           "retest_specimen_reopen_channels": {
             "both": 2607,
@@ -59544,6 +61148,14 @@
           }
         },
         "n_rows": 13,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 5090,
+          "lower_bound_share_of_active_clinical_positive": 0.41532416502946956,
+          "lower_bound_share_of_t4_positive_specimens": 0.23215462332528003,
+          "min_active_clinical_positive_without_dated_onset": 2114,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 2976
+        },
         "role_capture_rates": {
           "crew": 0.7674365424193917,
           "passenger": 0.7142857142857143
@@ -59572,6 +61184,12 @@
             "median": 387.0,
             "n_nonnull": 13,
             "sum": 5090.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 162.6153846153846,
+            "median": 166.0,
+            "n_nonnull": 13,
+            "sum": 2114.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.47825505570056853,
@@ -59656,6 +61274,12 @@
             "median": 3063.0,
             "n_nonnull": 13,
             "sum": 39819.0
+          },
+          "recorded_onsets_total": {
+            "mean": 228.92307692307693,
+            "median": 231.0,
+            "n_nonnull": 13,
+            "sum": 2976.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -60096,6 +61720,9 @@
             "recovered": 123,
             "uninfected": 227012
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 19,
             "1": 47,
@@ -60194,6 +61821,11 @@
             "subclinical_onset_by_day31": 3364,
             "true_never_symptomatic": 2299,
             "undetermined_or_not_yet_presenting": 603
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 2353,
+            "moderate": 258,
+            "severe_critical": 222
           },
           "retest_specimen_reopen_channels": {
             "both": 2031,
@@ -60562,6 +62194,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 4890,
+          "lower_bound_share_of_active_clinical_positive": 0.42065439672801636,
+          "lower_bound_share_of_t4_positive_specimens": 0.23014097113448198,
+          "min_active_clinical_positive_without_dated_onset": 2057,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 2833
+        },
         "role_capture_rates": {
           "crew": 0.6463414634146342,
           "passenger": 0.6853618080033175
@@ -60590,6 +62230,12 @@
             "median": 47.0,
             "n_nonnull": 80,
             "sum": 4890.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 25.7125,
+            "median": 19.5,
+            "n_nonnull": 80,
+            "sum": 2057.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.5129352900554611,
@@ -60674,6 +62320,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 35.4125,
+            "median": 27.5,
+            "n_nonnull": 80,
+            "sum": 2833.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -61107,6 +62759,9 @@
             "recovered": 71,
             "uninfected": 52217
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 20
+          },
           "positive_acquisition_day_hist": {
             "0": 13,
             "1": 26,
@@ -61204,6 +62859,11 @@
             "subclinical_onset_by_day31": 1736,
             "true_never_symptomatic": 1151,
             "undetermined_or_not_yet_presenting": 207
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 1205,
+            "moderate": 137,
+            "severe_critical": 129
           },
           "retest_specimen_reopen_channels": {
             "both": 1052,
@@ -61571,6 +63231,14 @@
           }
         },
         "n_rows": 20,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 2567,
+          "lower_bound_share_of_active_clinical_positive": 0.42695753798208025,
+          "lower_bound_share_of_t4_positive_specimens": 0.23676820047526465,
+          "min_active_clinical_positive_without_dated_onset": 1096,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 1471
+        },
         "role_capture_rates": {
           "crew": 0.6546324488908221,
           "passenger": 0.6918929712460063
@@ -61599,6 +63267,12 @@
             "median": 124.0,
             "n_nonnull": 20,
             "sum": 2567.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 54.8,
+            "median": 51.5,
+            "n_nonnull": 20,
+            "sum": 1096.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4764931748970519,
@@ -61683,6 +63357,12 @@
             "median": 3063.0,
             "n_nonnull": 20,
             "sum": 61260.0
+          },
+          "recorded_onsets_total": {
+            "mean": 73.55,
+            "median": 76.5,
+            "n_nonnull": 20,
+            "sum": 1471.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -62138,6 +63818,9 @@
             "recovered": 362,
             "uninfected": 196232
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 12,
             "1": 58,
@@ -62237,6 +63920,11 @@
             "subclinical_onset_by_day31": 9729,
             "true_never_symptomatic": 6529,
             "undetermined_or_not_yet_presenting": 1125
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 6456,
+            "moderate": 644,
+            "severe_critical": 667
           },
           "retest_specimen_reopen_channels": {
             "both": 7844,
@@ -62607,6 +64295,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 13733,
+          "lower_bound_share_of_active_clinical_positive": 0.4344280200975752,
+          "lower_bound_share_of_t4_positive_specimens": 0.239848838144247,
+          "min_active_clinical_positive_without_dated_onset": 5966,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 7767
+        },
         "role_capture_rates": {
           "crew": 0.67311971517579,
           "passenger": 0.6730069405364847
@@ -62635,6 +64331,12 @@
             "median": 174.5,
             "n_nonnull": 80,
             "sum": 13733.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 74.575,
+            "median": 79.0,
+            "n_nonnull": 80,
+            "sum": 5966.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.500911621800278,
@@ -62719,6 +64421,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 97.0875,
+            "median": 95.5,
+            "n_nonnull": 80,
+            "sum": 7767.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -63170,6 +64878,9 @@
             "recovered": 302,
             "uninfected": 73132
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 35
+          },
           "positive_acquisition_day_hist": {
             "0": 10,
             "1": 42,
@@ -63268,6 +64979,11 @@
             "subclinical_onset_by_day31": 6895,
             "true_never_symptomatic": 4536,
             "undetermined_or_not_yet_presenting": 553
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 4664,
+            "moderate": 457,
+            "severe_critical": 485
           },
           "retest_specimen_reopen_channels": {
             "both": 5738,
@@ -63638,6 +65354,14 @@
           }
         },
         "n_rows": 35,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 9929,
+          "lower_bound_share_of_active_clinical_positive": 0.4353912780743277,
+          "lower_bound_share_of_t4_positive_specimens": 0.24551340299863697,
+          "min_active_clinical_positive_without_dated_onset": 4323,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 5606
+        },
         "role_capture_rates": {
           "crew": 0.6838814265863826,
           "passenger": 0.6727130977130977
@@ -63666,6 +65390,12 @@
             "median": 285.0,
             "n_nonnull": 35,
             "sum": 9929.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 123.51428571428572,
+            "median": 119.0,
+            "n_nonnull": 35,
+            "sum": 4323.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.46812471711232906,
@@ -63750,6 +65480,12 @@
             "median": 3063.0,
             "n_nonnull": 35,
             "sum": 107205.0
+          },
+          "recorded_onsets_total": {
+            "mean": 160.17142857142858,
+            "median": 167.0,
+            "n_nonnull": 35,
+            "sum": 5606.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -64213,6 +65949,9 @@
             "recovered": 2077,
             "uninfected": 143173
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 80
+          },
           "positive_acquisition_day_hist": {
             "0": 16,
             "1": 63,
@@ -64313,6 +66052,11 @@
             "subclinical_onset_by_day31": 22767,
             "true_never_symptomatic": 14471,
             "undetermined_or_not_yet_presenting": 1219
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 14286,
+            "moderate": 1510,
+            "severe_critical": 1516
           },
           "retest_specimen_reopen_channels": {
             "both": 16952,
@@ -64683,6 +66427,14 @@
           }
         },
         "n_rows": 80,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 29834,
+          "lower_bound_share_of_active_clinical_positive": 0.4197224643024737,
+          "lower_bound_share_of_t4_positive_specimens": 0.237717366542638,
+          "min_active_clinical_positive_without_dated_onset": 12522,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 17312
+        },
         "role_capture_rates": {
           "crew": 0.6520564719441043,
           "passenger": 0.6203349597784518
@@ -64711,6 +66463,12 @@
             "median": 441.5,
             "n_nonnull": 80,
             "sum": 29834.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 156.525,
+            "median": 185.5,
+            "n_nonnull": 80,
+            "sum": 12522.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.46685479335002794,
@@ -64795,6 +66553,12 @@
             "median": 3063.0,
             "n_nonnull": 80,
             "sum": 245040.0
+          },
+          "recorded_onsets_total": {
+            "mean": 216.4,
+            "median": 249.0,
+            "n_nonnull": 80,
+            "sum": 17312.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -65255,6 +67019,9 @@
             "recovered": 1940,
             "uninfected": 73790
           },
+          "onset_recording_channel_counts": {
+            "{\"report_probability\":0.56,\"symptomatic_at_confirmation_required\":true}": 49
+          },
           "positive_acquisition_day_hist": {
             "0": 13,
             "1": 57,
@@ -65355,6 +67122,11 @@
             "subclinical_onset_by_day31": 17378,
             "true_never_symptomatic": 10936,
             "undetermined_or_not_yet_presenting": 608
+          },
+          "recorded_onsets_by_severity": {
+            "mild": 10834,
+            "moderate": 1174,
+            "severe_critical": 1132
           },
           "retest_specimen_reopen_channels": {
             "both": 12573,
@@ -65725,6 +67497,14 @@
           }
         },
         "n_rows": 49,
+        "recorded_onset_instrument_gap": {
+          "active_clinical_positive_pre31": 22615,
+          "lower_bound_share_of_active_clinical_positive": 0.418969710369224,
+          "lower_bound_share_of_t4_positive_specimens": 0.2400618206693861,
+          "min_active_clinical_positive_without_dated_onset": 9475,
+          "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
+          "recorded_onsets_total": 13140
+        },
         "role_capture_rates": {
           "crew": 0.6425694824243027,
           "passenger": 0.6076969229450587
@@ -65753,6 +67533,12 @@
             "median": 468.0,
             "n_nonnull": 49,
             "sum": 22615.0
+          },
+          "active_clinical_positive_without_dated_onset_lower_bound": {
+            "mean": 193.3673469387755,
+            "median": 192.0,
+            "n_nonnull": 49,
+            "sum": 9475.0
           },
           "all_positive_asymptomatic_share": {
             "mean": 0.4462644646764735,
@@ -65837,6 +67623,12 @@
             "median": 3063.0,
             "n_nonnull": 49,
             "sum": 150087.0
+          },
+          "recorded_onsets_total": {
+            "mean": 268.16326530612247,
+            "median": 266.0,
+            "n_nonnull": 49,
+            "sum": 13140.0
           },
           "rostered_pre31": {
             "mean": 3063.0,
@@ -66040,7 +67832,7 @@
     "published_crew_wave_tests_day34": 831,
     "t4_payload_count_mismatches": 0
   },
-  "created_at_utc": "2026-12-28T17:48:58.605439+00:00",
+  "created_at_utc": "2026-12-28T18:03:38.815259+00:00",
   "firewall": {
     "forbidden_tokens_searched": [
       "covid.H5",
@@ -66052,7 +67844,7 @@
     "runtime_or_epidemiology_files_modified": false,
     "theta_selection_performed": false
   },
-  "git_sha": "2cf696f0965a3d42ee62bfca91f553ca9e9ba957",
+  "git_sha": "700db7effb20a1576333ef69dd170d358102d111",
   "hash_validation": {
     "theta_bracket": {
       "bytes_matched": 1920,

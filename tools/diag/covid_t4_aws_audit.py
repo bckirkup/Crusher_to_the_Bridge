@@ -95,6 +95,8 @@ COUNTER_KEYS = (
     "selection_infected_tiers",
     "infection_status_specimens",
     "infection_status_positive",
+    "recorded_onsets_by_severity",
+    "onset_recording_channel_counts",
     "firewall_token_hits",
 )
 
@@ -135,6 +137,8 @@ SCALAR_METRICS = (
     "active_clinical_miz_positive",
     "subclinical_miz_positive",
     "true_never_symptomatic_miz_positive",
+    "recorded_onsets_total",
+    "active_clinical_positive_without_dated_onset_lower_bound",
 )
 
 CONTRAST_SPECS = {
@@ -589,6 +593,18 @@ def summarize_artifact(path: str | Path, campaign: str) -> dict[str, Any]:
     selected_channels = _summarize_reach(cell, counters)
     metrics.update(_summarize_observation(cell, counters, tiers, positive_log_rows, selected_channels))
     _summarize_funnel(cell, counters)
+    recorded_onsets = cell.get("recorded_onsets_by_severity")
+    recorded_total = 0
+    if isinstance(recorded_onsets, Mapping):
+        for severity, count in recorded_onsets.items():
+            amount = int(count or 0)
+            recorded_total += amount
+            _inc(counters["recorded_onsets_by_severity"], severity, amount)
+    _inc(
+        counters["onset_recording_channel_counts"],
+        json.dumps(cell.get("onset_recording"), sort_keys=True, separators=(",", ":")),
+    )
+    metrics["recorded_onsets_total"] = recorded_total
     capture_counts = _extract_ex_index_capture_counts(cell)
     capture = (capture_counts[0] / capture_counts[1]) if capture_counts and capture_counts[1] else None
     positive = int(metrics.get("t4_positive_specimens", 0))
@@ -633,6 +649,10 @@ def summarize_artifact(path: str | Path, campaign: str) -> dict[str, Any]:
         "positive_specimen_day_mean": hist_mean(counters["positive_specimen_day_hist"]),
     })
     active_clinical = counters["clinical_miz_positive"].get("active_clinical", 0)
+    metrics["active_clinical_positive_without_dated_onset_lower_bound"] = max(
+        0,
+        active_clinical - recorded_total,
+    )
     subclinical = sum(
         counters["clinical_miz_positive"].get(key, 0)
         for key in ("active_subclinical", "post_or_cleared_subclinical", "preonset_subclinical")
@@ -761,6 +781,25 @@ def aggregate_group(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
                 _nested_add(merged, row.get(nested_key, {}))
             scope[nested_key] = {key: _clean_counter(value) for key, value in merged.items()}
         clinical = Counter({key: int(value) for key, value in scope["counters"]["clinical_miz_positive"].items()})
+        recorded_total = sum(int(row.get("recorded_onsets_total") or 0) for row in scope_rows)
+        active_clinical_total = int(clinical.get("active_clinical", 0))
+        no_dated_onset_lower_bound = max(0, active_clinical_total - recorded_total)
+        scope["recorded_onset_instrument_gap"] = {
+            "recorded_onsets_total": recorded_total,
+            "active_clinical_positive_pre31": active_clinical_total,
+            "min_active_clinical_positive_without_dated_onset": no_dated_onset_lower_bound,
+            "lower_bound_share_of_active_clinical_positive": (
+                no_dated_onset_lower_bound / active_clinical_total if active_clinical_total else None
+            ),
+            "lower_bound_share_of_t4_positive_specimens": (
+                no_dated_onset_lower_bound / positive if positive else None
+            ),
+            "recorded_onsets_are_upper_bound_note": (
+                "recorded_onsets_by_severity is end-of-run mass across all confirmations; "
+                "using it as total possible overlap with pre-Day-31 T4 positives makes the "
+                "no-dated-onset count conservative"
+            ),
+        }
         severity_infected = Counter({key: int(value) for key, value in scope["counters"]["severity_infected_eligible"].items()})
         severity_confirmed = Counter({key: int(value) for key, value in scope["counters"]["severity_confirmed_eligible"].items()})
         scope["clinical_positive_shares"] = _ratio_counts(clinical)
