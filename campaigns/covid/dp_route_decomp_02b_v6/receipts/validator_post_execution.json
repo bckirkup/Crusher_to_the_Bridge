@@ -1,0 +1,139 @@
+{
+  "verified": true,
+  "threshold_verification": {
+    "zero_goalpost_shifts_verified": true,
+    "n_checks": 13,
+    "checks": [
+      {
+        "name": "scored_legs",
+        "v6": [
+          "timing_ignition",
+          "timing_before_share",
+          "during_passenger",
+          "capture_serial_icc"
+        ],
+        "dp_union_04": [
+          "timing_ignition",
+          "timing_before_share",
+          "during_passenger",
+          "capture_serial_icc"
+        ],
+        "matched": true
+      },
+      {
+        "name": "capture_serial_icc_floor",
+        "v6": 0.67,
+        "dp_union_04": 0.67,
+        "matched": true
+      },
+      {
+        "name": "during_passenger_window_days",
+        "v6": [
+          16,
+          30
+        ],
+        "dp_union_04": [
+          16,
+          30
+        ],
+        "matched": true
+      },
+      {
+        "name": "during_passenger_band",
+        "v6": [
+          150,
+          350
+        ],
+        "dp_union_04": [
+          150,
+          350
+        ],
+        "matched": true
+      },
+      {
+        "name": "before_share_record",
+        "v6": 0.173,
+        "dp_union_04": 0.173,
+        "matched": true
+      },
+      {
+        "name": "before_share_tolerance",
+        "v6": 0.1,
+        "dp_union_04": 0.1,
+        "matched": true
+      },
+      {
+        "name": "before_share_band",
+        "v6": [
+          0.073,
+          0.273
+        ],
+        "dp_union_04": [
+          0.073,
+          0.273
+        ],
+        "matched": true
+      },
+      {
+        "name": "ignition_mass",
+        "v6": 50,
+        "dp_union_04": 50,
+        "matched": true
+      },
+      {
+        "name": "ignition_day_max",
+        "v6": 9,
+        "dp_union_04": 9,
+        "matched": true
+      },
+      {
+        "name": "crew_exemption_window",
+        "v6": [
+          0.2,
+          0.3
+        ],
+        "dp_union_04": [
+          0.2,
+          0.3
+        ],
+        "matched": true
+      },
+      {
+        "name": "founder_min_cells",
+        "v6": 20,
+        "dp_union_04": 20,
+        "matched": true
+      },
+      {
+        "name": "founder_min_aboard_window_acquisitions",
+        "v6": 10,
+        "dp_union_04": 10,
+        "matched": true
+      },
+      {
+        "name": "kagoshima_ashore_share_range",
+        "v6": [
+          0.4,
+          0.6
+        ],
+        "dp_union_04": [
+          0.4,
+          0.6
+        ],
+        "matched": true
+      }
+    ],
+    "failures": []
+  },
+  "manifest_verification": {
+    "manifest_verified": true,
+    "counts": {
+      "n_blocks": 30,
+      "primary_cells": 480,
+      "sensitivity_cells": 50,
+      "total_cells": 530
+    },
+    "failures": []
+  },
+  "failures": []
+}

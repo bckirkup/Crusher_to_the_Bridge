@@ -12,12 +12,12 @@
     "memory": "4096"
   },
   "image_tag": "dp-route-decomp-02b-v6",
-  "image_digest": null,
-  "engine_git_sha": null,
+  "image_digest": "sha256:e06e2ead68d6d14e7d8d054e8a94f0532ff4768563c42800f3294a3b01ab8f9a",
+  "engine_git_sha": "7c59956665b87bf02ff6652c0c90d66381c7260c",
   "runtime_block_args": true,
   "require_image_digest": true,
   "readout": "campaigns/covid/dp_route_decomp_02b_v6/readout.py",
-  "status": "pre_registered_unexecuted",
+  "status": "executed_partial_arm1a_runtime_blocked",
   "firewall": {
     "gm_blind_val_02_sealed": true,
     "forbidden_targets": [
@@ -1103,5 +1103,6 @@
         5
       ]
     }
-  }
+  },
+  "engine_tree_sha256": "813aba821f60166fd68aaa411c5a2643a792d30546f70b0cfd653619a963fed3"
 }

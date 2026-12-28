@@ -1,0 +1,28 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_c9_orthogonal_ablation/",
+  "campaign_image_digest": "sha256:e06e2ead68d6d14e7d8d054e8a94f0532ff4768563c42800f3294a3b01ab8f9a",
+  "campaign_engine_git_sha": "7c59956665b87bf02ff6652c0c90d66381c7260c",
+  "campaign_engine_tree_sha256": "813aba821f60166fd68aaa411c5a2643a792d30546f70b0cfd653619a963fed3",
+  "campaign_id": "noro_c9_orthogonal_ablation",
+  "canary_block": "matrix",
+  "canary_index": 0,
+  "canary_epoch_count": 176,
+  "artifacts": [
+    {
+      "index": 0,
+      "artifact": "c9_cell_000.json",
+      "sha256": "5e2c659325f87149cb8d8737aed18b619194d662c72ca147eb5bffaed6aacb9f",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "6d96afd1-adf7-481b-8776-caaeac844986",
+      "wall_clock_s": 110.9
+    }
+  ],
+  "validation_method": "campaigns/noro/c9_orthogonal_ablation/validate.py::validate_cells(expected_count=1, allow_smoke_count=True)"
+}

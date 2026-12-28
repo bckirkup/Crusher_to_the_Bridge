@@ -2,7 +2,12 @@
 
 - **Campaign ID:** `noro_c9_orthogonal_ablation`
 - **Campaign Class:** `exploratory_diagnostic` (NOT a confirmatory promotion bundle)
-- **Lifecycle Status:** `declared_pre_execution` (execution-locked until post-merge `image_digest`, `engine_git_sha`, and `engine_tree_sha256` are pinned; no AWS jobs executed)
-- **Canary:** 20 cells (indices `0..19`, CRN seeds `9201, 9202` across all 5 arm specs x 2 hulls; satisfies launch-gate 20-cell minimum receipt threshold)
-- **Full Matrix:** 160 cells (indices `0..159`; 40 cells each in `N0`, `N1`, `N2` [20 low + 20 high], `N3`)
-- **Pre-launch note:** Pin `image_digest`, `image_ref`, `engine_git_sha`, and `engine_tree_sha256` to the post-4-way-merge build (including Track 2A-1 wet-unit exhaust and enteric-scoped hand-wash changes) and remove `execution_lock` before submitting the 20-cell canary via `scripts/campaign submit`.
+- **Lifecycle Status:** `executed_matrix_complete_gate_failed` as of 2026-12-28
+- **Frozen execution source:** `7c59956665b87bf02ff6652c0c90d66381c7260c`
+- **Immutable image digest:** `sha256:e06e2ead68d6d14e7d8d054e8a94f0532ff4768563c42800f3294a3b01ab8f9a`
+- **Unified runtime tree SHA-256:** `813aba821f60166fd68aaa411c5a2643a792d30546f70b0cfd653619a963fed3`
+- **Canary:** validated 20 cells (indices `0..19`, CRN seeds `9201, 9202` across all 5 arm specs x 2 hulls)
+- **Full Matrix:** completed `160/160` cells (indices `0..159`; 40 cells each in `N0`, `N1`, `N2` [20 low + 20 high], `N3`)
+- **Execution reuse note:** indices `0..19` retain same-image operational/scientific canary completion markers; matrix-array workers produced indices `20..159`. Provenance is uniform across all 160 receipts.
+- **Reduction:** production mode, no `--smoke-sample`, no `--allow-partial`; `matrix_complete: true`
+- **Result:** all five arms fail frozen A5/A3 posting gates; no operating point or production-config promotion. Mechanism diagnostics are recorded in `docs/ledger/STEP2-C9-DECOMP-EXECUTION-01.md` and `receipts/causal_attribution_summary.json`.
