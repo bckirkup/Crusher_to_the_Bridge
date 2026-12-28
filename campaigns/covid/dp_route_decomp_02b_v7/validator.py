@@ -20,6 +20,7 @@ from campaigns.covid.dp_route_decomp_02b_v7 import (  # noqa: E402
     ARM_SCHEDULE,
     ARMS,
     DP_TO_GM_TRANSFER_MATRIX,
+    FACTORIAL_ATTRIBUTION_CONTRASTS,
     KAGOSHIMA_PAIRED_CONTRAST_ARM,
     KAGOSHIMA_PAIRED_CONTRAST_THETAS,
     RESERVED_PRIOR_SEED_POOLS,
@@ -46,6 +47,9 @@ EXPECTED_SCHEDULED_PROTOCOL_ID = "SOP-017-DEDDEPT"
 EXPECTED_S3_PREFIX = "campaign/covid_dp_route_decomp_02b_v7/"
 EXPECTED_IMAGE_TAG = "dp-route-decomp-02b-v7"
 EXPECTED_READOUT_REL = "campaigns/covid/dp_route_decomp_02b_v7/readout.py"
+EXPECTED_N_BLOCKS = len(ARM_SCHEDULE)
+EXPECTED_TOTAL_CELLS = EXPECTED_N_BLOCKS * SEEDS_PER_BLOCK
+EXPECTED_UNIQUE_SEEDS = sum(hi - lo + 1 for lo, hi in SEED_RANGES_BY_THETA.values())
 
 
 def _theta_tag(theta: float) -> str:
@@ -340,6 +344,52 @@ def _verify_transfer_matrix(v7: Mapping[str, Any], failures: list[str]) -> None:
             )
 
 
+def _verify_design_schedule_and_contrasts(v7: Mapping[str, Any], failures: list[str]) -> None:
+    crn = v7.get("crn_pairing") or {}
+    if int(crn.get("seeds_per_block", -1)) != SEEDS_PER_BLOCK:
+        failures.append(f"design.crn_pairing.seeds_per_block must be {SEEDS_PER_BLOCK}")
+    if int(crn.get("n_blocks", -1)) != EXPECTED_N_BLOCKS:
+        failures.append(f"design.crn_pairing.n_blocks must be {EXPECTED_N_BLOCKS}")
+    if int(crn.get("n_unique_biology_seeds", -1)) != EXPECTED_UNIQUE_SEEDS:
+        failures.append(
+            f"design.crn_pairing.n_unique_biology_seeds must be {EXPECTED_UNIQUE_SEEDS}",
+        )
+
+    expected_coords = set(ARM_SCHEDULE)
+    observed_coords: set[tuple[str, float, str]] = set()
+    for arm_entry in v7.get("arms") or ():
+        if not isinstance(arm_entry, Mapping):
+            continue
+        arm_id = str(arm_entry.get("arm_id", ""))
+        for t_key, strata in (arm_entry.get("strata_by_theta") or {}).items():
+            for stratum in strata or ():
+                observed_coords.add((arm_id, float(t_key), str(stratum)))
+    if observed_coords != expected_coords:
+        failures.append("design.arms strata_by_theta schedule does not match canonical ARM_SCHEDULE")
+
+    mt = v7.get("multiple_testing") or {}
+    raw_contrasts = mt.get("factorial_attribution_contrasts") or ()
+    expected_contrasts = [
+        (cid, treat, ref, tuple(float(t) for t in thetas), stratum)
+        for cid, treat, ref, thetas, stratum in FACTORIAL_ATTRIBUTION_CONTRASTS
+    ]
+    observed_contrasts = [
+        (
+            str(c.get("contrast_id")),
+            str(c.get("treatment_arm")),
+            str(c.get("reference_arm")),
+            tuple(float(t) for t in (c.get("thetas") or ())),
+            str(c.get("stratum")),
+        )
+        for c in raw_contrasts
+        if isinstance(c, Mapping)
+    ]
+    if observed_contrasts != expected_contrasts:
+        failures.append(
+            "design.multiple_testing.factorial_attribution_contrasts does not match canonical FACTORIAL_ATTRIBUTION_CONTRASTS",
+        )
+
+
 def _verify_governance_and_inference(v7: Mapping[str, Any], failures: list[str]) -> None:
     waiver = (v7.get("governance") or {}).get("adv048_waiver")
     if not isinstance(waiver, Mapping):
@@ -355,10 +405,16 @@ def _verify_governance_and_inference(v7: Mapping[str, Any], failures: list[str])
             failures.append(
                 f"design.governance.adv048_waiver.authorized_seeds_per_block != {SEEDS_PER_BLOCK}",
             )
+        if int(waiver.get("authorized_n_blocks", -1)) != EXPECTED_N_BLOCKS:
+            failures.append(
+                f"design.governance.adv048_waiver.authorized_n_blocks must be {EXPECTED_N_BLOCKS}",
+            )
         if int(waiver.get("default_seed_cap_per_block", -1)) != 24:
             failures.append("design.governance.adv048_waiver.default_seed_cap_per_block must be 24")
-        if int(waiver.get("authorized_total_cells", -1)) != 880:
-            failures.append("design.governance.adv048_waiver.authorized_total_cells must be 880")
+        if int(waiver.get("authorized_total_cells", -1)) != EXPECTED_TOTAL_CELLS:
+            failures.append(
+                f"design.governance.adv048_waiver.authorized_total_cells must be {EXPECTED_TOTAL_CELLS}",
+            )
 
     mt = v7.get("multiple_testing") or {}
     prim = mt.get("primary_inference")
@@ -408,7 +464,6 @@ def _verify_scheduled_blocks(
             failures.append(
                 f"Block {bname} seed_base={bargs.get('seed_base')!r} != {expected_base}",
             )
-        # Verify exact pre-registered control tokens (no missing or extra tuning knobs)
         expected_ctrl = ARM_DEFAULT_CONTROLS[arm_id]
         structural_keys = {"theta", "arm_id", "design", "protocols_path", "kagoshima_stratum", "seed_base"}
         actual_ctrl = {k: v for k, v in bargs.items() if k not in structural_keys}
@@ -428,7 +483,6 @@ def _verify_scheduled_blocks(
     if extra_blocks:
         failures.append(f"Unexpected extra blocks in campaign.json: {extra_blocks}")
 
-    # Verify targeted Kagoshima CRN pairing on arm_1a_2_3_agnostic at {1780, 3160}
     for theta in KAGOSHIMA_PAIRED_CONTRAST_THETAS:
         t_tag = _theta_tag(theta)
         ash = blocks.get(f"{KAGOSHIMA_PAIRED_CONTRAST_ARM}_t{t_tag}_ashore")
@@ -490,6 +544,7 @@ def verify_campaign_manifest(
         failures.append("design.shared_parameter_tokens does not match canonical 8 Grade-A/B tokens")
 
     _verify_transfer_matrix(design, failures)
+    _verify_design_schedule_and_contrasts(design, failures)
     _verify_governance_and_inference(design, failures)
     blocks = campaign.get("blocks") or {}
     counts = _verify_scheduled_blocks(blocks, failures)
@@ -497,12 +552,16 @@ def verify_campaign_manifest(
     failures.extend(disjoint["failures"])
 
     expected_total = int((design.get("crn_pairing") or {}).get("total_cells", 0))
-    if counts["total_cells"] != expected_total or counts["total_cells"] != 880:
+    if counts["total_cells"] != expected_total or counts["total_cells"] != EXPECTED_TOTAL_CELLS:
         failures.append(
-            f"Manifest total_cells={counts['total_cells']} != expected 880 (design={expected_total})",
+            f"Manifest total_cells={counts['total_cells']} != expected {EXPECTED_TOTAL_CELLS} (design={expected_total})",
         )
-    if counts["n_blocks"] != 22:
-        failures.append(f"Manifest n_blocks={counts['n_blocks']} != expected 22")
+    if counts["n_blocks"] != EXPECTED_N_BLOCKS:
+        failures.append(f"Manifest n_blocks={counts['n_blocks']} != expected {EXPECTED_N_BLOCKS}")
+    if disjoint["n_unique_v7_seeds"] != EXPECTED_UNIQUE_SEEDS:
+        failures.append(
+            f"Manifest n_unique_v7_seeds={disjoint['n_unique_v7_seeds']} != expected {EXPECTED_UNIQUE_SEEDS}",
+        )
 
     return {
         "manifest_verified": len(failures) == 0,

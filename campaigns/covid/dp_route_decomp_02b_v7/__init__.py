@@ -37,43 +37,42 @@ DP_TO_GM_TRANSFER_MATRIX: dict[str, str] = {
 }
 
 SEED_RANGES_BY_THETA: dict[str, tuple[int, int]] = {
-    "1000": (20200701, 20200740),
-    "1780": (20200801, 20200840),
-    "3160": (20200901, 20200940),
-    "5620": (20201001, 20201040),
-    "10000": (20201101, 20201140),
+    "1000": (20200701, 20200780),
+    "1780": (20200801, 20200880),
+    "3160": (20200901, 20200980),
+    "5620": (20201001, 20201080),
+    "10000": (20201101, 20201180),
 }
 
-SEEDS_PER_BLOCK = 40
+SEEDS_PER_BLOCK = 80
 
-# Exact pre-registered schedule: (arm_id, theta, stratum) -> 22 blocks x 40 seeds = 880 cells.
+# Exact pre-registered pruned schedule: (arm_id, theta, stratum) -> 20 blocks x 80 seeds = 1,600 cells.
+# Zero-founder 3160 blocks on arm_0_control and arm_1a_subclinical are pruned.
 ARM_SCHEDULE: tuple[tuple[str, float, str], ...] = (
-    # arm_0_control: ashore at {3160, 5620, 10000} (120 cells)
-    ("arm_0_control", 3160.0, "ashore"),
+    # arm_0_control: ashore at {5620, 10000} (160 cells)
     ("arm_0_control", 5620.0, "ashore"),
     ("arm_0_control", 10000.0, "ashore"),
-    # arm_1a_subclinical: ashore at {3160, 5620, 10000} (120 cells)
-    ("arm_1a_subclinical", 3160.0, "ashore"),
+    # arm_1a_subclinical: ashore at {5620, 10000} (160 cells)
     ("arm_1a_subclinical", 5620.0, "ashore"),
     ("arm_1a_subclinical", 10000.0, "ashore"),
-    # arm_2_ct_pcr_tail: ashore at {5620, 10000} (80 cells)
+    # arm_2_ct_pcr_tail: ashore at {5620, 10000} (160 cells)
     ("arm_2_ct_pcr_tail", 5620.0, "ashore"),
     ("arm_2_ct_pcr_tail", 10000.0, "ashore"),
-    # arm_3_puhach_corr: ashore at {1000, 1780, 3160} (120 cells)
+    # arm_3_puhach_corr: ashore at {1000, 1780, 3160} (240 cells)
     ("arm_3_puhach_corr", 1000.0, "ashore"),
     ("arm_3_puhach_corr", 1780.0, "ashore"),
     ("arm_3_puhach_corr", 3160.0, "ashore"),
-    # arm_2_3_agnostic: ashore at {1000, 1780, 3160} (120 cells)
+    # arm_2_3_agnostic: ashore at {1000, 1780, 3160} (240 cells)
     ("arm_2_3_agnostic", 1000.0, "ashore"),
     ("arm_2_3_agnostic", 1780.0, "ashore"),
     ("arm_2_3_agnostic", 3160.0, "ashore"),
-    # arm_1a_2_3_agnostic: ashore at {1000, 1780, 3160} + targeted paired aboard at {1780, 3160} (200 cells)
+    # arm_1a_2_3_agnostic: ashore at {1000, 1780, 3160} + targeted paired aboard at {1780, 3160} (400 cells)
     ("arm_1a_2_3_agnostic", 1000.0, "ashore"),
     ("arm_1a_2_3_agnostic", 1780.0, "ashore"),
     ("arm_1a_2_3_agnostic", 1780.0, "aboard"),
     ("arm_1a_2_3_agnostic", 3160.0, "ashore"),
     ("arm_1a_2_3_agnostic", 3160.0, "aboard"),
-    # arm_1a_1b_2_3_full: ashore at {1000, 1780, 3160} (120 cells)
+    # arm_1a_1b_2_3_full: ashore at {1000, 1780, 3160} (240 cells)
     ("arm_1a_1b_2_3_full", 1000.0, "ashore"),
     ("arm_1a_1b_2_3_full", 1780.0, "ashore"),
     ("arm_1a_1b_2_3_full", 3160.0, "ashore"),
@@ -120,10 +119,10 @@ ARM_DEFAULT_CONTROLS: dict[str, dict[str, object]] = {
     },
 }
 
-# Primary pre-registered paired-CRN factorial attribution contrasts:
+# Primary pre-registered paired-CRN factorial attribution contrasts (Holm m=6 preserved):
 # (contrast_id, treatment_arm, reference_arm, thetas, stratum)
 FACTORIAL_ATTRIBUTION_CONTRASTS: tuple[tuple[str, str, str, tuple[float, ...], str], ...] = (
-    ("arm_1a_vs_arm_0", "arm_1a_subclinical", "arm_0_control", (3160.0, 5620.0, 10000.0), "ashore"),
+    ("arm_1a_vs_arm_0", "arm_1a_subclinical", "arm_0_control", (5620.0, 10000.0), "ashore"),
     ("arm_2_vs_arm_0", "arm_2_ct_pcr_tail", "arm_0_control", (5620.0, 10000.0), "ashore"),
     ("arm_2_3_vs_arm_3", "arm_2_3_agnostic", "arm_3_puhach_corr", (1000.0, 1780.0, 3160.0), "ashore"),
     ("arm_1a_2_3_vs_arm_2_3", "arm_1a_2_3_agnostic", "arm_2_3_agnostic", (1000.0, 1780.0, 3160.0), "ashore"),
