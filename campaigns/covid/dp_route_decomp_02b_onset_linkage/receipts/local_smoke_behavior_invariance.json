@@ -1,0 +1,45 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/same-seed-behavioral-invariance/v1",
+  "valid": true,
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-ONSET-LINKAGE-01",
+  "comparison_source": "COVID-DP-ROUTE-DECOMP-02B-THETA-BRACKET-01",
+  "comparison_rule": "exact behavioral payload equality after removing only predeclared additive instrumentation and execution/provenance identity fields",
+  "stripped_top_level_keys": [
+    "campaign_id",
+    "execution_provenance",
+    "onset_record_linkage",
+    "theta_bracket_design_sha256",
+    "theta_bracket_id"
+  ],
+  "archived_s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_theta_bracket/",
+  "audited_at_utc": "2026-12-28T18:52:40.672450+00:00",
+  "block_filter": "arm_2_3_agnostic_t2220_ashore",
+  "seeds_per_block": null,
+  "seed_filter": [
+    20300102
+  ],
+  "cells_expected": 1,
+  "cells_compared": 1,
+  "exact_matches": 1,
+  "mismatches": 0,
+  "missing": 0,
+  "mismatch_cells": [],
+  "missing_cells": [],
+  "cell_records": [
+    {
+      "block": "arm_2_3_agnostic_t2220_ashore",
+      "seed": 20300102,
+      "artifact_name": "cell_arm_2_3_agnostic_t2220_ashore_20300102.json",
+      "status": "exact_match",
+      "exact_match": true,
+      "errors": [],
+      "first_difference_paths": [],
+      "archived_s3_key": "campaign/covid_dp_route_decomp_02b_theta_bracket/arm_2_3_agnostic_t2220_ashore/cell_arm_2_3_agnostic_t2220_ashore_20300102.json",
+      "instrumented_path": "/home/ubuntu/tmp_onset_final_smoke/arm_2_3_agnostic_t2220_ashore/cell_arm_2_3_agnostic_t2220_ashore_20300102.json",
+      "archived_artifact_sha256": "6a108213848154712e1e2a1391c826b8976e1fe422bc3295c50c9e196de65974",
+      "instrumented_artifact_sha256": "0d67ec28333aeb2e6d4aa2c9e30065faf6c268a63479f6364a777cc84f2ed836",
+      "archived_behavioral_sha256": "7026b4ce741840391243178fbed6f84e72bd8ade781b9eaa9ef551e3d40877f4",
+      "instrumented_behavioral_sha256": "7026b4ce741840391243178fbed6f84e72bd8ade781b9eaa9ef551e3d40877f4"
+    }
+  ]
+}

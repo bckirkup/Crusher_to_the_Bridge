@@ -31,6 +31,10 @@ from typing import Any
 
 import numpy as np
 
+from crusher_labs.onset_record_linkage import (
+    OnsetLinkageInputs,
+    build_onset_record_linkage,
+)
 from crusher_labs.specimen_provenance import (
     SPECIMEN_TUPLE_SCHEMA,
     InfectedRosterHostDayRequest,
@@ -2609,6 +2613,25 @@ class SyndromicSurveillance:
             for (pid, aid), record in self._onset_observations.items()
             if pid == str(pathogen_id)
         }
+
+    def onset_record_linkage(self, pathogen_id: str) -> dict[str, Any]:
+        """Serialize exact positive-specimen ↔ dated-onset linkage.
+
+        This is a post hoc read-only projection of already-realized observation
+        state. It is intentionally not consumed by ``mizumoto_day31_t4`` and
+        does not draw, mutate, or reorder any simulation state.
+        """
+        return build_onset_record_linkage(OnsetLinkageInputs(
+            pathogen_id=str(pathogen_id),
+            onset_records_by_agent=self.onset_observation_agent_records(pathogen_id),
+            specimen_log=self.campaign_specimen_log(pathogen_id),
+            confirmed_epochs=self._lab_confirmed,
+            clock=self.clock,
+            recording_channel=self.onset_recording_channel(pathogen_id),
+            presentations=self._pathogen_presentation,
+            onset_recording_decisions=self._onset_recording_decisions,
+            severity_eligible=self._onset_eligible,
+        ))
 
     def onset_observation_severity_counts(
         self,

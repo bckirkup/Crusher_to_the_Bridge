@@ -1,0 +1,146 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/local-smoke-validation/v1",
+  "valid": true,
+  "errors": [],
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-ONSET-LINKAGE-01",
+  "artifact_path": "/home/ubuntu/tmp_onset_final_smoke/arm_2_3_agnostic_t2220_ashore/cell_arm_2_3_agnostic_t2220_ashore_20300102.json",
+  "artifact_sha256": "0d67ec28333aeb2e6d4aa2c9e30065faf6c268a63479f6364a777cc84f2ed836",
+  "artifact_bytes": 8843338,
+  "block": "arm_2_3_agnostic_t2220_ashore",
+  "seed": 20300102,
+  "validated_at_utc": "2026-12-28T18:53:35.619057+00:00",
+  "output_contract": {
+    "required_top_level_keys_present": true,
+    "missing_keys": [],
+    "positive_specimen_rows": 708,
+    "positive_specimen_hosts": 708,
+    "dated_onset_records": 228,
+    "positive_hosts_without_dated_onset_record": 480
+  },
+  "frozen_mizumoto_day31_t4_echo": {
+    "through_day": 31,
+    "crew_wave_excluded": true,
+    "positive_specimens": 665,
+    "currently_symptomatic": 406,
+    "currently_asymptomatic": 259,
+    "subclinical_positives": 175,
+    "t4_asymptomatic_share": 0.3894736842105263,
+    "target_band": [
+      0.44,
+      0.5
+    ],
+    "in_target_band": false,
+    "excluded_crew_wave_positives": 43,
+    "excluded_post_day31_positives": 0
+  },
+  "recorded_onset_rescore_evidence": {
+    "schema": "crusher/recorded-onset-t4-contract-crosswalk-diagnostic/v1",
+    "measurement_class": "diagnostic_contract_crosswalk_not_objective_redefinition",
+    "through_day": 31,
+    "crew_wave_excluded": true,
+    "positive_specimen_rows_considered": 665,
+    "distinct_positive_hosts_considered": 665,
+    "specimen_person_crosswalk": "specimen-weighted and distinct-host-first-positive units are both reported; neither is selected as the canonical historical crosswalk",
+    "variants": {
+      "ship_record_strict_pre_specimen_epoch": {
+        "definition": "a positive specimen is in the diagnostic numerator only when no linked dated onset record has recorded_epoch strictly before the specimen epoch",
+        "predicate_field": "dated_onset_recorded_before_specimen_epoch",
+        "units": {
+          "specimen_weighted": {
+            "denominator_unit": "positive_specimen_rows",
+            "denominator": 665,
+            "no_recorded_onset_count": 665,
+            "no_recorded_onset_share": 1.0,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          },
+          "distinct_host_first_positive": {
+            "denominator_unit": "distinct_positive_hosts_first_positive_row",
+            "denominator": 665,
+            "no_recorded_onset_count": 665,
+            "no_recorded_onset_share": 1.0,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          }
+        }
+      },
+      "ship_record_inclusive_through_specimen_epoch": {
+        "definition": "a positive specimen is in the diagnostic numerator only when no linked dated onset record has recorded_epoch on or before the specimen epoch",
+        "predicate_field": "dated_onset_recorded_on_or_before_specimen_epoch",
+        "units": {
+          "specimen_weighted": {
+            "denominator_unit": "positive_specimen_rows",
+            "denominator": 665,
+            "no_recorded_onset_count": 445,
+            "no_recorded_onset_share": 0.6691729323308271,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          },
+          "distinct_host_first_positive": {
+            "denominator_unit": "distinct_positive_hosts_first_positive_row",
+            "denominator": 665,
+            "no_recorded_onset_count": 445,
+            "no_recorded_onset_share": 0.6691729323308271,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          }
+        }
+      },
+      "eventual_dated_onset_at_specimen_time": {
+        "definition": "a positive specimen is in the diagnostic numerator only when no linked eventually serialized dated onset has onset_epoch on or before the specimen epoch; this ignores when the ship wrote the record",
+        "predicate_field": "dated_onset_occurred_on_or_before_specimen_epoch",
+        "units": {
+          "specimen_weighted": {
+            "denominator_unit": "positive_specimen_rows",
+            "denominator": 665,
+            "no_recorded_onset_count": 445,
+            "no_recorded_onset_share": 0.6691729323308271,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          },
+          "distinct_host_first_positive": {
+            "denominator_unit": "distinct_positive_hosts_first_positive_row",
+            "denominator": 665,
+            "no_recorded_onset_count": 445,
+            "no_recorded_onset_share": 0.6691729323308271,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          }
+        }
+      }
+    }
+  },
+  "same_seed_behavioral_invariance": {
+    "receipt_path": "campaigns/covid/dp_route_decomp_02b_onset_linkage/receipts/local_smoke_behavior_invariance.json",
+    "valid": true,
+    "cells_expected": 1,
+    "exact_matches": 1,
+    "mismatches": 0,
+    "missing": 0,
+    "stripped_top_level_keys": [
+      "campaign_id",
+      "execution_provenance",
+      "onset_record_linkage",
+      "theta_bracket_design_sha256",
+      "theta_bracket_id"
+    ]
+  }
+}

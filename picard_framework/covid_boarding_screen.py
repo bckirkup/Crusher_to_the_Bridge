@@ -2686,6 +2686,9 @@ def cell_payload(
         payload["campaign_specimen_log"] = syndromic.campaign_specimen_log(
             PATHOGEN_ID,
         )
+        linkage_reader = getattr(syndromic, "onset_record_linkage", None)
+        if callable(linkage_reader):
+            payload["onset_record_linkage"] = linkage_reader(PATHOGEN_ID)
         payload["funnel_hosts"] = _funnel_hosts(sim, syndromic, agents_by_id)
     provenance_reader = getattr(syndromic, "specimen_provenance", None)
     provenance = (
