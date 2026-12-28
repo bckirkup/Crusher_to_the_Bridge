@@ -16,6 +16,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from campaigns.covid.dp_route_decomp_02b_v7 import (  # noqa: E402
     ARM_DEFAULT_CONTROLS,
+    ARM_SCHEDULE,
     ARMS,
     CAMPAIGN_ID,
     DP_TO_GM_TRANSFER_MATRIX,
@@ -154,6 +155,29 @@ def load_v7_design(
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _registered_strata_for_coordinate(
+    design: Mapping[str, Any],
+    arm_id: str,
+    theta_tag: str,
+) -> tuple[str, ...]:
+    """Return registered strata for ``(arm_id, theta_tag)`` from design.json (fallback ARM_SCHEDULE)."""
+    arms = design.get("arms")
+    if isinstance(arms, list) and arms:
+        for entry in arms:
+            if isinstance(entry, Mapping) and entry.get("arm_id") == arm_id:
+                by_theta = entry.get("strata_by_theta") or {}
+                raw_strata = by_theta.get(theta_tag) or ()
+                return tuple(dict.fromkeys(str(s) for s in raw_strata))
+        return ()
+    return tuple(
+        dict.fromkeys(
+            stratum
+            for sched_arm, sched_theta, stratum in ARM_SCHEDULE
+            if sched_arm == arm_id and format_theta_tag(sched_theta) == theta_tag
+        ),
+    )
+
+
 def resolve_preregistered_cohort_seeding(
     design: Mapping[str, Any],
     *,
@@ -161,18 +185,42 @@ def resolve_preregistered_cohort_seeding(
     theta: float,
     seed_base: int | None = None,
     n_pairs: int | None = None,
+    allow_custom_paired: bool = False,
 ) -> dict[str, Any]:
-    """Resolve CRN seed_base and n_pairs from design.json, flagging custom overrides."""
+    """Resolve paired ashore+aboard CRN seeding, rejecting unscheduled paired coordinates by default."""
     crn = design.get("crn_pairing") or {}
     theta_tag = format_theta_tag(theta)
+    registered_strata = _registered_strata_for_coordinate(design, arm_id, theta_tag)
+    paired_registered = {"ashore", "aboard"}.issubset(registered_strata)
+
+    if not paired_registered and not allow_custom_paired:
+        raise ValueError(
+            f"Paired CRN coordinate (arm_id={arm_id!r}, theta={theta_tag!r}) is not pre-registered "
+            f"for both ashore and aboard strata in v7 schedule "
+            f"(registered_strata={list(registered_strata)!r}); pass allow_custom_paired=True / "
+            f"--allow-custom-paired to opt in as a custom run",
+        )
+
     by_theta = crn.get("biology_seeds_by_theta") or {}
     pool = [int(s) for s in (by_theta.get(theta_tag) or ())]
-
-    prereg_base = pool[0] if pool else None
-    prereg_n = len(pool) if pool else None
+    prereg_base = pool[0] if (paired_registered and pool) else None
+    prereg_n = len(pool) if (paired_registered and pool) else None
 
     override_fields: list[str] = []
-    if prereg_base is None or prereg_n is None:
+    if not paired_registered:
+        override_fields.append("unscheduled_paired_coordinate")
+        if not pool and (seed_base is None or n_pairs is None):
+            raise ValueError(
+                f"No pre-registered biology seed pool in design.json for custom paired run "
+                f"arm={arm_id!r}, theta={theta_tag!r}; pass explicit --seed-base and --n-pairs",
+            )
+        resolved_base = int(seed_base) if seed_base is not None else pool[0]
+        resolved_n = int(n_pairs) if n_pairs is not None else len(pool)
+        if seed_base is not None:
+            override_fields.append("seed_base")
+        if n_pairs is not None:
+            override_fields.append("n_pairs")
+    elif prereg_base is None or prereg_n is None:
         if seed_base is None or n_pairs is None:
             raise ValueError(
                 f"No pre-registered biology seed pool in design.json for arm={arm_id!r}, "
@@ -195,7 +243,11 @@ def resolve_preregistered_cohort_seeding(
         "n_pairs": resolved_n,
         "preregistered_seed_base": prereg_base,
         "preregistered_n_pairs": prereg_n,
+        "registered_strata": list(registered_strata),
+        "paired_coordinate_registered": paired_registered,
+        "preregistered": not is_custom,
         "preregistered_cohort_seeding": not is_custom,
+        "custom_run": is_custom,
         "custom_seeding_override": is_custom,
         "custom_override_fields": override_fields,
     }
@@ -211,6 +263,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--seed-base", type=int, default=None)
     parser.add_argument("--n-pairs", type=int, default=None)
+    parser.add_argument(
+        "--allow-custom-paired",
+        action="store_true",
+        help="Explicit opt-in to run paired_crn on an unscheduled (arm, theta) coordinate (marks receipt preregistered=False).",
+    )
     parser.add_argument(
         "--kagoshima-stratum",
         choices=("ashore", "aboard"),
@@ -272,6 +329,7 @@ def main(argv: list[str] | None = None) -> int:
         theta=args.theta,
         seed_base=args.seed_base,
         n_pairs=args.n_pairs,
+        allow_custom_paired=bool(args.allow_custom_paired),
     )
     cohort = run_paired_crn_seeding(
         theta=args.theta,
@@ -297,6 +355,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         target.write_text(json.dumps(cell_data, indent=2) + "\n", encoding="utf-8")
     summary = {k: v for k, v in cohort.items() if k != "cells"}
+    summary["preregistered"] = bool(seeding_cfg["preregistered"])
+    summary["custom_run"] = bool(seeding_cfg["custom_run"])
     summary["seeding_resolution"] = seeding_cfg
     summary_path = out_dir / f"cohort_{args.arm}_t{format_theta_tag(args.theta)}.json"
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

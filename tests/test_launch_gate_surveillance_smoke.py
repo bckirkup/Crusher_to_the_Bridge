@@ -56,7 +56,12 @@ def test_surveillance_smoke_passes_on_main_and_v6_campaign_under_budget() -> Non
         assert sub_id not in clin["roster_ids"]
         assert sub_id in leg["reported_symptomatic_ids"]
         assert sub_id in leg["roster_ids"]
-    for clin_id in (smoke_mod._AID_MILD, smoke_mod._AID_MODERATE, smoke_mod._AID_SEVERE_CRITICAL):
+    for clin_id in (
+        smoke_mod._AID_MILD,
+        smoke_mod._AID_MODERATE,
+        smoke_mod._AID_SEVERE_CRITICAL,
+        smoke_mod._AID_CLINICAL_RECOVERED,
+    ):
         assert clin_id in clin["reported_symptomatic_ids"]
         assert clin_id in clin["roster_ids"]
         assert clin_id in leg["reported_symptomatic_ids"]
@@ -271,3 +276,57 @@ def test_tier2_preflight_executes_surveillance_smoke_on_v6_campaign() -> None:
     assert smoke_checks[0].passed is True
     assert smoke_checks[0].metrics["duration_seconds"] < SURVEILLANCE_SMOKE_BUDGET_SECONDS
     assert set(smoke_checks[0].metrics["modes_checked"]) >= {"legacy", "clinical_only"}
+def test_surveillance_smoke_fails_when_backlog_consultation_dropped_despite_active_hosts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Dropping backlog consultation fails smoke even when active-symptom hosts still qualify."""
+    from crusher_labs.testing_campaign import TestingCampaign
+
+    def _empty_clinical_only_backlog(
+        self: SyndromicSurveillance,
+        pathogen_id: str,
+        agents: list[dict[str, Any]] | None = None,
+    ) -> set[int]:
+        del pathogen_id, agents
+        if self.subclinical_predicate_mode == "clinical_only":
+            return set()
+        return {int(aid) for aid in self._presentation_onset_epoch}
+
+    monkeypatch.setattr(
+        SyndromicSurveillance,
+        "_reported_symptomatic_ids_for_campaign",
+        _empty_clinical_only_backlog,
+    )
+
+    chk = verify_surveillance_backlog_smoke(repo_root=REPO_ROOT)
+    assert chk.passed is False
+    clin_summary = chk.metrics["per_mode"]["clinical_only"]
+    # Active clinical hosts still qualify via active symptom presentation
+    for active_id in (smoke_mod._AID_MILD, smoke_mod._AID_MODERATE, smoke_mod._AID_SEVERE_CRITICAL):
+        assert active_id in clin_summary["roster_ids"]
+    # Recovered clinical host loses its swab when backlog consultation is dropped
+    assert smoke_mod._AID_CLINICAL_RECOVERED not in clin_summary["roster_ids"]
+    assert str(smoke_mod._AID_CLINICAL_RECOVERED) in chk.detail
+
+    # Also verify that even if _reported_symptomatic_ids_for_campaign is intact,
+    # dropping reported_symptomatic_ids during specimen_roster selection fails smoke.
+    monkeypatch.undo()
+    orig_specimen_roster = TestingCampaign.specimen_roster
+
+    def _roster_ignoring_backlog(
+        self: TestingCampaign,
+        agents: Any,
+        day_index: int,
+        **kwargs: Any,
+    ) -> list[int]:
+        kwargs["reported_symptomatic_ids"] = ()
+        return orig_specimen_roster(self, agents, day_index, **kwargs)
+
+    monkeypatch.setattr(TestingCampaign, "specimen_roster", _roster_ignoring_backlog)
+    chk_roster = verify_surveillance_backlog_smoke(repo_root=REPO_ROOT)
+    assert chk_roster.passed is False
+    clin_roster = chk_roster.metrics["per_mode"]["clinical_only"]
+    for active_id in (smoke_mod._AID_MILD, smoke_mod._AID_MODERATE, smoke_mod._AID_SEVERE_CRITICAL):
+        assert active_id in clin_roster["roster_ids"]
+    assert smoke_mod._AID_CLINICAL_RECOVERED not in clin_roster["roster_ids"]
+    assert str(smoke_mod._AID_CLINICAL_RECOVERED) in chk_roster.detail

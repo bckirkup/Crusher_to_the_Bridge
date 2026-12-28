@@ -340,6 +340,34 @@ def _verify_transfer_matrix(v7: Mapping[str, Any], failures: list[str]) -> None:
             )
 
 
+def _verify_governance_and_inference(v7: Mapping[str, Any], failures: list[str]) -> None:
+    waiver = (v7.get("governance") or {}).get("adv048_waiver")
+    if not isinstance(waiver, Mapping):
+        failures.append("design.governance.adv048_waiver record is missing")
+    else:
+        if waiver.get("waiver_granted") is not True:
+            failures.append("design.governance.adv048_waiver.waiver_granted must be True")
+        if waiver.get("authorized_by") != "bckirkup":
+            failures.append(
+                f"design.governance.adv048_waiver.authorized_by={waiver.get('authorized_by')!r} != 'bckirkup'",
+            )
+        if int(waiver.get("authorized_seeds_per_block", -1)) != SEEDS_PER_BLOCK:
+            failures.append(
+                f"design.governance.adv048_waiver.authorized_seeds_per_block != {SEEDS_PER_BLOCK}",
+            )
+        if int(waiver.get("default_seed_cap_per_block", -1)) != 24:
+            failures.append("design.governance.adv048_waiver.default_seed_cap_per_block must be 24")
+        if int(waiver.get("authorized_total_cells", -1)) != 880:
+            failures.append("design.governance.adv048_waiver.authorized_total_cells must be 880")
+
+    mt = v7.get("multiple_testing") or {}
+    prim = mt.get("primary_inference")
+    if not isinstance(prim, Mapping) or prim.get("test_type") != "two_sided_sign_test":
+        failures.append("design.multiple_testing.primary_inference must designate two_sided_sign_test")
+    elif int(prim.get("holm_bonferroni_family_size", -1)) != 6:
+        failures.append("design.multiple_testing.primary_inference.holm_bonferroni_family_size must be 6")
+
+
 def _verify_scheduled_blocks(
     blocks: Mapping[str, Any],
     failures: list[str],
@@ -462,6 +490,7 @@ def verify_campaign_manifest(
         failures.append("design.shared_parameter_tokens does not match canonical 8 Grade-A/B tokens")
 
     _verify_transfer_matrix(design, failures)
+    _verify_governance_and_inference(design, failures)
     blocks = campaign.get("blocks") or {}
     counts = _verify_scheduled_blocks(blocks, failures)
     disjoint = verify_seed_disjointness(blocks, repo_root=repo_root)
