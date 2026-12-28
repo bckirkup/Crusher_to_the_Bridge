@@ -19,6 +19,11 @@ from simulation_utils.launch_gate.models import (
     _is_gm_holdout_spec_or_block,
     is_gm_holdout_spec_or_block,
 )
+from simulation_utils.launch_gate.surveillance_smoke import (
+    SURVEILLANCE_SMOKE_BUDGET_SECONDS,
+    collect_campaign_subclinical_predicate_modes,
+    verify_surveillance_backlog_smoke,
+)
 from simulation_utils.launch_gate.tier1_manifest import (
     exact_binomial_power,
     run_tier1_manifest_gate,
@@ -115,6 +120,9 @@ __all__ = [
     "verify_live_constants_evidence",
     "verify_real_entrypoint_zero_epoch",
     "verify_tier2_fault_injections",
+    "SURVEILLANCE_SMOKE_BUDGET_SECONDS",
+    "collect_campaign_subclinical_predicate_modes",
+    "verify_surveillance_backlog_smoke",
     "verify_vsp_escalation_and_null_fwer",
     "verify_zero_epoch_crew_exemption",
 ]
