@@ -138,7 +138,7 @@ def main() -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"WROTE {args.out} all_locks_clean={payload['all_locks_clean']}")
-    return 0
+    return 0 if payload["all_locks_clean"] else 1
 
 
 if __name__ == "__main__":
