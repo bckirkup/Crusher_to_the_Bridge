@@ -167,7 +167,7 @@ def _paired_adjacent_diagnostics(
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     ordered = [float(t) for t in thetas]
-    for lo, hi in zip(ordered, ordered[1:], strict=True):
+    for lo, hi in zip(ordered, ordered[1:]):
         metrics: dict[str, Any] = {}
         for metric in ("before_share", "during_passenger", "capture_serial_icc", "t4_founder_share"):
             a = _metric_by_seed(cells_by_theta.get(lo, ()), metric)

@@ -13,6 +13,7 @@ from campaigns.covid.dp_route_decomp_02b_theta_bracket import (
     SEEDS_PER_THETA,
     TOTAL_CELLS,
 )
+from campaigns.covid.dp_route_decomp_02b_theta_bracket.readout import _paired_adjacent_diagnostics
 from campaigns.covid.dp_route_decomp_02b_theta_bracket.runner import (
     bracket_artifact_name,
     load_bracket_design,
@@ -101,3 +102,11 @@ def test_theta_bracket_coordinate_validation_fail_closed() -> None:
         bad[key] = value
         with pytest.raises(ValueError):
             validate_bracket_coordinate(design, **bad)
+
+
+def test_paired_adjacent_diagnostics_empty_cells_fail_closed_shape() -> None:
+    rows = _paired_adjacent_diagnostics({}, INTERIOR_THETAS)
+    assert len(rows) == len(INTERIOR_THETAS) - 1
+    assert rows[0]["theta_lo"] == pytest.approx(INTERIOR_THETAS[0])
+    assert rows[0]["theta_hi"] == pytest.approx(INTERIOR_THETAS[1])
+    assert rows[0]["metrics"]["capture_serial_icc"]["n_founder_at_both_paired_seeds"] == 0
