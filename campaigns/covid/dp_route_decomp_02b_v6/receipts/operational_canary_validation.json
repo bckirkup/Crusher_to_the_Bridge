@@ -1,0 +1,30 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/covid_dp_route_decomp_02b_v6/",
+  "campaign_image_digest": "sha256:e06e2ead68d6d14e7d8d054e8a94f0532ff4768563c42800f3294a3b01ab8f9a",
+  "campaign_engine_git_sha": "7c59956665b87bf02ff6652c0c90d66381c7260c",
+  "campaign_engine_tree_sha256": "813aba821f60166fd68aaa411c5a2643a792d30546f70b0cfd653619a963fed3",
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02b-v6",
+  "canary_block": "arm_0_control_t3160_ashore",
+  "theta": 3160.0,
+  "canary_duration_days": 35,
+  "artifacts": [
+    {
+      "seed": 20200401,
+      "artifact": "cell_arm_0_control_t3160_ashore_20200401.json",
+      "sha256": "bd81642a88f466fdcb1da516f25184b17ec088c3c2a4bfff9337799a3d060e2a",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "faa6eb02-07cf-4d3b-a28d-956a27c4cf5e",
+      "infections_total": 691,
+      "attack_rate": 0.18620317973592024,
+      "mizumoto_day31_t4_in_target_band": true
+    }
+  ],
+  "validation_method": "inline operational receipt validation against frozen v6 cell coordinates, provenance pins, telemetry completeness, nondegeneracy, and holdout firewall"
+}

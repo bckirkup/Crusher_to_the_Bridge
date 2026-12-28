@@ -14,14 +14,11 @@
     "shm": 512
   },
   "image_tag": "stage-b-unified",
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_digest": "sha256:e06e2ead68d6d14e7d8d054e8a94f0532ff4768563c42800f3294a3b01ab8f9a",
+  "engine_git_sha": "7c59956665b87bf02ff6652c0c90d66381c7260c",
+  "engine_tree_sha256": "813aba821f60166fd68aaa411c5a2643a792d30546f70b0cfd653619a963fed3",
   "require_image_digest": true,
-  "lifecycle_status": "declared_pre_execution",
-  "execution_lock": {
-    "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true
-  },
+  "lifecycle_status": "executed_matrix_complete_gate_failed",
   "readout": "campaigns/noro/c9_orthogonal_ablation/reduce.py",
   "canary": {
     "block": "matrix",
@@ -198,5 +195,5 @@
       ]
     }
   },
-  "status": "planned"
+  "status": "completed_gate_failed"
 }

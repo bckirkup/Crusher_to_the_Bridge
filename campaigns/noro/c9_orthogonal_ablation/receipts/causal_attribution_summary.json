@@ -1,0 +1,599 @@
+{
+  "schema": "crusher/noro-c9-causal-attribution-summary/v1",
+  "source_evaluation": "campaigns/noro/c9_orthogonal_ablation/receipts/reduction_matrix160/c9_orthogonal_ablation_evaluation.json",
+  "matrix_complete": true,
+  "observed_cells": 160,
+  "c5_summary_immutability": {
+    "exists": true,
+    "sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "expected_sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "matches": true
+  },
+  "holdout_protections": {
+    "covid_h5_read_or_scored": false,
+    "covid_t3_read_or_scored": false,
+    "greg_mortimer_read_or_scored_or_executed": false,
+    "isakbaeva_day5_cabinmate_or_scored": false,
+    "c5_confirmatory_n20_run_summary_immutable": true,
+    "parameters_fitted_to_validation_anchors": false
+  },
+  "arms": {
+    "N0_baseline": {
+      "rows": 40,
+      "vsp_posted_rows": 20,
+      "median_a5_posted": 4.419640025903843,
+      "complement_weighted_pooled_a5": 3.5331036456410305,
+      "a5_pass": false,
+      "a3_in_band_fraction": 0.3,
+      "median_a3_runtime": 0.4824845487266227,
+      "a3_pass": false,
+      "arm_gates_pass": false,
+      "vsp_731_violations": 0,
+      "recon_ok": true
+    },
+    "N1_hand_wash": {
+      "rows": 40,
+      "vsp_posted_rows": 18,
+      "median_a5_posted": 4.8,
+      "complement_weighted_pooled_a5": 4.300726966616828,
+      "a5_pass": false,
+      "a3_in_band_fraction": 0.29411764705882354,
+      "median_a3_runtime": 0.4720394736842105,
+      "a3_pass": false,
+      "arm_gates_pass": false,
+      "vsp_731_violations": 0,
+      "recon_ok": true
+    },
+    "N2_wet_unit_flush_low": {
+      "rows": 20,
+      "vsp_posted_rows": 9,
+      "median_a5_posted": 7.088888888888889,
+      "complement_weighted_pooled_a5": 4.746420128335022,
+      "a5_pass": false,
+      "a3_in_band_fraction": 0.2222222222222222,
+      "median_a3_runtime": 0.49793388429752067,
+      "a3_pass": false,
+      "arm_gates_pass": false,
+      "vsp_731_violations": 0,
+      "recon_ok": true
+    },
+    "N2_wet_unit_flush_high": {
+      "rows": 20,
+      "vsp_posted_rows": 19,
+      "median_a5_posted": 4.794444444444445,
+      "complement_weighted_pooled_a5": 3.3481633367957713,
+      "a5_pass": false,
+      "a3_in_band_fraction": 0.21052631578947367,
+      "median_a3_runtime": 0.518320610687023,
+      "a3_pass": false,
+      "arm_gates_pass": false,
+      "vsp_731_violations": 0,
+      "recon_ok": true
+    },
+    "N3_rot0": {
+      "rows": 40,
+      "vsp_posted_rows": 26,
+      "median_a5_posted": 4.631587057010785,
+      "complement_weighted_pooled_a5": 4.309582412247568,
+      "a5_pass": false,
+      "a3_in_band_fraction": 0.20833333333333334,
+      "median_a3_runtime": 0.47019571564632223,
+      "a3_pass": false,
+      "arm_gates_pass": false,
+      "vsp_731_violations": 0,
+      "recon_ok": true
+    }
+  },
+  "orthogonal_contrasts": {
+    "N1_vs_N0": {
+      "explorer_seas_06": {
+        "a5_posted": {
+          "n_pairs": 7,
+          "observed_mean_delta": 0.6989857089021265,
+          "p_value": 0.5107446276861569,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 7,
+          "observed_mean_delta": 0.003256017456498561,
+          "p_value": 0.8705647176411794,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.1,
+          "p_value": 0.6816591704147926,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 20,
+          "observed_mean_delta": -0.007842835130970727,
+          "p_value": 0.24887556221889057,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 20,
+          "observed_mean_delta": -4.226542688081161e-05,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.0,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 20,
+          "observed_mean_delta": -61.7,
+          "p_value": 0.24437781109445278,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.5,
+          "p_value": 0.4917541229385307,
+          "test": "paired_crn_permutation"
+        }
+      },
+      "mega_cruise_5000": {
+        "a5_posted": {
+          "n_pairs": 7,
+          "observed_mean_delta": -1.7451288380063907,
+          "p_value": 0.7401299350324838,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 7,
+          "observed_mean_delta": -0.017818206190881695,
+          "p_value": 0.33983008495752126,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 20,
+          "observed_mean_delta": -0.2,
+          "p_value": 0.12593703148425786,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 20,
+          "observed_mean_delta": -0.012419999999999999,
+          "p_value": 0.005497251374312844,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 20,
+          "observed_mean_delta": -0.004325000000000001,
+          "p_value": 0.07396301849075462,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.0,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 20,
+          "observed_mean_delta": -232.75,
+          "p_value": 0.0009995002498750624,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.6,
+          "p_value": 0.4472763618190905,
+          "test": "paired_crn_permutation"
+        }
+      }
+    },
+    "N2_low_vs_N0": {
+      "explorer_seas_06": {
+        "a5_posted": {
+          "n_pairs": 5,
+          "observed_mean_delta": 8.011255443156697,
+          "p_value": 0.7541229385307346,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 5,
+          "observed_mean_delta": -0.008006433348105213,
+          "p_value": 0.49075462268865566,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.0,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": -0.0008628659476117101,
+          "p_value": 0.25737131434282856,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": -0.001098901098901099,
+          "p_value": 0.7461269365317341,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.0,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 10,
+          "observed_mean_delta": 5.1,
+          "p_value": 0.23238380809595202,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 10,
+          "observed_mean_delta": -0.8,
+          "p_value": 0.48575712143928035,
+          "test": "paired_crn_permutation"
+        }
+      },
+      "mega_cruise_5000": {
+        "a5_posted": {
+          "n_pairs": 4,
+          "observed_mean_delta": 1.3063510446034843,
+          "p_value": 0.49975012493753124,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 4,
+          "observed_mean_delta": -0.001825108879073764,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 10,
+          "observed_mean_delta": -0.2,
+          "p_value": 0.5052473763118441,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": -0.0030800000000000003,
+          "p_value": 0.5012493753123438,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": -0.0024000000000000002,
+          "p_value": 0.25987006496751625,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.0,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 10,
+          "observed_mean_delta": -73.7,
+          "p_value": 0.06346826586706647,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.3,
+          "p_value": 0.7501249375312344,
+          "test": "paired_crn_permutation"
+        }
+      }
+    },
+    "N2_high_vs_N0": {
+      "explorer_seas_06": {
+        "a5_posted": {
+          "n_pairs": 5,
+          "observed_mean_delta": -1.9963288678813023,
+          "p_value": 0.11544227886056972,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 5,
+          "observed_mean_delta": 0.03378541089451749,
+          "p_value": 0.44427786106946526,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.4,
+          "p_value": 0.12543728135932034,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.10351309707241911,
+          "p_value": 0.0029985007496251873,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.05088757396449704,
+          "p_value": 0.00399800099950025,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 10,
+          "observed_mean_delta": 1348.9,
+          "p_value": 0.0029985007496251873,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 10,
+          "observed_mean_delta": -159.7,
+          "p_value": 0.05547226386806597,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.0,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        }
+      },
+      "mega_cruise_5000": {
+        "a5_posted": {
+          "n_pairs": 6,
+          "observed_mean_delta": 2.9241636453537967,
+          "p_value": 0.894552723638181,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 6,
+          "observed_mean_delta": 0.030548965878349942,
+          "p_value": 0.05847076461769116,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.4,
+          "p_value": 0.12843578210894552,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.10744000000000001,
+          "p_value": 0.001999000499750125,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.024,
+          "p_value": 0.00399800099950025,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 10,
+          "observed_mean_delta": 2089.6,
+          "p_value": 0.004497751124437781,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 10,
+          "observed_mean_delta": -290.0,
+          "p_value": 0.006496751624187906,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 10,
+          "observed_mean_delta": 1.6,
+          "p_value": 0.026986506746626688,
+          "test": "paired_crn_permutation"
+        }
+      }
+    },
+    "N2_high_vs_N2_low": {
+      "explorer_seas_06": {
+        "a5_posted": {
+          "n_pairs": 5,
+          "observed_mean_delta": -10.007584311038,
+          "p_value": 0.12143928035982009,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 5,
+          "observed_mean_delta": 0.0417918442426227,
+          "p_value": 0.05697151424287856,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.4,
+          "p_value": 0.12143928035982009,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.10437596302003083,
+          "p_value": 0.0024987506246876563,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.05198647506339814,
+          "p_value": 0.0029985007496251873,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 10,
+          "observed_mean_delta": 1348.9,
+          "p_value": 0.0014992503748125937,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 10,
+          "observed_mean_delta": -164.8,
+          "p_value": 0.04997501249375312,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.8,
+          "p_value": 0.19590204897551225,
+          "test": "paired_crn_permutation"
+        }
+      },
+      "mega_cruise_5000": {
+        "a5_posted": {
+          "n_pairs": 4,
+          "observed_mean_delta": 4.614616645649432,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 4,
+          "observed_mean_delta": 0.027800594125887146,
+          "p_value": 0.12593703148425786,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.6,
+          "p_value": 0.035982008995502246,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.11052,
+          "p_value": 0.001999000499750125,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.0264,
+          "p_value": 0.004497751124437781,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 10,
+          "observed_mean_delta": 2089.6,
+          "p_value": 0.00399800099950025,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 10,
+          "observed_mean_delta": -216.3,
+          "p_value": 0.015492253873063468,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 10,
+          "observed_mean_delta": 1.3,
+          "p_value": 0.20539730134932535,
+          "test": "paired_crn_permutation"
+        }
+      }
+    },
+    "N3_rot0_vs_N0": {
+      "explorer_seas_06": {
+        "a5_posted": {
+          "n_pairs": 9,
+          "observed_mean_delta": 0.167596116848106,
+          "p_value": 0.8875562218890555,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 9,
+          "observed_mean_delta": 0.013456707796576643,
+          "p_value": 0.4832583708145927,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.25,
+          "p_value": 0.063968015992004,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.011571648690292759,
+          "p_value": 0.038980509745127435,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.0036348267117497874,
+          "p_value": 0.26186906546726635,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.0,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 20,
+          "observed_mean_delta": 107.2,
+          "p_value": 0.05147426286856572,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 20,
+          "observed_mean_delta": 1.15,
+          "p_value": 0.23488255872063968,
+          "test": "paired_crn_permutation"
+        }
+      },
+      "mega_cruise_5000": {
+        "a5_posted": {
+          "n_pairs": 10,
+          "observed_mean_delta": 0.18078015170157952,
+          "p_value": 0.9235382308845578,
+          "test": "paired_crn_permutation"
+        },
+        "a3_runtime": {
+          "n_pairs": 10,
+          "observed_mean_delta": -0.006883625718384551,
+          "p_value": 0.5627186406796602,
+          "test": "paired_crn_permutation"
+        },
+        "vsp_posted": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.05,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "pax_reported_ar": {
+          "n_pairs": 20,
+          "observed_mean_delta": -0.0034200000000000007,
+          "p_value": 0.2493753123438281,
+          "test": "paired_crn_permutation"
+        },
+        "crew_reported_ar": {
+          "n_pairs": 20,
+          "observed_mean_delta": -0.0011500000000000004,
+          "p_value": 0.7331334332833583,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_flush_aerosol": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.0,
+          "p_value": 1.0,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_fomite": {
+          "n_pairs": 20,
+          "observed_mean_delta": -63.85,
+          "p_value": 0.29185407296351823,
+          "test": "paired_crn_permutation"
+        },
+        "route_count_food": {
+          "n_pairs": 20,
+          "observed_mean_delta": 0.45,
+          "p_value": 0.4257871064467766,
+          "test": "paired_crn_permutation"
+        }
+      }
+    }
+  }
+}

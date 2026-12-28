@@ -1,0 +1,12 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 20,
+  "canary_cells_validated": 20,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_c9_orthogonal_ablation/",
+  "campaign_image_digest": "sha256:e06e2ead68d6d14e7d8d054e8a94f0532ff4768563c42800f3294a3b01ab8f9a",
+  "campaign_engine_git_sha": "7c59956665b87bf02ff6652c0c90d66381c7260c"
+}

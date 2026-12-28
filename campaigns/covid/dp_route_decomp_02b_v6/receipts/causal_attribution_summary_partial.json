@@ -1,0 +1,626 @@
+{
+  "schema": "crusher/covid-decomp-02b-v6-causal-attribution-summary-partial/v1",
+  "source_readout": "campaigns/covid/dp_route_decomp_02b_v6/receipts/readout_partial_434.json",
+  "execution_complete": false,
+  "n_total_cells": 434,
+  "n_expected_cells": 530,
+  "missing_cells": 96,
+  "missing_scope": "all 96 arm_1a_subclinical primary cells",
+  "theta_selection_performed": false,
+  "firewall": {
+    "held_out_targets_read": false,
+    "blocked_targets_scored": [],
+    "forbidden_targets": [
+      "covid.H5",
+      "covid.T3"
+    ]
+  },
+  "threshold_zero_goalpost_shifts_verified": true,
+  "t4_mizumoto_day31_audit": {
+    "n_cells_with_t4": 372,
+    "median_asymptomatic_ratio": 0.4482838651494655,
+    "band": [
+      0.44,
+      0.5
+    ],
+    "in_band": true,
+    "crew_wave_boundary_breaches": 0,
+    "boundary_clean": true
+  },
+  "adv123_telemetry_audit": {
+    "n_cells": 434,
+    "required_fields": [
+      "n_hotel_stewards",
+      "galley_crew_cabin_deliveries",
+      "galley_crew_emesis_cleanups",
+      "closed_deck_workers",
+      "service_to_host",
+      "transmission_tree",
+      "cabin_roster"
+    ],
+    "missing_counts": {
+      "n_hotel_stewards": 0,
+      "galley_crew_cabin_deliveries": 0,
+      "galley_crew_emesis_cleanups": 0,
+      "closed_deck_workers": 0,
+      "service_to_host": 0,
+      "transmission_tree": 0,
+      "cabin_roster": 0
+    },
+    "complete": true,
+    "total_closed_deck_workers": 0,
+    "total_galley_crew_cabin_deliveries": 0,
+    "total_galley_crew_emesis_cleanups": 0
+  },
+  "dp_to_gm_transfer_matrix": {
+    "arm_0_control": {
+      "transfer_class": "baseline_reference",
+      "eligible_for_gm_transfer": false
+    },
+    "arm_1a_subclinical": {
+      "transfer_class": "ship_agnostic",
+      "eligible_for_gm_transfer": true
+    },
+    "arm_1b_dp_seam": {
+      "transfer_class": "dp_specific_seam",
+      "eligible_for_gm_transfer": false
+    },
+    "arm_2_ct_pcr_tail": {
+      "transfer_class": "ship_agnostic",
+      "eligible_for_gm_transfer": true
+    },
+    "arm_3_puhach_corr": {
+      "transfer_class": "ship_agnostic",
+      "eligible_for_gm_transfer": true
+    }
+  },
+  "pooled_capture_serial_icc_contrasts": {
+    "arm_1a_subclinical": {
+      "thetas_pooled": [],
+      "n_independent_seeds": 0,
+      "paired_crn_permutation": {
+        "mode": "empty",
+        "n_pairs": 0,
+        "observed_mean_delta": null,
+        "p_value": null,
+        "n_permutations": 0
+      },
+      "holm_bonferroni": {
+        "raw_p": null,
+        "holm_adjusted_p": null,
+        "rank": null,
+        "family_size": 3,
+        "step_threshold": null,
+        "rejected": false
+      }
+    },
+    "arm_1b_dp_seam": {
+      "thetas_pooled": [
+        "3160",
+        "5620"
+      ],
+      "n_independent_seeds": 44,
+      "paired_crn_permutation": {
+        "mode": "monte_carlo",
+        "n_pairs": 44,
+        "observed_mean_delta": -0.10184414661841822,
+        "p_value": 9.999000099990002e-05,
+        "n_permutations": 10000
+      },
+      "holm_bonferroni": {
+        "raw_p": 9.999000099990002e-05,
+        "holm_adjusted_p": 0.00029997000299970003,
+        "rank": 1,
+        "family_size": 3,
+        "step_threshold": 0.016666666666666666,
+        "rejected": true
+      }
+    },
+    "arm_2_ct_pcr_tail": {
+      "thetas_pooled": [
+        "3160",
+        "5620"
+      ],
+      "n_independent_seeds": 44,
+      "paired_crn_permutation": {
+        "mode": "monte_carlo",
+        "n_pairs": 44,
+        "observed_mean_delta": 0.07703220319288936,
+        "p_value": 9.999000099990002e-05,
+        "n_permutations": 10000
+      },
+      "holm_bonferroni": {
+        "raw_p": 9.999000099990002e-05,
+        "holm_adjusted_p": 0.00029997000299970003,
+        "rank": 2,
+        "family_size": 3,
+        "step_threshold": 0.025,
+        "rejected": true
+      }
+    },
+    "arm_3_puhach_corr": {
+      "thetas_pooled": [
+        "3160",
+        "5620"
+      ],
+      "n_independent_seeds": 42,
+      "paired_crn_permutation": {
+        "mode": "monte_carlo",
+        "n_pairs": 42,
+        "observed_mean_delta": -0.047760867142202165,
+        "p_value": 0.0071992800719928,
+        "n_permutations": 10000
+      },
+      "holm_bonferroni": {
+        "raw_p": 0.0071992800719928,
+        "holm_adjusted_p": 0.0071992800719928,
+        "rank": 3,
+        "family_size": 3,
+        "step_threshold": 0.05,
+        "rejected": true
+      }
+    }
+  },
+  "sensitivity_arms": {
+    "sens_davies_flat_adult_susceptibility": {
+      "n_cells": 10,
+      "n_founder": 0,
+      "pre_day16_ar_median": 0.0008084074373484236,
+      "pre_day16_ar_max": 0.2128806251684182,
+      "attack_rate_median": 0.0008084074373484236,
+      "infections_total_median": 3.0,
+      "n_extinct": 2,
+      "non_extinct": true,
+      "artifact_evidence_class": "artifact_level_emission_and_dose_serialization",
+      "exponential_pre_day16_ar_gate": null
+    },
+    "sens_day7_viable_cutoff": {
+      "n_cells": 10,
+      "n_founder": 0,
+      "pre_day16_ar_median": 0.00026946914578280785,
+      "pre_day16_ar_max": 0.17272972244677984,
+      "attack_rate_median": 0.00026946914578280785,
+      "infections_total_median": 1.0,
+      "n_extinct": 2,
+      "non_extinct": true,
+      "artifact_evidence_class": "artifact_level_emission_and_dose_serialization",
+      "exponential_pre_day16_ar_gate": null
+    },
+    "sens_exponential_dose_response": {
+      "n_cells": 10,
+      "n_founder": 0,
+      "pre_day16_ar_median": 0.0,
+      "pre_day16_ar_max": 0.0008084074373484236,
+      "attack_rate_median": 0.0,
+      "infections_total_median": 0.0,
+      "n_extinct": 6,
+      "non_extinct": true,
+      "artifact_evidence_class": "artifact_level_emission_and_dose_serialization",
+      "exponential_pre_day16_ar_gate": {
+        "ceiling": 0.25,
+        "observed_median": 0.0,
+        "below_ceiling": true,
+        "non_extinct": false,
+        "gate_ok": false
+      }
+    },
+    "sens_puhach_correlated_bursts": {
+      "n_cells": 10,
+      "n_founder": 8,
+      "pre_day16_ar_median": 0.29089194287254105,
+      "pre_day16_ar_max": 0.3672864457019671,
+      "attack_rate_median": 0.36661277283751015,
+      "infections_total_median": 1360.5,
+      "n_extinct": 0,
+      "non_extinct": true,
+      "artifact_evidence_class": "artifact_level_emission_and_dose_serialization",
+      "exponential_pre_day16_ar_gate": null
+    },
+    "sens_zhou_mask_rna": {
+      "n_cells": 10,
+      "n_founder": 3,
+      "pre_day16_ar_median": 0.09377526273241713,
+      "pre_day16_ar_max": 0.4351926704392347,
+      "attack_rate_median": 0.2369981137159795,
+      "infections_total_median": 879.5,
+      "n_extinct": 1,
+      "non_extinct": true,
+      "artifact_evidence_class": "artifact_level_emission_and_dose_serialization",
+      "exponential_pre_day16_ar_gate": null
+    }
+  },
+  "factorial_rungs": [
+    {
+      "arm_id": "arm_0_control",
+      "theta": 3160.0,
+      "n_cells": 48,
+      "n_founder": 0,
+      "founder_quota_met": false,
+      "admissible": false,
+      "legs": {
+        "timing_ignition": false,
+        "timing_before_share": false,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "medians": {
+        "ignition_day": null,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 0,
+        "n_non_igniting_founders": 0,
+        "before_share": null,
+        "during_passenger": null,
+        "during_crew_diagnostic": null,
+        "capture_serial_icc": null,
+        "capture_serial_icc_pooled_ex_index": null,
+        "capture_serial_icc_pooled_source": "founder_median_fallback_no_host_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.6760541447162559
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": false,
+        "founder_class_median": null,
+        "founder_class_pooled_specimen_weighted": null,
+        "n_founder": 0,
+        "n_founder_with_positive_specimens": 0,
+        "positive_specimens": 0,
+        "positive_specimens_through_day31": 0,
+        "all_cell_mean_diagnostic": 0.41783276684372683,
+        "all_cell_median_diagnostic": 0.4326655719759168,
+        "n_all_cells_with_positive_specimens": 40,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.002829426030719483
+      },
+      "pre_day16_attack_rate_median": 0.002829426030719483
+    },
+    {
+      "arm_id": "arm_0_control",
+      "theta": 5620.0,
+      "n_cells": 48,
+      "n_founder": 5,
+      "founder_quota_met": false,
+      "admissible": false,
+      "legs": {
+        "timing_ignition": false,
+        "timing_before_share": true,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "medians": {
+        "ignition_day": 9.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 5,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.20833333333333334,
+        "during_passenger": 122.0,
+        "during_crew_diagnostic": 49.0,
+        "capture_serial_icc": 0.6903553299492385,
+        "capture_serial_icc_pooled_ex_index": 0.57746016099885,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.63679860677234
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": true,
+        "founder_class_median": 0.453125,
+        "founder_class_pooled_specimen_weighted": 0.4499546416691866,
+        "n_founder": 5,
+        "n_founder_with_positive_specimens": 5,
+        "positive_specimens": 3307,
+        "positive_specimens_through_day31": 3307,
+        "all_cell_mean_diagnostic": 0.45413262364793916,
+        "all_cell_median_diagnostic": 0.45307256711409394,
+        "n_all_cells_with_positive_specimens": 42,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": true,
+        "pre_day16_attack_rate_median": 0.08178388574508219
+      },
+      "pre_day16_attack_rate_median": 0.08178388574508219
+    },
+    {
+      "arm_id": "arm_1b_dp_seam",
+      "theta": 3160.0,
+      "n_cells": 48,
+      "n_founder": 0,
+      "founder_quota_met": false,
+      "admissible": false,
+      "legs": {
+        "timing_ignition": false,
+        "timing_before_share": false,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "medians": {
+        "ignition_day": null,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 0,
+        "n_non_igniting_founders": 0,
+        "before_share": null,
+        "during_passenger": null,
+        "during_crew_diagnostic": null,
+        "capture_serial_icc": null,
+        "capture_serial_icc_pooled_ex_index": null,
+        "capture_serial_icc_pooled_source": "founder_median_fallback_no_host_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.5694543200437705
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": false,
+        "founder_class_median": null,
+        "founder_class_pooled_specimen_weighted": null,
+        "n_founder": 0,
+        "n_founder_with_positive_specimens": 0,
+        "positive_specimens": 0,
+        "positive_specimens_through_day31": 0,
+        "all_cell_mean_diagnostic": 0.4682291196097621,
+        "all_cell_median_diagnostic": 0.48776223776223776,
+        "n_all_cells_with_positive_specimens": 40,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.002829426030719483
+      },
+      "pre_day16_attack_rate_median": 0.002829426030719483
+    },
+    {
+      "arm_id": "arm_1b_dp_seam",
+      "theta": 5620.0,
+      "n_cells": 48,
+      "n_founder": 5,
+      "founder_quota_met": false,
+      "admissible": false,
+      "legs": {
+        "timing_ignition": false,
+        "timing_before_share": true,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "medians": {
+        "ignition_day": 9.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 5,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.1875,
+        "during_passenger": 103.0,
+        "during_crew_diagnostic": 33.0,
+        "capture_serial_icc": 0.5597560975609757,
+        "capture_serial_icc_pooled_ex_index": 0.5165423289004216,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.5332227489030593
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": true,
+        "founder_class_median": 0.4799107142857143,
+        "founder_class_pooled_specimen_weighted": 0.47010154193305753,
+        "n_founder": 5,
+        "n_founder_with_positive_specimens": 5,
+        "positive_specimens": 2659,
+        "positive_specimens_through_day31": 2659,
+        "all_cell_mean_diagnostic": 0.48379424773615914,
+        "all_cell_median_diagnostic": 0.48753213892176467,
+        "n_all_cells_with_positive_specimens": 42,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": true,
+        "pre_day16_attack_rate_median": 0.08178388574508219
+      },
+      "pre_day16_attack_rate_median": 0.08178388574508219
+    },
+    {
+      "arm_id": "arm_2_ct_pcr_tail",
+      "theta": 3160.0,
+      "n_cells": 48,
+      "n_founder": 0,
+      "founder_quota_met": false,
+      "admissible": false,
+      "legs": {
+        "timing_ignition": false,
+        "timing_before_share": false,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "medians": {
+        "ignition_day": null,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 0,
+        "n_non_igniting_founders": 0,
+        "before_share": null,
+        "during_passenger": null,
+        "during_crew_diagnostic": null,
+        "capture_serial_icc": null,
+        "capture_serial_icc_pooled_ex_index": null,
+        "capture_serial_icc_pooled_source": "founder_median_fallback_no_host_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.7438684273368285
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": false,
+        "founder_class_median": null,
+        "founder_class_pooled_specimen_weighted": null,
+        "n_founder": 0,
+        "n_founder_with_positive_specimens": 0,
+        "positive_specimens": 0,
+        "positive_specimens_through_day31": 0,
+        "all_cell_mean_diagnostic": 0.4304670257829457,
+        "all_cell_median_diagnostic": 0.45894963489983154,
+        "n_all_cells_with_positive_specimens": 40,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.002829426030719483
+      },
+      "pre_day16_attack_rate_median": 0.002829426030719483
+    },
+    {
+      "arm_id": "arm_2_ct_pcr_tail",
+      "theta": 5620.0,
+      "n_cells": 48,
+      "n_founder": 5,
+      "founder_quota_met": false,
+      "admissible": false,
+      "legs": {
+        "timing_ignition": false,
+        "timing_before_share": true,
+        "during_passenger": false,
+        "capture_serial_icc": false
+      },
+      "medians": {
+        "ignition_day": 9.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 5,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.17766497461928935,
+        "during_passenger": 139.0,
+        "during_crew_diagnostic": 56.0,
+        "capture_serial_icc": 0.7717791411042945,
+        "capture_serial_icc_pooled_ex_index": 0.6735557363710334,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.7121731798813175
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": true,
+        "evaluable": true,
+        "founder_class_median": 0.4415954415954416,
+        "founder_class_pooled_specimen_weighted": 0.44562955254942765,
+        "n_founder": 5,
+        "n_founder_with_positive_specimens": 5,
+        "positive_specimens": 3844,
+        "positive_specimens_through_day31": 3844,
+        "all_cell_mean_diagnostic": 0.437828736079943,
+        "all_cell_median_diagnostic": 0.4525127931769723,
+        "n_all_cells_with_positive_specimens": 42,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": true,
+        "pre_day16_attack_rate_median": 0.08178388574508219
+      },
+      "pre_day16_attack_rate_median": 0.08178388574508219
+    },
+    {
+      "arm_id": "arm_3_puhach_corr",
+      "theta": 3160.0,
+      "n_cells": 48,
+      "n_founder": 33,
+      "founder_quota_met": true,
+      "admissible": false,
+      "legs": {
+        "timing_ignition": true,
+        "timing_before_share": false,
+        "during_passenger": true,
+        "capture_serial_icc": false
+      },
+      "medians": {
+        "ignition_day": 6.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 33,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.31868131868131866,
+        "during_passenger": 156.0,
+        "during_crew_diagnostic": 46.0,
+        "capture_serial_icc": 0.6185210780926054,
+        "capture_serial_icc_pooled_ex_index": 0.616967422374479,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.6361099652719183
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": false,
+        "evaluable": false,
+        "founder_class_median": 0.43380614657210403,
+        "founder_class_pooled_specimen_weighted": 0.43394833948339484,
+        "n_founder": 33,
+        "n_founder_with_positive_specimens": 33,
+        "positive_specimens": 27100,
+        "positive_specimens_through_day31": 27100,
+        "all_cell_mean_diagnostic": 0.4431136935629718,
+        "all_cell_median_diagnostic": 0.4361525704809287,
+        "n_all_cells_with_positive_specimens": 47,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.2809215844785772
+      },
+      "pre_day16_attack_rate_median": 0.2809215844785772
+    },
+    {
+      "arm_id": "arm_3_puhach_corr",
+      "theta": 5620.0,
+      "n_cells": 48,
+      "n_founder": 32,
+      "founder_quota_met": true,
+      "admissible": false,
+      "legs": {
+        "timing_ignition": true,
+        "timing_before_share": false,
+        "during_passenger": true,
+        "capture_serial_icc": false
+      },
+      "medians": {
+        "ignition_day": 5.0,
+        "ignition_day_censored": false,
+        "n_ignited_founders": 32,
+        "n_non_igniting_founders": 0,
+        "before_share": 0.372380275011854,
+        "during_passenger": 182.5,
+        "during_crew_diagnostic": 52.0,
+        "capture_serial_icc": 0.5667201444374466,
+        "capture_serial_icc_pooled_ex_index": 0.5647211005646162,
+        "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+        "capture_unweighted_all_cell_diagnostic": 0.5861958308354865
+      },
+      "t4_evaluation": {
+        "target_range": [
+          0.44,
+          0.5
+        ],
+        "through_day": 31,
+        "primary": false,
+        "evaluable": false,
+        "founder_class_median": 0.44249326436890696,
+        "founder_class_pooled_specimen_weighted": 0.44009179868039394,
+        "n_founder": 32,
+        "n_founder_with_positive_specimens": 32,
+        "positive_specimens": 31373,
+        "positive_specimens_through_day31": 31373,
+        "all_cell_mean_diagnostic": 0.43722097346854466,
+        "all_cell_median_diagnostic": 0.4344000662116939,
+        "n_all_cells_with_positive_specimens": 42,
+        "gating_rule": "founder_class_median_and_pooled_specimen_weighted_both_in_[0.44,0.5]",
+        "pass": false,
+        "pre_day16_attack_rate_median": 0.3959849097278362
+      },
+      "pre_day16_attack_rate_median": 0.3959849097278362
+    }
+  ]
+}

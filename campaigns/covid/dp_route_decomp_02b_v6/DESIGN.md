@@ -2,7 +2,8 @@
 
 ## Overview
 
-- **Campaign ID:** `COVID-DP-ROUTE-DECOMP-02b-v6` (`status: pre_registered_unexecuted`, `campaign_class: exploratory_diagnostic`).
+- **Campaign ID:** `COVID-DP-ROUTE-DECOMP-02b-v6` (`status: pre_registered_unexecuted` at design freeze, `campaign_class: exploratory_diagnostic`).
+- **Execution status addendum (2026-12-28):** partially executed at frozen `7c59956665b87bf02ff6652c0c90d66381c7260c`; `434/530` artifacts completed because all `96` Arm 1a children failed deterministically in the frozen container. See `docs/ledger/STEP2-C9-DECOMP-EXECUTION-01.md`; the design thresholds below remain the frozen pre-registration text.
 - **Objective:** Unbundle and orthogonally test the Cycle 8 root-cause remediation mechanisms (`ADV-119`, `ADV-120`, `ADV-121`, `ADV-122`, `ADV-123`, `ADV-032`, `ADV-035`, `ADV-059`) against a clean `v5` baseline (`Arm 0`) with zero goalpost shifts from `DP-UNION-04` and strict holdout sealing (`campaigns/covid/gm_blind_val_02/` sealed, `covid.H5` and `covid.T3` excluded).
 - **Total Cell Budget:** **530 cells** across **30 paired CRN blocks**:
   - **Primary Orthogonal Factorial:** `5` arms × `2` thetas (`3160`, `5620`) × `24` paired Common Random Numbers (CRN) `aboard`/`ashore` biology seeds (`48` cells/arm/theta; `96` cells/arm; respecting the `<= 24` seeds/block ceiling) = **480 primary cells**, targeting `n_f >= 20` founder cells per arm-theta cell.

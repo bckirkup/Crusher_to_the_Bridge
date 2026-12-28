@@ -1,0 +1,4241 @@
+{
+  "schema": "crusher/step2-c9-decomp-batch-execution-manifest/v1",
+  "aws_account": "994254241749",
+  "region": "us-east-1",
+  "queue": "picard-campaign-queue",
+  "image_digest": "sha256:e06e2ead68d6d14e7d8d054e8a94f0532ff4768563c42800f3294a3b01ab8f9a",
+  "engine_git_sha": "7c59956665b87bf02ff6652c0c90d66381c7260c",
+  "engine_tree_sha256": "813aba821f60166fd68aaa411c5a2643a792d30546f70b0cfd653619a963fed3",
+  "base_tree_sha256": "27590c9f9cafd2a2349b1431cc4e634897052b490b986064ccc74732fd7cb489",
+  "termination_note": "User requested termination of incomplete work after the Arm 1a runtime defect was reported; by the first termination query all 31 parent arrays were already terminal, so no terminate-job call was needed or issued.",
+  "noro": {
+    "operational_canary": {
+      "job_id": "6d96afd1-adf7-481b-8776-caaeac844986",
+      "job_name": "step2-c9-noro-opcanary-20261227",
+      "status": "SUCCEEDED",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-c9-orthogonal-ablation:1",
+      "array_size": null,
+      "status_reason": "Essential container in task exited"
+    },
+    "scientific_canary20": {
+      "job_id": "d23c0deb-fa54-410f-9e2d-be22d97dba26",
+      "job_name": "step2-c9-noro-canary20-20261227-first20",
+      "status": "SUCCEEDED",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-c9-orthogonal-ablation:2",
+      "array_size": 20,
+      "status_reason": null
+    },
+    "matrix160": {
+      "job_id": "66516eec-91b8-4c58-8c12-35a9e429f61c",
+      "job_name": "step2-c9-noro-matrix160-20261227",
+      "status": "SUCCEEDED",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-c9-orthogonal-ablation:3",
+      "array_size": 160,
+      "status_reason": null
+    }
+  },
+  "covid": {
+    "canary": {
+      "operational_canary": {
+        "job_id": "faa6eb02-07cf-4d3b-a28d-956a27c4cf5e",
+        "job_name": "step2-covid-v6-opcanary-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:1",
+        "array_size": null,
+        "status_reason": "Essential container in task exited"
+      }
+    },
+    "blocks": [
+      {
+        "block_index": 0,
+        "block": "arm_0_control_t3160_ashore",
+        "size": 24,
+        "job_id": "fdc4f544-9972-4f56-95fe-f04687375632",
+        "job_name": "step2-v6-b00-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:2",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ba12ff1008c646cba408891a797458d1"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0bfac1f8b9754eaeabc21e9918533c66"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fd804df1e90243cfa3f3acafce51ae0c"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c387c5d6ccbd4e98a7e0b54ffe8d3530"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b12537d15c1e40a69b57c8ad9bb77948"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2a3d473867634bb982615153d7bd3291"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ffa2a4f4cffe4511a17dc66b47e3315d"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ec4007b4fcb241cda7367860d391c389"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/aa6cc3e055304623bb32ebf5dace3862"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f1c8f83c2388417fb8d53a5eb8c258ea"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ea233802d9f84165b7b8c6fbf0308989"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4ebfb046fc354be1bc947c3a2b14004e"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/93e211a742704bb7b78713d63019a256"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c8c75ff56a4a426687ed8c6855b15f47"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/55c1782c2d70467ab9b8d2d745534edc"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4641ebc48bb343f98b917820a72bbc45"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d8ef55b38ec2446c82dec5c5a4ed50b9"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0515ba0da09a425397d4f99f33767e82"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/de3dfe8983844c1aaece0a780f923470"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/912ba0d3815d4eb491d20185703f0a51"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ff89be2175d5410290c33703af4da03c"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4bf1bca299b143c8abc1641a86bc6f3b"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/26294fe9d93f462c85736d68e53b8e23"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b4f8c21abfbe4733a5cf04923a990435"
+          }
+        ]
+      },
+      {
+        "block_index": 1,
+        "block": "arm_0_control_t3160_aboard",
+        "size": 24,
+        "job_id": "e59b04e7-33ad-4df7-b153-fda63b58c852",
+        "job_name": "step2-v6-b01-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:3",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f63cb7fd80f14673b934607df0111cd1"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/22d07e7721d84f9db785e2bc586e9f42"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f4f1ae3da0074cc0b26fbd280b77b23b"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e4a71bce1b06496e8f57122a8062bfd5"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2aa0eb455dce488ba4158430ba0e4d57"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8658ec020415435d81e87c27ef686b18"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7f28807cf6914b79bff8428eb4ab3e82"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e7a4f9c19e174f3193ab3dcafe375660"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/dcbace3accd34149a8cb6947d97cbd05"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/56e4f308816b47bcaecc6077dd2135ec"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c401656698164e80834927858d7b91bd"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e398d993c7564af59b9fb236133b6d3e"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3e6b755f8df4460b990af26b4a6ec653"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/00d5cb89e0f540e99b86cba2c24e6c7b"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9dd77e90be174276b6f84b89ffbb0d96"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/94d9bba741c54ada86f2e65bed97d239"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/41a4f4baba994a3b9f316cecbd0c8c02"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/27cef862fb24412e8692bc95849fd8e9"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/28e25d2679bb46e49f77e7c855d3670d"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fb3c6ad91ecb4ab48077b20cfd329f2f"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/abbf936fc723486d8aadea410a43a70d"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/76e19e8cf159417986be13af91ca6240"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/75e840d8d84943ebbcc794686367b301"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2489d72f8b5d4123bbfb65aaef7b269a"
+          }
+        ]
+      },
+      {
+        "block_index": 2,
+        "block": "arm_0_control_t5620_ashore",
+        "size": 24,
+        "job_id": "194029a6-516d-4cb1-a4dc-925cbb973b96",
+        "job_name": "step2-v6-b02-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:4",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ee6818c33f0c4f1c8f9626055d326f66"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fc39c2af04304f1fa812b808a6934150"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8fc309ada560404ba14b898a05b17b75"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d66ca89d6cd342b0aa05997abcb89d8b"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4355a895588d4aefbf3c46d3854c0052"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/49d8ccacb6ac45e18690ab47b06094bb"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0f39326d8aef40b79509b9286679d102"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b53c09ecded14909b7a945639956d790"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ef5e5ba5d6bb43788bb1b8b745fe37c0"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d85e04ec692f4cf49733e037a5f30276"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/98d649c1ec554f3391ac7448b7381b14"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/73b3b1d0db6947f99dab96c9230f2109"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a75cb3c98e4246d2aa2def45ff16a07d"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d2741fc9c5df4650806d3f0fdbaf4963"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2c413413e2ff40bb8ecbc0ab32ee6a94"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1f7a6d23631a4555b3b4b2fb3d6cefcb"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2f63cdf804cf42b3b6720be9f8e893b6"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/27d5fcddf79c40c08b5369e2f635ac14"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e60423aca15a4155bdfdf991b009fa09"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ea6e54929f644acea54074cd56893169"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6161153008f44c85a9241d1e653218c0"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ef97fc2cde574754a5b59c43be48607a"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/65423b851df9409e9a63970dcb1c3486"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/19d2fc53397c4341bed6305f7a035f3a"
+          }
+        ]
+      },
+      {
+        "block_index": 3,
+        "block": "arm_0_control_t5620_aboard",
+        "size": 24,
+        "job_id": "7a6b5d39-48d1-4db2-a785-564450dc45ca",
+        "job_name": "step2-v6-b03-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:5",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0f6f6aa115534a22b94b25fe8968885e"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8362df1ebf45430a9ec257ecb37f7cf9"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e26907ae6d1043d98b57746999892224"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0d153dcb8c99489c90e329384b655e94"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c8dc998ca4fc4baca381c63089af7bb1"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/be1fe35d711e489b9d3cfe2c9337c060"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a8c5cfa4406b4267afedf3be743dc91a"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/71bf178a1e614169b9f35ea0d0ec4030"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/16a781eb4a1d4e1a97296540f1bfc41d"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2e0d43401d01424594dcdfd80011aaad"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a610dd54a9d84745b6179941271908d1"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9821ad60e5cd41e6973e86f40eb7a525"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fe005a70d5cf4e7db289b595661b3cef"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/59f8927d68ee423981c14473eec2cd96"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/adac8cddbe564ad09531b77d20382172"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2f7bd6c70d7a4972870742ff6a8504ca"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/48a3e80472fb431db300aea44416d6ae"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6021c3ca7e9f4c5e8a5cb39ff4a9a4e7"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6102287d8893444c8b5c9d4a9e583756"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/599ce6dce13c4f6794bc0616645f363e"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/83e754d7b30541f595a50843ec6d79a0"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b9b47e0e56ac44cea11c56ad9e7ee72b"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/793de130405d489f9ef06858adbf484a"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/530b2f51cf8f4b98a3ea3614060a0c19"
+          }
+        ]
+      },
+      {
+        "block_index": 4,
+        "block": "arm_1a_subclinical_t3160_ashore",
+        "size": 24,
+        "job_id": "dfe81027-b968-4d5f-be54-ce383173dfe5",
+        "job_name": "step2-v6-b04-20261227",
+        "status": "FAILED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:6",
+        "array_size": 24,
+        "status_reason": "Array Child Job failed",
+        "child_status_counts": {
+          "FAILED": 24
+        },
+        "children": [
+          {
+            "index": 19,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/61f095293dd841d6ad0e08cc5f6ffc7f"
+          },
+          {
+            "index": 2,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fa7c04c807d643dca25c5e8bdb45d265"
+          },
+          {
+            "index": 22,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/53e8832437c84ac4a4c8a4bc9cdd6599"
+          },
+          {
+            "index": 16,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a591d3a3ecf5443e858c59d85b2b58b0"
+          },
+          {
+            "index": 13,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/59517592f758424ba67bf9c372737535"
+          },
+          {
+            "index": 8,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d18e9f06c0ec4ff89c3b81ba43b43f8d"
+          },
+          {
+            "index": 6,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c4c38aeb6ab1407cb7b53f4f13924c0d"
+          },
+          {
+            "index": 12,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a0cf14c394684eef96020770c95f032a"
+          },
+          {
+            "index": 18,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3d8abc4e6ae942c59519dcda7874d669"
+          },
+          {
+            "index": 4,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d765656eba0349eab2ddd529627cd937"
+          },
+          {
+            "index": 23,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d164a17e328247b58c5e39b5cd4bb4dd"
+          },
+          {
+            "index": 7,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/bd937c1b02f04ca888ab4747c902aac2"
+          },
+          {
+            "index": 1,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fe32ac6b37de48f5bf7b247a82231bed"
+          },
+          {
+            "index": 10,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4541d6be66d34820af08dcb4885625e0"
+          },
+          {
+            "index": 5,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/24ba0a0949d547a8a6c3eff9cf6118e2"
+          },
+          {
+            "index": 11,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/70458da36fd44e75979940a7730a39c2"
+          },
+          {
+            "index": 20,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2cf94eecb49c43749aeb9579d7599b8c"
+          },
+          {
+            "index": 21,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cae9b7faffaf4151af02306dfe16547c"
+          },
+          {
+            "index": 0,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d41ab4644f0c44f6b9a12cddc78ea0a8"
+          },
+          {
+            "index": 9,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fc36b7736d1144f189d3f1cc6608f916"
+          },
+          {
+            "index": 15,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a9af8ff8c8394b5a8723a0388322ff53"
+          },
+          {
+            "index": 3,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fe74ea5333424177a476fef3563c0327"
+          },
+          {
+            "index": 17,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/180c8e9424144d5285087c4855b055e2"
+          },
+          {
+            "index": 14,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0324bfef50c84a658cf8340a3a5e5969"
+          }
+        ]
+      },
+      {
+        "block_index": 5,
+        "block": "arm_1a_subclinical_t3160_aboard",
+        "size": 24,
+        "job_id": "d7af8fdd-99a0-41ea-910f-a467db7c7e1a",
+        "job_name": "step2-v6-b05-20261227",
+        "status": "FAILED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:7",
+        "array_size": 24,
+        "status_reason": "Array Child Job failed",
+        "child_status_counts": {
+          "FAILED": 24
+        },
+        "children": [
+          {
+            "index": 7,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ba161025b72e4101bd3d9348ae1c6092"
+          },
+          {
+            "index": 0,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/675accac24b04792995eae47af795eab"
+          },
+          {
+            "index": 14,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b8bf99c90c3e44018ccdcb063ef72160"
+          },
+          {
+            "index": 11,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4a93bc1d88a04e7cb1590e40c0d59cd4"
+          },
+          {
+            "index": 4,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0591084d030d4e8eac6da1ab30f01d9f"
+          },
+          {
+            "index": 9,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/792f98b80c0c406b993bb8f5379d3cb6"
+          },
+          {
+            "index": 16,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a01b491b814c4571acebbd95ed636868"
+          },
+          {
+            "index": 12,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a7a6f3301e814ae48f9d7d07ba672081"
+          },
+          {
+            "index": 13,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/219c4e01486a45af98066891a611cc53"
+          },
+          {
+            "index": 3,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/596c84b96d8b421398ca2b12c8ead50c"
+          },
+          {
+            "index": 6,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/36c420c382ec46c8bc41bcdd9621fc9f"
+          },
+          {
+            "index": 21,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/46f8aba52ce04726866621d324f281d7"
+          },
+          {
+            "index": 22,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f749f17c98d94d4e9cdf3a5657fddd7c"
+          },
+          {
+            "index": 20,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0c21a5e9baa646e3a782c3c4b6a802fd"
+          },
+          {
+            "index": 2,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/becc883c3f6a45d49add1f6d57cd3455"
+          },
+          {
+            "index": 19,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/aa022573fd6f4170b2d7a15305d34d2c"
+          },
+          {
+            "index": 1,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/12ba6648cbfc4a639624e6db17310bd7"
+          },
+          {
+            "index": 18,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e80af2b33ac34d0ea71f7a0da4ca2068"
+          },
+          {
+            "index": 8,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/55a5c83aef734d52b762e307cec84547"
+          },
+          {
+            "index": 15,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/11722b1da606428990a46e44393d13df"
+          },
+          {
+            "index": 10,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/47b177e4a3594b128b1ab92ac1c4142e"
+          },
+          {
+            "index": 17,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5e8f6009551447689635c190ca178c33"
+          },
+          {
+            "index": 5,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c9c604c510e84cf986e97134b39f0dba"
+          },
+          {
+            "index": 23,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9a360710d8124abf8f355961b05bb622"
+          }
+        ]
+      },
+      {
+        "block_index": 6,
+        "block": "arm_1a_subclinical_t5620_ashore",
+        "size": 24,
+        "job_id": "dad64280-7473-48a2-884b-98cd48dac383",
+        "job_name": "step2-v6-b06-20261227",
+        "status": "FAILED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:8",
+        "array_size": 24,
+        "status_reason": "Array Child Job failed",
+        "child_status_counts": {
+          "FAILED": 24
+        },
+        "children": [
+          {
+            "index": 8,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/25fd70722cbb47d79acc214cdd7c06d4"
+          },
+          {
+            "index": 15,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/aa9de33ad2b241d89553bca9716abd2a"
+          },
+          {
+            "index": 19,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5b666891452149b4918faabe2569eb2a"
+          },
+          {
+            "index": 1,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8f84f130f54b4bd5a764b59be043de66"
+          },
+          {
+            "index": 12,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a4e823270e7e4818a7c204ca2abde5e1"
+          },
+          {
+            "index": 0,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b6a6a6caeb9b4e0090fd79c0bce78f0d"
+          },
+          {
+            "index": 20,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d0b33c52bb3f4079abec63c67bfb09ae"
+          },
+          {
+            "index": 16,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5815d845c2af43deafe4f7e688a44c0b"
+          },
+          {
+            "index": 10,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4e9841db6f684d59aeea818e4ad815a4"
+          },
+          {
+            "index": 22,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/79c7b743fc4340ecba1775a2760c28b4"
+          },
+          {
+            "index": 4,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/dee71107c2824dd187406efe6812a2dc"
+          },
+          {
+            "index": 14,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/06e7405efdf2418b8157615c3ff07e4c"
+          },
+          {
+            "index": 13,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/bb3cd9ceccb84f9892d81d8635cbe23c"
+          },
+          {
+            "index": 17,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7b259efdd8de475cb12cf9bc3625b828"
+          },
+          {
+            "index": 5,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/502c31cf28aa4dea937498107be4f7c6"
+          },
+          {
+            "index": 23,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4d0b6dd622c74780a19fb7fac31722e0"
+          },
+          {
+            "index": 9,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/71a00eb47c274c49bbd98a287090d59f"
+          },
+          {
+            "index": 21,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2e15594053a449639d3d47d955ea04f9"
+          },
+          {
+            "index": 11,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/749de66cb1504a69b2dba225ac706561"
+          },
+          {
+            "index": 18,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d62ad82fa4784617907235f00fdb8eae"
+          },
+          {
+            "index": 2,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3c84b5cf822d4eb4b0ee5c0da679ff03"
+          },
+          {
+            "index": 3,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a5f4e54e9bd34d53a320ffdb1db56373"
+          },
+          {
+            "index": 6,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8b1e8a5a456c4b44be02834846cc82f9"
+          },
+          {
+            "index": 7,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/388a397143ca478e833f9539e9743e7c"
+          }
+        ]
+      },
+      {
+        "block_index": 7,
+        "block": "arm_1a_subclinical_t5620_aboard",
+        "size": 24,
+        "job_id": "b92f27f9-aada-4149-8f03-9d1e55bde95f",
+        "job_name": "step2-v6-b07-20261227",
+        "status": "FAILED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:9",
+        "array_size": 24,
+        "status_reason": "Array Child Job failed",
+        "child_status_counts": {
+          "FAILED": 24
+        },
+        "children": [
+          {
+            "index": 7,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7efddc8cc517440dba320d085dd39eda"
+          },
+          {
+            "index": 12,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d9e521b11ea747489a4c348b8e388f86"
+          },
+          {
+            "index": 10,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/bf7e0cc3990b4bb4a27aa57857e3deb8"
+          },
+          {
+            "index": 1,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9dc4f2de5b414868983c697e1613e4e4"
+          },
+          {
+            "index": 15,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/074bbd1b293d4271af4e7c26fed7f964"
+          },
+          {
+            "index": 2,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d1c8506db46845cfbf41ae830fd23962"
+          },
+          {
+            "index": 21,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ad570c9d325842f8a9bb38f35b3feebd"
+          },
+          {
+            "index": 5,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/51d0bc39a0b2464f8663f00dc8c39f78"
+          },
+          {
+            "index": 20,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7667b2477d5b4fe7966ecfbdf246bb1b"
+          },
+          {
+            "index": 11,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a6d1f4ed7fb942c38850186344a8e437"
+          },
+          {
+            "index": 22,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9b6d1a68da484526a1af71e78902a38b"
+          },
+          {
+            "index": 8,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/396acbfee8594fe1a347ef44c1cec1f6"
+          },
+          {
+            "index": 4,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/00202bff6ed74a449f94ba97ede29f91"
+          },
+          {
+            "index": 17,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/649c0c35298f4dd3895848b400b03bbe"
+          },
+          {
+            "index": 18,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/61d7b9b98f4d4af9acc454a911d3beb3"
+          },
+          {
+            "index": 6,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6b4879e015254c158bfcdc71e3af1b2e"
+          },
+          {
+            "index": 13,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f561211896c942e0972d1ee8b55da79e"
+          },
+          {
+            "index": 3,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/473c2726a87348da90b089c08551a16a"
+          },
+          {
+            "index": 16,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/08180aea28584001a07b298a64d993e4"
+          },
+          {
+            "index": 19,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/aa636f82170f4601905ecae3bf89c0e5"
+          },
+          {
+            "index": 9,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6ecf8a396cfc4e23aef07519fb36ecdf"
+          },
+          {
+            "index": 14,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/04b47185a4a94076a22ca69c6243f4f6"
+          },
+          {
+            "index": 0,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/386dcd0be8304fc5aa43603567258852"
+          },
+          {
+            "index": 23,
+            "status": "FAILED",
+            "attempts": 10,
+            "last_exit_code": 1,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2b1c6d55bb764aaf950a33d6687d689f"
+          }
+        ]
+      },
+      {
+        "block_index": 8,
+        "block": "arm_1b_dp_seam_t3160_ashore",
+        "size": 24,
+        "job_id": "794d61d1-bb65-4276-bca4-1dd31e978ad4",
+        "job_name": "step2-v6-b08-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:10",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a996fc3c1b374a92918315b0a4e8ec66"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5024226b5b8a470694f4f55a89a99419"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f86eace83e7e48e2a3f09b778e6ba19e"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b9272e22737e4327aced674c0c9fcd76"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/26f09f5f4fbf4e6883117dd23a0d0d01"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c4f565fbfc7d48d282803bd5f30b4c42"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/06a09fd0c7064d94899f98d2fb55d989"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cc7058c0da4d410ebfaa1316048b185c"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ab77165912004141a3c9cb20ed80dcd6"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/79545512a36846a7892f90a22b0a6fea"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/aac336fecd6645b69d1d8d6198aee838"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d4683ebf61c94b219c03861cac4ba2b6"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/600ed933d170457fb4195a867b5c5c18"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/21d0224234c44a03aa63e1f307774926"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8b964b7dbb1a4c7b996d82edc57961fa"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/eca8b2252b274d69b9763b5a59fd27a0"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b6c4bd2e5a1c4b84bb4e7bd9c9553068"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e8ce42953db74578b93281affe3ee7a7"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 2,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5db8aa0c8d2a4344a13f57b87551597f"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4b954c6c1f0943d59affcbe1384b572e"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ba65ce6a86d8424fb50a0605378ef133"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fefcede5436d4ae9adb6410619dc307f"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f160fe3c57aa4e54a7ddf35a25b98b87"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8bcfe8f843674f7197a6539cf330f3e0"
+          }
+        ]
+      },
+      {
+        "block_index": 9,
+        "block": "arm_1b_dp_seam_t3160_aboard",
+        "size": 24,
+        "job_id": "c6d687d1-0b62-42d4-84f1-adeefff45dd7",
+        "job_name": "step2-v6-b09-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:11",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fc4fe7df175949fc8f88cada93041eb8"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e6628daef8504fbfa0f04e5682ccf8c1"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8416fe87f65c45c4a43c170c488ade51"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/61a38c80f5494e098aa311736efdc5e1"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a89ad5fb8b36405889136e9dfe90a020"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6b7bc6ca580742a2a07a3c0643938f25"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b397fb47297940a7a4d5fbb30b4fe617"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ba37c7d9a00849e6acb34fe262dd31b1"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/bcafe6349d224f1c8b6b795379d1fb0f"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/496d7bfd07f14d4eb4617223a8af64ca"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/06f20dccc7984794bad2873cc3d61e3a"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/63bcdc5f2f5545de818675f0391ea1b0"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8387dc97493b4f17a9e6788e98a319c4"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cb048c094b0e478cb240cc337bf67c7d"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1066fc229485434e9b65122aa6adc5af"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1c2ab95bb3824473a0bdf34fe7d08f33"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/90a2e7bec468487fa7bf4dd846101fe0"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/db43cea4da6944e4bd17af38230ecb4d"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f06986d40a4048f8a1cb322265145977"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/820e5fdd5d1e483b90adbf2033e50076"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e891ce621bac4913b46957d1224fce6c"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8a8b72f51c02429e99ebeebc44e91ac8"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/96cbe38010cc4a72b6033db0a84fc89b"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/60868d8c65fe47d4884a9304e9b24efd"
+          }
+        ]
+      },
+      {
+        "block_index": 10,
+        "block": "arm_1b_dp_seam_t5620_ashore",
+        "size": 24,
+        "job_id": "cdc3adcc-d987-4699-be47-3aec0107796f",
+        "job_name": "step2-v6-b10-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:12",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/edfdd49c1a1e4f248daa70b692e79851"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d87f6cf329234805886dcd550e24468b"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a10d5b491ebb4a35b168b11f78ad2879"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/bbd6c89b0f754ead8345e698efea9e4e"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c6ca5be1dbe94a6cb16a84b1ca01126a"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/566115da2c954f8788a445523b71492b"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3a3457a2bd294a2383533e33039d3adb"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/70d477afcac64128ba590c806c55c753"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e696bd5a243a4cd8b126ba3aabec52da"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6cf974f9cdca4528a51eb7a37e963ae3"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f929dac6005946d28301e441ed34744d"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/09ec754ff2be49dcae339dca44acc7b0"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e65a67523c0947d0b00d824efdd60178"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4bf10f58eed34091a201ff9d89222dbc"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e3c2d1c4a3f54c5aaf9bdced986747b3"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3328eb17f2274d69ae43b6c0684f9bba"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/26f09cac974f4aa4b880e3bf4fdc55ef"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4df379fca92d4d218b3e445012596330"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b81e8b14dbf14b61af5b82125803dfee"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2c12798f33de43eda9908f0c07e2c20f"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5f8e1f2c9f8e435b81008227f8931001"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2c975df6f07e4dec92863218d56b1839"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0046a0288eae4e6aae942d1919398f53"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/31d8ae4f79a048c5b4801bb043a28f5a"
+          }
+        ]
+      },
+      {
+        "block_index": 11,
+        "block": "arm_1b_dp_seam_t5620_aboard",
+        "size": 24,
+        "job_id": "3b8abba5-89e7-40a8-9903-6fc63aeee829",
+        "job_name": "step2-v6-b11-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:13",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f88a7ac6ad374561a939bac0481097c2"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5da115030b33435497c92e212bae88cb"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6519eeb0b30942148da649bc8d79dfe6"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1f818e5c1791417f91fd03f6f080543c"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fad10a480d6f4bf392c886acbc756003"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c8325cae41a6422792a648d93a2b8ec8"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b7d235d17d994c7a98c8c26ce43f2e4f"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2611937e27404d72981e03866e4282f7"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/88faf45986ae4a74b9e303aa75c0774f"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/524b0d0958f641278ca027febb5e62c7"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fa353a9aca714fa7ab5125b37f259acd"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1beb6b60e53147408d57c08b4fee5fb4"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3507f4e3b7ba4e60bfd8c76bcfc645f6"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cbd7c43d929c4e33938ef6f9ba506507"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1026d7f61ee8485aafeb7dd46b901a9c"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/32fb490c7f3c452cb406990b5149d892"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/29b2e679092446e8b3b17142f63ca2c9"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fdf5d369d1d145978d91186a2ff9fb0a"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/100f5ca1339d46bfb60490e1230fb354"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cb4b10c2b671477fa8470cb7926f1173"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/52698ad095fc4fcf887c01b6d5f8b6a5"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2d0e594c6711435aabda0a2b6620ebd4"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/23b521f617b54da2ba825c34736cd61d"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b1ca23a555614959be60ff7dce0f50db"
+          }
+        ]
+      },
+      {
+        "block_index": 12,
+        "block": "arm_2_ct_pcr_tail_t3160_ashore",
+        "size": 24,
+        "job_id": "330d9f4c-ce13-47af-9afc-0a0401470b8b",
+        "job_name": "step2-v6-b12-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:14",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/175e708c1ea54fc28fa71f9cc1962bdf"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fb8a7865d7174c1c828da6b1420da63d"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/80fb448e93ee4363869ca20416335e19"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d307111044864297b79b19637922406a"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6cf8ac88f84d45e58544732a3e2d4039"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fa8a251d085241f3ad763d458a05841e"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7044e675659346eda7e640c745925582"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/51d0ce578502494fa9ace86f60e81d16"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d39f6d3b88164c13a6512841fa5780d5"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/42d5a07f9fa74ed29ce9fd07d2a46a6a"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1ecee5dfe86547e6a8b5b9c5bc22d4a6"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cbc2dc6883054675984f706472ec8a25"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d5c1d92f0fd34f49be1d34d9cc035100"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b596d40930e445179782f02fce10c192"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1aac29fd1aa34c188fdc5fdc9f948c10"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9b94965645a5481ca055ddca0535b922"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/dc5cd8079a6b4e8488e89fcbcbd55917"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8755d2e77f764f1cb243df7f8374810c"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c63585adcf0847fc9ebd4b617b94fc3f"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/38f1ce8774f94a96889d9fb0b0aa12e6"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/17544b5878f34a0e87fe8a2738fbc821"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/42e1fc62bbbf4619bb9223aaa3d20dfb"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e668a338e78d4290b1bbdf4129fbf031"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b7ea8b252db545d7b141c68bf24e5969"
+          }
+        ]
+      },
+      {
+        "block_index": 13,
+        "block": "arm_2_ct_pcr_tail_t3160_aboard",
+        "size": 24,
+        "job_id": "2895be15-b819-45fd-9c33-94b5b52483b5",
+        "job_name": "step2-v6-b13-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:15",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/daed05c3fb494bd8a8f82d0c88926a56"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9773fb6dbf6745a78d4e6c1992379f26"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/83a7ae7ffaca4b7ba42ff96cadc57fca"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/417ed9c53fa94dee95b189f7c1d7a4a0"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c1053205dd15493281f7f245f6d3da5b"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/495fc1d66ddd4cc3a9f145893c3f263d"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5642865cb1d74cfcaa9fc6ece2a6aece"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3ef08aea944b4996baeecc2975b74968"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c97071355d284000868c515cb5726b0f"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b306d9db2baa4b9197a9680d5a97b489"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1ecbcf0b698d484495171ad8e516d443"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/778ea8ca677c48c886d176e6ecdcc829"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1a5026aa3d4147159e198ed870c9183b"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/559365e82bce4f9ba5e242cc9275801c"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7f423df7e78147c482d7a4180d6006fb"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b40f6ffd6d694e03b8375820ab768cb2"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/19af9bc2789e4605bd4381808d52658b"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2e466501e3724afe886bc5c1c22c5dc0"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f265f9b69e364e90b07749831f9180cc"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/efb76423bfd04e0882079f95ccd7e767"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1543c192e12b4dc58d34341236c7f906"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2173198b11aa4abcb9254d91af7e605d"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/86685f5a2e54418cbc4ec018b08715dd"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/38e54b5c470c41719a05fb94218cf6e1"
+          }
+        ]
+      },
+      {
+        "block_index": 14,
+        "block": "arm_2_ct_pcr_tail_t5620_ashore",
+        "size": 24,
+        "job_id": "1cd645eb-2ceb-428b-a950-dc56e73daf18",
+        "job_name": "step2-v6-b14-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:16",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cdf477f9e61b4df696d6d7fca137b437"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1538659cbb454c80b5a48744e32c6752"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8de2bcd3fca24143982cd47bd7f00029"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/beaaab95674a4e65b961aa93ef370cfe"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7e34f7d6b80b43059d27311157635744"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4be2a0ae5c9e4390a9c17e38f5bb5fa7"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a2e2b56ba7294a0a8381d79b8353f325"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/50bcf685cf6145f98f8ebccbd509f8da"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a0e6e96466864f809d9784b6ff17c516"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/90c3bca3f50d4420a1fb1478477ca3c1"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a60afac8d6bd41e58567717a0f145146"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e35633b119ad4b51b1619d6cf29d003b"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e8abbab286ea4d0ebd45e4931fecfbc7"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/35012d7fa6034449840541f81a659308"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4cfeef71fbb647d393ed4cca36ff431a"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d76f8fb572ae4c38882e2f49c79d1e21"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/08626eb2a195479a81ff7df045eeba38"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ea5d42686cf04332aa7230fafb8b1a99"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7f0df1692bf64fa0b9be8e53576fc79f"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7da9f611727946508dd7e7e67e54c01e"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a204075faa334858884177d9aa9b07a0"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/49ac378d90854923b9a079d297f1c00c"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7b6cc8acb53a4eb8b47616335ca24521"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5675cfa2ea124aec8981869443e703e0"
+          }
+        ]
+      },
+      {
+        "block_index": 15,
+        "block": "arm_2_ct_pcr_tail_t5620_aboard",
+        "size": 24,
+        "job_id": "1319a942-3ba5-4d06-8fba-33b723966a6e",
+        "job_name": "step2-v6-b15-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:17",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2ef024d7d8d24f74b0f01d71960c75c8"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/073acfbff7824ca591b0f7a97ce5ec0c"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c5357e8395df4702be8817730c303f10"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2a144cab9a9a426ead6e565df36d1cad"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/92f49b7806da4f44b1b74ac644b213cf"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a4fafaa5f71e46baaf83d52716e36cc5"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ec69702edd3a40378748a4383fa0c0e3"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/59c3a8ba34ce4c19ba6f1227ac4b9e2b"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/943c7e690c02493da60b8cf570e08232"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f16e87d8cfe24fc89f51311091037960"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/dfef9bdd053944239885ebdaef8c95a1"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ed847ea763234a498895d097b114b0f4"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/409d118535a84bd2acb8e8f02fec8c0c"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9606ea19252143638a7a120e5dc83e61"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1549bd7b185949faaa28ab3161587372"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7b6a605766094dd1b74050b121180351"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/10131d5cae5f429db5a171c8aca33ed3"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/21d11b9173cf4fa49672bdf8b699bb69"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/121b373d231e4fd1a5dc0353b65b9efc"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/801c3f64634647009bb971c8310832a5"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/244f642f2ba9440d9aee3c2ea5057b33"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a025608a21224fe4b757a34757f66aa1"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8ee37b0522214005a0f6378effc5201f"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/8235329bcf7048408093fc55a32461d8"
+          }
+        ]
+      },
+      {
+        "block_index": 16,
+        "block": "arm_3_puhach_corr_t3160_ashore",
+        "size": 24,
+        "job_id": "9530abce-c830-462e-bffb-4dcd7a0048ee",
+        "job_name": "step2-v6-b16-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:18",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2a025b0abf2b4f8a93f63378b1c36c44"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/bb0fa0d2713d4d69a4e7ae544024808e"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0a1317d549ca456587127dce900ea7d2"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/875233af185a4a0b8bd8290d85795ecb"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b5ff6e03a78f45889780b0f685db7bed"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a1040a5bfd764b41a47f22a7aa0a6690"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/394f32d2b25d4680a8023d6865cea703"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/204cff1002c94019818c35d1660f4b11"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/754ba7bfc23c42b081fccdf4b06b6265"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c8b1833a26704f2582eef5403e44073b"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/afad45c4428c40e69e46d7294560e078"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e822ea39b2714c7692012ac8229de059"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c30a5acfc2694bf58131dc58e3f4722a"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d575e962abd6422281a9e32f5bf7582e"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/555274d901bd41718fce131515137dca"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/551b1fd9ceac4a4d96425865943351f3"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1a079d9b98014e1aa3bf457e654ffaef"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/39af0f4cd5ae42e89332f3ea710015e3"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/627b764b845e4b9983c5989b4c37fa33"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/572dc9aa66d443c1b7ef625e50b0c4ef"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/21eb8e1ba7c64451ae4e43bc05a4d1c4"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7e874a0527c448dbab2dcc5b5241f14e"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/51e70507412342a78d42e0c86389f2c6"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/294d9a2284854b3b9f8c7ceef670a1c4"
+          }
+        ]
+      },
+      {
+        "block_index": 17,
+        "block": "arm_3_puhach_corr_t3160_aboard",
+        "size": 24,
+        "job_id": "f022808c-13f1-4dba-a2f5-065812f88f42",
+        "job_name": "step2-v6-b17-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:19",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b69f87c9d63f4beeac51c3b5e459b4a1"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c070e41562654e4f96dfe87d350abfe5"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/991e2f839ee2430a87d5d577d2eb0b82"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/92d34b4fc2294eb4b5eb5ce201141bb1"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7aea04e1eec24175bc7e4ca0ca783d0b"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5e85d7f7f6c742a7879f30c8553e3917"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/affc87aecb774b66b71236c7c99fe0ab"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0a46c5d08cbf4e9f92555d776a672f6e"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7293b4576c704bd6b22dcc249cddc263"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0ee43090da3042dba76c1ce9477a22da"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9195a656653f4dc2b31c1a2aed7dbd72"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2fbff508a66b41298fc25d8113144a86"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2a283996e7c74b94b144ac9d58f82aa9"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9853d7f7baa44983a979017b08a47f18"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b204b06c03e041bb98a0ad4a3a791ed0"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/60cb984e37f84b6a96db46ee0c80678a"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/40c82352ebfc4c4e9400bde63f463f5a"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4bc9d7f0d462441cb9811c520d4beb40"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/dfc234f7cb624cc5a982f28a62c9ee11"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/effb42122c42426ca550e8eba0f65bd4"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/23165e819fc74d5685bf26f4b8c24fb8"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/71853f651eea48ffa06f68525e106dd6"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ebbf57c7e70d4b1d8f022898cd9dd276"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9f6a04cf2d1742718dc00118d2e54a71"
+          }
+        ]
+      },
+      {
+        "block_index": 18,
+        "block": "arm_3_puhach_corr_t5620_ashore",
+        "size": 24,
+        "job_id": "92423e45-fb9b-42dd-8e18-4b1bab86ad31",
+        "job_name": "step2-v6-b18-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:20",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/aa284edc25fd491d829f4c048e2f12b9"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0aa015ce13b04e3fa33064daf71d1dfb"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0eff2d26acd94aee98ce02b01cf07680"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d11584f946fd4cbaa5138b443872e9be"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e3e7a55f49184e63a3d7923a62c0dfc2"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ed5aca1fd2414459ab280b0894aeb336"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ad39ff4562274a8bae21d3a35a29d2c0"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d708c0811b994dc39c2045597d3c90fc"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/be4be8fcc52e4662a5b2100b4f2663df"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/df45781425dc47cbb3ea30e5deb413fb"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/655f50d12a2643cbb47b20c850e54b45"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/086f89edd0874abeac8b379aa6991a82"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f49dfb63e6354743b089756a04218d87"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2d54ec66030f464193f228dce580c54f"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d9332fa6baf44b34918b7d6d9b6565d5"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4a3abe8f2df04f4180e79673123365cb"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f2b3443f3758433dbb974e0505788b5a"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2706745e0b694015a3db7ad3839b8168"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ac4390fc2fa84e15a640e07d934bf61d"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5ddc60d2d16a4e9d9e94a833a5208f37"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/5d070d19bbeb4fbabe7e255683b0b0ae"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0d9513b24e9a45eabb3508ca9db7c1db"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/52d6ee667b69428d83ac0da51f575cc5"
+          },
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/40e8055c8b694f449dfc70fef9080a50"
+          }
+        ]
+      },
+      {
+        "block_index": 19,
+        "block": "arm_3_puhach_corr_t5620_aboard",
+        "size": 24,
+        "job_id": "cf0bf2c8-ff61-4b75-9790-a2adb551bf41",
+        "job_name": "step2-v6-b19-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:21",
+        "array_size": 24,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 24
+        },
+        "children": [
+          {
+            "index": 16,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/30278679ff2a45f49656dc414fb9adc5"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e5860ff037494085b768275fb2aad628"
+          },
+          {
+            "index": 8,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e5eaddbcbf0446ddb5945572dabb90f5"
+          },
+          {
+            "index": 15,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d5849a9cb0c24f60917cd81369b00da3"
+          },
+          {
+            "index": 10,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9e6b757487d94bbab66633b9227b4564"
+          },
+          {
+            "index": 7,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a6b832ed5bb14fcba882b192d32655d7"
+          },
+          {
+            "index": 13,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4de6c953686e4fbcaa00c8230182f768"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e44a3a316c0d4447aa0025342baebd22"
+          },
+          {
+            "index": 11,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2102368eab2d4a1d9a560cc94a9701ad"
+          },
+          {
+            "index": 14,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1355d7d9fa5e4c86a8b0a79554ee1cb2"
+          },
+          {
+            "index": 19,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/95f0aa60e300449ba1c0e09c683eb175"
+          },
+          {
+            "index": 9,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e0166d580c1b4e4b92c60263670d70b2"
+          },
+          {
+            "index": 22,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7533653ce93548599f4391cd7fee5f50"
+          },
+          {
+            "index": 12,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f710923344de4f2885e690f5cde6c90e"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/0111953f937b4df2b034829bb7ee1d7f"
+          },
+          {
+            "index": 6,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ddfa19e64653466f9d86ebad4516d7d3"
+          },
+          {
+            "index": 23,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/fcf85e0e74cc46f382d5f702079944cd"
+          },
+          {
+            "index": 5,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/44cc677aa4244195ac8eb372bc988a9f"
+          },
+          {
+            "index": 21,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/34727d966a0247b383258802abc69989"
+          },
+          {
+            "index": 18,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b3c0321da05a46c3bf9dbcfefdce60c8"
+          },
+          {
+            "index": 20,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d080bcf8fcad4b1689e9c4cc62470894"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a9cb58ec6ecc47e6b0306df92aae8a18"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e78b7acd018849d5866ec9c614094c27"
+          },
+          {
+            "index": 17,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/27f5c53bd40e4e8ebc58cc70e8ec5d29"
+          }
+        ]
+      },
+      {
+        "block_index": 20,
+        "block": "sens_puhach_correlated_bursts_t3160_ashore",
+        "size": 5,
+        "job_id": "b1fbd0e5-705e-4b4c-97a3-6fcf99258ee0",
+        "job_name": "step2-v6-b20-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:22",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/eebece8e75d34e6da20f3d2ff3bdb458"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/dbabd01c05fd4e02bdfcdb7c9280d6c9"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3162c46f045b44ccb6aadb8891c2dc47"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f5502adf48dd4e15890f043e9f1d1cea"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c6511bcf3e744d59a546084b7bc18903"
+          }
+        ]
+      },
+      {
+        "block_index": 21,
+        "block": "sens_puhach_correlated_bursts_t3160_aboard",
+        "size": 5,
+        "job_id": "afd40227-b126-4ff4-ae94-cca012b670e3",
+        "job_name": "step2-v6-b21-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:23",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e8969829feb54928b052c46b865290c0"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/65ed1249c5a34aa786f321adc709add6"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cfdd5454ecaa432c8a8eac0521d01d95"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/624be1fe23884f13b8fb231c69510213"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3ae246c5523d43da94a68c1955655af7"
+          }
+        ]
+      },
+      {
+        "block_index": 22,
+        "block": "sens_exponential_dose_response_t3160_ashore",
+        "size": 5,
+        "job_id": "aee8e13a-8ff6-4c2a-8edb-5e77cf348fb1",
+        "job_name": "step2-v6-b22-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:24",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e1131f624bc04eaea1b018cd2a2ea9aa"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7c2843692e96455fbf12b6021c00c74b"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/04c3e82db649459f90dfbd1ee159d63c"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e5e201ee125b4e018385d116f0673f43"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/84cc5fac94d742dbbe2793bb55300f08"
+          }
+        ]
+      },
+      {
+        "block_index": 23,
+        "block": "sens_exponential_dose_response_t3160_aboard",
+        "size": 5,
+        "job_id": "9529c855-ba66-45aa-b4b1-0b60fa1839d2",
+        "job_name": "step2-v6-b23-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:25",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1bf5cea28c7d4e359f2e881d500aceaa"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/9de9a1f64e0d4e8f8862c93b15be35af"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/092b1b296d5f4200b88afbc8cc4067c9"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/b0b8f55b16da4309b60e5b76ecf2a548"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/c6a5bad59d384326a53e3ec8f60b0c5d"
+          }
+        ]
+      },
+      {
+        "block_index": 24,
+        "block": "sens_day7_viable_cutoff_t3160_ashore",
+        "size": 5,
+        "job_id": "d58b1db3-0206-4452-95f1-f22f4b641632",
+        "job_name": "step2-v6-b24-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:26",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/69585920524d4048a3bfa3464b7a1a13"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/64e612daab02440094eac327d715d27b"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/dd334c35c0924f51829c0f5497342363"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/ab07784b5d6341e699fb3c3afe83c845"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/428fdd7135e7447b8a122f8b9148a48a"
+          }
+        ]
+      },
+      {
+        "block_index": 25,
+        "block": "sens_day7_viable_cutoff_t3160_aboard",
+        "size": 5,
+        "job_id": "e8aded1f-580d-440d-a295-b9089b3990ee",
+        "job_name": "step2-v6-b25-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:27",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/18231e8901c3474f963bccf0cf887e21"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/a6439214ce6248358a5f4e45cf3c9829"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/967824b141864feaa196e8ed59f41026"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/542184859af64073be980424b03cb71c"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/57c33aacc95b47899f2126199796904a"
+          }
+        ]
+      },
+      {
+        "block_index": 26,
+        "block": "sens_zhou_mask_rna_t100000_ashore",
+        "size": 5,
+        "job_id": "245bd682-c54b-4890-9229-3f39c66b32df",
+        "job_name": "step2-v6-b26-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:28",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1eb9cc480ca54b55a9d7dcfedbd0f316"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e6cab6a0581f4da3a2ddb693868a0b12"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3c4f6ea2b7034ead881ab0656fd7c518"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/721d034ee7eb455ab883f94b4a9e292a"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/387cf3109e2e4da2b75fbc5e4e85b9d6"
+          }
+        ]
+      },
+      {
+        "block_index": 27,
+        "block": "sens_zhou_mask_rna_t100000_aboard",
+        "size": 5,
+        "job_id": "0bb53377-840a-4020-9593-c53277f7f409",
+        "job_name": "step2-v6-b27-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:29",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/7d48c040ea75411a96ee0a44d3c37c99"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/2ef1ed2fd79841f292beb4c8317f7aa6"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6c888715209840c38622a7785b341b89"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/e31ba63a53fb4a59bcfa3363c1ebabf9"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/1ddee86805b1493a9e86dc89c986d04a"
+          }
+        ]
+      },
+      {
+        "block_index": 28,
+        "block": "sens_davies_flat_adult_susceptibility_t3160_ashore",
+        "size": 5,
+        "job_id": "3ecdd7f5-cb56-4b3b-b814-01a951e2606d",
+        "job_name": "step2-v6-b28-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:30",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/3e7b306e08f74e5e8c13c1bf866155b1"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/715c67f227734e44ae5f1a20d1c27edf"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/f3185785d6e8437399b2b82c1706492d"
+          },
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/91774504d85d44dbbe8e58e0365d8710"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/cb9b8cc0bb774db2991d24c23a085063"
+          }
+        ]
+      },
+      {
+        "block_index": 29,
+        "block": "sens_davies_flat_adult_susceptibility_t3160_aboard",
+        "size": 5,
+        "job_id": "6b72f40c-1d5c-4c5f-b042-5af03b385b07",
+        "job_name": "step2-v6-b29-20261227",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-v6:31",
+        "array_size": 5,
+        "status_reason": null,
+        "child_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "children": [
+          {
+            "index": 1,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/4511e7d6035546c9b659a8149451e412"
+          },
+          {
+            "index": 4,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/6c8b253236b84c9c8ba2a705bd7de67c"
+          },
+          {
+            "index": 3,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/329a9f65396a452490e757e1bd54bd68"
+          },
+          {
+            "index": 2,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/d442fada086e4bb7bb181d8fac60f080"
+          },
+          {
+            "index": 0,
+            "status": "SUCCEEDED",
+            "attempts": 1,
+            "last_exit_code": 0,
+            "last_log_stream": "covid-dp-route-decomp-02b-v6/default/852e95ce5947473d9ab7168ca9b74cf4"
+          }
+        ]
+      }
+    ]
+  }
+}
