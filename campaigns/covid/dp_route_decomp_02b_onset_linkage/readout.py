@@ -51,6 +51,7 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     evaluate_rung,
 )
 from crusher_labs.onset_record_linkage import (  # noqa: E402
+    ONSET_RECORD_LINKAGE_SCHEMA,
     RECORDED_ONSET_VARIANT_PREDICATES,
     score_recorded_onset_t4_variants,
 )
@@ -119,6 +120,12 @@ def _founder_metric_samples(cells: Sequence[Mapping[str, Any]]) -> dict[str, lis
 
 def _median_or_none(values: Sequence[float]) -> float | None:
     return statistics.median(values) if values else None
+
+
+def has_required_onset_record_linkage(cell: Mapping[str, Any]) -> bool:
+    """Whether a cell carries this campaign's exact onset-linkage payload schema."""
+    linkage = cell.get("onset_record_linkage")
+    return isinstance(linkage, Mapping) and linkage.get("schema") == ONSET_RECORD_LINKAGE_SCHEMA
 
 
 def aggregate_recorded_onset_t4_diagnostics(
@@ -348,11 +355,13 @@ def evaluate_theta_bracket(
         cells = list(cells_by_theta.get(theta, ()))
         all_cells.extend(cells)
         seeds = sorted({int((c.get("cell") or {}).get("seed", c.get("biology_seed", -1))) for c in cells})
+        missing_linkage = sum(1 for cell in cells if not has_required_onset_record_linkage(cell))
         completeness[str(theta)] = {
             "cells_present": len(cells),
             "cells_expected": 1 if smoke_sample else len(expected_seeds),
             "unique_seeds_present": len(seeds),
             "missing_seeds": sorted(set(expected_seeds) - set(seeds)) if not smoke_sample else [],
+            "cells_missing_onset_record_linkage": missing_linkage,
         }
         if not cells:
             continue
@@ -395,12 +404,16 @@ def evaluate_theta_bracket(
         row["cells_present"] == row["cells_expected"] and not row["missing_seeds"]
         for row in completeness.values()
     )
+    n_missing_linkage = sum(
+        int(row["cells_missing_onset_record_linkage"]) for row in completeness.values()
+    )
+    linkage_complete = n_missing_linkage == 0
     return {
         "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/v1",
         "campaign_id": CAMPAIGN_ID,
         "campaign_class": "exploratory_diagnostic",
         "mode": "smoke_sample" if smoke_sample else "full",
-        "valid": bool(complete or smoke_sample),
+        "valid": bool((complete or smoke_sample) and linkage_complete),
         "theta_selection_performed": False,
         "selection_or_promotion": "none; this is a response-surface measurement only",
         "primary_reporting_lag": "lag_0d",
@@ -414,6 +427,8 @@ def evaluate_theta_bracket(
         },
         "completeness": completeness,
         "complete": complete,
+        "onset_record_linkage_complete": linkage_complete,
+        "n_cells_missing_onset_record_linkage": n_missing_linkage,
         "n_total_cells": len(all_cells),
         "n_theta_points_observed": len(rows),
         "firewall": {
