@@ -37,7 +37,7 @@ EMESIS_NF_RANDOM_AIR_SPEED_M_PER_H = 180.0
 # Quiescent seated dining/cabin near-field air speed 0.005 m/s = 18.0 m/h
 # (ADV-007; Baldwin & Maynard 1998, Ann Occup Hyg 42:303-313; Keil et al. 2009;
 # Arnold, Shao & Ramachandran 2017, Ann Work Expo Health 61(6):668-680):
-# at V_N = 2.88 m^3, yields beta = 41.96 m^3/h (~1.17 m^3/min, inside the
+# at V_N = 2.88 m^3, yields beta = 69.93 m^3/h (~1.17 m^3/min, near the
 # quiescent indoor NF exchange range ~0.3-1.0 m^3/min = 18-60 m^3/h) and
 # tau_NF = 148.3 s (~2.5 min), preventing the 14.83 s near-field collapse that
 # inverted flush vs emesis aerosol exposure. Grade B literature anchor.
