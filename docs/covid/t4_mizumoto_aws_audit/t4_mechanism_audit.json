@@ -26604,9 +26604,9 @@
         "n_rows": 80,
         "recorded_onset_instrument_gap": {
           "active_clinical_positive_pre31": 30381,
-          "lower_bound_share_of_active_clinical_positive": 0.40413416279911785,
-          "lower_bound_share_of_t4_positive_specimens": 0.2258022988505747,
-          "min_active_clinical_positive_without_dated_onset": 12278,
+          "lower_bound_share_of_active_clinical_positive": 0.40419999341693824,
+          "lower_bound_share_of_t4_positive_specimens": 0.2258390804597701,
+          "min_active_clinical_positive_without_dated_onset": 12280,
           "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
           "recorded_onsets_total": 18103
         },
@@ -28721,9 +28721,9 @@
         "n_rows": 80,
         "recorded_onset_instrument_gap": {
           "active_clinical_positive_pre31": 13985,
-          "lower_bound_share_of_active_clinical_positive": 0.42288165892027174,
-          "lower_bound_share_of_t4_positive_specimens": 0.23236807983969196,
-          "min_active_clinical_positive_without_dated_onset": 5914,
+          "lower_bound_share_of_active_clinical_positive": 0.4229531641043976,
+          "lower_bound_share_of_t4_positive_specimens": 0.23240737102667872,
+          "min_active_clinical_positive_without_dated_onset": 5915,
           "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
           "recorded_onsets_total": 8071
         },
@@ -30720,9 +30720,9 @@
         "n_rows": 80,
         "recorded_onset_instrument_gap": {
           "active_clinical_positive_pre31": 3309,
-          "lower_bound_share_of_active_clinical_positive": 0.31157449380477487,
-          "lower_bound_share_of_t4_positive_specimens": 0.16391096979332273,
-          "min_active_clinical_positive_without_dated_onset": 1031,
+          "lower_bound_share_of_active_clinical_positive": 0.3130855243275914,
+          "lower_bound_share_of_t4_positive_specimens": 0.16470588235294117,
+          "min_active_clinical_positive_without_dated_onset": 1036,
           "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
           "recorded_onsets_total": 2278
         },
@@ -32623,9 +32623,9 @@
         "n_rows": 80,
         "recorded_onset_instrument_gap": {
           "active_clinical_positive_pre31": 9481,
-          "lower_bound_share_of_active_clinical_positive": 0.34141968146819957,
-          "lower_bound_share_of_t4_positive_specimens": 0.18276777144147704,
-          "min_active_clinical_positive_without_dated_onset": 3237,
+          "lower_bound_share_of_active_clinical_positive": 0.34321274127201773,
+          "lower_bound_share_of_t4_positive_specimens": 0.18372762689853764,
+          "min_active_clinical_positive_without_dated_onset": 3254,
           "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
           "recorded_onsets_total": 6244
         },
@@ -47251,9 +47251,9 @@
         "n_rows": 80,
         "recorded_onset_instrument_gap": {
           "active_clinical_positive_pre31": 32485,
-          "lower_bound_share_of_active_clinical_positive": 0.4160381714637525,
-          "lower_bound_share_of_t4_positive_specimens": 0.2875348382018169,
-          "min_active_clinical_positive_without_dated_onset": 13515,
+          "lower_bound_share_of_active_clinical_positive": 0.41625365553332305,
+          "lower_bound_share_of_t4_positive_specimens": 0.2876837648660724,
+          "min_active_clinical_positive_without_dated_onset": 13522,
           "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
           "recorded_onsets_total": 18970
         },
@@ -49378,9 +49378,9 @@
         "n_rows": 80,
         "recorded_onset_instrument_gap": {
           "active_clinical_positive_pre31": 14074,
-          "lower_bound_share_of_active_clinical_positive": 0.4262469802472645,
-          "lower_bound_share_of_t4_positive_specimens": 0.2777829227634747,
-          "min_active_clinical_positive_without_dated_onset": 5999,
+          "lower_bound_share_of_active_clinical_positive": 0.42646013926389087,
+          "lower_bound_share_of_t4_positive_specimens": 0.2779218373772921,
+          "min_active_clinical_positive_without_dated_onset": 6002,
           "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
           "recorded_onsets_total": 8075
         },
@@ -60077,9 +60077,9 @@
         "n_rows": 80,
         "recorded_onset_instrument_gap": {
           "active_clinical_positive_pre31": 15837,
-          "lower_bound_share_of_active_clinical_positive": 0.41731388520553137,
-          "lower_bound_share_of_t4_positive_specimens": 0.23189473684210526,
-          "min_active_clinical_positive_without_dated_onset": 6609,
+          "lower_bound_share_of_active_clinical_positive": 0.4173770284776157,
+          "lower_bound_share_of_t4_positive_specimens": 0.2319298245614035,
+          "min_active_clinical_positive_without_dated_onset": 6610,
           "recorded_onsets_are_upper_bound_note": "recorded_onsets_by_severity is end-of-run mass across all confirmations; using it as total possible overlap with pre-Day-31 T4 positives makes the no-dated-onset count conservative",
           "recorded_onsets_total": 9228
         },
@@ -67832,7 +67832,7 @@
     "published_crew_wave_tests_day34": 831,
     "t4_payload_count_mismatches": 0
   },
-  "created_at_utc": "2026-12-28T18:03:38.815259+00:00",
+  "created_at_utc": "2026-12-28T18:23:20.636357+00:00",
   "firewall": {
     "forbidden_tokens_searched": [
       "covid.H5",
@@ -67844,7 +67844,7 @@
     "runtime_or_epidemiology_files_modified": false,
     "theta_selection_performed": false
   },
-  "git_sha": "700db7effb20a1576333ef69dd170d358102d111",
+  "git_sha": "0d6ec3bbdce7e18ee5f863dd551d927f976c8982",
   "hash_validation": {
     "theta_bracket": {
       "bytes_matched": 1920,

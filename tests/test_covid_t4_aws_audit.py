@@ -210,6 +210,26 @@ def test_recorded_onset_gap_is_conservative_when_dated_mass_is_absent(tmp_path: 
     assert gap["lower_bound_share_of_active_clinical_positive"] == pytest.approx(1.0)
 
 
+def test_recorded_onset_gap_sums_cell_bounds_without_cross_cell_offsets(tmp_path: Path) -> None:
+    artifact = _write_fixture(tmp_path / "cell.json", _base_rows())
+    shortfall = summarize_artifact(artifact, "theta_bracket")
+    payload = json.loads(artifact.read_text(encoding="utf-8"))
+    payload["recorded_onsets_by_severity"] = {"mild": 2}
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    surplus = summarize_artifact(artifact, "theta_bracket")
+    assert shortfall["active_clinical_positive_without_dated_onset_lower_bound"] == 0
+    assert surplus["active_clinical_positive_without_dated_onset_lower_bound"] == 0
+    payload["recorded_onsets_by_severity"] = {}
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    shortfall = summarize_artifact(artifact, "theta_bracket")
+    assert shortfall["active_clinical_positive_without_dated_onset_lower_bound"] == 1
+    group = aggregate_group([shortfall, surplus])
+    gap = group["all_cells"]["recorded_onset_instrument_gap"]
+    assert gap["recorded_onsets_total"] == 2
+    assert gap["active_clinical_positive_pre31"] == 2
+    assert gap["min_active_clinical_positive_without_dated_onset"] == 1
+
+
 def test_duplicate_positive_specimens_do_not_inflate_unique_person_count(tmp_path: Path) -> None:
     rows = _base_rows()
     duplicate = dict(rows[2])

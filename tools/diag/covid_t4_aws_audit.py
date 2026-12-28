@@ -783,7 +783,10 @@ def aggregate_group(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         clinical = Counter({key: int(value) for key, value in scope["counters"]["clinical_miz_positive"].items()})
         recorded_total = sum(int(row.get("recorded_onsets_total") or 0) for row in scope_rows)
         active_clinical_total = int(clinical.get("active_clinical", 0))
-        no_dated_onset_lower_bound = max(0, active_clinical_total - recorded_total)
+        no_dated_onset_lower_bound = sum(
+            int(row.get("active_clinical_positive_without_dated_onset_lower_bound") or 0)
+            for row in scope_rows
+        )
         scope["recorded_onset_instrument_gap"] = {
             "recorded_onsets_total": recorded_total,
             "active_clinical_positive_pre31": active_clinical_total,
