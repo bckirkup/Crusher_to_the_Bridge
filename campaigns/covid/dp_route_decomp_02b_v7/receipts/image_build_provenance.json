@@ -1,0 +1,27 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-v7/image-build-provenance/v1",
+  "recorded_at_utc": "2026-12-28T04:46:17.042392+00:00",
+  "source_checkout": {
+    "git_sha": "cd570e9a6a7ff4a9418b0e1b2b2065890ce0f6ac",
+    "source": "clean origin/main after PR #1611 merge",
+    "git_status_clean_at_build": true
+  },
+  "image": {
+    "repository": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+    "tag": "dp-route-decomp-02b-v7",
+    "digest": "sha256:089dee73cdc5e36ff43c81f93930519d198adcb1297e17b18296aba6f0335782",
+    "ecr_pushed_at": "2026-12-28T03:56:11.977000+00:00",
+    "ecr_size_bytes": 731333911,
+    "ecr_status": "ACTIVE",
+    "local_image_id": "sha256:089dee73cdc5e36ff43c81f93930519d198adcb1297e17b18296aba6f0335782"
+  },
+  "container_observed": {
+    "etc_crusher_engine_tree_sha256": "077a28056957c6bbde6d5d5b7547a699687988d5a1c85e5e6b772f1fe68a4215",
+    "overlay_tree_sha256": "cbbbd2ebd48ca87dd93e90a2eb174fa24ec00f05f536ee3fe5938e96dec687c4",
+    "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+    "openblas_coretype": "NEHALEM",
+    "openblas_num_threads": "1",
+    "pythonhashseed": "1"
+  },
+  "observation_method": "docker run of the exact local image before push, cross-checked against the ECR image digest and worker execution provenance"
+}

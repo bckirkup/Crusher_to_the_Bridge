@@ -1,0 +1,170 @@
+{
+  "verified": true,
+  "threshold_verification": {
+    "zero_goalpost_shifts_verified": true,
+    "n_checks": 13,
+    "checks": [
+      {
+        "name": "scored_legs",
+        "v7": [
+          "timing_ignition",
+          "timing_before_share",
+          "during_passenger",
+          "capture_serial_icc"
+        ],
+        "dp_union_04": [
+          "timing_ignition",
+          "timing_before_share",
+          "during_passenger",
+          "capture_serial_icc"
+        ],
+        "matched": true
+      },
+      {
+        "name": "capture_serial_icc_floor",
+        "v7": 0.67,
+        "dp_union_04": 0.67,
+        "matched": true
+      },
+      {
+        "name": "during_passenger_window_days",
+        "v7": [
+          16,
+          30
+        ],
+        "dp_union_04": [
+          16,
+          30
+        ],
+        "matched": true
+      },
+      {
+        "name": "during_passenger_band",
+        "v7": [
+          150,
+          350
+        ],
+        "dp_union_04": [
+          150,
+          350
+        ],
+        "matched": true
+      },
+      {
+        "name": "before_share_record",
+        "v7": 0.173,
+        "dp_union_04": 0.173,
+        "matched": true
+      },
+      {
+        "name": "before_share_tolerance",
+        "v7": 0.1,
+        "dp_union_04": 0.1,
+        "matched": true
+      },
+      {
+        "name": "before_share_band",
+        "v7": [
+          0.073,
+          0.273
+        ],
+        "dp_union_04": [
+          0.073,
+          0.273
+        ],
+        "matched": true
+      },
+      {
+        "name": "ignition_mass",
+        "v7": 50,
+        "dp_union_04": 50,
+        "matched": true
+      },
+      {
+        "name": "ignition_day_max",
+        "v7": 9,
+        "dp_union_04": 9,
+        "matched": true
+      },
+      {
+        "name": "crew_exemption_window",
+        "v7": [
+          0.2,
+          0.3
+        ],
+        "dp_union_04": [
+          0.2,
+          0.3
+        ],
+        "matched": true
+      },
+      {
+        "name": "founder_min_cells",
+        "v7": 20,
+        "dp_union_04": 20,
+        "matched": true
+      },
+      {
+        "name": "founder_min_aboard_window_acquisitions",
+        "v7": 10,
+        "dp_union_04": 10,
+        "matched": true
+      },
+      {
+        "name": "kagoshima_ashore_share_range",
+        "v7": [
+          0.4,
+          0.6
+        ],
+        "dp_union_04": [
+          0.4,
+          0.6
+        ],
+        "matched": true
+      }
+    ],
+    "failures": []
+  },
+  "manifest_verification": {
+    "manifest_verified": true,
+    "counts": {
+      "n_blocks": 20,
+      "n_arms": 7,
+      "total_cells": 1600,
+      "blocks_by_arm": {
+        "arm_0_control": 2,
+        "arm_1a_subclinical": 2,
+        "arm_2_ct_pcr_tail": 2,
+        "arm_3_puhach_corr": 3,
+        "arm_2_3_agnostic": 3,
+        "arm_1a_2_3_agnostic": 5,
+        "arm_1a_1b_2_3_full": 3
+      },
+      "cells_by_arm": {
+        "arm_0_control": 160,
+        "arm_1a_subclinical": 160,
+        "arm_2_ct_pcr_tail": 160,
+        "arm_3_puhach_corr": 240,
+        "arm_2_3_agnostic": 240,
+        "arm_1a_2_3_agnostic": 400,
+        "arm_1a_1b_2_3_full": 240
+      }
+    },
+    "seed_disjointness": {
+      "disjoint_verified": true,
+      "n_unique_v7_seeds": 400,
+      "overlap_counts": {
+        "v5": 0,
+        "v6": 0,
+        "dp_union_04_reserve": 0,
+        "external_val_02_sealed": 0,
+        "v5_manifest": 0,
+        "v6_manifest": 0,
+        "dp_union_04_manifest": 0
+      },
+      "failures": []
+    },
+    "failures": []
+  },
+  "failures": []
+}

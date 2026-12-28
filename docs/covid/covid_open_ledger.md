@@ -553,6 +553,8 @@ norovirus at `dose_adjustment` 10.6, not a COVID fit.
 
 ## 2. Last measurement of record
 
+`COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v7`, `cd570e9a`) is the bounded Stage B measurement of record: `1600/1600` AWS Batch coordinate artifacts completed with zero failed children, zero retry attempts, and exact digest/git/tree/NPY parity on `1600/1600`; the frozen readout returned `0/20` admissible blocks and no theta selection. The measured blocker is no longer generic low-theta founder scarcity or simple specimen-capture scarcity: Arm 3 creates enough founders and Arm 2 raises capture, while Arm 1a removes much of that capture and the joint before/during timing contract still fails. The DP-specific Arm 1b seam raises low-theta T4 but further reduces capture decisively, and the Kagoshima aboard/ashore contrast is a measured null. Canonical evidence: `docs/ledger/STEP3-COVID-DECOMP-V7-EXECUTION-01.md` and `campaigns/covid/dp_route_decomp_02b_v7/receipts/full_readout_1600.json`. Not a powered `DP-UNION-04` calibration, theta lock, `covid.H5`/`covid.T3` score, or *Greg Mortimer* execution.
+
 `DP-UNION-03-BLIND-VAL-01` is measured at
 `df5bb570a45a59f30c142d01c9127c55de80e236` (`docs/ledger/DP-UNION-03-BLIND-VAL-01.md`,
 canonical readout `docs/covid/covid_dp_union_03_readout.md`): the frozen

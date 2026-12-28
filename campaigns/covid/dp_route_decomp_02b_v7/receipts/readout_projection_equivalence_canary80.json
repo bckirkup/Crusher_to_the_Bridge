@@ -1,0 +1,49 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-v7/readout-projection-equivalence/v1",
+  "valid": true,
+  "exact_json_equality": true,
+  "cells_compared": 80,
+  "block": "arm_1a_2_3_agnostic_t1780_ashore",
+  "founder_min_cells": 20,
+  "checked_at_utc": "2026-12-28T04:23:10.746800+00:00",
+  "raw_result_sha256": "d84bde6505432bd999b6ac57f672103454df38c3ffe1fed9ad4bab07ad2ae2bc",
+  "projected_result_sha256": "d84bde6505432bd999b6ac57f672103454df38c3ffe1fed9ad4bab07ad2ae2bc",
+  "notes": "Raw unmodified worker payloads and memory-projected payloads were passed directly through the same evaluate_decomp_02b_v7 implementation; equality covers every output field.",
+  "post_fanout_single_cell_spot_check": {
+    "method": "evaluate_rung raw artifact versus projected artifact for one available cell per arm; exact dict equality",
+    "all_exact": true,
+    "cells": [
+      {
+        "arm_id": "arm_0_control",
+        "artifact": "arm_0_control_t10000_ashore/cell_arm_0_control_t10000_ashore_20201116.json"
+      },
+      {
+        "arm_id": "arm_1a_2_3_agnostic",
+        "artifact": "arm_1a_2_3_agnostic_t1780_ashore/cell_arm_1a_2_3_agnostic_t1780_ashore_20200868.json"
+      },
+      {
+        "arm_id": "arm_1a_subclinical",
+        "artifact": "arm_1a_subclinical_t10000_ashore/cell_arm_1a_subclinical_t10000_ashore_20201174.json"
+      },
+      {
+        "arm_id": "arm_2_ct_pcr_tail",
+        "artifact": "arm_2_ct_pcr_tail_t10000_ashore/cell_arm_2_ct_pcr_tail_t10000_ashore_20201109.json"
+      },
+      {
+        "arm_id": "arm_3_puhach_corr",
+        "artifact": "arm_3_puhach_corr_t1000_ashore/cell_arm_3_puhach_corr_t1000_ashore_20200701.json"
+      },
+      {
+        "arm_id": "arm_2_3_agnostic",
+        "artifact": "arm_2_3_agnostic_t1000_ashore/cell_arm_2_3_agnostic_t1000_ashore_20200704.json"
+      }
+    ]
+  },
+  "final_implementation_recheck": {
+    "n_cells": 80,
+    "exact_json_equality": true,
+    "raw_result_sha256": "d84bde6505432bd999b6ac57f672103454df38c3ffe1fed9ad4bab07ad2ae2bc",
+    "projected_result_sha256": "d84bde6505432bd999b6ac57f672103454df38c3ffe1fed9ad4bab07ad2ae2bc",
+    "method": "cohort-level evaluate_decomp_02b_v7 raw versus memory-projected canary80 cells, canonical JSON sha256, rerun with final projection implementation"
+  }
+}
