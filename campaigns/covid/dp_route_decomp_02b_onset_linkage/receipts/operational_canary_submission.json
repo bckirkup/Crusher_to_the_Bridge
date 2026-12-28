@@ -1,0 +1,23 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-onset-linkage/operational-canary-submission/v1",
+  "recorded_at_utc": "2026-12-28T19:16:24.563686+00:00",
+  "job_name": "onset-linkage-opcanary-20261228",
+  "job_id": "58b5502e-b9c5-44ca-b282-668543e9d91c",
+  "job_queue": "picard-campaign-queue",
+  "job_definition": "picard-covid-dp-route-decomp-02b-onset-linkage:1",
+  "block": "arm_2_3_agnostic_t2220_ashore",
+  "array_index": 1,
+  "seed": 20300102,
+  "s3_key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2220_ashore/cell_arm_2_3_agnostic_t2220_ashore_20300102.json",
+  "image_digest": "sha256:6ff5cff476b2ccdd2df30108191bd489f55745fe9207aed0669458b05e3ecabc",
+  "engine_git_sha": "47facb34e498c0ecfde939ec1a6c97cd9f03cb8e",
+  "engine_tree_sha256": "2e62cff1ef15d54ad72d69dba1c15f33cb70a386f3f6227a63b2f6401e73aeff",
+  "launch_gate": "PASS",
+  "launch_gate_seconds": {
+    "t1": 0.09,
+    "t1_5": 0.09,
+    "t2": 2.08,
+    "t3": 0.89
+  },
+  "submission_log_shape": "launch gate PASS; registered jobdef revision 1; submitted AWS Batch job"
+}
