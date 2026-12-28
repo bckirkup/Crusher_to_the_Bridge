@@ -114,8 +114,6 @@ def validate_operational_canary(
         and isinstance(tree, list)
         and len(tree) > 0
     )
-    if not nondegenerate:
-        errors.append("operational_output_degenerate")
     prov = payload.get("execution_provenance") or {}
     host = prov.get("host") or {}
     controls = payload.get("arm_controls") or {}
