@@ -12,13 +12,13 @@
     "memory": "4096"
   },
   "image_tag": "dp-route-decomp-02b-v7",
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_digest": "sha256:089dee73cdc5e36ff43c81f93930519d198adcb1297e17b18296aba6f0335782",
+  "engine_git_sha": "cd570e9a6a7ff4a9418b0e1b2b2065890ce0f6ac",
+  "engine_tree_sha256": "077a28056957c6bbde6d5d5b7547a699687988d5a1c85e5e6b772f1fe68a4215",
   "runtime_block_args": true,
   "require_image_digest": true,
   "readout": "campaigns/covid/dp_route_decomp_02b_v7/readout.py",
-  "status": "pre_registered_unexecuted",
+  "status": "completed",
   "firewall": {
     "gm_blind_val_02_sealed": true,
     "forbidden_targets": [

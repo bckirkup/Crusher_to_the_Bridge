@@ -38,9 +38,11 @@ from campaigns.covid.dp_route_decomp_02b_v7.readout import (  # noqa: E402
     evaluate_decomp_02b_v7,
     holm_bonferroni_adjust,
     independent_seed_permutation_test,
-    main as readout_main,
     paired_binomial_sign_test,
     paired_sign_flip_permutation_test,
+)
+from campaigns.covid.dp_route_decomp_02b_v7.readout import (
+    main as readout_main,
 )
 from campaigns.covid.dp_route_decomp_02b_v7.runner import (  # noqa: E402
     CUSTOM_OFFGRID_NAMESPACE,
@@ -48,14 +50,18 @@ from campaigns.covid.dp_route_decomp_02b_v7.runner import (  # noqa: E402
     evaluate_execution_control_overrides,
     format_lossless_theta_tag,
     load_v7_design,
-    main as runner_main,
     match_registered_theta,
     resolve_preregistered_cohort_seeding,
     resolve_v7_arm_controls,
     run_v7_single_cell,
 )
+from campaigns.covid.dp_route_decomp_02b_v7.runner import (
+    main as runner_main,
+)
 from campaigns.covid.dp_route_decomp_02b_v7.validator import (  # noqa: E402
     main as validator_main,
+)
+from campaigns.covid.dp_route_decomp_02b_v7.validator import (
     verify_all,
     verify_campaign_manifest,
     verify_design_thresholds_against_dp_union_04,
@@ -147,19 +153,19 @@ def _make_worker_funnel_cell(
     }
 
 
-# ── 1. Pre-Execution Manifest, 7 Arms, 20 Blocks, 1,600 Cells & Transfer Matrix ─
+# ── 1. Frozen Manifest, 7 Arms, 20 Blocks, 1,600 Cells & Transfer Matrix ─
 
 
-def test_v7_pre_execution_manifest_and_20_block_1600_cell_contract() -> None:
+def test_v7_frozen_manifest_and_20_block_1600_cell_contract() -> None:
     campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
     design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
 
-    # Pre-execution unexecuted status & null pins
+    # Post-execution completed status and exact frozen pins
     assert campaign["name"] == "covid_dp_route_decomp_02b_v7"
-    assert campaign["status"] == "pre_registered_unexecuted"
-    assert campaign["image_digest"] is None
-    assert campaign["engine_git_sha"] is None
-    assert campaign["engine_tree_sha256"] is None
+    assert campaign["status"] == "completed"
+    assert campaign["image_digest"] == "sha256:089dee73cdc5e36ff43c81f93930519d198adcb1297e17b18296aba6f0335782"
+    assert campaign["engine_git_sha"] == "cd570e9a6a7ff4a9418b0e1b2b2065890ce0f6ac"
+    assert campaign["engine_tree_sha256"] == "077a28056957c6bbde6d5d5b7547a699687988d5a1c85e5e6b772f1fe68a4215"
     assert campaign["require_image_digest"] is True
     assert campaign["s3_prefix"] == "campaign/covid_dp_route_decomp_02b_v7/"
     assert campaign["image_tag"] == "dp-route-decomp-02b-v7"
@@ -614,6 +620,150 @@ def test_v7_readout_all_6_factorial_contrasts_kagoshima_and_cli_flags(tmp_path: 
     smoke_receipt = json.loads((out_dir / "readout_v7.json").read_text(encoding="utf-8"))
     assert smoke_receipt["mode"] == "smoke_sample"
     assert smoke_receipt["founder_admissibility_summary"]["founder_min_cells"] == 1
+
+
+def test_v7_memory_projection_preserves_evaluate_rung_output() -> None:
+    """Memory projection is a non-scoring transform on worker-shaped bulky telemetry."""
+    from campaigns.covid.dp_route_decomp_02b_v7.readout import project_cell_for_memory
+    from campaigns.covid.dp_union_04.readout import _extract_ex_index_capture_counts, evaluate_rung
+
+    cell = _make_worker_funnel_cell(
+        arm_id="arm_1a_2_3_agnostic",
+        theta=1780.0,
+        seed=20200801,
+        stratum="ashore",
+        confirmed_ex_index=8,
+    )
+    cell["campaign_specimen_log"] = [
+        {
+            "positive": True,
+            "day": 16,
+            "currently_symptomatic_at_specimen": True,
+            "ever_symptomatic_by_specimen": True,
+            "symptomatic_at_specimen": True,
+            "subclinical_at_specimen": False,
+        },
+        {
+            "positive": True,
+            "day": 20,
+            "currently_symptomatic_at_specimen": False,
+            "ever_symptomatic_by_specimen": True,
+            "symptomatic_at_specimen": True,
+            "subclinical_at_specimen": True,
+        },
+        {
+            "positive": True,
+            "day": 32,
+            "currently_symptomatic_at_specimen": False,
+            "ever_symptomatic_by_specimen": False,
+            "symptomatic_at_specimen": False,
+            "subclinical_at_specimen": True,
+        },
+        {"positive": False, "day": 16},
+    ]
+    tree = [
+        {"source_agent_id": 12, "target_agent_id": 30},
+        {"source_agent_id": None, "target_agent_id": 31},
+        {"target_agent_id": 32},
+    ]
+    cell["passive_transmission_tree"] = copy.deepcopy(tree)
+    cell["transmission_tree"] = copy.deepcopy(tree)
+    cell["cabin_roster"] = [
+        {"cabin_id": "cabin-a"},
+        {"cabin_id": None},
+        {"agent_id": 3},
+    ]
+    cell["observation_provenance"] = {"large_detail": list(range(100))}
+    cell["reach_provenance"] = {"large_detail": list(range(100))}
+
+    kwargs = {
+        "founder_min_cells": 1,
+        "require_kagoshima_balance": False,
+        "require_crew_exemption_window": False,
+        "arm_id": "arm_1a_2_3_agnostic",
+    }
+    original = evaluate_rung(1780.0, [copy.deepcopy(cell)], **kwargs)
+    projected = evaluate_rung(1780.0, [project_cell_for_memory(copy.deepcopy(cell))], **kwargs)
+    assert projected == original
+
+    null_precomputed = copy.deepcopy(cell)
+    null_precomputed["capture_ex_index_confirmed"] = None
+    null_precomputed["capture_ex_index_eligible"] = None
+    raw_counts = _extract_ex_index_capture_counts(null_precomputed)
+    projected_counts = _extract_ex_index_capture_counts(
+        project_cell_for_memory(null_precomputed)
+    )
+    assert raw_counts == (8, 10)
+    assert projected_counts == raw_counts
+
+    empty_hosts = copy.deepcopy(cell)
+    empty_hosts["funnel_hosts"] = {}
+    assert _extract_ex_index_capture_counts(project_cell_for_memory(empty_hosts)) is None
+
+
+def test_v7_memory_projection_preserves_missing_transmission_tree_audit() -> None:
+    from campaigns.covid.dp_route_decomp_02b_v7.readout import audit_adv123_cell_telemetry, project_cell_for_memory
+
+    cell = _make_worker_funnel_cell(
+        arm_id="arm_1a_2_3_agnostic",
+        theta=1780.0,
+        seed=20200801,
+        stratum="ashore",
+        confirmed_ex_index=8,
+    )
+    cell["passive_transmission_tree"] = [{"source_agent_id": 12, "target_agent_id": 30}]
+    cell.pop("transmission_tree")
+    projected = project_cell_for_memory(cell)
+    assert "passive_transmission_tree" in projected
+    assert "transmission_tree" not in projected
+    assert audit_adv123_cell_telemetry([projected])["missing_counts"]["transmission_tree"] == 1
+
+
+def test_v7_execution_audit_truncated_artifact_is_invalid_not_fatal(tmp_path) -> None:
+    from campaigns.covid.dp_route_decomp_02b_v7.execution_audit import audit_execution
+
+    spec = {
+        "name": "audit_fixture",
+        "image_digest": "digest",
+        "engine_git_sha": "sha",
+        "engine_tree_sha256": "tree",
+        "blocks": {
+            "block_x": {
+                "seeds": [1],
+                "artifact": "cell_block_x_{seed}.json",
+                "args": {},
+            },
+        },
+    }
+    (tmp_path / "cell_block_x_1.json").write_text('{"truncated":', encoding="utf-8")
+    result = audit_execution(tmp_path, spec)
+    assert result["valid"] is False
+    assert result["errors"] == ["invalid_artifacts:1"]
+    assert result["cells_present"] == 1
+    assert result["cells_validated"] == 0
+    assert result["cell_records"][0]["errors"][0].startswith("invalid_json:")
+
+
+def test_v7_execution_audit_unknown_block_filter_fails_closed(tmp_path) -> None:
+    from campaigns.covid.dp_route_decomp_02b_v7.execution_audit import audit_execution
+
+    spec = {"blocks": {"block_x": {"seeds": [], "artifact": "cell_block_x_{seed}.json", "args": {}}}}
+    with pytest.raises(ValueError, match="unknown block filter"):
+        audit_execution(tmp_path, spec, block_filter="block_typo")
+
+
+def test_v7_execution_manifest_recovers_scientific_canary_parent() -> None:
+    from campaigns.covid.dp_route_decomp_02b_v7.execution_manifest import _scientific_canary_array_id
+
+    receipt = {
+        "unique_batch_job_ids": [
+            "3603910f-6a3d-4401-b2a7-4d11758b27b4:0",
+            "3603910f-6a3d-4401-b2a7-4d11758b27b4:1",
+        ]
+    }
+    assert _scientific_canary_array_id(receipt) == "3603910f-6a3d-4401-b2a7-4d11758b27b4"
+    with pytest.raises(ValueError, match="no array-child job IDs"):
+        _scientific_canary_array_id({"unique_batch_job_ids": ["not-an-array-child"]})
 
 
 # ── 6. Full Launch Gate Verification (Tier 1, Tier 1.5, Tier 2, Tier 3) ───

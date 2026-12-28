@@ -977,9 +977,129 @@ def evaluate_decomp_02b_v7(
     }
 
 
+class _VirtualPresenceSequence(Sequence):
+    """Length-preserving sequence exposing only whether one key is present.
+
+    The operational telemetry aggregators need sequence length and a count of
+    rows whose key is non-null, never the row identity. Sharing two tiny row
+    objects avoids retaining thousands of duplicated roster/tree dictionaries
+    for every one of the 1,600 production cells.
+    """
+
+    def __init__(self, rows: Sequence[Any], presence_key: str) -> None:
+        self._len = len(rows)
+        self._n_present = sum(
+            1
+            for row in rows
+            if isinstance(row, Mapping) and row.get(presence_key) is not None
+        )
+        self._present_row = {presence_key: True}
+        self._absent_row: dict[str, Any] = {}
+
+    def __len__(self) -> int:
+        return self._len
+
+    def __getitem__(self, index: int | slice) -> Any:
+        if isinstance(index, slice):
+            return [self[i] for i in range(*index.indices(self._len))]
+        resolved = int(index)
+        if resolved < 0:
+            resolved += self._len
+        if resolved < 0 or resolved >= self._len:
+            raise IndexError(index)
+        return self._present_row if resolved < self._n_present else self._absent_row
+
+
+def _derive_funnel_scalars(cell: dict[str, Any]) -> None:
+    """Derive the only funnel-host scalars the readout consumes, then drop host rows."""
+    hosts = cell.get("funnel_hosts")
+    if not isinstance(hosts, Mapping) or not hosts:
+        cell.pop("funnel_hosts", None)
+        return
+    if "ignition_day" not in cell:
+        days = sorted(
+            int(row["infection_day"])
+            for row in hosts.values()
+            if isinstance(row, Mapping) and row.get("infection_day") is not None
+        )
+        cell["ignition_day"] = float(days[49]) if len(days) >= 50 else None
+    precomputed_capture = (
+        "capture_ex_index_confirmed" in cell
+        and "capture_ex_index_eligible" in cell
+        and cell["capture_ex_index_confirmed"] is not None
+        and cell["capture_ex_index_eligible"] is not None
+    )
+    if not precomputed_capture:
+        seeded_ids: set[str] = set()
+        seed_ring = cell.get("seed_ring")
+        if isinstance(seed_ring, Mapping):
+            for host in seed_ring.get("seeded_hosts") or ():
+                if isinstance(host, Mapping) and host.get("agent_id") is not None:
+                    seeded_ids.add(str(host["agent_id"]))
+        eligible = [
+            row
+            for aid, row in hosts.items()
+            if isinstance(row, Mapping)
+            and str(aid) not in seeded_ids
+            and not bool(row.get("is_seed", False))
+            and row.get("infection_day") is not None
+            and 0 <= int(row["infection_day"]) <= 29
+        ]
+        cell["capture_ex_index_confirmed"] = sum(
+            1 for row in eligible if row.get("confirmed_day") is not None
+        )
+        cell["capture_ex_index_eligible"] = len(eligible)
+    cell.pop("funnel_hosts", None)
+
+
+def _slim_specimen_log(cell: dict[str, Any]) -> None:
+    """Retain positive specimen rows and only the fields the readout aggregates."""
+    log = cell.get("campaign_specimen_log")
+    if not isinstance(log, Sequence) or isinstance(log, (str, bytes)):
+        return
+    keys = (
+        "positive",
+        "day",
+        "currently_symptomatic_at_specimen",
+        "ever_symptomatic_by_specimen",
+        "symptomatic_at_specimen",
+        "subclinical_at_specimen",
+    )
+    cell["campaign_specimen_log"] = [
+        {key: row.get(key) for key in keys if key in row}
+        for row in log
+        if isinstance(row, Mapping) and row.get("positive")
+    ]
+
+
+def project_cell_for_memory(cell: dict[str, Any]) -> dict[str, Any]:
+    """Project one raw worker cell to the exact fields/aggregates consumed by this readout.
+
+    This is a memory-preservation transform, not a scoring transform: bulky raw
+    rows are either reduced to the same row-level fields the scorer reads or
+    replaced by precomputed scalar inputs to the same canonical extractors. Raw
+    S3 artifacts remain the immutable evidence; provenance auditing is performed
+    separately against those unmodified objects.
+    """
+    _derive_funnel_scalars(cell)
+    _slim_specimen_log(cell)
+    for tree_key in ("passive_transmission_tree", "transmission_tree"):
+        tree = cell.get(tree_key)
+        if isinstance(tree, Sequence) and not isinstance(tree, (str, bytes)):
+            cell[tree_key] = _VirtualPresenceSequence(tree, "source_agent_id")
+    roster = cell.get("cabin_roster")
+    if isinstance(roster, Sequence) and not isinstance(roster, (str, bytes)):
+        cell["cabin_roster"] = _VirtualPresenceSequence(roster, "cabin_id")
+    if isinstance(cell.get("observation_provenance"), Mapping):
+        cell["observation_provenance"] = {}
+    if isinstance(cell.get("reach_provenance"), Mapping):
+        cell["reach_provenance"] = {}
+    return cell
+
+
 def _load_all_cells(cells_dir: Path) -> list[dict[str, Any]]:
     return [
-        json.loads(path.read_text(encoding="utf-8"))
+        project_cell_for_memory(json.loads(path.read_text(encoding="utf-8")))
         for path in sorted(cells_dir.rglob("cell_*.json"))
     ]
 

@@ -59,3 +59,16 @@ Verified programmatically by `validator.py` against `picard_framework/runs/covid
 - `capture_serial_icc >= 0.67`, `during_passenger in [150, 350]` (Days 16–30), `before_share in [0.073, 0.273]` (`lag_0d` primary), `ignition_mass = 50` by `day_max = 9`, `crew_exemption_window in [0.20, 0.30]`, `founder_min_cells >= 20`.
 - `T4` strictly Day-31 Mizumoto `[0.44, 0.50]` (`through_day <= 31`, Day-34 `crew_wave` strictly excluded).
 - `gm_blind_val_02_sealed: true`, `covid.H5` and `covid.T3` strictly forbidden/unscored, `theta_selection_performed: false`, live `ADV-123` telemetry required on every cell.
+
+
+## Execution status addendum (2026-12-28)
+
+The frozen campaign was executed after the manifest was written. This addendum records post-execution state only and does not amend the pre-registered design, thresholds, seed plan, or inference hierarchy.
+
+- Frozen source commit: `cd570e9a6a7ff4a9418b0e1b2b2065890ce0f6ac`.
+- Immutable image digest: `sha256:089dee73cdc5e36ff43c81f93930519d198adcb1297e17b18296aba6f0335782`.
+- Built `/etc/crusher_engine_tree_sha256`: `077a28056957c6bbde6d5d5b7547a699687988d5a1c85e5e6b772f1fe68a4215`.
+- AWS execution: `1600/1600` coordinate artifacts, zero missing/failed children, zero retry attempts, and exact provenance parity on `1600/1600` artifacts.
+- Canonical receipts: `receipts/full_readout_1600.json`, `receipts/validator_post_execution.json`, `receipts/batch_execution_manifest.json`, `receipts/provenance_audit_1600.json`, and `receipts/firewall_immutability_locks.json`.
+- Canonical execution ledger: `docs/ledger/STEP3-COVID-DECOMP-V7-EXECUTION-01.md`.
+- Measured decision: `0/20` blocks admissible; no theta selection, promotion, `DP-UNION-04`, `covid.H5`/`covid.T3` scoring, or *Greg Mortimer* execution occurred.

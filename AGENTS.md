@@ -39,9 +39,10 @@ Check all three open ledgers before quoting any quantitative output:
   gates across `9/9` Stan models (zero outbreak simulations).
 - **SARS-CoV-2** (`docs/covid/covid_open_ledger.md`): `DP-UNION-03` returned
   `NO-ADMISSIBLE` with no fitted operating point; latest bounded Stage B
-  witness `COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v5`, `61ff3c21`, `105/105`
-  cells) passed completion/provenance but returned no admissible primary theta
-  rung and no theta selection. Prior `DECOMP-02b-v4` (`e1aea01a`, `45/45`
+  witness `COVID-DP-ROUTE-DECOMP-02B` (`DECOMP-02b-v7`, `cd570e9a`, `1,600/1,600`
+  cells) passed completion/provenance but returned no admissible block and no
+  theta selection. Prior `DECOMP-02b-v5` (`61ff3c21`, `105/105` cells) likewise
+  returned no admissible primary theta rung. Prior `DECOMP-02b-v4` (`e1aea01a`, `45/45`
   cells, superseding `DECOMP-02b-v3` `d139865d`) returned `FAIL`
   (container/provenance PASS; `ADV-084` exempt share out of `[0.20, 0.30]` on
   `4/45` cells, `ADV-085`/`ADV-029` D0–15 GT fails at `1780`/`3160`/`5620`,
