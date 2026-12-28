@@ -8,7 +8,7 @@
   "artifact_bytes": 8843338,
   "block": "arm_2_3_agnostic_t2220_ashore",
   "seed": 20300102,
-  "validated_at_utc": "2026-12-28T18:53:35.619057+00:00",
+  "validated_at_utc": "2026-12-28T20:54:58.278593+00:00",
   "output_contract": {
     "required_top_level_keys_present": true,
     "missing_keys": [],
@@ -141,6 +141,8 @@
       "onset_record_linkage",
       "theta_bracket_design_sha256",
       "theta_bracket_id"
-    ]
+    ],
+    "matched_artifact_sha256": "0d67ec28333aeb2e6d4aa2c9e30065faf6c268a63479f6364a777cc84f2ed836",
+    "receipt_instrumented_artifact_sha256": "0d67ec28333aeb2e6d4aa2c9e30065faf6c268a63479f6364a777cc84f2ed836"
   }
 }
