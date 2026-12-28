@@ -2,14 +2,14 @@
 """Paired-CRN factorial attribution readout for COVID-DP-ROUTE-DECOMP-02b-v7.
 
 Evaluates all 7 arms across the shifted theta lattice ``{1000, 1780, 3160, 5620, 10000}``
-(22 blocks x 40 fresh disjoint seeds = 880 cells) with:
+(20 pruned blocks x 80 fresh disjoint seeds = 1,600 cells) with:
   - Automated zero-goalpost-shift threshold verification against DP-UNION-04.
   - Strict Day-31 Mizumoto T4 ``[0.44, 0.50]`` audit (banning Day-34 ``crew_wave``).
   - Cycle 8 firewall & anti-cheat locks (``lag_0d`` primary, ``covid.H5``/``covid.T3``
     blocked, ``gm_blind_val_02_sealed: true``, live ``ADV-123`` telemetry audit).
   - Paired-CRN attribution contrasts (per-theta and pooled across disjoint-seed thetas,
     Holm-Bonferroni adjusted at ``alpha = 0.05``):
-      1. ``arm_1a_vs_arm_0`` (``arm_1a_subclinical`` vs ``arm_0_control`` at ``{3160, 5620, 10000}``)
+      1. ``arm_1a_vs_arm_0`` (``arm_1a_subclinical`` vs ``arm_0_control`` at ``{5620, 10000}``)
       2. ``arm_2_vs_arm_0`` (``arm_2_ct_pcr_tail`` vs ``arm_0_control`` at ``{5620, 10000}``)
       3. ``arm_2_3_vs_arm_3`` (``arm_2_3_agnostic`` vs ``arm_3_puhach_corr`` at ``{1000, 1780, 3160}``)
       4. ``arm_1a_2_3_vs_arm_2_3`` (``arm_1a_2_3_agnostic`` vs ``arm_2_3_agnostic`` at ``{1000, 1780, 3160}``)
@@ -848,7 +848,7 @@ def evaluate_decomp_02b_v7(
     founder_min_cells: int = 20,
     smoke_sample: bool = False,
 ) -> dict[str, Any]:
-    """Evaluate all 7 arms, 22 blocks, factorial attribution contrasts, and Cycle 8 locks for DECOMP-02b-v7."""
+    """Evaluate all 7 arms, 20 pruned blocks, factorial attribution contrasts, and Cycle 8 locks for DECOMP-02b-v7."""
     resolved_v7_design = v7_design_path or (_REPO_ROOT / DEFAULT_V7_DESIGN_REL)
     resolved_dp_design = dp_union_04_design_path or (_REPO_ROOT / DEFAULT_DP_UNION_04_DESIGN_REL)
     threshold_check = verify_design_thresholds_against_dp_union_04(

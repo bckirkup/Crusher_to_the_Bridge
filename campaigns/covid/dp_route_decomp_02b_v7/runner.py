@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,7 @@ from campaigns.covid.dp_route_decomp_02b_v7 import (  # noqa: E402
     CAMPAIGN_ID,
     DP_TO_GM_TRANSFER_MATRIX,
     SHARED_PARAMETER_TOKENS,
+    THETA_LATTICE,
 )
 from campaigns.covid.dp_route_decomp_02b_v7.validator import (  # noqa: E402
     DEFAULT_DP_UNION_04_DESIGN_REL,
@@ -35,6 +38,84 @@ from campaigns.covid.dp_union_04.runner import (  # noqa: E402
     run_paired_crn_seeding,
     run_single_cell,
 )
+
+THETA_MATCH_ABS_TOL = 1e-9
+CONTROL_FLOAT_ABS_TOL = 1e-9
+CUSTOM_OFFGRID_NAMESPACE = "custom_offgrid"
+
+
+def _registered_numeric_thetas(design: Mapping[str, Any]) -> tuple[float, ...]:
+    raw = design.get("thetas")
+    if isinstance(raw, (list, tuple)) and raw:
+        return tuple(float(t) for t in raw)
+    return THETA_LATTICE
+
+
+def match_registered_theta(
+    design: Mapping[str, Any],
+    theta: float,
+    *,
+    abs_tol: float = THETA_MATCH_ABS_TOL,
+) -> tuple[float | None, str | None]:
+    """Compare numeric ``theta`` against the registered numeric schedule (never display tags)."""
+    val = float(theta)
+    if not math.isfinite(val) or val <= 0.0:
+        raise ValueError(f"theta must be a finite positive number, got {theta!r}")
+    for reg in _registered_numeric_thetas(design):
+        if math.isclose(val, reg, rel_tol=0.0, abs_tol=abs_tol):
+            return reg, format_theta_tag(reg)
+    return None, None
+
+
+def format_lossless_theta_tag(theta: float) -> str:
+    """Lossless filesystem-safe numeric tag that never rounds off-grid values like 1780.001 to 1780."""
+    val = float(theta)
+    if not math.isfinite(val):
+        raise ValueError(f"theta must be finite, got {theta!r}")
+    dec = Decimal(str(val)).normalize()
+    text = format(dec, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text.replace("+", "").replace("-", "m").replace(".", "p")
+
+
+def v7_cell_artifact_path(
+    out_dir: Path,
+    arm_id: str,
+    theta: float,
+    seed: int,
+    *,
+    kagoshima_stratum: str | None = None,
+    registered_theta: float | None = None,
+) -> Path:
+    """Resolve collision-free cell artifact path; isolate off-grid custom runs from registered names."""
+    if registered_theta is not None:
+        return out_dir / cell_artifact_name(
+            arm_id,
+            registered_theta,
+            seed,
+            kagoshima_stratum=kagoshima_stratum,
+        )
+    theta_tag = format_lossless_theta_tag(theta)
+    if kagoshima_stratum in ("ashore", "aboard"):
+        fname = f"custom_cell_{arm_id}_t{theta_tag}_{kagoshima_stratum}_{int(seed)}.json"
+    else:
+        fname = f"custom_cell_{arm_id}_t{theta_tag}_{int(seed)}.json"
+    return out_dir / CUSTOM_OFFGRID_NAMESPACE / fname
+
+
+def v7_cohort_artifact_path(
+    out_dir: Path,
+    arm_id: str,
+    theta: float,
+    *,
+    registered_theta: float | None = None,
+) -> Path:
+    """Resolve collision-free cohort receipt path; isolate off-grid custom runs from registered names."""
+    if registered_theta is not None:
+        return out_dir / f"cohort_{arm_id}_t{format_theta_tag(registered_theta)}.json"
+    theta_tag = format_lossless_theta_tag(theta)
+    return out_dir / CUSTOM_OFFGRID_NAMESPACE / f"custom_cohort_{arm_id}_t{theta_tag}.json"
 
 
 def resolve_v7_arm_controls(
@@ -53,6 +134,68 @@ def resolve_v7_arm_controls(
             )
         merged.update({k: v for k, v in explicit_controls.items() if v is not None})
     return PRIMARY_ARM_ID, merged
+
+
+def _registered_controls_for_arm(
+    arm_id: str,
+    design: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    if design is not None and isinstance(design.get("arms"), list):
+        for entry in design["arms"]:
+            if isinstance(entry, Mapping) and entry.get("arm_id") == arm_id:
+                overrides = entry.get("overrides") or {}
+                return {
+                    token: overrides[token]
+                    for token in SHARED_PARAMETER_TOKENS
+                    if token in overrides and overrides[token] is not None
+                }
+    return dict(ARM_DEFAULT_CONTROLS[arm_id])
+
+
+def _control_values_match(lhs: Any, rhs: Any) -> bool:
+    if isinstance(lhs, bool) or isinstance(rhs, bool):
+        return type(lhs) is type(rhs) and lhs == rhs
+    if isinstance(lhs, (int, float)) and isinstance(rhs, (int, float)):
+        return math.isclose(float(lhs), float(rhs), rel_tol=0.0, abs_tol=CONTROL_FLOAT_ABS_TOL)
+    return lhs == rhs
+
+
+def evaluate_execution_control_overrides(
+    arm_id: str,
+    explicit_controls: Mapping[str, Any] | None = None,
+    *,
+    num_epochs: int | None = None,
+    design: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Compare resolved execution controls and epoch budget against the registered arm specification."""
+    registered = _registered_controls_for_arm(arm_id, design=design)
+    _, resolved = resolve_v7_arm_controls(arm_id, explicit_controls)
+    modified_tokens: list[str] = []
+    override_reasons: list[str] = []
+
+    for token in sorted(set(registered) | set(resolved)):
+        in_reg = token in registered
+        in_res = token in resolved
+        if in_reg != in_res or not _control_values_match(registered.get(token), resolved.get(token)):
+            modified_tokens.append(token)
+            override_reasons.append(f"arm_control:{token}")
+
+    num_epochs_override = num_epochs is not None
+    if num_epochs_override:
+        override_reasons.append("num_epochs")
+
+    is_custom = len(override_reasons) > 0
+    return {
+        "arm_id": arm_id,
+        "registered_controls": registered,
+        "resolved_controls": resolved,
+        "modified_control_tokens": modified_tokens,
+        "num_epochs": num_epochs,
+        "num_epochs_override": num_epochs_override,
+        "execution_controls_preregistered": not is_custom,
+        "custom_execution_override": is_custom,
+        "override_reasons": override_reasons,
+    }
 
 
 def build_v7_run_spec(
@@ -158,24 +301,53 @@ def load_v7_design(
 def _registered_strata_for_coordinate(
     design: Mapping[str, Any],
     arm_id: str,
-    theta_tag: str,
+    theta: float,
 ) -> tuple[str, ...]:
-    """Return registered strata for ``(arm_id, theta_tag)`` from design.json (fallback ARM_SCHEDULE)."""
+    """Return registered strata for numeric ``(arm_id, theta)`` from design.json (fallback ARM_SCHEDULE)."""
+    matched_theta, _ = match_registered_theta(design, theta)
+    if matched_theta is None:
+        return ()
     arms = design.get("arms")
     if isinstance(arms, list) and arms:
         for entry in arms:
-            if isinstance(entry, Mapping) and entry.get("arm_id") == arm_id:
-                by_theta = entry.get("strata_by_theta") or {}
-                raw_strata = by_theta.get(theta_tag) or ()
-                return tuple(dict.fromkeys(str(s) for s in raw_strata))
+            if not (isinstance(entry, Mapping) and entry.get("arm_id") == arm_id):
+                continue
+            arm_thetas = entry.get("thetas")
+            if isinstance(arm_thetas, list) and not any(
+                math.isclose(float(t), matched_theta, rel_tol=0.0, abs_tol=THETA_MATCH_ABS_TOL)
+                for t in arm_thetas
+            ):
+                return ()
+            by_theta = entry.get("strata_by_theta") or {}
+            matched_strata: list[str] = []
+            for key, raw_strata in by_theta.items():
+                if math.isclose(float(key), matched_theta, rel_tol=0.0, abs_tol=THETA_MATCH_ABS_TOL):
+                    matched_strata.extend(str(s) for s in (raw_strata or ()))
+            return tuple(dict.fromkeys(matched_strata))
         return ()
     return tuple(
         dict.fromkeys(
             stratum
             for sched_arm, sched_theta, stratum in ARM_SCHEDULE
-            if sched_arm == arm_id and format_theta_tag(sched_theta) == theta_tag
+            if sched_arm == arm_id
+            and math.isclose(float(sched_theta), matched_theta, rel_tol=0.0, abs_tol=THETA_MATCH_ABS_TOL)
         ),
     )
+
+
+def _lookup_registered_seed_pool(
+    design: Mapping[str, Any],
+    matched_theta: float | None,
+) -> list[int]:
+    """Return registered biology seed pool ONLY for a numerically matched registered theta."""
+    if matched_theta is None:
+        return []
+    crn = design.get("crn_pairing") or {}
+    by_theta = crn.get("biology_seeds_by_theta") or {}
+    for key, raw_pool in by_theta.items():
+        if math.isclose(float(key), matched_theta, rel_tol=0.0, abs_tol=THETA_MATCH_ABS_TOL):
+            return [int(s) for s in (raw_pool or ())]
+    return []
 
 
 def resolve_preregistered_cohort_seeding(
@@ -187,32 +359,40 @@ def resolve_preregistered_cohort_seeding(
     n_pairs: int | None = None,
     allow_custom_paired: bool = False,
 ) -> dict[str, Any]:
-    """Resolve paired ashore+aboard CRN seeding, rejecting unscheduled paired coordinates by default."""
-    crn = design.get("crn_pairing") or {}
-    theta_tag = format_theta_tag(theta)
-    registered_strata = _registered_strata_for_coordinate(design, arm_id, theta_tag)
-    paired_registered = {"ashore", "aboard"}.issubset(registered_strata)
+    """Resolve paired ashore+aboard CRN seeding, rejecting off-grid or unscheduled coordinates by default."""
+    requested_theta = float(theta)
+    matched_theta, canonical_tag = match_registered_theta(design, requested_theta)
+    on_grid = matched_theta is not None
+    registered_strata = _registered_strata_for_coordinate(design, arm_id, requested_theta)
+    paired_registered = on_grid and {"ashore", "aboard"}.issubset(registered_strata)
 
+    if not on_grid and not allow_custom_paired:
+        raise ValueError(
+            f"Requested theta={requested_theta!r} is off-grid (not in registered numeric schedule "
+            f"{list(_registered_numeric_thetas(design))!r}); pass allow_custom_paired=True / "
+            f"--allow-custom-paired with explicit --seed-base and --n-pairs for custom off-grid runs",
+        )
     if not paired_registered and not allow_custom_paired:
         raise ValueError(
-            f"Paired CRN coordinate (arm_id={arm_id!r}, theta={theta_tag!r}) is not pre-registered "
+            f"Paired CRN coordinate (arm_id={arm_id!r}, theta={canonical_tag!r}) is not pre-registered "
             f"for both ashore and aboard strata in v7 schedule "
             f"(registered_strata={list(registered_strata)!r}); pass allow_custom_paired=True / "
             f"--allow-custom-paired to opt in as a custom run",
         )
 
-    by_theta = crn.get("biology_seeds_by_theta") or {}
-    pool = [int(s) for s in (by_theta.get(theta_tag) or ())]
+    pool = _lookup_registered_seed_pool(design, matched_theta)
     prereg_base = pool[0] if (paired_registered and pool) else None
     prereg_n = len(pool) if (paired_registered and pool) else None
 
     override_fields: list[str] = []
+    if not on_grid:
+        override_fields.append("off_grid_theta")
     if not paired_registered:
         override_fields.append("unscheduled_paired_coordinate")
         if not pool and (seed_base is None or n_pairs is None):
             raise ValueError(
                 f"No pre-registered biology seed pool in design.json for custom paired run "
-                f"arm={arm_id!r}, theta={theta_tag!r}; pass explicit --seed-base and --n-pairs",
+                f"arm={arm_id!r}, theta={requested_theta!r}; pass explicit --seed-base and --n-pairs",
             )
         resolved_base = int(seed_base) if seed_base is not None else pool[0]
         resolved_n = int(n_pairs) if n_pairs is not None else len(pool)
@@ -224,7 +404,7 @@ def resolve_preregistered_cohort_seeding(
         if seed_base is None or n_pairs is None:
             raise ValueError(
                 f"No pre-registered biology seed pool in design.json for arm={arm_id!r}, "
-                f"theta={theta_tag!r}; pass explicit --seed-base and --n-pairs for custom runs",
+                f"theta={canonical_tag!r}; pass explicit --seed-base and --n-pairs for custom runs",
             )
         resolved_base = int(seed_base)
         resolved_n = int(n_pairs)
@@ -238,7 +418,18 @@ def resolve_preregistered_cohort_seeding(
             override_fields.append("n_pairs")
 
     is_custom = len(override_fields) > 0
+    artifact_tag = (
+        canonical_tag
+        if canonical_tag is not None
+        else f"custom_{format_lossless_theta_tag(requested_theta)}"
+    )
+    artifact_ns = None if on_grid else CUSTOM_OFFGRID_NAMESPACE
     return {
+        "requested_theta": requested_theta,
+        "matched_registered_theta": matched_theta,
+        "on_registered_theta_grid": on_grid,
+        "artifact_theta_tag": artifact_tag,
+        "artifact_namespace": artifact_ns,
         "seed_base": resolved_base,
         "n_pairs": resolved_n,
         "preregistered_seed_base": prereg_base,
@@ -266,7 +457,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--allow-custom-paired",
         action="store_true",
-        help="Explicit opt-in to run paired_crn on an unscheduled (arm, theta) coordinate (marks receipt preregistered=False).",
+        help="Explicit opt-in for off-grid theta or unscheduled paired_crn coordinates (marks receipt preregistered=False and isolates off-grid artifacts).",
     )
     parser.add_argument(
         "--kagoshima-stratum",
@@ -298,10 +489,18 @@ def main(argv: list[str] | None = None) -> int:
     dp_design = Path(args.dp_union_04_design)
     if not dp_design.is_absolute():
         dp_design = _REPO_ROOT / dp_design
+    design_data = load_v7_design(v7_design)
 
     if args.mode == "single":
         if args.seed is None:
             parser.error("--seed is required when --mode single")
+        matched_theta, _ = match_registered_theta(design_data, args.theta)
+        if matched_theta is None and not args.allow_custom_paired:
+            raise ValueError(
+                f"Requested theta={float(args.theta)!r} is off-grid (not in registered numeric "
+                f"schedule {list(_registered_numeric_thetas(design_data))!r}); pass "
+                f"--allow-custom-paired to opt in as a custom off-grid run",
+            )
         payload = run_v7_single_cell(
             args.theta,
             args.seed,
@@ -312,17 +511,19 @@ def main(argv: list[str] | None = None) -> int:
             dp_union_04_design_path=dp_design,
             num_epochs=args.num_epochs,
         )
-        target = out_dir / cell_artifact_name(
+        target = v7_cell_artifact_path(
+            out_dir,
             args.arm,
             args.theta,
             args.seed,
             kagoshima_stratum=args.kagoshima_stratum,
+            registered_theta=matched_theta,
         )
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(f"WROTE {target}")
         return 0
 
-    design_data = load_v7_design(v7_design)
     seeding_cfg = resolve_preregistered_cohort_seeding(
         design_data,
         arm_id=args.arm,
@@ -331,6 +532,13 @@ def main(argv: list[str] | None = None) -> int:
         n_pairs=args.n_pairs,
         allow_custom_paired=bool(args.allow_custom_paired),
     )
+    exec_audit = evaluate_execution_control_overrides(
+        args.arm,
+        controls or None,
+        num_epochs=args.num_epochs,
+        design=design_data,
+    )
+    matched_theta = seeding_cfg["matched_registered_theta"]
     cohort = run_paired_crn_seeding(
         theta=args.theta,
         cell_runner=lambda th, sd, arm, kagoshima_stratum="ashore": run_v7_single_cell(
@@ -346,19 +554,47 @@ def main(argv: list[str] | None = None) -> int:
         arm_id=args.arm,
         n_pairs=seeding_cfg["n_pairs"],
         seed_base=seeding_cfg["seed_base"],
+        seed_budget_cap=max(120, 2 * int(seeding_cfg["n_pairs"])),
     )
     for cell_data in cohort["cells"]:
         seed = int(cell_data["cell"]["seed"])
         stratum = str(cell_data["cell"]["prestratified_kagoshima_stratum"])
-        target = out_dir / cell_artifact_name(
-            args.arm, args.theta, seed, kagoshima_stratum=stratum,
+        target = v7_cell_artifact_path(
+            out_dir,
+            args.arm,
+            args.theta,
+            seed,
+            kagoshima_stratum=stratum,
+            registered_theta=matched_theta,
         )
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(cell_data, indent=2) + "\n", encoding="utf-8")
+
+    top_preregistered = bool(seeding_cfg["preregistered"]) and bool(
+        exec_audit["execution_controls_preregistered"],
+    )
+    top_custom_run = not top_preregistered
     summary = {k: v for k, v in cohort.items() if k != "cells"}
-    summary["preregistered"] = bool(seeding_cfg["preregistered"])
-    summary["custom_run"] = bool(seeding_cfg["custom_run"])
+    summary["preregistered"] = top_preregistered
+    summary["custom_run"] = top_custom_run
+    summary["artifact_theta_tag"] = seeding_cfg["artifact_theta_tag"]
+    summary["artifact_namespace"] = seeding_cfg["artifact_namespace"]
+    summary["custom_run_reasons"] = list(
+        dict.fromkeys(
+            list(seeding_cfg["custom_override_fields"])
+            + list(exec_audit["override_reasons"]),
+        ),
+    )
     summary["seeding_resolution"] = seeding_cfg
-    summary_path = out_dir / f"cohort_{args.arm}_t{format_theta_tag(args.theta)}.json"
+    summary["execution_control_audit"] = exec_audit
+
+    summary_path = v7_cohort_artifact_path(
+        out_dir,
+        args.arm,
+        args.theta,
+        registered_theta=matched_theta,
+    )
+    summary_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"WROTE {summary_path} ({cohort['n_seeds_run']} cells, {cohort['n_founder']} founders)")
     return 0

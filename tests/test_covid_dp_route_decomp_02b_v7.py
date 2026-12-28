@@ -1,4 +1,4 @@
-"""Unit & contract tests for COVID-DP-ROUTE-DECOMP-02b-v7 (7-arm, 22-block, 880-cell design)."""
+"""Unit & contract tests for COVID-DP-ROUTE-DECOMP-02b-v7 (7-arm, 20-block, 1,600-cell design)."""
 
 from __future__ import annotations
 
@@ -43,9 +43,13 @@ from campaigns.covid.dp_route_decomp_02b_v7.readout import (  # noqa: E402
     paired_sign_flip_permutation_test,
 )
 from campaigns.covid.dp_route_decomp_02b_v7.runner import (  # noqa: E402
+    CUSTOM_OFFGRID_NAMESPACE,
     build_v7_run_spec,
+    evaluate_execution_control_overrides,
+    format_lossless_theta_tag,
     load_v7_design,
     main as runner_main,
+    match_registered_theta,
     resolve_preregistered_cohort_seeding,
     resolve_v7_arm_controls,
     run_v7_single_cell,
@@ -143,10 +147,10 @@ def _make_worker_funnel_cell(
     }
 
 
-# ── 1. Pre-Execution Manifest, 7 Arms, 22 Blocks, 880 Cells & Transfer Matrix ─
+# ── 1. Pre-Execution Manifest, 7 Arms, 20 Blocks, 1,600 Cells & Transfer Matrix ─
 
 
-def test_v7_pre_execution_manifest_and_22_block_880_cell_contract() -> None:
+def test_v7_pre_execution_manifest_and_20_block_1600_cell_contract() -> None:
     campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
     design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
 
@@ -170,23 +174,25 @@ def test_v7_pre_execution_manifest_and_22_block_880_cell_contract() -> None:
     assert fw["theta_selection_performed"] is False
     assert set(fw["forbidden_targets"]) == {"covid.H5", "covid.T3"}
 
-    # Exact 7 arms, 22 blocks, 880 cells
+    # Exact 7 arms, 20 pruned blocks, 1,600 cells (zero-founder 3160 blocks dropped)
     assert len(ARMS) == 7
-    assert len(ARM_SCHEDULE) == 22
-    assert len(campaign["blocks"]) == 22
-    assert sum(len(b["seeds"]) for b in campaign["blocks"].values()) == 880
-    assert all(len(b["seeds"]) == SEEDS_PER_BLOCK == 40 for b in campaign["blocks"].values())
-    assert all(b["prereceipt_canary_sizes"] == [40] for b in campaign["blocks"].values())
+    assert len(ARM_SCHEDULE) == 20
+    assert len(campaign["blocks"]) == 20
+    assert "arm_0_control_t3160_ashore" not in campaign["blocks"]
+    assert "arm_1a_subclinical_t3160_ashore" not in campaign["blocks"]
+    assert sum(len(b["seeds"]) for b in campaign["blocks"].values()) == 1600
+    assert all(len(b["seeds"]) == SEEDS_PER_BLOCK == 80 for b in campaign["blocks"].values())
+    assert all(b["prereceipt_canary_sizes"] == [80] for b in campaign["blocks"].values())
 
     # Per-arm cell counts
     expected_cells_by_arm = {
-        "arm_0_control": 120,
-        "arm_1a_subclinical": 120,
-        "arm_2_ct_pcr_tail": 80,
-        "arm_3_puhach_corr": 120,
-        "arm_2_3_agnostic": 120,
-        "arm_1a_2_3_agnostic": 200,
-        "arm_1a_1b_2_3_full": 120,
+        "arm_0_control": 160,
+        "arm_1a_subclinical": 160,
+        "arm_2_ct_pcr_tail": 160,
+        "arm_3_puhach_corr": 240,
+        "arm_2_3_agnostic": 240,
+        "arm_1a_2_3_agnostic": 400,
+        "arm_1a_1b_2_3_full": 240,
     }
     observed_cells_by_arm: dict[str, int] = {a: 0 for a in ARMS}
     for b in campaign["blocks"].values():
@@ -217,11 +223,11 @@ def test_v7_seed_ranges_crn_pairing_and_zero_overlap_with_prior_campaigns() -> N
     blocks = campaign["blocks"]
 
     expected_ranges = {
-        "1000": list(range(20200701, 20200741)),
-        "1780": list(range(20200801, 20200841)),
-        "3160": list(range(20200901, 20200941)),
-        "5620": list(range(20201001, 20201041)),
-        "10000": list(range(20201101, 20201141)),
+        "1000": list(range(20200701, 20200781)),
+        "1780": list(range(20200801, 20200881)),
+        "3160": list(range(20200901, 20200981)),
+        "5620": list(range(20201001, 20201081)),
+        "10000": list(range(20201101, 20201181)),
     }
     assert {k: list(range(lo, hi + 1)) for k, (lo, hi) in SEED_RANGES_BY_THETA.items()} == expected_ranges
 
@@ -232,7 +238,7 @@ def test_v7_seed_ranges_crn_pairing_and_zero_overlap_with_prior_campaigns() -> N
         assert block["args"]["seed_base"] == expected_ranges[t_tag][0], bname
         all_v7_seeds.update(block["seeds"])
 
-    assert len(all_v7_seeds) == 200  # 5 disjoint theta pools x 40 seeds
+    assert len(all_v7_seeds) == 400  # 5 disjoint theta pools x 80 seeds
 
     # Targeted paired Kagoshima aboard/ashore CRN equality on arm_1a_2_3_agnostic at {1780, 3160}
     for theta_tag in ("1780", "3160"):
@@ -259,7 +265,7 @@ def test_v7_seed_ranges_crn_pairing_and_zero_overlap_with_prior_campaigns() -> N
 
     disjoint = verify_seed_disjointness(blocks, repo_root=REPO_ROOT)
     assert disjoint["disjoint_verified"] is True, disjoint["failures"]
-    assert disjoint["n_unique_v7_seeds"] == 200
+    assert disjoint["n_unique_v7_seeds"] == 400
     assert all(cnt == 0 for cnt in disjoint["overlap_counts"].values())
 
 
@@ -270,8 +276,8 @@ def test_v7_validator_passes_cleanly_and_catches_tampering(tmp_path: Path) -> No
     report = verify_all()
     assert report["verified"] is True, report["failures"]
     assert report["threshold_verification"]["n_checks"] == 13
-    assert report["manifest_verification"]["counts"]["n_blocks"] == 22
-    assert report["manifest_verification"]["counts"]["total_cells"] == 880
+    assert report["manifest_verification"]["counts"]["n_blocks"] == 20
+    assert report["manifest_verification"]["counts"]["total_cells"] == 1600
     assert validator_main([]) == 0
 
     # Negative test: threshold / anti-tuning / firewall / seed-overlap tampering
@@ -294,8 +300,8 @@ def test_v7_validator_passes_cleanly_and_catches_tampering(tmp_path: Path) -> No
     bad_camp["firewall"]["theta_selection_performed"] = True
     bad_camp["firewall"]["forbidden_targets"] = ["covid.H5"]
     # Inject overlap with v6 seed pool and unregistered parameter
-    bad_camp["blocks"]["arm_0_control_t3160_ashore"]["seeds"][0] = 20200401
-    bad_camp["blocks"]["arm_0_control_t3160_ashore"]["args"]["bogus_knob"] = 1.23
+    bad_camp["blocks"]["arm_0_control_t5620_ashore"]["seeds"][0] = 20200401
+    bad_camp["blocks"]["arm_0_control_t5620_ashore"]["args"]["bogus_knob"] = 1.23
     bad_c_path = tmp_path / "bad_campaign.json"
     bad_c_path.write_text(json.dumps(bad_camp), encoding="utf-8")
 
@@ -311,7 +317,7 @@ def test_v7_validator_passes_cleanly_and_catches_tampering(tmp_path: Path) -> No
 def test_v7_entry_and_runner_spec_wiring_all_7_arms(tmp_path: Path) -> None:
     campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
 
-    # Verify entry.build_argv for every one of the 22 blocks
+    # Verify entry.build_argv for every one of the 20 blocks
     for bname, block in campaign["blocks"].items():
         cmd, artifact = build_argv(
             SimpleNamespace(block=bname, platform="diamond_princess"),
@@ -396,14 +402,14 @@ def test_v7_runner_cli_and_seeding_resolution(
     design = load_v7_design()
     r1780 = resolve_preregistered_cohort_seeding(design, arm_id="arm_1a_2_3_agnostic", theta=1780.0)
     assert r1780["seed_base"] == 20200801
-    assert r1780["n_pairs"] == 40
+    assert r1780["n_pairs"] == 80
     assert r1780["preregistered"] is True
     assert r1780["preregistered_cohort_seeding"] is True
     assert r1780["registered_strata"] == ["ashore", "aboard"]
 
     r3160 = resolve_preregistered_cohort_seeding(design, arm_id="arm_1a_2_3_agnostic", theta=3160.0)
     assert r3160["seed_base"] == 20200901
-    assert r3160["n_pairs"] == 40
+    assert r3160["n_pairs"] == 80
     assert r3160["preregistered"] is True
     assert r3160["preregistered_cohort_seeding"] is True
 
@@ -415,7 +421,7 @@ def test_v7_runner_cli_and_seeding_resolution(
     assert rcustom["custom_override_fields"] == ["seed_base", "n_pairs"]
 
     with pytest.raises(ValueError, match="not pre-registered for both ashore and aboard"):
-        resolve_preregistered_cohort_seeding(design, arm_id="arm_0_control", theta=3160.0)
+        resolve_preregistered_cohort_seeding(design, arm_id="arm_0_control", theta=5620.0)
     with pytest.raises(ValueError, match="No pre-registered biology seed pool"):
         resolve_preregistered_cohort_seeding(
             design, arm_id="arm_0_control", theta=9999.0, allow_custom_paired=True,
@@ -470,7 +476,7 @@ def test_v7_runner_cli_and_seeding_resolution(
 
 
 def test_v7_readout_all_6_factorial_contrasts_kagoshima_and_cli_flags(tmp_path: Path) -> None:
-    # Build deterministic synthetic cells across all 22 scheduled blocks (4 seeds/block for exact tests)
+    # Build deterministic synthetic cells across all 20 scheduled blocks (4 seeds/block for exact tests)
     arm_capture_conf = {
         "arm_0_control": 5,
         "arm_1a_subclinical": 7,
@@ -518,16 +524,16 @@ def test_v7_readout_all_6_factorial_contrasts_kagoshima_and_cli_flags(tmp_path: 
     assert result["adv123_telemetry_audit"]["complete"] is True
     assert result["t4_mizumoto_day31_audit"]["boundary_clean"] is True
     assert result["t4_mizumoto_day31_audit"]["in_band"] is True
-    assert result["n_blocks_observed"] == 22
-    assert result["n_total_cells"] == 22 * 4
+    assert result["n_blocks_observed"] == 20
+    assert result["n_total_cells"] == 20 * 4
 
     # All 6 pre-registered factorial attribution contrasts present and pooled across disjoint seeds
     contrasts = result["factorial_attribution_contrasts"]
     expected_contrast_ids = [c[0] for c in FACTORIAL_ATTRIBUTION_CONTRASTS]
     assert list(contrasts.keys()) == expected_contrast_ids
 
-    assert contrasts["arm_1a_vs_arm_0"]["thetas_pooled"] == ["3160", "5620", "10000"]
-    assert contrasts["arm_1a_vs_arm_0"]["pooled"]["n_independent_seeds"] == 12
+    assert contrasts["arm_1a_vs_arm_0"]["thetas_pooled"] == ["5620", "10000"]
+    assert contrasts["arm_1a_vs_arm_0"]["pooled"]["n_independent_seeds"] == 8
     assert math.isclose(
         contrasts["arm_1a_vs_arm_0"]["pooled"]["paired_crn_permutation"]["observed_mean_delta"],
         0.20,
@@ -584,7 +590,7 @@ def test_v7_readout_all_6_factorial_contrasts_kagoshima_and_cli_flags(tmp_path: 
 
     # Independent-seed theta contrasts verified disjoint
     ind_th = result["independent_seed_theta_contrasts"]
-    assert ind_th["arm_0_control"]["t3160_vs_t5620"]["independent_seed_permutation"]["seeds_disjoint_verified"] is True
+    assert ind_th["arm_0_control"]["t5620_vs_t10000"]["independent_seed_permutation"]["seeds_disjoint_verified"] is True
 
     # Day-34 crew_wave T4 boundary breach detection
     dirty = audit_mizumoto_day31_t4([
@@ -613,7 +619,7 @@ def test_v7_readout_all_6_factorial_contrasts_kagoshima_and_cli_flags(tmp_path: 
 # ── 6. Full Launch Gate Verification (Tier 1, Tier 1.5, Tier 2, Tier 3) ───
 
 
-def test_v7_launch_gate_tier1_tier15_all_22_blocks_and_full_tier2_tier3_dryrun() -> None:
+def test_v7_launch_gate_tier1_tier15_all_20_blocks_and_full_tier2_tier3_dryrun() -> None:
     spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
     pinned = copy.deepcopy(spec)
     pinned["image_digest"] = VALID_DIGEST
@@ -624,7 +630,7 @@ def test_v7_launch_gate_tier1_tier15_all_22_blocks_and_full_tier2_tier3_dryrun()
     missing = sorted(tok for tok in SHARED_PARAMETER_TOKENS if tok.lower() not in registered)
     assert missing == [], f"Unregistered parameter tokens: {missing}"
 
-    # Tier 1 & Tier 1.5 across all 22/22 blocks
+    # Tier 1 & Tier 1.5 across all 20/20 blocks
     for bname in pinned["blocks"]:
         t1 = run_tier1_manifest_gate(pinned, bname, campaign_dir=CAMPAIGN_PATH.parent, repo_root=REPO_ROOT)
         assert t1.passed is True, (bname, [(c.name, c.detail) for c in t1.checks if not c.passed])
@@ -735,7 +741,7 @@ def test_v7_readout_extracts_timing_metrics_from_real_onset_curve_worker_payload
     ) -> dict[str, Any]:
         cell = _make_worker_funnel_cell(
             arm_id=arm_id,
-            theta=3160.0,
+            theta=5620.0,
             seed=seed,
             stratum="ashore",
             confirmed_ex_index=confirmed_ex_index,
@@ -772,7 +778,7 @@ def test_v7_readout_extracts_timing_metrics_from_real_onset_curve_worker_payload
     }
 
     cells: list[dict[str, Any]] = []
-    lo = SEED_RANGES_BY_THETA["3160"][0]
+    lo = SEED_RANGES_BY_THETA["5620"][0]
     for offset in range(5):
         seed = lo + offset
         cells.append(_make_onset_curve_worker_cell(
@@ -783,11 +789,11 @@ def test_v7_readout_extracts_timing_metrics_from_real_onset_curve_worker_payload
         ))
 
     res = evaluate_decomp_02b_v7(cells, founder_min_cells=1)
-    sec_3160 = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["by_theta"]["3160"]["secondary_metrics"]
-    assert sec_3160["during_passenger"]["n_pairs"] == 5
-    assert math.isclose(sec_3160["during_passenger"]["observed_mean_delta"], 40.0, abs_tol=1e-9)
-    assert sec_3160["before_share_lag_0d"]["n_pairs"] == 5
-    assert math.isclose(sec_3160["before_share_lag_0d"]["observed_mean_delta"], 0.05, abs_tol=1e-9)
+    sec_5620 = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["by_theta"]["5620"]["secondary_metrics"]
+    assert sec_5620["during_passenger"]["n_pairs"] == 5
+    assert math.isclose(sec_5620["during_passenger"]["observed_mean_delta"], 40.0, abs_tol=1e-9)
+    assert sec_5620["before_share_lag_0d"]["n_pairs"] == 5
+    assert math.isclose(sec_5620["before_share_lag_0d"]["observed_mean_delta"], 0.05, abs_tol=1e-9)
 
     sec_pooled = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["pooled"]["secondary_metrics"]
     assert sec_pooled["during_passenger"]["n_pairs"] == 5
@@ -815,12 +821,12 @@ def test_v7_paired_runner_rejects_unscheduled_coordinates_and_accepts_registered
         assert cfg["paired_coordinate_registered"] is True
         assert cfg["custom_run"] is False
         assert cfg["seed_base"] == expected_base
-        assert cfg["n_pairs"] == 40
+        assert cfg["n_pairs"] == 80
         assert cfg["registered_strata"] == ["ashore", "aboard"]
 
     # Unscheduled paired coordinates must be rejected by default
     for arm_id, theta in (
-        ("arm_0_control", 3160.0),
+        ("arm_0_control", 5620.0),
         ("arm_3_puhach_corr", 1000.0),
         ("arm_1a_2_3_agnostic", 1000.0),
         ("arm_1a_1b_2_3_full", 3160.0),
@@ -830,7 +836,7 @@ def test_v7_paired_runner_rejects_unscheduled_coordinates_and_accepts_registered
 
     # Explicit custom opt-in marks preregistered=False and custom_run=True in receipt
     custom_cfg = resolve_preregistered_cohort_seeding(
-        design, arm_id="arm_0_control", theta=3160.0, n_pairs=2, allow_custom_paired=True,
+        design, arm_id="arm_0_control", theta=5620.0, n_pairs=2, allow_custom_paired=True,
     )
     assert custom_cfg["preregistered"] is False
     assert custom_cfg["preregistered_cohort_seeding"] is False
@@ -860,7 +866,7 @@ def test_v7_paired_runner_rejects_unscheduled_coordinates_and_accepts_registered
     with pytest.raises(ValueError, match="not pre-registered for both ashore and aboard"):
         runner_main([
             "--mode", "paired_crn",
-            "--theta", "3160",
+            "--theta", "5620",
             "--arm", "arm_0_control",
             "--n-pairs", "2",
             "--out", str(tmp_path / "rejected_paired"),
@@ -870,13 +876,13 @@ def test_v7_paired_runner_rejects_unscheduled_coordinates_and_accepts_registered
     custom_out = tmp_path / "custom_paired"
     assert runner_main([
         "--mode", "paired_crn",
-        "--theta", "3160",
+        "--theta", "5620",
         "--arm", "arm_0_control",
         "--n-pairs", "2",
         "--allow-custom-paired",
         "--out", str(custom_out),
     ]) == 0
-    receipt = json.loads((custom_out / "cohort_arm_0_control_t3160.json").read_text(encoding="utf-8"))
+    receipt = json.loads((custom_out / "cohort_arm_0_control_t5620.json").read_text(encoding="utf-8"))
     assert receipt["preregistered"] is False
     assert receipt["custom_run"] is True
     assert receipt["seeding_resolution"]["preregistered"] is False
@@ -911,8 +917,9 @@ def test_v7_primary_binomial_sign_test_alignment_and_governance_record(tmp_path:
     assert waiver["waiver_granted"] is True
     assert waiver["supersedes_policy"] == "ADV-048"
     assert waiver["default_seed_cap_per_block"] == 24
-    assert waiver["authorized_seeds_per_block"] == 40
-    assert waiver["authorized_total_cells"] == 880
+    assert waiver["authorized_seeds_per_block"] == 80
+    assert waiver["authorized_n_blocks"] == 20
+    assert waiver["authorized_total_cells"] == 1600
     assert waiver["authorized_by"] == "bckirkup"
     assert waiver["authorized_date"] == "2026-12-27"
 
@@ -923,20 +930,20 @@ def test_v7_primary_binomial_sign_test_alignment_and_governance_record(tmp_path:
     assert "exact two-sided binomial sign test" in design_md.lower()
 
     # Readout exposes both primary sign test and secondary permutation sensitivity clearly
-    lo = SEED_RANGES_BY_THETA["3160"][0]
+    lo = SEED_RANGES_BY_THETA["5620"][0]
     cells = []
     for idx in range(10):
         seed = lo + idx
         cells.append(_make_worker_funnel_cell(
-            arm_id="arm_0_control", theta=3160.0, seed=seed, stratum="ashore", confirmed_ex_index=5,
+            arm_id="arm_0_control", theta=5620.0, seed=seed, stratum="ashore", confirmed_ex_index=5,
         ))
         cells.append(_make_worker_funnel_cell(
-            arm_id="arm_1a_subclinical", theta=3160.0, seed=seed, stratum="ashore", confirmed_ex_index=8,
+            arm_id="arm_1a_subclinical", theta=5620.0, seed=seed, stratum="ashore", confirmed_ex_index=8,
         ))
     res = evaluate_decomp_02b_v7(cells, founder_min_cells=1)
     assert res["inference_hierarchy"]["primary"]["method"] == "exact_two_sided_binomial_sign_test"
     assert res["inference_hierarchy"]["secondary_sensitivity"]["method"] == "paired_sign_flip_permutation_mean_diff"
-    c1a = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["by_theta"]["3160"]
+    c1a = res["factorial_attribution_contrasts"]["arm_1a_vs_arm_0"]["by_theta"]["5620"]
     assert math.isclose(c1a["primary_sign_test"]["p_value"], 2.0 / 1024.0, abs_tol=1e-15)
     assert c1a["holm_bonferroni"]["test_basis"] == "exact_two_sided_binomial_sign_test"
     assert c1a["holm_bonferroni"]["family_size"] == 6
@@ -952,3 +959,244 @@ def test_v7_primary_binomial_sign_test_alignment_and_governance_record(tmp_path:
     mf = verify_campaign_manifest(CAMPAIGN_PATH, bad_d_path)
     assert mf["manifest_verified"] is False
     assert any("adv048_waiver" in msg for msg in mf["failures"])
+
+
+# ── 8. PR #1610 Devin Review Regression Tests (Off-Grid Theta & Custom Run Provenance) ──
+
+
+def test_v7_off_grid_theta_rejected_and_custom_run_isolated_from_registered_filenames(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PR #1610 Review #1: off-grid --theta 1780.001 must not match 1780 or overwrite t1780 artifacts."""
+    from campaigns.covid.dp_route_decomp_02b_v7 import readout as v7_readout
+    from campaigns.covid.dp_route_decomp_02b_v7 import runner as v7_runner
+
+    design = load_v7_design()
+
+    # Exact numeric comparison rejects 1780.001 (even though display format_theta_tag(1780.001) == "1780")
+    assert match_registered_theta(design, 1780.0) == (1780.0, "1780")
+    assert match_registered_theta(design, 1780.001) == (None, None)
+    assert format_lossless_theta_tag(1780.001) == "1780p001"
+
+    # Off-grid theta rejected by default in resolve_preregistered_cohort_seeding
+    with pytest.raises(ValueError, match="off-grid"):
+        resolve_preregistered_cohort_seeding(
+            design, arm_id="arm_1a_2_3_agnostic", theta=1780.001,
+        )
+
+    # Off-grid theta with allow_custom_paired=True does NOT inherit the 1780 seed pool
+    with pytest.raises(ValueError, match="No pre-registered biology seed pool"):
+        resolve_preregistered_cohort_seeding(
+            design, arm_id="arm_1a_2_3_agnostic", theta=1780.001, allow_custom_paired=True,
+        )
+
+    offgrid_cfg = resolve_preregistered_cohort_seeding(
+        design,
+        arm_id="arm_1a_2_3_agnostic",
+        theta=1780.001,
+        seed_base=20209901,
+        n_pairs=2,
+        allow_custom_paired=True,
+    )
+    assert offgrid_cfg["on_registered_theta_grid"] is False
+    assert offgrid_cfg["matched_registered_theta"] is None
+    assert offgrid_cfg["preregistered"] is False
+    assert offgrid_cfg["custom_run"] is True
+    assert offgrid_cfg["artifact_namespace"] == CUSTOM_OFFGRID_NAMESPACE
+    assert offgrid_cfg["artifact_theta_tag"] == "custom_1780p001"
+    assert "off_grid_theta" in offgrid_cfg["custom_override_fields"]
+
+    def _fake_single(
+        theta: float,
+        seed: int,
+        *,
+        arm_id: str = "arm_0_control",
+        kagoshima_stratum: str = "ashore",
+        **_kwargs: Any,
+    ) -> dict[str, Any]:
+        return _make_worker_funnel_cell(
+            arm_id=arm_id,
+            theta=theta,
+            seed=seed,
+            stratum=kagoshima_stratum,
+            confirmed_ex_index=8,
+        )
+
+    monkeypatch.setattr(v7_runner, "run_v7_single_cell", _fake_single)
+
+    shared_out = tmp_path / "shared_out"
+    # First write registered t1780 cohort + cell artifacts
+    assert runner_main([
+        "--mode", "paired_crn",
+        "--theta", "1780",
+        "--arm", "arm_1a_2_3_agnostic",
+        "--seed-base", "20200801",
+        "--n-pairs", "2",
+        "--out", str(shared_out),
+    ]) == 0
+    reg_cohort = shared_out / "cohort_arm_1a_2_3_agnostic_t1780.json"
+    reg_cell = shared_out / "cell_arm_1a_2_3_agnostic_t1780_ashore_20200801.json"
+    assert reg_cohort.is_file()
+    assert reg_cell.is_file()
+    reg_cohort_before = reg_cohort.read_text(encoding="utf-8")
+    reg_cell_before = reg_cell.read_text(encoding="utf-8")
+
+    # Off-grid CLI calls rejected by default in both paired_crn and single modes
+    with pytest.raises(ValueError, match="off-grid"):
+        runner_main([
+            "--mode", "paired_crn",
+            "--theta", "1780.001",
+            "--arm", "arm_1a_2_3_agnostic",
+            "--seed-base", "20200801",
+            "--n-pairs", "2",
+            "--out", str(shared_out),
+        ])
+    with pytest.raises(ValueError, match="off-grid"):
+        runner_main([
+            "--mode", "single",
+            "--theta", "1780.001",
+            "--arm", "arm_1a_2_3_agnostic",
+            "--seed", "20200801",
+            "--out", str(shared_out),
+        ])
+
+    # Explicit custom opt-in for off-grid theta writes into isolated custom_offgrid namespace
+    assert runner_main([
+        "--mode", "paired_crn",
+        "--theta", "1780.001",
+        "--arm", "arm_1a_2_3_agnostic",
+        "--seed-base", "20200801",
+        "--n-pairs", "2",
+        "--allow-custom-paired",
+        "--out", str(shared_out),
+    ]) == 0
+
+    # Registered t1780 files untouched (zero collision/overwrite)
+    assert reg_cohort.read_text(encoding="utf-8") == reg_cohort_before
+    assert reg_cell.read_text(encoding="utf-8") == reg_cell_before
+
+    custom_dir = shared_out / CUSTOM_OFFGRID_NAMESPACE
+    custom_cohort = custom_dir / "custom_cohort_arm_1a_2_3_agnostic_t1780p001.json"
+    custom_cell = custom_dir / "custom_cell_arm_1a_2_3_agnostic_t1780p001_ashore_20200801.json"
+    assert custom_cohort.is_file()
+    assert custom_cell.is_file()
+
+    custom_receipt = json.loads(custom_cohort.read_text(encoding="utf-8"))
+    assert custom_receipt["preregistered"] is False
+    assert custom_receipt["custom_run"] is True
+    assert custom_receipt["artifact_namespace"] == CUSTOM_OFFGRID_NAMESPACE
+    assert custom_receipt["artifact_theta_tag"] == "custom_1780p001"
+    assert "off_grid_theta" in custom_receipt["custom_run_reasons"]
+
+    # readout._load_all_cells ignores custom_cell_* files in custom_offgrid namespace
+    loaded = v7_readout._load_all_cells(shared_out)
+    assert len(loaded) == 4
+    assert all(math.isclose(c["cell"]["theta"], 1780.0, abs_tol=1e-9) for c in loaded)
+
+
+def test_v7_paired_runner_marks_num_epochs_and_control_overrides_as_custom_runs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PR #1610 Review #2: --num-epochs 0 or modified arm overrides must mark preregistered=False, custom_run=True."""
+    from campaigns.covid.dp_route_decomp_02b_v7 import runner as v7_runner
+
+    design = load_v7_design()
+
+    # Unit checks on evaluate_execution_control_overrides
+    clean_exec = evaluate_execution_control_overrides(
+        "arm_1a_2_3_agnostic",
+        {"subclinical_predicate_mode": "clinical_only", "puhach_viable_exponent": 0.2403},
+        num_epochs=None,
+        design=design,
+    )
+    assert clean_exec["execution_controls_preregistered"] is True
+    assert clean_exec["custom_execution_override"] is False
+    assert clean_exec["override_reasons"] == []
+
+    trunc_exec = evaluate_execution_control_overrides(
+        "arm_1a_2_3_agnostic", None, num_epochs=0, design=design,
+    )
+    assert trunc_exec["execution_controls_preregistered"] is False
+    assert trunc_exec["num_epochs_override"] is True
+    assert trunc_exec["override_reasons"] == ["num_epochs"]
+
+    mod_exec = evaluate_execution_control_overrides(
+        "arm_1a_2_3_agnostic",
+        {"puhach_viable_exponent": 0.5, "dp_pass1_never_swabbed_only": True},
+        num_epochs=None,
+        design=design,
+    )
+    assert mod_exec["execution_controls_preregistered"] is False
+    assert set(mod_exec["modified_control_tokens"]) == {
+        "puhach_viable_exponent",
+        "dp_pass1_never_swabbed_only",
+    }
+
+    def _fake_single(
+        theta: float,
+        seed: int,
+        *,
+        arm_id: str = "arm_0_control",
+        kagoshima_stratum: str = "ashore",
+        **_kwargs: Any,
+    ) -> dict[str, Any]:
+        return _make_worker_funnel_cell(
+            arm_id=arm_id,
+            theta=theta,
+            seed=seed,
+            stratum=kagoshima_stratum,
+            confirmed_ex_index=8,
+        )
+
+    monkeypatch.setattr(v7_runner, "run_v7_single_cell", _fake_single)
+
+    # 1) Full registered 80-pair run with NO overrides -> preregistered=True, custom_run=False, all 160 cells run
+    out_prereg = tmp_path / "prereg_full80"
+    assert runner_main([
+        "--mode", "paired_crn",
+        "--theta", "1780",
+        "--arm", "arm_1a_2_3_agnostic",
+        "--out", str(out_prereg),
+    ]) == 0
+    rec_prereg = json.loads((out_prereg / "cohort_arm_1a_2_3_agnostic_t1780.json").read_text(encoding="utf-8"))
+    assert rec_prereg["n_seeds_run"] == 160
+    assert rec_prereg["preregistered"] is True
+    assert rec_prereg["custom_run"] is False
+    assert rec_prereg["custom_run_reasons"] == []
+    assert rec_prereg["seeding_resolution"]["preregistered"] is True
+    assert rec_prereg["execution_control_audit"]["execution_controls_preregistered"] is True
+
+    # 2) Registered seeding + --num-epochs 0 -> seeding_resolution.preregistered=True, top-level preregistered=False
+    out_trunc = tmp_path / "trunc_epochs0"
+    assert runner_main([
+        "--mode", "paired_crn",
+        "--theta", "1780",
+        "--arm", "arm_1a_2_3_agnostic",
+        "--num-epochs", "0",
+        "--out", str(out_trunc),
+    ]) == 0
+    rec_trunc = json.loads((out_trunc / "cohort_arm_1a_2_3_agnostic_t1780.json").read_text(encoding="utf-8"))
+    assert rec_trunc["seeding_resolution"]["preregistered"] is True
+    assert rec_trunc["execution_control_audit"]["execution_controls_preregistered"] is False
+    assert rec_trunc["execution_control_audit"]["num_epochs_override"] is True
+    assert rec_trunc["preregistered"] is False
+    assert rec_trunc["custom_run"] is True
+    assert "num_epochs" in rec_trunc["custom_run_reasons"]
+
+    # 3) Registered seeding + modified arm control override -> top-level preregistered=False, custom_run=True
+    out_ctrl = tmp_path / "ctrl_override"
+    assert runner_main([
+        "--mode", "paired_crn",
+        "--theta", "1780",
+        "--arm", "arm_1a_2_3_agnostic",
+        "--puhach-viable-exponent", "0.5",
+        "--out", str(out_ctrl),
+    ]) == 0
+    rec_ctrl = json.loads((out_ctrl / "cohort_arm_1a_2_3_agnostic_t1780.json").read_text(encoding="utf-8"))
+    assert rec_ctrl["seeding_resolution"]["preregistered"] is True
+    assert rec_ctrl["execution_control_audit"]["execution_controls_preregistered"] is False
+    assert rec_ctrl["preregistered"] is False
+    assert rec_ctrl["custom_run"] is True
+    assert "arm_control:puhach_viable_exponent" in rec_ctrl["custom_run_reasons"]
