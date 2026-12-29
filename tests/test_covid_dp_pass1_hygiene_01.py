@@ -426,6 +426,13 @@ def test_operational_canary_accepts_exact_batch_artifact_identity() -> None:
     assert _artifact_identity_errors(provenance, "job", {"attempts": 2}) == []
 
 
+def test_operational_canary_malformed_provenance_fails_closed_without_crash() -> None:
+    errors = _artifact_identity_errors([], "job", {"attempts": 1})
+
+    assert "artifact_batch_job_id_mismatch" in errors
+    assert "artifact_batch_job_attempt_missing" in errors
+
+
 # ── Execution/provenance fail-closed audit ───────────────────────────────
 
 

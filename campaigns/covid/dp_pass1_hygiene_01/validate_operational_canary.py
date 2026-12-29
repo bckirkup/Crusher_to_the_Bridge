@@ -80,6 +80,7 @@ def _artifact_identity_errors(
     job_id: str,
     facts: dict[str, Any],
 ) -> list[str]:
+    provenance = provenance if isinstance(provenance, dict) else {}
     batch = provenance.get("batch") if isinstance(provenance.get("batch"), dict) else {}
     errors: list[str] = []
     artifact_job = batch.get("job_id")
@@ -155,6 +156,8 @@ def _operational_provenance_validation(
     job_id: str,
     facts: dict[str, Any],
 ) -> dict[str, Any]:
+    prov = prov if isinstance(prov, dict) else {}
+    host = host if isinstance(host, dict) else {}
     batch = prov.get("batch") if isinstance(prov.get("batch"), dict) else {}
     artifact_attempt = batch.get("job_attempt")
     return {
@@ -272,6 +275,7 @@ def validate_operational_canary(
         errors.append(rescore_error)
     nondegenerate = _nondegenerate(payload, positives)
     prov = payload.get("execution_provenance") or {}
+    prov = prov if isinstance(prov, dict) else {}
     host = prov.get("host") or {}
     result = {
         "schema": "crusher/covid-dp-pass1-hygiene/operational-canary-validation/v1",

@@ -86,7 +86,7 @@ Recorded-onset linkage remained present and rescorable and is reported only in t
 
 - Local one-epoch null/control-path smoke: exact control override set and unchanged output contract; stripped behavioral payload equality with the flag absent/off.
 - Full container smoke: exact AWS entrypoint seed/index translation, full output contract, exact echo, provenance stamping, and mechanism validation.
-- Focused tests: `23 passed` for the new Pass-1 suite; reference onset-linkage focused suites `20 passed`; campaign-launcher/launch-gate focused suites `59 passed` after the bounded-execution guard.
+- Focused tests: `24 passed` for the new Pass-1 suite; reference onset-linkage focused suites `20 passed`; campaign-launcher/launch-gate focused suites `59 passed` after the bounded-execution guard.
 - Final post-hardening full fast-tier suite: `10,888 passed, 9 skipped` in 407 s.
 - Ruff, Sonar, clock, sanity, bundle-parity, orchestrator smoke, and Presidio smoke checks passed as recorded in `receipts/local_validation.json`.
 - Runtime diff receipt: zero runtime simulation-file diff lines relative to the archived-control implementation; no epidemiological constants or transmission/natural-history behavior changed.

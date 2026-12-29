@@ -5,8 +5,8 @@
   "focused_tests": [
     {
       "command": "python -m pytest tests/test_covid_dp_pass1_hygiene_01.py -q --tb=short",
-      "result": "23 passed",
-      "seconds": 0.53,
+      "result": "24 passed",
+      "seconds": 0.51,
       "measured_after_post_review_hardening": true
     },
     {
@@ -61,6 +61,7 @@
     "operational_canary_receipt_regenerated_valid": true,
     "scientific_canary_readout_regenerated_valid": true,
     "scientific_measurements_changed": false,
-    "sonar_s5778_exception_test_shape": "corrected in downloader regression test"
+    "sonar_s5778_exception_test_shape": "corrected in downloader regression test",
+    "malformed_operational_provenance_fails_closed": "validated by focused test"
   }
 }
