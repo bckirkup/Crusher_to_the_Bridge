@@ -1,0 +1,13 @@
+{
+  "schema": "crusher/c10b-a3-expedite-ablation-scientific-canary-degeneracy-detail/v1",
+  "generated_at_utc": "2026-12-29T12:27:42.555077+00:00",
+  "cells_present": 36,
+  "unique_raw_payload_hashes": 36,
+  "raw_payloads_unique": true,
+  "unique_canonical_scientific_payload_hashes": 36,
+  "duplicate_group_count": 0,
+  "duplicate_groups": [],
+  "nonfood_duplicate_group_count": 0,
+  "food_only_duplicate_group_count": 0,
+  "interpretation_scope": "coordinate-stripped scientific payload duplicate groups; raw artifacts may remain unique and provenance-exact"
+}
