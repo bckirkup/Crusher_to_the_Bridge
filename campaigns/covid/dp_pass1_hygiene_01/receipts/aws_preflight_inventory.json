@@ -1,0 +1,48 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/aws-preflight-inventory/v1",
+  "verified_at_utc": "2026-12-29T01:04:40.259212+00:00",
+  "aws_account": "994254241749",
+  "region": "us-east-1",
+  "caller_identity_arn": "arn:aws:sts::994254241749:assumed-role/picard-deploy-role/botocore-session-1798506278",
+  "batch_queue": {
+    "name": "picard-campaign-queue",
+    "state": "ENABLED",
+    "status": "VALID"
+  },
+  "compute_environment": {
+    "name": "picard-abm-campaign-spot",
+    "state": "ENABLED",
+    "status": "VALID",
+    "type": "SPOT",
+    "allocation_strategy": "SPOT_PRICE_CAPACITY_OPTIMIZED",
+    "min_vcpus": 0,
+    "desired_vcpus": 0,
+    "max_vcpus": 256,
+    "instance_types": [
+      "c7i.4xlarge",
+      "c7i.8xlarge",
+      "c7i.12xlarge",
+      "c7a.4xlarge",
+      "c7a.8xlarge",
+      "c6i.8xlarge"
+    ]
+  },
+  "cloudwatch_log_group": "/aws/batch/picard-campaign",
+  "cloudwatch_retention_days": 14,
+  "ecr_repository": {
+    "name": "picard-campaign",
+    "image_tag_mutability": "IMMUTABLE"
+  },
+  "ecr_image": {
+    "tag": "dp-pass1-hygiene-4646ef6f",
+    "digest": "sha256:f76226d4ba55e70079bd4add825cac1fb003538f83390f96303ec0c6bd505204",
+    "pushed_at": "2026-12-29T01:02:11.381000+00:00",
+    "size_in_bytes": 732484635
+  },
+  "s3_bucket": "crusherbucket-994254241749-us-east-1-an",
+  "s3_prefix": "campaign/covid_dp_pass1_hygiene_01/",
+  "s3_prefix_object_count_before_submission": 0,
+  "prefix_clean": true,
+  "reference_control_prefix": "campaign/covid_dp_route_decomp_02b_onset_linkage/",
+  "reference_control_object_count": 480
+}

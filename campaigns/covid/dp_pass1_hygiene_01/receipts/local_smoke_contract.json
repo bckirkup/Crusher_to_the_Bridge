@@ -1,0 +1,90 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/local-smoke-contract/v1",
+  "generated_at_utc": "2026-12-29T00:33:55.431973+00:00",
+  "scope": "one-epoch local CLI smoke; not a simulation result and not an AWS substitute",
+  "theta": 2425.0,
+  "seed": 20300101,
+  "commands": {
+    "treatment": "python campaigns/covid/dp_pass1_hygiene_01/runner.py --theta 2425 --seed 20300101 --num-epochs 1 [Arm2+3 flags] --dp-pass1-never-swabbed-only",
+    "control": "python campaigns/covid/dp_pass1_hygiene_01/runner.py --theta 2425 --seed 20300101 --arm arm_2_3_agnostic --num-epochs 1 [Arm2+3 flags]"
+  },
+  "artifact_sha256": {
+    "treatment": "8d08a56e0d07364240817ab2916e82a28b59eb46920ed672eaab91872e9eb9ad",
+    "control": "2af47fb8e88ac9e7672f79205b0ef96ae45046001c2bab5918c8e0ebeed29e8b"
+  },
+  "artifact_bytes": {
+    "treatment": 799441,
+    "control": 799422
+  },
+  "treatment_echo": {
+    "subclinical_predicate_mode": "legacy",
+    "dp_pass1_never_swabbed_only": true,
+    "dp_feb19_21_disembarkation": false,
+    "pcr_sensitivity_mode": "ct_coupled_probit",
+    "pcr_ct_coupled": true,
+    "post_day21_rna_clearance_tail": true,
+    "puhach_viable_exponent": 0.2403,
+    "within_host_correlation": 0.5
+  },
+  "control_echo": {
+    "subclinical_predicate_mode": "legacy",
+    "dp_pass1_never_swabbed_only": false,
+    "dp_feb19_21_disembarkation": false,
+    "pcr_sensitivity_mode": "ct_coupled_probit",
+    "pcr_ct_coupled": true,
+    "post_day21_rna_clearance_tail": true,
+    "puhach_viable_exponent": 0.2403,
+    "within_host_correlation": 0.5
+  },
+  "treatment_output_contract_errors": [],
+  "control_output_contract_errors": [],
+  "treatment_mechanism_smoke": {
+    "valid": true,
+    "errors": [],
+    "retest_allocation": {
+      "campaign_specimens": 0,
+      "retest_specimens": 0,
+      "nonretest_specimens": 0,
+      "retest_ordering_violation_rows": 0,
+      "retest_ordering_violation_days": []
+    },
+    "crew_allocation": {
+      "campaign_specimen_tuples": 0,
+      "prior_negative_specimen_tuples": 0,
+      "crew_passenger_tier_leak_specimens": 0,
+      "crew_unknown_tier_specimens": 0,
+      "crew_pre_wave_crew_tier_specimens": 0,
+      "crew_wave_crew_specimens": 0
+    },
+    "roster_counters": {
+      "roster_days": 0,
+      "rostered_total": 0,
+      "unreached_capacity_exhausted_total": 0,
+      "skipped_after_prior_negative_total": 0,
+      "reopened_any_channel_total": 0,
+      "candidate_unreconciled_days": 0,
+      "capacity_unreconciled_days": 0
+    }
+  },
+  "top_level_key_sets_equal": true,
+  "onset_record_linkage_schema": "crusher/onset-record-linkage/v1",
+  "onset_record_linkage_counts": {
+    "dated_onset_records": 0,
+    "positive_specimen_rows": 0,
+    "positive_specimen_hosts": 0,
+    "positive_specimen_hosts_with_dated_onset_record": 0,
+    "positive_specimen_hosts_without_dated_onset_record": 0
+  },
+  "mizumoto_day31_t4_contract": {
+    "through_day": 31,
+    "crew_wave_excluded": true
+  },
+  "stripped_behavioral_payload_equal_at_one_epoch": true,
+  "stripped_fields": [
+    "campaign identity/output labels",
+    "execution provenance",
+    "arm_controls echo",
+    "completion timing"
+  ],
+  "interpretation": "pass1 override reached the engine and artifact echo exactly; onset linkage/output contract remained intact; one-epoch pre-campaign stripped payload was invariant. This does not measure the full-length allocation treatment effect."
+}

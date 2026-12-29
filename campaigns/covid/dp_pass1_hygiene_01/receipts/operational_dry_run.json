@@ -1,0 +1,42 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/operational-dry-run/v1",
+  "recorded_at_utc": "2026-12-29T01:06:05.940956+00:00",
+  "campaign_name": "covid_dp_pass1_hygiene_01",
+  "block": "arm_2_3_pass1_hygiene_t2425_ashore",
+  "shape": "single_child_operational_canary",
+  "array_index": 20,
+  "seed": 20300121,
+  "launch_gate": "PASS",
+  "launch_gate_seconds": {
+    "t1": 0.08,
+    "t1_5": 0.09,
+    "t2": 2.25,
+    "t3": 0.9
+  },
+  "dry_run_command": "scripts/campaign submit covid/dp_pass1_hygiene_01 --block arm_2_3_pass1_hygiene_t2425_ashore --canary --index 20 --dry-run",
+  "job_definition_name": "picard-covid-dp-pass1-hygiene-01",
+  "container_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:f76226d4ba55e70079bd4add825cac1fb003538f83390f96303ec0c6bd505204",
+  "image_uses_immutable_digest": true,
+  "resource_requirements": [
+    {
+      "type": "VCPU",
+      "value": "1"
+    },
+    {
+      "type": "MEMORY",
+      "value": "4096"
+    }
+  ],
+  "seed_count_in_container_override": 160,
+  "design_seed_count": 160,
+  "production_block_count": 3,
+  "production_total_cells": 480,
+  "theta_block_seed_span": [
+    20300101,
+    20300260
+  ],
+  "notes": [
+    "dry run rendered but did not register or submit a job definition",
+    "the exact pinned image reference uses @sha256 rather than the mutable tag"
+  ]
+}

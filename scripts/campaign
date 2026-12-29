@@ -652,6 +652,46 @@ def _submission_size(args: argparse.Namespace, block: dict) -> int | None:
     return size
 
 
+def _execution_lock_allowed(lock: dict, key: str, block_name: str) -> set[int]:
+    raw = (lock.get(key) or {}).get(block_name) or []
+    return {
+        int(value) for value in raw
+        if isinstance(value, int) and not isinstance(value, bool)
+    }
+
+
+def _enforce_execution_lock(
+    args: argparse.Namespace,
+    spec: dict,
+    size: int | None,
+) -> None:
+    """Enforce an optional campaign-local bound on authorized execution shape."""
+    lock = spec.get("execution_lock")
+    if not isinstance(lock, dict) or lock.get("production_fanout_authorized") is not False:
+        return
+    if args.register_only:
+        return
+    if not args.canary:
+        raise _die(
+            "execution_lock: production fan-out is not authorized for campaign "
+            f"{spec.get('name')!r}",
+        )
+    if size is None:
+        allowed = _execution_lock_allowed(lock, "authorized_single_child_canaries", args.block)
+        if int(args.index) not in allowed:
+            raise _die(
+                "execution_lock: single-child operational canary "
+                f"{args.block} index {args.index} is not authorized",
+            )
+        return
+    allowed = _execution_lock_allowed(lock, "authorized_canary_arrays", args.block)
+    if int(size) not in allowed:
+        raise _die(
+            "execution_lock: multi-child canary "
+            f"{args.block} size {size} is not authorized",
+        )
+
+
 def _enforce_launch_gate(
     campaign_name: str,
     directory: Path,
@@ -691,6 +731,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
     # Validate the submission shape before registering anything: a
     # rejected combination must not mint a job-definition revision.
     size = _submission_size(args, block)
+    _enforce_execution_lock(args, spec, size)
     bucket = args.bucket or os.environ.get("CAMPAIGN_BUCKET")
     if not bucket:
         raise _die("--bucket (or CAMPAIGN_BUCKET) is required")
