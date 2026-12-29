@@ -3,7 +3,8 @@
 Covers:
   1. C10b 408-cell 3-hull matrix structure (PI ADV-048 waiver preserved), strict
      seed disjointness against C5/C7, C9, and halted C10 (9301..9330, 9401..9416),
-     declared_pre_execution lock, fresh S3 prefix, and governance invariants.
+     execution provenance pins, terminal lifecycle status, fresh S3 prefix, and
+     governance invariants.
   2. Pre-voyage 0xF00D embarkation-receipt positivity across all 16/16
      FOOD_PARITY_SEEDS (exact item-line concordance, zero outcome peeking, and
      distinct item lines on canary seeds 10153 vs 10263).
@@ -61,7 +62,7 @@ def _load_isolated(path: Path, name: str) -> Any:
                 sys.modules.pop(key, None)
 
 
-def test_c10b_matrix_disjointness_pre_execution_lock_and_governance() -> None:
+def test_c10b_matrix_disjointness_execution_provenance_and_governance() -> None:
     c7_design = _load_isolated(C7_DIR / "design.py", "_test_c7_design_for_c10b")
     c9_design = _load_isolated(C9_DIR / "design.py", "_test_c9_design_for_c10b")
     c10_design = _load_isolated(C10_DIR / "design.py", "_test_c10_design_for_c10b")
@@ -95,17 +96,19 @@ def test_c10b_matrix_disjointness_pre_execution_lock_and_governance() -> None:
     assert prior_seeds.isdisjoint(c10b_seeds)
     assert set(c10b_design.NONFOOD_FULL_SEEDS).isdisjoint(set(c10b_design.FOOD_PARITY_SEEDS))
 
-    # campaign.json is declared_pre_execution with fresh S3 prefix and preserved PI waiver
+    # campaign.json has fresh S3 prefix, exact build provenance pins, and preserved PI waiver
     spec = json.loads((C10B_DIR / "campaign.json").read_text(encoding="utf-8"))
+    provenance = json.loads(
+        (C10B_DIR / "receipts/image_build_provenance.json").read_text(encoding="utf-8"),
+    )
     assert spec["name"] == "noro_c10b_a3_expedite_ablation"
     assert spec["s3_prefix"] == "campaign/noro_c10b_a3_expedite_ablation/"
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["image_digest"] == provenance["image_digest"]
+    assert spec["engine_git_sha"] == provenance["source_git_sha"]
+    assert spec["engine_tree_sha256"] == provenance["runtime_tree_sha256"]
     assert spec["require_image_digest"] is True
-    assert spec["lifecycle_status"] == "declared_pre_execution"
-    lock = spec["execution_lock"]
-    assert lock["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
+    assert spec["lifecycle_status"] != "declared_pre_execution"
+    assert "execution_lock" not in spec
 
     expected_blocks = {
         "N0_baseline",
@@ -136,6 +139,58 @@ def test_c10b_matrix_disjointness_pre_execution_lock_and_governance() -> None:
     cfg = yaml.safe_load((REPO_ROOT / "crusher_labs/config.yaml").read_text(encoding="utf-8"))
     assert cfg["transmission"]["sanitary_visit_mode"] == "none"
     assert hashlib.sha256(C5_CSV.read_bytes()).hexdigest() == C5_EXPECTED_SHA256
+
+
+def test_c10b_full_matrix_execution_receipts_and_reduction_are_committed() -> None:
+    """The terminal measured execution is complete, provenance-exact, and gate-failed."""
+    spec = json.loads((C10B_DIR / "campaign.json").read_text(encoding="utf-8"))
+    assert spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
+
+    validation = json.loads((C10B_DIR / "receipts/matrix408_validation.json").read_text(encoding="utf-8"))
+    assert validation["valid"] is True
+    assert validation["cells_present"] == 408
+    assert validation["errors"] == []
+
+    manifest = json.loads(
+        (C10B_DIR / "receipts/matrix408_batch_execution_manifest.json").read_text(encoding="utf-8"),
+    )
+    assert manifest["totals"] == {
+        "array_count": 12,
+        "array_children": 444,
+        "children_succeeded": 444,
+        "children_failed": 0,
+        "retried_children": 0,
+    }
+
+    provenance = json.loads(
+        (C10B_DIR / "receipts/matrix408_provenance_audit.json").read_text(encoding="utf-8"),
+    )
+    assert provenance["pass"] is True
+    assert provenance["errors"] == []
+    assert provenance["artifact_source_counts"] == {
+        "operational_canary_reused": 1,
+        "scientific_canary_reused": 35,
+        "production_executed": 372,
+    }
+
+    inventory = json.loads((C10B_DIR / "receipts/matrix408_s3_objects.json").read_text(encoding="utf-8"))
+    assert inventory["object_count"] == 816
+    assert inventory["cell_json_count"] == 408
+    assert inventory["evidence_zip_count"] == 408
+    assert inventory["failed_prefix_object_count"] == 0
+
+    evaluation = json.loads(
+        (C10B_DIR / "receipts/reduction_matrix408/c10b_a3_expedite_ablation_evaluation.json").read_text(encoding="utf-8"),
+    )["evaluation"]
+    assert evaluation["matrix_complete"] is True
+    assert evaluation["observed_cells"] == 408
+    assert evaluation["expected_cells"] == 408
+    assert all(not row["arm_gates_pass"] for row in evaluation["arms"].values())
+    assert evaluation["food_only_parity_overall"]["pass"] is False
+
+    firewall = json.loads((C10B_DIR / "receipts/firewall_immutability.json").read_text(encoding="utf-8"))
+    assert firewall["pass"] is True
+    assert firewall["forbidden_source_tree_changes"]["changed_paths"] == []
 
 
 def test_c10b_all_16_food_parity_seeds_are_receipt_positive_on_0xf00d(tmp_path: Path) -> None:
@@ -185,19 +240,20 @@ def test_c10b_launch_gate_tier1_tier15_and_tier3_enumeration() -> None:
 
     spec = json.loads((C10B_DIR / "campaign.json").read_text(encoding="utf-8"))
 
-    # Committed declared_pre_execution manifest fails closed in Tier 1 until pinned
+    # Removing the execution pins still fails closed in Tier 1
+    unpinned = dict(spec)
+    unpinned["image_digest"] = None
+    unpinned["engine_git_sha"] = None
+    unpinned["engine_tree_sha256"] = None
     t1_unpinned = run_tier1_manifest_gate(
-        spec, "N0_baseline", campaign_dir=C10B_DIR, repo_root=REPO_ROOT,
+        unpinned, "N0_baseline", campaign_dir=C10B_DIR, repo_root=REPO_ROOT,
     )
     assert t1_unpinned.passed is False
 
-    # Synthetic post-build pinned copy passes Tier 1 and Tier 1.5(a/b/c)
+    # The committed execution-pinned manifest passes Tier 1 and Tier 1.5(a/b/c)
     pinned = dict(spec)
     pinned["lifecycle_status"] = "ready_for_execution"
     pinned.pop("execution_lock", None)
-    pinned["image_digest"] = "sha256:" + "a" * 64
-    pinned["engine_git_sha"] = "b" * 40
-    pinned["engine_tree_sha256"] = "c" * 64
     t1_pinned = run_tier1_manifest_gate(
         pinned, "N0_baseline", campaign_dir=C10B_DIR, repo_root=REPO_ROOT,
     )

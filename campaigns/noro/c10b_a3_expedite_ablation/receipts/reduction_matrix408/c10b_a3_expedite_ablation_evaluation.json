@@ -1,0 +1,3446 @@
+{
+  "schema": "crusher/c10b-a3-expedite-ablation-reduction/v1",
+  "summary_csv": "/home/ubuntu/repos/Crusher-to-the-Bridge/campaigns/noro/c10b_a3_expedite_ablation/receipts/reduction_matrix408/c10b_a3_expedite_ablation_run_summary.csv",
+  "missing_indexes": [],
+  "smoke_sample": false,
+  "evaluation": {
+    "schema": "crusher/c10b-a3-expedite-ablation-gate-evaluation/v1",
+    "campaign_id": "noro_c10b_a3_expedite_ablation",
+    "campaign_class": "exploratory_diagnostic",
+    "expected_cells": 408,
+    "observed_cells": 408,
+    "short_epoch_rows": 0,
+    "designed_epochs_valid": true,
+    "matrix_complete": true,
+    "holdout_protections": {
+      "covid_h5_read_or_scored": false,
+      "covid_t3_read_or_scored": false,
+      "greg_mortimer_read_or_scored_or_executed": false,
+      "isakbaeva_day5_cabinmate_or_scored": false,
+      "c5_confirmatory_n20_run_summary_immutable": true,
+      "parameters_fitted_to_validation_anchors": false
+    },
+    "c5_summary_immutability": {
+      "exists": true,
+      "sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+      "expected_sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+      "matches": true
+    },
+    "arms": {
+      "N0_baseline": {
+        "arm_group": "N0",
+        "rows": 90,
+        "food_parity_rows": 48,
+        "vsp_posted_rows": 56,
+        "a5_gate": {
+          "posted_rows": 44,
+          "zero_crew_posted_rows": 5,
+          "crew_only_excluded": 1,
+          "median_a5_posted": 4.642218798151002,
+          "complement_weighted_pooled_a5": 3.124769519458269,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 24,
+              "zero_crew_posted_rows": 5,
+              "crew_only_excluded": 1,
+              "median_a5_posted": 6.333333333333333,
+              "complement_weighted_pooled_a5": 3.8620689655172415,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "explorer_seas_06": {
+              "posted_rows": 20,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.8629804800474608,
+              "complement_weighted_pooled_a5": 3.0403329376810846,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a5_mega_diagnostic": {
+          "posted_rows": 11,
+          "zero_crew_posted_rows": 0,
+          "crew_only_excluded": 0,
+          "median_a5_posted": 5.304347826086956,
+          "complement_weighted_pooled_a5": 5.429126213592233,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "mega_cruise_5000": {
+              "posted_rows": 11,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 5.304347826086956,
+              "complement_weighted_pooled_a5": 5.429126213592233,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false,
+          "diagnostic_only": true,
+          "diagnostic_reason": "pending_adv117_crew_sanitary_head_layout"
+        },
+        "a5_all_hulls_diagnostic": {
+          "posted_rows": 55,
+          "zero_crew_posted_rows": 5,
+          "crew_only_excluded": 1,
+          "median_a5_posted": 4.885115562403698,
+          "complement_weighted_pooled_a5": 3.824542985757168,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 24,
+              "zero_crew_posted_rows": 5,
+              "crew_only_excluded": 1,
+              "median_a5_posted": 6.333333333333333,
+              "complement_weighted_pooled_a5": 3.8620689655172415,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "explorer_seas_06": {
+              "posted_rows": 20,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.8629804800474608,
+              "complement_weighted_pooled_a5": 3.0403329376810846,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            },
+            "mega_cruise_5000": {
+              "posted_rows": 11,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 5.304347826086956,
+              "complement_weighted_pooled_a5": 5.429126213592233,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a3_runtime_gate": {
+          "gate_mode": "c10_construction_band_pooled_median_and_zero_age_leaks",
+          "posted_rows": 55,
+          "valid_a3_rows": 55,
+          "pooled_reported_total": 7412,
+          "pooled_ever_ill": 22632,
+          "pooled_a3_runtime": 0.3275008837044892,
+          "pooled_a3_wilson_ci_95": [
+            0.3214164196918638,
+            0.33364389630282193
+          ],
+          "median_a3_runtime": 0.33266533066132264,
+          "per_voyage_in_band_rows": 15,
+          "per_voyage_in_band_fraction": 0.2727272727272727,
+          "expected_per_voyage_in_band_fraction": 0.20725692095869913,
+          "age_eligible_total": 18815,
+          "age_ineligible_reported_total": 0,
+          "caregiver_expedited_reports_total": 2949,
+          "band": [
+            0.35,
+            0.45
+          ],
+          "pass": false
+        },
+        "food_only_parity_gate": {
+          "stratum_present": true,
+          "evaluated": true,
+          "rows": 48,
+          "posted_rows": 41,
+          "posting_rate": 0.8541666666666666,
+          "max_hull_posting_rate": 1.0,
+          "per_hull_posting_rate": {
+            "expedition_cruise_450": 0.6875,
+            "explorer_seas_06": 1.0,
+            "mega_cruise_5000": 0.875
+          },
+          "crew_only_leaks": 0,
+          "age_ineligible_reported_total": 0,
+          "food_route_share": 0.16482634497519214,
+          "secondary_fomite_flush_share": 0.6974900282128612,
+          "hvac_airborne_zero": true,
+          "pass": false
+        },
+        "vsp_731_violations": 0,
+        "recon_ok": true,
+        "arm_gates_pass": false
+      },
+      "N1_hand_wash": {
+        "arm_group": "N1",
+        "rows": 90,
+        "food_parity_rows": 0,
+        "vsp_posted_rows": 40,
+        "a5_gate": {
+          "posted_rows": 31,
+          "zero_crew_posted_rows": 6,
+          "crew_only_excluded": 0,
+          "median_a5_posted": 4.0,
+          "complement_weighted_pooled_a5": 3.225460236854437,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 20,
+              "zero_crew_posted_rows": 6,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 4.75,
+              "complement_weighted_pooled_a5": 3.4423076923076925,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "explorer_seas_06": {
+              "posted_rows": 11,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.2493468211964895,
+              "complement_weighted_pooled_a5": 3.1928207076570208,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a5_mega_diagnostic": {
+          "posted_rows": 9,
+          "zero_crew_posted_rows": 0,
+          "crew_only_excluded": 0,
+          "median_a5_posted": 4.981818181818182,
+          "complement_weighted_pooled_a5": 4.684276729559748,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "mega_cruise_5000": {
+              "posted_rows": 9,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 4.981818181818182,
+              "complement_weighted_pooled_a5": 4.684276729559748,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false,
+          "diagnostic_only": true,
+          "diagnostic_reason": "pending_adv117_crew_sanitary_head_layout"
+        },
+        "a5_all_hulls_diagnostic": {
+          "posted_rows": 40,
+          "zero_crew_posted_rows": 6,
+          "crew_only_excluded": 0,
+          "median_a5_posted": 4.494444444444444,
+          "complement_weighted_pooled_a5": 3.775486475575293,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 20,
+              "zero_crew_posted_rows": 6,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 4.75,
+              "complement_weighted_pooled_a5": 3.4423076923076925,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "explorer_seas_06": {
+              "posted_rows": 11,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.2493468211964895,
+              "complement_weighted_pooled_a5": 3.1928207076570208,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            },
+            "mega_cruise_5000": {
+              "posted_rows": 9,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 4.981818181818182,
+              "complement_weighted_pooled_a5": 4.684276729559748,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a3_runtime_gate": {
+          "gate_mode": "c10_construction_band_pooled_median_and_zero_age_leaks",
+          "posted_rows": 40,
+          "valid_a3_rows": 40,
+          "pooled_reported_total": 4568,
+          "pooled_ever_ill": 14023,
+          "pooled_a3_runtime": 0.3257505526634814,
+          "pooled_a3_wilson_ci_95": [
+            0.3180424261978592,
+            0.3335541207263352
+          ],
+          "median_a3_runtime": 0.32739362907245456,
+          "per_voyage_in_band_rows": 10,
+          "per_voyage_in_band_fraction": 0.25,
+          "expected_per_voyage_in_band_fraction": 0.20825216204363656,
+          "age_eligible_total": 13637,
+          "age_ineligible_reported_total": 0,
+          "caregiver_expedited_reports_total": 2150,
+          "band": [
+            0.35,
+            0.45
+          ],
+          "pass": false
+        },
+        "food_only_parity_gate": {
+          "stratum_present": false,
+          "evaluated": false,
+          "rows": 0,
+          "pass": false
+        },
+        "vsp_731_violations": 0,
+        "recon_ok": true,
+        "arm_gates_pass": false
+      },
+      "N2_wet_unit_flush_low": {
+        "arm_group": "N2",
+        "rows": 45,
+        "food_parity_rows": 0,
+        "vsp_posted_rows": 29,
+        "a5_gate": {
+          "posted_rows": 22,
+          "zero_crew_posted_rows": 2,
+          "crew_only_excluded": 1,
+          "median_a5_posted": 3.8205174249977345,
+          "complement_weighted_pooled_a5": 2.386236748468508,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 10,
+              "zero_crew_posted_rows": 2,
+              "crew_only_excluded": 1,
+              "median_a5_posted": 6.0,
+              "complement_weighted_pooled_a5": 3.3035714285714284,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "explorer_seas_06": {
+              "posted_rows": 12,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.712697954117446,
+              "complement_weighted_pooled_a5": 2.317162388432788,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a5_mega_diagnostic": {
+          "posted_rows": 6,
+          "zero_crew_posted_rows": 0,
+          "crew_only_excluded": 0,
+          "median_a5_posted": 4.591111111111111,
+          "complement_weighted_pooled_a5": 4.105960264900662,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "mega_cruise_5000": {
+              "posted_rows": 6,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 4.591111111111111,
+              "complement_weighted_pooled_a5": 4.105960264900662,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false,
+          "diagnostic_only": true,
+          "diagnostic_reason": "pending_adv117_crew_sanitary_head_layout"
+        },
+        "a5_all_hulls_diagnostic": {
+          "posted_rows": 28,
+          "zero_crew_posted_rows": 2,
+          "crew_only_excluded": 1,
+          "median_a5_posted": 3.973878364905284,
+          "complement_weighted_pooled_a5": 2.905045040854098,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 10,
+              "zero_crew_posted_rows": 2,
+              "crew_only_excluded": 1,
+              "median_a5_posted": 6.0,
+              "complement_weighted_pooled_a5": 3.3035714285714284,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "explorer_seas_06": {
+              "posted_rows": 12,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.712697954117446,
+              "complement_weighted_pooled_a5": 2.317162388432788,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "mega_cruise_5000": {
+              "posted_rows": 6,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 4.591111111111111,
+              "complement_weighted_pooled_a5": 4.105960264900662,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a3_runtime_gate": {
+          "gate_mode": "c10_construction_band_pooled_median_and_zero_age_leaks",
+          "posted_rows": 28,
+          "valid_a3_rows": 28,
+          "pooled_reported_total": 4290,
+          "pooled_ever_ill": 13271,
+          "pooled_a3_runtime": 0.32326124632657677,
+          "pooled_a3_wilson_ci_95": [
+            0.31535575027490703,
+            0.33126903130521623
+          ],
+          "median_a3_runtime": 0.3233334254983825,
+          "per_voyage_in_band_rows": 7,
+          "per_voyage_in_band_fraction": 0.25,
+          "expected_per_voyage_in_band_fraction": 0.1600963011096587,
+          "age_eligible_total": 10376,
+          "age_ineligible_reported_total": 0,
+          "caregiver_expedited_reports_total": 1657,
+          "band": [
+            0.35,
+            0.45
+          ],
+          "pass": false
+        },
+        "food_only_parity_gate": {
+          "stratum_present": false,
+          "evaluated": false,
+          "rows": 0,
+          "pass": false
+        },
+        "vsp_731_violations": 0,
+        "recon_ok": true,
+        "arm_gates_pass": false
+      },
+      "N2_wet_unit_flush_johnson_hi": {
+        "arm_group": "N2",
+        "rows": 45,
+        "food_parity_rows": 0,
+        "vsp_posted_rows": 30,
+        "a5_gate": {
+          "posted_rows": 22,
+          "zero_crew_posted_rows": 1,
+          "crew_only_excluded": 1,
+          "median_a5_posted": 3.275906522855675,
+          "complement_weighted_pooled_a5": 2.6208731506813794,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 10,
+              "zero_crew_posted_rows": 1,
+              "crew_only_excluded": 1,
+              "median_a5_posted": 4.166666666666666,
+              "complement_weighted_pooled_a5": 2.7777777777777777,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            },
+            "explorer_seas_06": {
+              "posted_rows": 12,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 2.490581664098613,
+              "complement_weighted_pooled_a5": 2.61742341542399,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a5_mega_diagnostic": {
+          "posted_rows": 7,
+          "zero_crew_posted_rows": 0,
+          "crew_only_excluded": 0,
+          "median_a5_posted": 4.571428571428571,
+          "complement_weighted_pooled_a5": 3.9748427672955975,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "mega_cruise_5000": {
+              "posted_rows": 7,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 4.571428571428571,
+              "complement_weighted_pooled_a5": 3.9748427672955975,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false,
+          "diagnostic_only": true,
+          "diagnostic_reason": "pending_adv117_crew_sanitary_head_layout"
+        },
+        "a5_all_hulls_diagnostic": {
+          "posted_rows": 29,
+          "zero_crew_posted_rows": 1,
+          "crew_only_excluded": 1,
+          "median_a5_posted": 3.985865434001027,
+          "complement_weighted_pooled_a5": 3.0703757499880635,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 10,
+              "zero_crew_posted_rows": 1,
+              "crew_only_excluded": 1,
+              "median_a5_posted": 4.166666666666666,
+              "complement_weighted_pooled_a5": 2.7777777777777777,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            },
+            "explorer_seas_06": {
+              "posted_rows": 12,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 2.490581664098613,
+              "complement_weighted_pooled_a5": 2.61742341542399,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "mega_cruise_5000": {
+              "posted_rows": 7,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 4.571428571428571,
+              "complement_weighted_pooled_a5": 3.9748427672955975,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a3_runtime_gate": {
+          "gate_mode": "c10_construction_band_pooled_median_and_zero_age_leaks",
+          "posted_rows": 29,
+          "valid_a3_rows": 29,
+          "pooled_reported_total": 4388,
+          "pooled_ever_ill": 13729,
+          "pooled_a3_runtime": 0.3196154126301988,
+          "pooled_a3_wilson_ci_95": [
+            0.31186634780255856,
+            0.3274653946593296
+          ],
+          "median_a3_runtime": 0.3240058910162003,
+          "per_voyage_in_band_rows": 7,
+          "per_voyage_in_band_fraction": 0.2413793103448276,
+          "expected_per_voyage_in_band_fraction": 0.12780616495757963,
+          "age_eligible_total": 10396,
+          "age_ineligible_reported_total": 0,
+          "caregiver_expedited_reports_total": 1651,
+          "band": [
+            0.35,
+            0.45
+          ],
+          "pass": false
+        },
+        "food_only_parity_gate": {
+          "stratum_present": false,
+          "evaluated": false,
+          "rows": 0,
+          "pass": false
+        },
+        "vsp_731_violations": 0,
+        "recon_ok": true,
+        "arm_gates_pass": false
+      },
+      "N3_rot0": {
+        "arm_group": "N3",
+        "rows": 90,
+        "food_parity_rows": 0,
+        "vsp_posted_rows": 48,
+        "a5_gate": {
+          "posted_rows": 36,
+          "zero_crew_posted_rows": 2,
+          "crew_only_excluded": 0,
+          "median_a5_posted": 3.4763482280431433,
+          "complement_weighted_pooled_a5": 2.4353089570494424,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 21,
+              "zero_crew_posted_rows": 2,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.5,
+              "complement_weighted_pooled_a5": 3.2575757575757573,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            },
+            "explorer_seas_06": {
+              "posted_rows": 15,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.3239372790718753,
+              "complement_weighted_pooled_a5": 2.3293423976585546,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a5_mega_diagnostic": {
+          "posted_rows": 11,
+          "zero_crew_posted_rows": 0,
+          "crew_only_excluded": 1,
+          "median_a5_posted": 4.211764705882352,
+          "complement_weighted_pooled_a5": 3.615120274914089,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": true,
+          "per_hull": {
+            "mega_cruise_5000": {
+              "posted_rows": 11,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 1,
+              "median_a5_posted": 4.211764705882352,
+              "complement_weighted_pooled_a5": 3.615120274914089,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            }
+          },
+          "per_hull_all_pass": true,
+          "diagnostic_only": true,
+          "diagnostic_reason": "pending_adv117_crew_sanitary_head_layout"
+        },
+        "a5_all_hulls_diagnostic": {
+          "posted_rows": 47,
+          "zero_crew_posted_rows": 2,
+          "crew_only_excluded": 1,
+          "median_a5_posted": 3.5,
+          "complement_weighted_pooled_a5": 2.8945854340766792,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "pass": false,
+          "per_hull": {
+            "expedition_cruise_450": {
+              "posted_rows": 21,
+              "zero_crew_posted_rows": 2,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.5,
+              "complement_weighted_pooled_a5": 3.2575757575757573,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            },
+            "explorer_seas_06": {
+              "posted_rows": 15,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 0,
+              "median_a5_posted": 3.3239372790718753,
+              "complement_weighted_pooled_a5": 2.3293423976585546,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": false
+            },
+            "mega_cruise_5000": {
+              "posted_rows": 11,
+              "zero_crew_posted_rows": 0,
+              "crew_only_excluded": 1,
+              "median_a5_posted": 4.211764705882352,
+              "complement_weighted_pooled_a5": 3.615120274914089,
+              "band": [
+                2.5,
+                4.5
+              ],
+              "pass": true
+            }
+          },
+          "per_hull_all_pass": false
+        },
+        "a3_runtime_gate": {
+          "gate_mode": "c10_construction_band_pooled_median_and_zero_age_leaks",
+          "posted_rows": 47,
+          "valid_a3_rows": 47,
+          "pooled_reported_total": 6358,
+          "pooled_ever_ill": 19683,
+          "pooled_a3_runtime": 0.3230198648579993,
+          "pooled_a3_wilson_ci_95": [
+            0.31652205965804736,
+            0.32958673770424185
+          ],
+          "median_a3_runtime": 0.33223684210526316,
+          "per_voyage_in_band_rows": 16,
+          "per_voyage_in_band_fraction": 0.3404255319148936,
+          "expected_per_voyage_in_band_fraction": 0.17497491239498714,
+          "age_eligible_total": 17098,
+          "age_ineligible_reported_total": 0,
+          "caregiver_expedited_reports_total": 2668,
+          "band": [
+            0.35,
+            0.45
+          ],
+          "pass": false
+        },
+        "food_only_parity_gate": {
+          "stratum_present": false,
+          "evaluated": false,
+          "rows": 0,
+          "pass": false
+        },
+        "vsp_731_violations": 0,
+        "recon_ok": true,
+        "arm_gates_pass": false
+      }
+    },
+    "food_only_parity_overall": {
+      "stratum_present": true,
+      "evaluated": true,
+      "rows": 48,
+      "posted_rows": 41,
+      "posting_rate": 0.8541666666666666,
+      "max_hull_posting_rate": 1.0,
+      "per_hull_posting_rate": {
+        "expedition_cruise_450": 0.6875,
+        "explorer_seas_06": 1.0,
+        "mega_cruise_5000": 0.875
+      },
+      "crew_only_leaks": 0,
+      "age_ineligible_reported_total": 0,
+      "food_route_share": 0.16482634497519214,
+      "secondary_fomite_flush_share": 0.6974900282128612,
+      "hvac_airborne_zero": true,
+      "pass": false
+    },
+    "orthogonal_contrasts": {
+      "N1_vs_N0": {
+        "explorer_seas_06": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N1_hand_wash",
+          "n_seeds_a": 30,
+          "n_seeds_b": 30,
+          "n_shared_crn_seeds": 30,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 11,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.06748273030723392,
+                "p_value": 0.9385307346326837,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 20,
+                "n_b": 11,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 11,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.0029130332258683585,
+                "p_value": 0.7211394302848576,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 20,
+                "n_b": 11,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.3,
+                "p_value": 0.004997501249375313,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.012501284026707755,
+                "p_value": 0.0004997501249375312,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.00312764158918005,
+                "p_value": 0.17041479260369816,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -184.53333333333333,
+                "p_value": 0.0009995002498750624,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.4,
+                "p_value": 0.09545227386306847,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -13.9,
+                "p_value": 0.001999000499750125,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "mega_cruise_5000": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N1_hand_wash",
+          "n_seeds_a": 30,
+          "n_seeds_b": 30,
+          "n_shared_crn_seeds": 30,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 8,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.8011554172767684,
+                "p_value": 0.4472763618190905,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 11,
+                "n_b": 9,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 8,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.020084107546934772,
+                "p_value": 0.051974012993503245,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 11,
+                "n_b": 9,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.06666666666666667,
+                "p_value": 0.6406796601699151,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.00728,
+                "p_value": 0.004997501249375313,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.0009333333333333334,
+                "p_value": 0.19290354822588707,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -154.3,
+                "p_value": 0.004497751124437781,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.2,
+                "p_value": 0.9165417291354323,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -12.6,
+                "p_value": 0.005497251374312844,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "expedition_cruise_450": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N1_hand_wash",
+          "n_seeds_a": 30,
+          "n_seeds_b": 30,
+          "n_shared_crn_seeds": 30,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 19,
+                "statistic_mode": "paired_sign_inf_retained",
+                "observed_stat": 0.15789473684210525,
+                "p_value": 0.6066966516741629,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 24,
+                "n_b": 20,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 19,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.013374384731030933,
+                "p_value": 0.34632683658170915,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 24,
+                "n_b": 20,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.16666666666666666,
+                "p_value": 0.13793103448275862,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.007888888888888888,
+                "p_value": 0.010494752623688156,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.002,
+                "p_value": 0.7221389305347327,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -8.266666666666667,
+                "p_value": 0.01899050474762619,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.13333333333333333,
+                "p_value": 0.9025487256371814,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            }
+          }
+        }
+      },
+      "N2_low_vs_N0": {
+        "explorer_seas_06": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N2_wet_unit_flush_low",
+          "n_seeds_a": 30,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 12,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -1.2831879498416805,
+                "p_value": 0.3103448275862069,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 20,
+                "n_b": 12,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 12,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.0010489027564669906,
+                "p_value": 0.8235882058970515,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 20,
+                "n_b": 12,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0012121212121212126,
+                "p_value": 0.7101449275362319,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0052972668357283755,
+                "p_value": 0.0704647676161919,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 39.46666666666667,
+                "p_value": 0.09945027486256872,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.4666666666666667,
+                "p_value": 0.48825587206396803,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 3.066666666666667,
+                "p_value": 0.2818590704647676,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "mega_cruise_5000": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N2_wet_unit_flush_low",
+          "n_seeds_a": 30,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 5,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -1.2511804195804197,
+                "p_value": 0.7556221889055472,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 11,
+                "n_b": 6,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 5,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.004061074535721865,
+                "p_value": 0.48825587206396803,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 11,
+                "n_b": 6,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.06666666666666667,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0015866666666666668,
+                "p_value": 0.6931534232883558,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.002,
+                "p_value": 0.127936031984008,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 16.266666666666666,
+                "p_value": 0.5782108945527237,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.06666666666666667,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 3.466666666666667,
+                "p_value": 0.5807096451774113,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "expedition_cruise_450": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N2_wet_unit_flush_low",
+          "n_seeds_a": 30,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 10,
+                "statistic_mode": "paired_sign_inf_retained",
+                "observed_stat": -0.1,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 24,
+                "n_b": 10,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 10,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 7.926442612555263e-05,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 24,
+                "n_b": 10,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0008888888888888888,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.06666666666666667,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.2,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        }
+      },
+      "N2_johnson_hi_vs_N0": {
+        "explorer_seas_06": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N2_wet_unit_flush_johnson_hi",
+          "n_seeds_a": 30,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 12,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -1.7469674770467634,
+                "p_value": 0.08495752123938032,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 20,
+                "n_b": 12,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 12,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.0002808035691943174,
+                "p_value": 0.9710144927536232,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 20,
+                "n_b": 12,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0023420647149460707,
+                "p_value": 0.45977011494252873,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.003606649760495914,
+                "p_value": 0.2913543228385807,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.8666666666666667,
+                "p_value": 0.0024987506246876563,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 50.86666666666667,
+                "p_value": 0.1054472763618191,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.5333333333333333,
+                "p_value": 0.30334832583708143,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 3.533333333333333,
+                "p_value": 0.42478760619690153,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "mega_cruise_5000": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N2_wet_unit_flush_johnson_hi",
+          "n_seeds_a": 30,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 5,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -1.6197843986079286,
+                "p_value": 0.4587706146926537,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 11,
+                "n_b": 7,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 5,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.004088761640377092,
+                "p_value": 0.6006996501749126,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 11,
+                "n_b": 7,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.13333333333333333,
+                "p_value": 0.5157421289355323,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.00033333333333333365,
+                "p_value": 0.9425287356321839,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.002266666666666667,
+                "p_value": 0.06196901549225387,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.7333333333333334,
+                "p_value": 0.0014992503748125937,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -8.133333333333333,
+                "p_value": 0.8380809595202399,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.0,
+                "p_value": 0.2178910544727636,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.2,
+                "p_value": 0.9055472263868066,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "expedition_cruise_450": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N2_wet_unit_flush_johnson_hi",
+          "n_seeds_a": 30,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 10,
+                "statistic_mode": "paired_sign_inf_retained",
+                "observed_stat": -0.2,
+                "p_value": 0.6941529235382309,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 24,
+                "n_b": 10,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 10,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.002843766988055679,
+                "p_value": 0.7906046976511744,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 24,
+                "n_b": 10,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0028888888888888896,
+                "p_value": 0.49025487256371814,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.004888888888888889,
+                "p_value": 0.2613693153423288,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.06666666666666667,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 6.0,
+                "p_value": 0.005497251374312844,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.6,
+                "p_value": 0.005497251374312844,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        }
+      },
+      "N2_johnson_hi_vs_N2_low": {
+        "explorer_seas_06": {
+          "arm_a": "N2_wet_unit_flush_low",
+          "arm_b": "N2_wet_unit_flush_johnson_hi",
+          "n_seeds_a": 15,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 12,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.46377952720508303,
+                "p_value": 0.3818090954522739,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 12,
+                "n_b": 12,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 12,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0007680991872726731,
+                "p_value": 0.8590704647676162,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 12,
+                "n_b": 12,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0011299435028248584,
+                "p_value": 0.41379310344827586,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.0016906170752324595,
+                "p_value": 0.7346326836581709,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.8666666666666667,
+                "p_value": 0.0029985007496251873,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 11.4,
+                "p_value": 0.6146926536731634,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.06666666666666667,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.4666666666666667,
+                "p_value": 0.9235382308845578,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "mega_cruise_5000": {
+          "arm_a": "N2_wet_unit_flush_low",
+          "arm_b": "N2_wet_unit_flush_johnson_hi",
+          "n_seeds_a": 15,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 6,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.13814641349935478,
+                "p_value": 0.8775612193903048,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 6,
+                "n_b": 7,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 6,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.006072235849473177,
+                "p_value": 0.6596701649175413,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 6,
+                "n_b": 7,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.06666666666666667,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.00192,
+                "p_value": 0.062468765617191405,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.00026666666666666646,
+                "p_value": 0.7891054472763618,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.7333333333333334,
+                "p_value": 0.001999000499750125,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -24.4,
+                "p_value": 0.45977011494252873,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.9333333333333333,
+                "p_value": 0.2723638180909545,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -2.2666666666666666,
+                "p_value": 0.38630684657671166,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "expedition_cruise_450": {
+          "arm_a": "N2_wet_unit_flush_low",
+          "arm_b": "N2_wet_unit_flush_johnson_hi",
+          "n_seeds_a": 15,
+          "n_seeds_b": 15,
+          "n_shared_crn_seeds": 15,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 10,
+                "statistic_mode": "paired_sign_inf_retained",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 10,
+                "n_b": 10,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 10,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.002923031414181232,
+                "p_value": 0.7881059470264867,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 10,
+                "n_b": 10,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0028888888888888896,
+                "p_value": 0.46276861569215394,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.004,
+                "p_value": 0.49775112443778113,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.06666666666666667,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 6.066666666666666,
+                "p_value": 0.0034982508745627187,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 1.4,
+                "p_value": 0.0069965017491254375,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 15,
+                "n_b": 15,
+                "n_shared_crn_seeds": 15,
+                "p_value": null
+              }
+            }
+          }
+        }
+      },
+      "N3_rot0_vs_N0": {
+        "explorer_seas_06": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N3_rot0",
+          "n_seeds_a": 30,
+          "n_seeds_b": 30,
+          "n_shared_crn_seeds": 30,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -1.348359644234924,
+                "p_value": 0.20089955022488756,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 20,
+                "n_b": 15,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 15,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.009957930202117276,
+                "p_value": 0.16591704147926037,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 20,
+                "n_b": 15,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.16666666666666666,
+                "p_value": 0.0559720139930035,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.009244992295839752,
+                "p_value": 0.0034982508745627187,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0007326007326007325,
+                "p_value": 0.8000999500249875,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -94.66666666666667,
+                "p_value": 0.05297351324337831,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.36666666666666664,
+                "p_value": 0.5422288855572214,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -10.5,
+                "p_value": 0.006496751624187906,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "mega_cruise_5000": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N3_rot0",
+          "n_seeds_a": 30,
+          "n_seeds_b": 30,
+          "n_shared_crn_seeds": 30,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 10,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -1.3844750830696824,
+                "p_value": 0.1454272863568216,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 11,
+                "n_b": 11,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 10,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0003888697847478417,
+                "p_value": 0.9465267366316842,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 11,
+                "n_b": 11,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.03333333333333333,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.0012533333333333335,
+                "p_value": 0.4942528735632184,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.003266666666666667,
+                "p_value": 0.02948525737131434,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -1.8666666666666667,
+                "p_value": 0.960519740129935,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.03333333333333333,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.23333333333333334,
+                "p_value": 0.9540229885057471,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            }
+          }
+        },
+        "expedition_cruise_450": {
+          "arm_a": "N0_baseline",
+          "arm_b": "N3_rot0",
+          "n_seeds_a": 30,
+          "n_seeds_b": 30,
+          "n_shared_crn_seeds": 30,
+          "seed_overlap_mode": "shared_crn",
+          "metrics": {
+            "a5_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 20,
+                "statistic_mode": "paired_sign_inf_retained",
+                "observed_stat": -0.2,
+                "p_value": 0.4992503748125937,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 24,
+                "n_b": 21,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "a3_runtime": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 20,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.004681754338035462,
+                "p_value": 0.7231384307846077,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 24,
+                "n_b": 21,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "vsp_posted": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.13333333333333333,
+                "p_value": 0.21239380309845077,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "pax_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": -0.0008888888888888882,
+                "p_value": 0.8150924537731135,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "crew_reported_ar": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0015555555555555555,
+                "p_value": 0.7171414292853573,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_flush_aerosol": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_fomite": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.9,
+                "p_value": 0.8170914542728636,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "route_count_food": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.0,
+                "p_value": 1.0,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            },
+            "caregiver_expedited_reports": {
+              "primary_test": "paired_crn_permutation",
+              "paired_crn_permutation": {
+                "status": "evaluated",
+                "n_pairs": 30,
+                "statistic_mode": "paired_mean_diff",
+                "observed_stat": 0.9,
+                "p_value": 0.3153423288355822,
+                "n_permutations": 2000
+              },
+              "independent_seed_permutation": {
+                "status": "unavailable_shared_crn_seeds",
+                "n_a": 30,
+                "n_b": 30,
+                "n_shared_crn_seeds": 30,
+                "p_value": null
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

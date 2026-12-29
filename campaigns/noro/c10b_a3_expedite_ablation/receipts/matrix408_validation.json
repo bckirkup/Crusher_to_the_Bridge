@@ -1,0 +1,12 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 408,
+  "canary_cells_validated": 408,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_c10b_a3_expedite_ablation/",
+  "campaign_image_digest": "sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24",
+  "campaign_engine_git_sha": "9f2262a8ca0ac4222ab4d4406deae035e94e0383"
+}

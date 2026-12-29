@@ -1,0 +1,541 @@
+{
+  "schema": "crusher/c10b-a3-expedite-ablation-artifact-provenance/v1",
+  "generated_at_utc": "2026-12-29T12:27:39.642368+00:00",
+  "expected_count": 36,
+  "artifacts_checked": 36,
+  "pass": true,
+  "errors": [],
+  "failed_indexes": [],
+  "expected": {
+    "campaign_image_digest": "sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24",
+    "campaign_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24",
+    "engine_git_sha": "9f2262a8ca0ac4222ab4d4406deae035e94e0383",
+    "engine_tree_sha256": "6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a",
+    "overlay_tree_sha256": "bf0689b1861f4afdbb09427d1442a9fc47e6c3620fceb0adcfa599542af57b14",
+    "job_queue": "picard-campaign-queue",
+    "compute_environment": "picard-abm-campaign-spot",
+    "numeric_pins": {
+      "openblas_coretype": "NEHALEM",
+      "openblas_num_threads": "1",
+      "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+      "pythonhashseed": "1"
+    }
+  },
+  "unique_pin_values": {
+    "campaign_image": [
+      "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24"
+    ],
+    "campaign_image_digest": [
+      "sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24"
+    ],
+    "compute_environment": [
+      "picard-abm-campaign-spot"
+    ],
+    "engine_git_sha": [
+      "9f2262a8ca0ac4222ab4d4406deae035e94e0383"
+    ],
+    "engine_tree_sha256": [
+      "6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a"
+    ],
+    "host.engine_tree_sha256": [
+      "6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a"
+    ],
+    "host.npy_disable_cpu_features": [
+      "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"
+    ],
+    "host.openblas_coretype": [
+      "NEHALEM"
+    ],
+    "host.openblas_num_threads": [
+      "1"
+    ],
+    "host.pythonhashseed": [
+      "1"
+    ],
+    "job_queue": [
+      "picard-campaign-queue"
+    ],
+    "overlay_tree_sha256": [
+      "bf0689b1861f4afdbb09427d1442a9fc47e6c3620fceb0adcfa599542af57b14"
+    ]
+  },
+  "artifact_source_counts": {
+    "operational_canary_reused": 1,
+    "scientific_canary_executed": 35
+  },
+  "instance_type_counts": {
+    "c7i.4xlarge": 36
+  },
+  "artifact_md5_mismatch_indexes": [],
+  "unexpected_job_id_indexes": [],
+  "rows": [
+    {
+      "matrix_index": 0,
+      "run_id": "nonfood_primary__N0_baseline__explorer_seas_06__s9501",
+      "artifact_sha256": "60e9e16a6dc531b682492548a3d5448b7964a6394bec61bd704518c588c74144",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "operational_canary_reused",
+      "batch_job_id": "9aad6ed6-626b-4cf7-bb48-6ec402b20367",
+      "batch_array_index": null,
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:12:43.587557+00:00",
+      "wall_clock_s": 218.8
+    },
+    {
+      "matrix_index": 1,
+      "run_id": "nonfood_primary__N0_baseline__mega_cruise_5000__s9501",
+      "artifact_sha256": "bde1210198dfd8426f338825b120fe51eb7d3caa2722833d74a2a3494e1cf38d",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "d1770d83-0e5b-4978-aaf2-af645740b80a:1",
+      "batch_array_index": "1",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:21:26.247819+00:00",
+      "wall_clock_s": 346.9
+    },
+    {
+      "matrix_index": 2,
+      "run_id": "nonfood_primary__N0_baseline__expedition_cruise_450__s9501",
+      "artifact_sha256": "08586b3cce9158d3d2c8e09b1e3fe504695fbc73c53a944ffcbf873dd4cab16b",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "d1770d83-0e5b-4978-aaf2-af645740b80a:2",
+      "batch_array_index": "2",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:15:55.443744+00:00",
+      "wall_clock_s": 16.3
+    },
+    {
+      "matrix_index": 3,
+      "run_id": "nonfood_primary__N1_hand_wash__explorer_seas_06__s9501",
+      "artifact_sha256": "5af422804ed6279d119b2993e2e1db46e8b377ab590732fe0b969aea0099a7d4",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "a9c830a2-8cef-4e2a-b289-36924f9c36d7:0",
+      "batch_array_index": "0",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:19:05.896970+00:00",
+      "wall_clock_s": 206.6
+    },
+    {
+      "matrix_index": 4,
+      "run_id": "nonfood_primary__N1_hand_wash__mega_cruise_5000__s9501",
+      "artifact_sha256": "6ac2fd983dd633324dfa828166790df0d6bacd67153d04337674419d7f03b401",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "a9c830a2-8cef-4e2a-b289-36924f9c36d7:1",
+      "batch_array_index": "1",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:21:17.159524+00:00",
+      "wall_clock_s": 338.1
+    },
+    {
+      "matrix_index": 5,
+      "run_id": "nonfood_primary__N1_hand_wash__expedition_cruise_450__s9501",
+      "artifact_sha256": "09b6393c46d7dbfe0de49c07abba6a4a89776afba8e0a913b9e0571448f0710b",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "a9c830a2-8cef-4e2a-b289-36924f9c36d7:2",
+      "batch_array_index": "2",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:15:56.767099+00:00",
+      "wall_clock_s": 17.8
+    },
+    {
+      "matrix_index": 6,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_low__explorer_seas_06__s9501",
+      "artifact_sha256": "b30b65da5adccb17630b5714a31aa0584042a6cf46456261b4a43ceff807711e",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "f113a3e6-cfab-4808-b39f-2ff1384c2c5a:0",
+      "batch_array_index": "0",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:19:31.330556+00:00",
+      "wall_clock_s": 223.0
+    },
+    {
+      "matrix_index": 7,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_low__mega_cruise_5000__s9501",
+      "artifact_sha256": "6ef2589e5a0fa3fe2494a8fdda9300351aac9fb23397213b9a965551e53d2cb5",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "f113a3e6-cfab-4808-b39f-2ff1384c2c5a:1",
+      "batch_array_index": "1",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:21:36.279654+00:00",
+      "wall_clock_s": 348.3
+    },
+    {
+      "matrix_index": 8,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_low__expedition_cruise_450__s9501",
+      "artifact_sha256": "ed9c04442c5f218993ceeafc158acf46d8087962fe1b466e5607926f1364ca6f",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "f113a3e6-cfab-4808-b39f-2ff1384c2c5a:2",
+      "batch_array_index": "2",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:16:05.100938+00:00",
+      "wall_clock_s": 17.5
+    },
+    {
+      "matrix_index": 9,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_johnson_hi__explorer_seas_06__s9501",
+      "artifact_sha256": "d0167f7610a6f51284eb60ef1ed278ae1031c8fdcc0312f30d26e5b9cdb93874",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "6ddac8a9-77cc-45ac-b73a-9204739fdc2c:0",
+      "batch_array_index": "0",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:19:31.354286+00:00",
+      "wall_clock_s": 206.1
+    },
+    {
+      "matrix_index": 10,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_johnson_hi__mega_cruise_5000__s9501",
+      "artifact_sha256": "1afb7c02bfd444409c6766a464dc0a0d92592f788974098e8414e8881cbd956b",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "6ddac8a9-77cc-45ac-b73a-9204739fdc2c:1",
+      "batch_array_index": "1",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:21:59.361688+00:00",
+      "wall_clock_s": 354.6
+    },
+    {
+      "matrix_index": 11,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_johnson_hi__expedition_cruise_450__s9501",
+      "artifact_sha256": "8011f63994615114e19492c695af269a2577cb2210673f34752d7dedfaf7f3ab",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "6ddac8a9-77cc-45ac-b73a-9204739fdc2c:2",
+      "batch_array_index": "2",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:16:21.921121+00:00",
+      "wall_clock_s": 16.8
+    },
+    {
+      "matrix_index": 12,
+      "run_id": "nonfood_primary__N3_rot0__explorer_seas_06__s9501",
+      "artifact_sha256": "cdcbfedf33fda156d1f4d6b2fa0951e7c3bd412217d228e5eb8d7f3d1579b49b",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "7d27c350-0840-4c47-acd3-18e773b15598:0",
+      "batch_array_index": "0",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:19:35.489177+00:00",
+      "wall_clock_s": 196.0
+    },
+    {
+      "matrix_index": 13,
+      "run_id": "nonfood_primary__N3_rot0__mega_cruise_5000__s9501",
+      "artifact_sha256": "c0593eba00dd6658db138a8d3798f2b5a2c2c7f9d139cfdd95df544020bffb11",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "7d27c350-0840-4c47-acd3-18e773b15598:1",
+      "batch_array_index": "1",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:22:10.945787+00:00",
+      "wall_clock_s": 350.9
+    },
+    {
+      "matrix_index": 14,
+      "run_id": "nonfood_primary__N3_rot0__expedition_cruise_450__s9501",
+      "artifact_sha256": "8c57f687c67718507fa01ca71ea8684d6c3926dac67d3cefcc3a1baa39f9bfe6",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "7d27c350-0840-4c47-acd3-18e773b15598:2",
+      "batch_array_index": "2",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:16:37.093311+00:00",
+      "wall_clock_s": 17.4
+    },
+    {
+      "matrix_index": 15,
+      "run_id": "nonfood_primary__N0_baseline__explorer_seas_06__s9502",
+      "artifact_sha256": "44ab53c4f15f75c4e2395b7f35a0c6bde1e1bd536f9211ac0460ab4fd58c9d37",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "d1770d83-0e5b-4978-aaf2-af645740b80a:3",
+      "batch_array_index": "3",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:18:43.054442+00:00",
+      "wall_clock_s": 183.8
+    },
+    {
+      "matrix_index": 16,
+      "run_id": "nonfood_primary__N0_baseline__mega_cruise_5000__s9502",
+      "artifact_sha256": "561fccfde88b03f75061aded664102b9363f515edd1f8fa554c95178ea7ab7fb",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "d1770d83-0e5b-4978-aaf2-af645740b80a:4",
+      "batch_array_index": "4",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:20:55.234455+00:00",
+      "wall_clock_s": 316.1
+    },
+    {
+      "matrix_index": 17,
+      "run_id": "nonfood_primary__N0_baseline__expedition_cruise_450__s9502",
+      "artifact_sha256": "642019769ef4dafb1e2e48b5cb573bd3909796764e247c7569357545ae1bac1a",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "d1770d83-0e5b-4978-aaf2-af645740b80a:5",
+      "batch_array_index": "5",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:15:23.233321+00:00",
+      "wall_clock_s": 12.9
+    },
+    {
+      "matrix_index": 18,
+      "run_id": "nonfood_primary__N1_hand_wash__explorer_seas_06__s9502",
+      "artifact_sha256": "7d350195b251891c6b8435cba52ec880f92a79dee2dbcbcd907e3482790d9737",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "a9c830a2-8cef-4e2a-b289-36924f9c36d7:3",
+      "batch_array_index": "3",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:18:30.115372+00:00",
+      "wall_clock_s": 171.1
+    },
+    {
+      "matrix_index": 19,
+      "run_id": "nonfood_primary__N1_hand_wash__mega_cruise_5000__s9502",
+      "artifact_sha256": "2abdb27314e2b7de63f62908e8c19216af7a7ac0e8a011be5303d2f1be287fc5",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "a9c830a2-8cef-4e2a-b289-36924f9c36d7:4",
+      "batch_array_index": "4",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:19:53.553574+00:00",
+      "wall_clock_s": 254.5
+    },
+    {
+      "matrix_index": 20,
+      "run_id": "nonfood_primary__N1_hand_wash__expedition_cruise_450__s9502",
+      "artifact_sha256": "374cb7634b72b4a6257dcadbf73f463d7de3462fed52a47468bd8731aaa26a69",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "a9c830a2-8cef-4e2a-b289-36924f9c36d7:5",
+      "batch_array_index": "5",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:15:52.392681+00:00",
+      "wall_clock_s": 13.3
+    },
+    {
+      "matrix_index": 21,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_low__explorer_seas_06__s9502",
+      "artifact_sha256": "d350e687b10962e51748f30aa99c441acd0045d1b445fa1bed813af40c7116ed",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "f113a3e6-cfab-4808-b39f-2ff1384c2c5a:3",
+      "batch_array_index": "3",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:19:19.437284+00:00",
+      "wall_clock_s": 180.6
+    },
+    {
+      "matrix_index": 22,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_low__mega_cruise_5000__s9502",
+      "artifact_sha256": "b1126a87c55a88c8f45c6041cdf428a2d7d18b7efc5c726a7daebcfd2e7d0433",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "f113a3e6-cfab-4808-b39f-2ff1384c2c5a:4",
+      "batch_array_index": "4",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:20:57.486822+00:00",
+      "wall_clock_s": 309.5
+    },
+    {
+      "matrix_index": 23,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_low__expedition_cruise_450__s9502",
+      "artifact_sha256": "c2df871be3add91c41795e18fd70f9076d7296b942f04ce3c754262c0eeb11fd",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "f113a3e6-cfab-4808-b39f-2ff1384c2c5a:5",
+      "batch_array_index": "5",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:16:01.448369+00:00",
+      "wall_clock_s": 13.2
+    },
+    {
+      "matrix_index": 24,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_johnson_hi__explorer_seas_06__s9502",
+      "artifact_sha256": "c672deac9569c068b4d8ab44831329f5ce09e51610f8fabc0872bf1dc6b57ac8",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "6ddac8a9-77cc-45ac-b73a-9204739fdc2c:3",
+      "batch_array_index": "3",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:19:14.672298+00:00",
+      "wall_clock_s": 189.4
+    },
+    {
+      "matrix_index": 25,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_johnson_hi__mega_cruise_5000__s9502",
+      "artifact_sha256": "29eeaf038e307127d118470edaba6203bfea43c1fd7f3e288f92c7d81df82cd2",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "6ddac8a9-77cc-45ac-b73a-9204739fdc2c:4",
+      "batch_array_index": "4",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:21:19.619098+00:00",
+      "wall_clock_s": 314.8
+    },
+    {
+      "matrix_index": 26,
+      "run_id": "nonfood_primary__N2_wet_unit_flush_johnson_hi__expedition_cruise_450__s9502",
+      "artifact_sha256": "af673f8f4a300fffdde25f3815c49536b207b227187c7f877889313f5078e456",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "6ddac8a9-77cc-45ac-b73a-9204739fdc2c:5",
+      "batch_array_index": "5",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:16:18.780697+00:00",
+      "wall_clock_s": 13.6
+    },
+    {
+      "matrix_index": 27,
+      "run_id": "nonfood_primary__N3_rot0__explorer_seas_06__s9502",
+      "artifact_sha256": "430bf9d2b689b0a9d7c9f63048951af1ab7768c51127ad95edf258a6fdcdbd86",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "7d27c350-0840-4c47-acd3-18e773b15598:3",
+      "batch_array_index": "3",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:19:21.065995+00:00",
+      "wall_clock_s": 181.0
+    },
+    {
+      "matrix_index": 28,
+      "run_id": "nonfood_primary__N3_rot0__mega_cruise_5000__s9502",
+      "artifact_sha256": "9ae887c4519ad5e46e9fe6367cc85574e00e80c3ee9876993ee41f2b1ea7a610",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "7d27c350-0840-4c47-acd3-18e773b15598:4",
+      "batch_array_index": "4",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:21:35.594188+00:00",
+      "wall_clock_s": 315.5
+    },
+    {
+      "matrix_index": 29,
+      "run_id": "nonfood_primary__N3_rot0__expedition_cruise_450__s9502",
+      "artifact_sha256": "34cc18f6ed3ee4762efa9616c47c1cd2f236e5eea8d2db419a953900d3773ff4",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "7d27c350-0840-4c47-acd3-18e773b15598:5",
+      "batch_array_index": "5",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:16:33.450432+00:00",
+      "wall_clock_s": 13.6
+    },
+    {
+      "matrix_index": 30,
+      "run_id": "food_only_parity__N0_baseline__explorer_seas_06__s10153",
+      "artifact_sha256": "9c45b5f65e9a2f5c975d8f086e960d05fac53098f57b5a72c2814f23c7c5777d",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "717867b0-dead-4fe0-9157-da38535c9757:0",
+      "batch_array_index": "0",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:20:17.750650+00:00",
+      "wall_clock_s": 222.3
+    },
+    {
+      "matrix_index": 31,
+      "run_id": "food_only_parity__N0_baseline__mega_cruise_5000__s10153",
+      "artifact_sha256": "3e2ae32c54782ba9702eae74f1f0c72b4465caf73feb864cb60e44d9175d70be",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "717867b0-dead-4fe0-9157-da38535c9757:1",
+      "batch_array_index": "1",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:23:18.320019+00:00",
+      "wall_clock_s": 401.6
+    },
+    {
+      "matrix_index": 32,
+      "run_id": "food_only_parity__N0_baseline__expedition_cruise_450__s10153",
+      "artifact_sha256": "50ccc6e843d7eed23d1149b7eeb97512915e9b7f3eba83f03d98d2d1b7359ce0",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "717867b0-dead-4fe0-9157-da38535c9757:2",
+      "batch_array_index": "2",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:16:50.642973+00:00",
+      "wall_clock_s": 14.2
+    },
+    {
+      "matrix_index": 33,
+      "run_id": "food_only_parity__N0_baseline__explorer_seas_06__s10263",
+      "artifact_sha256": "f663cfa862c7e370324f0f48902bd48f4da4941f95364a1ac889070c79c8e377",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "717867b0-dead-4fe0-9157-da38535c9757:3",
+      "batch_array_index": "3",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:20:07.149700+00:00",
+      "wall_clock_s": 210.5
+    },
+    {
+      "matrix_index": 34,
+      "run_id": "food_only_parity__N0_baseline__mega_cruise_5000__s10263",
+      "artifact_sha256": "e418db616e4414d82331ef251b430cf938439788048250184bebf25be13a0b07",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "717867b0-dead-4fe0-9157-da38535c9757:4",
+      "batch_array_index": "4",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:22:36.119755+00:00",
+      "wall_clock_s": 359.4
+    },
+    {
+      "matrix_index": 35,
+      "run_id": "food_only_parity__N0_baseline__expedition_cruise_450__s10263",
+      "artifact_sha256": "71e7d025bf528fcf231ad2c41de8548eb9eb4789be74d8c36b555d29c7ebb768",
+      "artifact_md5_matches_s3_etag": true,
+      "artifact_source": "scientific_canary_executed",
+      "batch_job_id": "717867b0-dead-4fe0-9157-da38535c9757:5",
+      "batch_array_index": "5",
+      "batch_job_attempt": "1",
+      "instance_type": "c7i.4xlarge",
+      "completed_at_utc": "2026-12-29T12:16:48.547264+00:00",
+      "wall_clock_s": 12.1
+    }
+  ]
+}

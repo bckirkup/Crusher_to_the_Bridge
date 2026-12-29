@@ -3,10 +3,14 @@
 - **Campaign ID:** `noro_c10b_a3_expedite_ablation`
 - **Predecessor:** `noro_c10_a3_expedite_ablation` (`executed_canary_failed_halted_preproduction`, PR #1619; left immutable)
 - **Campaign Class:** `exploratory_diagnostic` (NOT a confirmatory promotion bundle)
-- **Lifecycle Status:** `declared_pre_execution` (submission blocked until container `image_digest`, `engine_git_sha`, and `engine_tree_sha256` are pinned post-merge)
+- **Lifecycle Status:** `executed_matrix_complete_gate_failed` as of 2026-12-29
 - **S3 Prefix:** `campaign/noro_c10b_a3_expedite_ablation/` (fresh prefix; zero overlap with C10)
-- **Matrix:** 408 cells total across 3 hulls (`explorer_seas_06`, `mega_cruise_5000` [A5 diagnostic-only pending `ADV-117`], `expedition_cruise_450`):
-  - `nonfood_primary`: 360 cells (`N0_baseline` 90, `N1_hand_wash` 90, `N2_wet_unit_flush_low` [1e-9] 45, `N2_wet_unit_flush_johnson_hi` [8e-8] 45, `N3_rot0` 90; fresh disjoint CRN seeds `9501..9530` [`9501..9515` per N2 endpoint], under preserved PI `ADV-048` waiver)
-  - `food_only_parity`: 48 cells (`N0_baseline`, `prevalence_scale = 0.1`, `explicit_seeds = []`; 16 fresh disjoint pre-voyage `0xF00D` receipt-positive seeds `10153, 10263, 10758, 11360, 12053, 12198, 12577, 15081, 17912, 18743, 19244, 19263, 19439, 19668, 20493, 20593` from scan `10001..20593`)
-- **Canary:** 36 cells (indices `0..35`: 2 CRN nonfood seeds `9501, 9502` × 5 arms × 3 hulls + 2 receipt-positive food parity seeds `10153` [`salad_leaf`] and `10263` [`shellfish`] × 3 hulls)
-- **AWS Execution Status:** Not yet submitted (`declared_pre_execution`).
+- **Frozen execution pins:** source `9f2262a8ca0ac4222ab4d4406deae035e94e0383`; immutable image digest `sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24`; runtime tree SHA-256 `6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a`; overlay/base tree SHA-256 `bf0689b1861f4afdbb09427d1442a9fc47e6c3620fceb0adcfa599542af57b14`.
+- **Matrix:** 408 cells total across 3 hulls (`explorer_seas_06`, `mega_cruise_5000` [A5 diagnostic-only pending `ADV-117`], `expedition_cruise_450`): 360 `nonfood_primary` cells plus 48 pre-voyage `0xF00D` receipt-positive `food_only_parity` cells.
+- **Canary:** 36 cells validated `valid: true` before production (nondegenerate, zero AGE-ineligible reports, exact provenance, and food-parity lot minting).
+- **AWS Execution Status:** operational canary SUCCEEDED; scientific canary SUCCEEDED `36/36`; production arrays SUCCEEDED all 408 matrix slots. All 444 array children across the scientific and production submissions succeeded with zero retries, zero failures, and zero failure-prefix objects.
+- **Execution reuse note:** the production arrays intentionally reused 36 same-key scientific-canary completion markers (index 0 originally operational-canary-backed); 372 production cells were newly measured. Source counts are exactly `operational_canary_reused=1`, `scientific_canary_reused=35`, and `production_executed=372` in the provenance audit.
+- **Reduction:** production mode, no `--smoke-sample`, no `--allow-partial`; `matrix_complete: true`; `matrix408_validation.json` is `valid: true` for `408/408`; full artifact provenance audit passes with zero errors.
+- **Result:** all five arm specs fail frozen gates. A3 runtime remains below the `[0.35, 0.45]` construction band in every arm despite zero AGE-ineligible reports; `food_only_parity` is nondegenerate but fails posting-rate and route-share gates. No operating point or production-config promotion is licensed.
+- **Measurement of Record:** `../../../docs/ledger/NORO-C10B-A3-EXPEDITE-EXECUTION-01.md`; concise readout `READOUT.md`; machine evidence under `receipts/`.
+- **Next Decision:** decide whether to re-freeze a successor around a bounded reporting-channel attribution audit or reject the C10 construction-band contract before any further ablation; do not rerun C10b verbatim and do not promote constants.

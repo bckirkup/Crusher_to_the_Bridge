@@ -1,0 +1,38 @@
+{
+  "schema": "crusher/c10b-a3-expedite-ablation-image-build-provenance/v1",
+  "generated_at_utc": "2026-12-29T11:00:23.170604+00:00",
+  "campaign_id": "noro_c10b_a3_expedite_ablation",
+  "source_git_sha": "9f2262a8ca0ac4222ab4d4406deae035e94e0383",
+  "source_git_reference": "origin/main after PR #1622 merge",
+  "base_image": "picard-campaign:base-9f2262a8ca0ac4222ab4d4406deae035e94e0383",
+  "base_tree_sha256": "bf0689b1861f4afdbb09427d1442a9fc47e6c3620fceb0adcfa599542af57b14",
+  "overlay_tree_sha256": "bf0689b1861f4afdbb09427d1442a9fc47e6c3620fceb0adcfa599542af57b14",
+  "runtime_tree_sha256": "6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a",
+  "ecr_repository": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+  "ecr_tag": "c10b-a3-expedite-9f2262a8",
+  "campaign_image_tag_label": "stage-b-unified",
+  "image_digest": "sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24",
+  "immutable_tag_note": "The pre-existing stage-b-unified tag is immutable in ECR; the same locally built stage-b-unified image was pushed under the unique immutable c10b-a3-expedite-9f2262a8 tag and is pinned by digest.",
+  "in_container_verification": {
+    "engine_git_sha": "9f2262a8ca0ac4222ab4d4406deae035e94e0383",
+    "overlay_tree_sha256": "bf0689b1861f4afdbb09427d1442a9fc47e6c3620fceb0adcfa599542af57b14",
+    "runtime_tree_sha256": "6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a",
+    "pythonhashseed": "1",
+    "openblas_coretype": "NEHALEM",
+    "openblas_num_threads": "1",
+    "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+    "required_campaign_files_present": true,
+    "receipt_directories_in_image": 0,
+    "campaign_json_matrix_cells": 408,
+    "one_epoch_worker_smoke": {
+      "matrix_index": 0,
+      "cohort_type": "nonfood_primary",
+      "arm_id": "N0_baseline",
+      "hull_label": "explorer_seas_06",
+      "completed": true,
+      "ever_infected": 6,
+      "age_ineligible_reported_count": 0,
+      "recon_ok": true
+    }
+  }
+}

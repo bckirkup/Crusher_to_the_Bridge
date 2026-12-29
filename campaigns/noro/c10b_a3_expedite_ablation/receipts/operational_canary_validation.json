@@ -1,0 +1,40 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_c10b_a3_expedite_ablation/",
+  "campaign_image_digest": "sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24",
+  "campaign_engine_git_sha": "9f2262a8ca0ac4222ab4d4406deae035e94e0383",
+  "campaign_engine_tree_sha256": "6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a",
+  "campaign_id": "noro_c10b_a3_expedite_ablation",
+  "canary_block": "N0_baseline",
+  "canary_index": 0,
+  "canary_epoch_count": 176,
+  "artifacts": [
+    {
+      "index": 0,
+      "artifact": "c10b_cell_000.json",
+      "sha256": "60e9e16a6dc531b682492548a3d5448b7964a6394bec61bd704518c588c74144",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "9aad6ed6-626b-4cf7-bb48-6ec402b20367",
+      "wall_clock_s": 218.8
+    }
+  ],
+  "batch_job": {
+    "job_id": "9aad6ed6-626b-4cf7-bb48-6ec402b20367",
+    "job_name": "picard-c10b-opcanary-9f2262a8",
+    "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-c10b-a3-expedite-ablation:1",
+    "status": "SUCCEEDED",
+    "status_reason": "Essential container in task exited",
+    "created_at": 1798542077259,
+    "started_at": 1798546140512,
+    "stopped_at": 1798546363935,
+    "attempts": 1,
+    "wall_clock_s": 223.423
+  },
+  "validation_method": "campaigns/noro/c10b_a3_expedite_ablation/validate.py::validate_cells(expected_count=1, allow_smoke_count=True)"
+}
