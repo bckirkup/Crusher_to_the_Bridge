@@ -88,10 +88,21 @@ def _cell_arm(cell: Mapping[str, Any]) -> str:
     )
 
 
-def _load_cells(cells_dir: Path) -> list[dict[str, Any]]:
+def _artifact_treatment_arm(path: Path) -> str | None:
+    for arm in TREATMENT_ARM_IDS:
+        if path.name.startswith(f"cell_{arm}_"):
+            return arm
+    return None
+
+
+def _load_cells(cells_dir: Path, treatment_arm_ids: Sequence[str] | None = None) -> list[dict[str, Any]]:
     """Stream raw artifacts one at a time, retaining compact projections only."""
+    scope = set(treatment_arm_ids or ())
     cells: list[dict[str, Any]] = []
     for path in sorted(cells_dir.rglob("cell_*.json")):
+        artifact_arm = _artifact_treatment_arm(path)
+        if scope and artifact_arm is not None and artifact_arm not in scope:
+            continue
         raw = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(raw, dict):
             raise ValueError(f"artifact is not a JSON object: {path}")
@@ -935,7 +946,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.canary_arm and args.smoke_sample:
         raise SystemExit("--canary-arm does not apply to --smoke-sample")
     execution_spec = json.loads(Path(args.campaign).read_text(encoding="utf-8"))
-    treatment = _load_cells(Path(args.cells_dir))
+    load_scope = args.production_arm if args.production else args.canary_arm
+    treatment = _load_cells(Path(args.cells_dir), treatment_arm_ids=load_scope)
     control = _load_cells(Path(args.control_dir)) if args.control_dir else []
     result = evaluate_decoupled_readout(
         treatment,

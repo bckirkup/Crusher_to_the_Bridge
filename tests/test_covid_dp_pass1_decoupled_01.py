@@ -499,6 +499,20 @@ def test_mechanism_validation_detects_arm_specific_failure_and_echo_drift() -> N
     assert "pass1_retest_ordering_violation" not in crew["errors"]
 
 
+def test_scoped_cell_loading_skips_malformed_excluded_arm_artifacts(tmp_path: Path) -> None:
+    active_name = f"cell_{RETEST_DEFERRAL_ARM_ID}_t2425_ashore_20300101.json"
+    excluded_name = f"cell_{CREW_EXCLUSION_ARM_ID}_t2425_ashore_20300101.json"
+    (tmp_path / active_name).write_text(json.dumps(_mechanism_payload(RETEST_DEFERRAL_ARM_ID)), encoding="utf-8")
+    (tmp_path / excluded_name).write_text("{not json", encoding="utf-8")
+
+    scoped = _load_cells(tmp_path, treatment_arm_ids=(RETEST_DEFERRAL_ARM_ID,))
+
+    assert len(scoped) == 1
+    assert scoped[0]["pass1_decoupled_arm_id"] == RETEST_DEFERRAL_ARM_ID
+    with pytest.raises(json.JSONDecodeError):
+        _load_cells(tmp_path)
+
+
 def test_streaming_projection_preserves_pre_projection_mechanism_evidence(tmp_path: Path) -> None:
     payload = _mechanism_payload(RETEST_DEFERRAL_ARM_ID, ordering_violation=True)
     artifact = tmp_path / "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300101.json"
