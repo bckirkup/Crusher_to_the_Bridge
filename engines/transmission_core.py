@@ -12536,8 +12536,8 @@ class TransmissionCore:
                 "total": 0,
                 "day3_6": 0,
                 "fomite_zone_class": self._fomite_zone_class(zone_name),
-                "routine_events_per_day": round(float(ev_per_day), 4),
-                "routine_coverage": round(float(cov), 4),
+                "routine_events_per_day": float(ev_per_day),
+                "routine_coverage": float(cov),
             },
         )
         hub_bucket["total"] += 1
