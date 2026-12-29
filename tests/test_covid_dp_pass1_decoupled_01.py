@@ -592,6 +592,7 @@ def test_production_receipt_gate_rejects_capture_failed_arm(tmp_path: Path, monk
         "canary_nondegenerate": True,
         "campaign_image_digest": VALID_DIGEST,
         "campaign_engine_git_sha": VALID_SHA,
+        "campaign_engine_tree_sha256": VALID_TREE,
         "campaign_queue": campaign["queue"],
         "campaign_s3_prefix": campaign["s3_prefix"].lstrip("/"),
         "production_fanout_authorized": {
@@ -612,6 +613,13 @@ def test_production_receipt_gate_rejects_capture_failed_arm(tmp_path: Path, monk
     launcher._validate_canary_receipt(
         str(receipt_path), campaign, campaign["queue"], block_name=block_name, block=block,
     )
+
+    receipt["campaign_engine_tree_sha256"] = "0" * 64
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+    with pytest.raises(SystemExit, match="campaign_engine_tree_sha256"):
+        launcher._validate_canary_receipt(
+            str(receipt_path), campaign, campaign["queue"], block_name=block_name, block=block,
+        )
 
 
 # ── Operational-canary artifact identity ─────────────────────────────────
