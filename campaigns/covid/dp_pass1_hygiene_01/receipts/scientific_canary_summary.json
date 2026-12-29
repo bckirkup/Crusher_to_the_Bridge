@@ -347,7 +347,9 @@
     "queue_max_vcpus": 256,
     "cost_sensitive_packing_note": "observed instance types have about 2 GiB memory per vCPU while each child reserves 4096 MB, so effective packing is roughly one child per 2 vCPU; idealized full-capacity concurrency is about 128 children, making 480 cells roughly four waves plus scheduling/Spot variance",
     "estimated_wall_clock_note": "canary first-start-to-last-stop was 560 s with 20 concurrent children; production is roughly four such waves under idealized packing, plus queue/provisioning and straggler variance",
-    "storage_note": "canary mean artifact size was about 9.0 MB, so production is roughly 4.3 GB of JSON artifacts before lifecycle archival"
+    "storage_note": "canary mean artifact size was about 9.0 MB, so production is roughly 4.3 GB of JSON artifacts before lifecycle archival",
+    "estimated_treatment_plus_control_uncompressed_readout_bytes": 8584912464,
+    "local_readout_memory_note": "current local readout loads full artifacts in memory; canary inputs were about 358 MB total, but this VM has 7.7 GiB RAM, so production readout needs streaming/reducer implementation or a larger worker"
   },
   "firewall": {
     "held_out_targets_read": false,
@@ -355,5 +357,5 @@
     "gm_blind_val_02_sealed": true,
     "clean": true
   },
-  "decision_required": "whether to authorize the full 480-cell production fan-out despite the adverse qualitative capture signal, or stop/redirect this Pass-1 mechanism line"
+  "decision_required": "whether to authorize the full 480-cell production fan-out despite the adverse qualitative capture signal, or stop/redirect this Pass-1 mechanism line; if authorizing production, choose the production readout-memory plan"
 }

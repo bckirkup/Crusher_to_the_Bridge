@@ -102,8 +102,9 @@ Measured canary scaling facts:
 - Canary first-child-start to last-child-stop: 560 s with 20 concurrent children; submission-create to last-child-stop: 672 s.
 - The queue maximum is 256 vCPUs, but observed instance types have about 2 GiB memory per vCPU while each child reserves 4096 MB. Effective packing is therefore roughly one child per 2 vCPUs, or about 128 concurrent children under idealized full-capacity packing.
 - Production is therefore roughly four such waves under idealized packing, plausibly about 30-45 minutes plus queue/Spot/provisioning/straggler variance. This is an estimate, not a guarantee.
-- Canary artifacts totaled 179.9 MB for 20 cells (mean about 9.0 MB each). At that mean, 480 production cells are roughly **4.3 GB** of JSON artifacts.
+- Canary artifacts totaled 179.9 MB for 20 treatment cells (mean about 9.0 MB each). At that mean, 480 production treatment cells are roughly **4.3 GB** of JSON artifacts; treatment plus paired-control readout inputs are roughly 8.5 GB uncompressed.
+- The current local readout is full-artifact in-memory. The canary inputs were only about 358 MB total, but this VM has 7.7 GiB RAM, so a production readout needs a streaming/reducer implementation or a larger readout worker before the fan-out is read out. This does not affect canary validity.
 
 ## Exact decision required
 
-Decide whether to authorize the full 480-cell production fan-out despite the adverse qualitative capture signal, or stop/redirect this Pass-1 mechanism line. No production submission has been made.
+Decide whether to authorize the full 480-cell production fan-out despite the adverse qualitative capture signal, or stop/redirect this Pass-1 mechanism line. If production is authorized, the readout-memory plan above needs to be chosen as part of that authorization. No production submission has been made.
