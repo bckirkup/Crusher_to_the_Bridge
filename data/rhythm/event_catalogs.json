@@ -5411,8 +5411,8 @@
               "event_id": "sanctuary_open",
               "event_class": "open_venue",
               "window": [
-                "08:00",
-                "18:00"
+                "14:00",
+                "17:30"
               ],
               "venue_roles": [
                 "adults_retreat"
@@ -5427,12 +5427,12 @@
                   "child"
                 ]
               },
-              "participation_fraction": 0.15,
-              "occupancy_share": 0.3,
+              "participation_fraction": 0.06,
+              "occupancy_share": 0.15,
               "egress_mode": "rolling",
               "source": {
                 "class": "notional",
-                "rule": "Adult-only (18+) The Sanctuary retreat split out from all-ages quiet_deck to enforce age-segregated venue access."
+                "rule": "Adult-only (18+) afternoon The Sanctuary retreat session (800 m^3 paid deck; outside 12:00-14:00 lunch budget) split out from all-ages quiet_deck to enforce age-segregated venue access."
               }
             },
             {

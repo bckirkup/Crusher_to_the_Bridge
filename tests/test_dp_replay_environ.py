@@ -228,7 +228,9 @@ def test_disposition_claims_free_and_meal() -> None:
         z["name"] for z in zones
         if z.get("cabin_ventilation_type") == "interior_hvac"
     )
-    agents = [_agent(i, home=interior, party=i // 2) for i in range(200)]
+    # Use 600 agents (~250 uncommitted at lunch) so the Binomial sampling
+    # floor on meal_home stays comfortably above 0.2 across RNG stream shifts.
+    agents = [_agent(i, home=interior, party=i // 2) for i in range(600)]
     layer.deal_day(agents, "sea_day", set(), 1)
     free_hits = [
         layer.location_for(a, 10, "Free") for a in agents
