@@ -1,0 +1,81 @@
+{
+  "schema": "crusher/c10-a3-expedite-ablation-firewall-immutability/v1",
+  "generated_at_utc": "2026-12-29T00:18:52.884306+00:00",
+  "pass": true,
+  "execution_scope": {
+    "campaign_id": "noro_c10_a3_expedite_ablation",
+    "production_arrays_submitted": false,
+    "scientific_canary_parent_array_job_ids": {
+      "N0_baseline": "afc5edb4-023f-49f9-91d4-f42d91e62319",
+      "N1_hand_wash": "fb04a444-95e5-4863-a298-310cac2fae1b",
+      "N2_wet_unit_flush_low": "6c5f9184-8341-46ea-a8f3-0e010539d4e5",
+      "N2_wet_unit_flush_johnson_hi": "8ba62e30-d68e-4bc5-8ab4-70ca6a7658eb",
+      "N3_rot0": "a91a33f8-400a-4346-8964-b569e06aecc7",
+      "food_only_parity": "9ab98281-d177-4936-8301-02f26a50dade"
+    }
+  },
+  "forbidden_source_tree_changes": {
+    "roots": [
+      "crusher_labs/",
+      "engines/",
+      "data/"
+    ],
+    "changed_paths": [],
+    "pass": true
+  },
+  "changed_paths_in_execution_branch": [
+    "campaigns/noro/c10_a3_expedite_ablation/LEDGER.md",
+    "campaigns/noro/c10_a3_expedite_ablation/READOUT.md",
+    "campaigns/noro/c10_a3_expedite_ablation/campaign.json",
+    "campaigns/noro/c10_a3_expedite_ablation/receipts/execution_halt_before_production.json",
+    "campaigns/noro/c10_a3_expedite_ablation/receipts/firewall_immutability.json",
+    "campaigns/noro/c10_a3_expedite_ablation/receipts/operational_canary_validation.json",
+    "campaigns/noro/c10_a3_expedite_ablation/receipts/scientific_canary_batch_execution_manifest.json",
+    "campaigns/noro/c10_a3_expedite_ablation/receipts/scientific_canary_degeneracy_detail.json",
+    "campaigns/noro/c10_a3_expedite_ablation/receipts/scientific_canary_provenance_audit.json",
+    "campaigns/noro/c10_a3_expedite_ablation/receipts/scientific_canary_s3_objects.json",
+    "campaigns/noro/c10_a3_expedite_ablation/receipts/scientific_canary_validation.json",
+    "docs/README.md",
+    "docs/ledger/NORO-C10-A3-EXPEDITE-EXECUTION-01.md",
+    "docs/ledger/README.md",
+    "docs/norovirus/c10_a3_expedite_handoff_2026_12_28.md",
+    "docs/norovirus/norovirus_open_ledger.md",
+    "tests/test_c4_p6_sbc_stan_elsei_hygiene.py",
+    "tests/test_noro_c10_a3_expedite_ablation.py"
+  ],
+  "config_invariant": {
+    "path": "crusher_labs/config.yaml",
+    "sanitary_visit_mode": "none",
+    "expected": "none",
+    "pass": true
+  },
+  "c5_confirmatory_summary_immutability": {
+    "path": "docs/norovirus/c5_confirmatory_n20_run_summary.csv",
+    "sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "expected_sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "pass": true
+  },
+  "gm_blind_val_02_seal": {
+    "path": "campaigns/covid/gm_blind_val_02/campaign.json",
+    "sealed": true,
+    "status": "sealed",
+    "theta_lock_theta": null,
+    "pass": true
+  },
+  "heldout_anchor_firewall": {
+    "covid_h5_touched_or_scored": false,
+    "covid_t3_touched_or_scored": false,
+    "greg_mortimer_touched_or_scored": false,
+    "isakbaeva_day5_cabinmate_or_touched_or_scored": false,
+    "other_heldout_anchor_touched_or_scored": false,
+    "evidence": "execution submitted only noro/c10_a3_expedite_ablation operational and scientific-canary jobs; production was not submitted; no engine/data/heldout files changed",
+    "pass": true
+  },
+  "promotion_firewall": {
+    "config_yaml_promoted": false,
+    "covid_confirmatory_promotion_triggered": false,
+    "flu_confirmatory_promotion_triggered": false,
+    "norovirus_confirmatory_promotion_triggered": false,
+    "pass": true
+  }
+}

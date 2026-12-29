@@ -18,7 +18,7 @@
   "engine_git_sha": "bdc20c35148816bf27e46dae8fd73f4d0d712747",
   "engine_tree_sha256": "7402070e97bb63850580d3dfca38b04e2b13037cc238a7fa7725fd8554ccad0a",
   "require_image_digest": true,
-  "lifecycle_status": "execution_in_progress",
+  "lifecycle_status": "executed_canary_failed_halted_preproduction",
   "readout": "campaigns/noro/c10_a3_expedite_ablation/reduce.py",
   "canary": {
     "block": "N0_baseline",
@@ -494,7 +494,7 @@
       ]
     }
   },
-  "status": "execution_in_progress",
+  "status": "halted_canary_failed",
   "governance": {
     "adv048_waiver": {
       "waiver_granted": true,
