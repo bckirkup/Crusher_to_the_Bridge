@@ -59,6 +59,7 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     _extract_before_share,
     _extract_capture_serial,
     _extract_during_counts,
+    _is_founder,
     evaluate_rung,
     extract_arm_id,
 )
@@ -985,7 +986,9 @@ def evaluate_decomp_02b_v7(
         "provenance_audit": _audit_provenance(cells),
         "adv123_telemetry_audit": audit_adv123_cell_telemetry(cells),
         "t4_mizumoto_day31_audit": audit_mizumoto_day31_t4(cells),
-        "realized_generation_time_d0_15": aggregate_realized_generation_time(cells),
+        "realized_generation_time_d0_15": aggregate_realized_generation_time(
+            [cell for cell in cells if _is_founder(cell)],
+        ),
         "n_total_cells": len(cells),
         "n_blocks_observed": len(block_rungs),
         "founder_admissibility_summary": {

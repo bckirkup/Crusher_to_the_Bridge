@@ -24,18 +24,38 @@ from picard_framework.analysis.generation_time import (  # noqa: E402
     DEFAULT_REALIZED_GT_MAX_DAY,
     aggregate_realized_generation_time,
     extract_cell_realized_generation_time,
+    is_founder_cell,
 )
+
+_SUMMARY_SCHEMA = "crusher/realized-generation-time-d0-15/v1"
+_CELL_PAYLOAD_MARKERS: frozenset[str] = frozenset({
+    "passive_transmission_tree",
+    "transmission_tree",
+    "realized_generation_time_d0_15",
+    "seed_ring",
+    "observables",
+    "cell",
+    "is_founder",
+    "aboard_window_acquisitions",
+    "cumulative_ever_infected",
+})
 
 
 def _is_founder_cell(cell: Mapping[str, Any]) -> bool:
-    if cell.get("is_founder") is not None:
-        return bool(cell["is_founder"])
-    seed_ring = cell.get("seed_ring")
-    if isinstance(seed_ring, Mapping) and seed_ring.get("aboard_window_acquisitions") is not None:
-        return int(seed_ring["aboard_window_acquisitions"]) >= 1
-    if cell.get("aboard_window_acquisitions") is not None:
-        return int(cell["aboard_window_acquisitions"]) >= 1
-    return True
+    return is_founder_cell(cell)
+
+
+def _is_cell_artifact_name(name_or_key: str) -> bool:
+    base = Path(name_or_key).name
+    return base.startswith("cell_") and base.endswith(".json")
+
+
+def _is_cell_payload(raw: Any) -> bool:
+    if not isinstance(raw, dict):
+        return False
+    if raw.get("schema") == _SUMMARY_SCHEMA or "by_arm_theta" in raw:
+        return False
+    return any(key in raw for key in _CELL_PAYLOAD_MARKERS)
 
 
 def _cell_group_key(cell: Mapping[str, Any]) -> tuple[str, float]:
@@ -45,10 +65,17 @@ def _cell_group_key(cell: Mapping[str, Any]) -> tuple[str, float]:
     return arm_id, theta
 
 
-def _iter_local_cells(cells_dir: Path) -> Iterable[dict[str, Any]]:
-    for path in sorted(cells_dir.rglob("*.json")):
+def _iter_local_cells(
+    cells_dir: Path,
+    *,
+    exclude_path: Path | None = None,
+) -> Iterable[dict[str, Any]]:
+    excluded = exclude_path.resolve() if exclude_path is not None else None
+    for path in sorted(cells_dir.rglob("cell_*.json")):
+        if excluded is not None and path.resolve() == excluded:
+            continue
         raw = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(raw, dict):
+        if _is_cell_payload(raw):
             yield raw
 
 
@@ -71,11 +98,11 @@ def _iter_s3_cells(s3_prefix: str) -> Iterable[dict[str, Any]]:
     for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
         for obj in page.get("Contents") or ():
             key = str(obj.get("Key") or "")
-            if not key.endswith(".json"):
+            if not _is_cell_artifact_name(key):
                 continue
             body = client.get_object(Bucket=bucket, Key=key)["Body"].read()
             raw = json.loads(body.decode("utf-8"))
-            if isinstance(raw, dict):
+            if _is_cell_payload(raw):
                 yield raw
 
 
@@ -113,7 +140,7 @@ def summarize_cells(
         for (arm_id, theta), group in sorted(grouped.items())
     ]
     return {
-        "schema": "crusher/realized-generation-time-d0-15/v1",
+        "schema": _SUMMARY_SCHEMA,
         "max_day": int(max_day),
         "founders_only": bool(founders_only),
         "n_cells_scanned": n_total,
@@ -162,7 +189,7 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     cells = (
-        _iter_local_cells(args.cells_dir)
+        _iter_local_cells(args.cells_dir, exclude_path=args.out_json)
         if args.cells_dir is not None
         else _iter_s3_cells(args.s3_prefix)
     )

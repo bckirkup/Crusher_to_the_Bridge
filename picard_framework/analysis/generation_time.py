@@ -16,6 +16,31 @@ from engines.sim_clock import SimClock
 
 DEFAULT_REALIZED_GT_MAX_DAY: int = 15
 MIZUMOTO_DAY31_MAX_DAY: int = 31
+FOUNDER_MIN_ACQUISITIONS: int = 10
+
+
+def is_founder_cell(
+    cell: Mapping[str, Any],
+    *,
+    min_acq: int = FOUNDER_MIN_ACQUISITIONS,
+) -> bool:
+    """Canonical founder-cell predicate matching ``dp_union_04.readout._is_founder``."""
+    if cell.get("is_founder") is not None:
+        return bool(cell["is_founder"])
+    seed_ring = cell.get("seed_ring")
+    if isinstance(seed_ring, Mapping) and seed_ring.get("aboard_window_acquisitions") is not None:
+        return int(seed_ring["aboard_window_acquisitions"]) >= min_acq
+    if cell.get("aboard_window_acquisitions") is not None:
+        return int(cell["aboard_window_acquisitions"]) >= min_acq
+    if cell.get("non_index_acquisitions") is not None:
+        return int(cell["non_index_acquisitions"]) >= min_acq
+    ever_inf = cell.get("cumulative_ever_infected")
+    if ever_inf is not None:
+        return max(0, int(ever_inf) - 1) >= min_acq
+    obs = cell.get("observables") or {}
+    if isinstance(obs, Mapping):
+        return int(obs.get("recorded_onsets", 0)) >= min_acq
+    return False
 
 
 def _percentile(sorted_vals: Sequence[float], q: float) -> float | None:
@@ -84,12 +109,57 @@ def _extract_tree_edges(cell: Mapping[str, Any]) -> Sequence[Any] | None:
     return None
 
 
+def _seed_default_acquisition_epoch(
+    cell: Mapping[str, Any],
+    clock: SimClock,
+) -> int:
+    """Recover pre-boarding seed acquisition epoch using the same rounding as ``_apply_one_seed``."""
+    candidates: list[Any] = []
+    seed_ring = cell.get("seed_ring")
+    if isinstance(seed_ring, Mapping):
+        seed_spec = seed_ring.get("seed_spec")
+        if isinstance(seed_spec, Mapping):
+            candidates.append(seed_spec.get("infection_age_days"))
+    cell_meta = cell.get("cell")
+    if isinstance(cell_meta, Mapping):
+        candidates.append(cell_meta.get("infection_age_days"))
+    candidates.append(cell.get("infection_age_days"))
+    candidates.append(cell.get("index_infection_age_days"))
+
+    for raw_age in candidates:
+        if raw_age is None:
+            continue
+        age_days = float(raw_age)
+        if math.isfinite(age_days) and age_days >= 0.0:
+            return -int(round(clock.epochs_for_days(age_days)))
+    return 0
+
+
+def _resolve_seeded_host_epoch(
+    item: Mapping[str, Any],
+    clock: SimClock,
+    default_acq: int,
+) -> int:
+    if item.get("acquisition_epoch") is not None:
+        return int(item["acquisition_epoch"])
+    if item.get("infection_epoch") is not None:
+        return int(item["infection_epoch"])
+    raw_age = item.get("infection_age_days")
+    if raw_age is not None:
+        age_days = float(raw_age)
+        if math.isfinite(age_days) and age_days >= 0.0:
+            return -int(round(clock.epochs_for_days(age_days)))
+    return default_acq
+
+
 def _seed_acquisition_maps(
     cell: Mapping[str, Any],
-) -> tuple[dict[int, int], dict[int, int]]:
-    """Return initial ``(acq_epoch_by_agent, generation_by_agent)`` for seeded index hosts."""
+    clock: SimClock,
+) -> tuple[dict[int, int], dict[int, int], int]:
+    """Return initial ``(acq_epoch_by_agent, generation_by_agent, default_seed_acq)``."""
     acq: dict[int, int] = {}
     gen: dict[int, int] = {}
+    default_acq = _seed_default_acquisition_epoch(cell, clock)
     sources: list[Any] = []
     seed_ring = cell.get("seed_ring")
     if isinstance(seed_ring, Mapping):
@@ -98,17 +168,16 @@ def _seed_acquisition_maps(
     for item in sources:
         if isinstance(item, Mapping) and item.get("agent_id") is not None:
             aid = int(item["agent_id"])
-            ep = int(item.get("infection_epoch", item.get("acquisition_epoch", 0)) or 0)
-            acq[aid] = ep
+            acq[aid] = _resolve_seeded_host_epoch(item, clock, default_acq)
             gen[aid] = 0
         elif isinstance(item, int):
-            acq[int(item)] = 0
+            acq[int(item)] = default_acq
             gen[int(item)] = 0
     if cell.get("index_agent_id") is not None:
         aid = int(cell["index_agent_id"])
-        acq.setdefault(aid, 0)
+        acq.setdefault(aid, default_acq)
         gen.setdefault(aid, 0)
-    return acq, gen
+    return acq, gen, default_acq
 
 
 def _parse_valid_edge(edge: Any) -> tuple[int, int, int | None, int | None] | None:
@@ -156,7 +225,7 @@ def extract_cell_realized_generation_time(
         }
 
     clock = _resolve_cell_clock(cell, epoch_duration_hours=epoch_duration_hours)
-    acq_epoch, gen_map = _seed_acquisition_maps(cell)
+    acq_epoch, gen_map, default_seed_acq = _seed_acquisition_maps(cell, clock)
     parsed = [
         item for edge in tree if (item := _parse_valid_edge(edge)) is not None
     ]
@@ -172,7 +241,7 @@ def extract_cell_realized_generation_time(
             continue
         day_val = float(clock.days_elapsed(ep))
         if src is not None and src not in acq_epoch and edge_gen == 1:
-            acq_epoch[src] = 0
+            acq_epoch[src] = default_seed_acq
             gen_map[src] = 0
         acq_epoch[tgt] = ep
         if edge_gen is not None:

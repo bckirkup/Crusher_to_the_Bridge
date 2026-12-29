@@ -47,6 +47,7 @@ if str(_REPO_ROOT) not in sys.path:
 from picard_framework.analysis.generation_time import (  # noqa: E402
     aggregate_realized_generation_time,
     aggregate_role_stratified_day31,
+    is_founder_cell,
 )
 from simulation_utils.launch_gate.models import (  # noqa: E402
     CLOSED_NONESSENTIAL_ZONE_FUNCTIONS,
@@ -128,20 +129,7 @@ def _mean(values: Sequence[float]) -> float | None:
 
 
 def _is_founder(cell: Mapping[str, Any], min_acq: int = FOUNDER_MIN_ACQUISITIONS) -> bool:
-    if "is_founder" in cell:
-        return bool(cell["is_founder"])
-    seed_ring = cell.get("seed_ring")
-    if isinstance(seed_ring, Mapping) and "aboard_window_acquisitions" in seed_ring:
-        return int(seed_ring["aboard_window_acquisitions"]) >= min_acq
-    if "aboard_window_acquisitions" in cell:
-        return int(cell["aboard_window_acquisitions"]) >= min_acq
-    if "non_index_acquisitions" in cell:
-        return int(cell["non_index_acquisitions"]) >= min_acq
-    ever_inf = cell.get("cumulative_ever_infected")
-    if ever_inf is not None:
-        return max(0, int(ever_inf) - 1) >= min_acq
-    obs = cell.get("observables") or {}
-    return int(obs.get("recorded_onsets", 0)) >= min_acq
+    return is_founder_cell(cell, min_acq=min_acq)
 
 
 def extract_arm_id(cell: Mapping[str, Any]) -> str:

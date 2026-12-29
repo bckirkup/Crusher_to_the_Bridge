@@ -16,6 +16,8 @@ from campaigns.covid.dp_route_decomp_02b_v6.readout import (
 )
 from campaigns.covid.dp_route_decomp_02b_v7.readout import (
     audit_mizumoto_day31_t4 as audit_v7_t4,
+)
+from campaigns.covid.dp_route_decomp_02b_v7.readout import (
     project_cell_for_memory,
 )
 from campaigns.covid.dp_union_04.readout import evaluate_rung
@@ -344,3 +346,141 @@ def test_adv139_balcony_outdoor_air_exchange_override_and_validation() -> None:
     assert math.isclose(tx_open._unit_air_exchange_rate("Cabin_Balcony"), 7.0)
     assert math.isclose(tx_closed._unit_air_exchange_rate("Cabin_Balcony"), 3.0)
     assert math.isclose(tx_open._unit_air_exchange_rate("Cabin_Interior"), tx_closed._unit_air_exchange_rate("Cabin_Interior"))
+
+
+# ── PR #1631 review regressions ──────────────────────────────────────────
+
+
+def test_adv138_worker_shaped_seed_age_and_canonical_founder_parity(tmp_path: Path) -> None:
+    """PR #1631: recover pre-boarding seed acquisition epoch and align founder filtering across paths."""
+    from campaigns.covid.dp_route_decomp_02b_theta_bracket.readout import (
+        evaluate_theta_bracket,
+    )
+    from campaigns.covid.dp_union_04.readout import _is_founder
+    from scripts.extract_realized_generation_time import summarize_cells
+
+    clock = SimClock(epoch_duration_hours=1.0, mode="hours")
+    # Worker-shaped artifact: seeded_hosts has no infection_epoch/acquisition_epoch; age lives in seed_spec.
+    day5_epoch = int(clock.epochs_for_days(5))
+    day9_epoch = int(clock.epochs_for_days(9))
+    worker_tree = [
+        {"epoch": day5_epoch, "source_agent_id": 10, "target_agent_id": 20, "generation": 1, "superinfection": False},
+        {"epoch": day9_epoch, "source_agent_id": 20, "target_agent_id": 30, "generation": 2, "superinfection": False},
+    ]
+    expected_seed_acq = -int(round(clock.epochs_for_days(2.8)))
+    expected_gen1_days = float(clock.days_elapsed(day5_epoch - expected_seed_acq))
+
+    founder_cell = {
+        "arm_id": "arm_2_3_agnostic",
+        "cell": {"theta": 2500.0, "arm_id": "arm_2_3_agnostic", "seed": 201},
+        "seed_ring": {
+            "seeded_count": 1,
+            "seed_spec": {"count": 1, "infection_age_days": 2.8, "onset_day": 3.0},
+            "seeded_hosts": [{"agent_id": 10, "role": "passenger", "agent_class": "passenger"}],
+            "aboard_window_acquisitions": 12,
+        },
+        "passive_transmission_tree": copy.deepcopy(worker_tree),
+    }
+    gt = extract_cell_realized_generation_time(founder_cell, max_day=15, include_samples=True)
+    assert math.isclose(gt["gen_1"]["mean_days"], expected_gen1_days, rel_tol=1e-12)
+    assert math.isclose(gt["gen_2_plus"]["mean_days"], 4.0, rel_tol=1e-12)
+
+    # Non-founder worker cell (5 aboard-window acquisitions < 10, no explicit is_founder flag)
+    non_founder_cell = copy.deepcopy(founder_cell)
+    non_founder_cell["cell"]["seed"] = 202
+    non_founder_cell["seed_ring"]["aboard_window_acquisitions"] = 5
+
+    assert _is_founder(founder_cell) is True
+    assert _is_founder(non_founder_cell) is False
+
+    rung = evaluate_rung(
+        2500.0,
+        [founder_cell, non_founder_cell],
+        founder_min_cells=1,
+        require_kagoshima_balance=False,
+        require_crew_exemption_window=False,
+        arm_id="arm_2_3_agnostic",
+    )
+    offline = summarize_cells([founder_cell, non_founder_cell], max_day=15, founders_only=True)
+    assert rung["n_founder"] == 1
+    assert offline["n_cells_included"] == 1
+    assert rung["realized_generation_time_d0_15"]["n_cells_with_tree"] == 1
+    assert offline["overall"]["n_cells_with_tree"] == 1
+    assert math.isclose(
+        offline["overall"]["gen_1"]["edge_weighted_mean_days"],
+        rung["realized_generation_time_d0_15"]["gen_1"]["edge_weighted_mean_days"],
+        rel_tol=1e-12,
+    )
+
+    # Verify theta-bracket top-level readout excludes non-founder cell too.
+    tb_cell = copy.deepcopy(non_founder_cell)
+    tb_cell["cell"]["theta"] = 1860.0
+    tb_readout = evaluate_theta_bracket({1860.0: [tb_cell]}, smoke_sample=True)
+    assert tb_readout["realized_generation_time_d0_15"]["n_cells_with_tree"] == 0
+
+    # Rerun safety when --out-json sits inside --cells-dir alongside non-cell JSONs
+    cells_dir = tmp_path / "cells"
+    cells_dir.mkdir()
+    (cells_dir / "cell_arm_2_3_agnostic_t2500_201.json").write_text(
+        json.dumps(founder_cell), encoding="utf-8",
+    )
+    (cells_dir / "manifest.json").write_text(json.dumps({"note": "not a cell"}), encoding="utf-8")
+    out_in_dir = cells_dir / "summary.json"
+    out_cell_prefixed = cells_dir / "cell_summary.json"
+    assert gt_cli_main(["--cells-dir", str(cells_dir), "--out-json", str(out_in_dir)]) == 0
+    first_run = json.loads(out_in_dir.read_text(encoding="utf-8"))
+    assert gt_cli_main(["--cells-dir", str(cells_dir), "--out-json", str(out_in_dir)]) == 0
+    second_run = json.loads(out_in_dir.read_text(encoding="utf-8"))
+    assert first_run == second_run
+    assert second_run["n_cells_scanned"] == 1
+    assert second_run["n_cells_included"] == 1
+    assert len(second_run["by_arm_theta"]) == 1
+
+    # Even a cell_-prefixed summary inside --cells-dir is rejected on rerun.
+    assert gt_cli_main(["--cells-dir", str(cells_dir), "--out-json", str(out_cell_prefixed)]) == 0
+    assert gt_cli_main(["--cells-dir", str(cells_dir), "--out-json", str(out_in_dir)]) == 0
+    third_run = json.loads(out_in_dir.read_text(encoding="utf-8"))
+    assert third_run["n_cells_scanned"] == 1
+    assert third_run["n_cells_included"] == 1
+
+
+def test_adv135_firewall_receipt_writers_preserve_legacy_pooled_in_band_status(
+    tmp_path: Path,
+) -> None:
+    """PR #1631: archived readouts containing legacy in_band report pooled_in_band_removed=False."""
+    from campaigns.covid.dp_route_decomp_02b_onset_linkage.write_firewall_receipt import (
+        DEFAULT_READOUT as ONSET_READOUT,
+    )
+    from campaigns.covid.dp_route_decomp_02b_onset_linkage.write_firewall_receipt import (
+        build_receipt as build_onset_receipt,
+    )
+    from campaigns.covid.dp_route_decomp_02b_pass1_ablation.write_firewall_receipt import (
+        DEFAULT_READOUT as PASS1_READOUT,
+    )
+    from campaigns.covid.dp_route_decomp_02b_pass1_ablation.write_firewall_receipt import (
+        build_receipt as build_pass1_receipt,
+    )
+    from campaigns.covid.dp_route_decomp_02b_theta_bracket.write_firewall_receipt import (
+        DEFAULT_READOUT as TB_READOUT,
+    )
+    from campaigns.covid.dp_route_decomp_02b_theta_bracket.write_firewall_receipt import (
+        build_receipt as build_tb_receipt,
+    )
+
+    for build_fn, default_path in (
+        (build_tb_receipt, TB_READOUT),
+        (build_pass1_receipt, PASS1_READOUT),
+        (build_onset_receipt, ONSET_READOUT),
+    ):
+        archived_receipt = build_fn(default_path)
+        assert archived_receipt["t4_day31_boundary"]["pooled_in_band_removed"] is False
+
+    # Modern readout with explicit pooled_in_band_removed=True (and no in_band) reports True.
+    modern_readout = json.loads(TB_READOUT.read_text(encoding="utf-8"))
+    modern_readout["t4_mizumoto_day31_audit"].pop("in_band", None)
+    modern_readout["t4_mizumoto_day31_audit"]["pooled_in_band_removed"] = True
+    modern_path = tmp_path / "modern_readout.json"
+    modern_path.write_text(json.dumps(modern_readout), encoding="utf-8")
+    modern_receipt = build_tb_receipt(modern_path)
+    assert modern_receipt["t4_day31_boundary"]["pooled_in_band_removed"] is True
+
