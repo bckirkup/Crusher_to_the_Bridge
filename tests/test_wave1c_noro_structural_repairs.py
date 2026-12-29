@@ -31,13 +31,17 @@ from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
 from picard_framework.analysis.sentinel.line_list import SentinelLedger  # noqa: E402
 
 
-def _load_r1_module(filename: str, mod_name: str) -> Any:
+_CAMPAIGN_LOCAL_MODULES = ("design", "reduce", "cell", "validate", "entry")
+
+
+def _load_campaign_module(campaign_dir: Path, filename: str, mod_name: str) -> Any:
     saved_path = list(sys.path)
-    saved_design = sys.modules.get("design")
+    saved_mods = {k: sys.modules.get(k) for k in _CAMPAIGN_LOCAL_MODULES}
     try:
-        sys.path.insert(0, str(R1_DIR))
-        sys.modules.pop("design", None)
-        spec = importlib.util.spec_from_file_location(mod_name, R1_DIR / filename)
+        sys.path.insert(0, str(campaign_dir))
+        for k in _CAMPAIGN_LOCAL_MODULES:
+            sys.modules.pop(k, None)
+        spec = importlib.util.spec_from_file_location(mod_name, campaign_dir / filename)
         assert spec is not None
         assert spec.loader is not None
         mod = importlib.util.module_from_spec(spec)
@@ -45,10 +49,15 @@ def _load_r1_module(filename: str, mod_name: str) -> Any:
         return mod
     finally:
         sys.path[:] = saved_path
-        if saved_design is not None:
-            sys.modules["design"] = saved_design
-        else:
-            sys.modules.pop("design", None)
+        for k, prev in saved_mods.items():
+            if prev is not None:
+                sys.modules[k] = prev
+            else:
+                sys.modules.pop(k, None)
+
+
+def _load_r1_module(filename: str, mod_name: str) -> Any:
+    return _load_campaign_module(R1_DIR, filename, mod_name)
 
 
 def test_adv133_sentinel_ledger_episode_fields_and_schema_validity() -> None:
@@ -465,30 +474,10 @@ def test_pr1632_harmonize_apply_rolls_back_on_commissioning_failure(
 
 def test_pr1632_c10_vs_c10b_food_conditioning_and_diagnostics_hydration() -> None:
     """C10 legacy parity rows classify unconditional; C10b classify 0xF00D; both hydrate diagnostics."""
-    c10_mod_path = REPO_ROOT / "campaigns" / "noro" / "c10_a3_expedite_ablation" / "reduce.py"
-    c10b_mod_path = REPO_ROOT / "campaigns" / "noro" / "c10b_a3_expedite_ablation" / "reduce.py"
-
-    def _load_mod(path: Path, name: str) -> Any:
-        saved_path = list(sys.path)
-        saved_design = sys.modules.get("design")
-        try:
-            sys.path.insert(0, str(path.parent))
-            sys.modules.pop("design", None)
-            spec = importlib.util.spec_from_file_location(name, path)
-            assert spec is not None
-            assert spec.loader is not None
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            return mod
-        finally:
-            sys.path[:] = saved_path
-            if saved_design is not None:
-                sys.modules["design"] = saved_design
-            else:
-                sys.modules.pop("design", None)
-
-    c10_red = _load_mod(c10_mod_path, "_test_c10_red_pr1632")
-    c10b_red = _load_mod(c10b_mod_path, "_test_c10b_red_pr1632")
+    c10_dir = REPO_ROOT / "campaigns" / "noro" / "c10_a3_expedite_ablation"
+    c10b_dir = REPO_ROOT / "campaigns" / "noro" / "c10b_a3_expedite_ablation"
+    c10_red = _load_campaign_module(c10_dir, "reduce.py", "_test_c10_red_pr1632")
+    c10b_red = _load_campaign_module(c10b_dir, "reduce.py", "_test_c10b_red_pr1632")
 
     legacy_row = {
         "arm_id": "N0_baseline",
@@ -543,7 +532,12 @@ def test_pr1632_gi_specificity_reconciliation_preserves_genuine_and_apparent_tal
     """GI noise false positives inflate apparent posting while reconciling genuine sick calls."""
     import numpy as np
 
-    from campaigns.noro.c5_confirmatory_n20.cell import _reconciliation
+    c5_cell = _load_campaign_module(
+        REPO_ROOT / "campaigns" / "noro" / "c5_confirmatory_n20",
+        "cell.py",
+        "_test_c5_cell_pr1632",
+    )
+    _reconciliation = c5_cell._reconciliation
     from orchestrator_init import update_ever_reported_ids
     from orchestrator_record import _summary_counts
     from orchestrator_types import SimulationState
