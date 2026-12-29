@@ -1,0 +1,32 @@
+{
+  "schema": "crusher/covid-dp-pass1-ablation/canary-submission-progress/v1",
+  "generated_at_utc": "2026-12-29T09:53:25.714806+00:00",
+  "submissions": [
+    {
+      "submission_role": "single_child_operational_canary",
+      "block": "arm_2_3_pass1_only_t2320_ashore",
+      "job_name": "pass1-ablation-opcanary-20261229",
+      "job_id": "96be7507-45c2-4796-a1c8-4f8691af5aa4",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:1",
+      "launch_gate": "PASS",
+      "status": "SUCCEEDED",
+      "validation": "valid",
+      "completed_at_utc": "2026-12-29T10:00:27.060210+00:00"
+    },
+    {
+      "submission_role": "validated_prereceipt_canary20",
+      "block": "arm_2_3_pass1_only_t2320_ashore",
+      "size": 20,
+      "job_name": "pass1-ablation-prereceipt20-20261229",
+      "job_id": "1e06ea5c-711d-4198-96e7-db3babd0f5f0",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:2",
+      "launch_gate": "PASS",
+      "status": "SUCCEEDED",
+      "validation": "valid_nondegenerate",
+      "valid_cells": "20/20"
+    }
+  ],
+  "operational_validation_receipt": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/operational_canary_validation.json",
+  "prereceipt_validation_receipt": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/prereceipt_canary20_validation.json",
+  "updated_at_utc": "2026-12-29T10:29:59.476946+00:00"
+}
