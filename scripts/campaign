@@ -97,18 +97,24 @@ def _enforce_campaign_executable(spec: dict) -> None:
             f"campaign {name!r} is hard-archived{suffix} (ADV-092) "
             "and cannot be run, rendered, or submitted",
         )
-    lifecycle_status = str(spec.get("lifecycle_status") or "").strip().lower()
-    if lifecycle_status.startswith("executed"):
-        raise _die(
-            f"campaign {name!r} has terminal lifecycle status {lifecycle_status!r} "
-            "and cannot be rendered or submitted; create a successor campaign/prefix",
-        )
     theta_lock = spec.get("theta_lock")
     lock_unlocked = isinstance(theta_lock, dict) and theta_lock.get("theta") is None
     if spec.get("sealed") is True or spec.get("status") == "sealed" or lock_unlocked:
         raise _die(
             f"campaign {name!r} is SEALED (theta_lock.theta is null; ADV-092/ADV-048) "
             "and cannot be executed or submitted until prerequisites lock",
+        )
+
+
+def _enforce_campaign_submittable(spec: dict) -> None:
+    """Fail closed on archived/sealed campaigns and terminal measured executions."""
+    _enforce_campaign_executable(spec)
+    lifecycle_status = str(spec.get("lifecycle_status") or "").strip().lower()
+    if lifecycle_status.startswith("executed"):
+        raise _die(
+            f"campaign {spec.get('name')!r} has terminal lifecycle status "
+            f"{lifecycle_status!r} and cannot be rendered or submitted; "
+            "create a successor campaign/prefix",
         )
 
 
@@ -387,7 +393,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def _render_jobdef(spec: dict, account: str, region: str) -> dict:
-    _enforce_campaign_executable(spec)
+    _enforce_campaign_submittable(spec)
     template = _read_confined_text(_JOBDEF_TEMPLATE, allowed_roots=(str(_JOBDEF_TEMPLATE),))
     resources = spec.get("resources") or {}
     image_sep, image_ref = _resolve_pinned_image(spec)
@@ -679,7 +685,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
             "submit needs a campaign and --block (or --analysis-spec)",
         )
     directory, spec = _load_spec(args.campaign)
-    _enforce_campaign_executable(spec)
+    _enforce_campaign_submittable(spec)
     _resolve_pinned_image(spec)
     block = _block(spec, args.block)
     # Validate the submission shape before registering anything: a
