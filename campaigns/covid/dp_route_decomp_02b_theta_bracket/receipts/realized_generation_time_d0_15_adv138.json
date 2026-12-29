@@ -1,0 +1,421 @@
+{
+  "schema": "crusher/realized-generation-time-d0-15/v1",
+  "max_day": 15,
+  "founders_only": true,
+  "n_cells_scanned": 1920,
+  "n_cells_included": 1038,
+  "overall": {
+    "max_day": 15,
+    "n_cells": 1038,
+    "n_cells_with_tree": 1038,
+    "n_window_edges_total": 761231,
+    "n_resolved_edges_total": 761231,
+    "overall": {
+      "n_cells_with_edges": 1038,
+      "n_edges_total": 761231,
+      "edge_weighted_mean_days": 3.910932259721422,
+      "cell_mean_median_days": 3.9136003042238796,
+      "cell_median_median_days": 3.6666666666666665
+    },
+    "gen_1": {
+      "n_cells_with_edges": 1038,
+      "n_edges_total": 9510,
+      "edge_weighted_mean_days": 4.997419383105514,
+      "cell_mean_median_days": 4.916666666666667,
+      "cell_median_median_days": 4.802083333333334
+    },
+    "gen_2_plus": {
+      "n_cells_with_edges": 1038,
+      "n_edges_total": 751721,
+      "edge_weighted_mean_days": 3.8971871434570353,
+      "cell_mean_median_days": 3.898616211070311,
+      "cell_median_median_days": 3.625
+    }
+  },
+  "by_arm_theta": [
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 1860.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 75,
+        "n_cells_with_tree": 75,
+        "n_window_edges_total": 37477,
+        "n_resolved_edges_total": 37477,
+        "overall": {
+          "n_cells_with_edges": 75,
+          "n_edges_total": 37477,
+          "edge_weighted_mean_days": 4.023104170557941,
+          "cell_mean_median_days": 4.018979057591623,
+          "cell_median_median_days": 3.75
+        },
+        "gen_1": {
+          "n_cells_with_edges": 75,
+          "n_edges_total": 613,
+          "edge_weighted_mean_days": 5.020663404023926,
+          "cell_mean_median_days": 4.875,
+          "cell_median_median_days": 4.895833333333334
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 75,
+          "n_edges_total": 36864,
+          "edge_weighted_mean_days": 4.006516068070024,
+          "cell_mean_median_days": 4.011125104953821,
+          "cell_median_median_days": 3.7083333333333335
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 1944.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 77,
+        "n_cells_with_tree": 77,
+        "n_window_edges_total": 43192,
+        "n_resolved_edges_total": 43192,
+        "overall": {
+          "n_cells_with_edges": 77,
+          "n_edges_total": 43192,
+          "edge_weighted_mean_days": 3.9970036889547456,
+          "cell_mean_median_days": 3.9835984095427435,
+          "cell_median_median_days": 3.7083333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 77,
+          "n_edges_total": 648,
+          "edge_weighted_mean_days": 5.0360082304526745,
+          "cell_mean_median_days": 4.912037037037037,
+          "cell_median_median_days": 4.833333333333333
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 77,
+          "n_edges_total": 42544,
+          "edge_weighted_mean_days": 3.9811783095148554,
+          "cell_mean_median_days": 3.9732562038900063,
+          "cell_median_median_days": 3.7083333333333335
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2032.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 79,
+        "n_cells_with_tree": 79,
+        "n_window_edges_total": 46773,
+        "n_resolved_edges_total": 46773,
+        "overall": {
+          "n_cells_with_edges": 79,
+          "n_edges_total": 46773,
+          "edge_weighted_mean_days": 3.9511577191969725,
+          "cell_mean_median_days": 3.9574275362318843,
+          "cell_median_median_days": 3.6666666666666665
+        },
+        "gen_1": {
+          "n_cells_with_edges": 79,
+          "n_edges_total": 688,
+          "edge_weighted_mean_days": 5.044815891472868,
+          "cell_mean_median_days": 4.861111111111111,
+          "cell_median_median_days": 4.833333333333333
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 79,
+          "n_edges_total": 46085,
+          "edge_weighted_mean_days": 3.934830566706449,
+          "cell_mean_median_days": 3.9303253529772864,
+          "cell_median_median_days": 3.625
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2124.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 82,
+        "n_cells_with_tree": 82,
+        "n_window_edges_total": 51746,
+        "n_resolved_edges_total": 51746,
+        "overall": {
+          "n_cells_with_edges": 82,
+          "n_edges_total": 51746,
+          "edge_weighted_mean_days": 3.9594823754493116,
+          "cell_mean_median_days": 3.9593230321468553,
+          "cell_median_median_days": 3.7083333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 82,
+          "n_edges_total": 724,
+          "edge_weighted_mean_days": 5.054155156537752,
+          "cell_mean_median_days": 4.912962962962963,
+          "cell_median_median_days": 4.927083333333334
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 82,
+          "n_edges_total": 51022,
+          "edge_weighted_mean_days": 3.943949015457384,
+          "cell_mean_median_days": 3.949200177591657,
+          "cell_median_median_days": 3.6666666666666665
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2220.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 82,
+        "n_cells_with_tree": 82,
+        "n_window_edges_total": 55203,
+        "n_resolved_edges_total": 55203,
+        "overall": {
+          "n_cells_with_edges": 82,
+          "n_edges_total": 55203,
+          "edge_weighted_mean_days": 3.957491742598531,
+          "cell_mean_median_days": 3.950711615654967,
+          "cell_median_median_days": 3.6666666666666665
+        },
+        "gen_1": {
+          "n_cells_with_edges": 82,
+          "n_edges_total": 747,
+          "edge_weighted_mean_days": 5.04668674698795,
+          "cell_mean_median_days": 4.862259615384616,
+          "cell_median_median_days": 4.729166666666666
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 82,
+          "n_edges_total": 54456,
+          "edge_weighted_mean_days": 3.9425507137260656,
+          "cell_mean_median_days": 3.9258884091972117,
+          "cell_median_median_days": 3.6666666666666665
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2320.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 85,
+        "n_cells_with_tree": 85,
+        "n_window_edges_total": 59485,
+        "n_resolved_edges_total": 59485,
+        "overall": {
+          "n_cells_with_edges": 85,
+          "n_edges_total": 59485,
+          "edge_weighted_mean_days": 3.91439158331232,
+          "cell_mean_median_days": 3.893735362997658,
+          "cell_median_median_days": 3.645833333333333
+        },
+        "gen_1": {
+          "n_cells_with_edges": 85,
+          "n_edges_total": 773,
+          "edge_weighted_mean_days": 5.014931004743424,
+          "cell_mean_median_days": 4.921296296296296,
+          "cell_median_median_days": 4.791666666666667
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 85,
+          "n_edges_total": 58712,
+          "edge_weighted_mean_days": 3.8999019223781626,
+          "cell_mean_median_days": 3.8816425120772946,
+          "cell_median_median_days": 3.625
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2425.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 88,
+        "n_cells_with_tree": 88,
+        "n_window_edges_total": 64728,
+        "n_resolved_edges_total": 64728,
+        "overall": {
+          "n_cells_with_edges": 88,
+          "n_edges_total": 64728,
+          "edge_weighted_mean_days": 3.936956700861039,
+          "cell_mean_median_days": 3.9327149082883404,
+          "cell_median_median_days": 3.6666666666666665
+        },
+        "gen_1": {
+          "n_cells_with_edges": 88,
+          "n_edges_total": 805,
+          "edge_weighted_mean_days": 4.978364389233954,
+          "cell_mean_median_days": 4.924189814814815,
+          "cell_median_median_days": 4.8125
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 88,
+          "n_edges_total": 63923,
+          "edge_weighted_mean_days": 3.923841966115481,
+          "cell_mean_median_days": 3.916207698106885,
+          "cell_median_median_days": 3.645833333333333
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2534.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 88,
+        "n_cells_with_tree": 88,
+        "n_window_edges_total": 67284,
+        "n_resolved_edges_total": 67284,
+        "overall": {
+          "n_cells_with_edges": 88,
+          "n_edges_total": 67284,
+          "edge_weighted_mean_days": 3.897284272635398,
+          "cell_mean_median_days": 3.885182221943329,
+          "cell_median_median_days": 3.625
+        },
+        "gen_1": {
+          "n_cells_with_edges": 88,
+          "n_edges_total": 834,
+          "edge_weighted_mean_days": 4.980165867306154,
+          "cell_mean_median_days": 4.911405723905723,
+          "cell_median_median_days": 4.770833333333333
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 88,
+          "n_edges_total": 66450,
+          "edge_weighted_mean_days": 3.883693253072486,
+          "cell_mean_median_days": 3.8786332275045012,
+          "cell_median_median_days": 3.604166666666667
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2648.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 92,
+        "n_cells_with_tree": 92,
+        "n_window_edges_total": 74412,
+        "n_resolved_edges_total": 74412,
+        "overall": {
+          "n_cells_with_edges": 92,
+          "n_edges_total": 74412,
+          "edge_weighted_mean_days": 3.9006785419914345,
+          "cell_mean_median_days": 3.894414627504241,
+          "cell_median_median_days": 3.625
+        },
+        "gen_1": {
+          "n_cells_with_edges": 92,
+          "n_edges_total": 849,
+          "edge_weighted_mean_days": 4.951511582253631,
+          "cell_mean_median_days": 4.946199633699633,
+          "cell_median_median_days": 4.6875
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 92,
+          "n_edges_total": 73563,
+          "edge_weighted_mean_days": 3.88855074335377,
+          "cell_mean_median_days": 3.8746935007889833,
+          "cell_median_median_days": 3.604166666666667
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2768.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 95,
+        "n_cells_with_tree": 95,
+        "n_window_edges_total": 81260,
+        "n_resolved_edges_total": 81260,
+        "overall": {
+          "n_cells_with_edges": 95,
+          "n_edges_total": 81260,
+          "edge_weighted_mean_days": 3.8687971736811884,
+          "cell_mean_median_days": 3.8768115942028984,
+          "cell_median_median_days": 3.5833333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 95,
+          "n_edges_total": 916,
+          "edge_weighted_mean_days": 4.976528384279476,
+          "cell_mean_median_days": 4.982142857142857,
+          "cell_median_median_days": 4.791666666666667
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 95,
+          "n_edges_total": 80344,
+          "edge_weighted_mean_days": 3.8561679569517753,
+          "cell_mean_median_days": 3.8604826546003013,
+          "cell_median_median_days": 3.5833333333333335
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 2893.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 97,
+        "n_cells_with_tree": 97,
+        "n_window_edges_total": 87728,
+        "n_resolved_edges_total": 87728,
+        "overall": {
+          "n_cells_with_edges": 97,
+          "n_edges_total": 87728,
+          "edge_weighted_mean_days": 3.8515216540519184,
+          "cell_mean_median_days": 3.840811044003451,
+          "cell_median_median_days": 3.5833333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 97,
+          "n_edges_total": 945,
+          "edge_weighted_mean_days": 4.962301587301586,
+          "cell_mean_median_days": 4.964285714285714,
+          "cell_median_median_days": 4.979166666666666
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 97,
+          "n_edges_total": 86783,
+          "edge_weighted_mean_days": 3.839426116482105,
+          "cell_mean_median_days": 3.8331160931525896,
+          "cell_median_median_days": 3.5833333333333335
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_agnostic",
+      "theta": 3024.0,
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 98,
+        "n_cells_with_tree": 98,
+        "n_window_edges_total": 91943,
+        "n_resolved_edges_total": 91943,
+        "overall": {
+          "n_cells_with_edges": 98,
+          "n_edges_total": 91943,
+          "edge_weighted_mean_days": 3.8406870742380237,
+          "cell_mean_median_days": 3.8257101198859287,
+          "cell_median_median_days": 3.5833333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 98,
+          "n_edges_total": 968,
+          "edge_weighted_mean_days": 4.953770661157023,
+          "cell_mean_median_days": 4.936342592592593,
+          "cell_median_median_days": 4.927083333333333
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 98,
+          "n_edges_total": 90975,
+          "edge_weighted_mean_days": 3.828843546761933,
+          "cell_mean_median_days": 3.8158307744797,
+          "cell_median_median_days": 3.552083333333333
+        }
+      }
+    }
+  ]
+}
