@@ -1,0 +1,48 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/local-validation/v1",
+  "recorded_at_utc": "2026-12-29T01:18:47.546656+00:00",
+  "recorded_at_git_sha": "319c765f026afe74b205626d7d74edbb583fdabc",
+  "focused_tests": [
+    {
+      "command": "python -m pytest tests/test_covid_dp_pass1_hygiene_01.py -q --tb=short",
+      "result": "18 passed",
+      "seconds": 1.32
+    },
+    {
+      "command": "python -m pytest tests/test_covid_dp_route_decomp_02b_onset_linkage.py -q --tb=short",
+      "result": "16 passed",
+      "measured_before_post_build_validation_tooling_commit": true
+    }
+  ],
+  "full_fast_suite": {
+    "command": "python -m pytest tests/ -m \"not slow\" -q -n 4 --tb=short",
+    "result": "10881 passed, 9 skipped",
+    "seconds": 492.02,
+    "warnings": 8273,
+    "note": "complete fast tier; slow posterior/recovery fits intentionally excluded by the repository fast-tier marker"
+  },
+  "static_guards": {
+    "targeted_precommit_on_branch_files": "pass",
+    "sonar_source_guards": "pass",
+    "clock_source_guards": "pass",
+    "sonar_workflow_guards": "pass",
+    "clock_config_guards": "pass",
+    "mandated_ruff_surface": "pass",
+    "precommit_scope_note": "pre-commit was run on the branch files; an all-files invocation autofixed four unrelated legacy files, which were immediately restored and were not included in this change"
+  },
+  "data_contracts": {
+    "tools_sanity_checker_from_config": "pass",
+    "scripts_pathogen_bundle_parity": "pass"
+  },
+  "smoke_entrypoints": {
+    "orchestrator_py": "pass; 24 epochs completed",
+    "presidio_runner_smoke_fleet_one_cruise": "pass"
+  },
+  "runtime_change_guard": {
+    "runtime_diff_receipt": "campaigns/covid/dp_pass1_hygiene_01/receipts/runtime_diff_verification.json",
+    "runtime_files_unchanged": true,
+    "epidemiological_constants_changed": false,
+    "norovirus_files_modified": false,
+    "gm_blind_val_02_files_modified": false
+  }
+}
