@@ -411,7 +411,8 @@
     "projection_rule": "read one raw artifact at a time, extract compact mechanism/provenance summaries before memory projection, and never retain full per-agent telemetry",
     "smoke_sample_mode": "Launch Gate Tier 3 contract-only mode; never selects theta or estimates production effects",
     "production_arm_selection": "production mode requires an explicit --production-arm for each treatment arm whose canary capture gate passed; completeness, mechanism exercise, pairing, and inference are scoped only to those authorized arms",
-    "submission_receipt_compatibility": "scientific canary mode emits scripts/campaign-compatible valid/errors/cells/nondegeneracy/pin fields plus per-arm production_fanout_authorized gates; production submission is rejected unless the gate for the submitted arm is true"
+    "submission_receipt_compatibility": "scientific canary mode emits scripts/campaign-compatible valid/errors/cells/nondegeneracy/pin fields plus per-arm production_fanout_authorized gates; production submission is rejected unless the gate for the submitted arm is true",
+    "canary_arm_independence": "scientific canary validation normally covers both arms, but an explicit repeated --canary-arm scope may certify one passing arm independently when the other arm cannot produce a valid canary; scoped receipts omit the failed arm fanout gate"
   },
   "launch_gate_contract": {
     "tier1": "manifest provenance, immutable digest pin once frozen, coordinate/control grammar, archived-control separation, firewall",

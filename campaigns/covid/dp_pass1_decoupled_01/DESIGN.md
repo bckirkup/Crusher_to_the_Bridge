@@ -117,7 +117,9 @@ arms, so a stopped arm cannot invalidate a completed passing arm. The scientific
 canary readout is also the production submission receipt: it carries the frozen
 image/source pins, nondegeneracy evidence, and per-arm fan-out booleans in the
 shape enforced by `scripts/campaign submit`; a production block cannot submit
-when its own arm's capture gate is false.
+when its own arm's capture gate is false. If one arm cannot produce a valid
+canary, the passing arm may be read out independently with explicit
+`--canary-arm`; the scoped receipt contains no fan-out gate for the failed arm.
 
 ## 7. Mechanism-resolution contract
 

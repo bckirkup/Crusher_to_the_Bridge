@@ -213,6 +213,24 @@ def _paired_cell(
     return payload
 
 
+def _synthetic_canary_cells(arm_ids: tuple[str, ...] = TREATMENT_ARM_IDS) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    treatment = []
+    control = []
+    for seed in CANARY_SEEDS:
+        control.append(_paired_cell(arm_id=CONTROL_ARM_ID, seed=int(seed), control_founder=True))
+        for arm in arm_ids:
+            payload = _paired_cell(arm_id=arm, seed=int(seed), control_founder=False, treatment_founder=True)
+            mechanism = _mechanism_payload(arm)
+            payload["arm_controls"] = mechanism["arm_controls"]
+            payload["observation_provenance"] = mechanism["observation_provenance"]
+            payload["campaign_specimen_log"].extend(mechanism["campaign_specimen_log"])
+            payload["execution_provenance"] = _treatment_execution_provenance()
+            payload["infections_total"] = 100
+            payload["transmission_tree"] = [{"source_agent_id": 1}]
+            treatment.append(payload)
+    return treatment, control
+
+
 # ── Frozen pre-registration and campaign grammar ─────────────────────────
 
 
@@ -870,20 +888,7 @@ def test_scientific_canary_readout_carries_submission_receipt_fields() -> None:
 
 def test_complete_synthetic_scientific_canary_is_a_submission_compatible_receipt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     spec = _pinned_spec()
-    treatment = []
-    control = []
-    for seed in CANARY_SEEDS:
-        control.append(_paired_cell(arm_id=CONTROL_ARM_ID, seed=int(seed), control_founder=True))
-        for arm in TREATMENT_ARM_IDS:
-            payload = _paired_cell(arm_id=arm, seed=int(seed), control_founder=False, treatment_founder=True)
-            mechanism = _mechanism_payload(arm)
-            payload["arm_controls"] = mechanism["arm_controls"]
-            payload["observation_provenance"] = mechanism["observation_provenance"]
-            payload["campaign_specimen_log"].extend(mechanism["campaign_specimen_log"])
-            payload["execution_provenance"] = _treatment_execution_provenance()
-            payload["infections_total"] = 100
-            payload["transmission_tree"] = [{"source_agent_id": 1}]
-            treatment.append(payload)
+    treatment, control = _synthetic_canary_cells()
 
     result = evaluate_decoupled_readout(treatment, control, smoke_sample=False, n_bootstrap=20, execution_spec=spec)
 
@@ -907,6 +912,26 @@ def test_complete_synthetic_scientific_canary_is_a_submission_compatible_receipt
         block_name=block_name,
         block=spec["blocks"][block_name],
     )
+
+
+def test_scoped_scientific_canary_allows_independent_passing_arm() -> None:
+    spec = _pinned_spec()
+    treatment, control = _synthetic_canary_cells((RETEST_DEFERRAL_ARM_ID,))
+
+    result = evaluate_decoupled_readout(
+        treatment,
+        control,
+        smoke_sample=False,
+        n_bootstrap=20,
+        execution_spec=spec,
+        canary_arm_ids=(RETEST_DEFERRAL_ARM_ID,),
+    )
+
+    assert result["valid"] is True
+    assert result["evaluated_treatment_arm_ids"] == [RETEST_DEFERRAL_ARM_ID]
+    assert set(result["production_fanout_authorized"]) == {RETEST_DEFERRAL_ARM_ID}
+    assert result["production_fanout_authorized"][RETEST_DEFERRAL_ARM_ID]["fanout_authorized"] is True
+    assert result["completeness"]["complete"] is True
 
 
 def test_readout_rejects_noncanonical_control_archive_provenance() -> None:

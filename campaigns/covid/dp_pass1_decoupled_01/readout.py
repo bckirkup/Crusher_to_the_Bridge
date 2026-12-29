@@ -660,12 +660,13 @@ def _canary_fanout_gates(
     mechanism: Mapping[str, Any],
     *,
     control_provenance_valid: bool,
+    treatment_arm_ids: Sequence[str] = TREATMENT_ARM_IDS,
 ) -> dict[str, Any]:
     theta_row = (operational.get(_theta_key(CANARY_THETA)) or {})
     comp_row = ((completeness.get("by_theta") or {}).get(_theta_key(CANARY_THETA)) or {}).get("by_arm") or {}
     mech_row = mechanism.get("by_arm") or {}
     gates: dict[str, Any] = {}
-    for arm in TREATMENT_ARM_IDS:
+    for arm in treatment_arm_ids:
         capture = _capture_gate(theta_row.get(arm) or {})
         missing = bool((comp_row.get(arm) or {}).get("missing")) or bool((comp_row.get(CONTROL_ARM_ID) or {}).get("missing"))
         mech_valid = bool((mech_row.get(arm) or {}).get("valid"))
@@ -700,11 +701,15 @@ def _len_or_zero(value: Any) -> int:
     return 0
 
 
-def _canary_nondegeneracy(treatment_cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def _canary_nondegeneracy(
+    treatment_cells: Sequence[Mapping[str, Any]],
+    *,
+    treatment_arm_ids: Sequence[str] = TREATMENT_ARM_IDS,
+) -> dict[str, Any]:
     """Summarize aggregate scientific-canary nondegeneracy evidence per treatment arm."""
     by_arm: dict[str, Any] = {}
     errors: list[str] = []
-    for arm in TREATMENT_ARM_IDS:
+    for arm in treatment_arm_ids:
         rows = [
             cell for cell in treatment_cells
             if _cell_arm(cell) == arm
@@ -743,10 +748,13 @@ def evaluate_decoupled_readout(
     founder_min_cells: int = 20,
     n_bootstrap: int = BOOTSTRAP_RESAMPLES,
     production_arm_ids: Sequence[str] | None = None,
+    canary_arm_ids: Sequence[str] | None = None,
     execution_spec: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Produce the machine-readable paired decoupled-Pass-1 canary/production readout."""
-    active_arms = _normalize_treatment_arm_ids(production_arm_ids if production else None)
+    active_arms = _normalize_treatment_arm_ids(production_arm_ids if production else canary_arm_ids)
+    input_treatment_cells = len(treatment_cells)
+    treatment_cells = [cell for cell in treatment_cells if _cell_arm(cell) in active_arms]
     expected = _expected_coordinates(production)
     thetas = sorted(expected) if not smoke_sample else sorted({_cell_theta(c) for c in treatment_cells})
     completeness = (
@@ -795,11 +803,11 @@ def evaluate_decoupled_readout(
                     mechanism_valid=bool((mechanism.get("by_arm") or {}).get(arm, {}).get("valid")),
                     holm_adjusted_p=(holm.get(holm_key) or {}).get("holm_adjusted_p"),
                 )
-    nondegeneracy = _canary_nondegeneracy(treatment_cells) if not smoke_sample and not production else {
-        "valid": None,
-        "errors": [],
-        "by_arm": {},
-    }
+    nondegeneracy = (
+        _canary_nondegeneracy(treatment_cells, treatment_arm_ids=active_arms)
+        if not smoke_sample and not production
+        else {"valid": None, "errors": [], "by_arm": {}}
+    )
     valid = bool(
         mechanism["valid"]
         and (smoke_sample or control_provenance["valid"])
@@ -814,6 +822,7 @@ def evaluate_decoupled_readout(
             completeness,
             mechanism,
             control_provenance_valid=bool(control_provenance["valid"] and treatment_provenance["valid"]),
+            treatment_arm_ids=active_arms,
         )
         if not smoke_sample and not production
         else {}
@@ -829,6 +838,8 @@ def evaluate_decoupled_readout(
         "valid": valid,
         "errors": receipt_errors,
         "cells_present": len(treatment_cells),
+        "input_cells_present": input_treatment_cells,
+        "ignored_out_of_scope_cells": input_treatment_cells - len(treatment_cells),
         "canary_cells_validated": sum(
             1 for row in (mechanism.get("per_cell") or []) if row.get("valid") is True
         ),
@@ -893,6 +904,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="treatment arm authorized for production fan-out; repeat when both arms pass the canary gate",
     )
+    parser.add_argument(
+        "--canary-arm",
+        action="append",
+        choices=TREATMENT_ARM_IDS,
+        default=None,
+        help="limit scientific-canary validation to one independent treatment arm; repeat to include both explicitly",
+    )
     parser.add_argument("--founder-min-cells", type=int, default=20)
     parser.add_argument("--smoke-sample", action="store_true")
     parser.add_argument("--bootstrap-resamples", type=int, default=BOOTSTRAP_RESAMPLES)
@@ -911,6 +929,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("--production requires at least one explicit --production-arm")
     if args.production_arm and not args.production:
         raise SystemExit("--production-arm applies only with --production")
+    if args.canary_arm and args.production:
+        raise SystemExit("--canary-arm applies only to scientific-canary readouts")
+    if args.canary_arm and args.smoke_sample:
+        raise SystemExit("--canary-arm does not apply to --smoke-sample")
     execution_spec = json.loads(Path(args.campaign).read_text(encoding="utf-8"))
     treatment = _load_cells(Path(args.cells_dir))
     control = _load_cells(Path(args.control_dir)) if args.control_dir else []
@@ -922,6 +944,7 @@ def main(argv: list[str] | None = None) -> int:
         founder_min_cells=int(args.founder_min_cells),
         n_bootstrap=int(args.bootstrap_resamples),
         production_arm_ids=args.production_arm,
+        canary_arm_ids=args.canary_arm,
         execution_spec=execution_spec,
     )
     out = Path(args.out) if args.out else Path(args.output_dir) / "pass1_decoupled_readout.json"
