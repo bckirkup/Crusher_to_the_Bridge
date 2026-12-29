@@ -73,6 +73,14 @@ def _s3_parts(s3_uri: str) -> tuple[str, str]:
     return parsed.netloc, parsed.path.lstrip("/").rstrip("/")
 
 
+def _display_path(path: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return str(resolved.relative_to(_REPO_ROOT))
+    except ValueError:
+        return str(resolved)
+
+
 def _upload_evidence(
     path: Path,
     *,
@@ -280,7 +288,8 @@ def finalize(args: argparse.Namespace) -> int:
     _write_json(audit_summary_path, audit_summary)
     _write_json(manifest_summary_path, manifest_summary)
     firewall = build_firewall_receipt(readout_summary_path)
-    _write_json(receipts_dir / "firewall_immutability_locks.json", firewall)
+    firewall_path = receipts_dir / "firewall_immutability_locks.json"
+    _write_json(firewall_path, firewall)
     seam_execution = (
         (audit_summary.get("mechanism_resolution") or {}).get("feb19_21_disembarkation_execution") or {}
     )
@@ -294,10 +303,10 @@ def finalize(args: argparse.Namespace) -> int:
         ),
         "intended_intervention_execution_complete": bool(seam_execution.get("operative_seam_exercised")),
         "compact_receipts": {
-            "readout_summary": str(readout_summary_path.relative_to(_REPO_ROOT)),
-            "execution_validation_summary": str(audit_summary_path.relative_to(_REPO_ROOT)),
-            "batch_execution_manifest_summary": str(manifest_summary_path.relative_to(_REPO_ROOT)),
-            "firewall_immutability_locks": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/firewall_immutability_locks.json",
+            "readout_summary": _display_path(readout_summary_path),
+            "execution_validation_summary": _display_path(audit_summary_path),
+            "batch_execution_manifest_summary": _display_path(manifest_summary_path),
+            "firewall_immutability_locks": _display_path(firewall_path),
         },
         "s3_evidence": refs,
         "all_compact_receipts_valid": bool(
