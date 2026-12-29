@@ -68,6 +68,35 @@ def _job_facts(batch: Any, job_id: str) -> dict[str, Any]:
     }
 
 
+def _int_or_none(value: Any) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _artifact_identity_errors(
+    provenance: dict[str, Any],
+    job_id: str,
+    facts: dict[str, Any],
+) -> list[str]:
+    batch = provenance.get("batch") if isinstance(provenance.get("batch"), dict) else {}
+    errors: list[str] = []
+    artifact_job = batch.get("job_id")
+    if artifact_job != job_id:
+        errors.append("artifact_batch_job_id_mismatch")
+    attempts = int(facts.get("attempts") or 0)
+    artifact_attempt = batch.get("job_attempt")
+    artifact_attempt_int = _int_or_none(artifact_attempt)
+    if artifact_attempt is None:
+        errors.append("artifact_batch_job_attempt_missing")
+    elif artifact_attempt_int is None:
+        errors.append("artifact_batch_job_attempt_malformed")
+    elif attempts and artifact_attempt_int != attempts:
+        errors.append("artifact_batch_job_attempt_mismatch")
+    return errors
+
+
 def _validation_errors(
     payload: dict[str, Any],
     spec: dict[str, Any],
@@ -76,10 +105,12 @@ def _validation_errors(
     seed: int,
     mechanism: dict[str, Any],
     facts: dict[str, Any],
+    job_id: str,
 ) -> tuple[list[str], list[str]]:
     errors = []
     errors.extend(_check_coordinates(payload, block_name, block, int(seed)))
     errors.extend(_check_provenance(payload, spec))
+    errors.extend(_artifact_identity_errors(payload.get("execution_provenance") or {}, job_id, facts))
     errors.extend(_check_output_contract(payload))
     errors.extend(f"mechanism:{err}" for err in mechanism["errors"])
     missing_keys = [k for k in REQUIRED_OUTPUT_KEYS if k not in payload or payload[k] is None]
@@ -117,7 +148,15 @@ def _nondegenerate(payload: dict[str, Any], positives: int) -> bool:
     )
 
 
-def _operational_provenance_validation(prov: dict[str, Any], host: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+def _operational_provenance_validation(
+    prov: dict[str, Any],
+    host: dict[str, Any],
+    spec: dict[str, Any],
+    job_id: str,
+    facts: dict[str, Any],
+) -> dict[str, Any]:
+    batch = prov.get("batch") if isinstance(prov.get("batch"), dict) else {}
+    artifact_attempt = batch.get("job_attempt")
     return {
         "image_digest_match": prov.get("campaign_image_digest") == spec["image_digest"],
         "engine_git_sha_match": prov.get("engine_git_sha") == spec["engine_git_sha"],
@@ -128,6 +167,12 @@ def _operational_provenance_validation(prov: dict[str, Any], host: dict[str, Any
         "instance_type": prov.get("instance_type"),
         "instance_type_source": prov.get("instance_type_source"),
         "batch": prov.get("batch"),
+        "artifact_batch_job_id_match": batch.get("job_id") == job_id,
+        "artifact_batch_job_attempt": artifact_attempt,
+        "artifact_batch_job_attempt_match": (
+            _int_or_none(artifact_attempt) is not None
+            and _int_or_none(artifact_attempt) == int(facts.get("attempts") or 0)
+        ),
     }
 
 
@@ -211,7 +256,7 @@ def validate_operational_canary(
     payload = json.loads(raw.decode("utf-8"))
     mechanism = validate_treatment_mechanism_cell(payload, require_exercised=True)
     errors, missing_keys = _validation_errors(
-        payload, spec, block_name, block, int(seed), mechanism, facts,
+        payload, spec, block_name, block, int(seed), mechanism, facts, job_id,
     )
 
     tree = payload.get("transmission_tree")
@@ -267,7 +312,7 @@ def validate_operational_canary(
             "crn_paired": payload.get("crn_paired"),
             "all_match": not any(e.endswith("mismatch") for e in errors),
         },
-        "provenance_validation": _operational_provenance_validation(prov, host, spec),
+        "provenance_validation": _operational_provenance_validation(prov, host, spec, job_id, facts),
         "output_contract_validation": _operational_output_validation(
             payload, log, tree, t4, linkage, linkage_counts, missing_keys, rescore_possible,
         ),

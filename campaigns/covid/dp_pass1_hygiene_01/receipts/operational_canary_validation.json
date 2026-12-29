@@ -25,7 +25,7 @@
   "canary_cells_validated": 1,
   "canary_nondegenerate": false,
   "canary_duration_days": 35,
-  "validated_at_utc": "2026-12-29T01:15:45.787270+00:00",
+  "validated_at_utc": "2026-12-29T01:58:44.733638+00:00",
   "aws_batch_status": "SUCCEEDED",
   "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-pass1-hygiene-01:1",
   "job_created_at_epoch_ms": 1798506389259,
@@ -63,7 +63,10 @@
       "job_attempt": "1",
       "array_index": null,
       "array_size": null
-    }
+    },
+    "artifact_batch_job_id_match": true,
+    "artifact_batch_job_attempt": "1",
+    "artifact_batch_job_attempt_match": true
   },
   "output_contract_validation": {
     "required_top_level_keys_present": true,
