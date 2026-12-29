@@ -269,6 +269,35 @@ def ct_coupled_probit_host_probability(
     return min(max(_normal_cdf(arg), 0.0), 1.0)
 
 
+def _finalize_day31_role_bucket(
+    counts: dict[str, int],
+    total_positives: int,
+) -> dict[str, Any]:
+    swabs = counts["swabs"]
+    pos = counts["positive_specimens"]
+    symp = counts["currently_symptomatic"]
+    asymp = pos - symp
+    return {
+        "swabs": swabs,
+        "positive_specimens": pos,
+        "positivity_rate": (pos / swabs) if swabs > 0 else None,
+        "positive_share_of_total": (pos / total_positives) if total_positives > 0 else None,
+        "currently_symptomatic": symp,
+        "currently_asymptomatic": asymp,
+        "subclinical_positives": counts["subclinical_positives"],
+        "t4_asymptomatic_share": (asymp / pos) if pos > 0 else None,
+    }
+
+
+def _day31_role_key(raw_role: Any) -> str:
+    role = str(raw_role or "").strip().lower()
+    if role == "crew":
+        return "crew"
+    if role == "passenger":
+        return "passenger"
+    return "unknown"
+
+
 def mizumoto_day31_t4_summary(
     specimen_log: Iterable[dict[str, Any]],
     *,
@@ -277,40 +306,53 @@ def mizumoto_day31_t4_summary(
 ) -> dict[str, Any]:
     """Compute strictly Day-31 Mizumoto T4 asymptomatic share, banning Day-34 crew_wave.
 
-    Explicitly enforces the Cycle 8 anti-tuning ban (ADV-122): Day-34
-    ``crew_wave`` swabs and any post-Day-31 specimens are excluded from the
-    Mizumoto Table 1 (5-20 Feb 2020) ``[0.44, 0.50]`` T4 target.
+    Explicitly enforces the Cycle 8 anti-tuning ban (ADV-122) and emits mandatory
+    passenger vs. crew Day-31 swab, positive-share, and T4 readouts (ADV-135).
     """
     if strict_mizumoto_day31 and int(through_day) > MIZUMOTO_DAY31_THROUGH_DAY:
         raise ValueError(
             f"Mizumoto T4 through_day must be <= {MIZUMOTO_DAY31_THROUGH_DAY} "
             f"(mixing Day-34 crew_wave into Mizumoto Day-31 T4 is banned), got {through_day}",
         )
-    positive = 0
-    symptomatic = 0
-    subclinical_pos = 0
+    buckets: dict[str, dict[str, int]] = {
+        key: {"swabs": 0, "positive_specimens": 0, "currently_symptomatic": 0, "subclinical_positives": 0}
+        for key in ("passenger", "crew", "unknown")
+    }
     excluded_crew_wave = 0
     excluded_post_day31 = 0
     for row in specimen_log:
-        if not row.get("positive"):
-            continue
         wave = str(row.get("wave") or "").strip().lower()
         day = row.get("day")
+        is_pos = bool(row.get("positive"))
         if wave == "crew_wave":
-            excluded_crew_wave += 1
+            excluded_crew_wave += int(is_pos)
             continue
         if day is not None and int(day) > int(through_day):
-            excluded_post_day31 += 1
+            excluded_post_day31 += int(is_pos)
             continue
-        positive += 1
-        symptomatic += int(bool(row.get("currently_symptomatic_at_specimen", False)))
-        subclinical_pos += int(bool(row.get("subclinical_at_specimen", False)))
+        bucket = buckets[_day31_role_key(row.get("role"))]
+        bucket["swabs"] += 1
+        if is_pos:
+            bucket["positive_specimens"] += 1
+            bucket["currently_symptomatic"] += int(bool(row.get("currently_symptomatic_at_specimen", False)))
+            bucket["subclinical_positives"] += int(bool(row.get("subclinical_at_specimen", False)))
+    total_swabs = sum(b["swabs"] for b in buckets.values())
+    positive = sum(b["positive_specimens"] for b in buckets.values())
+    symptomatic = sum(b["currently_symptomatic"] for b in buckets.values())
+    subclinical_pos = sum(b["subclinical_positives"] for b in buckets.values())
     asymptomatic = positive - symptomatic
     share = (asymptomatic / positive) if positive > 0 else None
     lo, hi = MIZUMOTO_DAY31_T4_BAND
+    role_stratified: dict[str, Any] = {
+        "passenger": _finalize_day31_role_bucket(buckets["passenger"], positive),
+        "crew": _finalize_day31_role_bucket(buckets["crew"], positive),
+    }
+    if buckets["unknown"]["swabs"] > 0:
+        role_stratified["unknown"] = _finalize_day31_role_bucket(buckets["unknown"], positive)
     return {
         "through_day": int(through_day),
         "crew_wave_excluded": True,
+        "total_specimens": total_swabs,
         "positive_specimens": positive,
         "currently_symptomatic": symptomatic,
         "currently_asymptomatic": asymptomatic,
@@ -320,6 +362,7 @@ def mizumoto_day31_t4_summary(
         "in_target_band": (share is not None and lo <= share <= hi),
         "excluded_crew_wave_positives": excluded_crew_wave,
         "excluded_post_day31_positives": excluded_post_day31,
+        "role_stratified": role_stratified,
     }
 
 
@@ -1693,17 +1736,121 @@ class SyndromicSurveillance:
             return sensitivity
         return min(max(p_host, 0.0), 1.0)
 
+    def _profile_for_host_key(
+        self,
+        host_key: tuple[str, int] | None,
+    ) -> dict[str, Any] | None:
+        if host_key is not None:
+            prof = self.symptom_severity_profiles.get(str(host_key[0]))
+            if isinstance(prof, dict):
+                return prof
+        if len(self.symptom_severity_profiles) == 1:
+            sole = next(iter(self.symptom_severity_profiles.values()))
+            if isinstance(sole, dict):
+                return sole
+        return None
+
+    def _onset_relative_day(
+        self,
+        infection: dict[str, Any],
+        epoch: int | None,
+    ) -> int | None:
+        since_onset = infection.get("epochs_since_symptom_onset")
+        if since_onset is not None:
+            return int(math.floor(self.clock.days_elapsed(int(since_onset))))
+        onset_ti = infection.get("onset_time_infected")
+        if onset_ti is None:
+            return None
+        elapsed = infection.get("time_infected")
+        if elapsed is None and epoch is not None and infection.get("infection_epoch") is not None:
+            elapsed = max(0, int(epoch) - int(infection["infection_epoch"]))
+        if elapsed is None:
+            return None
+        return int(math.floor(self.clock.days_elapsed(int(elapsed) - int(onset_ti))))
+
+    def _active_emission_occurrence_index(
+        self,
+        profile: dict[str, Any] | None,
+        infection: dict[str, Any],
+        occ_len: int,
+        epoch: int | None,
+    ) -> int:
+        """Select active swab-day or peak-active emission-shape row (ADV-136).
+
+        Never reads inert eclipse day ``-5`` (``detection_probability == 0``) when
+        the pathogen profile declares active shedding rows.
+        """
+        daily = ((profile or {}).get("emission_shape") or {}).get("daily") or ()
+        active_indices = [
+            idx
+            for idx, row in enumerate(daily)
+            if idx < occ_len
+            and isinstance(row, dict)
+            and float(row.get("detection_probability") or 0.0) > 0.0
+            and float(row.get("conditional_positive_relative_shape") or 0.0) > 0.0
+        ]
+        if not active_indices:
+            return 0
+        rel_day = self._onset_relative_day(infection, epoch)
+        if rel_day is not None:
+            for idx in active_indices:
+                if int(daily[idx].get("day", -999)) == rel_day:
+                    return idx
+        return max(
+            active_indices,
+            key=lambda idx: (
+                float(daily[idx].get("conditional_positive_relative_shape") or 0.0),
+                float(daily[idx].get("detection_probability") or 0.0),
+                -idx,
+            ),
+        )
+
+    @staticmethod
+    def _shedding_multiplier_z(
+        profile: dict[str, Any] | None,
+        infection: dict[str, Any],
+    ) -> float | None:
+        """Standardize log-normal ``shedding_multiplier`` into unit-normal Z (ADV-136)."""
+        sigma = float((profile or {}).get("shedding_variance_log10") or 0.0)
+        mult_raw = infection.get("shedding_multiplier")
+        if sigma <= 0.0 or mult_raw is None:
+            return None
+        mult = float(mult_raw)
+        if not math.isfinite(mult) or mult <= 0.0:
+            return None
+        cap_sigma = float((profile or {}).get("shedding_multiplier_cap_sigma") or 3.0)
+        a = sigma * math.log(10.0)
+        inv_sqrt2 = 1.0 / math.sqrt(2.0)
+        interior = math.exp(0.5 * a * a) * 0.5 * (
+            math.erfc((a - cap_sigma) * inv_sqrt2) - math.erfc((a + cap_sigma) * inv_sqrt2)
+        )
+        tail = 0.5 * math.erfc(cap_sigma * inv_sqrt2)
+        mean_norm = interior + math.exp(a * cap_sigma) * tail + math.exp(-a * cap_sigma) * tail
+        z_val = math.log10(mult * mean_norm) / sigma
+        return z_val if math.isfinite(z_val) else None
+
     def _host_viral_load_z(
         self,
         infection: dict[str, Any],
         host_key: tuple[str, int] | None,
+        *,
+        epoch: int | None = None,
     ) -> float:
-        """Unit-variance host latent score coupled to viral-load/shedding trajectory."""
-        if self.pcr_ct_coupled:
+        """Unit-variance host latent score coupled to true viral-load/shedding trajectory (ADV-136)."""
+        ct_active = (
+            self.pcr_ct_coupled
+            or self.pcr_sensitivity_mode == PCR_SENSITIVITY_MODE_CT_COUPLED
+        )
+        if ct_active:
+            profile = self._profile_for_host_key(host_key)
             occ = infection.get("emission_shape_occurrence")
             if isinstance(occ, list) and occ:
-                u_vl = min(max(1.0 - float(occ[0]), 1e-12), 1.0 - 1e-12)
+                idx = self._active_emission_occurrence_index(profile, infection, len(occ), epoch)
+                u_vl = min(max(1.0 - float(occ[idx]), 1e-12), 1.0 - 1e-12)
                 return _normal_ppf(u_vl)
+            z_mult = self._shedding_multiplier_z(profile, infection)
+            if z_mult is not None:
+                return z_mult
         if host_key is None:
             u_host = min(max(float(self._molecular_rng.random()), 1e-12), 1.0 - 1e-12)
             return _normal_ppf(u_host)
@@ -1718,13 +1865,15 @@ class SyndromicSurveillance:
         sensitivity: float,
         infection: dict[str, Any],
         host_key: tuple[str, int] | None,
+        *,
+        epoch: int | None = None,
     ) -> float:
-        """Return host-specific viral-load/Ct-coupled probit positivity (ADV-119 / Arm 2)."""
+        """Return host-specific viral-load/Ct-coupled probit positivity (ADV-119 / ADV-136)."""
         if sensitivity <= 0.0:
             return 0.0
         if sensitivity >= 1.0:
             return 1.0
-        z_host = self._host_viral_load_z(infection, host_key)
+        z_host = self._host_viral_load_z(infection, host_key, epoch=epoch)
         return ct_coupled_probit_host_probability(
             sensitivity,
             z_host,
@@ -1740,7 +1889,7 @@ class SyndromicSurveillance:
         acquisition_epoch: int | None = None,
         host_key: tuple[str, int] | None = None,
     ) -> bool:
-        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002 / ADV-053 / ADV-119)."""
+        """Draw PCR/assay positivity decoupled from active infectious status (ADV-002 / ADV-053 / ADV-119 / ADV-136)."""
         status = str(infection.get("status") or "").upper()
         if status == "INFECTED" or (status == "RECOVERED" and model["sensitivity_by_day"]):
             sensitivity = self._assay_sensitivity(
@@ -1751,7 +1900,7 @@ class SyndromicSurveillance:
                 or self.pcr_ct_coupled
             ):
                 p_host = self._ct_coupled_host_probability(
-                    sensitivity, infection, host_key,
+                    sensitivity, infection, host_key, epoch=epoch,
                 )
             else:
                 p_host = self._beta_binomial_host_probability(sensitivity, host_key)

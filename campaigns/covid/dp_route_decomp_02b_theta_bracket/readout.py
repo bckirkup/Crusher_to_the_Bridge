@@ -48,6 +48,9 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     _is_founder,
     evaluate_rung,
 )
+from picard_framework.analysis.generation_time import (  # noqa: E402
+    aggregate_realized_generation_time,
+)
 from simulation_utils.launch_gate.tier2_preflight import compute_live_covid_constants  # noqa: E402
 
 
@@ -288,6 +291,9 @@ def evaluate_theta_bracket(
         "constants_evidence": compute_live_covid_constants(),
         "adv123_telemetry_audit": audit_adv123_cell_telemetry(all_cells),
         "t4_mizumoto_day31_audit": audit_mizumoto_day31_t4(all_cells),
+        "realized_generation_time_d0_15": aggregate_realized_generation_time(
+            [cell for cell in all_cells if _is_founder(cell)],
+        ),
         "theta_rungs": rows,
         "pass_theta_sets": pass_sets,
         "paired_adjacent_theta_diagnostics": _paired_adjacent_diagnostics(cells_by_theta, expected_thetas),

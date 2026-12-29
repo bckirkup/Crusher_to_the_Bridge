@@ -44,6 +44,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from picard_framework.analysis.generation_time import (  # noqa: E402
+    aggregate_realized_generation_time,
+    aggregate_role_stratified_day31,
+    is_founder_cell,
+)
 from simulation_utils.launch_gate.models import (  # noqa: E402
     CLOSED_NONESSENTIAL_ZONE_FUNCTIONS,
 )
@@ -124,20 +129,7 @@ def _mean(values: Sequence[float]) -> float | None:
 
 
 def _is_founder(cell: Mapping[str, Any], min_acq: int = FOUNDER_MIN_ACQUISITIONS) -> bool:
-    if "is_founder" in cell:
-        return bool(cell["is_founder"])
-    seed_ring = cell.get("seed_ring")
-    if isinstance(seed_ring, Mapping) and "aboard_window_acquisitions" in seed_ring:
-        return int(seed_ring["aboard_window_acquisitions"]) >= min_acq
-    if "aboard_window_acquisitions" in cell:
-        return int(cell["aboard_window_acquisitions"]) >= min_acq
-    if "non_index_acquisitions" in cell:
-        return int(cell["non_index_acquisitions"]) >= min_acq
-    ever_inf = cell.get("cumulative_ever_infected")
-    if ever_inf is not None:
-        return max(0, int(ever_inf) - 1) >= min_acq
-    obs = cell.get("observables") or {}
-    return int(obs.get("recorded_onsets", 0)) >= min_acq
+    return is_founder_cell(cell, min_acq=min_acq)
 
 
 def extract_arm_id(cell: Mapping[str, Any]) -> str:
@@ -1549,6 +1541,8 @@ def evaluate_rung(
         "reporting_lag_sensitivity": compute_reporting_lag_sensitivity(cells),
         "t4_evaluation": t4_evaluation,
         "t4_diagnostics": _aggregate_t4_diagnostics(founders),
+        "role_stratified_day31": aggregate_role_stratified_day31(founders),
+        "realized_generation_time_d0_15": aggregate_realized_generation_time(founders),
         "provenance_audit": _aggregate_provenance_audit(cells),
         "grandplaza_hvac_enforcement_audit": _aggregate_grandplaza_hvac_audit(cells),
         "epidemic_outcomes": summarize_epidemic_outcomes(cells, arm_id=arm_id),

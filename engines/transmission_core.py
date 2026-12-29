@@ -3220,6 +3220,7 @@ class RoomAirRemoval:
     mode: str = DEFAULT_ROOM_AIR_REMOVAL_MODE
     default_ach_per_hour: float = DEFAULT_UNDECLARED_ACH_PER_HOUR
     map_arm: str = DEFAULT_ROOM_AIR_MAP_ARM
+    balcony_outdoor_air_exchange_per_hour: float = BALCONY_OUTDOOR_AIR_EXCHANGE_PER_HOUR
 
     @property
     def active(self) -> bool:
@@ -3227,7 +3228,7 @@ class RoomAirRemoval:
 
 
 def _parse_room_air_removal(tx: dict[str, Any]) -> RoomAirRemoval:
-    """Read the ROOM-AIR-01 ventilation-removal declaration."""
+    """Read the ROOM-AIR-01 ventilation-removal declaration (incl. ADV-139 balcony ACH)."""
     raw = tx.get("room_air_removal")
     if isinstance(raw, str):
         raw = {"mode": raw}
@@ -3252,6 +3253,16 @@ def _parse_room_air_removal(tx: dict[str, Any]) -> RoomAirRemoval:
             "transmission.room_air_removal.default_ach_per_hour must be "
             f"finite and non-negative, got {ach_raw!r}",
         )
+    balcony_raw = block.get(
+        "balcony_outdoor_air_exchange_per_hour",
+        BALCONY_OUTDOOR_AIR_EXCHANGE_PER_HOUR,
+    )
+    balcony_ach = float(balcony_raw)
+    if not math.isfinite(balcony_ach) or balcony_ach < 0.0:
+        raise ValueError(
+            "transmission.room_air_removal.balcony_outdoor_air_exchange_per_hour "
+            f"must be finite and non-negative, got {balcony_raw!r}",
+        )
     map_arm = str(block.get("map_arm", DEFAULT_ROOM_AIR_MAP_ARM))
     if map_arm not in ROOM_AIR_MAP_ARMS:
         raise ValueError(
@@ -3259,7 +3270,10 @@ def _parse_room_air_removal(tx: dict[str, Any]) -> RoomAirRemoval:
             "(see git tag pre-legacy-toggle-cleanup); only 'ambient_on' is supported",
         )
     return RoomAirRemoval(
-        mode=mode, default_ach_per_hour=ach, map_arm=map_arm,
+        mode=mode,
+        default_ach_per_hour=ach,
+        map_arm=map_arm,
+        balcony_outdoor_air_exchange_per_hour=balcony_ach,
     )
 
 
@@ -7784,7 +7798,7 @@ class TransmissionCore:
             )
             rate = max(rate, exhaust)
         if self.zone_ventilation.get(zone_name, "") == "balcony_partial":
-            rate += BALCONY_OUTDOOR_AIR_EXCHANGE_PER_HOUR
+            rate += self.room_air_removal.balcony_outdoor_air_exchange_per_hour
         return rate
 
     def _room_air_residence_factor(

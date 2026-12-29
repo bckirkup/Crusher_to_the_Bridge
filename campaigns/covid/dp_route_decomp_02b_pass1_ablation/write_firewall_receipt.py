@@ -74,9 +74,14 @@ def build_receipt(readout_path: Path) -> dict:
         "primary_reporting_lag": readout["primary_reporting_lag"],
         "t4_day31_boundary": {
             "band": t4["band"],
-            "in_band": t4["in_band"],
+            "pooled_in_band_removed": (
+                bool(t4["pooled_in_band_removed"])
+                if "pooled_in_band_removed" in t4
+                else ("in_band" not in t4)
+            ),
             "crew_wave_boundary_breaches": t4["crew_wave_boundary_breaches"],
             "boundary_clean": t4["boundary_clean"],
+            "role_stratified_day31": t4.get("role_stratified_day31"),
         },
         "adv123_telemetry": {
             "complete": adv["complete"],

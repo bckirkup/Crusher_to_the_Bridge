@@ -46,7 +46,11 @@ def build_receipt(readout_path: Path) -> dict:
     payload = {
         "schema": "crusher/covid-dp-route-decomp-02b-theta-bracket/firewall-immutability-locks/v1",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "readout_path": str(readout_path.relative_to(_REPO_ROOT)),
+        "readout_path": (
+            str(readout_path.relative_to(_REPO_ROOT))
+            if readout_path.is_relative_to(_REPO_ROOT)
+            else str(readout_path)
+        ),
         "gm_blind_val_02": {
             "design_path": "picard_framework/runs/covid_gm_blind_val_02_design.json",
             "status": gm.get("status"),
@@ -65,9 +69,14 @@ def build_receipt(readout_path: Path) -> dict:
         "primary_reporting_lag": readout["primary_reporting_lag"],
         "t4_day31_boundary": {
             "band": t4["band"],
-            "in_band": t4["in_band"],
+            "pooled_in_band_removed": (
+                bool(t4["pooled_in_band_removed"])
+                if "pooled_in_band_removed" in t4
+                else ("in_band" not in t4)
+            ),
             "crew_wave_boundary_breaches": t4["crew_wave_boundary_breaches"],
             "boundary_clean": t4["boundary_clean"],
+            "role_stratified_day31": t4.get("role_stratified_day31"),
         },
         "adv123_telemetry": {
             "complete": adv["complete"],

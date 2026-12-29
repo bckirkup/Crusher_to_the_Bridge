@@ -59,8 +59,15 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     _extract_before_share,
     _extract_capture_serial,
     _extract_during_counts,
+    _is_founder,
     evaluate_rung,
     extract_arm_id,
+)
+from picard_framework.analysis.generation_time import (  # noqa: E402
+    aggregate_realized_generation_time,
+    aggregate_role_stratified_day31,
+    extract_cell_realized_generation_time,
+    extract_cell_role_stratified_day31,
 )
 from simulation_utils.launch_gate.tier2_preflight import (  # noqa: E402
     compute_live_covid_constants,
@@ -483,14 +490,15 @@ def audit_mizumoto_day31_t4(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any
             ratios.append(float(ratio))
     med = float(statistics.median(ratios)) if ratios else None
     lo, hi = MIZUMOTO_DAY31_T4_BAND
-    in_band = med is not None and (lo <= med <= hi)
     return {
         "n_cells_with_t4": len(ratios),
         "median_asymptomatic_ratio": med,
         "band": [lo, hi],
-        "in_band": in_band,
+        "pooled_in_band_removed": True,
+        "pooled_diagnostic_only": True,
         "crew_wave_boundary_breaches": boundary_breaches,
         "boundary_clean": boundary_breaches == 0,
+        "role_stratified_day31": aggregate_role_stratified_day31(cells),
     }
 
 
@@ -978,6 +986,9 @@ def evaluate_decomp_02b_v7(
         "provenance_audit": _audit_provenance(cells),
         "adv123_telemetry_audit": audit_adv123_cell_telemetry(cells),
         "t4_mizumoto_day31_audit": audit_mizumoto_day31_t4(cells),
+        "realized_generation_time_d0_15": aggregate_realized_generation_time(
+            [cell for cell in cells if _is_founder(cell)],
+        ),
         "n_total_cells": len(cells),
         "n_blocks_observed": len(block_rungs),
         "founder_admissibility_summary": {
@@ -1070,13 +1081,19 @@ def _derive_funnel_scalars(cell: dict[str, Any]) -> None:
 
 
 def _slim_specimen_log(cell: dict[str, Any]) -> None:
-    """Retain positive specimen rows and only the fields the readout aggregates."""
+    """Retain positive specimen rows (with role & wave) after computing Day-31 role summary."""
     log = cell.get("campaign_specimen_log")
     if not isinstance(log, Sequence) or isinstance(log, (str, bytes)):
         return
+    if "role_stratified_day31" not in cell:
+        role_summary = extract_cell_role_stratified_day31(cell)
+        if role_summary is not None:
+            cell["role_stratified_day31"] = role_summary
     keys = (
         "positive",
         "day",
+        "role",
+        "wave",
         "currently_symptomatic_at_specimen",
         "ever_symptomatic_by_specimen",
         "symptomatic_at_specimen",
@@ -1100,6 +1117,10 @@ def project_cell_for_memory(cell: dict[str, Any]) -> dict[str, Any]:
     """
     _derive_funnel_scalars(cell)
     _slim_specimen_log(cell)
+    if "realized_generation_time_d0_15" not in cell:
+        cell["realized_generation_time_d0_15"] = extract_cell_realized_generation_time(
+            cell, include_samples=False,
+        )
     for tree_key in ("passive_transmission_tree", "transmission_tree"):
         tree = cell.get(tree_key)
         if isinstance(tree, Sequence) and not isinstance(tree, (str, bytes)):
