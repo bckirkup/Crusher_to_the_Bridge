@@ -92,6 +92,21 @@ def _pinned_spec() -> dict[str, Any]:
     return spec
 
 
+def _treatment_execution_provenance(
+    *,
+    image_digest: str = VALID_DIGEST,
+    engine_git_sha: str = VALID_SHA,
+    engine_tree_sha256: str = VALID_TREE,
+) -> dict[str, Any]:
+    return {
+        "campaign_image_digest": image_digest,
+        "engine_git_sha": engine_git_sha,
+        "engine_tree_sha256": engine_tree_sha256,
+        "host": {"npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"},
+        "batch": {"job_queue": "picard-campaign-queue"},
+    }
+
+
 def _canonical_without_extra(payload: dict[str, Any], key: str) -> str:
     clean = dict(payload)
     clean.pop(key, None)
@@ -732,6 +747,39 @@ def test_production_arm_selection_rejects_unknown_or_duplicate_labels() -> None:
         evaluate_decoupled_readout([], [], production=True, production_arm_ids=["bad-arm"])
     with pytest.raises(ValueError, match="must be unique"):
         evaluate_decoupled_readout([], [], production=True, production_arm_ids=[RETEST_DEFERRAL_ARM_ID, RETEST_DEFERRAL_ARM_ID])
+
+
+def test_readout_rejects_noncanonical_treatment_execution_provenance() -> None:
+    spec = _pinned_spec()
+    treatment = [
+        _paired_cell(arm_id=RETEST_DEFERRAL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=False, treatment_founder=True),
+    ]
+    treatment[0]["execution_provenance"] = _treatment_execution_provenance(image_digest="sha256:" + "f" * 64)
+    control = [
+        _paired_cell(arm_id=CONTROL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=True),
+    ]
+
+    result = evaluate_decoupled_readout(treatment, control, smoke_sample=False, n_bootstrap=20, execution_spec=spec)
+
+    assert result["valid"] is False
+    assert result["treatment_provenance_validation"]["valid"] is False
+    row = result["treatment_provenance_validation"]["invalid_cells"][0]
+    assert "treatment_image_digest_mismatch" in row["errors"]
+
+
+def test_readout_requires_frozen_treatment_execution_pins_when_spec_is_supplied() -> None:
+    spec = _load_json(CAMPAIGN_PATH)
+
+    result = evaluate_decoupled_readout(
+        [_paired_cell(arm_id=RETEST_DEFERRAL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=False, treatment_founder=True)],
+        [_paired_cell(arm_id=CONTROL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=True)],
+        smoke_sample=False,
+        n_bootstrap=20,
+        execution_spec=spec,
+    )
+
+    assert result["treatment_provenance_validation"]["valid"] is False
+    assert "treatment_execution_pin_missing:image_digest" in result["treatment_provenance_validation"]["spec_errors"]
 
 
 def test_readout_rejects_noncanonical_control_archive_provenance() -> None:

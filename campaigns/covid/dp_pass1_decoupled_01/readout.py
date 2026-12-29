@@ -39,6 +39,7 @@ from campaigns.covid.dp_pass1_decoupled_01 import (  # noqa: E402
     T4_TARGET_RANGE,
     TREATMENT_ARM_IDS,
 )
+from campaigns.covid.dp_pass1_decoupled_01.execution_audit import EXPECTED_NPY_FLAGS  # noqa: E402
 from campaigns.covid.dp_pass1_decoupled_01.mechanism_validation import (  # noqa: E402
     payload_arm_id,
     validate_mechanism_cell,
@@ -136,6 +137,56 @@ def validate_control_archive_provenance(control_cells: Sequence[Mapping[str, Any
     return {
         "valid": not rows,
         "n_cells_checked": len(control_cells),
+        "n_invalid_cells": len(rows),
+        "invalid_cells": rows,
+    }
+
+
+def _treatment_cell_provenance_errors(cell: Mapping[str, Any], spec: Mapping[str, Any]) -> list[str]:
+    errors: list[str] = []
+    provenance = cell.get("execution_provenance")
+    if not isinstance(provenance, Mapping):
+        return ["treatment_execution_provenance_missing"]
+    comparisons = {
+        "treatment_image_digest_mismatch": (provenance.get("campaign_image_digest"), spec.get("image_digest")),
+        "treatment_engine_git_sha_mismatch": (provenance.get("engine_git_sha"), spec.get("engine_git_sha")),
+        "treatment_engine_tree_sha256_mismatch": (provenance.get("engine_tree_sha256"), spec.get("engine_tree_sha256")),
+    }
+    errors.extend(name for name, (actual, expected) in comparisons.items() if actual != expected)
+    host = provenance.get("host") if isinstance(provenance.get("host"), Mapping) else {}
+    if host.get("npy_disable_cpu_features") != EXPECTED_NPY_FLAGS:
+        errors.append("treatment_npy_flags_mismatch")
+    batch = provenance.get("batch") if isinstance(provenance.get("batch"), Mapping) else {}
+    if batch.get("job_queue") != spec.get("queue"):
+        errors.append("treatment_batch_queue_mismatch")
+    return errors
+
+
+def validate_treatment_execution_provenance(
+    treatment_cells: Sequence[Mapping[str, Any]],
+    execution_spec: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Fail closed unless every treatment artifact matches this frozen container/source execution."""
+    spec_errors = [
+        f"treatment_execution_pin_missing:{key}"
+        for key in ("image_digest", "engine_git_sha", "engine_tree_sha256", "queue")
+        if not execution_spec.get(key)
+    ]
+    rows = []
+    for idx, cell in enumerate(treatment_cells):
+        errors = _treatment_cell_provenance_errors(cell, execution_spec)
+        if errors:
+            rows.append({
+                "artifact_path": str(cell.get("_artifact_path") or f"treatment_cell[{idx}]"),
+                "seed": _cell_seed(cell),
+                "theta": _cell_theta(cell),
+                "arm_id": _cell_arm(cell),
+                "errors": errors,
+            })
+    return {
+        "valid": not spec_errors and not rows,
+        "spec_errors": spec_errors,
+        "n_cells_checked": len(treatment_cells),
         "n_invalid_cells": len(rows),
         "invalid_cells": rows,
     }
@@ -640,6 +691,7 @@ def evaluate_decoupled_readout(
     founder_min_cells: int = 20,
     n_bootstrap: int = BOOTSTRAP_RESAMPLES,
     production_arm_ids: Sequence[str] | None = None,
+    execution_spec: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Produce the machine-readable paired decoupled-Pass-1 canary/production readout."""
     active_arms = _normalize_treatment_arm_ids(production_arm_ids if production else None)
@@ -651,6 +703,11 @@ def evaluate_decoupled_readout(
     )
     mechanism = _mechanism_summary(treatment_cells, smoke_sample=smoke_sample, treatment_arm_ids=active_arms)
     control_provenance = validate_control_archive_provenance(control_cells)
+    treatment_provenance = (
+        validate_treatment_execution_provenance(treatment_cells, execution_spec)
+        if execution_spec is not None and not smoke_sample
+        else {"valid": True, "spec_errors": [], "n_cells_checked": 0, "n_invalid_cells": 0, "invalid_cells": [], "skipped": True}
+    )
     paired_by_arm: dict[str, Any] = {}
     for arm in () if smoke_sample else active_arms:
         paired_by_arm[arm] = {
@@ -689,6 +746,7 @@ def evaluate_decoupled_readout(
     valid = bool(
         mechanism["valid"]
         and (smoke_sample or control_provenance["valid"])
+        and (smoke_sample or treatment_provenance["valid"])
         and (smoke_sample or completeness["complete"])
         and len(treatment_cells) > 0
     )
@@ -697,7 +755,7 @@ def evaluate_decoupled_readout(
             operational,
             completeness,
             mechanism,
-            control_provenance_valid=bool(control_provenance["valid"]),
+            control_provenance_valid=bool(control_provenance["valid"] and treatment_provenance["valid"]),
         )
         if not smoke_sample and not production
         else {}
@@ -730,6 +788,7 @@ def evaluate_decoupled_readout(
         },
         "completeness": completeness,
         "control_provenance_validation": control_provenance,
+        "treatment_provenance_validation": treatment_provenance,
         "mechanism_resolution": mechanism,
         "paired_contrast": paired_by_arm,
         "holm_bonferroni": holm,
@@ -749,6 +808,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cells-dir", required=True, help="treatment cell artifact directory")
     parser.add_argument("--control-dir", default=None, help="archived control cell artifact directory")
+    parser.add_argument(
+        "--campaign",
+        default=str(_REPO_ROOT / "campaigns/covid/dp_pass1_decoupled_01/campaign.json"),
+        help="pinned campaign spec used to validate treatment execution provenance",
+    )
     parser.add_argument("--production", action="store_true")
     parser.add_argument(
         "--production-arm",
@@ -775,6 +839,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("--production requires at least one explicit --production-arm")
     if args.production_arm and not args.production:
         raise SystemExit("--production-arm applies only with --production")
+    execution_spec = json.loads(Path(args.campaign).read_text(encoding="utf-8"))
     treatment = _load_cells(Path(args.cells_dir))
     control = _load_cells(Path(args.control_dir)) if args.control_dir else []
     result = evaluate_decoupled_readout(
@@ -785,6 +850,7 @@ def main(argv: list[str] | None = None) -> int:
         founder_min_cells=int(args.founder_min_cells),
         n_bootstrap=int(args.bootstrap_resamples),
         production_arm_ids=args.production_arm,
+        execution_spec=execution_spec,
     )
     out = Path(args.out) if args.out else Path(args.output_dir) / "pass1_decoupled_readout.json"
     out.parent.mkdir(parents=True, exist_ok=True)
