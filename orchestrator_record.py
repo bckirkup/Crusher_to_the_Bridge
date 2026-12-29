@@ -247,6 +247,9 @@ def _summary_counts(
         },
         "reported_cases_by_channel": reported_by_channel,
         "cumulative_reported_noise_cases": len(state.ever_reported_noise_ids),
+        "cumulative_gi_noise_misclassifications": len(
+            getattr(state, "ever_gi_noise_misclassification_ids", ()),
+        ),
         "cumulative_ever_infected": len(state.ever_infected_ids),
         "cumulative_ever_infected_passenger": infected_counts["passenger"],
         "cumulative_ever_infected_crew": infected_counts["crew"],

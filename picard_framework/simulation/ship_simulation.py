@@ -490,6 +490,7 @@ class ShipSimulation:
         self._wastewater_routing: dict[str, str] = {}
         self.surface_recovery_config: SurfaceRecoveryConfig | None = None
         self.surface_recovery_rng: np.random.Generator | None = None
+        self._gi_specificity_rng: np.random.Generator | None = None
         self.scenario_schedule = ScenarioSchedule()
         self.disembarkation_controller: DisembarkationController | None = None
         # Read-only per-epoch seam: fired at the end of every step with the
@@ -1131,6 +1132,9 @@ class ShipSimulation:
                     float(supply_doses.get(aid, 0.0)),
                 )
                 dominant_routes[int(aid)] = route
+        age_elig_map, age_elig_ids, cg_rep_ids = self._sentinel_episode_metadata(
+            syn_result,
+        )
         ledger.observe_epoch(
             epoch,
             agents,
@@ -1141,8 +1145,53 @@ class ShipSimulation:
             ),
             genotypes=typed_genotypes(long_read_results),
             dominant_routes=dominant_routes or None,
+            age_eligible_ids=age_elig_ids or None,
+            age_eligibility_by_agent=age_elig_map or None,
+            caregiver_reported_ids=cg_rep_ids or None,
         )
         self._observe_wastewater(epoch)
+
+    def _sentinel_episode_metadata(
+        self,
+        syn_result: dict[str, Any] | None,
+    ) -> tuple[dict[int, bool], set[int], set[int]]:
+        """Collect per-episode AGE eligibility and caregiver report flags (ADV-133)."""
+        elig_map: dict[int, bool] = {}
+        elig_ids: set[int] = set()
+        cg_ids: set[int] = set()
+        synd = (self.modalities or {}).get("syndromic")
+        if synd is not None:
+            ep_map = getattr(synd, "_age_eligibility_by_episode", None) or {}
+            for key, flag in ep_map.items():
+                aid = int(key[0]) if isinstance(key, tuple) else int(key)
+                if flag or aid not in elig_map:
+                    elig_map[aid] = bool(flag)
+            for aid in getattr(synd, "ever_age_eligible_ids", ()) or ():
+                elig_ids.add(int(aid))
+            for aid in getattr(synd, "ever_caregiver_reported_ids", ()) or ():
+                cg_ids.add(int(aid))
+        if syn_result:
+            for aid in syn_result.get("age_eligible_ids", ()) or ():
+                elig_ids.add(int(aid))
+            for aid in syn_result.get("caregiver_report_ids", ()) or ():
+                cg_ids.add(int(aid))
+        return elig_map, elig_ids, cg_ids
+
+    def _resolve_gi_specificity(self, cfg: dict[str, Any]) -> tuple[float, np.random.Generator | None]:
+        """Return validated syndromic.gi_specificity and lazy dedicated RNG (ADV-114)."""
+        raw = (cfg.get("syndromic") or {}).get("gi_specificity", 1.0)
+        if isinstance(raw, bool):
+            raise ValueError(f"syndromic.gi_specificity must be a number in [0.0, 1.0], got {raw!r}")
+        spec = float(raw)
+        if not (0.0 <= spec <= 1.0):
+            raise ValueError(f"syndromic.gi_specificity must lie in [0.0, 1.0], got {raw!r}")
+        if spec >= 1.0:
+            return spec, None
+        if self._gi_specificity_rng is None:
+            self._gi_specificity_rng = np.random.default_rng(
+                np.random.SeedSequence([int(self.seed), 0x6150]),
+            )
+        return spec, self._gi_specificity_rng
 
     def _write_sentinel_line_list(self) -> None:
         """Write the sentinel observation bundle, if one was collected."""
@@ -1608,11 +1657,15 @@ class ShipSimulation:
             )
         if work.syn_result is None:
             return
+        gi_spec, gi_rng = self._resolve_gi_specificity(work.cfg)
         update_ever_reported_ids(
             work.agents,
             work.syn_result,
             work.state.ever_reported_ids,
             work.state.ever_reported_noise_ids,
+            gi_specificity=gi_spec,
+            gi_noise_misclassification_ids=work.state.ever_gi_noise_misclassification_ids,
+            rng=gi_rng,
         )
         work.state.ever_age_eligible_ids.update(
             int(aid) for aid in work.syn_result.get("age_eligible_ids", ())

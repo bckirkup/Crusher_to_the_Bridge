@@ -23,6 +23,10 @@ if str(_CAMPAIGN_DIR) not in sys.path:
 
 from design import CELL_SCHEMA, PATHOGEN_ID, cell_for_index, run_id_for_cell  # noqa: E402
 
+from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
+    compute_dual_a3_estimands,
+    compute_food3_telemetry,
+)
 from picard_framework.simulation.ship_simulation import ShipSimulation  # noqa: E402
 from simulation_utils.execution_provenance import execution_provenance  # noqa: E402
 from simulation_utils.paths import prepare_output_directory, resolve_child_path  # noqa: E402
@@ -156,6 +160,21 @@ def run_cell(
             "crew_duty_exclusion_telemetry": excl_telemetry,
             "steward_mlc_load_telemetry": mlc_telemetry,
             "sanitary_telemetry": dict(getattr(sim.tx_core, "sanitary_telemetry", {}) or {}),
+            "secondary_fomite_cascade_telemetry": dict(
+                getattr(sim.tx_core, "secondary_fomite_cascade_telemetry", {}) or {},
+            ),
+            "dual_a3_estimands": compute_dual_a3_estimands(
+                line_list, voyage_days=float(context["n_days"]),
+            ),
+            "food3_telemetry": compute_food3_telemetry(
+                sim.tx_core.common_source_telemetry,
+                getattr(sim.tx_core, "secondary_fomite_cascade_telemetry", None),
+                line_list,
+            ),
+            "gi_specificity": float((sim.cfg.get("syndromic") or {}).get("gi_specificity", 1.0)),
+            "cumulative_gi_noise_misclassifications": int(
+                payload["summary"].get("cumulative_gi_noise_misclassifications", 0),
+            ),
             "sukhrie_summary": sim.tx_core.sukhrie_transmission_summary(
                 PATHOGEN_ID, sim.engine.agents,
             ),
