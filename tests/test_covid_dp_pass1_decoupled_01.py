@@ -851,6 +851,34 @@ def test_scientific_canary_readout_carries_submission_receipt_fields() -> None:
     assert result["campaign_s3_prefix"] == spec["s3_prefix"].lstrip("/")
 
 
+def test_complete_synthetic_scientific_canary_is_a_submission_compatible_receipt() -> None:
+    spec = _pinned_spec()
+    treatment = []
+    control = []
+    for seed in CANARY_SEEDS:
+        control.append(_paired_cell(arm_id=CONTROL_ARM_ID, seed=int(seed), control_founder=True))
+        for arm in TREATMENT_ARM_IDS:
+            payload = _paired_cell(arm_id=arm, seed=int(seed), control_founder=False, treatment_founder=True)
+            mechanism = _mechanism_payload(arm)
+            payload["arm_controls"] = mechanism["arm_controls"]
+            payload["observation_provenance"] = mechanism["observation_provenance"]
+            payload["campaign_specimen_log"].extend(mechanism["campaign_specimen_log"])
+            payload["execution_provenance"] = _treatment_execution_provenance()
+            payload["infections_total"] = 100
+            payload["transmission_tree"] = [{"source_agent_id": 1}]
+            treatment.append(payload)
+
+    result = evaluate_decoupled_readout(treatment, control, smoke_sample=False, n_bootstrap=20, execution_spec=spec)
+
+    assert result["valid"] is True
+    assert result["errors"] == []
+    assert result["cells_present"] == 40
+    assert result["canary_cells_validated"] == 40
+    assert result["canary_nondegenerate"] is True
+    assert result["production_fanout_authorized"][RETEST_DEFERRAL_ARM_ID]["completeness_met"] is True
+    assert result["production_fanout_authorized"][CREW_EXCLUSION_ARM_ID]["mechanism_valid"] is True
+
+
 def test_readout_rejects_noncanonical_control_archive_provenance() -> None:
     treatment = [
         _paired_cell(arm_id=RETEST_DEFERRAL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=False, treatment_founder=True),
