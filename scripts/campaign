@@ -679,12 +679,16 @@ def _enforce_execution_lock(
             )
         return
     if size is None:
+        if "authorized_single_child_canaries" not in lock:
+            return
         allowed = _execution_lock_allowed(lock, "authorized_single_child_canaries", args.block)
         if int(args.index) not in allowed:
             raise _die(
                 "execution_lock: single-child operational canary "
                 f"{args.block} index {args.index} is not authorized",
             )
+        return
+    if "authorized_canary_arrays" not in lock:
         return
     allowed = _execution_lock_allowed(lock, "authorized_canary_arrays", args.block)
     if int(size) not in allowed:

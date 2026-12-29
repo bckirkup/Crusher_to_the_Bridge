@@ -513,6 +513,26 @@ def test_campaign_execution_lock_allows_exact_canaries_and_production_shape() ->
     launcher._enforce_execution_lock(production, campaign, 160)
 
 
+def test_pin_only_execution_lock_does_not_invent_empty_canary_allowlists() -> None:
+    loader = importlib.machinery.SourceFileLoader("pin_only_campaign_launcher", str(REPO_ROOT / "scripts/campaign"))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert spec is not None
+    launcher = importlib.util.module_from_spec(spec)
+    loader.exec_module(launcher)
+    pin_only = {"name": "pin_only", "execution_lock": {"submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": True}}
+
+    launcher._enforce_execution_lock(
+        SimpleNamespace(register_only=False, canary=True, block="N0_baseline", index=0),
+        pin_only,
+        None,
+    )
+    launcher._enforce_execution_lock(
+        SimpleNamespace(register_only=False, canary=True, block="N0_baseline", index=0),
+        pin_only,
+        6,
+    )
+
+
 # ── Operational-canary artifact identity ─────────────────────────────────
 
 
