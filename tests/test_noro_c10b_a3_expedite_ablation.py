@@ -61,7 +61,7 @@ def _load_isolated(path: Path, name: str) -> Any:
                 sys.modules.pop(key, None)
 
 
-def test_c10b_matrix_disjointness_pre_execution_lock_and_governance() -> None:
+def test_c10b_matrix_disjointness_execution_provenance_and_governance() -> None:
     c7_design = _load_isolated(C7_DIR / "design.py", "_test_c7_design_for_c10b")
     c9_design = _load_isolated(C9_DIR / "design.py", "_test_c9_design_for_c10b")
     c10_design = _load_isolated(C10_DIR / "design.py", "_test_c10_design_for_c10b")
@@ -106,9 +106,8 @@ def test_c10b_matrix_disjointness_pre_execution_lock_and_governance() -> None:
     assert spec["engine_git_sha"] == provenance["source_git_sha"]
     assert spec["engine_tree_sha256"] == provenance["runtime_tree_sha256"]
     assert spec["require_image_digest"] is True
-    assert spec["lifecycle_status"] == "declared_pre_execution"
-    lock = spec["execution_lock"]
-    assert lock["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
+    assert spec["lifecycle_status"] != "declared_pre_execution"
+    assert "execution_lock" not in spec
 
     expected_blocks = {
         "N0_baseline",

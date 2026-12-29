@@ -18,10 +18,7 @@
   "engine_git_sha": "9f2262a8ca0ac4222ab4d4406deae035e94e0383",
   "engine_tree_sha256": "6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a",
   "require_image_digest": true,
-  "lifecycle_status": "declared_pre_execution",
-  "execution_lock": {
-    "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true
-  },
+  "lifecycle_status": "execution_in_progress",
   "readout": "campaigns/noro/c10b_a3_expedite_ablation/reduce.py",
   "canary": {
     "block": "N0_baseline",
