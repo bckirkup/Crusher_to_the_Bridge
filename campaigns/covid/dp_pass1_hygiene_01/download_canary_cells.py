@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import boto3
+from botocore.exceptions import ClientError
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
@@ -109,10 +110,10 @@ def _download_expected(
         key = f"{prefix}{block_name}/{artifact}"
         try:
             row = _download_one(s3, bucket, key, out_dir)
-        except Exception as exc:  # noqa: BLE001 - missing object is a validation failure, not a crash
+        except ClientError as exc:
             response = getattr(exc, "response", {}) or {}
             status = (response.get("ResponseMetadata") or {}).get("HTTPStatusCode")
-            if status not in (404, None):
+            if status != 404:
                 raise
             missing.append(key)
             continue

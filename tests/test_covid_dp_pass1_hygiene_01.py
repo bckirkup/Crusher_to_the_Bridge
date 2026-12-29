@@ -469,3 +469,49 @@ def test_smoke_sample_readout_is_contract_only_and_never_selects_theta() -> None
     assert result["theta_selection_performed"] is False
     assert result["firewall"]["held_out_targets_read"] is False
     assert result["firewall"]["blocked_targets_scored"] == []
+
+
+def test_download_expected_missing_object_is_fail_closed_data() -> None:
+    from botocore.exceptions import ClientError
+
+    from campaigns.covid.dp_pass1_hygiene_01.download_canary_cells import _download_expected
+
+    class MissingS3:
+        def head_object(self, **kwargs: Any) -> None:
+            raise ClientError({"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject")
+
+    rows, missing = _download_expected(
+        MissingS3(),
+        bucket="bucket",
+        prefix="prefix/",
+        block_name="block",
+        arm_id=TREATMENT_ARM_ID,
+        theta=CANARY_THETA,
+        seeds=[20300101],
+        out_dir=Path("/tmp/unused-pass1-download"),
+    )
+
+    assert rows == []
+    assert missing == ["prefix/block/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300101.json"]
+
+
+def test_download_expected_non_missing_s3_error_raises() -> None:
+    from botocore.exceptions import ClientError
+
+    from campaigns.covid.dp_pass1_hygiene_01.download_canary_cells import _download_expected
+
+    class ForbiddenS3:
+        def head_object(self, **kwargs: Any) -> None:
+            raise ClientError({"Error": {"Code": "AccessDenied"}, "ResponseMetadata": {"HTTPStatusCode": 403}}, "HeadObject")
+
+    with pytest.raises(ClientError):
+        _download_expected(
+            ForbiddenS3(),
+            bucket="bucket",
+            prefix="prefix/",
+            block_name="block",
+            arm_id=TREATMENT_ARM_ID,
+            theta=CANARY_THETA,
+            seeds=[20300101],
+            out_dir=Path("/tmp/unused-pass1-download"),
+        )
