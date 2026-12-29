@@ -870,6 +870,12 @@ def run_tier3_dryrun_gate(
         )
         return TierResult(3, "per_arm_worker_reducer_receipt_dryrun", False, time.monotonic() - start, (chk,))
 
+    from simulation_utils.launch_gate.tier2_preflight import verify_realized_disembarkation_schedule
+
+    sched_check = verify_realized_disembarkation_schedule(spec, block_name, repo_root=repo_root)
+    if not sched_check.passed:
+        return TierResult(3, "per_arm_worker_reducer_receipt_dryrun", False, time.monotonic() - start, (sched_check,))
+
     canary_errs, canary_metrics = validate_multiday_canary_saturation_contract(
         spec, primary_block, sensitivity_arms, dry_run_epochs=dry_run_epochs,
     )
@@ -965,6 +971,7 @@ def run_tier3_dryrun_gate(
             else "; ".join(reducer_violations or ["skipped because worker dry run or provenance check failed"]),
             reducer_metrics,
         ),
+        sched_check,
     )
     elapsed = time.monotonic() - start
     return TierResult(

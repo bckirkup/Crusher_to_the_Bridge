@@ -5,6 +5,7 @@ PicardRunSpec — immutable resolved configuration for one ship cruise.
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -83,6 +84,39 @@ class TelemetryPaths:
             object.__setattr__(
                 self, "lab_notebook", default_lab_notebook_path(self.repo_root),
             )
+
+
+ALLOWED_PICARD_RUN_SPEC_TOP_LEVEL_KEYS: frozenset[str] = frozenset({
+    "schema_version",
+    "description",
+    "catalog",
+    "run",
+    "legacy_yaml",
+    "actors",
+    "incentives",
+    "social",
+    "config_overrides",
+    "pathogen_overrides",
+    "campaign_parameters",
+})
+
+
+def validate_picard_run_spec_top_level_keys(raw: Mapping[str, Any]) -> None:
+    """Reject unconsumed top-level PicardRunSpec keys fail-closed (ADV-140)."""
+    if not isinstance(raw, Mapping):
+        raise ValueError(f"PicardRunSpec payload must be a mapping, got {type(raw).__name__}")
+    if "voyage_overrides" in raw:
+        raise ValueError(
+            "top-level voyage_overrides is not consumed by PicardRunSpec; "
+            "write the voyage block under config_overrides.voyage",
+        )
+    unknown = sorted(str(k) for k in raw if str(k) not in ALLOWED_PICARD_RUN_SPEC_TOP_LEVEL_KEYS)
+    if unknown:
+        raise ValueError(
+            f"unconsumed top-level PicardRunSpec key(s) {unknown}; "
+            f"allowed top-level keys: {sorted(ALLOWED_PICARD_RUN_SPEC_TOP_LEVEL_KEYS)} "
+            "(place runtime overrides under config_overrides or pathogen_overrides)",
+        )
 
 
 @dataclass
@@ -184,11 +218,7 @@ class PicardRunSpec:
     @classmethod
     def from_picard_dict(cls, repo_root: str, raw: dict[str, Any]) -> PicardRunSpec:
         """Build a run spec from an in-memory Picard JSON mapping."""
-        if "voyage_overrides" in raw:
-            raise ValueError(
-                "top-level voyage_overrides is not consumed by PicardRunSpec; "
-                "write the voyage block under config_overrides.voyage",
-            )
+        validate_picard_run_spec_top_level_keys(raw)
         reg = CatalogRegistry.from_repo(repo_root)
         catalog = raw.get("catalog", {})
         run = raw.get("run", {})
