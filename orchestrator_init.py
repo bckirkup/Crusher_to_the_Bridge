@@ -159,9 +159,187 @@ def default_cabin_size(zone_name: str, zone_type: str, cabin_size: int | None) -
     return 2
 
 
+# Age bands representing minors who must not berth alone or in all-minor cabins.
+# Matches canonical bands in data/pathogens/active_profiles.json and
+# data/scenarios/agent_profiles/*.json.
+MINOR_AGE_BANDS: frozenset[str] = frozenset({"0-4", "5-17", "child"})
+
+
+def _validate_cabin_occupancy_dist(
+    raw: Any,
+    label: str = "cabin_occupancy_distribution",
+) -> dict[int, float]:
+    """Validate a ``{occupants: weight}`` cabin occupancy distribution fail-closed."""
+    if not isinstance(raw, dict) or not raw:
+        raise ValueError(f"{label} must be a non-empty mapping of positive int -> weight")
+    parsed: dict[int, float] = {}
+    for k, v in raw.items():
+        if isinstance(k, bool) or isinstance(v, bool):
+            raise ValueError(f"{label} keys and weights must not be booleans")
+        try:
+            key_int = int(k)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{label} key {k!r} is not an integer") from exc
+        if str(key_int) != str(k).strip() or key_int < 1:
+            raise ValueError(f"{label} key {k!r} must be an integer >= 1")
+        try:
+            weight = float(v)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{label}[{k!r}] weight {v!r} is not numeric") from exc
+        if not math.isfinite(weight) or weight < 0.0:
+            raise ValueError(f"{label}[{k!r}] weight must be finite and >= 0")
+        parsed[key_int] = parsed.get(key_int, 0.0) + weight
+    if sum(parsed.values()) <= 0.0:
+        raise ValueError(f"{label} weights must have a positive sum")
+    return parsed
+
+
+def _cabin_occupancy_dist_by_class(
+    graph_cfg: dict[str, Any] | None,
+) -> dict[str, dict[int, float]]:
+    """Per-class cabin occupancy distribution overrides from ``graph_cfg['agent_classes']``."""
+    out: dict[str, dict[int, float]] = {}
+    for cls in (graph_cfg or {}).get("agent_classes") or []:
+        dist = cls.get("cabin_occupancy_distribution")
+        if dist is not None:
+            cid = str(cls.get("class_id", ""))
+            out[cid] = _validate_cabin_occupancy_dist(
+                dist, f"agent_classes[{cid}].cabin_occupancy_distribution",
+            )
+    return out
+
+
+def _resolve_cabin_occupancy_dist(
+    zone_name: str,
+    berth_group: str,
+    first_class: str,
+    meta: dict[str, Any],
+    dist_by_class: dict[str, dict[int, float]],
+) -> dict[int, float] | None:
+    """Resolve optional variable cabin occupancy distribution for one berthing pool."""
+    by_class = meta.get("cabin_occupancy_distribution_by_class") or {}
+    raw = by_class.get(berth_group, by_class.get(first_class))
+    if raw is not None:
+        return _validate_cabin_occupancy_dist(
+            raw, f"zone[{zone_name}].cabin_occupancy_distribution_by_class",
+        )
+    if meta.get("cabin_occupancy_distribution") is not None:
+        return _validate_cabin_occupancy_dist(
+            meta["cabin_occupancy_distribution"],
+            f"zone[{zone_name}].cabin_occupancy_distribution",
+        )
+    if berth_group in dist_by_class:
+        return dist_by_class[berth_group]
+    return dist_by_class.get(first_class)
+
+
+def _trim_cabin_counts(
+    counts: dict[int, int],
+    sizes: list[int],
+    n_agents: int,
+) -> int:
+    """Trim over-allocated cabin quotas from largest sizes down until <= ``n_agents``."""
+    consumed = sum(s * c for s, c in counts.items())
+    for s in sorted(sizes, reverse=True):
+        while consumed > n_agents and counts[s] > 0:
+            counts[s] -= 1
+            consumed -= s
+    return consumed
+
+
+def _fill_cabin_remainder(
+    counts: dict[int, int],
+    targets: dict[int, float],
+    sizes: list[int],
+    n_agents: int,
+    consumed: int,
+) -> list[int]:
+    """Fill remaining berths matching positive-weight sizes, returning any stub size."""
+    stubs: list[int] = []
+    while consumed < n_agents:
+        rem = n_agents - consumed
+        fitting = [s for s in sizes if s <= rem]
+        if fitting:
+            pick = max(fitting, key=lambda s: (targets[s] - counts[s], -s))
+            counts[pick] += 1
+            consumed += pick
+        else:
+            stubs.append(rem)
+            consumed += rem
+    return stubs
+
+
+def _interleave_cabin_sizes(
+    counts: dict[int, int],
+    sizes: list[int],
+    stubs: list[int],
+) -> list[int]:
+    """Interleave variable cabin sizes evenly without consuming RNG."""
+    nonzero = [s for s in sizes if counts.get(s, 0) > 0]
+    if not nonzero:
+        return list(stubs)
+    backbone_size = max(nonzero, key=lambda s: (counts[s], -s))
+    seq = [backbone_size] * counts[backbone_size]
+    others = [
+        s
+        for s in sorted(nonzero, reverse=True)
+        if s != backbone_size
+        for _ in range(counts[s])
+    ]
+    if others:
+        step = (len(seq) + 1) / (len(others) + 1)
+        for k, val in enumerate(others):
+            seq.insert(min(len(seq), round((k + 1) * step)), val)
+    seq.extend(stubs)
+    return seq
+
+
+def _cabin_size_sequence(
+    n_agents: int,
+    dist: dict[int, float],
+    hot_bunk_ratio: int = 1,
+) -> list[int]:
+    """Deterministic sequence of stateroom occupant counts matching ``dist``.
+
+    Deals without RNG via quota rounding and even interleaving so variable
+    occupancy (1/2/3/4 berths, solo-traveler sweeps) preserves RNG stream
+    invariance and exact headcount conservation (``sum(seq) == n_agents``).
+    """
+    ratio = max(int(hot_bunk_ratio or 1), 1)
+    active = {s * ratio: w for s, w in dist.items() if s >= 1 and w > 0.0}
+    if n_agents <= 0 or not active:
+        return []
+    sizes = sorted(active)
+    total_w = sum(active.values())
+    mean = sum(s * w for s, w in active.items()) / total_w
+    n_cabins = max(1, round(n_agents / mean))
+    targets = {s: n_cabins * active[s] / total_w for s in sizes}
+    counts = {s: round(targets[s]) for s in sizes}
+    consumed = _trim_cabin_counts(counts, sizes, n_agents)
+    stubs = _fill_cabin_remainder(counts, targets, sizes, n_agents, consumed)
+    return _interleave_cabin_sizes(counts, sizes, stubs)
+
+
+def _assign_cabins_from_sizes(
+    group_agents: list[KorkinAgent],
+    sizes: list[int],
+) -> None:
+    """Assign ``cabin_mate_ids`` contiguously according to ``sizes``."""
+    pos = 0
+    for size in sizes:
+        cabin_group = group_agents[pos : pos + size]
+        pos += size
+        if not cabin_group:
+            continue
+        cabin_ids = {a.agent_id for a in cabin_group}
+        for agent in cabin_group:
+            agent.cabin_mate_ids = frozenset(cabin_ids - {agent.agent_id})
+
+
 def assign_cabin_mates(
     agents: list[KorkinAgent],
     zones: list[dict[str, Any]],
+    graph_cfg: dict[str, Any] | None = None,
 ) -> None:
     """Pair agents into cabins within each ``Cabin_Corridor`` zone.
 
@@ -177,6 +355,12 @@ def assign_cabin_mates(
     (or berth groups) it names, e.g. junior galley ranks berthed three or
     four to a cabin where the corridor norm is two.
 
+    Optional ``cabin_occupancy_distribution`` (at ``agent_classes[]`` or zone
+    level) deals variable stateroom occupancies (e.g. ``{1: 0.10, 2: 0.60,
+    3: 0.15, 4: 0.15}`` for solo-traveler and multi-berth configurations)
+    deterministically without consuming RNG. When omitted, fixed-size pairing
+    is bit-identical to the legacy path.
+
     A zone's ``hot_bunk_ratio`` (default 1) multiplies the number of
     occupants each cabin houses: ratio 2 means every berth is shared between
     agents on complementary watch rotations, as enlisted berthing on a
@@ -185,6 +369,7 @@ def assign_cabin_mates(
     contact model needs — bunk-level pairing is finer than the model reads.
     """
     zone_meta = {z["name"]: z for z in zones}
+    dist_by_class = _cabin_occupancy_dist_by_class(graph_cfg)
     agents_by_cabin_group: dict[tuple[str, str], list[KorkinAgent]] = defaultdict(list)
     for agent in agents:
         group = (
@@ -195,11 +380,19 @@ def assign_cabin_mates(
 
     for (zone_name, berth_group), group_agents in agents_by_cabin_group.items():
         group_agents = _interleave_watch_buckets(group_agents)
+        meta = zone_meta.get(zone_name, {})
         cabin_size = _group_cabin_size(
-            zone_name, berth_group, group_agents[0].agent_class,
-            zone_meta.get(zone_name, {}),
+            zone_name, berth_group, group_agents[0].agent_class, meta,
         )
         if cabin_size is None:
+            continue
+        occ_dist = _resolve_cabin_occupancy_dist(
+            zone_name, berth_group, group_agents[0].agent_class, meta, dist_by_class,
+        )
+        if occ_dist is not None:
+            hot_ratio = max(int(meta.get("hot_bunk_ratio") or 1), 1)
+            sizes = _cabin_size_sequence(len(group_agents), occ_dist, hot_ratio)
+            _assign_cabins_from_sizes(group_agents, sizes)
             continue
         for i in range(0, len(group_agents), cabin_size):
             cabin_group = group_agents[i : i + cabin_size]
@@ -255,13 +448,183 @@ def _group_cabin_size(
     return cabin_size * max(int(meta.get("hot_bunk_ratio") or 1), 1)
 
 
-# Cabins per travelling party (NORO-CAREGIVER-01). No published cruise
-# party-size distribution exists (empty literature, two Consensus
-# phrasings, 2026-10-02). Grade C declared. Bounded by occupancy
-# arithmetic: lower-berth occupancy 105-108.5% (CCL/RCL FY2024 filings,
-# register §3.1) implies ~5-17% of cabins hold 3+ occupants, so
-# multi-person parties are real but their cabin count is a declaration,
-# not a measurement.
+def _is_minor_agent(agent: Any) -> bool:
+    """Return True when ``agent.age_band`` is a canonical minor band."""
+    return str(getattr(agent, "age_band", "") or "") in MINOR_AGE_BANDS
+
+
+def _is_adult_agent(agent: Any) -> bool:
+    """Return True when ``agent.age_band`` is populated and non-minor."""
+    band = str(getattr(agent, "age_band", "") or "")
+    return bool(band) and band not in MINOR_AGE_BANDS
+
+
+def _pool_cabin_groups(pool: list[KorkinAgent]) -> list[list[KorkinAgent]]:
+    """Recover distinct cabin cliques in a pool, ordered deterministically by min agent_id."""
+    by_id = {a.agent_id: a for a in pool}
+    seen: set[int] = set()
+    cabins: list[list[KorkinAgent]] = []
+    for agent in sorted(pool, key=lambda a: a.agent_id):
+        if agent.agent_id in seen:
+            continue
+        member_ids = sorted(
+            mid for mid in ({agent.agent_id} | set(agent.cabin_mate_ids)) if mid in by_id
+        )
+        seen.update(member_ids)
+        cabins.append([by_id[mid] for mid in member_ids])
+    return cabins
+
+
+def _sync_cabin_mates(cabin: list[KorkinAgent]) -> None:
+    """Synchronize ``cabin_mate_ids`` across all occupants of ``cabin``."""
+    ids = {a.agent_id for a in cabin}
+    for agent in cabin:
+        agent.cabin_mate_ids = frozenset(ids - {agent.agent_id})
+
+
+def _find_donor_adult_for_solo_minor(
+    cabins: list[list[KorkinAgent]],
+    skip_idx: int,
+) -> tuple[int, int] | None:
+    """Find a multi-occupant cabin that can donate an adult to a solo minor's cabin."""
+    for idx, cabin in enumerate(cabins):
+        if idx == skip_idx or len(cabin) < 2:
+            continue
+        adults = [j for j, a in enumerate(cabin) if _is_adult_agent(a)]
+        has_minor = any(_is_minor_agent(a) for a in cabin)
+        if len(adults) >= 2 or (len(adults) == 1 and not has_minor):
+            return idx, adults[0]
+    return None
+
+
+def _find_donor_adult_for_minor_cabin(
+    cabins: list[list[KorkinAgent]],
+    skip_idx: int,
+) -> tuple[int, int] | None:
+    """Find a cabin with >=2 adults so swapping one adult keeps both cabins adult-accompanied."""
+    for idx, cabin in enumerate(cabins):
+        if idx == skip_idx or len(cabin) < 2:
+            continue
+        adults = [j for j, a in enumerate(cabin) if _is_adult_agent(a)]
+        if len(adults) >= 2:
+            return idx, adults[0]
+    return None
+
+
+def _swap_agents_between_cabins(
+    cabin_a: list[KorkinAgent],
+    pos_a: int,
+    cabin_b: list[KorkinAgent],
+    pos_b: int,
+    *,
+    swap_home_zone: bool = False,
+) -> None:
+    """Swap two agents between cabins, optionally swapping home_zone to preserve corridor homogeneity."""
+    agent_a = cabin_a[pos_a]
+    agent_b = cabin_b[pos_b]
+    if swap_home_zone and agent_a.home_zone != agent_b.home_zone:
+        old_a, old_b = agent_a.home_zone, agent_b.home_zone
+        agent_a.home_zone, agent_b.home_zone = old_b, old_a
+        if getattr(agent_a, "current_location", None) == old_a:
+            agent_a.current_location = old_b
+        if getattr(agent_b, "current_location", None) == old_b:
+            agent_b.current_location = old_a
+    cabin_a[pos_a], cabin_b[pos_b] = agent_b, agent_a
+    _sync_cabin_mates(cabin_a)
+    _sync_cabin_mates(cabin_b)
+
+
+def _has_unaccompanied_minor(cabins: list[list[KorkinAgent]]) -> bool:
+    """Return True if any cabin is a solo minor or an all-minor stateroom."""
+    return any(
+        (len(c) == 1 and _is_minor_agent(c[0]))
+        or (len(c) >= 2 and all(_is_minor_agent(a) for a in c))
+        for c in cabins
+    )
+
+
+def _repair_pool_age_coherence(
+    cabins: list[list[KorkinAgent]],
+    *,
+    swap_home_zone: bool = False,
+) -> int:
+    """Deterministically eliminate solo minors and all-minor cabins within one pool."""
+    swaps = 0
+    for idx, cabin in enumerate(cabins):
+        if len(cabin) == 1 and _is_minor_agent(cabin[0]):
+            donor = _find_donor_adult_for_solo_minor(cabins, idx)
+            if donor is not None:
+                d_idx, a_pos = donor
+                _swap_agents_between_cabins(
+                    cabin, 0, cabins[d_idx], a_pos, swap_home_zone=swap_home_zone,
+                )
+                swaps += 1
+    for idx, cabin in enumerate(cabins):
+        if len(cabin) >= 2 and all(_is_minor_agent(a) for a in cabin):
+            donor = _find_donor_adult_for_minor_cabin(cabins, idx)
+            if donor is not None:
+                d_idx, a_pos = donor
+                _swap_agents_between_cabins(
+                    cabin, 0, cabins[d_idx], a_pos, swap_home_zone=swap_home_zone,
+                )
+                swaps += 1
+    return swaps
+
+
+def ensure_age_coherent_cabins(agents: list[KorkinAgent]) -> int:
+    """Ensure no passenger minor occupies a solo cabin or an all-minor stateroom.
+
+    Deterministic (zero RNG draws): swaps unaccompanied minors with spare adult
+    occupants while preserving every cabin's occupant count and corridor
+    homogeneity. Prefers swaps inside the same ``(home_zone, berth_group)``
+    pool; if a high-minor pool (e.g., ``passenger_family``) has fewer adults
+    than cabins, falls back to same-``home_zone`` passenger cabins and finally
+    to ship-wide passenger cabins (swapping ``home_zone`` along with the berth
+    so corridor headcounts and cabin-corridor alignment are conserved). Returns
+    the number of swaps performed; returns ``0`` immediately when agents have
+    no ``age_band`` assigned or no unaccompanied minor exists.
+    """
+    passengers = [a for a in agents if getattr(a, "role", "") == "passenger"]
+    if not any(_is_minor_agent(a) for a in passengers):
+        return 0
+
+    pools: dict[tuple[str, str], list[KorkinAgent]] = defaultdict(list)
+    for agent in passengers:
+        group = (
+            agent.home_zone,
+            getattr(agent, "berth_group", "") or agent.agent_class,
+        )
+        pools[group].append(agent)
+
+    total_swaps = 0
+    for pool in pools.values():
+        if any(_is_minor_agent(a) for a in pool):
+            total_swaps += _repair_pool_age_coherence(_pool_cabin_groups(pool))
+
+    all_cabins = _pool_cabin_groups(passengers)
+    if not _has_unaccompanied_minor(all_cabins):
+        return total_swaps
+
+    by_zone: dict[str, list[KorkinAgent]] = defaultdict(list)
+    for agent in passengers:
+        by_zone[agent.home_zone].append(agent)
+    for zone_pool in by_zone.values():
+        if any(_is_minor_agent(a) for a in zone_pool):
+            total_swaps += _repair_pool_age_coherence(_pool_cabin_groups(zone_pool))
+
+    all_cabins = _pool_cabin_groups(passengers)
+    if _has_unaccompanied_minor(all_cabins):
+        total_swaps += _repair_pool_age_coherence(all_cabins, swap_home_zone=True)
+    return total_swaps
+
+
+# Cabins per travelling party (NORO-CAREGIVER-01). CLIA (2015) cruise
+# travel-group sizes reported via Fujimoto et al. (2026, Infect Dis Model
+# 12(2):505-522, DOI 10.1016/j.idm.2026.11.002, Supplement Table A.1) give
+# party headcounts {1: 0.02, 2: 0.50, 3: 0.11, 4: 0.14, 5: 0.20} (sum 0.97);
+# translating group headcount into multi-cabin booking counts remains Grade C
+# declared, bounded by occupancy arithmetic (lower-berth occupancy 105-108.5%
+# in CCL/RCL FY2024 filings, register §3.1).
 DEFAULT_PARTY_CABINS_DISTRIBUTION = {1: 0.75, 2: 0.18, 3: 0.05, 4: 0.02}
 
 
@@ -277,24 +640,43 @@ def _party_dist_by_class(graph_cfg: dict[str, Any]) -> dict[str, dict[int, float
     return out
 
 
-def _cabin_cliques(ordered: list[KorkinAgent]) -> list[list[KorkinAgent]]:
-    """Partition an ordered berthing pool into its dealt cabins.
+def _solo_singleton_classes(graph_cfg: dict[str, Any]) -> dict[str, bool]:
+    """Per-class flag keeping size-1 cabins as singleton parties.
 
-    Cabins fill contiguously, so each clique of ``cabin_mate_ids`` is one
-    chunk; agents with no cabin-mates form singleton cliques.
+    Defaults to ``True`` whenever ``cabin_occupancy_distribution`` is declared
+    on the class (so solo travelers remain independent for CAREGIVER-V1 steward
+    fallback and PROPENSITY-V1 draws) and ``False`` when omitted (preserving
+    legacy bit-identical grouping). Explicit ``solo_stays_singleton`` overrides.
     """
+    out: dict[str, bool] = {}
+    for cls in graph_cfg.get("agent_classes") or []:
+        cid = str(cls.get("class_id", ""))
+        if "solo_stays_singleton" in cls:
+            out[cid] = bool(cls["solo_stays_singleton"])
+        elif cls.get("cabin_occupancy_distribution") is not None:
+            out[cid] = True
+    return out
+
+
+def _cabin_cliques(ordered: list[KorkinAgent]) -> list[list[KorkinAgent]]:
+    """Partition an ordered berthing pool into its dealt cabins in O(N).
+
+    Preserves first-seen cabin order in ``ordered`` and handles both
+    contiguous deals and cabins swapped by ``ensure_age_coherent_cabins``.
+    """
+    pos_by_id = {a.agent_id: idx for idx, a in enumerate(ordered)}
+    seen: set[int] = set()
     cabins: list[list[KorkinAgent]] = []
-    current: list[KorkinAgent] = []
-    member_ids: set[int] = set()
     for agent in ordered:
-        if current and agent.agent_id not in member_ids:
-            cabins.append(current)
-            current = []
-        current.append(agent)
-        if len(current) == 1:
-            member_ids = {agent.agent_id, *agent.cabin_mate_ids}
-    if current:
-        cabins.append(current)
+        if agent.agent_id in seen:
+            continue
+        member_ids = [
+            mid for mid in ({agent.agent_id} | set(agent.cabin_mate_ids))
+            if mid in pos_by_id
+        ]
+        member_ids.sort(key=pos_by_id.__getitem__)
+        seen.update(member_ids)
+        cabins.append([ordered[pos_by_id[mid]] for mid in member_ids])
     return cabins
 
 
@@ -333,6 +715,14 @@ def _party_cabin_counts(n_cabins: int, dist: dict[int, float]) -> list[int]:
     return seq
 
 
+def _assign_party_group(members: list[KorkinAgent], party_id: int) -> None:
+    """Stamp ``party_id`` and ``party_member_ids`` onto all members of one party."""
+    ids = {a.agent_id for a in members}
+    for agent in members:
+        agent.party_id = party_id
+        agent.party_member_ids = frozenset(ids - {agent.agent_id})
+
+
 def assign_parties(
     agents: list[KorkinAgent],
     graph_cfg: dict[str, Any] | None = None,
@@ -349,7 +739,9 @@ def assign_parties(
     dealt in. Deterministic: no RNG draws, so the arm does not perturb
     the engine RNG stream.
     """
-    dist_by_class = _party_dist_by_class(graph_cfg or {})
+    cfg = graph_cfg or {}
+    dist_by_class = _party_dist_by_class(cfg)
+    solo_singleton = _solo_singleton_classes(cfg)
     pools: dict[tuple[str, str], list[KorkinAgent]] = defaultdict(list)
     for agent in agents:
         group = (
@@ -363,17 +755,21 @@ def assign_parties(
         if getattr(pool[0], "role", "") != "passenger":
             continue
         cabins = _cabin_cliques(_interleave_watch_buckets(pool))
+        keep_solo = solo_singleton.get(
+            berth_group, solo_singleton.get(pool[0].agent_class, False),
+        )
+        if keep_solo:
+            solo_cabins = [c for c in cabins if len(c) == 1]
+            cabins = [c for c in cabins if len(c) > 1]
+            for solo in solo_cabins:
+                _assign_party_group(solo, party_seq)
+                party_seq += 1
         dist = dist_by_class.get(berth_group, DEFAULT_PARTY_CABINS_DISTRIBUTION)
         pos = 0
         for size in _party_cabin_counts(len(cabins), dist):
-            members = [
-                a for cabin in cabins[pos : pos + size] for a in cabin
-            ]
+            members = [a for cabin in cabins[pos : pos + size] for a in cabin]
             pos += size
-            ids = {a.agent_id for a in members}
-            for a in members:
-                a.party_id = party_seq
-                a.party_member_ids = frozenset(ids - {a.agent_id})
+            _assign_party_group(members, party_seq)
             party_seq += 1
 
 

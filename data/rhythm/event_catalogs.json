@@ -277,8 +277,7 @@
               ],
               "venue_roles": [
                 "piazza_promenade",
-                "secondary_show_venue",
-                "quiet_deck"
+                "secondary_show_venue"
               ],
               "eligible": {
                 "role_groups": [
@@ -371,8 +370,7 @@
               ],
               "venue_roles": [
                 "piazza_promenade",
-                "secondary_show_venue",
-                "quiet_deck"
+                "secondary_show_venue"
               ],
               "eligible": {
                 "role_groups": [
@@ -423,6 +421,11 @@
               "eligible": {
                 "role_groups": [
                   "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
                 ]
               },
               "participation_fraction": 0.2,
@@ -586,6 +589,11 @@
               "eligible": {
                 "role_groups": [
                   "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
                 ]
               },
               "participation_fraction": 0.3,
@@ -671,6 +679,118 @@
               "source": {
                 "class": "notional",
                 "rule": "Evening turndown service pass, not printed in passenger programs"
+              }
+            },
+            {
+              "event_id": "solarium_open",
+              "event_class": "open_venue",
+              "window": [
+                "08:00",
+                "18:00"
+              ],
+              "venue_roles": [
+                "quiet_deck"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.25,
+              "occupancy_share": 0.35,
+              "egress_mode": "rolling",
+              "source": {
+                "class": "notional",
+                "rule": "Adult-only (18+) Solarium / Sanctuary quiet deck split out from all-ages daytime activities to enforce age-segregated venue access."
+              }
+            },
+            {
+              "event_id": "kids_club_morning",
+              "event_class": "scheduled_activity",
+              "window": [
+                "09:00",
+                "12:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day morning scheduled block (09:00-12:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_afternoon",
+              "event_class": "scheduled_activity",
+              "window": [
+                "14:00",
+                "17:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day afternoon scheduled block (14:00-17:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_evening",
+              "event_class": "scheduled_activity",
+              "window": [
+                "19:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day evening scheduled block (19:00-22:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
               }
             }
           ]
@@ -842,6 +962,62 @@
               "source": {
                 "document_id": "majestic_princess_patter_2025-08-14",
                 "evidence": "second seating"
+              }
+            },
+            {
+              "event_id": "kids_club_port_afternoon",
+              "event_class": "scheduled_activity",
+              "window": [
+                "13:00",
+                "17:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club port-day afternoon scheduled block (13:00-17:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_port_evening",
+              "event_class": "scheduled_activity",
+              "window": [
+                "19:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club port-day evening scheduled block (19:00-22:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
               }
             }
           ]
@@ -1348,6 +1524,11 @@
               "eligible": {
                 "role_groups": [
                   "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
                 ]
               },
               "participation_fraction": 0.25,
@@ -1425,6 +1606,90 @@
               "source": {
                 "class": "notional",
                 "rule": "crew mess serves three windows inside the bracketed span"
+              }
+            },
+            {
+              "event_id": "kids_club_morning",
+              "event_class": "scheduled_activity",
+              "window": [
+                "09:00",
+                "12:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day morning scheduled block (09:00-12:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_afternoon",
+              "event_class": "scheduled_activity",
+              "window": [
+                "14:00",
+                "17:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day afternoon scheduled block (14:00-17:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_evening",
+              "event_class": "scheduled_activity",
+              "window": [
+                "19:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day evening scheduled block (19:00-22:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
               }
             }
           ]
@@ -1595,6 +1860,62 @@
               "source": {
                 "document_id": "hal_nieuw_amsterdam_daily_2024-04-02",
                 "evidence": "World Stage 21:00"
+              }
+            },
+            {
+              "event_id": "kids_club_port_afternoon",
+              "event_class": "scheduled_activity",
+              "window": [
+                "13:00",
+                "17:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club port-day afternoon scheduled block (13:00-17:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_port_evening",
+              "event_class": "scheduled_activity",
+              "window": [
+                "19:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club port-day evening scheduled block (19:00-22:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
               }
             }
           ]
@@ -1991,6 +2312,11 @@
               "eligible": {
                 "role_groups": [
                   "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
                 ]
               },
               "participation_fraction": 0.3,
@@ -2163,6 +2489,90 @@
                 "class": "notional",
                 "rule": "three service windows inside the bracket"
               }
+            },
+            {
+              "event_id": "kids_club_morning",
+              "event_class": "scheduled_activity",
+              "window": [
+                "09:00",
+                "12:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day morning scheduled block (09:00-12:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_afternoon",
+              "event_class": "scheduled_activity",
+              "window": [
+                "14:00",
+                "17:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day afternoon scheduled block (14:00-17:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_evening",
+              "event_class": "scheduled_activity",
+              "window": [
+                "19:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club sea-day evening scheduled block (19:00-22:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
             }
           ]
         },
@@ -2302,6 +2712,11 @@
               "eligible": {
                 "role_groups": [
                   "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
                 ]
               },
               "participation_fraction": 0.3,
@@ -2333,6 +2748,62 @@
               "source": {
                 "class": "notional",
                 "rule": "evening show retained on port days per the sea-day pattern of this class"
+              }
+            },
+            {
+              "event_id": "kids_club_port_afternoon",
+              "event_class": "scheduled_activity",
+              "window": [
+                "13:00",
+                "17:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club port-day afternoon scheduled block (13:00-17:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
+              }
+            },
+            {
+              "event_id": "kids_club_port_evening",
+              "event_class": "scheduled_activity",
+              "window": [
+                "19:00",
+                "22:00"
+              ],
+              "venue_roles": [
+                "kids_venue"
+              ],
+              "eligible": {
+                "role_groups": [
+                  "passenger"
+                ],
+                "age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
+                ]
+              },
+              "participation_fraction": 0.3,
+              "occupancy_share": 0.5,
+              "egress_mode": "synchronized_end",
+              "source": {
+                "class": "notional",
+                "rule": "Youth-club port-day evening scheduled block (19:00-22:00) using mapped kids_venue zones; Grade C declared participation_fraction=0.30 (Fujimoto et al. 2026 s2.3 age-segregated youth-program structure; sweepable via rhythm.event_overrides)."
               }
             }
           ]
@@ -2764,6 +3235,11 @@
               "eligible": {
                 "role_groups": [
                   "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
                 ]
               },
               "participation_fraction": 0.3,
@@ -4314,6 +4790,11 @@
               "eligible": {
                 "role_groups": [
                   "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
                 ]
               },
               "event_class": "open_venue",
@@ -5228,6 +5709,11 @@
               "eligible": {
                 "role_groups": [
                   "passenger"
+                ],
+                "exclude_age_bands": [
+                  "0-4",
+                  "5-17",
+                  "child"
                 ]
               },
               "participation_fraction": 0.25,

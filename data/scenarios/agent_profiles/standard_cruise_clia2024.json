@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0.0",
+  "description": "CLIA-2024 Standard Cruise demographic archetype paired with measured Diamond Princess crew ages. Bridges the repository's default uniform-band bundle (~5% <18, ~14% >=65) and its two bracket arms (senior_cruise_dp2020 ~60% >=65; family_cruise_u18 ~20% <18) using published global cruise passenger age shares.",
+  "age_composition_derivation": {
+    "published_inputs": [
+      "CLIA (2024) State of the Cruise Industry passenger age distribution as transcribed in Fujimoto et al. (2026, Infect Dis Model 12(2):505-522, DOI 10.1016/j.idm.2026.11.002, Table 1 & Supplement Table A.1): 0-12: 0.07, 13-19: 0.06, 20-60: 0.53, 60-69: 0.19, 70+: 0.15 (Grade B industry demographic benchmark; Origin: Sec/Tr via Fujimoto 2026).",
+      "Diamond Princess crew age distribution (NIID Field Briefing 20 Feb 2020; Tsuboi et al. 2020, DOI 10.35772/ghm.2020.01037, published crew mean 36.6 y): 18-34: 0.50, 35-49: 0.35, 50-64: 0.15 (Grade A/B measured shipboard crew composition)."
+    ],
+    "steps": [
+      "Uniform age-year interpolation maps CLIA 2024 brackets onto Crusher's seven canonical bands: 0-4 = (5/13)*0.07 = 0.027; 5-17 = (8/13)*0.07 + (5/7)*0.06 = 0.086 (combined <18 = 0.113); 18-34 = (2/7)*0.06 + (15/40)*0.53 = 0.216; 35-49 = (15/40)*0.53 = 0.199; 50-64 = (10/40)*0.53 + (5/10)*0.19 = 0.227; 65-74 = (5/10)*0.19 + (5/15)*0.15 = 0.145; 75+ = (10/15)*0.15 = 0.100 (combined >=65 = 0.245, >=60 = 0.340).",
+      "Under shipped cruise passenger class shares (passenger_general 0.50, passenger_family 0.10, passenger_elderly 0.10 of a 0.70 passenger share, i.e., 5/7, 1/7, 1/7 of passengers), passenger_elderly carries the >=65 sub-split (65-74: 0.592, 75+: 0.408), passenger_family carries a balanced 50% minor / 50% parent household mix (0-4: 0.12, 5-17: 0.38, 18-34: 0.22, 35-49: 0.28), and passenger_general carries the exact residual so the whole-ship passenger population reproduces the CLIA 2024 target (11.3% <18, 64.2% 18-64, 24.5% >=65).",
+      "All crew classes retain the measured Diamond Princess crew composition (18-34: 0.50, 35-49: 0.35, 50-64: 0.15; mean 36.6 y) rather than Fujimoto et al.'s uniform 18-64 assumption."
+    ],
+    "refusals": [
+      "Fujimoto et al. (2026) flat 18-64 crew age distribution is explicitly refused in favour of Crusher's measured Diamond Princess crew age distribution (Tsuboi 2020).",
+      "Within-bracket boundary splits (0-4 vs 5-12, 13-17 vs 18-19, 60-64 vs 65-69, 70-74 vs 75+) are Grade C uniform-year interpolations over Grade B CLIA 2024 brackets, not independently measured fine-grained passenger counts.",
+      "No weight is tuned to Diamond Princess, Greg Mortimer, VSP, or Explorer outbreak outcomes."
+    ]
+  },
+  "default_template": {
+    "age_bands": [
+      "35-49"
+    ],
+    "monitored_channels": [
+      "heart_rate",
+      "body_temp",
+      "spo2",
+      "respiratory_rate"
+    ]
+  },
+  "class_templates": {
+    "passenger_general": {
+      "age_bands": [
+        "0-4",
+        "5-17",
+        "18-34",
+        "35-49",
+        "50-64",
+        "65-74",
+        "75+"
+      ],
+      "age_band_weights": [
+        0.014,
+        0.044,
+        0.258,
+        0.223,
+        0.318,
+        0.085,
+        0.058
+      ],
+      "vaccinations": [
+        "routine_childhood"
+      ]
+    },
+    "passenger_family": {
+      "age_bands": [
+        "0-4",
+        "5-17",
+        "18-34",
+        "35-49"
+      ],
+      "age_band_weights": [
+        0.12,
+        0.38,
+        0.22,
+        0.28
+      ]
+    },
+    "passenger_elderly": {
+      "age_bands": [
+        "65-74",
+        "75+"
+      ],
+      "age_band_weights": [
+        0.592,
+        0.408
+      ],
+      "comorbidities": [
+        "hypertension"
+      ],
+      "vaccinations": [
+        "influenza_annual"
+      ]
+    },
+    "crew_medical": {
+      "age_bands": [
+        "18-34",
+        "35-49",
+        "50-64"
+      ],
+      "age_band_weights": [
+        0.5,
+        0.35,
+        0.15
+      ],
+      "device_id": "garmin_watch",
+      "vaccinations": [
+        "occupational_health"
+      ]
+    },
+    "crew_galley": {
+      "age_bands": [
+        "18-34",
+        "35-49",
+        "50-64"
+      ],
+      "age_band_weights": [
+        0.5,
+        0.35,
+        0.15
+      ],
+      "device_id": "garmin_watch"
+    },
+    "crew_engineering": {
+      "age_bands": [
+        "18-34",
+        "35-49",
+        "50-64"
+      ],
+      "age_band_weights": [
+        0.5,
+        0.35,
+        0.15
+      ]
+    },
+    "crew_general": {
+      "age_bands": [
+        "18-34",
+        "35-49",
+        "50-64"
+      ],
+      "age_band_weights": [
+        0.5,
+        0.35,
+        0.15
+      ]
+    },
+    "Hotel_Steward": {
+      "age_bands": [
+        "18-34",
+        "35-49",
+        "50-64"
+      ],
+      "age_band_weights": [
+        0.5,
+        0.35,
+        0.15
+      ]
+    },
+    "crew_bridge": {
+      "age_bands": [
+        "18-34",
+        "35-49",
+        "50-64"
+      ],
+      "age_band_weights": [
+        0.5,
+        0.35,
+        0.15
+      ]
+    }
+  }
+}

@@ -1019,10 +1019,31 @@ class RhythmLayer:
             return None
         return best.zone
 
+    @staticmethod
+    def _age_band_eligible(
+        agent: Any,
+        age_bands: set[str],
+        exclude_age_bands: set[str],
+    ) -> bool:
+        """Check an event's optional ``age_bands`` allowlist and ``exclude_age_bands`` denylist.
+
+        Unprofiled agents (empty/unset ``age_band``) pass ``exclude_age_bands``
+        so synthetic test agents stay compatible with adult open venues, while
+        explicit ``age_bands`` allowlists (such as youth clubs) require a match.
+        """
+        band = str(getattr(agent, "age_band", "") or "")
+        if exclude_age_bands and band and band in exclude_age_bands:
+            return False
+        if age_bands and band not in age_bands:
+            return False
+        return True
+
     def _eligible(self, event: dict[str, Any], agents: list[Any]) -> list[Any]:
         elig = event.get("eligible", {}) or {}
         role_groups = set(elig.get("role_groups") or [])
         classes = set(elig.get("classes") or [])
+        age_bands = set(elig.get("age_bands") or [])
+        exclude_age_bands = set(elig.get("exclude_age_bands") or [])
         eclass = str(event.get("event_class", ""))
         duty_event = eclass in _CREW_DUTY_EVENT_CLASSES
         day_port_overrides = (
@@ -1037,6 +1058,8 @@ class RhythmLayer:
             if classes and getattr(a, "agent_class", "") not in classes:
                 continue
             if not role_groups and not classes:
+                continue
+            if not self._age_band_eligible(a, age_bands, exclude_age_bands):
                 continue
             forced_ashore = (
                 bool(day_port_overrides.get(a.agent_id))
