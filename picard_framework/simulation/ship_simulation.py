@@ -1151,6 +1151,16 @@ class ShipSimulation:
         )
         self._observe_wastewater(epoch)
 
+    @staticmethod
+    def _collect_episode_eligibility(synd: Any) -> dict[int, bool]:
+        elig_map: dict[int, bool] = {}
+        ep_map = getattr(synd, "_age_eligibility_by_episode", None) or {}
+        for key, flag in ep_map.items():
+            aid = int(key[0]) if isinstance(key, tuple) else int(key)
+            if flag or aid not in elig_map:
+                elig_map[aid] = bool(flag)
+        return elig_map
+
     def _sentinel_episode_metadata(
         self,
         syn_result: dict[str, Any] | None,
@@ -1161,20 +1171,12 @@ class ShipSimulation:
         cg_ids: set[int] = set()
         synd = (self.modalities or {}).get("syndromic")
         if synd is not None:
-            ep_map = getattr(synd, "_age_eligibility_by_episode", None) or {}
-            for key, flag in ep_map.items():
-                aid = int(key[0]) if isinstance(key, tuple) else int(key)
-                if flag or aid not in elig_map:
-                    elig_map[aid] = bool(flag)
-            for aid in getattr(synd, "ever_age_eligible_ids", ()) or ():
-                elig_ids.add(int(aid))
-            for aid in getattr(synd, "ever_caregiver_reported_ids", ()) or ():
-                cg_ids.add(int(aid))
+            elig_map = self._collect_episode_eligibility(synd)
+            elig_ids.update(int(a) for a in (getattr(synd, "ever_age_eligible_ids", ()) or ()))
+            cg_ids.update(int(a) for a in (getattr(synd, "ever_caregiver_reported_ids", ()) or ()))
         if syn_result:
-            for aid in syn_result.get("age_eligible_ids", ()) or ():
-                elig_ids.add(int(aid))
-            for aid in syn_result.get("caregiver_report_ids", ()) or ():
-                cg_ids.add(int(aid))
+            elig_ids.update(int(a) for a in (syn_result.get("age_eligible_ids", ()) or ()))
+            cg_ids.update(int(a) for a in (syn_result.get("caregiver_report_ids", ()) or ()))
         return elig_map, elig_ids, cg_ids
 
     def _resolve_gi_specificity(self, cfg: dict[str, Any]) -> tuple[float, np.random.Generator | None]:
