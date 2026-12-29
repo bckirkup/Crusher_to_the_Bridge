@@ -328,11 +328,11 @@ def _mechanism_summary(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
 
 def _nondegeneracy(records: Sequence[dict[str, Any]], n_valid: int, n_expected: int) -> dict[str, Any]:
     evidence = {
-        "n_founder_cells": sum(1 for r in records if r["is_founder_by_readout_rule"] is True),
-        "n_cells_with_infections": sum(1 for r in records if int(r["infections_total"] or 0) > 0),
-        "total_infections": sum(int(r["infections_total"] or 0) for r in records),
-        "total_campaign_positives": sum(int(r["campaign_positives"] or 0) for r in records),
-        "total_transmission_tree_events": sum(int(r["transmission_tree_events"] or 0) for r in records),
+        "n_founder_cells": sum(1 for r in records if r.get("is_founder_by_readout_rule") is True),
+        "n_cells_with_infections": sum(1 for r in records if int(r.get("infections_total") or 0) > 0),
+        "total_infections": sum(int(r.get("infections_total") or 0) for r in records),
+        "total_campaign_positives": sum(int(r.get("campaign_positives") or 0) for r in records),
+        "total_transmission_tree_events": sum(int(r.get("transmission_tree_events") or 0) for r in records),
     }
     evidence["nondegenerate"] = bool(
         n_valid == n_expected

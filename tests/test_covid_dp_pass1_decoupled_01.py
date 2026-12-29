@@ -611,6 +611,21 @@ def test_execution_audit_rejects_coordinate_and_provenance_mismatch(tmp_path: Pa
     assert result["mechanism_resolution"]["by_arm"][RETEST_DEFERRAL_ARM_ID]["n_cells"] == 1
 
 
+def test_execution_audit_malformed_json_emits_rejection_receipt_data(tmp_path: Path) -> None:
+    campaign = _pinned_spec()
+    block_name = f"{RETEST_DEFERRAL_ARM_ID}_t{int(CANARY_THETA)}_ashore"
+    seed = int(campaign["blocks"][block_name]["seeds"][0])
+    artifact_name = campaign["blocks"][block_name]["artifact"].format(seed=seed)
+    (tmp_path / artifact_name).write_text("{not json", encoding="utf-8")
+
+    result = audit_execution(tmp_path, campaign, block_filter=block_name, seeds_per_block=1)
+
+    assert result["valid"] is False
+    assert result["cells_present"] == 1
+    assert result["cell_records"][0]["errors"][0].startswith("invalid_json:")
+    assert result["nondegeneracy_evidence"]["total_infections"] == 0
+
+
 # ── Paired readout population, multiplicity, censoring, and missing seeds ─
 
 
