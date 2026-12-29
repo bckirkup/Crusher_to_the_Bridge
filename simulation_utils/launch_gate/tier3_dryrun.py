@@ -742,7 +742,7 @@ def _run_real_reducer(
 
     readout_text = read_confined_text(readout_path, allowed_roots=(str(repo_root.resolve()),))
     bargs = block.get("args") if isinstance(block.get("args"), Mapping) else {}
-    design_rel = bargs.get("design") or spec.get("design")
+    design_rel = spec.get("readout_design") or bargs.get("design") or spec.get("design")
     argv, uses_smoke = _build_reducer_argv(
         readout_text,
         cells_root,

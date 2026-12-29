@@ -33,7 +33,8 @@ from campaigns.covid.dp_route_decomp_02b_v7.validator import (  # noqa: E402
     verify_design_thresholds_against_dp_union_04,
 )
 
-DEFAULT_DESIGN = _REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_pass1_ablation/design.json"
+DEFAULT_DESIGN_REL = "campaigns/covid/dp_route_decomp_02b_pass1_ablation/design.json"
+DEFAULT_DESIGN = _REPO_ROOT / DEFAULT_DESIGN_REL
 DEFAULT_CAMPAIGN = _REPO_ROOT / "campaigns/covid/dp_route_decomp_02b_pass1_ablation/campaign.json"
 PRIOR_MANIFEST_RELS = {
     "v5": "campaigns/covid/dp_route_decomp_02b_v5/campaign.json",
@@ -181,6 +182,8 @@ def _verify_campaign_identity(spec: Mapping[str, Any], failures: list[str]) -> N
         failures.append("require_image_digest must be true")
     if spec.get("runtime_block_args") is not True:
         failures.append("runtime_block_args must be true")
+    if spec.get("readout_design") != DEFAULT_DESIGN_REL:
+        failures.append("readout_design must be the frozen ablation design")
     if spec.get("pathogen_id") != PATHOGEN_ID:
         failures.append("campaign pathogen_id mismatch")
     firewall = spec.get("firewall") or {}

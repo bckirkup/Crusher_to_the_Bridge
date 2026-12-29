@@ -40,6 +40,7 @@ from campaigns.covid.dp_route_decomp_02b_pass1_ablation.readout import (  # noqa
     _completeness_report,
     bootstrap_t4_cis,
     evaluate_paired_contrasts,
+    evaluate_pass1_ablation,
 )
 from campaigns.covid.dp_route_decomp_02b_pass1_ablation.runner import (  # noqa: E402
     bracket_artifact_name,
@@ -493,6 +494,11 @@ def _coordinate_cell(arm: str, theta: float, seed: int) -> dict[str, Any]:
         "pass1_ablation_arm_id": arm,
         "biology_seed": seed,
         "cell": {"theta": theta, "biology_seed": seed},
+        "mizumoto_day31_t4": {
+            "through_day": 31,
+            "crew_wave_excluded": True,
+            "t4_asymptomatic_share": 0.45,
+        },
     }
 
 
@@ -510,6 +516,37 @@ def test_full_completeness_requires_exact_unique_coordinate_coverage() -> None:
     smoke = _completeness_report([one_cell], smoke_sample=True)
     assert smoke["complete"] is True
     assert smoke["missing_cells"] == 0
+
+
+def test_duplicate_full_readout_skips_scoring_and_still_returns_receipt_data() -> None:
+    cell = _coordinate_cell(CONTROL_ARM_ID, 2220.0, SEEDS[0])
+    result = evaluate_pass1_ablation([cell, dict(cell)], [], design_path=DESIGN_PATH)
+    assert result["valid"] is False
+    assert result["completeness"]["duplicate_extra_cells"] == 1
+    assert result["formal_joint_admissibility"]["skipped"] is True
+    assert result["paired_crn_contrasts"]["skipped"] is True
+    assert result["swab_allocation_diagnostics"]["skipped"] is True
+
+
+def test_theta_coordinate_match_is_exact_not_rounded() -> None:
+    cell = _coordinate_cell(CONTROL_ARM_ID, 2320.0000004, SEEDS[0])
+    report = _completeness_report([cell], smoke_sample=True)
+    assert report["complete"] is False
+    assert report["unexpected_cells"] == 1
+
+
+def test_missing_day31_audit_block_makes_readout_invalid(monkeypatch: pytest.MonkeyPatch) -> None:
+    cell = _coordinate_cell(CONTROL_ARM_ID, 2220.0, SEEDS[0])
+    del cell["mizumoto_day31_t4"]
+    monkeypatch.setattr(ablation_readout, "evaluate_formal_joint_admissibility", lambda _cells, smoke_sample: {})
+    monkeypatch.setattr(ablation_readout, "evaluate_paired_contrasts", lambda _cells: {})
+    monkeypatch.setattr(ablation_readout, "summarize_swab_allocation", lambda _summaries: {})
+
+    result = evaluate_pass1_ablation([cell], [], design_path=DESIGN_PATH, smoke_sample=True)
+
+    assert result["valid"] is False
+    assert result["t4_mizumoto_day31_audit"]["audit_block_complete"] is False
+    assert result["t4_mizumoto_day31_audit"]["cells_with_audit_block"] == 0
 
 
 def test_full_readout_writes_fail_closed_receipt_and_exits_nonzero_when_incomplete(

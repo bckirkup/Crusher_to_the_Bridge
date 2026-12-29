@@ -100,7 +100,7 @@ def _group_cells(
 
 
 def _theta_key(theta: float) -> float:
-    return round(float(theta), 6)
+    return float(theta)
 
 
 def _cell_coordinate(cell: Mapping[str, Any]) -> tuple[str, float, int] | None:
@@ -170,6 +170,39 @@ def _completeness_report(cells: Sequence[Mapping[str, Any]], *, smoke_sample: bo
         "unexpected_cell_examples": _coordinate_examples(unexpected),
         "duplicate_cell_examples": _coordinate_examples(duplicate_coordinates),
         "complete": complete,
+    }
+
+
+def _audit_t4_boundary_evidence(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    audit = dict(audit_mizumoto_day31_t4(cells))
+    n_blocks = sum(1 for cell in cells if isinstance(cell.get("mizumoto_day31_t4"), Mapping))
+    audit["cells_with_audit_block"] = n_blocks
+    audit["audit_block_complete"] = bool(cells) and n_blocks == len(cells)
+    return audit
+
+
+def _skipped_scoring_section(reason: str) -> dict[str, Any]:
+    return {"skipped": True, "reason": reason}
+
+
+def _scoring_sections(
+    cells: Sequence[Mapping[str, Any]],
+    artifact_summaries: Sequence[Mapping[str, Any]],
+    *,
+    smoke_sample: bool,
+    scoring_allowed: bool,
+) -> dict[str, Any]:
+    if not scoring_allowed:
+        reason = "incomplete_or_invalid_coordinate_coverage"
+        return {
+            "formal_joint_admissibility": _skipped_scoring_section(reason),
+            "paired_crn_contrasts": _skipped_scoring_section(reason),
+            "swab_allocation_diagnostics": _skipped_scoring_section(reason),
+        }
+    return {
+        "formal_joint_admissibility": evaluate_formal_joint_admissibility(cells, smoke_sample=smoke_sample),
+        "paired_crn_contrasts": evaluate_paired_contrasts(cells),
+        "swab_allocation_diagnostics": summarize_swab_allocation(artifact_summaries),
     }
 
 
@@ -479,15 +512,21 @@ def evaluate_pass1_ablation(
     if not resolved_design.is_absolute():
         resolved_design = _REPO_ROOT / resolved_design
     design_validation = verify_design(resolved_design, repo_root=_REPO_ROOT)
-    formal = evaluate_formal_joint_admissibility(cells, smoke_sample=smoke_sample)
-    adv123_audit = audit_adv123_cell_telemetry(cells)
-    t4_audit = audit_mizumoto_day31_t4(cells)
     completeness = _completeness_report(cells, smoke_sample=smoke_sample)
+    scoring = _scoring_sections(
+        cells,
+        artifact_summaries,
+        smoke_sample=smoke_sample,
+        scoring_allowed=bool(completeness["complete"]),
+    )
+    adv123_audit = audit_adv123_cell_telemetry(cells)
+    t4_audit = _audit_t4_boundary_evidence(cells)
     valid = bool(
         design_validation["valid"]
         and completeness["complete"]
         and adv123_audit["complete"]
-        and t4_audit["boundary_clean"],
+        and t4_audit["boundary_clean"]
+        and t4_audit["audit_block_complete"],
     )
     return {
         "schema": "crusher/covid-dp-route-decomp-02b-pass1-ablation/v1",
@@ -519,9 +558,9 @@ def evaluate_pass1_ablation(
                 "methods": ["paired_sign_flip_permutation", "paired_bootstrap_mean_delta"],
             },
         },
-        "formal_joint_admissibility": formal,
-        "paired_crn_contrasts": evaluate_paired_contrasts(cells),
-        "swab_allocation_diagnostics": summarize_swab_allocation(artifact_summaries),
+        "formal_joint_admissibility": scoring["formal_joint_admissibility"],
+        "paired_crn_contrasts": scoring["paired_crn_contrasts"],
+        "swab_allocation_diagnostics": scoring["swab_allocation_diagnostics"],
         "adv123_telemetry_audit": adv123_audit,
         "t4_mizumoto_day31_audit": t4_audit,
         "completeness": completeness,
@@ -554,9 +593,7 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(f"WROTE {out} ({result['n_total_cells']} cells, mode={result['mode']})")
-    if args.smoke_sample or result["valid"]:
-        return 0
-    return 2
+    return 0 if result["valid"] else 2
 
 
 if __name__ == "__main__":
