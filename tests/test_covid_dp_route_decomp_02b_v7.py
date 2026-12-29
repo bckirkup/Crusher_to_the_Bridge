@@ -367,11 +367,12 @@ def test_v7_entry_and_runner_spec_wiring_all_7_arms(tmp_path: Path) -> None:
     assert syn_full["pcr_sensitivity_mode"] == "ct_coupled_probit"
     assert syn_full["pcr_ct_coupled"] is True
     assert syn_full["post_day21_rna_clearance_tail"] is True
-    spec_days = {
+    spec_days = [
         int(m["voyage_day"])
-        for m in spec_full["voyage_overrides"]["disembarkation_schedule"]["milestones"]
-    }
-    assert {30, 31, 32}.issubset(spec_days)
+        for m in spec_full["config_overrides"]["voyage"]["disembarkation_schedule"]["milestones"]
+    ]
+    assert spec_days == [16, 25, 28, 30, 31, 32]
+    assert "voyage_overrides" not in spec_full
     protos = spec_full["config_overrides"]["scenario_schedule"]["protocols"]
     deddept = [p for p in protos if p["protocol_id"] == DP_DEDICATED_QUARANTINE_PROTOCOL_ID]
     assert len(deddept) == 1
@@ -381,6 +382,23 @@ def test_v7_entry_and_runner_spec_wiring_all_7_arms(tmp_path: Path) -> None:
         resolve_v7_arm_controls("nonexistent_arm")
     with pytest.raises(ValueError, match="Unknown DECOMP-02b-v7 control token"):
         resolve_v7_arm_controls("arm_0_control", {"unregistered_knob": 1.0})
+
+
+def test_v7_disembarkation_false_is_bit_for_bit_inert_on_unarmed_arms() -> None:
+    for arm_id in ("arm_0_control", "arm_2_3_agnostic"):
+        absent = build_v7_run_spec(1780.0, 20200801, arm_id=arm_id, num_epochs=1)
+        explicit_false = build_v7_run_spec(
+            1780.0,
+            20200801,
+            arm_id=arm_id,
+            explicit_controls={"dp_feb19_21_disembarkation": False},
+            num_epochs=1,
+        )
+        assert explicit_false == absent
+        assert "voyage_overrides" not in absent
+        milestones = absent["config_overrides"]["voyage"]["disembarkation_schedule"]["milestones"]
+        assert [int(row["voyage_day"]) for row in milestones] == [16, 25, 28]
+        assert not absent["config_overrides"].get("scenario", {}).get("dp_feb19_21_disembarkation")
 
 
 def test_v7_real_zero_epoch_cell_on_ship_agnostic_candidate() -> None:

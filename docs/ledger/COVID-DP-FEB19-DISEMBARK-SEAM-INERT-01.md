@@ -2,8 +2,9 @@
 **Date:** 2026-12-29
 **Commit:** 0920dd284f889d368d6215eeabf8ca12c73a4962
 **Pathogens:** sars_cov2_resp
-**Status:** open
+**Status:** closed
 **Measured at:** 0920dd284f889d368d6215eeabf8ca12c73a4962
+**Repair verified at:** 8c1081c483cef5b2d47269ec2752e14937e4b1df
 
 ## Defect
 
@@ -89,3 +90,52 @@ package. A repair must write/merge the Feb 19–21 milestones into the operative
 `config_overrides.voyage` before simulation initialization, prove in artifact
 telemetry that Days `30/31/32` fired, and only then rerun the disembarkation
 contrast as a new campaign stage.
+
+## Repair verification
+
+Repair commit `8c1081c483cef5b2d47269ec2752e14937e4b1df` closes the wiring
+defect without rerunning any campaign:
+
+- `campaigns/covid/dp_union_04/runner.py::apply_arm_controls_to_run_spec` now
+  merges the Feb 19–21 milestones into the operative
+  `config_overrides.voyage.disembarkation_schedule.milestones` before
+  `PicardRunSpec.from_picard_dict` resolves the run. Operative days are
+  `[16, 25, 28, 30, 31, 32]` when `dp_feb19_21_disembarkation=True`, while the
+  bundled `SOP-017-DEDDEPT` continuity extension remains end day `30 -> 34`.
+- The v6, v7, Pass-1 hygiene, Pass-1 decoupled, and Pass-1 ablation runners all
+  funnel through this shared DP-UNION-04 control-application path; none retains
+  a separate disembarkation-injection implementation.
+- `PicardRunSpec.from_picard_dict` and the DP control-application path now fail
+  closed if a top-level `voyage_overrides` object is present. That object is not
+  a consumed run-spec channel; the consumed design-arm channel remains the
+  `overrides.voyage_overrides` block handled by
+  `prepare_cell_run_spec`/`apply_arm_overrides`, which writes
+  `config_overrides.voyage`.
+- Spec-construction tests prove explicit `False` and omitted are exactly equal
+  bit-for-bit on DP-UNION-04 and on v7 `arm_0_control` /
+  `arm_2_3_agnostic`, with operative milestones remaining `[16, 25, 28]` only.
+  Negative tests prove unconsumed top-level `voyage_overrides` raises.
+- A real Diamond Princess `ShipSimulation` integration witness
+  (`tests/test_c4_p5_dp_union_04_and_disembarkation.py::test_ship_simulation_feb19_21_schedule_removes_passengers_on_days30_to32`,
+  theta `1e2`, seed `20200205`, one-day epochs through Day 32) fired all six
+  milestones. Runtime telemetry recorded nonzero passenger removals at Days
+  `30`, `31`, and `32` (`723`, `710`, and `700` passengers respectively), zero
+  crew removals at those milestones, and aboard censuses within the declared
+  caps (`2460`, `1750`, and `1050`). The role split is now explicit in
+  milestone telemetry as `passengers_disembarked_at_milestone` and
+  `crew_disembarked_at_milestone`.
+
+## Scientific state after repair
+
+This repair proves only that the mechanism reaches the operative voyage schedule
+and fires in a real local end-to-end simulation. It is **not** an
+epidemiological contrast measurement. No AWS Batch campaign, ECR image, theta
+selection, `covid.H5`/`covid.T3` scoring, reserve-seed use, or *Greg Mortimer*
+execution is part of the repair.
+
+Every consequence in the original defect entry remains binding for the artifacts
+it names: the executed v7 and Pass-1 ablation artifacts still did not exercise
+incremental Feb 19–21 passenger removal, and their disembarkation contrasts
+remain void for that scientific interpretation. The epidemiological effect of
+the repaired Feb 19–21 disembarkation seam remains **unmeasured** until a
+separately authorized campaign runs on the repaired code.

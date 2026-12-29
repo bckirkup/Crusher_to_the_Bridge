@@ -219,7 +219,15 @@ def test_run_specs_decouple_pass1_and_disembarkation_without_runtime_edits() -> 
     disembark_diff = _diff_paths(specs[PASS1_ONLY_ARM_ID], specs[PASS1_DISEMBARK_ARM_ID])
     assert "/config_overrides/scenario" in disembark_diff
     assert "/config_overrides/scenario_schedule/dp_feb19_21_disembarkation" in disembark_diff
+    assert "/config_overrides/voyage/disembarkation_schedule/milestones/len" in disembark_diff
     assert "/config_overrides/syndromic/dp_pass1_never_swabbed_only" not in disembark_diff
+    assert "/voyage_overrides" not in disembark_diff
+    for arm in ARM_IDS:
+        assert "voyage_overrides" not in specs[arm]
+        milestones = specs[arm]["config_overrides"]["voyage"]["disembarkation_schedule"]["milestones"]
+        days = [int(row["voyage_day"]) for row in milestones]
+        expected = [16, 25, 28, 30, 31, 32] if arm == PASS1_DISEMBARK_ARM_ID else [16, 25, 28]
+        assert days == expected
     control_cov = specs[CONTROL_ARM_ID]["config_overrides"]
     assert "dp_pass1_never_swabbed_only" not in control_cov["syndromic"]
     assert "scenario" not in control_cov

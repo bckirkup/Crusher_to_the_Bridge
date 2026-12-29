@@ -215,6 +215,11 @@ def apply_arm_controls_to_run_spec(
     arm_controls: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     """Apply opt-in Cycle 9 orthogonal arm controls onto a run spec."""
+    if "voyage_overrides" in raw:
+        raise ValueError(
+            "top-level voyage_overrides is not consumed by PicardRunSpec; "
+            "write the voyage block under config_overrides.voyage",
+        )
     if not arm_controls:
         return raw
     unknown = sorted(set(arm_controls) - set(SHARED_PARAMETER_TOKENS))
@@ -230,13 +235,13 @@ def apply_arm_controls_to_run_spec(
 
     if bool(arm_controls.get("dp_feb19_21_disembarkation")):
         cfg_ov.setdefault("scenario", {})["dp_feb19_21_disembarkation"] = True
-        voyage_ov = raw.setdefault("voyage_overrides", {})
+        voyage_cfg = cfg_ov.setdefault("voyage", {})
         sched_ov = cfg_ov.get("scenario_schedule")
-        payload_for_update: dict[str, Any] = {"voyage": voyage_ov}
+        payload_for_update: dict[str, Any] = {"voyage": voyage_cfg}
         if isinstance(sched_ov, dict):
             payload_for_update["scenario_schedule"] = sched_ov
         updated = apply_dp_feb19_21_disembarkation_schedule(payload_for_update)
-        raw["voyage_overrides"] = updated["voyage"]
+        cfg_ov["voyage"] = updated["voyage"]
         if "scenario_schedule" in updated:
             updated["scenario_schedule"]["dp_feb19_21_disembarkation"] = True
             cfg_ov["scenario_schedule"] = updated["scenario_schedule"]
