@@ -88,6 +88,8 @@ DEFAULT_KAGOSHIMA_VOYAGE_DAY = 3
 SHARED_PARAMETER_TOKENS: tuple[str, ...] = (
     "subclinical_predicate_mode",
     "dp_pass1_never_swabbed_only",
+    "dp_pass1_retest_deferral_only",
+    "dp_pass1_crew_tier_exclusion_only",
     "dp_feb19_21_disembarkation",
     "pcr_sensitivity_mode",
     "pcr_ct_coupled",
@@ -98,6 +100,8 @@ SHARED_PARAMETER_TOKENS: tuple[str, ...] = (
 _SYNDROMIC_CONTROL_KEYS: tuple[str, ...] = (
     "subclinical_predicate_mode",
     "dp_pass1_never_swabbed_only",
+    "dp_pass1_retest_deferral_only",
+    "dp_pass1_crew_tier_exclusion_only",
     "pcr_sensitivity_mode",
     "pcr_ct_coupled",
     "post_day21_rna_clearance_tail",
@@ -210,7 +214,7 @@ def apply_arm_controls_to_run_spec(
     theta: float,
     arm_controls: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """Apply opt-in Cycle 9 orthogonal arm controls (8 shared tokens) onto a run spec."""
+    """Apply opt-in Cycle 9 orthogonal arm controls onto a run spec."""
     if not arm_controls:
         return raw
     unknown = sorted(set(arm_controls) - set(SHARED_PARAMETER_TOKENS))
@@ -872,12 +876,12 @@ def _resolved_arm_controls_echo(
     sim: Any,
     emission_shape: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Echo resolved values of all 8 shared Cycle 9 parameter tokens into the cell artifact."""
+    """Echo Cycle 9 controls while preserving the legacy artifact keys when new flags are absent."""
     syn_cfg = (raw.get("config_overrides") or {}).get("syndromic") or {}
     scen_cfg = (raw.get("config_overrides") or {}).get("scenario") or {}
     syndromic = (getattr(sim, "modalities", None) or {}).get("syndromic")
     burst_summary = emission_shape.get("viable_burst_resolved") or {}
-    return {
+    echo = {
         "subclinical_predicate_mode": str(
             getattr(syndromic, "subclinical_predicate_mode", None)
             or syn_cfg.get("subclinical_predicate_mode", "legacy"),
@@ -904,6 +908,11 @@ def _resolved_arm_controls_echo(
         "puhach_viable_exponent": burst_summary.get("puhach_viable_exponent"),
         "within_host_correlation": emission_shape.get("within_host_correlation"),
     }
+    for key in ("dp_pass1_retest_deferral_only", "dp_pass1_crew_tier_exclusion_only"):
+        active = bool(getattr(syndromic, key, False) or syn_cfg.get(key, False))
+        if active or key in syn_cfg:
+            echo[key] = active
+    return echo
 
 
 def _serialize_resolved_pathogen_fields(
@@ -1121,6 +1130,10 @@ def _arm_controls_from_args(args: argparse.Namespace) -> dict[str, Any]:
         controls["subclinical_predicate_mode"] = str(args.subclinical_predicate_mode)
     if getattr(args, "dp_pass1_never_swabbed_only", False):
         controls["dp_pass1_never_swabbed_only"] = True
+    if getattr(args, "dp_pass1_retest_deferral_only", False):
+        controls["dp_pass1_retest_deferral_only"] = True
+    if getattr(args, "dp_pass1_crew_tier_exclusion_only", False):
+        controls["dp_pass1_crew_tier_exclusion_only"] = True
     if getattr(args, "dp_feb19_21_disembarkation", False):
         controls["dp_feb19_21_disembarkation"] = True
     if getattr(args, "pcr_sensitivity_mode", None) is not None:
@@ -1232,6 +1245,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-kagoshima-balance", action="store_true")
     parser.add_argument("--subclinical-predicate-mode", default=None)
     parser.add_argument("--dp-pass1-never-swabbed-only", action="store_true")
+    parser.add_argument("--dp-pass1-retest-deferral-only", action="store_true")
+    parser.add_argument("--dp-pass1-crew-tier-exclusion-only", action="store_true")
     parser.add_argument("--dp-feb19-21-disembarkation", action="store_true")
     parser.add_argument("--pcr-sensitivity-mode", default=None)
     parser.add_argument("--pcr-ct-coupled", action="store_true")

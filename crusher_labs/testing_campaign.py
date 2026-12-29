@@ -277,6 +277,8 @@ class TestingCampaignPolicy:
 
     subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY
     dp_pass1_never_swabbed_only: bool = False
+    dp_pass1_retest_deferral_only: bool = False
+    dp_pass1_crew_tier_exclusion_only: bool = False
 
 
 class TestingCampaign:
@@ -334,6 +336,8 @@ class TestingCampaign:
             "subclinical_predicate_mode",
         )
         self.dp_pass1_never_swabbed_only = bool(resolved_policy.dp_pass1_never_swabbed_only)
+        self.dp_pass1_retest_deferral_only = bool(resolved_policy.dp_pass1_retest_deferral_only)
+        self.dp_pass1_crew_tier_exclusion_only = bool(resolved_policy.dp_pass1_crew_tier_exclusion_only)
         self.source_path = str(source_path)
         resolved_days = self._resolve_intervention_days(days)
         self._days: dict[int, CampaignDay] = {}
@@ -417,6 +421,8 @@ class TestingCampaign:
         source_path: str = "",
         subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
         dp_pass1_never_swabbed_only: bool = False,
+        dp_pass1_retest_deferral_only: bool = False,
+        dp_pass1_crew_tier_exclusion_only: bool = False,
     ) -> "TestingCampaign":
         """Build one campaign from its entry in the campaign data file."""
         tiers = {
@@ -457,6 +463,8 @@ class TestingCampaign:
             policy=TestingCampaignPolicy(
                 subclinical_predicate_mode=subclinical_predicate_mode,
                 dp_pass1_never_swabbed_only=dp_pass1_never_swabbed_only,
+                dp_pass1_retest_deferral_only=dp_pass1_retest_deferral_only,
+                dp_pass1_crew_tier_exclusion_only=dp_pass1_crew_tier_exclusion_only,
             ),
         )
 
@@ -472,6 +480,8 @@ class TestingCampaign:
         capacity_mode: str = CAPACITY_MODE_PUBLISHED,
         subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
         dp_pass1_never_swabbed_only: bool = False,
+        dp_pass1_retest_deferral_only: bool = False,
+        dp_pass1_crew_tier_exclusion_only: bool = False,
     ) -> "TestingCampaign":
         """Load one named campaign from a campaign data file."""
         payload = _load_campaign_payload(path)
@@ -486,6 +496,8 @@ class TestingCampaign:
                     source_path=str(path),
                     subclinical_predicate_mode=subclinical_predicate_mode,
                     dp_pass1_never_swabbed_only=dp_pass1_never_swabbed_only,
+                    dp_pass1_retest_deferral_only=dp_pass1_retest_deferral_only,
+                    dp_pass1_crew_tier_exclusion_only=dp_pass1_crew_tier_exclusion_only,
                 )
         raise KeyError(f"campaign {campaign_id!r} not found in {path}")
 
@@ -581,6 +593,10 @@ class TestingCampaign:
             obj["subclinical_predicate_mode"] = self.subclinical_predicate_mode
         if self.dp_pass1_never_swabbed_only:
             obj["dp_pass1_never_swabbed_only"] = True
+        if self.dp_pass1_retest_deferral_only:
+            obj["dp_pass1_retest_deferral_only"] = True
+        if self.dp_pass1_crew_tier_exclusion_only:
+            obj["dp_pass1_crew_tier_exclusion_only"] = True
         return obj
 
     def intervention_provenance(self, arm_id: str) -> dict[str, Any]:
@@ -627,7 +643,10 @@ class TestingCampaign:
                 confirmed_ids,
                 reported,
                 subclinical_predicate_mode=self.subclinical_predicate_mode,
-                dp_pass1_never_swabbed_only=self.dp_pass1_never_swabbed_only,
+                dp_pass1_crew_tier_exclusion=(
+                    self.dp_pass1_never_swabbed_only
+                    or self.dp_pass1_crew_tier_exclusion_only
+                ),
                 pathogen_id=self.pathogen_id,
             ):
                 members.append(int(agent["agent_id"]))
@@ -641,16 +660,16 @@ class TestingCampaign:
         reported_symptomatic_ids: set[int] | None = None,
         *,
         subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
-        dp_pass1_never_swabbed_only: bool = False,
+        dp_pass1_crew_tier_exclusion: bool = False,
         pathogen_id: str | None = None,
     ) -> bool:
         if tier.rule == RULE_EVERYONE:
             return True
         if tier.rule == RULE_CREW:
             return _is_crew(agent)
-        if dp_pass1_never_swabbed_only and _is_crew(agent):
-            # Arm 1b (ADV-120): keep crew strictly in crew / crew_wave tiers
-            # rather than leaking into pre-wave passenger Step-1 indication queue.
+        if dp_pass1_crew_tier_exclusion and _is_crew(agent):
+            # Keep crew strictly in crew / crew_wave tiers rather than leaking
+            # into pre-wave passenger Step-1 indication queue.
             return False
         if tier.rule == RULE_SYMPTOMATIC_OR_CONTACT:
             reported = reported_symptomatic_ids or set()
@@ -808,7 +827,7 @@ class TestingCampaign:
 
     def _pass1_reopened_for_tier(self, tier_id: str, new_indication: set[int]) -> set[int]:
         """Return Pass-1 reopened hosts for one tier (empty under Arm 1b)."""
-        if self.dp_pass1_never_swabbed_only:
+        if self.dp_pass1_never_swabbed_only or self.dp_pass1_retest_deferral_only:
             return set()
         if self.tiers[tier_id].rule in INDICATION_RULES:
             return new_indication
@@ -873,6 +892,8 @@ def load_campaigns(
     capacity_mode: str = CAPACITY_MODE_PUBLISHED,
     subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY,
     dp_pass1_never_swabbed_only: bool = False,
+    dp_pass1_retest_deferral_only: bool = False,
+    dp_pass1_crew_tier_exclusion_only: bool = False,
 ) -> dict[str, TestingCampaign]:
     """Load campaigns from *path*, keyed by ``campaign_id``.
 
@@ -899,6 +920,8 @@ def load_campaigns(
             source_path=str(path),
             subclinical_predicate_mode=subclinical_predicate_mode,
             dp_pass1_never_swabbed_only=dp_pass1_never_swabbed_only,
+            dp_pass1_retest_deferral_only=dp_pass1_retest_deferral_only,
+            dp_pass1_crew_tier_exclusion_only=dp_pass1_crew_tier_exclusion_only,
         )
     if wanted is not None:
         missing = sorted(wanted - set(campaigns))

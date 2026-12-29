@@ -26,6 +26,7 @@ from crusher_labs.testing_campaign import (
     CampaignDay,
     EligibilityTier,
     TestingCampaign,
+    TestingCampaignPolicy,
     load_campaigns,
 )
 from engines.infection_dynamics_bridge import KorkinAgent
@@ -882,6 +883,116 @@ class TestRetestAfterANegative:
         assert declared["syndromic"].retest_negatives_on_sweep
 
 
+class TestPass1DecoupledOptInFlags:
+    """The two Arm-1b mechanisms are independently opt-in and compose the legacy flag."""
+
+    def _policy_campaign(self, policy: TestingCampaignPolicy) -> TestingCampaign:
+        return TestingCampaign(
+            campaign_id="unit",
+            pathogen_id=PATHOGEN,
+            source="unit fixture",
+            evidence_grade="n/a",
+            tiers=_ladder(),
+            days=[CampaignDay(day_offset=0, tests=3, tiers=("symptomatic", "crew"))],
+            policy=policy,
+        )
+
+    def test_crew_exclusion_only_moves_crew_tier_without_deferring_retests(self) -> None:
+        policy = TestingCampaignPolicy(dp_pass1_crew_tier_exclusion_only=True)
+        campaign = self._policy_campaign(policy)
+        passenger = _agent(1, symptomatic=True)
+        crew = _agent(2, role="crew", symptomatic=True)
+        trace: dict[str, Any] = {}
+
+        roster = campaign.specimen_roster(
+            [passenger, crew],
+            0,
+            retest_on_new_indication={2},
+            rng=np.random.default_rng(1),
+            trace=trace,
+        )
+
+        assert set(roster) == {1, 2}
+        assert trace["selected_tiers"][2] == "crew"
+        assert campaign._pass1_reopened_for_tier("symptomatic", {2}) == {2}
+
+    def test_retest_deferral_only_defers_retests_without_excluding_crew(self) -> None:
+        policy = TestingCampaignPolicy(dp_pass1_retest_deferral_only=True)
+        campaign = self._policy_campaign(policy)
+        passenger = _agent(1, symptomatic=True)
+        crew = _agent(2, role="crew", symptomatic=True)
+        trace: dict[str, Any] = {}
+
+        roster = campaign.specimen_roster(
+            [passenger, crew],
+            0,
+            already_sampled={1},
+            retest_on_new_indication={1},
+            rng=np.random.default_rng(1),
+            trace=trace,
+        )
+
+        assert roster[0] == 2
+        assert trace["selected_tiers"][2] == "symptomatic"
+        assert campaign._pass1_reopened_for_tier("symptomatic", {1}) == set()
+
+    def test_composite_legacy_flag_still_applies_both_mechanisms(self) -> None:
+        campaign = self._policy_campaign(
+            TestingCampaignPolicy(dp_pass1_never_swabbed_only=True),
+        )
+        crew = _agent(2, role="crew", symptomatic=True)
+        trace: dict[str, Any] = {}
+
+        campaign.specimen_roster(
+            [crew],
+            0,
+            retest_on_new_indication={2},
+            rng=np.random.default_rng(1),
+            trace=trace,
+        )
+
+        assert trace["selected_tiers"][2] == "crew"
+        assert campaign._pass1_reopened_for_tier("symptomatic", {2}) == set()
+        resolved = campaign._resolved_campaign_object()
+        assert "dp_pass1_retest_deferral_only" not in resolved
+        assert "dp_pass1_crew_tier_exclusion_only" not in resolved
+
+    def test_explicit_false_new_flags_are_inert_in_campaign_resolution(self) -> None:
+        base = self._policy_campaign(TestingCampaignPolicy())
+        explicit_off = self._policy_campaign(
+            TestingCampaignPolicy(
+                dp_pass1_retest_deferral_only=False,
+                dp_pass1_crew_tier_exclusion_only=False,
+            ),
+        )
+
+        assert explicit_off._resolved_campaign_object() == base._resolved_campaign_object()
+        assert explicit_off._pass1_reopened_for_tier("symptomatic", {1}) == {1}
+
+    def test_config_plumbing_reaches_campaign_and_modality(self) -> None:
+        from crusher_labs import build_modalities
+
+        syn_cfg = {
+            "dp_pass1_retest_deferral_only": True,
+            "dp_pass1_crew_tier_exclusion_only": True,
+            "testing_campaigns": {
+                "campaigns": [{"campaign_id": "diamond_princess_2020", "start_day": 16}],
+            },
+        }
+        campaigns = campaigns_from_config(syn_cfg)
+        modalities = build_modalities(
+            {"syndromic": syn_cfg},
+            rng=np.random.default_rng(1),
+            pathogen_profiles=_profile(),
+        )
+        syndromic = modalities["syndromic"]
+
+        assert campaigns[0].dp_pass1_retest_deferral_only is True
+        assert campaigns[0].dp_pass1_crew_tier_exclusion_only is True
+        assert syndromic.dp_pass1_retest_deferral_only is True
+        assert syndromic.dp_pass1_crew_tier_exclusion_only is True
+
+
 # ── sweep retests and waves inside the modality (CREW-REACH-01) ─────────────
 
 
@@ -997,7 +1108,7 @@ class TestSweepRetestsInsideTheModality:
 
         unarmed = _surveillance(TestingCampaign(**base))
         for epoch in range(8):
-            result = unarmed.query_ground_truth(
+            unarmed.query_ground_truth(
                 {"agents": ship, "epoch": epoch},
             )
         unarmed_log = unarmed.campaign_specimen_log(PATHOGEN)
@@ -1006,7 +1117,7 @@ class TestSweepRetestsInsideTheModality:
 
         armed = _surveillance(TestingCampaign(**base, waves=("crew_wave",)))
         for epoch in range(8):
-            result = armed.query_ground_truth(
+            armed.query_ground_truth(
                 {"agents": ship, "epoch": epoch},
             )
         armed_log = armed.campaign_specimen_log(PATHOGEN)

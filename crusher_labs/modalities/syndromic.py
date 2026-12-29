@@ -459,8 +459,11 @@ class SyndromicParams:
     # Arm 1a (ADV-120): unified subclinical triage/T4 predicate ('legacy' |
     # 'clinical_only' | 'include_subclinical').
     subclinical_predicate_mode: str = SUBCLINICAL_PREDICATE_LEGACY
-    # Arm 1b (ADV-120): Pass-1 strictly never-swabbed passengers (crew routed to crew_wave).
+    # Arm 1b (ADV-120): composite Pass-1 policy (retest deferral + crew tier exclusion).
     dp_pass1_never_swabbed_only: bool = False
+    # Opt-in isolated mechanisms composing the historical Arm 1b Pass-1 policy.
+    dp_pass1_retest_deferral_only: bool = False
+    dp_pass1_crew_tier_exclusion_only: bool = False
     # Arm 2 (ADV-119): viral-load/Ct-coupled probit PCR sensitivity & smooth
     # Cevik/Fontana post-Day-21 RNA clearance tail.
     pcr_sensitivity_mode: str = PCR_SENSITIVITY_MODE_LEGACY
@@ -637,6 +640,8 @@ class SyndromicSurveillance:
             )
         self.subclinical_predicate_mode = pred_mode
         self.dp_pass1_never_swabbed_only = bool(p.dp_pass1_never_swabbed_only)
+        self.dp_pass1_retest_deferral_only = bool(p.dp_pass1_retest_deferral_only)
+        self.dp_pass1_crew_tier_exclusion_only = bool(p.dp_pass1_crew_tier_exclusion_only)
         self.pcr_sensitivity_mode = pcr_mode
         self.pcr_ct_coupled = bool(p.pcr_ct_coupled)
         self.post_day21_rna_clearance_tail = bool(p.post_day21_rna_clearance_tail)

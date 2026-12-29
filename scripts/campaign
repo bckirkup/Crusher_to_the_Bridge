@@ -667,15 +667,17 @@ def _enforce_execution_lock(
 ) -> None:
     """Enforce an optional campaign-local bound on authorized execution shape."""
     lock = spec.get("execution_lock")
-    if not isinstance(lock, dict) or lock.get("production_fanout_authorized") is not False:
+    if not isinstance(lock, dict):
         return
     if args.register_only:
         return
     if not args.canary:
-        raise _die(
-            "execution_lock: production fan-out is not authorized for campaign "
-            f"{spec.get('name')!r}",
-        )
+        if lock.get("production_fanout_authorized") is False:
+            raise _die(
+                "execution_lock: production fan-out is not authorized for campaign "
+                f"{spec.get('name')!r}",
+            )
+        return
     if size is None:
         allowed = _execution_lock_allowed(lock, "authorized_single_child_canaries", args.block)
         if int(args.index) not in allowed:
