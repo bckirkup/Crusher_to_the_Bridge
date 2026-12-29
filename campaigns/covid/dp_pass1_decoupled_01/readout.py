@@ -784,11 +784,17 @@ def evaluate_decoupled_readout(
                     mechanism_valid=bool((mechanism.get("by_arm") or {}).get(arm, {}).get("valid")),
                     holm_adjusted_p=(holm.get(holm_key) or {}).get("holm_adjusted_p"),
                 )
+    nondegeneracy = _canary_nondegeneracy(treatment_cells) if not smoke_sample and not production else {
+        "valid": None,
+        "errors": [],
+        "by_arm": {},
+    }
     valid = bool(
         mechanism["valid"]
         and (smoke_sample or control_provenance["valid"])
         and (smoke_sample or treatment_provenance["valid"])
         and (smoke_sample or completeness["complete"])
+        and (smoke_sample or production or nondegeneracy["valid"])
         and len(treatment_cells) > 0
     )
     canary_gates = (
@@ -801,11 +807,6 @@ def evaluate_decoupled_readout(
         if not smoke_sample and not production
         else {}
     )
-    nondegeneracy = _canary_nondegeneracy(treatment_cells) if not smoke_sample and not production else {
-        "valid": None,
-        "errors": [],
-        "by_arm": {},
-    }
     spec = execution_spec if isinstance(execution_spec, Mapping) else {}
     receipt_errors = [] if valid else ["readout_invalid"]
     return {
