@@ -53,8 +53,8 @@ def _sync_cells(cells_dir: Path, *, profile: str, region: str) -> None:
 
 
 def collect(args: argparse.Namespace) -> int:
-    cells_dir = Path(args.cells_dir)
-    work_dir = Path(args.work_dir)
+    cells_dir = Path(args.cells_dir).expanduser().resolve()
+    work_dir = Path(args.work_dir).expanduser().resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
     if not args.skip_sync:
         _sync_cells(cells_dir, profile=args.profile, region=args.region)
