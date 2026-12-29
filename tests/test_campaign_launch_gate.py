@@ -2456,3 +2456,154 @@ def test_devin_tier15_manifest_tier_overrides_checked_via_generate_tier_runs(tmp
     r_frozen = validate_parameter_provenance_and_frozen_sweeps(spec, "frozen_blk", repo_root=tmp_path)
     assert r_frozen.passed is False
     assert "flush_aerosol_fraction" in r_frozen.detail
+
+
+def test_adv140_adv141_tier15_structured_register_and_anti_silent_drop(tmp_path: Path) -> None:
+    """ADV-140/ADV-141: 1:1 Quantity-table parsing, barred-citation ban, enum parity, and silent-drop guard."""
+    from simulation_utils.launch_gate import tier15_anticheat as t15_mod
+    # Live register passes full integrity audit
+    live_audit = t15_mod.audit_parameter_register_integrity(REPO_ROOT)
+    assert live_audit.passed is True, live_audit.detail
+    assert live_audit.metrics["table_rows_checked"] > 100
+
+    # Prose-only backtick tokens must NOT register as valid parameters when Quantity tables exist
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    reg = docs_dir / "parameter_provenance_register.md"
+    reg.write_text(
+        "## 7. Pre-registration\n\n"
+        "Mentioning `prose_only_secret_knob` in prose must never register it.\n\n"
+        "| Quantity | Default / Span | Class | Evidence | Origin | State | Task |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| `within_host_correlation` | `0.0` | B | Kissler 2021 | R | ✓ adopted | STEP2 |\n"
+        "| `ct_coupled_residual_rho` | `0.25` | B | Kissler 2021 | R | ✓ adopted | ADV-141 |\n",
+        encoding="utf-8",
+    )
+    tokens = t15_mod.load_registered_parameter_tokens(tmp_path)
+    assert "within_host_correlation" in tokens
+    assert "prose_only_secret_knob" not in tokens
+
+    # Conflated §7 Quantity cell fails closed
+    reg.write_text(
+        "## 7. Pre-registration\n\n"
+        "| Quantity | Default / Span | Class | Evidence | Origin | State | Task |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| `within_host_correlation` (`serial_swab_icc`) | `0.825` | B | Kissler 2021 | R | ✓ adopted | STEP2 |\n",
+        encoding="utf-8",
+    )
+    conflated_audit = t15_mod.audit_parameter_register_integrity(tmp_path)
+    assert conflated_audit.passed is False
+    assert "conflates multiple tokens" in conflated_audit.detail
+
+    # Barred Emery 2020 citation in a parameter table row fails closed
+    reg.write_text(
+        "## 7. Pre-registration\n\n"
+        "| Quantity | Default / Span | Class | Evidence | Origin | State | Task |\n"
+        "|---|---|---|---|---|---|---|\n"
+        '| `subclinical_predicate_mode` | `"legacy"` / `{"legacy", "clinical_only", "include_subclinical"}` '
+        "| A | Emery et al. 2020 BMC Med 18:246 | R | ✓ adopted | STEP2 |\n",
+        encoding="utf-8",
+    )
+    emery_audit = t15_mod.audit_parameter_register_integrity(tmp_path)
+    assert emery_audit.passed is False
+    assert "barred holdout-calibrated source" in emery_audit.detail
+
+    # Phantom enum set in register fails closed against runtime PCR_SENSITIVITY_MODES
+    reg.write_text(
+        "## 7. Pre-registration\n\n"
+        "| Quantity | Default / Span | Class | Evidence | Origin | State | Task |\n"
+        "|---|---|---|---|---|---|---|\n"
+        '| `pcr_sensitivity_mode` | `"kucirka_dpi"` / `{"kucirka_dpi", "ct_coupled"}` '
+        "| B | Kucirka 2020 | R | ✓ adopted | STEP2 |\n",
+        encoding="utf-8",
+    )
+    enum_audit = t15_mod.audit_parameter_register_integrity(tmp_path)
+    assert enum_audit.passed is False
+    assert "disagrees with runtime" in enum_audit.detail
+
+    # Top-level voyage_overrides fails closed in Tier 1.5; legitimate nested arm overrides.voyage_overrides passes
+    bad_top = t15_mod.validate_parameter_provenance_and_frozen_sweeps(
+        {"name": "bad_top_vo", "voyage_overrides": {"effects_enabled": True}, "blocks": {"b": {}}},
+        "b",
+        repo_root=REPO_ROOT,
+    )
+    assert bad_top.passed is False
+    assert "voyage_overrides" in bad_top.detail
+
+    bad_nested = t15_mod.validate_parameter_provenance_and_frozen_sweeps(
+        {
+            "name": "bad_nested_vo",
+            "arms": [{"arm_id": "a", "overrides": {"voyage_overrides": {"bogus_key": 1}}}],
+            "blocks": {"b": {}},
+        },
+        "b",
+        repo_root=REPO_ROOT,
+    )
+    assert bad_nested.passed is False
+    assert "voyage_overrides.bogus_key" in bad_nested.detail
+
+    ok_nested = t15_mod.validate_parameter_provenance_and_frozen_sweeps(
+        {
+            "name": "ok_nested_vo",
+            "arms": [{"arm_id": "a", "overrides": {"voyage_overrides": {"effects_enabled": True, "itinerary": []}}}],
+            "blocks": {"b": {}},
+        },
+        "b",
+        repo_root=REPO_ROOT,
+    )
+    assert ok_nested.passed is True, ok_nested.detail
+
+
+def test_adv140_tier2_realized_disembarkation_witness_and_probe9() -> None:
+    """ADV-140: realized disembarkation witness verifies >0 departures and Probe 9 runs inside Tier 2."""
+    ok = t2_mod.verify_realized_disembarkation_schedule(
+        {"name": "feb19_21_ok", "blocks": {"b": {"args": {"dp_feb19_21_disembarkation": True}}}},
+        "b",
+        repo_root=REPO_ROOT,
+    )
+    assert ok.passed is True, ok.detail
+    assert ok.metrics["schedule_declared"] is True
+    assert set(ok.metrics["fired_days"]) >= {30, 31, 32}
+    assert ok.metrics["milestone_disembarked"] > 0
+
+    inert = t2_mod.verify_realized_disembarkation_schedule(
+        {
+            "name": "inert_sched",
+            "config_overrides": {
+                "voyage": {
+                    "disembarkation_schedule": {
+                        "enabled": True,
+                        "milestones": [{"voyage_day": 30, "aboard_ex_index": 99999}],
+                    },
+                },
+            },
+            "blocks": {"b": {}},
+        },
+        "b",
+        repo_root=REPO_ROOT,
+    )
+    assert inert.passed is False
+    assert "0 realized departures" in inert.detail
+
+    disabled = t2_mod.verify_realized_disembarkation_schedule(
+        {
+            "name": "disabled_sched",
+            "config_overrides": {
+                "voyage": {
+                    "disembarkation_schedule": {
+                        "enabled": False,
+                        "milestones": [{"voyage_day": 30, "aboard_ex_index": 2000}],
+                    },
+                },
+            },
+            "blocks": {"b": {}},
+        },
+        "b",
+        repo_root=REPO_ROOT,
+    )
+    assert disabled.passed is False
+
+    fi = verify_tier2_fault_injections(repo_root=REPO_ROOT)
+    assert fi.passed is True, fi.detail
+    assert fi.metrics["probes"] >= 9
+    assert fi.metrics["failures"] == 0

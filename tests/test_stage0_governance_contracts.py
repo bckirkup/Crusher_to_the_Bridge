@@ -627,3 +627,25 @@ def test_adv112_pathogen_bundle_parity_rejects_short_curves_low_airborne_and_hil
     assert any("symptomatic_fraction" in e for e in errs_clin)
     assert any("innate_nonsusceptible_fraction" in e for e in errs_clin)
     assert any("nonsusceptible_mechanism" in e for e in errs_clin)
+
+
+def test_adv141_parameter_provenance_register_1to1_separation_and_runtime_parity() -> None:
+    """ADV-141: register separates within_host_correlation/serial_swab_icc/ct_coupled_residual_rho with runtime parity."""
+    from simulation_utils.launch_gate.tier15_anticheat import (
+        audit_parameter_register_integrity,
+        load_registered_parameter_rows,
+    )
+
+    audit = audit_parameter_register_integrity(REPO)
+    assert audit.passed is True, audit.detail
+
+    rows = load_registered_parameter_rows(REPO)
+    sec7 = {row.tokens[0]: row for row in rows if row.section.startswith("7") and len(row.tokens) == 1}
+    assert "within_host_correlation" in sec7
+    assert "serial_swab_icc" in sec7
+    assert "ct_coupled_residual_rho" in sec7
+    assert sec7["serial_swab_icc"].retired is True
+    assert sec7["within_host_correlation"].retired is False
+    assert sec7["ct_coupled_residual_rho"].retired is False
+    assert sec7["pcr_sensitivity_mode"].allowed_enums == frozenset({"legacy_beta_binomial", "ct_coupled_probit"})
+    assert sec7["subclinical_predicate_mode"].allowed_enums == frozenset({"legacy", "clinical_only", "include_subclinical"})

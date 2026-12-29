@@ -26,6 +26,7 @@ import re
 import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -58,6 +59,7 @@ _RATIO_ROW_FN_RE = re.compile(r"^_?(?:.*_a5_value|compute_a5_row)$")
 _RATIO_GATE_FN_RE = re.compile(r"^_?(?:a5_gate|evaluate_a5_gate|compute_a5_gate)$")
 
 _STRUCTURAL_OVERRIDE_KEYS: frozenset[str] = frozenset({
+    "agent_classes",
     "arm",
     "arm_id",
     "arm_tag",
@@ -136,7 +138,6 @@ _STRUCTURAL_OVERRIDE_KEYS: frozenset[str] = frozenset({
     "steps",
     "tags",
     "theta",
-    "voyage_overrides",
     "worker",
 })
 _NESTED_PARAM_CONTAINER_KEYS: frozenset[str] = frozenset({
@@ -157,7 +158,23 @@ _CONFIG_SECTION_UNPACK_KEYS: frozenset[str] = frozenset({
     "ship_graph",
     "clinical_rdt",
     "wearable_monitoring",
+    "blackwater_plumbing",
+    "surface_cleaning",
+    "dose_response",
 })
+_VOYAGE_OVERRIDE_ALLOWED_KEYS: frozenset[str] = frozenset({
+    "effects_enabled",
+    "itinerary",
+    "defaults",
+    "disembarkation_schedule",
+})
+_BARRED_REGISTER_CITATION_RE = re.compile(
+    r"(?:\bemery\s+(?:et\s+al\.?\s*)?2020\b|\btabata\b[^\n|]*\bseverity\b)",
+    re.IGNORECASE,
+)
+_ENUM_SET_RE = re.compile(r"`\{([^}]+)\}`")
+_QUOTED_STR_RE = re.compile(r'"([^"]+)"')
+_BULLET_TOKEN_RE = re.compile(r"^\s*-\s*`([A-Za-z_][A-Za-z0-9_.-]*)`")
 _PATHOGEN_SECTION_KEYS: frozenset[str] = frozenset({
     "norwalk_gi",
     "sars_cov2_resp",
@@ -172,7 +189,23 @@ _DEFAULT_ZERO_PARAMS: frozenset[str] = frozenset({
 _INACTIVE_STRINGS: frozenset[str] = frozenset({"", "none", "off", "default", "false"})
 _DESIGN_PY_ARM_TARGETS: frozenset[str] = frozenset({"ARMS", "ARM_SPECS", "OVERRIDES"})
 
+@dataclass(frozen=True)
+class RegisterRow:
+    """One structured row from a Quantity Markdown table in the provenance register."""
+
+    line_number: int
+    section: str
+    quantity_cell: str
+    tokens: tuple[str, ...]
+    default_span: str
+    evidence: str
+    state: str
+    allowed_enums: frozenset[str]
+    retired: bool
+
+
 _REGISTER_CACHE: dict[tuple[str, tuple[int, int] | None], frozenset[str]] = {}
+_REGISTER_ROWS_CACHE: dict[tuple[str, tuple[int, int] | None], tuple[RegisterRow, ...]] = {}
 _FROZEN_SPAN_CACHE: dict[tuple[str, tuple[int, int] | None], dict[str, tuple[float, float]]] = {}
 
 
@@ -184,8 +217,127 @@ def _stat_sig(path: Path) -> tuple[int, int] | None:
     return (st.st_mtime_ns, st.st_size)
 
 
+def _extract_row_allowed_enums(default_span: str) -> frozenset[str]:
+    enums: set[str] = set()
+    for block in _ENUM_SET_RE.findall(default_span):
+        for quoted in _QUOTED_STR_RE.findall(block):
+            tok = quoted.strip().lower()
+            if tok:
+                enums.add(tok)
+    return frozenset(enums)
+
+
+def _extract_quantity_tokens(quantity_cell: str) -> tuple[str, ...]:
+    seen: list[str] = []
+    for match in _BACKTICK_TOKEN_RE.findall(quantity_cell):
+        low = match.strip().lower()
+        if low and low not in seen:
+            seen.append(low)
+    return tuple(seen)
+
+
+def _split_md_table_cells(line: str) -> list[str]:
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def _is_separator_row(cells: Sequence[str]) -> bool:
+    return bool(cells) and all(set(c.replace(" ", "")) <= {"-", ":"} and "-" in c for c in cells)
+
+
+def _build_register_row(
+    line_no: int,
+    section: str,
+    header_map: Mapping[str, int],
+    cells: Sequence[str],
+) -> RegisterRow | None:
+    if not cells:
+        return None
+    qty_cell = cells[0]
+    tokens = _extract_quantity_tokens(qty_cell)
+    if not tokens:
+        return None
+    default_span = cells[1] if len(cells) > 1 else ""
+    state_idx = header_map.get("state")
+    state = cells[state_idx] if state_idx is not None and state_idx < len(cells) else ""
+    evidence = " | ".join(cells[1:])
+    retired = "⊘ retired" in state.lower() or state.lower().startswith("retired")
+    return RegisterRow(
+        line_number=line_no,
+        section=section,
+        quantity_cell=qty_cell,
+        tokens=tokens,
+        default_span=default_span,
+        evidence=evidence,
+        state=state,
+        allowed_enums=_extract_row_allowed_enums(default_span),
+        retired=retired,
+    )
+
+
+def _maybe_start_qty_header(cells: Sequence[str]) -> dict[str, int] | None:
+    if cells and cells[0].lower() == "quantity":
+        return {c.lower(): idx for idx, c in enumerate(cells)}
+    return None
+
+
+def _parse_register_table_rows(text: str) -> tuple[RegisterRow, ...]:
+    """Parse structured Quantity-table rows (ignoring prose and Finding tables)."""
+    rows: list[RegisterRow] = []
+    section = ""
+    header_map: dict[str, int] | None = None
+    for line_no, raw_line in enumerate(text.splitlines(), 1):
+        stripped = raw_line.strip()
+        if stripped.startswith("## "):
+            section = stripped[3:].strip()
+            header_map = None
+            continue
+        if not stripped.startswith("|"):
+            header_map = None
+            continue
+        cells = _split_md_table_cells(stripped)
+        if header_map is None:
+            header_map = _maybe_start_qty_header(cells)
+            continue
+        if _is_separator_row(cells):
+            continue
+        row = _build_register_row(line_no, section, header_map, cells)
+        if row is not None:
+            rows.append(row)
+    return tuple(rows)
+
+
+def _parse_bullet_fallback_tokens(text: str) -> frozenset[str]:
+    """Fallback ONLY for synthetic minimal unit-test registers with zero Quantity tables."""
+    tokens: set[str] = set()
+    for line in text.splitlines():
+        m = _BULLET_TOKEN_RE.match(line)
+        if not m:
+            continue
+        low = m.group(1).strip().lower()
+        tokens.add(low)
+        if "." in low:
+            tokens.add(low.rsplit(".", 1)[-1])
+    return frozenset(tokens)
+
+
+def load_registered_parameter_rows(repo_root: Path = REPO_ROOT) -> tuple[RegisterRow, ...]:
+    """Parse structured 1:1 parameter rows from Quantity tables in the provenance register."""
+    reg_path = repo_root / PROVENANCE_REGISTER_REL
+    sig = _stat_sig(reg_path)
+    if sig is None:
+        raise FileNotFoundError(f"parameter provenance register not found: {PROVENANCE_REGISTER_REL}")
+    cache_key = (str(repo_root.resolve()), sig)
+    cached = _REGISTER_ROWS_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    text = read_confined_text(reg_path, allowed_roots=(str(repo_root.resolve()),))
+    parsed = _parse_register_table_rows(text)
+    _REGISTER_ROWS_CACHE[cache_key] = parsed
+    return parsed
+
+
 def load_registered_parameter_tokens(repo_root: Path = REPO_ROOT) -> frozenset[str]:
-    """Parse registered parameter identifiers from ``docs/parameter_provenance_register.md``."""
+    """Parse registered parameter identifiers from Quantity tables in the provenance register."""
     reg_path = repo_root / PROVENANCE_REGISTER_REL
     sig = _stat_sig(reg_path)
     if sig is None:
@@ -194,18 +346,100 @@ def load_registered_parameter_tokens(repo_root: Path = REPO_ROOT) -> frozenset[s
     cached = _REGISTER_CACHE.get(cache_key)
     if cached is not None:
         return cached
-    text = read_confined_text(reg_path, allowed_roots=(str(repo_root.resolve()),))
-    tokens: set[str] = set()
-    for match in _BACKTICK_TOKEN_RE.findall(text):
-        low = match.strip().lower()
-        if not low:
-            continue
-        tokens.add(low)
-        if "." in low:
-            tokens.add(low.rsplit(".", 1)[-1])
-    frozen = frozenset(tokens)
+    rows = load_registered_parameter_rows(repo_root)
+    if rows:
+        tokens: set[str] = set()
+        for row in rows:
+            for tok in row.tokens:
+                tokens.add(tok)
+                if "." in tok:
+                    tokens.add(tok.rsplit(".", 1)[-1])
+        frozen = frozenset(tokens)
+    else:
+        text = read_confined_text(reg_path, allowed_roots=(str(repo_root.resolve()),))
+        frozen = _parse_bullet_fallback_tokens(text)
     _REGISTER_CACHE[cache_key] = frozen
     return frozen
+
+
+def _check_register_section7_1to1(rows: Sequence[RegisterRow]) -> list[str]:
+    violations: list[str] = []
+    seen_sec7: dict[str, int] = {}
+    for row in rows:
+        if not row.section.startswith("7"):
+            continue
+        if len(row.tokens) != 1:
+            violations.append(
+                f"{PROVENANCE_REGISTER_REL}:{row.line_number}: §7 row conflates multiple tokens "
+                f"{list(row.tokens)} in one Quantity cell ({row.quantity_cell!r}); require 1:1 row per token",
+            )
+            continue
+        tok = row.tokens[0]
+        if tok in seen_sec7:
+            violations.append(
+                f"{PROVENANCE_REGISTER_REL}:{row.line_number}: duplicate §7 register row for {tok!r} "
+                f"(first defined at line {seen_sec7[tok]})",
+            )
+        else:
+            seen_sec7[tok] = row.line_number
+    return violations
+
+
+def _check_register_enum_parity(row_by_token: Mapping[str, RegisterRow]) -> list[str]:
+    from crusher_labs.modalities.syndromic import PCR_SENSITIVITY_MODES
+    from crusher_labs.testing_campaign import SUBCLINICAL_PREDICATE_MODES
+
+    violations: list[str] = []
+    enum_contracts = (
+        ("pcr_sensitivity_mode", frozenset(m.lower() for m in PCR_SENSITIVITY_MODES)),
+        ("subclinical_predicate_mode", frozenset(m.lower() for m in SUBCLINICAL_PREDICATE_MODES)),
+    )
+    for token, expected in enum_contracts:
+        row = row_by_token.get(token)
+        if row is not None and row.allowed_enums != expected:
+            violations.append(
+                f"{PROVENANCE_REGISTER_REL}:{row.line_number}: {token!r} enum set "
+                f"{sorted(row.allowed_enums)} disagrees with runtime {sorted(expected)}",
+            )
+    if "within_host_correlation" in row_by_token and "ct_coupled_residual_rho" not in row_by_token:
+        violations.append(
+            f"{PROVENANCE_REGISTER_REL}: missing dedicated register row for 'ct_coupled_residual_rho'",
+        )
+    return violations
+
+
+def audit_parameter_register_integrity(repo_root: Path = REPO_ROOT) -> CheckResult:
+    """ADV-141: verify 1:1 §7 rows, zero barred citations in tables, and runtime enum parity."""
+    try:
+        rows = load_registered_parameter_rows(repo_root)
+    except (OSError, ValueError) as exc:
+        return CheckResult("tier15_register_integrity", False, str(exc), {})
+    if not rows:
+        return CheckResult(
+            "tier15_register_integrity",
+            True,
+            "minimal bullet-only synthetic register fixture (no Quantity tables)",
+            {"table_rows_checked": 0, "mode": "bullet_fallback"},
+        )
+    violations = _check_register_section7_1to1(rows)
+    row_by_token: dict[str, RegisterRow] = {}
+    for row in rows:
+        if _BARRED_REGISTER_CITATION_RE.search(row.evidence):
+            violations.append(
+                f"{PROVENANCE_REGISTER_REL}:{row.line_number}: parameter table row {list(row.tokens)} "
+                "cites barred holdout-calibrated source",
+            )
+        for tok in row.tokens:
+            row_by_token[tok] = row
+    violations.extend(_check_register_enum_parity(row_by_token))
+    return CheckResult(
+        "tier15_register_integrity",
+        not violations,
+        f"verified {len(rows)} structured register rows (1:1 §7, zero barred citations, runtime enum parity)"
+        if not violations
+        else "; ".join(violations),
+        {"table_rows_checked": len(rows), "violation_count": len(violations)},
+    )
 
 
 def load_frozen_sweep_spans(repo_root: Path = REPO_ROOT) -> dict[str, tuple[float, float]]:
@@ -246,16 +480,39 @@ def _is_unpackable_section(low_key: str, val: Any) -> bool:
     return low_key in _CONFIG_SECTION_UNPACK_KEYS or low_key in _PATHOGEN_SECTION_KEYS
 
 
+def _record_voyage_override_submapping(
+    val: Any,
+    out: dict[str, list[Any]],
+) -> None:
+    if not isinstance(val, Mapping):
+        out.setdefault("voyage_overrides", []).append(val)
+        return
+    for sub_k, sub_v in val.items():
+        skey = str(sub_k).strip()
+        if skey.lower() not in _VOYAGE_OVERRIDE_ALLOWED_KEYS:
+            out.setdefault(f"voyage_overrides.{skey}", []).append(sub_v)
+
+
 def _record_override_entry(
     key: str,
     val: Any,
     out: dict[str, list[Any]],
     allow_structural_skip: bool,
+    *,
+    allow_nested_voyage_overrides: bool = False,
 ) -> None:
     low = key.lower()
+    if low == "voyage_overrides" and allow_nested_voyage_overrides:
+        _record_voyage_override_submapping(val, out)
+        return
     if low in _NESTED_PARAM_CONTAINER_KEYS:
         if isinstance(val, Mapping):
-            _record_override_mapping(val, out, allow_structural_skip=True)
+            _record_override_mapping(
+                val,
+                out,
+                allow_structural_skip=True,
+                allow_nested_voyage_overrides=(low == "overrides"),
+            )
         return
     if allow_structural_skip and low in _STRUCTURAL_OVERRIDE_KEYS:
         return
@@ -271,11 +528,18 @@ def _record_override_mapping(
     out: dict[str, list[Any]],
     *,
     allow_structural_skip: bool = True,
+    allow_nested_voyage_overrides: bool = False,
 ) -> None:
     for raw_key, val in mapping.items():
         key = str(raw_key).strip()
         if key:
-            _record_override_entry(key, val, out, allow_structural_skip)
+            _record_override_entry(
+                key,
+                val,
+                out,
+                allow_structural_skip,
+                allow_nested_voyage_overrides=allow_nested_voyage_overrides,
+            )
 
 
 def _load_json_if_exists(raw_path: Any, repo_root: Path) -> Mapping[str, Any] | None:
@@ -375,7 +639,7 @@ def _collect_design_json_params(
     for arm in _iter_matching_design_arms(design_doc, target_arm_id):
         ov = arm.get("overrides")
         if isinstance(ov, Mapping):
-            _record_override_mapping(ov, out)
+            _record_override_mapping(ov, out, allow_nested_voyage_overrides=True)
 
 
 def _collect_doc_containers_and_arms(
@@ -643,11 +907,80 @@ def _check_frozen_sweep_parameter(
     return violations
 
 
+def _index_register_rows(rows: Sequence[RegisterRow]) -> dict[str, RegisterRow]:
+    indexed: dict[str, RegisterRow] = {}
+    for row in rows:
+        for tok in row.tokens:
+            indexed[tok] = row
+            if "." in tok:
+                indexed[tok.rsplit(".", 1)[-1]] = row
+    return indexed
+
+
+def _audit_top_level_doc(label: str, doc: Any) -> list[str]:
+    from picard_framework.run_spec import validate_picard_run_spec_top_level_keys
+
+    if not isinstance(doc, Mapping):
+        return []
+    violations: list[str] = []
+    if "voyage_overrides" in doc:
+        violations.append(
+            f"{label} declares top-level 'voyage_overrides' (silent-drop seam; "
+            "must live under config_overrides.voyage or arm overrides.voyage_overrides)",
+        )
+    if "catalog" in doc and "run" in doc:
+        try:
+            validate_picard_run_spec_top_level_keys(doc)
+        except ValueError as exc:
+            violations.append(f"{label}: {exc}")
+    return violations
+
+
+def _check_silent_drop_top_level_overrides(
+    spec: Mapping[str, Any],
+    block_name: str,
+    repo_root: Path,
+) -> list[str]:
+    """ADV-140: reject top-level voyage_overrides and unconsumed PicardRunSpec keys."""
+    block = (spec.get("blocks") or {}).get(block_name)
+    block_map = block if isinstance(block, Mapping) else None
+    design_ref = _extract_block_arg(block_map, "design") or spec.get("design")
+    design_doc = _load_json_if_exists(design_ref, repo_root)
+    violations: list[str] = []
+    for label, doc in (("spec", spec), (f"block[{block_name}]", block_map), ("design", design_doc)):
+        violations.extend(_audit_top_level_doc(label, doc))
+    return violations
+
+
+def _check_row_constraints(
+    param_name: str,
+    active_vals: Sequence[Any],
+    row: RegisterRow | None,
+) -> list[str]:
+    if row is None:
+        return []
+    violations: list[str] = []
+    if row.retired:
+        violations.append(
+            f"retired parameter {param_name!r} cannot be activated as a campaign override "
+            f"({PROVENANCE_REGISTER_REL}:{row.line_number})",
+        )
+    if row.allowed_enums:
+        for val in active_vals:
+            if isinstance(val, str) and val.strip().lower() not in row.allowed_enums:
+                violations.append(
+                    f"parameter {param_name!r} value {val!r} not in registered enum set "
+                    f"{sorted(row.allowed_enums)} ({PROVENANCE_REGISTER_REL}:{row.line_number})",
+                )
+    return violations
+
+
 def _audit_single_parameter(
     param_name: str,
     active_vals: Sequence[Any],
     registered: frozenset[str],
     spans_lower: Mapping[str, tuple[float, float]],
+    row_index: Mapping[str, RegisterRow] | None = None,
 ) -> list[str]:
     low = param_name.lower()
     leaf = low.rsplit(".", 1)[-1]
@@ -659,13 +992,15 @@ def _audit_single_parameter(
             f"active non-default campaign parameter {param_name!r}={active_vals[0]!r} "
             f"absent from {PROVENANCE_REGISTER_REL}",
         ]
-    return []
+    row = (row_index or {}).get(low) or (row_index or {}).get(leaf)
+    return _check_row_constraints(param_name, active_vals, row)
 
 
 def _audit_collected_parameters(
     collected: Mapping[str, Sequence[Any]],
     registered: frozenset[str],
     spans_lower: Mapping[str, tuple[float, float]],
+    row_index: Mapping[str, RegisterRow] | None = None,
 ) -> tuple[list[str], dict[str, list[Any]]]:
     violations: list[str] = []
     active_checked: dict[str, list[Any]] = {}
@@ -674,7 +1009,9 @@ def _audit_collected_parameters(
         if not active_vals:
             continue
         active_checked[param_name] = active_vals
-        violations.extend(_audit_single_parameter(param_name, active_vals, registered, spans_lower))
+        violations.extend(
+            _audit_single_parameter(param_name, active_vals, registered, spans_lower, row_index),
+        )
     return violations, active_checked
 
 
@@ -686,19 +1023,29 @@ def validate_parameter_provenance_and_frozen_sweeps(
     repo_root: Path = REPO_ROOT,
     frozen_sweep_spans: Mapping[str, tuple[float, float]] | None = None,
 ) -> CheckResult:
-    """Tier 1.5(a): reject unregistered active parameters and single-point frozen-sweep adoption."""
+    """Tier 1.5(a): reject unregistered/retired/invalid-enum parameters, silent-drop overrides, and frozen sweeps."""
     try:
+        rows = load_registered_parameter_rows(repo_root)
         registered = load_registered_parameter_tokens(repo_root)
     except (OSError, ValueError) as exc:
         return CheckResult("tier15_parameter_provenance", False, str(exc), {})
 
+    reg_integrity = audit_parameter_register_integrity(repo_root)
     spans = dict(frozen_sweep_spans) if frozen_sweep_spans is not None else load_frozen_sweep_spans(repo_root)
     spans_lower = {k.lower(): v for k, v in spans.items()}
     collected = _collect_campaign_active_parameters(
         spec, block_name, campaign_dir=campaign_dir, repo_root=repo_root,
     )
 
-    violations, active_checked = _audit_collected_parameters(collected, registered, spans_lower)
+    row_index = _index_register_rows(rows)
+    violations: list[str] = []
+    if not reg_integrity.passed:
+        violations.append(reg_integrity.detail)
+    violations.extend(_check_silent_drop_top_level_overrides(spec, block_name, repo_root))
+    param_violations, active_checked = _audit_collected_parameters(
+        collected, registered, spans_lower, row_index,
+    )
+    violations.extend(param_violations)
 
     return CheckResult(
         "tier15_parameter_provenance",
@@ -709,6 +1056,7 @@ def validate_parameter_provenance_and_frozen_sweeps(
         {
             "active_parameters_checked": sorted(active_checked.keys()),
             "frozen_sweep_spans": {k: list(v) for k, v in spans.items()},
+            "register_rows_checked": len(rows),
             "violation_count": len(violations),
         },
     )
