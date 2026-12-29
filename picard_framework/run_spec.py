@@ -5,8 +5,8 @@ PicardRunSpec — immutable resolved configuration for one ship cruise.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from crusher_labs import load_config
