@@ -687,6 +687,8 @@ def test_readout_fails_closed_on_incomplete_canary_control_coverage() -> None:
     assert result["completeness"]["by_theta"][key]["by_arm"][CONTROL_ARM_ID]["missing"] == list(CANARY_SEEDS[1:])
     assert result["control_provenance_validation"]["valid"] is True
     assert result["theta_selection_performed"] is False
+    assert result["holm_bonferroni"] == {}
+    assert result["interpretations"] == {}
 
 
 def test_readout_rejects_noncanonical_control_archive_provenance() -> None:

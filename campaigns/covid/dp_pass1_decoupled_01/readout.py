@@ -643,18 +643,19 @@ def evaluate_decoupled_readout(
         smoke_sample=smoke_sample,
         expected_coordinates=None if smoke_sample else expected,
     )
-    holm = _holm_adjustments(paired_by_arm) if not smoke_sample else {}
+    holm = _holm_adjustments(paired_by_arm) if production else {}
     interpretations: dict[str, Any] = {}
-    for arm in TREATMENT_ARM_IDS:
-        interpretations[arm] = {}
-        for key, pair in (paired_by_arm.get(arm) or {}).items():
-            holm_key = f"{arm}|{key}|t4_asymptomatic_share"
-            interpretations[arm][key] = interpret_theta(
-                pair,
-                (operational.get(key) or {}).get(arm) or {},
-                mechanism_valid=bool((mechanism.get("by_arm") or {}).get(arm, {}).get("valid")),
-                holm_adjusted_p=(holm.get(holm_key) or {}).get("holm_adjusted_p"),
-            )
+    if production:
+        for arm in TREATMENT_ARM_IDS:
+            interpretations[arm] = {}
+            for key, pair in (paired_by_arm.get(arm) or {}).items():
+                holm_key = f"{arm}|{key}|t4_asymptomatic_share"
+                interpretations[arm][key] = interpret_theta(
+                    pair,
+                    (operational.get(key) or {}).get(arm) or {},
+                    mechanism_valid=bool((mechanism.get("by_arm") or {}).get(arm, {}).get("valid")),
+                    holm_adjusted_p=(holm.get(holm_key) or {}).get("holm_adjusted_p"),
+                )
     valid = bool(
         mechanism["valid"]
         and (smoke_sample or control_provenance["valid"])
