@@ -50,6 +50,7 @@ from campaigns.covid.dp_pass1_decoupled_01.mechanism_validation import (  # noqa
 from campaigns.covid.dp_pass1_decoupled_01.readout import (  # noqa: E402
     _completeness,
     _load_cells,
+    _mechanism_summary as _readout_mechanism_summary,
     evaluate_decoupled_readout,
     evaluate_seed_pairing,
     interpret_theta,
@@ -786,6 +787,22 @@ def test_production_completeness_scopes_only_authorized_treatment_arms() -> None
     assert set(scoped["by_theta"][str(int(theta))]["by_arm"]) == {RETEST_DEFERRAL_ARM_ID, CONTROL_ARM_ID}
     assert unscoped["complete"] is False
     assert unscoped["by_theta"][str(int(theta))]["by_arm"][CREW_EXCLUSION_ARM_ID]["missing"] == [seed]
+
+
+def test_production_mechanism_summary_ignores_out_of_scope_stopped_arm_cells() -> None:
+    active = _mechanism_payload(RETEST_DEFERRAL_ARM_ID)
+    stopped_invalid = _mechanism_payload(CREW_EXCLUSION_ARM_ID, crew_leak=True)
+
+    summary = _readout_mechanism_summary(
+        [active, stopped_invalid],
+        smoke_sample=False,
+        treatment_arm_ids=(RETEST_DEFERRAL_ARM_ID,),
+    )
+
+    assert summary["valid"] is True
+    assert summary["n_cells"] == 1
+    assert summary["ignored_out_of_scope_cells"] == 1
+    assert set(summary["by_arm"]) == {RETEST_DEFERRAL_ARM_ID}
 
 
 def test_production_arm_selection_rejects_unknown_or_duplicate_labels() -> None:

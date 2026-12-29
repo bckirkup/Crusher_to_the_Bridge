@@ -598,7 +598,11 @@ def _mechanism_summary(
     smoke_sample: bool,
     treatment_arm_ids: Sequence[str] = TREATMENT_ARM_IDS,
 ) -> dict[str, Any]:
-    rows = [_mechanism_row(cell) for cell in treatment_cells]
+    rows = [
+        _mechanism_row(cell) for cell in treatment_cells
+        if _cell_arm(cell) in treatment_arm_ids
+    ]
+    ignored_out_of_scope = len(treatment_cells) - len(rows)
     errors = [f"cell_{index}:{err}" for index, row in enumerate(rows) for err in row.get("errors", [])]
     by_arm: dict[str, Any] = {}
     for arm in treatment_arm_ids:
@@ -626,7 +630,14 @@ def _mechanism_summary(
             "crew_wave_crew_specimens": crew_wave,
             "roster_days": roster_days,
         }
-    return {"valid": not errors, "errors": errors, "n_cells": len(treatment_cells), "by_arm": by_arm, "per_cell": rows}
+    return {
+        "valid": not errors,
+        "errors": errors,
+        "n_cells": len(rows),
+        "ignored_out_of_scope_cells": ignored_out_of_scope,
+        "by_arm": by_arm,
+        "per_cell": rows,
+    }
 
 
 def _holm_adjustments(
