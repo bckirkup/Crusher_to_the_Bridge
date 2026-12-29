@@ -15,6 +15,7 @@ from tools.noro_diag.c10b_root_cause_audit import (
     a3_cell_aggregate,
     bootstrap_residual,
     capture_curves,
+    confined_cli_path,
     finalize_a3_group,
     finalize_food_group,
     food_cell_aggregate,
@@ -344,3 +345,14 @@ def test_gate_aligned_caption_does_not_claim_full_matrix_for_canary_subset() -> 
     assert "not a full-matrix reducer reproduction" in canary
     assert "exactly reproduce" not in canary
     assert "exactly reproduce" in full
+
+
+
+def test_confined_cli_path_accepts_cwd_and_rejects_escape(tmp_path, monkeypatch) -> None:
+    base = tmp_path / "base"
+    base.mkdir()
+    monkeypatch.chdir(base)
+    inside = base / "mirror"
+    assert confined_cli_path(inside) == inside.resolve()
+    with pytest.raises(SystemExit, match="escapes allowed base"):
+        confined_cli_path(tmp_path / "outside")

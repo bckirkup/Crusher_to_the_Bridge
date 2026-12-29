@@ -5,7 +5,7 @@
 **Status:** measured
 **Measured at:** 9f2262a8ca0ac4222ab4d4406deae035e94e0383
 
-Read-only root-cause audit of the completed exploratory diagnostic `noro_c10b_a3_expedite_ablation`. The audit reads the already archived 408 compact cell JSONs and 408 evidence zips under `s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_c10b_a3_expedite_ablation/`; raw artifacts are not committed. The reusable implementation is `tools/noro_diag/c10b_root_cause_audit.py`; aggregate outputs are `campaigns/noro/c10b_a3_expedite_ablation/receipts/root_cause_audit.json` and `docs/norovirus/c10b_root_cause_audit.md`. No engine, gate, pathogen, platform, calibration constant, or holdout was changed or executed.
+Read-only root-cause audit of the completed exploratory diagnostic `noro_c10b_a3_expedite_ablation`. The audit reads the already archived 408 compact cell JSONs and 408 evidence zips under `s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_c10b_a3_expedite_ablation/`; raw artifacts are not committed. The reusable implementation is `tools/noro_diag/c10b_root_cause_audit.py` (CLI paths confined to the invocation working directory; use an ignored scratch mirror such as `out/c10b_mirror/`); aggregate outputs are `campaigns/noro/c10b_a3_expedite_ablation/receipts/root_cause_audit.json` and `docs/norovirus/c10b_root_cause_audit.md`. No engine, gate, pathogen, platform, calibration constant, or holdout was changed or executed.
 
 ## Verdict
 

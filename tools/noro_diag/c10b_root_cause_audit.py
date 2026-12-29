@@ -2,7 +2,8 @@
 
 The script consumes locally synced compact cell JSONs and evidence zips from the
 immutable C10b S3 prefix. It emits aggregate attribution tables only; it never
-modifies or copies the raw artifacts.
+modifies or copies the raw artifacts. CLI input/output paths are confined to
+the invocation working directory.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import csv
 import importlib.util
 import json
 import math
+import os
 import random
 import statistics
 import sys
@@ -25,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from simulation_utils.paths import confine_to_base  # noqa: E402
 from telemetry_buffer.observation_model.score_anchors import passes_vsp_passenger_posting_rule  # noqa: E402
 
 RECOGNIZED_STATUSES = frozenset({"SUSPECTED", "CONFIRMED", "LOCKDOWN"})
@@ -34,6 +37,17 @@ FOOD_ONLY_MAX_POSTING_RATE = 0.50
 FOOD_ONLY_MAX_HULL_POSTING_RATE = 0.625
 FOOD_ONLY_MIN_FOOD_ROUTE_SHARE = 0.35
 FOOD_ONLY_MAX_SECONDARY_FOMITE_FLUSH_SHARE = 0.55
+
+
+def confined_cli_path(path: Path) -> Path:
+    """Confine an agent-supplied CLI path to the invocation working directory."""
+    base = os.path.realpath(os.getcwd())
+    try:
+        return Path(confine_to_base(base, str(path)))
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
 ROUTE_COUNT_FIELDS = (
     "route_count_direct_contact",
     "route_count_caregiver",
@@ -1142,7 +1156,7 @@ def write_markdown(result: dict[str, Any], path: Path) -> None:
         "",
         f"Executed campaign provenance: image digest `{source['image_digest']}`, engine git SHA `{source['engine_git_sha']}`, runtime tree SHA256 `{source['engine_tree_sha256']}`.",
         "",
-        "Reproduce from a local read-only mirror (compact JSONs in one directory or per-block subdirectories; evidence zips in per-block subdirectories):",
+        "Reproduce from a local read-only mirror (compact JSONs in one directory or per-block subdirectories; evidence zips in per-block subdirectories). CLI input and output paths are confined to the invocation working directory, so run from the repository root with the mirror under an ignored scratch directory such as `out/c10b_mirror/`:",
         "",
         "```bash",
         "python3 tools/noro_diag/c10b_root_cause_audit.py \\",
@@ -1266,20 +1280,28 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    cell_json_dir = confined_cli_path(args.cell_json_dir)
+    evidence_root = confined_cli_path(args.evidence_root)
+    profile = confined_cli_path(args.profile)
+    design = confined_cli_path(args.design)
+    c5_summary = confined_cli_path(args.c5_summary)
+    c7_summary = confined_cli_path(args.c7_summary)
+    json_out = confined_cli_path(args.json_out)
+    md_out = confined_cli_path(args.md_out) if args.md_out is not None else None
     result = audit(
-        args.cell_json_dir,
-        args.evidence_root,
-        args.profile,
-        args.design,
-        args.c5_summary,
-        args.c7_summary,
+        cell_json_dir,
+        evidence_root,
+        profile,
+        design,
+        c5_summary,
+        c7_summary,
         args.s3_uri,
         expect_cells=args.expect_cells or None,
     )
-    args.json_out.parent.mkdir(parents=True, exist_ok=True)
-    args.json_out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    if args.md_out is not None:
-        write_markdown(result, args.md_out)
+    json_out.parent.mkdir(parents=True, exist_ok=True)
+    json_out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if md_out is not None:
+        write_markdown(result, md_out)
 
 
 if __name__ == "__main__":

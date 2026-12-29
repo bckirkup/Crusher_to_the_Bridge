@@ -7,7 +7,7 @@ Read-only aggregation of the archived 408-cell evidence at
 
 Executed campaign provenance: image digest `sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24`, engine git SHA `9f2262a8ca0ac4222ab4d4406deae035e94e0383`, runtime tree SHA256 `6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a`.
 
-Reproduce from a local read-only mirror (compact JSONs in one directory or per-block subdirectories; evidence zips in per-block subdirectories):
+Reproduce from a local read-only mirror (compact JSONs in one directory or per-block subdirectories; evidence zips in per-block subdirectories). CLI input and output paths are confined to the invocation working directory, so run from the repository root with the mirror under an ignored scratch directory such as `out/c10b_mirror/`:
 
 ```bash
 python3 tools/noro_diag/c10b_root_cause_audit.py \
