@@ -1880,10 +1880,12 @@ def _run_disembarkation_schedule_witness(
                 f"dp_feb19_21_disembarkation=True missing milestone day(s) {missing_days} (got {declared_days})",
             )
 
+    from engines.sim_clock import SimClock
+
     agents = _build_synthetic_disembark_complement()
-    clock = SimpleNamespace(day_index=lambda ep: int(ep) // 24)
+    clock = SimClock.from_config(cfg)
     for day in sorted(set(declared_days)):
-        ctrl.apply_epoch(day * 24, clock, agents, syndromic=None)
+        ctrl.apply_epoch(day * clock.epochs_per_day, clock, agents, syndromic=None)
 
     telem = ctrl.telemetry()
     fired_days = [int(entry["voyage_day"]) for entry in telem["milestones_fired"]]
