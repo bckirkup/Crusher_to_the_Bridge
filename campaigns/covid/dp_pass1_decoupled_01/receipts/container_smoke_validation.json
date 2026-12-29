@@ -1,0 +1,238 @@
+{
+  "schema": "crusher/covid-dp-pass1-decoupled/container-smoke-validation/v1",
+  "validated_at_utc": "2026-12-29T12:16:18.519091+00:00",
+  "image_tag": "dp-pass1-decoupled-fffee489",
+  "container_entrypoint": "deploy/aws/campaign_entrypoint.py --local",
+  "valid": true,
+  "arms": [
+    {
+      "arm_id": "arm_2_3_pass1_retest_deferral",
+      "block": "arm_2_3_pass1_retest_deferral_t2425_ashore",
+      "seed": 20300121,
+      "array_index_translation_checked": "21 comma-joined seeds with --index 20 selected seed 20300121",
+      "artifact_sha256": "a0a24cf5a7c252c24a9d84ccf3e7dce3dc7f607f137dc77827ece7be465c52ec",
+      "artifact_bytes": 4530322,
+      "artifact_produced": true,
+      "worker_exit_zero": true,
+      "validation_errors": [],
+      "arm_controls_echo": {
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_never_swabbed_only": false,
+        "dp_feb19_21_disembarkation": false,
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5,
+        "dp_pass1_retest_deferral_only": true
+      },
+      "mechanism_resolution": {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 398,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 28743,
+          "skipped_after_prior_negative_total": 1952,
+          "reopened_any_channel_total": 8040,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      "execution_provenance": {
+        "replica_index": null,
+        "cpu_architecture": "x86_64",
+        "cpu_model": "Intel(R) Xeon(R) Processor",
+        "cpu_flags_normalized_sorted_sha256": "c767cc48d6b39794476df3c0150051553aca83f0be383ca8e6639e3ac4eece48",
+        "batch": {
+          "compute_environment": null,
+          "job_id": null,
+          "job_name": null,
+          "job_queue": null,
+          "job_attempt": null,
+          "array_index": null,
+          "array_size": null
+        },
+        "instance_type": "cloud-hypervisor",
+        "instance_type_source": "dmi",
+        "engine_git_sha": "fffee489c0c757d6d2769bc1dc301d5b158bbfa9",
+        "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+        "overlay_tree_sha256": "9700ade8fed4c7ee3e01ac7a080e157d3e1ffd938127ca180b3466a36c445190",
+        "overlay_unpinned": false,
+        "campaign_image": null,
+        "campaign_image_digest": null,
+        "completed_at_utc": "2026-12-29T12:12:57.987877+00:00",
+        "host": {
+          "ec2_instance_type": null,
+          "instance_type_source": "dmi",
+          "cpu_architecture": "x86_64",
+          "cpu_model": "Intel(R) Xeon(R) Processor",
+          "openblas_coretype": "NEHALEM",
+          "openblas_num_threads": "1",
+          "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+          "pythonhashseed": "1",
+          "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145"
+        },
+        "entrypoint": {
+          "path": "deploy/aws/campaign_entrypoint.py",
+          "block_args_sha256": "e9acaeef723cb2a501ff34072dc6bb6c9542bfd297cc08b8b35a35fbf43ec2a8"
+        }
+      },
+      "full_length_output_evidence": {
+        "infections_total": 0,
+        "attack_rate": 0.0,
+        "recorded_onsets": 0,
+        "campaign_specimens": 3894,
+        "campaign_positives": 0,
+        "transmission_tree_events": 0,
+        "mizumoto_day31_t4": {
+          "through_day": 31,
+          "crew_wave_excluded": true,
+          "positive_specimens": 0,
+          "currently_symptomatic": 0,
+          "currently_asymptomatic": 0,
+          "subclinical_positives": 0,
+          "t4_asymptomatic_share": null,
+          "target_band": [
+            0.44,
+            0.5
+          ],
+          "in_target_band": false,
+          "excluded_crew_wave_positives": 0,
+          "excluded_post_day31_positives": 0
+        }
+      }
+    },
+    {
+      "arm_id": "arm_2_3_pass1_crew_exclusion",
+      "block": "arm_2_3_pass1_crew_exclusion_t2425_ashore",
+      "seed": 20300121,
+      "array_index_translation_checked": "21 comma-joined seeds with --index 20 selected seed 20300121",
+      "artifact_sha256": "f4e408df7e2d9756218071d0ba653ba67a3a78d454166eddf90d923d2ad7b67a",
+      "artifact_bytes": 4530326,
+      "artifact_produced": true,
+      "worker_exit_zero": true,
+      "validation_errors": [],
+      "arm_controls_echo": {
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_never_swabbed_only": false,
+        "dp_feb19_21_disembarkation": false,
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5,
+        "dp_pass1_crew_tier_exclusion_only": true
+      },
+      "mechanism_resolution": {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 398,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 28743,
+          "skipped_after_prior_negative_total": 1952,
+          "reopened_any_channel_total": 8040,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      "execution_provenance": {
+        "replica_index": null,
+        "cpu_architecture": "x86_64",
+        "cpu_model": "Intel(R) Xeon(R) Processor",
+        "cpu_flags_normalized_sorted_sha256": "c767cc48d6b39794476df3c0150051553aca83f0be383ca8e6639e3ac4eece48",
+        "batch": {
+          "compute_environment": null,
+          "job_id": null,
+          "job_name": null,
+          "job_queue": null,
+          "job_attempt": null,
+          "array_index": null,
+          "array_size": null
+        },
+        "instance_type": "cloud-hypervisor",
+        "instance_type_source": "dmi",
+        "engine_git_sha": "fffee489c0c757d6d2769bc1dc301d5b158bbfa9",
+        "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+        "overlay_tree_sha256": "9700ade8fed4c7ee3e01ac7a080e157d3e1ffd938127ca180b3466a36c445190",
+        "overlay_unpinned": false,
+        "campaign_image": null,
+        "campaign_image_digest": null,
+        "completed_at_utc": "2026-12-29T12:13:11.989164+00:00",
+        "host": {
+          "ec2_instance_type": null,
+          "instance_type_source": "dmi",
+          "cpu_architecture": "x86_64",
+          "cpu_model": "Intel(R) Xeon(R) Processor",
+          "openblas_coretype": "NEHALEM",
+          "openblas_num_threads": "1",
+          "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+          "pythonhashseed": "1",
+          "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145"
+        },
+        "entrypoint": {
+          "path": "deploy/aws/campaign_entrypoint.py",
+          "block_args_sha256": "ac74310b505996a4b0350290714c1f3066aabbd53da3b4845b667c4e7af2ff3c"
+        }
+      },
+      "full_length_output_evidence": {
+        "infections_total": 0,
+        "attack_rate": 0.0,
+        "recorded_onsets": 0,
+        "campaign_specimens": 3894,
+        "campaign_positives": 0,
+        "transmission_tree_events": 0,
+        "mizumoto_day31_t4": {
+          "through_day": 31,
+          "crew_wave_excluded": true,
+          "positive_specimens": 0,
+          "currently_symptomatic": 0,
+          "currently_asymptomatic": 0,
+          "subclinical_positives": 0,
+          "t4_asymptomatic_share": null,
+          "target_band": [
+            0.44,
+            0.5
+          ],
+          "in_target_band": false,
+          "excluded_crew_wave_positives": 0,
+          "excluded_post_day31_positives": 0
+        }
+      }
+    }
+  ],
+  "note": "Both pre-registered operational coordinates are nonfounder/zero-infection realizations in the container smoke. They validate the entrypoint, output contract, exact control echo, specimen allocation, and provenance path; scientific nondegeneracy is assessed across each frozen 20-cell canary, not required of a single operational cell."
+}
