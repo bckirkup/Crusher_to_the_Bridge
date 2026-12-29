@@ -714,6 +714,7 @@ def _canary_nondegeneracy(
             cell for cell in treatment_cells
             if _cell_arm(cell) == arm
             and math.isclose(_cell_theta(cell), float(CANARY_THETA), rel_tol=0.0, abs_tol=1e-9)
+            and _cell_seed(cell) in set(CANARY_SEEDS)
         ]
         evidence = {
             "n_cells": len(rows),

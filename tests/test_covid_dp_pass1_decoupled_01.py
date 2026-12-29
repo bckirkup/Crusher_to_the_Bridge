@@ -914,6 +914,31 @@ def test_complete_synthetic_scientific_canary_is_a_submission_compatible_receipt
     )
 
 
+def test_scientific_canary_nondegeneracy_ignores_operational_seed_outside_cohort() -> None:
+    spec = _pinned_spec()
+    treatment, control = _synthetic_canary_cells((RETEST_DEFERRAL_ARM_ID,))
+    for payload in treatment:
+        payload["transmission_tree"] = []
+    operational = dict(treatment[0])
+    operational["cell"] = dict(treatment[0]["cell"], seed=OPERATIONAL_CANARY_SEED)
+    operational["transmission_tree"] = [{"source_agent_id": 1}] * 500
+
+    result = evaluate_decoupled_readout(
+        [*treatment, operational],
+        control,
+        smoke_sample=False,
+        n_bootstrap=20,
+        execution_spec=spec,
+        canary_arm_ids=(RETEST_DEFERRAL_ARM_ID,),
+    )
+
+    evidence = result["nondegeneracy_evidence"]["by_arm"][RETEST_DEFERRAL_ARM_ID]
+    assert evidence["n_cells"] == len(CANARY_SEEDS)
+    assert evidence["total_transmission_tree_events"] == 0
+    assert result["canary_nondegenerate"] is False
+    assert result["valid"] is False
+
+
 def test_scoped_scientific_canary_allows_independent_passing_arm() -> None:
     spec = _pinned_spec()
     treatment, control = _synthetic_canary_cells((RETEST_DEFERRAL_ARM_ID,))
