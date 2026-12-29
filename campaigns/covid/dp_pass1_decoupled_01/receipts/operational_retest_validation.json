@@ -1,0 +1,234 @@
+{
+  "schema": "crusher/covid-dp-pass1-decoupled/operational-canary-validation/v1",
+  "valid": true,
+  "errors": [],
+  "campaign_id": "COVID-DP-PASS1-DECOUPLED-01",
+  "campaign_name": "covid_dp_pass1_decoupled_01",
+  "canary_block": "arm_2_3_pass1_retest_deferral_t2425_ashore",
+  "canary_type": "single_child_operational",
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/covid_dp_pass1_decoupled_01/",
+  "campaign_image_digest": "sha256:6509dea4295cf866f8460e2dce1f71b8fe8ccd4d11cd502640c0cb68c3b22d82",
+  "campaign_engine_git_sha": "fffee489c0c757d6d2769bc1dc301d5b158bbfa9",
+  "campaign_engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+  "image_digest": "sha256:6509dea4295cf866f8460e2dce1f71b8fe8ccd4d11cd502640c0cb68c3b22d82",
+  "engine_git_sha": "fffee489c0c757d6d2769bc1dc301d5b158bbfa9",
+  "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+  "overlay_tree_sha256": "9700ade8fed4c7ee3e01ac7a080e157d3e1ffd938127ca180b3466a36c445190",
+  "job_id": "507557c2-4207-4683-b2e4-273de6fdb580",
+  "job_name": "pass1dec-retest-opcanary-20261229",
+  "seed": 20300121,
+  "artifact_key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300121.json",
+  "artifact_sha256": "dcb8c43bfd8b895fea2c1e14dffd8361bcdeff3748c0f68bd5c02a15fa86f65e",
+  "artifact_bytes": 4530611,
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": false,
+  "canary_duration_days": 35,
+  "validated_at_utc": "2026-12-29T12:25:56.003715+00:00",
+  "aws_batch_status": "SUCCEEDED",
+  "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-pass1-decoupled-01:1",
+  "job_created_at_epoch_ms": 1798546633991,
+  "job_started_at_epoch_ms": 1798546666124,
+  "job_stopped_at_epoch_ms": 1798546931576,
+  "queue_wait_seconds": 32.133,
+  "runtime_seconds": 265.452,
+  "attempts": 1,
+  "exit_code": 0,
+  "status_reason": "Essential container in task exited",
+  "coordinate_validation": {
+    "campaign_id": "COVID-DP-PASS1-DECOUPLED-01",
+    "arm_id": "arm_2_3_pass1_retest_deferral",
+    "theta": 2425.0,
+    "biology_seed": 20300121,
+    "stratum": "ashore",
+    "kagoshima_stratum_verified": true,
+    "crn_paired": true,
+    "all_match": true
+  },
+  "provenance_validation": {
+    "image_digest_match": true,
+    "engine_git_sha_match": true,
+    "engine_tree_sha256_match": true,
+    "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+    "npy_flags_match": true,
+    "openblas_coretype": "NEHALEM",
+    "instance_type": "c7i.4xlarge",
+    "instance_type_source": "imds",
+    "batch": {
+      "compute_environment": "picard-abm-campaign-spot",
+      "job_id": "507557c2-4207-4683-b2e4-273de6fdb580",
+      "job_name": null,
+      "job_queue": "picard-campaign-queue",
+      "job_attempt": "1",
+      "array_index": null,
+      "array_size": null
+    },
+    "artifact_batch_job_id_match": true,
+    "artifact_batch_job_attempt": "1",
+    "artifact_batch_job_attempt_match": true
+  },
+  "output_contract_validation": {
+    "required_top_level_keys_present": true,
+    "missing_keys": [],
+    "n_funnel_hosts": 3711,
+    "n_campaign_specimens": 3894,
+    "n_transmission_tree_events": 0,
+    "t4_day31_present": true,
+    "t4_through_day": 31,
+    "t4_crew_wave_excluded": true,
+    "onset_linkage_schema": "crusher/onset-record-linkage/v1",
+    "dated_onset_records_serialized": 0,
+    "linked_positive_specimen_rows": 0,
+    "positive_hosts_without_dated_onset_record": 0,
+    "recorded_onset_rescore_possible": true
+  },
+  "recorded_onset_rescore_evidence": {
+    "schema": "crusher/recorded-onset-t4-contract-crosswalk-diagnostic/v1",
+    "measurement_class": "diagnostic_contract_crosswalk_not_objective_redefinition",
+    "through_day": 31,
+    "crew_wave_excluded": true,
+    "positive_specimen_rows_considered": 0,
+    "distinct_positive_hosts_considered": 0,
+    "specimen_person_crosswalk": "specimen-weighted and distinct-host-first-positive units are both reported; neither is selected as the canonical historical crosswalk",
+    "variants": {
+      "ship_record_strict_pre_specimen_epoch": {
+        "definition": "a positive specimen is in the diagnostic numerator only when no linked dated onset record has recorded_epoch strictly before the specimen epoch",
+        "predicate_field": "dated_onset_recorded_before_specimen_epoch",
+        "units": {
+          "specimen_weighted": {
+            "denominator_unit": "positive_specimen_rows",
+            "denominator": 0,
+            "no_recorded_onset_count": 0,
+            "no_recorded_onset_share": null,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          },
+          "distinct_host_first_positive": {
+            "denominator_unit": "distinct_positive_hosts_first_positive_row",
+            "denominator": 0,
+            "no_recorded_onset_count": 0,
+            "no_recorded_onset_share": null,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          }
+        }
+      },
+      "ship_record_inclusive_through_specimen_epoch": {
+        "definition": "a positive specimen is in the diagnostic numerator only when no linked dated onset record has recorded_epoch on or before the specimen epoch",
+        "predicate_field": "dated_onset_recorded_on_or_before_specimen_epoch",
+        "units": {
+          "specimen_weighted": {
+            "denominator_unit": "positive_specimen_rows",
+            "denominator": 0,
+            "no_recorded_onset_count": 0,
+            "no_recorded_onset_share": null,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          },
+          "distinct_host_first_positive": {
+            "denominator_unit": "distinct_positive_hosts_first_positive_row",
+            "denominator": 0,
+            "no_recorded_onset_count": 0,
+            "no_recorded_onset_share": null,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          }
+        }
+      },
+      "eventual_dated_onset_at_specimen_time": {
+        "definition": "a positive specimen is in the diagnostic numerator only when no linked eventually serialized dated onset has onset_epoch on or before the specimen epoch; this ignores when the ship wrote the record",
+        "predicate_field": "dated_onset_occurred_on_or_before_specimen_epoch",
+        "units": {
+          "specimen_weighted": {
+            "denominator_unit": "positive_specimen_rows",
+            "denominator": 0,
+            "no_recorded_onset_count": 0,
+            "no_recorded_onset_share": null,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          },
+          "distinct_host_first_positive": {
+            "denominator_unit": "distinct_positive_hosts_first_positive_row",
+            "denominator": 0,
+            "no_recorded_onset_count": 0,
+            "no_recorded_onset_share": null,
+            "frozen_band": [
+              0.44,
+              0.5
+            ],
+            "in_frozen_band_diagnostic_only": false
+          }
+        }
+      }
+    }
+  },
+  "nondegeneracy_evidence": {
+    "aboard_window_acquisitions": 0,
+    "founder_threshold_acquisitions": 10,
+    "is_founder_by_readout_rule": false,
+    "infections_total": 0,
+    "attack_rate": 0.0,
+    "recorded_onsets": 0,
+    "campaign_specimens": 3894,
+    "campaign_positives": 0,
+    "transmission_tree_events": 0,
+    "first_onset_day": null
+  },
+  "mechanism_resolution": {
+    "valid": true,
+    "errors": [],
+    "arm_id": "arm_2_3_pass1_retest_deferral",
+    "retest_allocation": {
+      "campaign_specimens": 3894,
+      "retest_specimens": 184,
+      "nonretest_specimens": 3710,
+      "retest_ordering_violation_rows": 0,
+      "retest_ordering_violation_days": []
+    },
+    "crew_allocation": {
+      "campaign_specimen_tuples": 3894,
+      "prior_negative_specimen_tuples": 184,
+      "crew_passenger_tier_leak_specimens": 0,
+      "crew_unknown_tier_specimens": 0,
+      "crew_pre_wave_crew_tier_specimens": 398,
+      "crew_wave_crew_specimens": 831
+    },
+    "roster_counters": {
+      "roster_days": 15,
+      "rostered_total": 3894,
+      "unreached_capacity_exhausted_total": 28743,
+      "skipped_after_prior_negative_total": 1952,
+      "reopened_any_channel_total": 8040,
+      "candidate_unreconciled_days": 0,
+      "capacity_unreconciled_days": 0
+    }
+  },
+  "mechanism_configuration_echo": {
+    "subclinical_predicate_mode": "legacy",
+    "dp_pass1_never_swabbed_only": false,
+    "dp_feb19_21_disembarkation": false,
+    "pcr_sensitivity_mode": "ct_coupled_probit",
+    "pcr_ct_coupled": true,
+    "post_day21_rna_clearance_tail": true,
+    "puhach_viable_exponent": 0.2403,
+    "within_host_correlation": 0.5,
+    "dp_pass1_retest_deferral_only": true
+  },
+  "campaign_s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_pass1_decoupled_01/"
+}
