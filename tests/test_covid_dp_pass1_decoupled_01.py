@@ -902,6 +902,7 @@ def test_readout_rejects_noncanonical_treatment_execution_provenance() -> None:
 
 def test_readout_requires_frozen_treatment_execution_pins_when_spec_is_supplied() -> None:
     spec = _load_json(CAMPAIGN_PATH)
+    spec.pop("image_digest", None)
 
     result = evaluate_decoupled_readout(
         [_paired_cell(arm_id=RETEST_DEFERRAL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=False, treatment_founder=True)],
