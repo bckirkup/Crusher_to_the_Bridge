@@ -86,10 +86,11 @@ Recorded-onset linkage remained present and rescorable and is reported only in t
 
 - Local one-epoch null/control-path smoke: exact control override set and unchanged output contract; stripped behavioral payload equality with the flag absent/off.
 - Full container smoke: exact AWS entrypoint seed/index translation, full output contract, exact echo, provenance stamping, and mechanism validation.
-- Focused tests: `18 passed` for the new Pass-1 suite; reference onset-linkage focused suite `16 passed`.
-- Full fast-tier suite: `10,881 passed, 9 skipped` in 492 s.
+- Focused tests: `23 passed` for the new Pass-1 suite; reference onset-linkage focused suites `20 passed`; campaign-launcher/launch-gate focused suites `59 passed` after the bounded-execution guard.
+- Final post-hardening full fast-tier suite: `10,888 passed, 9 skipped` in 407 s.
 - Ruff, Sonar, clock, sanity, bundle-parity, orchestrator smoke, and Presidio smoke checks passed as recorded in `receipts/local_validation.json`.
 - Runtime diff receipt: zero runtime simulation-file diff lines relative to the archived-control implementation; no epidemiological constants or transmission/natural-history behavior changed.
+- Post-review hardening: the executable manifest now carries an `execution_lock` that permits only the already authorized theta-2425 operational index 20 and scientific size-20 canary shapes; readout validation now fails closed on noncanonical control provenance and mismatched operational seed populations; operational receipt validation now requires the artifact's embedded Batch job identity/attempt to match the certified job. Regenerating the operational and scientific receipts after this hardening left both valid and left the scientific measurements unchanged.
 - No held-out targets were read or scored; `covid.H5` and `covid.T3` were not touched; `gm_blind_val_02` remains sealed; no Norovirus files were modified; no theta selection, DP-UNION-04 launch, GM launch, merge, or GUI testing occurred.
 
 ## Production scale and cost-sensitive facts

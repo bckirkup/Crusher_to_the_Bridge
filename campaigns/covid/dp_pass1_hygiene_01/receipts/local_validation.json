@@ -5,20 +5,29 @@
   "focused_tests": [
     {
       "command": "python -m pytest tests/test_covid_dp_pass1_hygiene_01.py -q --tb=short",
-      "result": "18 passed",
-      "seconds": 1.32
+      "result": "23 passed",
+      "seconds": 0.53,
+      "measured_after_post_review_hardening": true
     },
     {
-      "command": "python -m pytest tests/test_covid_dp_route_decomp_02b_onset_linkage.py -q --tb=short",
-      "result": "16 passed",
-      "measured_before_post_build_validation_tooling_commit": true
+      "command": "python -m pytest tests/test_covid_onset_linkage_campaign.py tests/test_onset_record_linkage.py -q --tb=short",
+      "result": "20 passed",
+      "seconds": 0.52,
+      "measured_after_post_review_hardening": true
+    },
+    {
+      "command": "python -m pytest tests/test_stage0_determinism_and_contracts.py tests/test_campaign_launch_gate.py -q --tb=short -k campaign",
+      "result": "59 passed, 7 deselected",
+      "seconds": 6.64,
+      "measured_after_post_review_hardening": true
     }
   ],
   "full_fast_suite": {
     "command": "python -m pytest tests/ -m \"not slow\" -q -n 4 --tb=short",
-    "result": "10881 passed, 9 skipped",
-    "seconds": 492.02,
-    "warnings": 8273,
+    "result": "10888 passed, 9 skipped",
+    "seconds": 407.3,
+    "warnings": 8270,
+    "measured_after_post_review_hardening": true,
     "note": "complete fast tier; slow posterior/recovery fits intentionally excluded by the repository fast-tier marker"
   },
   "static_guards": {
@@ -44,5 +53,14 @@
     "epidemiological_constants_changed": false,
     "norovirus_files_modified": false,
     "gm_blind_val_02_files_modified": false
+  },
+  "post_review_hardening_validation": {
+    "recorded_at_utc": "2026-12-29T02:14:41.542097+00:00",
+    "targeted_precommit_on_changed_files": "pass",
+    "launch_gate_authorized_canary_block": "pass tiers 1, 1.5, 2, 3",
+    "operational_canary_receipt_regenerated_valid": true,
+    "scientific_canary_readout_regenerated_valid": true,
+    "scientific_measurements_changed": false,
+    "sonar_s5778_exception_test_shape": "corrected in downloader regression test"
   }
 }

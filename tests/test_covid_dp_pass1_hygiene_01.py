@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.machinery
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -21,6 +23,7 @@ from campaigns.covid.dp_pass1_hygiene_01 import (  # noqa: E402
     CANARY_THETA,
     CONTROL_ARM_ID,
     CONTROL_CAMPAIGN_ID,
+    CONTROL_ENGINE_TREE_SHA256,
     CONTROL_IMAGE_DIGEST,
     CONTROL_S3_PREFIX,
     CONTROL_SOURCE_SHA,
@@ -46,6 +49,9 @@ from campaigns.covid.dp_pass1_hygiene_01.runner import (  # noqa: E402
     bracket_artifact_name,
     build_pass1_run_spec,
     resolve_pass1_arm_controls,
+)
+from campaigns.covid.dp_pass1_hygiene_01.validate_operational_canary import (  # noqa: E402
+    _artifact_identity_errors,
 )
 from campaigns.covid.dp_union_04.runner import build_dp_union_04_run_spec  # noqa: E402
 from crusher_labs.specimen_provenance import SPECIMEN_TUPLE_SCHEMA  # noqa: E402
@@ -139,7 +145,7 @@ def _paired_cell(
                 "currently_symptomatic_at_specimen": idx < symptomatic,
             })
     key = "decomp_02b_v7_arm_id" if arm_id == CONTROL_ARM_ID else "pass1_hygiene_arm_id"
-    return {
+    payload = {
         key: arm_id,
         "arm_id": arm_id,
         "cell": {"theta": float(CANARY_THETA), "seed": int(seed)},
@@ -147,6 +153,14 @@ def _paired_cell(
         "capture_serial_icc": 0.75,
         "campaign_specimen_log": log,
     }
+    if arm_id == CONTROL_ARM_ID:
+        payload["campaign_id"] = CONTROL_CAMPAIGN_ID
+        payload["execution_provenance"] = {
+            "engine_git_sha": CONTROL_SOURCE_SHA,
+            "campaign_image_digest": CONTROL_IMAGE_DIGEST,
+            "engine_tree_sha256": CONTROL_ENGINE_TREE_SHA256,
+        }
+    return payload
 
 
 # ── Frozen pre-registration and campaign grammar ─────────────────────────
@@ -207,6 +221,11 @@ def test_campaign_manifest_block_grammar_matches_preregistration() -> None:
         assert "dp_feb19_21_disembarkation" not in args
         assert args["pass1_design"] == "campaigns/covid/dp_pass1_hygiene_01/design.json"
         assert args["design"] == "campaigns/covid/dp_route_decomp_02b_v7/design.json"
+    lock = campaign["execution_lock"]
+    canary_block = f"arm_2_3_pass1_hygiene_t{int(CANARY_THETA)}_ashore"
+    assert lock["production_fanout_authorized"] is False
+    assert lock["authorized_canary_arrays"] == {canary_block: [20]}
+    assert lock["authorized_single_child_canaries"] == {canary_block: [20]}
 
 
 def test_campaign_manifest_fail_closed_pin_grammar_after_freeze() -> None:
@@ -346,6 +365,67 @@ def test_mechanism_validation_detects_ordering_leaks_and_control_echo_drift() ->
     assert result["crew_allocation"]["crew_passenger_tier_leak_specimens"] == 1
 
 
+# ── Bounded execution lock ───────────────────────────────────────────────
+
+
+def test_campaign_execution_lock_blocks_unauthorized_canary_and_production_shapes() -> None:
+    loader = importlib.machinery.SourceFileLoader("pass1_campaign_launcher", str(REPO_ROOT / "scripts/campaign"))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert spec is not None
+    launcher = importlib.util.module_from_spec(spec)
+    loader.exec_module(launcher)
+    campaign = _load_json(CAMPAIGN_PATH)
+    canary_block = f"arm_2_3_pass1_hygiene_t{int(CANARY_THETA)}_ashore"
+    other_block = "arm_2_3_pass1_hygiene_t2220_ashore"
+
+    launcher._enforce_execution_lock(
+        SimpleNamespace(register_only=False, canary=True, block=canary_block, index=20),
+        campaign,
+        None,
+    )
+    launcher._enforce_execution_lock(
+        SimpleNamespace(register_only=False, canary=True, block=canary_block, index=0),
+        campaign,
+        20,
+    )
+    wrong_single = SimpleNamespace(register_only=False, canary=True, block=canary_block, index=0)
+    with pytest.raises(SystemExit, match="single-child operational canary"):
+        launcher._enforce_execution_lock(wrong_single, campaign, None)
+    wrong_array = SimpleNamespace(register_only=False, canary=True, block=other_block, index=0)
+    with pytest.raises(SystemExit, match="multi-child canary"):
+        launcher._enforce_execution_lock(wrong_array, campaign, 20)
+    production = SimpleNamespace(register_only=False, canary=False, block=canary_block, index=0)
+    with pytest.raises(SystemExit, match="production fan-out is not authorized"):
+        launcher._enforce_execution_lock(production, campaign, 160)
+
+    submit_args = launcher.parse_args([
+        "submit", "covid/dp_pass1_hygiene_01",
+        "--block", other_block,
+        "--bucket", "campaign-bucket",
+        "--canary", "--size", "20", "--dry-run",
+    ])
+    with pytest.raises(SystemExit, match="multi-child canary"):
+        launcher.cmd_submit(submit_args)
+
+
+# ── Operational-canary artifact identity ─────────────────────────────────
+
+
+def test_operational_canary_rejects_reused_or_foreign_batch_artifact() -> None:
+    provenance = {"batch": {"job_id": "old-job", "job_attempt": "1"}}
+
+    errors = _artifact_identity_errors(provenance, "new-job", {"attempts": 1})
+
+    assert "artifact_batch_job_id_mismatch" in errors
+    assert "artifact_batch_job_attempt_mismatch" not in errors
+
+
+def test_operational_canary_accepts_exact_batch_artifact_identity() -> None:
+    provenance = {"batch": {"job_id": "job", "job_attempt": "2"}}
+
+    assert _artifact_identity_errors(provenance, "job", {"attempts": 2}) == []
+
+
 # ── Execution/provenance fail-closed audit ───────────────────────────────
 
 
@@ -449,8 +529,49 @@ def test_readout_fails_closed_on_incomplete_canary_control_coverage() -> None:
     assert result["completeness"]["complete"] is False
     assert result["completeness"]["by_theta"][key]["treatment_missing"] == list(CANARY_SEEDS[1:])
     assert result["completeness"]["by_theta"][key]["control_missing"] == list(CANARY_SEEDS[1:])
+    assert result["control_provenance_validation"]["valid"] is True
     assert result["production_fanout_authorized"] is False
     assert result["theta_selection_performed"] is False
+
+
+def test_readout_rejects_noncanonical_control_archive_provenance() -> None:
+    treatment = [
+        {
+            **_paired_cell(arm_id=TREATMENT_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=False, treatment_founder=True),
+            "arm_controls": dict(EXPECTED_TREATMENT_ECHO),
+        },
+    ]
+    control = [
+        _paired_cell(arm_id=CONTROL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=True),
+    ]
+    control[0]["execution_provenance"]["engine_git_sha"] = "0" * 40
+
+    result = evaluate_pass1_readout(treatment, control, smoke_sample=False, n_bootstrap=20)
+
+    assert result["valid"] is False
+    assert result["control_provenance_validation"]["valid"] is False
+    assert result["control_provenance_validation"]["n_invalid_cells"] == 1
+    row = result["control_provenance_validation"]["invalid_cells"][0]
+    assert "control_engine_git_sha_mismatch" in row["errors"]
+
+
+def test_operational_readout_uses_the_same_expected_seed_population() -> None:
+    treatment = [
+        {
+            **_paired_cell(arm_id=TREATMENT_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=False, treatment_founder=True),
+            "arm_controls": dict(EXPECTED_TREATMENT_ECHO),
+        },
+    ]
+    control = [
+        _paired_cell(arm_id=CONTROL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=True),
+        _paired_cell(arm_id=CONTROL_ARM_ID, seed=int(SEEDS[-1]), control_founder=True),
+    ]
+
+    result = evaluate_pass1_readout(treatment, control, smoke_sample=False, n_bootstrap=20)
+
+    key = str(int(CANARY_THETA))
+    assert result["operational_frozen_outcomes"][key]["treatment"]["n_cells"] == 1
+    assert result["operational_frozen_outcomes"][key]["control"]["n_cells"] == 1
 
 
 def test_smoke_sample_readout_is_contract_only_and_never_selects_theta() -> None:
@@ -504,14 +625,16 @@ def test_download_expected_non_missing_s3_error_raises() -> None:
         def head_object(self, **kwargs: Any) -> None:
             raise ClientError({"Error": {"Code": "AccessDenied"}, "ResponseMetadata": {"HTTPStatusCode": 403}}, "HeadObject")
 
+    forbidden_s3 = ForbiddenS3()
+    out_dir = Path("/tmp/unused-pass1-download")
     with pytest.raises(ClientError):
         _download_expected(
-            ForbiddenS3(),
+            forbidden_s3,
             bucket="bucket",
             prefix="prefix/",
             block_name="block",
             arm_id=TREATMENT_ARM_ID,
             theta=CANARY_THETA,
             seeds=[20300101],
-            out_dir=Path("/tmp/unused-pass1-download"),
+            out_dir=out_dir,
         )

@@ -5,7 +5,7 @@
   "campaign_class": "exploratory_diagnostic",
   "mode": "scientific_canary20",
   "valid": true,
-  "readout_at_utc": "2026-12-29T01:29:50.372345+00:00",
+  "readout_at_utc": "2026-12-29T01:58:50.679237+00:00",
   "theta_selection_performed": false,
   "production_fanout_authorized": false,
   "treatment_arm_id": "arm_2_3_pass1_hygiene",
@@ -52,6 +52,12 @@
         "control_missing": []
       }
     }
+  },
+  "control_provenance_validation": {
+    "valid": true,
+    "n_cells_checked": 20,
+    "n_invalid_cells": 0,
+    "invalid_cells": []
   },
   "mechanism_resolution": {
     "valid": true,

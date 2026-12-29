@@ -320,10 +320,16 @@ def evaluate_seed_pairing(
     }
 
 
-def _cells_at_theta(cells: Sequence[Mapping[str, Any]], theta: float) -> list[Mapping[str, Any]]:
+def _cells_at_theta(
+    cells: Sequence[Mapping[str, Any]],
+    theta: float,
+    expected_seeds: Sequence[int] | None = None,
+) -> list[Mapping[str, Any]]:
+    wanted = None if expected_seeds is None else {int(seed) for seed in expected_seeds}
     return [
         cell for cell in cells
         if math.isclose(_cell_theta(cell), float(theta), rel_tol=0.0, abs_tol=1e-9)
+        and (wanted is None or _cell_seed(cell) in wanted)
     ]
 
 
@@ -355,19 +361,21 @@ def _operational_rows(
     *,
     founder_min_cells: int,
     smoke_sample: bool,
+    expected_coordinates: Mapping[float, Sequence[int]] | None = None,
 ) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for theta in thetas:
+        expected_seeds = None if expected_coordinates is None else expected_coordinates.get(theta, ())
         treatment = _evaluate_operational_arm(
             theta,
-            _cells_at_theta(treatment_cells, theta),
+            _cells_at_theta(treatment_cells, theta, expected_seeds),
             TREATMENT_ARM_ID,
             founder_min_cells=founder_min_cells,
             smoke_sample=smoke_sample,
         )
         control = _evaluate_operational_arm(
             theta,
-            _cells_at_theta(control_cells, theta),
+            _cells_at_theta(control_cells, theta, expected_seeds),
             CONTROL_ARM_ID,
             founder_min_cells=founder_min_cells,
             smoke_sample=smoke_sample,
@@ -504,6 +512,7 @@ def evaluate_pass1_readout(
         thetas,
         founder_min_cells=founder_min_cells,
         smoke_sample=smoke_sample,
+        expected_coordinates=None if smoke_sample else expected,
     )
     interpretations = {
         key: interpret_theta(pair, operational.get(key, {}), mechanism_valid=bool(mechanism["valid"]))

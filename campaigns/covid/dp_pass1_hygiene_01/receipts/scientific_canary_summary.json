@@ -357,5 +357,24 @@
     "gm_blind_val_02_sealed": true,
     "clean": true
   },
-  "decision_required": "whether to authorize the full 480-cell production fan-out despite the adverse qualitative capture signal, or stop/redirect this Pass-1 mechanism line; if authorizing production, choose the production readout-memory plan"
+  "decision_required": "whether to authorize the full 480-cell production fan-out despite the adverse qualitative capture signal, or stop/redirect this Pass-1 mechanism line; if authorizing production, choose the production readout-memory plan",
+  "post_review_hardening": {
+    "recorded_at_utc": "2026-12-29T02:03:45.759415+00:00",
+    "execution_lock_enforced": true,
+    "production_fanout_authorized": false,
+    "authorized_canary_arrays": {
+      "arm_2_3_pass1_hygiene_t2425_ashore": [
+        20
+      ]
+    },
+    "authorized_single_child_canaries": {
+      "arm_2_3_pass1_hygiene_t2425_ashore": [
+        20
+      ]
+    },
+    "control_archive_provenance_validated": true,
+    "operational_seed_population_aligned_to_paired_contrast": true,
+    "operational_artifact_batch_identity_validated": true,
+    "scientific_measurements_changed": false
+  }
 }
