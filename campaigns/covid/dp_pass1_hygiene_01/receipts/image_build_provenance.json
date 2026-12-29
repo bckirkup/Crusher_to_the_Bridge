@@ -1,0 +1,31 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/image-build-provenance/v1",
+  "recorded_at_utc": "2026-12-29T01:04:13.905204+00:00",
+  "campaign_name": "covid_dp_pass1_hygiene_01",
+  "image_tag": "dp-pass1-hygiene-4646ef6f",
+  "image_digest": "sha256:f76226d4ba55e70079bd4add825cac1fb003538f83390f96303ec0c6bd505204",
+  "engine_git_sha": "4646ef6f6a308085b74c8c01be6aea74c0fc7ccb",
+  "engine_tree_sha256": "a534ef2739239a40c168e777db82c0db81c0657fd30a4be5d6e5a98e6e4d506c",
+  "base_tree_sha256": "e1fa68d18f2c5e8ea7d6756ac5e220125f3f210569f8b5366613ac786d719700",
+  "overlay_tree_sha256": "e1fa68d18f2c5e8ea7d6756ac5e220125f3f210569f8b5366613ac786d719700",
+  "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+  "openblas_coretype": "NEHALEM",
+  "openblas_num_threads": "1",
+  "pythonhashseed": "1",
+  "base_image_local_tag": "picard-campaign:pass1-hygiene-4646ef6f-base",
+  "base_smoke": "docker run --rm picard-campaign:pass1-hygiene-4646ef6f-base --smoke exited 0 (1 listed, 1 ok, 0 err, 0 skip)",
+  "container_layout_verified": true,
+  "receipts_stripped_from_runtime_image": true,
+  "runtime_tree_independently_recomputed": "a534ef2739239a40c168e777db82c0db81c0657fd30a4be5d6e5a98e6e4d506c",
+  "runtime_tree_recompute_matches_baked": true,
+  "container_entrypoint_smoke_receipt": "campaigns/covid/dp_pass1_hygiene_01/receipts/container_smoke_validation.json",
+  "ecr_tag_verified_at_utc": "2026-12-29T01:02:11.381000+00:00",
+  "ecr_image_size_in_bytes": 732484635,
+  "build_notes": [
+    "base and overlay images were built from clean commit 4646ef6f6a308085b74c8c01be6aea74c0fc7ccb before provenance-pin and post-run receipt edits",
+    "the overlay was built with OVERLAY_TREE_SHA256 equal to the independently baked base tree hash, without ALLOW_UNPINNED_OVERLAY=1",
+    "the final baked /etc/crusher_engine_tree_sha256 was independently recomputed inside the overlay image and matched exactly",
+    "mutable campaign receipts are stripped from the runtime image; post-build commits pin orchestration metadata/receipts only and do not alter engine, runner, or readout code used by workers",
+    "the generic job definition must reference the immutable sha256 digest above rather than the mutable tag"
+  ]
+}

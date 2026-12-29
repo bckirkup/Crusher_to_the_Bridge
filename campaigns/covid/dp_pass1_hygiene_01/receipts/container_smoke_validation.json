@@ -1,0 +1,84 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/container-smoke-validation/v1",
+  "validated_at_utc": "2026-12-29T01:01:29.386651+00:00",
+  "image_tag": "dp-pass1-hygiene-4646ef6f",
+  "container_entrypoint": "deploy/aws/campaign_entrypoint.py --local",
+  "block": "arm_2_3_pass1_hygiene_t2425_ashore",
+  "seed": 20300121,
+  "array_index_translation_checked": "21 comma-joined seeds with --index 20 selected seed 20300121",
+  "artifact_sha256": "c3a89f1823df5ba73e0883ec825d1dcf98b29f18a8b110009af1e5c55e5bdea2",
+  "artifact_bytes": 4530119,
+  "artifact_produced": true,
+  "worker_exit_zero": true,
+  "arm_controls_echo": {
+    "subclinical_predicate_mode": "legacy",
+    "dp_pass1_never_swabbed_only": true,
+    "dp_feb19_21_disembarkation": false,
+    "pcr_sensitivity_mode": "ct_coupled_probit",
+    "pcr_ct_coupled": true,
+    "post_day21_rna_clearance_tail": true,
+    "puhach_viable_exponent": 0.2403,
+    "within_host_correlation": 0.5
+  },
+  "mechanism_resolution": {
+    "valid": true,
+    "errors": [],
+    "retest_allocation": {
+      "campaign_specimens": 3894,
+      "retest_specimens": 184,
+      "nonretest_specimens": 3710,
+      "retest_ordering_violation_rows": 0,
+      "retest_ordering_violation_days": []
+    },
+    "crew_allocation": {
+      "campaign_specimen_tuples": 3894,
+      "prior_negative_specimen_tuples": 184,
+      "crew_passenger_tier_leak_specimens": 0,
+      "crew_unknown_tier_specimens": 0,
+      "crew_pre_wave_crew_tier_specimens": 398,
+      "crew_wave_crew_specimens": 831
+    },
+    "roster_counters": {
+      "roster_days": 15,
+      "rostered_total": 3894,
+      "unreached_capacity_exhausted_total": 28743,
+      "skipped_after_prior_negative_total": 1952,
+      "reopened_any_channel_total": 8040,
+      "candidate_unreconciled_days": 0,
+      "capacity_unreconciled_days": 0
+    }
+  },
+  "execution_provenance": {
+    "engine_git_sha": "4646ef6f6a308085b74c8c01be6aea74c0fc7ccb",
+    "engine_tree_sha256": "a534ef2739239a40c168e777db82c0db81c0657fd30a4be5d6e5a98e6e4d506c",
+    "overlay_tree_sha256": "e1fa68d18f2c5e8ea7d6756ac5e220125f3f210569f8b5366613ac786d719700",
+    "instance_type": "cloud-hypervisor",
+    "instance_type_source": "dmi"
+  },
+  "full_length_output_evidence": {
+    "infections_total": 0,
+    "attack_rate": 0.0,
+    "recorded_onsets": 0,
+    "campaign_specimens": 3894,
+    "campaign_positives": 0,
+    "transmission_tree_events": 0,
+    "mizumoto_day31_t4": {
+      "through_day": 31,
+      "crew_wave_excluded": true,
+      "positive_specimens": 0,
+      "currently_symptomatic": 0,
+      "currently_asymptomatic": 0,
+      "subclinical_positives": 0,
+      "t4_asymptomatic_share": null,
+      "target_band": [
+        0.44,
+        0.5
+      ],
+      "in_target_band": false,
+      "excluded_crew_wave_positives": 0,
+      "excluded_post_day31_positives": 0
+    }
+  },
+  "nondegenerate": false,
+  "note": "This pre-registered operational coordinate is a nonfounder/zero-infection realization in the container smoke. It validates the entrypoint, output contract, exact control echo, specimen allocation, and provenance path; scientific nondegeneracy is assessed across the frozen 20-cell canary, not required of this single operational cell."
+}
