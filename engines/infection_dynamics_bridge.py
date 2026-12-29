@@ -2663,11 +2663,12 @@ _ADULT_LEISURE_ROLES: frozenset[str] = frozenset({
 _ADULT_ZONE_NAME_TOKENS: tuple[str, ...] = (
     "casino", "nightclub", "solarium", "sanctuary", "cigar",
 )
-_BAR_ZONE_RE = re.compile(r"(?:^|[^a-z])bar(?:s)?(?:$|[^a-z])|bar$", re.IGNORECASE)
+_BAR_ZONE_RE = re.compile(r"(?:^|[^a-z])bars?(?:$|[^a-z])", re.IGNORECASE)
 _ADULT_DESC_RE = re.compile(
-    r"adults?-only|nightclub|casino|cigar lounge|bar", re.IGNORECASE,
+    r"adults?-only|nightclub|casino|cigar lounge|\bbar\b", re.IGNORECASE,
 )
-_TEEN_ZONE_RE = re.compile(r"teen", re.IGNORECASE)
+_NON_ALCOHOL_BAR_RE = re.compile(r"ice[- ]cream|coffee|snack|salad", re.IGNORECASE)
+_TEEN_ZONE_RE = re.compile(r"(?:^|[^a-zA-Z])teen|Teen")
 _KIDS_ZONE_RE = re.compile(
     r"(?:^|_)kids(?:$|_|club)|youth|adventureocean", re.IGNORECASE,
 )
@@ -2701,17 +2702,24 @@ def _rhythm_adult_only_roles(catalog: Mapping[str, Any]) -> set[str]:
 
 def _classify_zone_by_name_desc(zone: Mapping[str, Any]) -> str:
     """Fallback age-restriction class for a Free zone from its declared name/description."""
+    ztype = zone.get("type")
+    if ztype not in (None, "", "Free"):
+        return "all_ages"
     name = str(zone.get("name") or "")
     desc = str(zone.get("description") or "")
     nl = name.lower()
-    if _TEEN_ZONE_RE.search(nl):
+    if _TEEN_ZONE_RE.search(name):
         return "teen_only"
     if _KIDS_ZONE_RE.search(nl):
         return "kids_only"
+    desc_adult = bool(
+        _ADULT_DESC_RE.search(desc) and not _NON_ALCOHOL_BAR_RE.search(desc),
+    )
     if (
         any(tok in nl for tok in _ADULT_ZONE_NAME_TOKENS)
+        or nl.endswith("bar")
         or _BAR_ZONE_RE.search(name)
-        or _ADULT_DESC_RE.search(desc)
+        or desc_adult
     ):
         return "adult_only"
     return "all_ages"

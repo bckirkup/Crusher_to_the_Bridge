@@ -295,42 +295,36 @@ class RhythmLayer:
         self.meals_to_cabin: bool = False
         self._commitments: dict[int, list[_Commitment]] = {}
         self._committed_agents_by_zone: dict[str, set[int]] = {}
-        self._dispo_outdoor = self._resolve_venue(
-            list(
-                (catalog.get("passenger_disposition") or {}).get(
-                    "outdoor_roles",
-                )
-                or ["exercise_deck"],
-            ),
-        )
-        self._dispo_indoor = self._resolve_venue(
-            list(
-                (catalog.get("passenger_disposition") or {}).get(
-                    "indoor_roles",
-                )
-                or ["piazza_promenade", "misc_indoor", "quiet_deck"],
-            ),
-        )
-        vmap = catalog.get("venue_map") or {}
-        self._adult_only_zones: frozenset[str] = frozenset(
-            str(z)
-            for role in ("casino", "nightclub", "adults_retreat", "bars_lounges")
-            for z in (vmap.get(role) or [])
-        )
-        self._teen_only_zones: frozenset[str] = frozenset(
-            str(z) for z in (vmap.get("teen_zone") or [])
-        )
-        self._kids_only_zones: frozenset[str] = frozenset(
-            str(z) for z in (vmap.get("kids_club") or [])
-        ) | (
-            frozenset(str(z) for z in (vmap.get("kids_venue") or []))
-            - self._teen_only_zones
-        )
+        self._init_disposition_venues(catalog)
         self._pp_hours: dict[int, set[int]] = {}
         self._pp_by_meal: dict[tuple[int, int], set[int]] = {}
         self._attended_meals: set[tuple[int, int]] = set()
         self._sleep_mid: dict[int, int] = {}
         self.port_call_agent_overrides: dict[int, dict[int, bool]] = {}
+
+    def _init_disposition_venues(self, catalog: dict[str, Any]) -> None:
+        """Resolve uncommitted disposition venue pools and age-restricted sets."""
+        dispo = catalog.get("passenger_disposition") or {}
+        outdoor_roles = list(dispo.get("outdoor_roles") or ["exercise_deck"])
+        indoor_roles = list(
+            dispo.get("indoor_roles")
+            or ["piazza_promenade", "misc_indoor", "quiet_deck"],
+        )
+        self._dispo_outdoor = self._resolve_venue(outdoor_roles)
+        self._dispo_indoor = self._resolve_venue(indoor_roles)
+        vmap = catalog.get("venue_map") or {}
+        adult_zones: set[str] = set()
+        for role in ("casino", "nightclub", "adults_retreat", "bars_lounges"):
+            adult_zones.update(str(z) for z in (vmap.get(role) or ()))
+        self._adult_only_zones: frozenset[str] = frozenset(adult_zones)
+        self._teen_only_zones: frozenset[str] = frozenset(
+            str(z) for z in (vmap.get("teen_zone") or ())
+        )
+        kids_zones = {str(z) for z in (vmap.get("kids_club") or ())}
+        kids_zones.update(str(z) for z in (vmap.get("kids_venue") or ()))
+        self._kids_only_zones: frozenset[str] = frozenset(
+            kids_zones - self._teen_only_zones,
+        )
 
     def _init_passenger_disposition(self, cfg: dict[str, Any]) -> None:
         # DP-REPLAY-ENVIRON-01 passenger disposition: declared time-use
