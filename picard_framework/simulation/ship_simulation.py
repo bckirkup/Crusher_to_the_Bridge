@@ -478,6 +478,7 @@ class ShipSimulation:
         self.mp_cfg: dict[str, Any] = {}
         self.mf_cfg: dict[str, Any] = {}
         self.graph_cfg: dict[str, Any] = {}
+        self.age_coherent_cabin_swaps: int = 0
         self.decision_runtime: DecisionRuntime | None = None
         self.decision_experience = ExperienceStore("")
         self.chronic_config: dict[str, dict[str, Any]] = {}
@@ -715,7 +716,7 @@ class ShipSimulation:
             print_korkin_engine(self.engine)
 
         assign_cabin_mates(self.engine.agents, ship["zones"], graph_cfg=self.graph_cfg)
-        assign_parties(self.engine.agents, self.graph_cfg)
+        assign_parties(self.engine.agents, self.graph_cfg, zones=ship["zones"])
         assign_dining_parties(self.engine.agents, ship["zones"])
 
         self.contam_engine = build_transport_engine(
@@ -864,8 +865,10 @@ class ShipSimulation:
         self.decision_runtime = DecisionRuntime.from_run_spec(
             self.run_spec, self.engine, self.proto_ctx,
         )
-        if ensure_age_coherent_cabins(self.engine.agents) > 0:
-            assign_parties(self.engine.agents, self.graph_cfg)
+        self.engine.enforce_age_restricted_free_zones()
+        self.age_coherent_cabin_swaps = ensure_age_coherent_cabins(self.engine.agents)
+        if self.age_coherent_cabin_swaps > 0:
+            assign_parties(self.engine.agents, self.graph_cfg, zones=ship["zones"])
             assign_dining_parties(self.engine.agents, ship["zones"])
             if self.tx_core is not None:
                 self.tx_core.register_cabin_berths(self.engine.agents)

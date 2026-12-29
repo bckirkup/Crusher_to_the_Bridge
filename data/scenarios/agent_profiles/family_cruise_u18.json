@@ -6,7 +6,7 @@
       "CLIA (2024) global standard cruise age distribution (0-12: 7%, 13-19: 6%, 20-60: 53%, 60-69: 19%, 70+: 15%) and CLIA (2018) ship-class age reweighting as reported in Fujimoto et al. (2026, Infect Dis Model 12(2):505-522, DOI 10.1016/j.idm.2026.11.002, Table 1 & Supplement Table A.1) bound the standard global baseline (~11-13% <18); the ~20% under-18 target here represents a declared family-market upper bracket above the CLIA global average."
     ],
     "steps": [
-      "passenger_family splits its child draw across the two child bands (0-4 and 5-17) rather than the single 'child' label \u2014 a family hull carries infants as well as school-age children; both bands read the same 0.51 presentation factor on norwalk_gi, so the split is honest composition, not a mechanism dodge.",
+      "passenger_family splits its child draw across the two child bands (0-4 and 5-17) rather than the single 'child' label \u2014 a family hull carries infants as well as school-age children; both bands read the same 0.412 presentation factor on norwalk_gi, so the split is honest composition, not a mechanism dodge.",
       "Weights {0-4: 0.12, 5-17: 0.44, young_adult: 0.20, adult: 0.24} put 0.56 of the family class under 18 and keep the remaining 0.44 in the parent bands (18-34 / 35-49).",
       "passenger_general, passenger_elderly and all crew classes keep the repository default bundle's band lists verbatim \u2014 only the family class's age draw changes; the class-share shift lives in the tier's ship_graph.agent_classes override, not here."
     ],

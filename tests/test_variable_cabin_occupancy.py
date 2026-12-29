@@ -170,8 +170,9 @@ class TestVariableCabinOccupancy:
                 },
             ],
         }
+        zones = _zones()
         with pytest.raises(ValueError):
-            assign_cabin_mates(agents, _zones(), graph_cfg=graph_cfg)
+            assign_cabin_mates(agents, zones, graph_cfg=graph_cfg)
 
     def test_zone_level_distribution_and_hot_bunk_ratio(self) -> None:
         agents = [_pax(i) for i in range(1, 61)]
@@ -383,3 +384,154 @@ class TestClia2024ProfileAndSimulationIntegration:
             rec = roster[pax.agent_id]
             assert rec["cabin_mate_ids"] == sorted(pax.cabin_mate_ids)
             assert rec["age_band"] == pax.age_band
+
+
+class TestSpatialLayoutRoundTripAndCrossPoolSwaps:
+    def test_load_spatial_layout_preserves_occupancy_distributions_and_schema(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """G1: spatial_layout.json occupancy distributions validate and survive load_spatial_layout."""
+        import json
+        import jsonschema
+        import orchestrator_init as oi
+
+        layout = {
+            "platform": "test_hull",
+            "zones": [
+                {
+                    "id": "Cabins_Deck1",
+                    "type": "Cabin_Corridor",
+                    "volume_m3": 1200.0,
+                    "display": {"x": 0, "y": 0},
+                    "cabin_size": 2,
+                    "cabin_occupancy_distribution": {"1": 0.25, "2": 0.50, "3": 0.25},
+                    "cabin_occupancy_distribution_by_class": {
+                        "passenger_family": {"2": 0.4, "4": 0.6},
+                    },
+                },
+            ],
+        }
+        schema_path = os.path.join(REPO_ROOT, "schemas", "spatial_layout.schema.json")
+        with open(schema_path, encoding="utf-8") as fh:
+            schema = json.load(fh)
+        jsonschema.validate(instance=layout, schema=schema)
+
+        monkeypatch.setattr(oi, "load_platform_layout_doc", lambda _cfg: layout)
+        zones = oi.load_spatial_layout({"ship_graph": {"spatial_layout": "dummy.json"}})
+        assert zones is not None
+        assert zones[0]["cabin_occupancy_distribution"] == {"1": 0.25, "2": 0.50, "3": 0.25}
+        assert zones[0]["cabin_occupancy_distribution_by_class"] == {
+            "passenger_family": {"2": 0.4, "4": 0.6},
+        }
+
+        agents = [_pax(i, home_zone="Cabins_Deck1") for i in range(1, 61)]
+        assign_cabin_mates(agents, zones, graph_cfg=None)
+        assign_parties(agents, graph_cfg=None, zones=zones)
+        cliques = _extract_cliques(agents)
+        sizes = {len(c) for c in cliques}
+        assert sizes == {1, 2, 3}
+        solos = [a for a in agents if not a.cabin_mate_ids]
+        assert solos
+        for solo in solos:
+            assert solo.party_member_ids == frozenset()
+
+    def test_cross_berth_group_and_cross_zone_swaps_preserve_party_and_dining_unity(
+        self,
+    ) -> None:
+        """G2: Tier-2 (cross-berth_group) and Tier-3 (cross-home_zone) swaps never split
+        cabinmates across parties, never misclassify swapped pairs as solo singletons,
+        and preserve dining-table unity for co-seated swapped cabinmates."""
+        from orchestrator_init import assign_dining_parties
+
+        def _diner(
+            aid: int,
+            *,
+            home_zone: str,
+            agent_class: str,
+            age_band: str,
+        ) -> Any:
+            a = _pax(aid, home_zone=home_zone, agent_class=agent_class, age_band=age_band)
+            a.dining_zone = "MainDining"
+            a.meal_seating = 0
+            a.dining_party_ids = frozenset()
+            a.dining_table_index = -1
+            return a
+
+        # Tier 2: same home_zone ("DeckA"), passenger_family has 2 minors (all-minor cabin)
+        # while passenger_general in DeckA has 2 adults -> cross-berth_group swap.
+        # Tier 3: DeckB has a solo minor (passenger_family) with no DeckB adults,
+        # while DeckC has 2 adults (passenger_general) -> cross-home_zone swap.
+        agents = [
+            _diner(1, home_zone="DeckA", agent_class="passenger_family", age_band="5-17"),
+            _diner(2, home_zone="DeckA", agent_class="passenger_family", age_band="0-4"),
+            _diner(3, home_zone="DeckA", agent_class="passenger_general", age_band="35-49"),
+            _diner(4, home_zone="DeckA", agent_class="passenger_general", age_band="50-64"),
+            _diner(5, home_zone="DeckB", agent_class="passenger_family", age_band="5-17"),
+            _diner(6, home_zone="DeckC", agent_class="passenger_general", age_band="35-49"),
+            _diner(7, home_zone="DeckC", agent_class="passenger_general", age_band="50-64"),
+        ]
+        zones = [
+            {"name": "DeckA", "type": "Cabin_Corridor", "cabin_size": 2},
+            {
+                "name": "DeckB",
+                "type": "Cabin_Corridor",
+                "cabin_size": 1,
+                "cabin_occupancy_distribution": {1: 1.0},
+            },
+            {"name": "DeckC", "type": "Cabin_Corridor", "cabin_size": 2},
+            {
+                "name": "MainDining",
+                "type": "Dining",
+                "dining_service_type": "mdr",
+                "dining_table_size": 2,
+            },
+        ]
+        graph_cfg = {
+            "agent_classes": [
+                {
+                    "class_id": "passenger_family",
+                    "cabin_occupancy_distribution": {1: 0.5, 2: 0.5},
+                },
+                {
+                    "class_id": "passenger_general",
+                    "cabin_occupancy_distribution": {1: 0.2, 2: 0.8},
+                },
+            ],
+        }
+        # Set explicit initial cabins matching Tier 2 and Tier 3 stress cases.
+        agents[0].cabin_mate_ids = frozenset({2})
+        agents[1].cabin_mate_ids = frozenset({1})
+        agents[2].cabin_mate_ids = frozenset({4})
+        agents[3].cabin_mate_ids = frozenset({3})
+        agents[4].cabin_mate_ids = frozenset()
+        agents[5].cabin_mate_ids = frozenset({7})
+        agents[6].cabin_mate_ids = frozenset({6})
+
+        swaps = ensure_age_coherent_cabins(agents)
+        assert swaps == 2
+
+        assign_parties(agents, graph_cfg=graph_cfg, zones=zones)
+        assign_dining_parties(agents, zones)
+
+        by_id = {a.agent_id: a for a in agents}
+        for a in agents:
+            # 0 unaccompanied minors
+            cabin = [by_id[mid] for mid in ({a.agent_id} | set(a.cabin_mate_ids))]
+            if any(m.age_band in MINOR_AGE_BANDS for m in cabin):
+                assert len(cabin) >= 2
+                assert any(m.age_band not in MINOR_AGE_BANDS for m in cabin)
+            # 0 cross-party cabinmates and 0 false solo singletons
+            for mate_id in a.cabin_mate_ids:
+                mate = by_id[mate_id]
+                assert a.party_id == mate.party_id
+                assert mate_id in a.party_member_ids
+                assert a.agent_id in mate.party_member_ids
+                assert a.home_zone == mate.home_zone
+            if a.cabin_mate_ids:
+                assert a.party_member_ids != frozenset()
+            # Preserved dining-table unity for co-seated cabinmates (table_size=2)
+            for mate_id in a.cabin_mate_ids:
+                mate = by_id[mate_id]
+                assert mate_id in a.dining_party_ids
+                assert a.dining_table_index == mate.dining_table_index

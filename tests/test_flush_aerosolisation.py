@@ -463,9 +463,10 @@ def test_cabin_flush_dose_scales_linearly_with_fraction() -> None:
     assert doses[2] == pytest.approx(doses[0] * 1e6, rel=1e-9)
 
 
-def test_cabin_dose_scales_with_berth_share_of_block() -> None:
-    """A 4-berth stateroom's air share is twice a 2-berth's in the same
-    block, so equal emitted mass doses its occupants at exactly half."""
+def test_cabin_dose_uses_physical_stateroom_share_of_block() -> None:
+    """A 2-berth and 4-berth Pullman stateroom in the same block share the same
+    physical cabin volume (block_volume / n_cabins), so equal emitted mass
+    produces equal per-occupant dose and equal bathroom-exhaust ACH."""
     core = _core(1e-6, cabin_wet_unit_exhaust=False, seed=11)
     shedder = _shedder(core, aid=9, location=CABIN_ZONE)
     two = [_agent(1, CABIN_ZONE), _agent(2, CABIN_ZONE)]
@@ -480,18 +481,17 @@ def test_cabin_dose_scales_with_berth_share_of_block() -> None:
         f"{CABIN_ZONE}::cabin1": [(shedder, mass)],
         f"{CABIN_ZONE}::cabin3": [(shedder, mass)],
     }
-    matrix, agent_doses = _pathway(
+    _, agent_doses = _pathway(
         core, {CABIN_ZONE: two + four + [shedder]},
     )
-    # V_2berth = 800 x 2/6, V_4berth = 800 x 4/6; each cabin applies its
-    # first-order room-air residence factor (which depends on cabin volume
-    # when bathroom exhaust is volumetric).
+    # V_2berth = V_4berth = 800 / 2 = 400 m3; constant physical volume and ACH.
     r2 = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin1", continuous=False)
     r4 = core._room_air_residence_factor(f"{CABIN_ZONE}::cabin3", continuous=False)
-    assert agent_doses[1] / r2 == pytest.approx(2.0 * agent_doses[3] / r4, rel=1e-9)
-    # And it is the berth share, not the retired 100 m3 fallback.
+    assert r2 == pytest.approx(r4, rel=1e-12)
+    assert agent_doses[1] == pytest.approx(agent_doses[3], rel=1e-9)
+    # And it is the physical cabin share, not the retired 100 m3 fallback.
     expected = (
-        mass / (800.0 * 2 / 6) * core.inhaled_air_volume_m3_per_epoch * r2
+        mass / (800.0 / 2.0) * core.inhaled_air_volume_m3_per_epoch * r2
     )
     assert agent_doses[1] == pytest.approx(expected, rel=1e-9)
 

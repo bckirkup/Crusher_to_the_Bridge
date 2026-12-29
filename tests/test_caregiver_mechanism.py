@@ -1145,3 +1145,67 @@ class TestIsolatedQuartersDeposits:
         assert core.caregiver_telemetry["service_deliveries"] == 1
         assert patch.mass < 1.0e6
         assert doses.get(9, 0.0) > 0.0
+
+
+class TestCaregiverCanonicalNumericAgeBands:
+    @pytest.mark.parametrize(
+        "age_band,expected",
+        [
+            ("0-4", "child"),
+            ("5-17", "child"),
+            ("child", "child"),
+            ("18-34", "adult"),
+            ("35-49", "adult"),
+            ("50-64", "adult"),
+            ("adult", "adult"),
+            ("", "adult"),
+            ("65-74", "elderly"),
+            ("75+", "elderly"),
+            ("senior", "elderly"),
+        ],
+    )
+    def test_cg_age_key_maps_canonical_numeric_and_legacy_bands(
+        self,
+        age_band: str,
+        expected: str,
+    ) -> None:
+        """G6: CAREGIVER-V1 maps numeric CLIA/active_profiles bands to {child, adult, elderly}."""
+        agent = _agent(1)
+        agent.age_band = age_band
+        assert TransmissionCore._cg_age_key(agent) == expected  # noqa: SLF001
+
+    def test_numeric_minor_never_drawn_as_caregiver_and_receives_child_multiplier(
+        self,
+    ) -> None:
+        """G6: 0-4/5-17 have 0.0 responder weight and 1.5x host care multiplier;
+        65-74/75+ have 0.5 responder weight and 1.25x host care multiplier."""
+        core = _core()
+        toddler = _agent(1)
+        toddler.age_band = "0-4"
+        school_child = _agent(2)
+        school_child.age_band = "5-17"
+        parent = _agent(3)
+        parent.age_band = "35-49"
+        senior_young = _agent(4)
+        senior_young.age_band = "65-74"
+        senior_old = _agent(5)
+        senior_old.age_band = "75+"
+
+        assert core._cg_draw_wt[core._cg_age_key(toddler)] == pytest.approx(0.0)
+        assert core._cg_draw_wt[core._cg_age_key(school_child)] == pytest.approx(0.0)
+        assert core._cg_draw_wt[core._cg_age_key(parent)] == pytest.approx(1.0)
+        assert core._cg_draw_wt[core._cg_age_key(senior_young)] == pytest.approx(0.5)
+        assert core._cg_draw_wt[core._cg_age_key(senior_old)] == pytest.approx(0.5)
+
+        assert core._cg_age_mult[core._cg_age_key(toddler)] == pytest.approx(1.5)
+        assert core._cg_age_mult[core._cg_age_key(school_child)] == pytest.approx(1.5)
+        assert core._cg_age_mult[core._cg_age_key(parent)] == pytest.approx(1.0)
+        assert core._cg_age_mult[core._cg_age_key(senior_young)] == pytest.approx(1.25)
+        assert core._cg_age_mult[core._cg_age_key(senior_old)] == pytest.approx(1.25)
+
+        # Drawing responder from [toddler, school_child, parent] must always pick parent.
+        for _ in range(20):
+            picked = core._weighted_caregiver_pick([toddler, school_child, parent])
+            assert picked is not None
+            assert picked.agent_id == parent.agent_id
+        assert core._weighted_caregiver_pick([toddler, school_child]) is None

@@ -311,6 +311,21 @@ class RhythmLayer:
                 or ["piazza_promenade", "misc_indoor", "quiet_deck"],
             ),
         )
+        vmap = catalog.get("venue_map") or {}
+        self._adult_only_zones: frozenset[str] = frozenset(
+            str(z)
+            for role in ("casino", "nightclub", "adults_retreat", "bars_lounges")
+            for z in (vmap.get(role) or [])
+        )
+        self._teen_only_zones: frozenset[str] = frozenset(
+            str(z) for z in (vmap.get("teen_zone") or [])
+        )
+        self._kids_only_zones: frozenset[str] = frozenset(
+            str(z) for z in (vmap.get("kids_club") or [])
+        ) | (
+            frozenset(str(z) for z in (vmap.get("kids_venue") or []))
+            - self._teen_only_zones
+        )
         self._pp_hours: dict[int, set[int]] = {}
         self._pp_by_meal: dict[tuple[int, int], set[int]] = {}
         self._attended_meals: set[tuple[int, int]] = set()
@@ -1832,8 +1847,8 @@ class RhythmLayer:
                 agent, self._disposition["free_time_home_share"],
             ):
                 return agent.home_zone
-            outdoor = self._dispo_outdoor
-            indoor = self._dispo_indoor
+            outdoor = self._filter_dispo_zones(self._dispo_outdoor, agent)
+            indoor = self._filter_dispo_zones(self._dispo_indoor, agent)
             if self.rng.random() < self._disposition[
                 "free_time_outdoor_share"
             ] and outdoor:
@@ -1849,6 +1864,20 @@ class RhythmLayer:
         ):
             return agent.home_zone
         return None
+
+    def _filter_dispo_zones(self, zones: list[str], agent: Any) -> list[str]:
+        """Filter uncommitted disposition zones by ``agent.age_band``."""
+        band = str(getattr(agent, "age_band", "") or "")
+        if not band or not zones:
+            return zones
+        is_minor = band in {"0-4", "5-17", "child"}
+        filtered = [
+            z for z in zones
+            if not (is_minor and z in self._adult_only_zones)
+            and not (not is_minor and (z in self._kids_only_zones or z in self._teen_only_zones))
+            and not (band == "0-4" and z in self._teen_only_zones)
+        ]
+        return filtered or zones
 
     def _disposition_home(self, agent: Any, share: float) -> bool:
         """Persistent cabin-preferring flag per travelling unit (§5)."""

@@ -36,15 +36,52 @@ ADULT_ONLY_BY_PLATFORM = (
     ("spirit_cruise_3000", None, ("casino_nightlife",)),
     ("classic_cruise_1900", None, ("happy_hour", "happy_hour_port")),
     ("expedition_cruise_450", None, ("evening_lounge",)),
-    ("diamond_princess", "diamond", ("casino_bar_day",)),
+    (
+        "diamond_princess",
+        "diamond",
+        ("casino_bar_day", "casino_bar_evening", "sanctuary_open"),
+    ),
     ("explorer_seas_06", "explorer_seas_06", ("casino_nightlife",)),
 )
 
 YOUTH_CLUB_PLATFORMS = (
-    "mega_cruise_5000",
-    "spirit_cruise_3000",
-    "classic_cruise_1900",
+    ("mega_cruise_5000", None, True),
+    ("spirit_cruise_3000", None, True),
+    ("classic_cruise_1900", None, False),
+    ("diamond_princess", "diamond", True),
+    ("explorer_seas_06", "explorer_seas_06", True),
 )
+
+ADULT_18PLUS_ZONES_BY_PLATFORM = {
+    "mega_cruise_5000": frozenset({"Casino", "Solarium"}),
+    "spirit_cruise_3000": frozenset({"Casino", "Nightclub"}),
+    "classic_cruise_1900": frozenset({"Casino"}),
+    "expedition_cruise_450": frozenset({"Casino"}),
+    "diamond_princess": frozenset({
+        "GrandCasino", "TheSanctuary", "Skywalkers", "ChurchillLounge",
+        "Crooners", "WheelhouseBar", "WakeViewBar", "CalypsoBar",
+        "MermaidTail", "OutriggerBar", "OasisBar", "Tradewinds", "GoodSpirits",
+    }),
+    "explorer_seas_06": frozenset({"CasinoRoyale", "SchoonerBar", "ChampagneBar"}),
+}
+
+YOUTH_ZONES_BY_PLATFORM = {
+    "mega_cruise_5000": frozenset({"Kids_Club", "Teen_Zone"}),
+    "spirit_cruise_3000": frozenset({"KidsClub", "TeenZone"}),
+    "classic_cruise_1900": frozenset({"KidsClub"}),
+    "expedition_cruise_450": frozenset(),
+    "diamond_princess": frozenset({"YouthCenter", "TeenLounge"}),
+    "explorer_seas_06": frozenset({"AdventureOcean", "OptixTeen"}),
+}
+
+TEEN_ZONES_BY_PLATFORM = {
+    "mega_cruise_5000": frozenset({"Teen_Zone"}),
+    "spirit_cruise_3000": frozenset({"TeenZone"}),
+    "classic_cruise_1900": frozenset(),
+    "expedition_cruise_450": frozenset(),
+    "diamond_princess": frozenset({"TeenLounge"}),
+    "explorer_seas_06": frozenset({"OptixTeen"}),
+}
 
 
 def _load_zones(platform_id: str) -> list[dict]:
@@ -205,35 +242,58 @@ def test_no_minor_ever_committed_to_adult_only_venues(
     assert adult_hits > 0
 
 
-@pytest.mark.parametrize("platform_id", YOUTH_CLUB_PLATFORMS)
+@pytest.mark.parametrize("platform_id,catalog,has_teen", YOUTH_CLUB_PLATFORMS)
 @pytest.mark.parametrize("day_type", ("sea_day", "port_day"))
-def test_youth_club_events_admit_only_minors(
+def test_youth_club_events_admit_only_minors_and_exclude_toddlers_from_teen_and_evening(
     platform_id: str,
+    catalog: str | None,
+    has_teen: bool,
     day_type: str,
 ) -> None:
+    """G8: 5/5 cruise hulls with youth zones have symmetric youth-club blocks;
+    0-4 toddlers are excluded from teen zones and post-19:00 evening blocks."""
     zones = _load_zones(platform_id)
     cohort = _mixed_cohort(zones, per_band=60)
-    # Include unprofiled synthetic passengers to verify allowlist exclusion
     start_id = max(a.agent_id for a in cohort) + 1
     for i in range(20):
         cohort.append(_make_agent(start_id + i, age_band="", zones=zones))
     by_id = {a.agent_id: a for a in cohort}
 
-    layer = _build_layer(platform_id, seed=202)
+    layer = _build_layer(platform_id, catalog=catalog, seed=202)
+    events = layer.catalog["baseline_day_templates"][day_type]["events"]
     kids_event_ids = {
+        ev["event_id"] for ev in events if ev["event_id"].startswith("kids_club")
+    }
+    teen_event_ids = {
+        ev["event_id"] for ev in events if ev["event_id"].startswith("teen_zone")
+    }
+    evening_youth_ids = {
         ev["event_id"]
-        for ev in layer.catalog["baseline_day_templates"][day_type]["events"]
-        if ev["event_id"].startswith("kids_club")
+        for ev in events
+        if ev["event_id"].startswith(("kids_club", "teen_zone"))
+        and "evening" in ev["event_id"]
     }
     assert kids_event_ids
+    assert bool(teen_event_ids) == has_teen
+    assert evening_youth_ids
 
     layer.deal_day(cohort, day_type, set(), 1)
-    commits = _commitments_for_events(layer, kids_event_ids)
-    assert commits
-    for aid, _ev_id in commits:
+    kids_commits = _commitments_for_events(layer, kids_event_ids)
+    assert kids_commits
+    for aid, ev_id in kids_commits:
         agent = by_id[aid]
         assert agent.role == "passenger"
         assert agent.age_band in MINOR_BANDS
+        if ev_id in evening_youth_ids:
+            assert agent.age_band != "0-4"
+
+    if has_teen:
+        teen_commits = _commitments_for_events(layer, teen_event_ids)
+        assert teen_commits
+        for aid, _ev_id in teen_commits:
+            agent = by_id[aid]
+            assert agent.role == "passenger"
+            assert agent.age_band == "5-17"
 
 
 def test_mega_cruise_solarium_separated_from_all_ages_activities() -> None:
@@ -283,3 +343,88 @@ def test_kids_club_participation_override_monotone() -> None:
     assert counts[0] == 0
     assert counts[0] < counts[1] < counts[2]
     assert counts[2] == min(len(minors), venue_cap)
+
+
+@pytest.mark.parametrize(
+    "platform_id,catalog",
+    (
+        ("mega_cruise_5000", None),
+        ("spirit_cruise_3000", None),
+        ("classic_cruise_1900", None),
+        ("expedition_cruise_450", None),
+        ("diamond_princess", "diamond"),
+        ("explorer_seas_06", "explorer_seas_06"),
+    ),
+)
+@pytest.mark.parametrize("p_rotate", (0.0, 0.5))
+def test_zero_age_violations_across_committed_and_uncommitted_hours_all_six_hulls(
+    platform_id: str,
+    catalog: str | None,
+    p_rotate: float,
+) -> None:
+    """G3: Across all 6 cruise hulls and both committed rhythm events and uncommitted
+    Free-token fallback/rotation hours:
+    - 0 minor hours in 18+ adult venues (casinos, nightclubs, Solarium, Sanctuary, bars),
+    - 0 toddler (0-4) hours in teen-only venues,
+    - 0 adult passenger hours in youth-only venues.
+    """
+    from engines.infection_dynamics_bridge import KorkinShipEngine
+
+    zones = _load_zones(platform_id)
+    engine = KorkinShipEngine(
+        num_passengers=140,
+        num_crew=20,
+        zones=zones,
+        seed=505,
+        clock=SimClock(mode=HOURS),
+    )
+    rhythm_cfg: dict = {"enabled": True}
+    if catalog is not None:
+        rhythm_cfg["catalog"] = catalog
+    engine.attach_rhythm(rhythm_cfg, platform_id)
+
+    passengers = [a for a in engine.agents if a.role == "passenger"]
+    for idx, pax in enumerate(passengers):
+        pax.age_band = ALL_PAX_BANDS[idx % len(ALL_PAX_BANDS)]
+    engine.enforce_age_restricted_free_zones()
+
+    adult_only = ADULT_18PLUS_ZONES_BY_PLATFORM[platform_id]
+    youth_only = YOUTH_ZONES_BY_PLATFORM[platform_id]
+    teen_only = TEEN_ZONES_BY_PLATFORM[platform_id]
+
+    for pax in passengers:
+        if pax.age_band in MINOR_BANDS:
+            assert pax.free_zone not in adult_only
+        if pax.age_band == "0-4":
+            assert pax.free_zone not in teen_only
+        if pax.age_band not in MINOR_BANDS:
+            assert pax.free_zone not in youth_only
+
+    behavior = {"free_zone_rotation_probability": p_rotate}
+    assert engine._rhythm is not None
+    engine._rhythm.deal_day(engine.agents, "sea_day", set(), 1)
+    for hour in range(24):
+        for pax in passengers:
+            loc = engine._rhythm.location_for(pax, hour, pax.scheduled_token(hour, pax.phase_jitter))
+            if loc is None:
+                loc = pax.get_location_for_hour(
+                    hour,
+                    pax.phase_jitter,
+                    rng=engine.rng,
+                    dining_catalog=engine._dining_catalog,
+                    free_catalog=engine.leisure_catalog_for_agent(pax),
+                    agent_behavior=behavior,
+                    free_zone_allowed=engine._is_free_zone_allowed(pax, pax.free_zone),
+                )
+            if pax.age_band in MINOR_BANDS:
+                assert loc not in adult_only, (
+                    f"{platform_id} h={hour} minor {pax.age_band} placed in {loc}"
+                )
+            if pax.age_band == "0-4":
+                assert loc not in teen_only, (
+                    f"{platform_id} h={hour} toddler 0-4 placed in {loc}"
+                )
+            if pax.age_band not in MINOR_BANDS:
+                assert loc not in youth_only, (
+                    f"{platform_id} h={hour} adult {pax.age_band} placed in {loc}"
+                )

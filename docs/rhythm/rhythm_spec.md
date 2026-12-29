@@ -223,7 +223,7 @@ decay process is ordered:
 | `muster_participation` | muster drill attendance | 1.0 (SOLAS mandatory) | point | M (regulation) |
 | `cleaning_passes_per_day` | stateroom service frequency | 2 declared (AM service + PM turndown) | point | C (hotel convention) |
 | `sop_capacity_multiplier` (per variant per class) | capacity decay under SOPs | [0.3, 1.0] declared per level | U | C (declared policy) |
-| `kids_club_participation_fraction` (`kids_club_*` sea/port blocks) | youth-club attendance draw for `0-4` / `5-17` passengers | 0.30 nominal; [0.15, 0.50] declared (`occupancy_share = 0.50`); override via `rhythm.event_overrides` | U | C (Tr-derived 09:00–12:00 / 14:00–17:00 / 19:00–22:00 windows; participation declared) |
+| `kids_club_participation_fraction` (`kids_club_*` / `teen_zone_*` sea/port blocks across all 5 youth-venue catalogs) | youth-club attendance draw (`0-4` daytime `kids_club` only; `5-17` `kids_club` + `teen_zone` + evening) | 0.30 nominal; [0.15, 0.50] declared (`occupancy_share = 0.50`); override via `rhythm.event_overrides` | U | C (Tr-derived 09:00–12:00 / 14:00–17:00 / 19:00–22:00 windows; participation declared) |
 | `solarium_participation_fraction` (`solarium_open`, `mega_cruise`) | 18+ adult-only deck-lounge attendance draw (`exclude_age_bands: ["0-4", "5-17", "child"]`) | 0.25 nominal; [0.15, 0.40] declared (`occupancy_share = 0.35`) | U | C (Tr-derived 08:00–18:00 window; participation declared) |
 
 ## 7. What the layer does not do

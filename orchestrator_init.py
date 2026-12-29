@@ -130,6 +130,10 @@ def load_spatial_layout(cfg: dict[str, Any]) -> list[dict[str, Any]] | None:
             "cabin_ventilation_type": z.get("cabin_ventilation_type", ""),
             "cabin_size": z.get("cabin_size"),
             "cabin_size_by_class": dict(z.get("cabin_size_by_class") or {}),
+            "cabin_occupancy_distribution": z.get("cabin_occupancy_distribution"),
+            "cabin_occupancy_distribution_by_class": dict(
+                z.get("cabin_occupancy_distribution_by_class") or {},
+            ),
             "hot_bunk_ratio": z.get("hot_bunk_ratio"),
             "max_occupancy": z.get("max_occupancy"),
             "description": z.get("description", ""),
@@ -163,6 +167,26 @@ def default_cabin_size(zone_name: str, zone_type: str, cabin_size: int | None) -
 # Matches canonical bands in data/pathogens/active_profiles.json and
 # data/scenarios/agent_profiles/*.json.
 MINOR_AGE_BANDS: frozenset[str] = frozenset({"0-4", "5-17", "child"})
+ELDERLY_AGE_BANDS: frozenset[str] = frozenset({"65-74", "75+", "senior"})
+
+
+def _parse_occupancy_entry(k: Any, v: Any, label: str) -> tuple[int, float]:
+    """Validate one ``(occupants, weight)`` pair for a cabin occupancy distribution."""
+    if isinstance(k, bool) or isinstance(v, bool):
+        raise ValueError(f"{label} keys and weights must not be booleans")
+    try:
+        key_int = int(k)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{label} key {k!r} is not an integer") from exc
+    if str(key_int) != str(k).strip() or key_int < 1:
+        raise ValueError(f"{label} key {k!r} must be an integer >= 1")
+    try:
+        weight = float(v)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{label}[{k!r}] weight {v!r} is not numeric") from exc
+    if not math.isfinite(weight) or weight < 0.0:
+        raise ValueError(f"{label}[{k!r}] weight must be finite and >= 0")
+    return key_int, weight
 
 
 def _validate_cabin_occupancy_dist(
@@ -174,20 +198,7 @@ def _validate_cabin_occupancy_dist(
         raise ValueError(f"{label} must be a non-empty mapping of positive int -> weight")
     parsed: dict[int, float] = {}
     for k, v in raw.items():
-        if isinstance(k, bool) or isinstance(v, bool):
-            raise ValueError(f"{label} keys and weights must not be booleans")
-        try:
-            key_int = int(k)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"{label} key {k!r} is not an integer") from exc
-        if str(key_int) != str(k).strip() or key_int < 1:
-            raise ValueError(f"{label} key {k!r} must be an integer >= 1")
-        try:
-            weight = float(v)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"{label}[{k!r}] weight {v!r} is not numeric") from exc
-        if not math.isfinite(weight) or weight < 0.0:
-            raise ValueError(f"{label}[{k!r}] weight must be finite and >= 0")
+        key_int, weight = _parse_occupancy_entry(k, v, label)
         parsed[key_int] = parsed.get(key_int, 0.0) + weight
     if sum(parsed.values()) <= 0.0:
         raise ValueError(f"{label} weights must have a positive sum")
@@ -658,25 +669,66 @@ def _solo_singleton_classes(graph_cfg: dict[str, Any]) -> dict[str, bool]:
     return out
 
 
-def _cabin_cliques(ordered: list[KorkinAgent]) -> list[list[KorkinAgent]]:
-    """Partition an ordered berthing pool into its dealt cabins in O(N).
+def _zone_declares_occupancy_dist(
+    meta: dict[str, Any],
+    berth_group: str,
+    first_class: str,
+) -> bool:
+    """Return True when a zone declares a cabin occupancy distribution for this pool."""
+    by_class = meta.get("cabin_occupancy_distribution_by_class") or {}
+    if by_class.get(berth_group) is not None or by_class.get(first_class) is not None:
+        return True
+    return meta.get("cabin_occupancy_distribution") is not None
 
-    Preserves first-seen cabin order in ``ordered`` and handles both
-    contiguous deals and cabins swapped by ``ensure_age_coherent_cabins``.
+
+def _keep_solo_for_pool(
+    solo_singleton: dict[str, bool],
+    zone_meta: dict[str, dict[str, Any]],
+    zone_name: str,
+    berth_group: str,
+    first_class: str,
+) -> bool:
+    """Resolve whether true 1-occupant cabins stay singleton parties in this pool."""
+    if berth_group in solo_singleton:
+        return solo_singleton[berth_group]
+    if first_class in solo_singleton:
+        return solo_singleton[first_class]
+    return _zone_declares_occupancy_dist(
+        zone_meta.get(zone_name, {}), berth_group, first_class,
+    )
+
+
+def _cabin_cliques(
+    ordered: list[KorkinAgent],
+    *,
+    global_pax_by_id: dict[int, KorkinAgent] | None = None,
+    global_seen: set[int] | None = None,
+) -> list[list[KorkinAgent]]:
+    """Partition an ordered berthing pool into complete dealt cabins in O(N).
+
+    Preserves first-seen cabin order in ``ordered``. When ``global_pax_by_id``
+    and ``global_seen`` are provided, cabins that contain cross-pool mates
+    swapped by ``ensure_age_coherent_cabins`` are recovered intact inside their
+    anchor pool rather than sliced across pools.
     """
     pos_by_id = {a.agent_id: idx for idx, a in enumerate(ordered)}
-    seen: set[int] = set()
+    pax_by_id = global_pax_by_id if global_pax_by_id is not None else {
+        a.agent_id: a for a in ordered
+    }
+    seen = global_seen if global_seen is not None else set()
     cabins: list[list[KorkinAgent]] = []
     for agent in ordered:
         if agent.agent_id in seen:
             continue
         member_ids = [
             mid for mid in ({agent.agent_id} | set(agent.cabin_mate_ids))
-            if mid in pos_by_id
+            if mid in pax_by_id and mid not in seen
         ]
-        member_ids.sort(key=pos_by_id.__getitem__)
+        member_ids.sort(
+            key=lambda mid: (0, pos_by_id[mid]) if mid in pos_by_id else (1, mid),
+        )
         seen.update(member_ids)
-        cabins.append([ordered[pos_by_id[mid]] for mid in member_ids])
+        cabins.append([pax_by_id[mid] for mid in member_ids])
     return cabins
 
 
@@ -723,9 +775,33 @@ def _assign_party_group(members: list[KorkinAgent], party_id: int) -> None:
         agent.party_member_ids = frozenset(ids - {agent.agent_id})
 
 
+def _deal_pool_parties(
+    cabins: list[list[KorkinAgent]],
+    *,
+    keep_solo: bool,
+    dist: dict[int, float],
+    party_seq: int,
+) -> int:
+    """Stamp party IDs onto one pool's cabins and return the next party sequence ID."""
+    if keep_solo:
+        solo_cabins = [c for c in cabins if len(c) == 1 and not c[0].cabin_mate_ids]
+        cabins = [c for c in cabins if len(c) > 1 or bool(c[0].cabin_mate_ids)]
+        for solo in solo_cabins:
+            _assign_party_group(solo, party_seq)
+            party_seq += 1
+    pos = 0
+    for size in _party_cabin_counts(len(cabins), dist):
+        members = [a for cabin in cabins[pos : pos + size] for a in cabin]
+        pos += size
+        _assign_party_group(members, party_seq)
+        party_seq += 1
+    return party_seq
+
+
 def assign_parties(
     agents: list[KorkinAgent],
     graph_cfg: dict[str, Any] | None = None,
+    zones: list[dict[str, Any]] | None = None,
 ) -> None:
     """Deal contiguous staterooms into travelling parties per berthing pool.
 
@@ -734,14 +810,19 @@ def assign_parties(
     Sets ``party_id`` (unique across pools) and ``party_member_ids`` on
     passenger agents; crew pools are skipped — crew berth as colleagues,
     so their responder set stays their cabin-mates. Must run after
-    ``assign_cabin_mates``: cabin cliques are recovered from
-    ``cabin_mate_ids`` over the same interleaved order the cabins were
-    dealt in. Deterministic: no RNG draws, so the arm does not perturb
-    the engine RNG stream.
+    ``assign_cabin_mates``: complete cabin cliques are recovered from
+    ``cabin_mate_ids`` across all passengers (so cabins swapped across
+    ``berth_group`` or ``home_zone`` by ``ensure_age_coherent_cabins`` are
+    never split across parties or misclassified as solo singletons).
+    Deterministic: no RNG draws, so the arm does not perturb the engine RNG.
     """
     cfg = graph_cfg or {}
     dist_by_class = _party_dist_by_class(cfg)
     solo_singleton = _solo_singleton_classes(cfg)
+    zone_meta = {z["name"]: z for z in (zones or []) if "name" in z}
+    pax_by_id = {
+        a.agent_id: a for a in agents if getattr(a, "role", "") == "passenger"
+    }
     pools: dict[tuple[str, str], list[KorkinAgent]] = defaultdict(list)
     for agent in agents:
         group = (
@@ -750,27 +831,25 @@ def assign_parties(
         )
         pools[group].append(agent)
 
+    seen_pax: set[int] = set()
     party_seq = 0
-    for (_zone_name, berth_group), pool in pools.items():
+    for (zone_name, berth_group), pool in pools.items():
         if getattr(pool[0], "role", "") != "passenger":
             continue
-        cabins = _cabin_cliques(_interleave_watch_buckets(pool))
-        keep_solo = solo_singleton.get(
-            berth_group, solo_singleton.get(pool[0].agent_class, False),
+        cabins = _cabin_cliques(
+            _interleave_watch_buckets(pool),
+            global_pax_by_id=pax_by_id,
+            global_seen=seen_pax,
         )
-        if keep_solo:
-            solo_cabins = [c for c in cabins if len(c) == 1]
-            cabins = [c for c in cabins if len(c) > 1]
-            for solo in solo_cabins:
-                _assign_party_group(solo, party_seq)
-                party_seq += 1
+        if not cabins:
+            continue
+        keep_solo = _keep_solo_for_pool(
+            solo_singleton, zone_meta, zone_name, berth_group, pool[0].agent_class,
+        )
         dist = dist_by_class.get(berth_group, DEFAULT_PARTY_CABINS_DISTRIBUTION)
-        pos = 0
-        for size in _party_cabin_counts(len(cabins), dist):
-            members = [a for cabin in cabins[pos : pos + size] for a in cabin]
-            pos += size
-            _assign_party_group(members, party_seq)
-            party_seq += 1
+        party_seq = _deal_pool_parties(
+            cabins, keep_solo=keep_solo, dist=dist, party_seq=party_seq,
+        )
 
 
 def _table_size_by_zone(zones: list[dict[str, Any]]) -> dict[str, int]:
