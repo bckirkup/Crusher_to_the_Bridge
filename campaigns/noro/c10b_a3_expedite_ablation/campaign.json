@@ -14,9 +14,9 @@
     "shm": 512
   },
   "image_tag": "stage-b-unified",
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_digest": "sha256:0375e51e9f1a0a14f045ba83d7c1bd92b7a12bb16b214a1331fbdccdcac7ef24",
+  "engine_git_sha": "9f2262a8ca0ac4222ab4d4406deae035e94e0383",
+  "engine_tree_sha256": "6f60857468941877f3b021ddd8adc37e61a5e749b04bb6f7e5a05eb3a60c608a",
   "require_image_digest": true,
   "lifecycle_status": "declared_pre_execution",
   "execution_lock": {

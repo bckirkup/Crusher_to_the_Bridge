@@ -95,13 +95,16 @@ def test_c10b_matrix_disjointness_pre_execution_lock_and_governance() -> None:
     assert prior_seeds.isdisjoint(c10b_seeds)
     assert set(c10b_design.NONFOOD_FULL_SEEDS).isdisjoint(set(c10b_design.FOOD_PARITY_SEEDS))
 
-    # campaign.json is declared_pre_execution with fresh S3 prefix and preserved PI waiver
+    # campaign.json has fresh S3 prefix, exact build provenance pins, and preserved PI waiver
     spec = json.loads((C10B_DIR / "campaign.json").read_text(encoding="utf-8"))
+    provenance = json.loads(
+        (C10B_DIR / "receipts/image_build_provenance.json").read_text(encoding="utf-8"),
+    )
     assert spec["name"] == "noro_c10b_a3_expedite_ablation"
     assert spec["s3_prefix"] == "campaign/noro_c10b_a3_expedite_ablation/"
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["image_digest"] == provenance["image_digest"]
+    assert spec["engine_git_sha"] == provenance["source_git_sha"]
+    assert spec["engine_tree_sha256"] == provenance["runtime_tree_sha256"]
     assert spec["require_image_digest"] is True
     assert spec["lifecycle_status"] == "declared_pre_execution"
     lock = spec["execution_lock"]
@@ -185,19 +188,20 @@ def test_c10b_launch_gate_tier1_tier15_and_tier3_enumeration() -> None:
 
     spec = json.loads((C10B_DIR / "campaign.json").read_text(encoding="utf-8"))
 
-    # Committed declared_pre_execution manifest fails closed in Tier 1 until pinned
+    # Removing the execution pins still fails closed in Tier 1
+    unpinned = dict(spec)
+    unpinned["image_digest"] = None
+    unpinned["engine_git_sha"] = None
+    unpinned["engine_tree_sha256"] = None
     t1_unpinned = run_tier1_manifest_gate(
-        spec, "N0_baseline", campaign_dir=C10B_DIR, repo_root=REPO_ROOT,
+        unpinned, "N0_baseline", campaign_dir=C10B_DIR, repo_root=REPO_ROOT,
     )
     assert t1_unpinned.passed is False
 
-    # Synthetic post-build pinned copy passes Tier 1 and Tier 1.5(a/b/c)
+    # The committed execution-pinned manifest passes Tier 1 and Tier 1.5(a/b/c)
     pinned = dict(spec)
     pinned["lifecycle_status"] = "ready_for_execution"
     pinned.pop("execution_lock", None)
-    pinned["image_digest"] = "sha256:" + "a" * 64
-    pinned["engine_git_sha"] = "b" * 40
-    pinned["engine_tree_sha256"] = "c" * 64
     t1_pinned = run_tier1_manifest_gate(
         pinned, "N0_baseline", campaign_dir=C10B_DIR, repo_root=REPO_ROOT,
     )
