@@ -438,6 +438,35 @@ def test_execution_audit_accepts_valid_contract_and_pinned_provenance(tmp_path: 
     }
 
 
+@pytest.mark.parametrize(
+    ("content", "expected_error"),
+    [
+        ("{not json", "invalid_json:"),
+        ("[]", "artifact_not_json_object"),
+    ],
+)
+def test_execution_audit_malformed_artifact_emits_fail_closed_receipt(
+    tmp_path: Path,
+    content: str,
+    expected_error: str,
+) -> None:
+    spec = copy.deepcopy(_load_json(CAMPAIGN_PATH))
+    block_name = "arm_2_3_pass1_only_t2320_ashore"
+    spec["blocks"] = {block_name: copy.deepcopy(spec["blocks"][block_name])}
+    spec["blocks"][block_name]["seeds"] = [SEEDS[0]]
+    artifact_name = spec["blocks"][block_name]["artifact"].format(seed=SEEDS[0], platform="batch")
+    (tmp_path / artifact_name).write_text(content, encoding="utf-8")
+
+    result = audit_execution(tmp_path, spec, block_filter=block_name, seeds_per_block=1)
+
+    assert result["valid"] is False
+    assert "invalid_artifacts:1" in result["errors"]
+    assert result["cells_validated"] == 0
+    assert result["cell_records"][0]["artifact_name"] == artifact_name
+    assert result["cell_records"][0]["errors"][0].startswith(expected_error)
+    assert result["canary_nondegenerate"] is False
+
+
 def test_allocation_pass_split_is_exact_only_for_flagged_arms() -> None:
     scope = {
         "scalars": {
