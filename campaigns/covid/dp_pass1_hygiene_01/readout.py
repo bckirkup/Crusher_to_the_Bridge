@@ -24,6 +24,7 @@ from campaigns.covid.dp_pass1_hygiene_01 import (  # noqa: E402
     CANARY_THETA,
     CONTROL_ARM_ID,
     CONTROL_CAMPAIGN_ID,
+    CONTROL_ENGINE_TREE_SHA256,
     CONTROL_IMAGE_DIGEST,
     CONTROL_MEASURED,
     CONTROL_S3_PREFIX,
@@ -86,6 +87,42 @@ def _load_cells(cells_dir: Path) -> list[dict[str, Any]]:
         payload["_artifact_path"] = str(path)
         cells.append(payload)
     return cells
+
+
+def _control_cell_provenance_errors(cell: Mapping[str, Any]) -> list[str]:
+    errors: list[str] = []
+    if cell.get("campaign_id") != CONTROL_CAMPAIGN_ID:
+        errors.append("control_campaign_id_mismatch")
+    provenance = cell.get("execution_provenance")
+    if not isinstance(provenance, Mapping):
+        return [*errors, "control_execution_provenance_missing"]
+    comparisons = {
+        "control_engine_git_sha_mismatch": (provenance.get("engine_git_sha"), CONTROL_SOURCE_SHA),
+        "control_image_digest_mismatch": (provenance.get("campaign_image_digest"), CONTROL_IMAGE_DIGEST),
+        "control_engine_tree_sha256_mismatch": (provenance.get("engine_tree_sha256"), CONTROL_ENGINE_TREE_SHA256),
+    }
+    errors.extend(name for name, (actual, expected) in comparisons.items() if actual != expected)
+    return errors
+
+
+def validate_control_archive_provenance(control_cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Fail closed unless every supplied control artifact is the frozen canonical archive."""
+    rows = []
+    for idx, cell in enumerate(control_cells):
+        errors = _control_cell_provenance_errors(cell)
+        if errors:
+            rows.append({
+                "artifact_path": str(cell.get("_artifact_path") or f"control_cell[{idx}]"),
+                "seed": _cell_seed(cell),
+                "theta": _cell_theta(cell),
+                "errors": errors,
+            })
+    return {
+        "valid": not rows,
+        "n_cells_checked": len(control_cells),
+        "n_invalid_cells": len(rows),
+        "invalid_cells": rows,
+    }
 
 
 def _extract_t4_share(cell: Mapping[str, Any]) -> float | None:
@@ -450,6 +487,7 @@ def evaluate_pass1_readout(
     thetas = sorted(expected) if not smoke_sample else sorted({_cell_theta(c) for c in treatment_cells})
     completeness = _completeness(treatment_cells, control_cells, expected) if not smoke_sample else {"complete": True, "by_theta": {}}
     mechanism = validate_treatment_mechanism_cells(treatment_cells, require_exercised=not smoke_sample)
+    control_provenance = validate_control_archive_provenance(control_cells)
     paired = {
         _theta_key(theta): evaluate_seed_pairing(
             treatment_cells,
@@ -473,6 +511,7 @@ def evaluate_pass1_readout(
     }
     valid = bool(
         mechanism["valid"]
+        and (smoke_sample or control_provenance["valid"])
         and (smoke_sample or completeness["complete"])
         and len(treatment_cells) > 0
     )
@@ -501,6 +540,7 @@ def evaluate_pass1_readout(
             "clean": True,
         },
         "completeness": completeness,
+        "control_provenance_validation": control_provenance,
         "mechanism_resolution": mechanism,
         "paired_contrast": paired,
         "operational_frozen_outcomes": operational,
