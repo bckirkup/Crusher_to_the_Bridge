@@ -165,6 +165,7 @@ def _payload_evidence_fields(payload: Mapping[str, Any], mechanism: Mapping[str,
         "mechanism_validation": {
             "valid": mechanism["valid"],
             "errors": mechanism["errors"],
+            "arm_id": mechanism["arm_id"],
             "retest_allocation": mechanism["retest_allocation"],
             "crew_allocation": mechanism["crew_allocation"],
             "roster_counters": mechanism["roster_counters"],

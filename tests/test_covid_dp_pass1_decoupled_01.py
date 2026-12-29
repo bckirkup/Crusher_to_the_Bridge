@@ -608,6 +608,7 @@ def test_execution_audit_rejects_coordinate_and_provenance_mismatch(tmp_path: Pa
     assert "execution_provenance_missing" in record["errors"]
     assert "theta_mismatch" not in record["errors"]
     assert not any(str(err).startswith("mechanism:") for err in record["errors"])
+    assert result["mechanism_resolution"]["by_arm"][RETEST_DEFERRAL_ARM_ID]["n_cells"] == 1
 
 
 # ── Paired readout population, multiplicity, censoring, and missing seeds ─
