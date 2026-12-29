@@ -1,0 +1,26 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/operational-canary-submission/v1",
+  "recorded_at_utc": "2026-12-29T01:06:46.605359+00:00",
+  "job_name": "pass1-hygiene-opcanary-20261229",
+  "job_id": "9597c98a-6830-4231-9892-2e67e46395a0",
+  "job_queue": "picard-campaign-queue",
+  "job_definition": "picard-covid-dp-pass1-hygiene-01:1",
+  "block": "arm_2_3_pass1_hygiene_t2425_ashore",
+  "array_index": 20,
+  "seed": 20300121,
+  "s3_key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300121.json",
+  "image_digest": "sha256:f76226d4ba55e70079bd4add825cac1fb003538f83390f96303ec0c6bd505204",
+  "engine_git_sha": "4646ef6f6a308085b74c8c01be6aea74c0fc7ccb",
+  "engine_tree_sha256": "a534ef2739239a40c168e777db82c0db81c0657fd30a4be5d6e5a98e6e4d506c",
+  "launch_gate": "PASS",
+  "launch_gate_seconds": {
+    "t1": 0.09,
+    "t1_5": 0.09,
+    "t2": 1.96,
+    "t3": 0.81
+  },
+  "submission_log_shape": "launch gate PASS; registered jobdef revision 1; submitted AWS Batch single operational canary job",
+  "submission_stdout_receipt": "campaigns/covid/dp_pass1_hygiene_01/receipts/operational_submission_stdout.txt",
+  "expected_completion_reuse": false,
+  "completion_reuse_note": "array index 20 / seed 20300121 is outside the frozen first-20 scientific canary, so no same-key scientific reuse is expected"
+}
